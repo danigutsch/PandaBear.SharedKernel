@@ -906,8 +906,10 @@ owned process-tree fallback when these windows expire or no engine has enrolled.
 The JSON report keeps the original stop reason and exit status. The additional
 `cleanup.isolatedPodmanTeardown` field reports `Completed`, `NoActiveEngine`,
 `Retained`, `Unacknowledged`, `TimedOut` or `Unavailable` separately from the
-process observation. The isolated wrapper's error output identifies retained
-workspaces. Keep the caller-owned scope and its hard memory and swap caps in
+process observation. The guard observes the tree again after teardown. If procfs
+shows that the command already exited, the observation taken at the stop stands.
+A failed procfs read still marks the observation incomplete. The isolated
+wrapper's error output identifies retained workspaces. Keep the caller-owned scope and its hard memory and swap caps in
 place through cleanup. The caller retires the scope, slice and scratch after
 verifying the owned processes and private runtime paths. An incomplete or
 unverified engine teardown retains the rendezvous for diagnosis.
