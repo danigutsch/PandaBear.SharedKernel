@@ -14,6 +14,8 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
     private const string FailCleanupVariable = "SHAREDKERNEL_PODMAN_BUDGET_FIXTURE_FAIL_CLEANUP";
     private const string CleanupBeforeStopVariable = "SHAREDKERNEL_PODMAN_BUDGET_FIXTURE_CLEANUP_BEFORE_STOP";
     private const string RejectedSuffix = ".next-rejected";
+    private const string ControlPattern = "sharedkernel-budget-abort-*";
+    private const string StopName = "stop";
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(20);
     private readonly TemporaryDirectory _directory = new();
     private readonly Process _sibling;
@@ -44,7 +46,7 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
 
     /// <summary>Gets whether the guard retained the exact adverse engine receipt for diagnosis.</summary>
     internal bool HasRetainedCleanupReceipt =>
-        Directory.EnumerateDirectories(_directory.Path, "sharedkernel-budget-abort-*")
+        Directory.EnumerateDirectories(_directory.Path, ControlPattern)
             .Any(path => Directory.EnumerateFiles(path, "*.retained").Any());
 
     /// <summary>Advances deterministic samples only after the actual nested workload enters the private workspace.</summary>
@@ -77,18 +79,19 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
         if (role == "relay")
         {
             var relay = new SystemProcessRunner();
-            var first = await relay.Run(CreateWorker(marker, "engine", failCleanup, cleanupBeforeStop), forward: null, deadline.Token);
+            var engine = relay.Run(CreateWorker(marker, "engine", failCleanup, cleanupBeforeStop), forward: null, deadline.Token);
+            var stopped = WaitForStop(Path.GetDirectoryName(marker)!, deadline.Token);
+            if (!cleanupBeforeStop && await Task.WhenAny(engine, stopped) == stopped)
+            {
+                // The successor runs in the relay as soon as the guard stops. Launching another test host after the
+                // engine exits would spend the guard's bounded relay-exit grace and make the observed exit timing vary.
+                await stopped;
+                await RejectSuccessor(marker, deadline.Token);
+            }
+
+            var first = await engine;
             first.ExitCode.ShouldBe(0, first.StandardError + first.StandardOutput);
-            if (cleanupBeforeStop)
-            {
-                var control = Directory.GetDirectories(Path.GetDirectoryName(marker)!, "sharedkernel-budget-abort-*").ShouldHaveSingleItem();
-                await WaitForMarker(Path.Combine(control, "stop"), deadline.Token);
-            }
-            else
-            {
-                var next = await relay.Run(CreateWorker(marker, "next", failCleanup, cleanupBeforeStop), forward: null, deadline.Token);
-                next.ExitCode.ShouldBe(0, next.StandardError + next.StandardOutput);
-            }
+            await stopped;
             return;
         }
 
@@ -98,16 +101,6 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
             FailOperation = failCleanup ? "rm --all --force --time 0" : null,
         };
         var runtimeParent = Path.Combine(Path.GetDirectoryName(marker)!, "runtime");
-        if (role == "next")
-        {
-            var notLaunched = ScriptedProcessRunner.Throwing(new InvalidOperationException("A stopped recipe cannot start another engine."));
-            var rejected = await context.RunCommand(["--runtime-parent", runtimeParent], [context.Executable], deadline.Token, notLaunched);
-            rejected.ExitCode.ShouldBe(130, rejected.Error);
-            context.Operations.ShouldBeEmpty();
-            await File.WriteAllTextAsync(marker + RejectedSuffix, "not started", ct);
-            return;
-        }
-
         var pending = marker + ".pending";
         var runner = new ScriptedProcessRunner(async (_, _, token) =>
         {
@@ -142,6 +135,26 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
     }
 
     private Task WaitForReady(CancellationToken ct) => WaitForMarker(_ready, ct);
+
+    /// <summary>Runs a later isolated step that must see the guard stop before it opens a workspace.</summary>
+    private static async Task RejectSuccessor(string marker, CancellationToken ct)
+    {
+        using var context = new IsolatedPodmanTestContext { DeleteRetainedRoots = false };
+        var runtimeParent = Path.Combine(Path.GetDirectoryName(marker)!, "runtime");
+        var notLaunched = ScriptedProcessRunner.Throwing(new InvalidOperationException("A stopped recipe cannot start another engine."));
+        var rejected = await context.RunCommand(["--runtime-parent", runtimeParent], [context.Executable], ct, notLaunched);
+        rejected.ExitCode.ShouldBe(130, rejected.Error);
+        context.Operations.ShouldBeEmpty();
+        await File.WriteAllTextAsync(marker + RejectedSuffix, "not started", ct);
+    }
+
+    private static async Task WaitForStop(string directory, CancellationToken ct)
+    {
+        while (!Directory.EnumerateDirectories(directory, ControlPattern).Any(control => File.Exists(Path.Combine(control, StopName))))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), ct);
+        }
+    }
 
     private static async Task WaitForMarker(string marker, CancellationToken ct)
     {
