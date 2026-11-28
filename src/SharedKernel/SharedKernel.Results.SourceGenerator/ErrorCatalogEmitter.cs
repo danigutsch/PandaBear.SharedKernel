@@ -44,7 +44,7 @@ internal static class ErrorCatalogEmitter
         builder.AppendLine("/// </summary>");
         builder.Append("public sealed class ")
             .Append(providerTypeName)
-            .AppendLine();
+            .AppendLine(" : global::SharedKernel.Results.IResultErrorCatalogProvider");
         builder.AppendLine("{");
         builder.AppendLine("    /// <summary>");
         builder.AppendLine("    /// Gets the generated error-catalog entries for this assembly.");

@@ -1,3 +1,5 @@
+using Microsoft.CodeAnalysis;
+
 namespace SharedKernel.Results.GeneratorTests;
 
 /// <summary>
@@ -254,5 +256,35 @@ public sealed class ResultErrorCatalogGeneratorTests
 
         // Assert
         runResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Generated_provider_implements_the_error_catalog_provider_interface()
+    {
+        // Arrange
+        const string source = """
+            namespace Demo;
+
+            public static class UserErrors
+            {
+                public static Result Missing() => Result.NotFound("User was not found.");
+            }
+            """;
+        var compilation = GeneratorTestHarness.CreateCompilation(source, "Demo.Catalog");
+
+        // Act
+        var outputCompilation = GeneratorTestHarness.RunGeneratorAndUpdate(compilation, out var generatorDiagnostics);
+        var providerType = outputCompilation.GetTypeByMetadataName("SharedKernel.Results.GeneratedDemoCatalogResultErrorCatalogProvider");
+        var providerInterface = outputCompilation.GetTypeByMetadataName("SharedKernel.Results.IResultErrorCatalogProvider");
+
+        // Assert
+        generatorDiagnostics.ShouldBeEmpty();
+        outputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .ShouldBeEmpty("the generated catalog must compile against the Results assembly");
+        var providerInterfaceSymbol = providerInterface.ShouldNotBeNull("the Results assembly declares the provider interface");
+        providerType.ShouldNotBeNull("the generator emits the provider named after the assembly")
+            .AllInterfaces
+            .ShouldContain(providerInterfaceSymbol, SymbolEqualityComparer.Default, "readers consume providers through the interface");
     }
 }
