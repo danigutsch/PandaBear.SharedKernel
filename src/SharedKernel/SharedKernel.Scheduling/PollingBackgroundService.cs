@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -16,11 +17,14 @@ public abstract partial class PollingBackgroundService : BackgroundService
     private readonly ILogger logger;
     private readonly string serviceName;
     private readonly TimeSpan pollInterval;
+    private readonly SchedulingInstruments instruments;
     private readonly BatchDrainExecution drain;
     private readonly Func<CancellationToken, ValueTask<int>> batch;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="PollingBackgroundService" /> class.
+    /// Initializes a new instance of the <see cref="PollingBackgroundService" /> class that reports on the process-wide scheduling meter,
+    /// where every polling service of the process with the same name shares the active-batch gauge series. A host prefers
+    /// <see cref="PollingBackgroundService(ILogger, string, TimeSpan, IMeterFactory)" />.
     /// </summary>
     /// <param name="logger">The logger used for polling failures.</param>
     /// <param name="serviceName">The stable, low-cardinality name used for the polling service's telemetry.</param>
@@ -35,19 +39,43 @@ public abstract partial class PollingBackgroundService : BackgroundService
     /// Thrown when <paramref name="pollInterval" /> is less than or equal to <see cref="TimeSpan.Zero" />.
     /// </exception>
     protected PollingBackgroundService(ILogger logger, string serviceName, TimeSpan pollInterval)
+        : this(logger, Checked(logger, serviceName, pollInterval), pollInterval, SchedulingInstruments.Shared)
     {
-        ArgumentNullException.ThrowIfNull(logger);
-        ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
+    }
 
-        if (pollInterval <= TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(pollInterval), pollInterval, "Poll interval must be greater than zero.");
-        }
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PollingBackgroundService" /> class that reports on the scheduling meter of the host's
+    /// meter factory, so only the polling services and drains of the same dependency-injection container share a gauge series.
+    /// </summary>
+    /// <param name="logger">The logger used for polling failures.</param>
+    /// <param name="serviceName">The stable, low-cardinality name used for the polling service's telemetry.</param>
+    /// <param name="pollInterval">The delay after all currently available work has been drained.</param>
+    /// <param name="meterFactory">The meter factory of the host's dependency-injection container; it owns the scheduling meter.</param>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="logger" /> or <paramref name="meterFactory" /> is <see langword="null" />.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="serviceName" /> is blank.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <paramref name="pollInterval" /> is less than or equal to <see cref="TimeSpan.Zero" />.
+    /// </exception>
+    protected PollingBackgroundService(ILogger logger, string serviceName, TimeSpan pollInterval, IMeterFactory meterFactory)
+        : this(
+            logger,
+            Checked(logger, serviceName, pollInterval),
+            pollInterval,
+            SchedulingInstruments.For(meterFactory ?? throw new ArgumentNullException(nameof(meterFactory))))
+    {
+    }
 
+    private PollingBackgroundService(ILogger logger, string serviceName, TimeSpan pollInterval, SchedulingInstruments instruments)
+    {
         this.logger = logger;
         this.serviceName = serviceName;
         this.pollInterval = pollInterval;
-        drain = new BatchDrainExecution(serviceName);
+        this.instruments = instruments;
+        drain = new BatchDrainExecution(serviceName, instruments);
         batch = ExecuteBatch;
     }
 
@@ -70,7 +98,7 @@ public abstract partial class PollingBackgroundService : BackgroundService
                 catch (Exception exception) when (ShouldContinueAfterFailure(exception))
                 {
                     var errorType = exception.GetType();
-                    SchedulingTelemetry.PollingFailures.Add(
+                    instruments.PollingFailures.Add(
                         1,
                         new KeyValuePair<string, object?>(SchedulingTelemetry.TagServiceName, serviceName),
                         new KeyValuePair<string, object?>(SchedulingTelemetry.TagErrorType, errorType.FullName));
@@ -101,6 +129,19 @@ public abstract partial class PollingBackgroundService : BackgroundService
     /// <param name="stoppingToken">The token signaled when the host is shutting down.</param>
     /// <returns>The number of work items processed by the batch.</returns>
     protected abstract ValueTask<int> ExecuteBatch(CancellationToken stoppingToken);
+
+    private static string Checked(ILogger logger, string serviceName, TimeSpan pollInterval)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
+
+        if (pollInterval <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(pollInterval), pollInterval, "Poll interval must be greater than zero.");
+        }
+
+        return serviceName;
+    }
 
     private static bool ShouldContinueAfterFailure(Exception exception)
     {

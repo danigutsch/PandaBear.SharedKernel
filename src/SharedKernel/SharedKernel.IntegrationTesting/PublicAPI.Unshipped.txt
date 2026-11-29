@@ -73,3 +73,10 @@ SharedKernel.IntegrationTesting.AspireTestApplication.HasResource(string! resour
 SharedKernel.IntegrationTesting.AspireTestApplication.WaitForState(string! resourceName, string! state, System.TimeSpan timeout, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Aspire.Hosting.ApplicationModel.ResourceEvent!>!
 SharedKernel.IntegrationTesting.OnDemandResources<T>.Release(string! key) -> System.Threading.Tasks.ValueTask
 SharedKernel.IntegrationTesting.AspireSystemFixture.Stop(string! profile) -> System.Threading.Tasks.ValueTask
+SharedKernel.IntegrationTesting.CoordinatedBuildGate
+SharedKernel.IntegrationTesting.CoordinatedBuildGate.CoordinatedBuildGate() -> void
+static SharedKernel.IntegrationTesting.CoordinatedBuildGate.Shared.get -> SharedKernel.IntegrationTesting.CoordinatedBuildGate!
+SharedKernel.IntegrationTesting.AppHostLaunch.BuildGate.get -> SharedKernel.IntegrationTesting.CoordinatedBuildGate?
+SharedKernel.IntegrationTesting.AppHostLaunch.BuildGate.init -> void
+static SharedKernel.IntegrationTesting.AspireTestApplication.Start(Aspire.Hosting.Testing.IDistributedApplicationTestingBuilder! builder, System.Collections.Generic.IEnumerable<string!>! healthyResourceNames, System.TimeSpan? resourceStartupTimeout, SharedKernel.IntegrationTesting.CoordinatedBuildGate? buildGate, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.IntegrationTesting.AspireTestApplication!>!
+static SharedKernel.IntegrationTesting.AspireTestApplication.Start<TAppHost>(System.Collections.Generic.IEnumerable<string!>! healthyResourceNames, System.TimeSpan? resourceStartupTimeout, System.Collections.Generic.IReadOnlyCollection<string!>! appHostArguments, System.Collections.Generic.IReadOnlyDictionary<string!, string?>! configuration, SharedKernel.IntegrationTesting.CoordinatedBuildGate? buildGate, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.IntegrationTesting.AspireTestApplication!>!

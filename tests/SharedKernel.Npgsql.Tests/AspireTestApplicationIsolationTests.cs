@@ -139,4 +139,20 @@ public sealed class AspireTestApplicationIsolationTests
         // Assert
         configuration.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void An_app_host_launch_starts_without_a_build_gate_unless_it_names_one()
+    {
+        // Arrange
+        var plain = new AppHostLaunch(["--A=1"], ["web"], TimeSpan.FromMinutes(1));
+        var gated = new AppHostLaunch(["--A=1"], ["web"], TimeSpan.FromMinutes(1)) { BuildGate = CoordinatedBuildGate.Shared };
+
+        // Act
+        var plainGate = plain.BuildGate;
+        var gatedGate = gated.BuildGate;
+
+        // Assert
+        plainGate.ShouldBeNull("a launch that names no gate starts as before");
+        gatedGate.ShouldBeSameAs(CoordinatedBuildGate.Shared);
+    }
 }

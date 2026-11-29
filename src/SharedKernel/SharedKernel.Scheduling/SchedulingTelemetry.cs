@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
@@ -9,18 +8,6 @@ namespace SharedKernel.Scheduling;
 /// </summary>
 public static class SchedulingTelemetry
 {
-    private static readonly ConcurrentDictionary<BatchDrainExecution, (string ServiceName, CancellationToken StoppingToken)> BatchDrains =
-        new(ReferenceEqualityComparer.Instance);
-
-    static SchedulingTelemetry()
-    {
-        _ = Meter.CreateObservableGauge(
-            MetricPollingBatchActiveDuration,
-            ObservePollingBatchActiveDurations,
-            "s",
-            "Elapsed duration of the longest active batch for each running polling service.");
-    }
-
     /// <summary>
     /// Gets the shared activity source and meter name for scheduling operations.
     /// </summary>
@@ -94,47 +81,18 @@ public static class SchedulingTelemetry
     /// <summary>Source of the polling activities.</summary>
     internal static ActivitySource ActivitySource { get; } = new(Name);
 
-    /// <summary>Meter that owns the polling instruments.</summary>
-    internal static Meter Meter { get; } = new(Name);
+    /// <summary>Gets the process-wide meter of drains and polling services created without a meter factory.</summary>
+    internal static Meter Meter => SchedulingInstruments.Shared.Meter;
 
-    /// <summary>Records how long one polling drain cycle took, in seconds.</summary>
-    internal static Histogram<double> PollingCycleDuration { get; } = Meter.CreateHistogram(
-        MetricPollingCycleDuration,
-        "s",
-        "Duration of one polling drain cycle.",
-        advice: DurationBuckets.Advice);
+    /// <summary>Gets the process-wide histogram of polling cycle durations, in seconds.</summary>
+    internal static Histogram<double> PollingCycleDuration => SchedulingInstruments.Shared.PollingCycleDuration;
 
-    /// <summary>Counts polling batches that completed.</summary>
-    internal static Counter<long> PollingBatches { get; } = Meter.CreateCounter<long>(
-        MetricPollingBatches,
-        "{batch}",
-        "Completed polling batches.");
+    /// <summary>Gets the process-wide counter of completed polling batches.</summary>
+    internal static Counter<long> PollingBatches => SchedulingInstruments.Shared.PollingBatches;
 
-    /// <summary>Counts work items processed by polling.</summary>
-    internal static Counter<long> PollingItems { get; } = Meter.CreateCounter<long>(
-        MetricPollingItems,
-        "{item}",
-        "Processed polling work items.");
+    /// <summary>Gets the process-wide counter of processed polling work items.</summary>
+    internal static Counter<long> PollingItems => SchedulingInstruments.Shared.PollingItems;
 
-    /// <summary>Counts polling failures that were handled without stopping the poller.</summary>
-    internal static Counter<long> PollingFailures { get; } = Meter.CreateCounter<long>(
-        MetricPollingFailures,
-        "{failure}",
-        "Non-fatal polling failures.");
-
-    /// <summary>Begins observing a drain for the duration of its owner's lifetime.</summary>
-    internal static void RegisterBatchDrain(BatchDrainExecution drain, string serviceName, CancellationToken stoppingToken) =>
-        BatchDrains.TryAdd(drain, (serviceName, stoppingToken));
-
-    /// <summary>Stops observing a drain whose owner has stopped.</summary>
-    internal static void UnregisterBatchDrain(BatchDrainExecution drain) =>
-        BatchDrains.TryRemove(drain, out _);
-
-    private static IEnumerable<Measurement<double>> ObservePollingBatchActiveDurations() =>
-        BatchDrains
-            .Where(entry => !entry.Value.StoppingToken.IsCancellationRequested)
-            .GroupBy(entry => entry.Value.ServiceName, StringComparer.Ordinal)
-            .Select(group => new Measurement<double>(
-                group.Max(entry => entry.Key.GetActiveBatchDurationSeconds()),
-                new KeyValuePair<string, object?>(TagServiceName, group.Key)));
+    /// <summary>Gets the process-wide counter of handled polling failures.</summary>
+    internal static Counter<long> PollingFailures => SchedulingInstruments.Shared.PollingFailures;
 }

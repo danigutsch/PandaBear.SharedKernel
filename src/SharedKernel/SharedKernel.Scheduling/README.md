@@ -20,13 +20,29 @@ persistence, locking, idempotency, retries, and business-specific state.
 
 ## Caller-owned scheduling
 
-Create a `BatchDrain` with a stable service name and keep it for the lifetime of the worker. Call `Run` when
-the caller schedules a cycle and pass a delegate that processes one batch and returns its item count. `Run`
-invokes batches through the first empty result, forwards the cancellation token, and propagates batch failures.
+Create a `BatchDrain` with a stable service name and the host's `IMeterFactory`, and keep it for the lifetime of the
+worker. Call `Run` when the caller schedules a cycle and pass a delegate that processes one batch and returns its item
+count. `Run` invokes batches through the first empty result, forwards the cancellation token, and propagates batch failures.
 
-Use a separate drain for each concurrently active cycle. Multiple instances with the same service name share
-one gauge series. Its value is zero while all registered instances are idle. Disposing an instance removes
+Use a separate drain for each concurrently active cycle. Multiple instances with the same service name and meter factory
+share one gauge series. Its value is zero while all registered instances are idle. Disposing an instance removes
 its observation immediately. The caller still owns any active batch and can complete or cancel it independently.
+
+## Meter per host
+
+`BatchDrain(serviceName, meterFactory)` and the `PollingBackgroundService(logger, serviceName, pollInterval, meterFactory)`
+constructor create the `SharedKernel.Scheduling` meter through the `IMeterFactory` of the host's dependency-injection
+container, as .NET's guidance for [getting a meter through dependency
+injection](https://learn.microsoft.com/dotnet/core/diagnostics/metrics-instrumentation#get-a-meter-via-dependency-injection)
+describes. Every drain and polling service of one factory shares that meter and its instruments, and the active-batch gauge
+reports only their batches. Several hosts in one process, such as in-process test hosts, therefore keep separate series, and
+a test reads its own host's measurements through a reader scoped to that factory, as in [testing custom
+metrics](https://learn.microsoft.com/dotnet/core/diagnostics/metrics-instrumentation#test-custom-metrics). A host built with
+`Host.CreateApplicationBuilder` or `WebApplication.CreateBuilder` registers `IMeterFactory`; another container calls
+`services.AddMetrics()`. The factory owns and disposes the meter.
+
+The constructors without a meter factory keep the process-wide meter: every drain and polling service of the process with the
+same service name shares one gauge series there. Instrument names, units, descriptions and attributes are the same on both.
 
 ## Telemetry
 
@@ -51,8 +67,8 @@ Attributes: `sharedkernel.scheduling.service.name`, `sharedkernel.scheduling.out
 
 The active batch gauge measures elapsed time from the start of the current batch, including the
 first one. It reports zero while the running worker waits for work and omits workers that have
-never started or are stopping. Workers with the same service name report one series with the
-longest active batch. Use a stable, code-chosen `sharedkernel.scheduling.service.name` and tune alert thresholds
+never started or are stopping. Workers with the same service name and meter (see [Meter per host](#meter-per-host))
+report one series with the longest active batch. Use a stable, code-chosen `sharedkernel.scheduling.service.name` and tune alert thresholds
 to the expected batch length. When an exporter caches its last observation, require fresh
 and increasing measurements before alerting on a long-running batch.
 
