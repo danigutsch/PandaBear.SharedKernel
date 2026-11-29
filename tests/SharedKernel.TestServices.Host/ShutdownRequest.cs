@@ -24,12 +24,15 @@ internal sealed class ShutdownRequest : IDisposable
     /// <summary>Starts watching <paramref name="standardInput"/> and <paramref name="signals"/>.</summary>
     /// <param name="standardInput">Read to its end; whatever it delivers before that is ignored.</param>
     /// <param name="signals">The signals that request a stop; the host passes <see cref="TerminationSignals"/>.</param>
-    internal ShutdownRequest(Stream standardInput, IEnumerable<PosixSignal> signals)
+    internal ShutdownRequest(Stream? standardInput, IEnumerable<PosixSignal> signals)
     {
         _registrations = [.. signals.Select(signal => PosixSignalRegistration.Create(signal, OnSignal))];
 
         // A read of standard input cannot be cancelled, so a background thread waits for the end without keeping the process alive.
-        new Thread(() => WaitForEndOfFile(standardInput)) { IsBackground = true }.Start();
+        if (standardInput is not null)
+        {
+            new Thread(() => WaitForEndOfFile(standardInput)) { IsBackground = true }.Start();
+        }
     }
 
     /// <summary>Gets a token that is cancelled when a stop is requested.</summary>

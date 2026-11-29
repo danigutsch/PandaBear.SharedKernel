@@ -15,6 +15,8 @@ a service can consist of several containers. Today there are three: a PostgreSQL
 website, which keeps its data in a database of its own on the PostgreSQL server. No kind of container gets a CI slice or a convention
 exception of its own.
 
+The preview workflow runs its prebuilt solution under the same service host, so the preview SDK validates every test project against one set of services.
+
 Each service has a helper that its test assemblies reference, and the helper reads one environment variable:
 
 | Service | Helper | Variable | Test assemblies |

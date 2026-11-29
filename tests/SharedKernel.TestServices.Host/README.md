@@ -27,6 +27,8 @@ It stops the services and exits 0 when standard input ends or fails, or SIGTERM,
 once. `tests/README.md` describes how to run it by hand. Its tests are in `SharedKernel.Npgsql.Tests` (`ReadyFileTests`,
 `ShutdownRequestTests`, `SharedTestServicesTests`), and the Umami hand-over in `SharedKernel.Aspire.Hosting.Umami.Tests`.
 
+The preview workflow invokes the built host with `--dotnet-test` followed by the normal test arguments. It passes the service values to the child process, streams the test output and returns its exit code.
+
 ## See Also
 
 - [tests/README.md](../README.md)
