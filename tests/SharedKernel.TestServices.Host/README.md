@@ -10,7 +10,7 @@ service with the helper that the borrowing fixtures use, so the host and the fix
 - Umami, from `SharedKernel.Aspire.Hosting.Umami.Testing`, with its data in the database `umami` on that same server
   (`AddUmami(name, database)`) and the website `site`, which the website resource sets up in Umami when Umami is ready.
 
-The host starts the PostgreSQL and Redis servers and then waits for Umami and its website. It writes the file that
+The host accepts the requested variable names as separate arguments. With no arguments it starts all three services. Requesting Umami also starts its PostgreSQL database. A PostgreSQL-only or Redis-only selection starts one container. It writes the file that
 `SHAREDKERNEL_TESTING_SERVICES_READY_FILE` names all at once and readable by the current user only, one UTF-8 `NAME=value` line each:
 
 | Variable | Value |

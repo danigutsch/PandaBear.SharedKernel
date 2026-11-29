@@ -25,14 +25,14 @@ internal static class Program
         "Design",
         "CA1031:Do not catch general exception types",
         Justification = "The host reports every failure on standard error and exits 1; an unhandled exception would only end the process without stopping the container first.")]
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] args)
     {
         using var standardInput = Console.OpenStandardInput();
         using var shutdown = new ShutdownRequest(standardInput, ShutdownRequest.TerminationSignals);
         try
         {
             var readyFile = ReadyFile.Resolve(Environment.GetEnvironmentVariable);
-            await using var services = await SharedTestServices.Start(CreateBuilder(), Console.Error, shutdown.Token).ConfigureAwait(false);
+            await using var services = await SharedTestServices.Start(CreateBuilder(), args.Length == 0 ? SharedTestServices.Variables : args, Console.Error, shutdown.Token).ConfigureAwait(false);
             ReadyFile.Publish(readyFile, services.Values);
             var handedOver = string.Join(", ", services.Values.Select(static value => value.Value == UmamiTestWebsite.Unavailable ? value.Variable + " (unavailable)" : value.Variable));
             await Console.Out.WriteLineAsync($"The test services are ready and the ready file hands over {handedOver}.").ConfigureAwait(false);
