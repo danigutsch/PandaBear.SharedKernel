@@ -264,6 +264,35 @@ public sealed class ServerFixture : IAsyncLifetime
   cancellation or `ObjectDisposedException`, and the next start waits until the previous value is disposed, so a key never
   has two live values. Disposing the set also waits for releases in flight. Release a key after its borrowers have finished.
 
+## Coordinated .NET builds of concurrent applications
+
+Aspire 17 builds the .NET projects of an AppHost before it launches them, through hidden resources named `__dotnet-project-build`
+and `__dotnet-project-build-N`, into each project's own bin and obj folders
+([coordinated builds and restore](https://aspire.dev/integrations/frameworks/dotnet/dotnet-host/#coordinated-builds-and-restore)).
+The build groups of one AppHost run one after another, but nothing orders the builds of two AppHosts. Two applications that start at
+once over stale outputs can therefore write the same file, such as a project's `deps.json`, and one start fails with `MSB4018`.
+
+Pass a `CoordinatedBuildGate` to let one application at a time build:
+
+```csharp
+var app = await AspireTestApplication.Start<Projects.MyApp_AppHost>(
+    healthy, timeout, args, configuration, CoordinatedBuildGate.Shared, ct);
+
+// Or, for an AspireAppHostFixture:
+protected override AppHostLaunch Launch(string profile, string folder) =>
+    new([$"--AppHost:DataFolder={folder}"], [Resources.Web], TimeSpan.FromMinutes(3)) { BuildGate = CoordinatedBuildGate.Shared };
+```
+
+- The start waits for the gate before the application starts, within its startup timeout; a gate that is not free in time fails the
+  start with `TimeoutException`.
+- It passes the gate on once every coordinated build resource of the application has ended (exited, finished or failed to start), not
+  once the application is healthy, so the next application builds over current outputs while the first one launches its projects.
+- A start that fails, runs out of time or is cancelled passes the gate on after its teardown has stopped its builds. A build that does
+  not end within the startup timeout fails the start with `TimeoutException` and the build resources' states and last log lines; a
+  failed build ends the wait, and the health wait then reports the projects that did not start.
+- `CoordinatedBuildGate.Shared` orders every gated application of the test process; a `new CoordinatedBuildGate()` orders only the
+  starts that share it. Applications started without a gate, the default, do not wait and start as before. The gate does not order
+  separate processes.
 
 ## Concurrent container ports and cleanup
 

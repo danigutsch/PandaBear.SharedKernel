@@ -19,6 +19,12 @@ public abstract class AspireAppHostFixture<TAppHost> : AspireSystemFixture
     protected sealed override Task<AspireTestApplication> Start(string profile, string folder, CancellationToken ct)
     {
         var launch = Launch(profile, folder);
-        return AspireTestApplication.Start<TAppHost>(launch.HealthyResources, launch.StartupTimeout, [.. launch.Arguments], launch.Configuration, ct);
+        return AspireTestApplication.Start<TAppHost>(
+            launch.HealthyResources,
+            launch.StartupTimeout,
+            [.. launch.Arguments],
+            launch.Configuration,
+            launch.BuildGate,
+            ct);
     }
 }

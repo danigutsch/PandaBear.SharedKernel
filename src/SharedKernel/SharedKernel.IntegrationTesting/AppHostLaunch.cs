@@ -28,4 +28,11 @@ public sealed class AppHostLaunch(
 
     /// <summary>Gets the AppHost configuration values; they win over appsettings, user secrets and environment variables, and the arguments win over them.</summary>
     public IReadOnlyDictionary<string, string?> Configuration { get; } = AspireTestApplication.CheckConfigurationKeys(configuration ?? new Dictionary<string, string?>(), nameof(configuration));
+
+    /// <summary>
+    /// Gets the gate the profile's start holds while Aspire runs its coordinated .NET build, such as
+    /// <see cref="CoordinatedBuildGate.Shared"/>, so the profiles and stacks of the process never build at once; <see langword="null"/>,
+    /// the default, starts without one.
+    /// </summary>
+    public CoordinatedBuildGate? BuildGate { get; init; }
 }

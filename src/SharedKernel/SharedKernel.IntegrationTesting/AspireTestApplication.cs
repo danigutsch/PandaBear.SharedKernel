@@ -149,6 +149,41 @@ public sealed class AspireTestApplication : IAsyncDisposable
         CancellationToken ct)
         where TAppHost : class
     {
+        return await Start<TAppHost>(healthyResourceNames, resourceStartupTimeout, appHostArguments, configuration, null, ct)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Starts an Aspire application with AppHost configuration arguments and values, and waits for resources; with a build gate, the
+    /// application runs Aspire's coordinated .NET build only while no other application of the gate runs its own. The AppHost reads the
+    /// values as configuration before its own code runs; they win over appsettings, user secrets and environment variables, and the
+    /// arguments win over them.
+    /// </summary>
+    /// <typeparam name="TAppHost">The AppHost entry-point type.</typeparam>
+    /// <param name="healthyResourceNames">Resource names that must become healthy before the method returns.</param>
+    /// <param name="resourceStartupTimeout">The resource startup timeout; it includes the wait for the gate.</param>
+    /// <param name="appHostArguments">AppHost configuration arguments.</param>
+    /// <param name="configuration">AppHost configuration values; a <see langword="null"/> value contributes nothing.</param>
+    /// <param name="buildGate">
+    /// The gate to hold from before the application starts until its coordinated build resources have ended or the start ended, such as
+    /// <see cref="CoordinatedBuildGate.Shared"/>; <see langword="null"/> starts without one.
+    /// </param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>The started test application.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="healthyResourceNames"/>, <paramref name="appHostArguments"/> or <paramref name="configuration"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when a key of <paramref name="configuration"/> is empty, white-space, or contains <c>=</c>.</exception>
+    /// <exception cref="TimeoutException">The gate was not free, a build did not end, or a resource was not healthy in time; the message says which, with the states and last log lines.</exception>
+    /// <exception cref="DistributedApplicationException">A resource became unavailable. The message includes diagnostics and the inner exception retains the Aspire failure.</exception>
+    /// <exception cref="AggregateException">Thrown when starting the application fails and tearing down the partially started application also fails.</exception>
+    public static async Task<AspireTestApplication> Start<TAppHost>(
+        IEnumerable<string> healthyResourceNames,
+        TimeSpan? resourceStartupTimeout,
+        IReadOnlyCollection<string> appHostArguments,
+        IReadOnlyDictionary<string, string?> configuration,
+        CoordinatedBuildGate? buildGate,
+        CancellationToken ct)
+        where TAppHost : class
+    {
         ArgumentNullException.ThrowIfNull(healthyResourceNames);
         ArgumentNullException.ThrowIfNull(appHostArguments);
         ArgumentNullException.ThrowIfNull(configuration);
@@ -160,7 +195,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
         var appBuilder = await DistributedApplicationTestingBuilder
             .CreateAsync<TAppHost>(arguments, linked.Token)
             .ConfigureAwait(false);
-        return await StartBuilt(appBuilder, healthyResourceNames, timeout, deadline, linked.Token, ct).ConfigureAwait(false);
+        return await StartBuilt(appBuilder, healthyResourceNames, timeout, buildGate, deadline, linked.Token, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -181,13 +216,40 @@ public sealed class AspireTestApplication : IAsyncDisposable
         TimeSpan? resourceStartupTimeout,
         CancellationToken ct)
     {
+        return await Start(builder, healthyResourceNames, resourceStartupTimeout, null, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Starts an Aspire application from a testing builder and waits for the requested resources to become healthy; with a build gate,
+    /// the application runs Aspire's coordinated .NET build only while no other application of the gate runs its own.
+    /// </summary>
+    /// <param name="builder">The configured testing application builder.</param>
+    /// <param name="healthyResourceNames">Resource names that must become healthy before the method returns.</param>
+    /// <param name="resourceStartupTimeout">The resource startup timeout; it includes the wait for the gate.</param>
+    /// <param name="buildGate">
+    /// The gate to hold from before the application starts until its coordinated build resources have ended or the start ended, such as
+    /// <see cref="CoordinatedBuildGate.Shared"/>; <see langword="null"/> starts without one.
+    /// </param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>The started test application.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="healthyResourceNames"/> is <see langword="null"/>.</exception>
+    /// <exception cref="TimeoutException">The gate was not free, a build did not end, or a resource was not healthy in time; the message says which, with the states and last log lines.</exception>
+    /// <exception cref="DistributedApplicationException">A resource became unavailable. The message includes diagnostics and the inner exception retains the Aspire failure.</exception>
+    /// <exception cref="AggregateException">Thrown when starting the application fails and tearing down the partially started application also fails.</exception>
+    public static async Task<AspireTestApplication> Start(
+        IDistributedApplicationTestingBuilder builder,
+        IEnumerable<string> healthyResourceNames,
+        TimeSpan? resourceStartupTimeout,
+        CoordinatedBuildGate? buildGate,
+        CancellationToken ct)
+    {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(healthyResourceNames);
 
         var timeout = resourceStartupTimeout ?? DefaultResourceStartupTimeout;
         using var deadline = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, deadline.Token);
-        return await StartBuilt(builder, healthyResourceNames, timeout, deadline, linked.Token, ct).ConfigureAwait(false);
+        return await StartBuilt(builder, healthyResourceNames, timeout, buildGate, deadline, linked.Token, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -358,16 +420,22 @@ public sealed class AspireTestApplication : IAsyncDisposable
         IDistributedApplicationTestingBuilder builder,
         IEnumerable<string> healthyResourceNames,
         TimeSpan timeout,
+        CoordinatedBuildGate? buildGate,
         CancellationTokenSource deadline,
         CancellationToken startupCt,
         CancellationToken ct)
     {
         DistributedApplication? app = null;
         ResourceLogTail? logs = null;
+        CoordinatedBuildGate.Turn? buildTurn = null;
         try
         {
             ConfigureTestResources(builder);
             app = await builder.BuildAsync(startupCt).ConfigureAwait(false);
+            if (buildGate is not null)
+            {
+                buildTurn = await EnterBuildGate(buildGate, timeout, deadline, startupCt, ct).ConfigureAwait(false);
+            }
 
             await app.StartAsync(startupCt).ConfigureAwait(false);
 
@@ -376,18 +444,98 @@ public sealed class AspireTestApplication : IAsyncDisposable
                 app.Services.GetRequiredService<ResourceLoggerService>(),
                 app.Services.GetRequiredService<ResourceNotificationService>(),
                 app.Services.GetRequiredService<DistributedApplicationModel>().Resources);
+            if (buildTurn is not null)
+            {
+                // The rest of the start, from launching the built projects to their health, runs while another application builds.
+                await WaitForCoordinatedBuilds(app, logs, timeout, deadline, startupCt, ct).ConfigureAwait(false);
+                buildTurn.Pass();
+                buildTurn = null;
+            }
+
             await WaitForHealthy(app, logs, [.. healthyResourceNames], timeout, deadline, startupCt, ct).ConfigureAwait(false);
             return new AspireTestApplication(builder, app, logs);
         }
         catch (Exception startupFailure)
         {
             var teardownFailures = await Teardown(app, builder, logs).ConfigureAwait(false);
+
+            // A failed or cancelled start passes the gate on after its teardown stopped any build it had started.
+            buildTurn?.Pass();
             if (teardownFailures.Count > 0)
             {
                 throw CreateStartupAndTeardownFailure(startupFailure, teardownFailures);
             }
 
             throw;
+        }
+    }
+
+    /// <summary>Waits for the turn of a start at the build gate.</summary>
+    /// <param name="buildGate">The gate.</param>
+    /// <param name="timeout">How long the start may take.</param>
+    /// <param name="deadline">Cancelled when the start runs out of time.</param>
+    /// <param name="startupCt">Cancelled when the start runs out of time or the caller cancels.</param>
+    /// <param name="ct">The caller's cancellation token.</param>
+    /// <returns>The turn; passing it lets the next start through.</returns>
+    /// <exception cref="TimeoutException">The gate was not free before the start ran out of time.</exception>
+    private static async Task<CoordinatedBuildGate.Turn> EnterBuildGate(
+        CoordinatedBuildGate buildGate,
+        TimeSpan timeout,
+        CancellationTokenSource deadline,
+        CancellationToken startupCt,
+        CancellationToken ct)
+    {
+        try
+        {
+            return await buildGate.Enter(startupCt).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException cancellation) when (deadline.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"The coordinated build gate was not free within {timeout}: another application held it for its .NET build."),
+                cancellation);
+        }
+    }
+
+    /// <summary>Waits until every coordinated build resource of the application has ended, successfully or not.</summary>
+    /// <param name="app">The application.</param>
+    /// <param name="logs">The application's log tail.</param>
+    /// <param name="timeout">How long the start may take.</param>
+    /// <param name="deadline">Cancelled when the start runs out of time.</param>
+    /// <param name="startupCt">Cancelled when the start runs out of time or the caller cancels.</param>
+    /// <param name="ct">The caller's cancellation token.</param>
+    /// <returns>A task that completes when no build of the application runs any more.</returns>
+    /// <exception cref="TimeoutException">A build did not end in time; the message holds the builds' states and last log lines.</exception>
+    private static async Task WaitForCoordinatedBuilds(
+        DistributedApplication app,
+        ResourceLogTail logs,
+        TimeSpan timeout,
+        CancellationTokenSource deadline,
+        CancellationToken startupCt,
+        CancellationToken ct)
+    {
+        // A failed build ends too; the projects that wait for it then fail to start, and the health wait reports them.
+        string[] builds = [.. app.Services.GetRequiredService<DistributedApplicationModel>().Resources
+            .Where(CoordinatedBuildGate.IsBuild)
+            .Select(static resource => resource.Name)];
+        var notifications = app.Services.GetRequiredService<ResourceNotificationService>();
+        try
+        {
+            await Task.WhenAll(builds.Select(build => notifications.WaitForResourceAsync(
+                build,
+                resourceEvent => CoordinatedBuildGate.HasEnded(resourceEvent.Snapshot),
+                startupCt))).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException cancellation) when (deadline.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            throw NotReady(
+                string.Create(CultureInfo.InvariantCulture, $"Coordinated .NET builds did not end within {timeout}."),
+                notifications,
+                logs,
+                builds,
+                cancellation);
         }
     }
 
