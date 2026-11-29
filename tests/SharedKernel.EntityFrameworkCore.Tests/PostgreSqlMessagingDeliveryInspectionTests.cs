@@ -57,6 +57,7 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         transported.EventId.ShouldBe(eventId);
         transported.WorkflowCorrelationId.ShouldBe(workflowId);
         recovered.Retained.EventId.ShouldBe(eventId);
+        recovered.Retained.WorkflowCorrelationId.ShouldBe(workflowId);
         recovered.Retained.PublishedAt.ShouldBe(clock.GetUtcNow());
         recovered.Retained.FailedAttempts.ShouldBe(1);
         recovered.Retained.NextAttemptAt.ShouldBeNull();
@@ -328,7 +329,8 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct);
         var publishedAt = Cutoff.AddMinutes(1);
-        var row = await scenario.SeedOutbox(Cutoff, ct, message => message.MarkPublished(publishedAt));
+        var workflowId = Guid.CreateVersion7();
+        var row = await scenario.SeedOutbox(Cutoff, ct, message => message.MarkPublished(publishedAt), workflowId);
 
         // Act
         var result = await scenario.InspectRetainedOutboxWithMetadataGrants(row.EventId, ct);
@@ -337,6 +339,7 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         result.HasBroaderAccess.ShouldBeFalse();
         result.Delivery.ShouldNotBeNull().PublishedAt.ShouldBe(publishedAt);
         result.Delivery.StorageId.ShouldBe(row.Id);
+        result.Delivery.WorkflowCorrelationId.ShouldBe(workflowId);
     }
 
     [Fact]

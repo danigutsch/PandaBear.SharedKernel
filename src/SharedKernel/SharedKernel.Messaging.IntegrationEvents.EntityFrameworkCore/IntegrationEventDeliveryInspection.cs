@@ -32,6 +32,7 @@ public static class IntegrationEventDeliveryInspection
                 StorageId = message.Id,
                 EventId = message.EventId,
                 EventType = message.EventType,
+                WorkflowCorrelationId = message.WorkflowCorrelationId,
                 RecordedAt = message.EnqueuedAt,
                 PublishedAt = message.PublishedAt,
                 FailedAttempts = message.PublishAttempts,

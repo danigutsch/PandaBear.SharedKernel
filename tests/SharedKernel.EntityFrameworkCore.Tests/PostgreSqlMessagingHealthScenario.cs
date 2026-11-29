@@ -162,16 +162,39 @@ internal sealed class PostgreSqlMessagingHealthScenario(
 
     /// <summary>Stores a consumer's transport message after applying any requested test transition.</summary>
     internal async Task SeedTransport(string consumer, DateTimeOffset receivedAt, CancellationToken ct,
-        Action<IntegrationEventTransportMessage>? transition = null, string? eventId = null, string? extensionAttributesJson = null)
+        Action<IntegrationEventTransportMessage>? transition = null, string? eventId = null, string? extensionAttributesJson = null,
+        string? payload = "{}")
     {
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
         var id = Guid.CreateVersion7();
-        var envelope = TransportEnvelopeFactory.Create(eventId ?? id.ToString("D"), extensionAttributesJson);
+        var envelope = TransportEnvelopeFactory.Create(eventId ?? id.ToString("D"), extensionAttributesJson, payload);
         var message = new IntegrationEventTransportMessage(id, consumer, envelope, receivedAt);
         transition?.Invoke(message);
         context.Set<IntegrationEventTransportMessage>().Add(message);
         await context.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Stores an outbox message with a chosen payload after applying any requested test transition.</summary>
+    internal async Task<IntegrationEventOutboxMessage> SeedOutboxPayload(string? payload, DateTimeOffset enqueuedAt,
+        CancellationToken ct, Action<IntegrationEventOutboxMessage>? transition = null, Guid? workflowCorrelationId = null)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
+        var message = MessagingControlTestValues.CreateOutbox(payload, enqueuedAt, workflowCorrelationId);
+        transition?.Invoke(message);
+        context.Set<IntegrationEventOutboxMessage>().Add(message);
+        await context.SaveChangesAsync(ct);
+        return message;
+    }
+
+    /// <summary>Runs an operation on the writer context in a fresh scope and records only its commands.</summary>
+    internal async Task<TResult> Run<TResult>(Func<DbContext, Task<TResult>> operation)
+    {
+        commands.Clear();
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
+        return await operation(context);
     }
 
     /// <summary>Reads the outbox aggregate from a fresh scope.</summary>
@@ -250,7 +273,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
         {
             await using var grant = dataSource.CreateCommand($"""
                 GRANT USAGE ON SCHEMA {OutboxSchema} TO "{role}";
-                GRANT SELECT ("Id", "EventId", "EventType", "EnqueuedAt", "PublishedAt", "PublishAttempts",
+                GRANT SELECT ("Id", "EventId", "EventType", "WorkflowCorrelationId", "EnqueuedAt", "PublishedAt", "PublishAttempts",
                     "LastPublishAttemptAt", "NextPublishAttemptAt")
                     ON {OutboxSchema}.{OutboxTable} TO "{role}";
                 """);

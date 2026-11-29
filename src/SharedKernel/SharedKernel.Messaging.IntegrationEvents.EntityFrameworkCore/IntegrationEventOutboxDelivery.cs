@@ -12,6 +12,9 @@ public sealed class IntegrationEventOutboxDelivery
     /// <summary>Gets the envelope's stable event type.</summary>
     public required string EventType { get; init; }
 
+    /// <summary>Gets the workflow correlation identifier supplied at enqueue, when available.</summary>
+    public Guid? WorkflowCorrelationId { get; init; }
+
     /// <summary>Gets when the row was recorded in the outbox.</summary>
     public required DateTimeOffset RecordedAt { get; init; }
 
