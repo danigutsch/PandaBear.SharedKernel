@@ -106,3 +106,40 @@ Restore into a distinct, prepared lease. The caller provisions the effective own
 extensions, and database-level privileges. The caller also verifies its data, owners, and grants afterward.
 The helper preserves native atomic restore, returns the bounded table of contents, and reports exit codes
 without echoing child diagnostics. Do not use production credentials or production backups in a test fixture.
+
+## Catalog snapshots for migration rehearsals
+
+`PostgreSqlCatalogSnapshot` captures the structure of a database so a rollback rehearsal can prove that `Down`
+restores what `Up` changed. Capture before applying a migration, apply it and roll it back, capture again, and
+compare:
+
+```csharp
+var before = await PostgreSqlCatalogSnapshot.Capture(database.DataSource, static name => name is "billing" or "public", ct);
+// Apply the migration, then roll it back.
+var after = await PostgreSqlCatalogSnapshot.Capture(database.DataSource, static name => name is "billing" or "public", ct);
+after.AssertMatches(before);
+```
+
+The snapshot reads only `pg_catalog`. It captures schema names; tables; columns with their position among the
+live columns, type, collation, nullability, default, identity, and generation expression; primary key, foreign key,
+unique, check, and exclusion constraints as `pg_get_constraintdef` writes them; indexes as `pg_get_indexdef` writes
+them, including invalid ones; user triggers with their enabled state and function; views; sequences; and functions
+and procedures that no extension owns. It captures no roles, owners, privileges, statistics, or rows. Without a
+filter it captures every schema except `information_schema` and the `pg_` system schemas; the overload with a
+predicate captures only the schemas the predicate accepts.
+
+Two snapshots are equal when they hold the same objects with the same definitions. `DescribeDifferences(expected)`
+returns an empty string for equal snapshots, and otherwise one entry per object: `missing` (only in the expected
+snapshot), `unexpected` (only in this one), or `changed`, with both definitions. `AssertMatches(expected)` throws
+`PostgreSqlCatalogMismatchException` with that report.
+
+Three gotchas made rehearsals pass when they should have failed:
+
+- EF Core 11 scaffolds `migrationBuilder.EnsureSchema(name)` in `Up` but no `DropSchema(name)` in `Down`, so a
+  rollback leaves the schema behind. A comparison of tables alone misses it; the snapshot compares schema names, so
+  add the `DropSchema` call to `Down` by hand.
+- `information_schema` lists only the objects that the current role has a privilege on, so a scoped role sees fewer
+  tables there than exist. The snapshot reads `pg_catalog`, which lists every object to every role.
+- PostgreSQL 18 also records each NOT NULL constraint in `pg_constraint`, with `contype = 'n'`, which changes exact
+  constraint counts between server versions. The snapshot leaves those rows out; each column's nullability already
+  records them.
