@@ -23,3 +23,5 @@ static SharedKernel.Scheduling.SchedulingTelemetry.TagOutcome.get -> string!
 static SharedKernel.Scheduling.SchedulingTelemetry.TagErrorType.get -> string!
 static SharedKernel.Scheduling.SchedulingTelemetry.TagServiceName.get -> string!
 virtual SharedKernel.Scheduling.PollingBackgroundService.ExecuteDrainCycle(System.Threading.CancellationToken stoppingToken) -> System.Threading.Tasks.ValueTask
+SharedKernel.Scheduling.BatchDrain.BatchDrain(string! serviceName, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void
+SharedKernel.Scheduling.PollingBackgroundService.PollingBackgroundService(Microsoft.Extensions.Logging.ILogger! logger, string! serviceName, System.TimeSpan pollInterval, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void

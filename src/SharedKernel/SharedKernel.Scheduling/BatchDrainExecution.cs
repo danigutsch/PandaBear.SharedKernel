@@ -4,16 +4,17 @@ namespace SharedKernel.Scheduling;
 
 /// <summary>Runs and observes batches independently of the owner's scheduling and registration lifetime.</summary>
 /// <param name="serviceName">The stable service name used for telemetry.</param>
-internal sealed class BatchDrainExecution(string serviceName)
+/// <param name="instruments">The instruments that record the drain and observe its active batch.</param>
+internal sealed class BatchDrainExecution(string serviceName, SchedulingInstruments instruments)
 {
     private long batchStartedAt;
 
     /// <summary>Registers the active-batch measurement for the owner's lifetime.</summary>
     internal void StartObserving(CancellationToken stoppingToken) =>
-        SchedulingTelemetry.RegisterBatchDrain(this, serviceName, stoppingToken);
+        instruments.RegisterBatchDrain(this, serviceName, stoppingToken);
 
     /// <summary>Removes the owner's active-batch measurement.</summary>
-    internal void StopObserving() => SchedulingTelemetry.UnregisterBatchDrain(this);
+    internal void StopObserving() => instruments.UnregisterBatchDrain(this);
 
     /// <summary>Gets the active batch's age in seconds, or zero between batches.</summary>
     internal double GetActiveBatchDurationSeconds()
@@ -39,10 +40,10 @@ internal sealed class BatchDrainExecution(string serviceName)
             do
             {
                 processed = await ExecuteTrackedBatch(executeBatch, ct).ConfigureAwait(false);
-                SchedulingTelemetry.PollingBatches.Add(1, new KeyValuePair<string, object?>(SchedulingTelemetry.TagServiceName, serviceName));
+                instruments.PollingBatches.Add(1, new KeyValuePair<string, object?>(SchedulingTelemetry.TagServiceName, serviceName));
                 if (processed > 0)
                 {
-                    SchedulingTelemetry.PollingItems.Add(processed, new KeyValuePair<string, object?>(SchedulingTelemetry.TagServiceName, serviceName));
+                    instruments.PollingItems.Add(processed, new KeyValuePair<string, object?>(SchedulingTelemetry.TagServiceName, serviceName));
                     totalProcessed += processed;
                 }
             }
@@ -67,7 +68,7 @@ internal sealed class BatchDrainExecution(string serviceName)
         {
             var durationSeconds = Stopwatch.GetElapsedTime(startedAt).TotalSeconds;
             activity?.SetTag(SchedulingTelemetry.TagItemCount, totalProcessed);
-            SchedulingTelemetry.PollingCycleDuration.Record(
+            instruments.PollingCycleDuration.Record(
                 durationSeconds,
                 new KeyValuePair<string, object?>(SchedulingTelemetry.TagServiceName, serviceName),
                 new KeyValuePair<string, object?>(SchedulingTelemetry.TagOutcome, outcome));

@@ -170,7 +170,9 @@ carries `db.system.name` = `postgresql`.
 
 ### SharedKernel.Scheduling
 
-Meter and activity source `SharedKernel.Scheduling` (`SchedulingTelemetry.Name`).
+Meter and activity source `SharedKernel.Scheduling` (`SchedulingTelemetry.Name`). A drain or polling service given the host's
+`IMeterFactory` creates the meter through it, so each dependency-injection container has its own meter and active-batch gauge;
+one created without a factory uses the process-wide meter.
 
 | Instrument | Kind | Unit | Description | Attributes |
 | --- | --- | --- | --- | --- |
