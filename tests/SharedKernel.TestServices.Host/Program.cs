@@ -27,12 +27,19 @@ internal static class Program
         Justification = "The host reports every failure on standard error and exits 1; an unhandled exception would only end the process without stopping the container first.")]
     private static async Task<int> Main(string[] args)
     {
-        using var standardInput = Console.OpenStandardInput();
+        var runTests = args is ["--dotnet-test", ..];
+        using var standardInput = runTests ? null : Console.OpenStandardInput();
         using var shutdown = new ShutdownRequest(standardInput, ShutdownRequest.TerminationSignals);
         try
         {
-            var readyFile = ReadyFile.Resolve(Environment.GetEnvironmentVariable);
-            await using var services = await SharedTestServices.Start(CreateBuilder(), args.Length == 0 ? SharedTestServices.Variables : args, Console.Error, shutdown.Token).ConfigureAwait(false);
+            var readyFile = runTests ? null : ReadyFile.Resolve(Environment.GetEnvironmentVariable);
+            var variables = runTests || args.Length == 0 ? SharedTestServices.Variables : args;
+            await using var services = await SharedTestServices.Start(CreateBuilder(), variables, Console.Error, shutdown.Token).ConfigureAwait(false);
+            if (readyFile is null)
+            {
+                return await DotnetTest.Run(args[1..], services.Values, shutdown.Token).ConfigureAwait(false);
+            }
+
             ReadyFile.Publish(readyFile, services.Values);
             var handedOver = string.Join(", ", services.Values.Select(static value => value.Value == UmamiTestWebsite.Unavailable ? value.Variable + " (unavailable)" : value.Variable));
             await Console.Out.WriteLineAsync($"The test services are ready and the ready file hands over {handedOver}.").ConfigureAwait(false);
@@ -42,8 +49,8 @@ internal static class Program
         }
         catch (OperationCanceledException) when (shutdown.Token.IsCancellationRequested)
         {
-            await Console.Out.WriteLineAsync($"Stopped before the test services were ready: {shutdown.Reason}.").ConfigureAwait(false);
-            return 0;
+            await Console.Out.WriteLineAsync($"Stopping the test services: {shutdown.Reason}.").ConfigureAwait(false);
+            return runTests ? 1 : 0;
         }
         catch (Exception failure)
         {
