@@ -31,7 +31,17 @@ public sealed record ServiceConfiguration(
             return null;
         }
 
-        var required = projects.Where(ProjectVariables.ContainsKey).SelectMany(project => ProjectVariables[project]).ToHashSet(StringComparer.Ordinal);
+        var required = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var project in projects)
+        {
+            if (!ProjectVariables.TryGetValue(project, out var variables))
+            {
+                return null;
+            }
+
+            required.UnionWith(variables);
+        }
+
         return [.. ValueVariables.Where(required.Contains)];
     }
 
