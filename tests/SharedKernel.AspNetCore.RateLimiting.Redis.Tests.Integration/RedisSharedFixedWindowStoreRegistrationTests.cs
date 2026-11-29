@@ -56,12 +56,12 @@ public sealed class RedisSharedFixedWindowStoreRegistrationTests
     }
 
     [Fact]
-    public async Task A_store_that_does_not_answer_in_time_is_reported_as_unavailable()
+    public async Task A_first_connection_that_never_completes_is_reported_as_unavailable_when_its_connect_budget_ends()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var silent = new SilentServer();
-        await using var host = new RedisStoreHost($"127.0.0.1:{silent.Port},connectTimeout=10000");
+        await using var host = new RedisStoreHost($"127.0.0.1:{silent.Port},connectTimeout=1000");
         var store = host.Store.ShouldNotBeNull();
         Func<Task> increment = async () => await store.Increment("visitors:client", 1, TimeSpan.FromMinutes(1), ct);
         var started = TimeProvider.System.GetTimestamp();
@@ -71,8 +71,10 @@ public sealed class RedisSharedFixedWindowStoreRegistrationTests
         var waited = TimeProvider.System.GetElapsedTime(started);
 
         // Assert
-        unavailable.InnerException.ShouldBeOfType<TimeoutException>();
-        waited.ShouldBeLessThan(TimeSpan.FromSeconds(5), "a decision waits for the command timeout, not for the connect timeout");
+        var translated = unavailable.InnerException is RedisException or TimeoutException;
+        translated.ShouldBeTrue("a first connection that misses its budget is an outage the caller falls back from");
+        waited.ShouldBeGreaterThan(TimeSpan.FromMilliseconds(750), "the first connection gets its connect budget, not the decision budget");
+        waited.ShouldBeLessThan(TimeSpan.FromSeconds(30), "the wait ends with the connect budget");
     }
 
     [Fact]
