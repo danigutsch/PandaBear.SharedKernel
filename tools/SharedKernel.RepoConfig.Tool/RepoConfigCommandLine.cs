@@ -780,6 +780,7 @@ internal static class RepoConfigCommandLine
                     output,
                     error,
                     reportTeardown,
+                    environment.IsolatedPodmanOwnedProcessWait,
                     token),
                 ct);
         });

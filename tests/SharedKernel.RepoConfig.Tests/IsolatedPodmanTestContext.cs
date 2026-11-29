@@ -39,6 +39,9 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
     /// <summary>Gets or sets whether the fixture removes deliberately retained graph roots on disposal.</summary>
     public bool DeleteRetainedRoots { get; set; } = true;
 
+    /// <summary>Gets or sets how long a run waits for owned processes to exit after teardown, or <see langword="null"/> for the default.</summary>
+    public TimeSpan? OwnedProcessWait { get; set; }
+
     /// <summary>Gets the observed Podman operations in invocation order.</summary>
     public List<string> Operations { get; } = [];
 
@@ -77,12 +80,35 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new RepoConfigToolEnvironment(_directory.Path) { PodmanHost = Host, IsolatedPodmanCommandRunner = runner };
+        var environment = new RepoConfigToolEnvironment(_directory.Path)
+        {
+            PodmanHost = Host,
+            IsolatedPodmanCommandRunner = runner,
+            IsolatedPodmanOwnedProcessWait = OwnedProcessWait,
+        };
         var exitCode = await RepoConfigToolRunner.Run(
             ["run-isolated-podman", "--image-store", ImageStore, .. options, "--", .. child],
             output, error, environment, cancellationToken).ConfigureAwait(false);
         return (exitCode, output.ToString(), error.ToString());
     }
+
+    /// <summary>Adds a live process to the fake proc tree, with its command name, NUL-separated environment and command line.</summary>
+    /// <param name="pid">The process identifier.</param>
+    /// <param name="name">The command name that <c>comm</c> reports.</param>
+    /// <param name="environment">The environment entries, as <c>NAME=value</c>.</param>
+    /// <param name="arguments">The command line.</param>
+    public void AddProcess(int pid, string name, IEnumerable<string> environment, IEnumerable<string> arguments)
+    {
+        var process = Directory.CreateDirectory(Path.Combine(_directory.Path, pid.ToString(System.Globalization.CultureInfo.InvariantCulture))).FullName;
+        File.WriteAllText(Path.Combine(process, "comm"), name + "\n");
+        File.WriteAllText(Path.Combine(process, "environ"), string.Concat(environment.Select(static entry => entry + "\0")));
+        File.WriteAllText(Path.Combine(process, "cmdline"), string.Concat(arguments.Select(static argument => argument + "\0")));
+    }
+
+    /// <summary>Removes a process from the fake proc tree, as if it exited.</summary>
+    /// <param name="pid">The process identifier.</param>
+    public void RemoveProcess(int pid) =>
+        Directory.Delete(Path.Combine(_directory.Path, pid.ToString(System.Globalization.CultureInfo.InvariantCulture)), recursive: true);
 
     /// <summary>Stages one private image layer with a directory the host user cannot write.</summary>
     [UnsupportedOSPlatform("windows")]

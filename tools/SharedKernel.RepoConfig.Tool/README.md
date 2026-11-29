@@ -861,6 +861,33 @@ reports the retained private directories and returns a failure. It only removes 
 verified private engine. The wrapper allows up to two minutes for cleanup and up to three minutes to
 shut down after Ctrl+C or SIGTERM. Tests using a Docker API socket need a separate setup.
 
+When the child runs to its own exit, the wrapper also verifies that the private
+engine is quiescent through teardown. A process is owned when its environment
+carries the private engine configuration, which every process the child starts
+inherits, or when its command line names a private engine path, as conmon and
+its cleanup commands do. After removing the engine's resources, the wrapper
+waits up to 30 seconds for owned processes to exit. A late call into the private
+engine, such as an orchestrator inspecting a container while it shuts down,
+would otherwise recreate the graph, runtime and `libpod/alive` paths after their
+removal. After deleting the private directories, it checks for a second that
+they stay deleted and that no owned process appears. A violation fails the run
+like a failed ownership check: the wrapper names each owned process by ID and
+command name, reports the retained private directories, and returns 1 unless
+the child already failed. The wrapper stops nothing, and processes that are not
+owned, including other users' processes and the wrapper itself, never count.
+Polling cannot see a process that starts and ends between two samples. A run
+that is canceled, times out or stops on a guard keeps the existing teardown
+without these checks.
+
+A child that builds code can leave the compiler server (`VBCSCompiler`) or
+MSBuild nodes running, and they count as owned leftovers. Set
+`UseSharedCompilation=false`, `MSBUILDDISABLENODEREUSE=1` and
+`DOTNET_CLI_USE_MSBUILD_SERVER=false` in the child's environment, or end the
+servers with `dotnet build-server shutdown` before the child exits.
+[dotnet build-server][repo-dotnet-build-server]
+
+[repo-dotnet-build-server]: https://learn.microsoft.com/dotnet/core/tools/dotnet-build-server
+
 ## Command resource budgets
 
 `run-with-budget` checks the caller's Linux host memory and scratch filesystem before the command starts and

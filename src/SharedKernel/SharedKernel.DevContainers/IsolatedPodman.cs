@@ -109,7 +109,7 @@ public static class IsolatedPodman
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken) =>
-        Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, cancellationToken);
+        Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, null, cancellationToken);
 
     /// <summary>Reports the verified engine teardown independently of the child's outcome or cancellation.</summary>
     /// <exception cref="ArgumentNullException">A required host, command, runner, or writer is null.</exception>
@@ -126,6 +126,7 @@ public static class IsolatedPodman
         TextWriter output,
         TextWriter error,
         Action<bool>? reportTeardown,
+        TimeSpan? ownedProcessWait,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -191,6 +192,7 @@ public static class IsolatedPodman
         var cleaned = false;
         var pipesRemoved = true;
         var childTimedOut = false;
+        var childCompleted = false;
         var exitCode = 1;
         try
         {
@@ -222,13 +224,18 @@ public static class IsolatedPodman
                 await output.WriteAsync(result.StandardOutput.AsMemory(), cancellationToken).ConfigureAwait(false);
                 await error.WriteAsync(result.StandardError.AsMemory(), cancellationToken).ConfigureAwait(false);
                 exitCode = result.ExitCode;
+                childCompleted = true;
             }
         }
         finally
         {
             if (verified)
             {
-                cleaned = await TryCleanup(workspace, privateHost, output, error, childTimedOut).ConfigureAwait(false);
+                // Only a child that ran to its own exit promises a quiescent engine; a stopped one keeps the forced-stop teardown.
+                var quiescence = childCompleted ? workspace.Quiescence(host.ProcRoot) : null;
+                cleaned = await TryCleanup(
+                    workspace, privateHost, output, error, childTimedOut, quiescence,
+                    ownedProcessWait ?? IsolatedPodmanQuiescence.DefaultOwnedProcessWait).ConfigureAwait(false);
             }
             if (pipes is not null)
             {
@@ -292,7 +299,8 @@ public static class IsolatedPodman
     }
 
     private static async Task<bool> TryCleanup(
-        Workspace workspace, PodmanDnsHost host, TextWriter output, TextWriter error, bool childTimedOut)
+        Workspace workspace, PodmanDnsHost host, TextWriter output, TextWriter error, bool childTimedOut,
+        IsolatedPodmanQuiescence? quiescence, TimeSpan ownedProcessWait)
     {
         using var deadline = new CancellationTokenSource(CleanupTimeout);
         try
@@ -316,7 +324,19 @@ public static class IsolatedPodman
 
             workspace.VerifyFiles();
             await Query(host, ["image", "rm", "--all"], deadline.Token).ConfigureAwait(false);
+            if (quiescence is not null)
+            {
+                // A late caller of the private engine, such as an orchestrator that inspects a container while it shuts down,
+                // recreates the engine paths if they are removed under it, so the files stay until every owned process is gone.
+                await quiescence.WaitForOwnedExit(ownedProcessWait, deadline.Token).ConfigureAwait(false);
+            }
+
             workspace.Delete();
+            if (quiescence is not null)
+            {
+                await quiescence.VerifyRemoved(deadline.Token).ConfigureAwait(false);
+            }
+
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
@@ -474,6 +494,11 @@ public static class IsolatedPodman
             await File.WriteAllTextAsync(_storageConfig, _expectedStorage, ct).ConfigureAwait(false);
             await File.WriteAllTextAsync(_engineConfig, _expectedEngine, ct).ConfigureAwait(false);
         }
+
+        public IsolatedPodmanQuiescence Quiescence(string procRoot) => new(
+            procRoot,
+            ["CONTAINERS_CONF=" + _engineConfig, "CONTAINERS_STORAGE_CONF=" + _storageConfig],
+            HasSeparateRuntime ? [Root, RuntimeRoot] : [Root]);
 
         public void SetEnvironment(ProcessStartInfo startInfo)
         {
