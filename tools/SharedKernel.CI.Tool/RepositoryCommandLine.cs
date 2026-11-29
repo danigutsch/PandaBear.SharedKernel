@@ -431,6 +431,12 @@ internal static partial class RepositoryCommandLine
         symbolsOption.Required = true;
         var verifyOutput = PathOption("--output", "Gate evidence file to write. Relative to the root.", "file");
         verifyOutput.DefaultValueFactory = static _ => CoverageVerifier.DefaultGateEvidencePath;
+        var detailsOption = new Option<bool>("--details")
+        {
+            Description = "Also print the uncovered changed lines and conditions of each file, the most uncovered first.",
+        };
+        var detailsOutputOption = PathOption(
+            "--details-output", "JSON file that receives the per-file detail whether the check passes or fails. Relative to the root.", "file");
         var verifyRoot = CreateRootOption(workingDirectory);
         var verify = new Command(
             "verify",
@@ -440,6 +446,8 @@ internal static partial class RepositoryCommandLine
             baseOption,
             symbolsOption,
             verifyOutput,
+            detailsOption,
+            detailsOutputOption,
             verifyRoot,
         };
         verify.SetAction((parseResult, ct) => Execute(
@@ -453,6 +461,8 @@ internal static partial class RepositoryCommandLine
                     parseResult.GetRequiredValue(baseOption),
                     parseResult.GetRequiredValue(symbolsOption),
                     parseResult.GetRequiredValue(verifyOutput),
+                    parseResult.GetValue(detailsOption),
+                    parseResult.GetValue(detailsOutputOption),
                     output,
                     ct);
             },

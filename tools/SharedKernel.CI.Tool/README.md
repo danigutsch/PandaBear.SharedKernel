@@ -526,6 +526,23 @@ Whether the check passes, fails, or is canceled, `--output` (default `TestResult
 checkout), `base`, `configurationSha256` (the hash of `.config/sharedkernel-ci.json`), the `reports` read, and the
 `error` of a failed check. For a pull request merge checkout, pass the merge commit's first parent as `--base`.
 
+To see which changed code is uncovered, add `--details`, `--details-output <file>`, or both:
+
+```text
+dotnet tool run ci -- coverage verify --report artifacts --base "$BASE_SHA" --symbols TestResults/symbol-evidence.json --details --details-output TestResults/coverage-details.json
+```
+
+`--details` prints, before the totals, one line per counted file, the most uncovered first and then by path: its
+uncovered and total lines and conditions, its uncovered lines, and its lines whose conditions are only partly covered.
+The counts come from the same measurement as the totals, so they add up to `covered` and `total`: a merged line is
+covered when any report hits it, its conditions are those of the report that covers the most, and excluded files and
+files without executable code are left out.
+
+`--details-output` writes the same detail as JSON whether the check passes or fails: `counted` (false when the check
+failed before it counted, with no files), `covered` and `total` (the sums of the files), and `files`, in the same order,
+each with `path`, `covered`, `total`, `uncovered`, `hitLines`, `lines`, `hitConditions`, `conditions`, `uncoveredLines`,
+and `partialConditions` (`line`, `covered`, `total`), plus the `error` of a failed check.
+
 ### stage-candidate
 
 ```text

@@ -76,6 +76,8 @@ public sealed class RepositoryToolCallerTests
                 "coverage verify --report artifacts --base $BASE_SHA --symbols TestResults/symbol-evidence.json",
                 "run --slice library --coverage --coverage-evidence",
                 "coverage measure-staged --evidence TestResults/selection/execution-library/results/coverage-evidence.json",
+                "coverage verify --report artifacts --base $BASE_SHA --symbols TestResults/symbol-evidence.json --details"
+                    + " --details-output TestResults/coverage-details.json",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed"
                     + " --repository danigutsch/PandaBear.SharedKernel",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed"
