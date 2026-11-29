@@ -5,22 +5,24 @@ namespace SharedKernel.IntegrationTesting;
 /// <summary>
 /// An xUnit assembly (or class) fixture for system tests: it starts an Aspire application per profile on the first demand, once per test
 /// run, gives each profile its own folder of a private <see cref="TestWorkspace"/>, and on disposal stops every application and removes the
-/// workspace. Nothing starts until a test asks, so tests that need no application pay nothing. Subclass it and implement
-/// <see cref="Start"/>; for an AppHost project use <see cref="AspireAppHostFixture{TAppHost}"/>.
+/// workspace. Nothing starts until a test asks, so tests that need no application pay nothing. <see cref="Stop"/> stops one profile early,
+/// such as from the collection fixture of the tests that need an application of their own. Subclass it and implement <see cref="Start"/>;
+/// for an AppHost project use <see cref="AspireAppHostFixture{TAppHost}"/>.
 /// </summary>
 public abstract class AspireSystemFixture : IAsyncDisposable
 {
     /// <summary>The profile <see cref="Application(CancellationToken)"/> starts.</summary>
     public const string DefaultProfile = "default";
 
-    private readonly OnDemandResources<AspireTestApplication> _applications;
+    private readonly OnDemandResources<AspireProfileRun> _applications;
     private readonly Lazy<TestWorkspace> _workspace;
+    private volatile bool _disposing;
 
     /// <summary>Initializes the fixture; the workspace is created with the first application.</summary>
     protected AspireSystemFixture()
     {
         _workspace = new Lazy<TestWorkspace>(() => TestWorkspace.Create(WorkspaceName), LazyThreadSafetyMode.ExecutionAndPublication);
-        _applications = new OnDemandResources<AspireTestApplication>((profile, ct) => Start(profile, Workspace.Folder(profile), ct));
+        _applications = new OnDemandResources<AspireProfileRun>(StartProfile);
     }
 
     /// <summary>Gets the workspace of this run; created on first use.</summary>
@@ -34,13 +36,29 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     /// <returns>The started application.</returns>
     public Task<AspireTestApplication> Application(CancellationToken ct) => Application(DefaultProfile, ct);
 
-    /// <summary>Gets the application of a profile, starting it on the first demand; every later caller shares it.</summary>
+    /// <summary>Gets the application of a profile, starting it on the first demand; every later caller shares it until it is stopped.</summary>
     /// <param name="profile">The profile, which names its own application and folder.</param>
     /// <param name="ct">The caller's token; cancelling it abandons only this wait.</param>
     /// <returns>The started application.</returns>
     /// <exception cref="ArgumentException"><paramref name="profile"/> is blank.</exception>
     /// <exception cref="ObjectDisposedException">The fixture was disposed.</exception>
-    public Task<AspireTestApplication> Application(string profile, CancellationToken ct) => _applications.Get(profile, ct);
+    public Task<AspireTestApplication> Application(string profile, CancellationToken ct) => ApplicationOf(_applications.Get(profile, ct));
+
+    /// <summary>
+    /// Stops the application of one profile and removes its folder; the other profiles keep running. The next demand of the profile starts
+    /// it again, in an empty folder, once this stop has finished, even when it failed. A profile that never started is left alone.
+    /// </summary>
+    /// <param name="profile">The profile.</param>
+    /// <returns>
+    /// A task that completes when the application is stopped and its folder removed. It faults with the failure of stopping the application
+    /// or of removing its folder, or with an <see cref="AggregateException"/> that holds both.
+    /// </returns>
+    /// <remarks>
+    /// Call it after the tests that use the profile have finished, such as from the <c>DisposeAsync</c> of their collection fixture. A test
+    /// that asks for the profile while it stops gets the stopping application or the next one. After the fixture is disposed it does nothing.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="profile"/> is blank.</exception>
+    public ValueTask Stop(string profile) => _applications.Release(profile);
 
     /// <summary>Stops every started application, then removes the workspace.</summary>
     /// <returns>A task that completes when everything is cleaned up.</returns>
@@ -51,6 +69,8 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The workspace is removed before stop failures are reported.")]
     public async ValueTask DisposeAsync()
     {
+        // The workspace removal below takes every profile folder with it.
+        _disposing = true;
         Exception? stopFailure = null;
         try
         {
@@ -83,12 +103,29 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     }
 
     /// <summary>
-    /// Starts the application of a profile. Called once per profile, synchronously on the first caller's thread (Aspire reads metadata from
-    /// the synchronous call stack, so a resource-only builder must be created here, in the test assembly).
+    /// Starts the application of a profile. Called once per profile and start, synchronously on the first caller's thread (Aspire reads
+    /// metadata from the synchronous call stack, so a resource-only builder must be created here, in the test assembly). A profile started
+    /// again after <see cref="Stop"/> is started on the thread of the demand that follows the stop.
     /// </summary>
     /// <param name="profile">The profile.</param>
     /// <param name="folder">The profile's own empty folder of the workspace.</param>
-    /// <param name="ct">A token owned by the fixture, cancelled when it is disposed.</param>
+    /// <param name="ct">A token owned by the fixture, cancelled when it is disposed or the profile is stopped.</param>
     /// <returns>The started application.</returns>
     protected abstract Task<AspireTestApplication> Start(string profile, string folder, CancellationToken ct);
+
+    private static async Task<AspireTestApplication> ApplicationOf(Task<AspireProfileRun> run) => (await run.ConfigureAwait(false)).Application;
+
+    private async Task<AspireProfileRun> StartProfile(string profile, CancellationToken ct)
+    {
+        var folder = Workspace.Folder(profile);
+        if (Directory.EnumerateFileSystemEntries(folder).Any())
+        {
+            // A start that failed before its profile was stopped can leave files behind; only a restart ever finds them.
+            await Workspace.RemoveFolder(profile).ConfigureAwait(false);
+            folder = Workspace.Folder(profile);
+        }
+
+        var application = await Start(profile, folder, ct).ConfigureAwait(false);
+        return new AspireProfileRun(application, () => _disposing ? ValueTask.CompletedTask : Workspace.RemoveFolder(profile));
+    }
 }

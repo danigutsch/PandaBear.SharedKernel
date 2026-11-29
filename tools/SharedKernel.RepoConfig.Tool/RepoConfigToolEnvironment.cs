@@ -37,6 +37,12 @@ internal sealed record RepoConfigToolEnvironment(string WorkingDirectory)
     public IProcessRunner? IsolatedPodmanCommandRunner { get; init; }
 
     /// <summary>
+    /// Gets how long a completed isolated run waits for its owned processes to exit after teardown, or <see langword="null"/> for the
+    /// default.
+    /// </summary>
+    public TimeSpan? IsolatedPodmanOwnedProcessWait { get; init; }
+
+    /// <summary>
     /// Gets the host that <c>verify-devcontainer</c> uses, or <see langword="null"/> for the current machine.
     /// </summary>
     public DevcontainerHost? DevcontainerHost { get; init; }

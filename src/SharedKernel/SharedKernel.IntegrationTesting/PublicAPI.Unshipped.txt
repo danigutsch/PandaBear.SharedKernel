@@ -71,3 +71,5 @@ static SharedKernel.IntegrationTesting.AspireTestApplication.Start<TAppHost>(Sys
 static SharedKernel.IntegrationTesting.TestWorkspace.Create(string! name, System.Action? releaseFiles) -> SharedKernel.IntegrationTesting.TestWorkspace!
 SharedKernel.IntegrationTesting.AspireTestApplication.HasResource(string! resourceName) -> bool
 SharedKernel.IntegrationTesting.AspireTestApplication.WaitForState(string! resourceName, string! state, System.TimeSpan timeout, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Aspire.Hosting.ApplicationModel.ResourceEvent!>!
+SharedKernel.IntegrationTesting.OnDemandResources<T>.Release(string! key) -> System.Threading.Tasks.ValueTask
+SharedKernel.IntegrationTesting.AspireSystemFixture.Stop(string! profile) -> System.Threading.Tasks.ValueTask

@@ -12,6 +12,7 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
     private readonly Func<CancellationToken, Task<string>> _resolveServerConnectionString;
     private readonly ConcurrentDictionary<string, PostgreSqlTestDatabaseLease?> _databases = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly PostgreSqlConnectionPoolOptions? _leases;
     private string? _connectionString;
     private bool _disposed;
 
@@ -48,6 +49,45 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
         _resolveServerConnectionString = resolveServerConnectionString;
     }
 
+    /// <summary>
+    /// Creates a pool without starting or taking ownership of the server, whose leased databases use bounded and named connection pools.
+    /// </summary>
+    /// <param name="serverConnectionString">A connection string with permission to create databases.</param>
+    /// <param name="leases">
+    /// The pool options of every leased database: its <see cref="PostgreSqlTestDatabaseLease.ConnectionString"/>, its data source, and the
+    /// data sources it creates. They do not apply to the short administrative connections that create and drop databases.
+    /// </param>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="serverConnectionString"/> is <see langword="null"/>, blank, or not a connection string, or when
+    /// <paramref name="leases"/> would give it an idle lifetime shorter than its pruning interval.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="leases"/> is <see langword="null"/>.</exception>
+    [OverloadResolutionPriority(1)] // A null literal binds here, as it does for the constructor without options.
+    public PostgreSqlTestDatabasePool(string serverConnectionString, PostgreSqlConnectionPoolOptions leases)
+        : this(CreateFixedResolver(serverConnectionString, leases ?? throw new ArgumentNullException(nameof(leases))), leases)
+    {
+    }
+
+    /// <summary>
+    /// Creates a pool that resolves the server connection string when the first database is created, whose leased databases use bounded
+    /// and named connection pools.
+    /// </summary>
+    /// <param name="resolveServerConnectionString">
+    /// Returns a connection string with permission to create databases, as for
+    /// <see cref="PostgreSqlTestDatabasePool(Func{CancellationToken, Task{string}})"/>. A result that <paramref name="leases"/> cannot be
+    /// applied to fails <see cref="Create"/> with <see cref="ArgumentException"/>, registers nothing, and is resolved again next time.
+    /// </param>
+    /// <param name="leases">The pool options of every leased database, its data source, and the data sources it creates.</param>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="resolveServerConnectionString"/> or <paramref name="leases"/> is <see langword="null"/>.
+    /// </exception>
+    public PostgreSqlTestDatabasePool(Func<CancellationToken, Task<string>> resolveServerConnectionString, PostgreSqlConnectionPoolOptions leases)
+        : this(resolveServerConnectionString)
+    {
+        ArgumentNullException.ThrowIfNull(leases);
+        _leases = leases;
+    }
+
     /// <summary>Gets a snapshot of databases awaiting successful cleanup.</summary>
     public IReadOnlyCollection<string> OwnedDatabaseNames => Array.AsReadOnly(_databases.Keys.ToArray());
 
@@ -76,7 +116,7 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
                 throw new InvalidOperationException("A duplicate PostgreSQL test database was registered.");
             }
 
-            var lease = await PostgreSqlTestDatabaseLease.Create(connectionString, databaseName, OnDropped, ct).ConfigureAwait(false);
+            var lease = await PostgreSqlTestDatabaseLease.Create(connectionString, databaseName, _leases, OnDropped, ct).ConfigureAwait(false);
             _databases[databaseName] = lease;
             return lease;
         }
@@ -136,10 +176,11 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
     }
 
     // A fixed connection string is rejected at construction, exactly as before the lazy constructor existed.
-    private static Func<CancellationToken, Task<string>> CreateFixedResolver(string serverConnectionString)
+    private static Func<CancellationToken, Task<string>> CreateFixedResolver(string serverConnectionString, PostgreSqlConnectionPoolOptions? leases = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serverConnectionString);
         var connectionString = Normalize(serverConnectionString);
+        _ = leases?.ApplyTo(connectionString);
         return _ => Task.FromResult(connectionString);
     }
 
@@ -161,7 +202,11 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
             throw new InvalidOperationException("The PostgreSQL server connection string resolver returned no connection string.");
         }
 
-        _connectionString = Normalize(serverConnectionString);
+        var normalized = Normalize(serverConnectionString);
+
+        // Options that do not fit the server connection string fail before any database is registered.
+        _ = _leases?.ApplyTo(normalized);
+        _connectionString = normalized;
         return _connectionString;
     }
 

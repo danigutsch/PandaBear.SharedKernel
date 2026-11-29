@@ -109,7 +109,7 @@ public static class IsolatedPodman
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken) =>
-        Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, cancellationToken);
+        Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, null, cancellationToken);
 
     /// <summary>Reports the verified engine teardown independently of the child's outcome or cancellation.</summary>
     /// <exception cref="ArgumentNullException">A required host, command, runner, or writer is null.</exception>
@@ -126,6 +126,7 @@ public static class IsolatedPodman
         TextWriter output,
         TextWriter error,
         Action<bool>? reportTeardown,
+        TimeSpan? ownedProcessWait,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -191,6 +192,7 @@ public static class IsolatedPodman
         var cleaned = false;
         var pipesRemoved = true;
         var childTimedOut = false;
+        var childCompleted = false;
         var exitCode = 1;
         try
         {
@@ -222,13 +224,18 @@ public static class IsolatedPodman
                 await output.WriteAsync(result.StandardOutput.AsMemory(), cancellationToken).ConfigureAwait(false);
                 await error.WriteAsync(result.StandardError.AsMemory(), cancellationToken).ConfigureAwait(false);
                 exitCode = result.ExitCode;
+                childCompleted = true;
             }
         }
         finally
         {
             if (verified)
             {
-                cleaned = await TryCleanup(workspace, privateHost, output, error, childTimedOut).ConfigureAwait(false);
+                // Only a child that ran to its own exit promises a quiescent engine; a stopped one keeps the forced-stop teardown.
+                var quiescence = childCompleted ? workspace.Quiescence(host.ProcRoot) : null;
+                cleaned = await TryCleanup(
+                    workspace, privateHost, output, error, childTimedOut, quiescence,
+                    ownedProcessWait ?? IsolatedPodmanQuiescence.DefaultOwnedProcessWait).ConfigureAwait(false);
             }
             if (pipes is not null)
             {
@@ -292,7 +299,8 @@ public static class IsolatedPodman
     }
 
     private static async Task<bool> TryCleanup(
-        Workspace workspace, PodmanDnsHost host, TextWriter output, TextWriter error, bool childTimedOut)
+        Workspace workspace, PodmanDnsHost host, TextWriter output, TextWriter error, bool childTimedOut,
+        IsolatedPodmanQuiescence? quiescence, TimeSpan ownedProcessWait)
     {
         using var deadline = new CancellationTokenSource(CleanupTimeout);
         try
@@ -309,6 +317,15 @@ public static class IsolatedPodman
             {
                 throw new InvalidOperationException("The private engine still has containers or user-defined networks.");
             }
+
+            // The DNS check below counts a daemon that outlived its containers as stale, so a completed run ends its own first.
+            if (quiescence is not null
+                && await quiescence.EndDnsServers(workspace.RunRoot, (name, pid, ct) => Signal(host, name, pid, ct), deadline.Token)
+                    .ConfigureAwait(false) is { } dnsReport)
+            {
+                await error.WriteLineAsync($"run-isolated-podman: {dnsReport}").ConfigureAwait(false);
+            }
+
             if (await PodmanDnsPreflight.Run(host, quiet: true, output, error, deadline.Token).ConfigureAwait(false) != 0)
             {
                 return false;
@@ -316,7 +333,19 @@ public static class IsolatedPodman
 
             workspace.VerifyFiles();
             await Query(host, ["image", "rm", "--all"], deadline.Token).ConfigureAwait(false);
+            if (quiescence is not null)
+            {
+                // A late caller of the private engine, such as an orchestrator that inspects a container while it shuts down,
+                // recreates the engine paths if they are removed under it, so the files stay until every owned process is gone.
+                await quiescence.WaitForOwnedExit(ownedProcessWait, deadline.Token).ConfigureAwait(false);
+            }
+
             workspace.Delete();
+            if (quiescence is not null)
+            {
+                await quiescence.VerifyRemoved(deadline.Token).ConfigureAwait(false);
+            }
+
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
@@ -326,6 +355,29 @@ public static class IsolatedPodman
             await error.WriteLineAsync($"run-isolated-podman: cleanup failed. {ControlCharacters.Escape(message)}").ConfigureAwait(false);
             return false;
         }
+    }
+
+    private static async Task<bool> Signal(PodmanDnsHost host, string name, int pid, CancellationToken cancellationToken)
+    {
+        var kill = new PathExecutableResolver(string.Concat("/usr/bin", Path.PathSeparator, "/bin"), isWindows: false).Find("kill");
+        if (kill is null)
+        {
+            return false;
+        }
+
+        var startInfo = new ProcessStartInfo(kill)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var argument in new[] { "-s", name, "--", pid.ToString(System.Globalization.CultureInfo.InvariantCulture) })
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        ProcessEnvironment.RemoveForgeTokens(startInfo);
+        return (await host.RunProcess(startInfo, cancellationToken).ConfigureAwait(false)).ExitCode == 0;
     }
 
     private static async Task RemoveContainers(
@@ -443,6 +495,8 @@ public static class IsolatedPodman
 
         public string RuntimeRoot { get; }
 
+        public string RunRoot => _run;
+
         public bool HasSeparateRuntime => _runtimeParent is not null;
 
         public bool RuntimeCreated { get; private set; }
@@ -474,6 +528,11 @@ public static class IsolatedPodman
             await File.WriteAllTextAsync(_storageConfig, _expectedStorage, ct).ConfigureAwait(false);
             await File.WriteAllTextAsync(_engineConfig, _expectedEngine, ct).ConfigureAwait(false);
         }
+
+        public IsolatedPodmanQuiescence Quiescence(string procRoot) => new(
+            procRoot,
+            ["CONTAINERS_CONF=" + _engineConfig, "CONTAINERS_STORAGE_CONF=" + _storageConfig],
+            HasSeparateRuntime ? [Root, RuntimeRoot] : [Root]);
 
         public void SetEnvironment(ProcessStartInfo startInfo)
         {
