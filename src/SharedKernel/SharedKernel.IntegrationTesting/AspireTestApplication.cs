@@ -371,9 +371,10 @@ public sealed class AspireTestApplication : IAsyncDisposable
 
             await app.StartAsync(startupCt).ConfigureAwait(false);
 
-            // Follow every resource's log lines once the orchestrator named its instances; the log service replays what came before.
+            // Follow every resource instance's log lines once the orchestrator named it; the log service replays what came before.
             logs = ResourceLogTail.Watch(
                 app.Services.GetRequiredService<ResourceLoggerService>(),
+                app.Services.GetRequiredService<ResourceNotificationService>(),
                 app.Services.GetRequiredService<DistributedApplicationModel>().Resources);
             await WaitForHealthy(app, logs, [.. healthyResourceNames], timeout, deadline, startupCt, ct).ConfigureAwait(false);
             return new AspireTestApplication(builder, app, logs);

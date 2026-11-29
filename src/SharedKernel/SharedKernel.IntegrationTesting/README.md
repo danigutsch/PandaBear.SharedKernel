@@ -91,6 +91,13 @@ public sealed class SystemFixture : AspireAppHostFixture<Projects.MyApp_AppHost>
   `DistributedApplicationException` with the original Aspire failure as its inner exception. The diagnostics include state, health,
   any reported exit code, and up to 50 available log lines per requested resource. `GetResourceLogs(name)` reads the tail for a
   running application.
+- A resource with replicas (`WithReplicas(n)`) runs as several instances, each with a name the orchestrator gives it. The application
+  follows each instance's log by that name and keeps the lines of all of them under the resource's name. It never follows the log of the
+  whole resource (`ResourceLoggerService.WatchAsync(IResource)`): for more than one instance Aspire combines the instances' streams in an
+  iterator that takes no cancellation token and ends only when every stream ends, when the application is disposed
+  ([`WatchAsync(IResource)`](https://github.com/microsoft/aspire/blob/v13.6.5/src/Aspire.Hosting/ApplicationModel/ResourceLoggerService.cs#L165-L178),
+  [`CombineMultipleAsync`](https://github.com/microsoft/aspire/blob/v13.6.5/src/Aspire.Hosting/ApplicationModel/ResourceLoggerService.cs#L315-L344);
+  the same in 17.0.0). Waiting for that watch before stopping the application hung the teardown.
 - `StartResource(name, timeout, ct)` starts a resource added with `WithExplicitStart()` and waits for it: with `OnDemandResources<T>`,
   an infrastructure application can start each container on the first test that needs it.
 - `Eventually.Succeeds(assertion, timeout, ct)` retries an assertion (every 250 ms by default) until it passes; on timeout the last
