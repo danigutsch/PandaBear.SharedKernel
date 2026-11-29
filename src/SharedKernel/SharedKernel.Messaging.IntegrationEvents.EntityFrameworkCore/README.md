@@ -70,8 +70,10 @@ application metadata as well as the delivery metadata.
 
 Use `IntegrationEventDeliveryInspection.ReadRetainedOutbox` with the same outbox mapping for
 an exact event ID lookup, including after successful publication. The result includes the
-publication time, failed attempt count and retry timestamps. An absent or purged row returns
-no result. The lookup uses the existing unique event ID index.
+publication time, failed attempt count, retry timestamps and the stored workflow correlation
+ID. An absent or purged row returns no result. The lookup uses the existing unique event ID
+index. A reader limited by column grants also needs `SELECT` on the `WorkflowCorrelationId`
+column.
 
 Pages contain delivery metadata only. Keep raw payloads, extension attributes and error details
 outside the operator projection. The application controls access to event identifiers and any
@@ -95,6 +97,45 @@ Apply the owning contexts' migrations for the nullable column and index on each 
 outbox and transport table before deploying updated readers or publishers. Existing rows start
 with no workflow ID. Enable correlated enqueue after the participating transports can store
 the typed ID. Older transports can preserve the extension without populating the query column.
+
+## Payload reads and operator controls
+
+Use `IntegrationEventPayloadReader.ReadOutbox` with the outbox mapping and an exact event ID, or
+`ReadTransport` with the transport mapping, an exact consumer name and an exact event ID. Pass
+the largest payload length the caller accepts. Each read runs one statement. The database
+compares the stored length with the bound and returns the body only when it fits, so an
+oversized body is not transferred. The length counts characters as the database string length
+function does; PostgreSQL counts Unicode code points. The result has a `Status` of `Found`,
+`TooLarge` or `NotFound`. `Metadata` holds the storage ID, event ID and type, workflow
+correlation ID, recorded time, content type, payload encoding and stored length, separately
+from `Payload`. A retained outbox row is readable before and after publication. A transport
+row is readable until it is processed, including when it is poisoned. Absent, purged and
+processed rows return `NotFound`. The reader does not select extension attributes, subjects,
+claim owners or stored error text.
+
+Use `IntegrationEventOutboxControl.ScheduleRepublish` to publish an outbox message again under
+the same event ID and storage row. A published row is terminal: it returns to pending
+publication at the requested time with a fresh attempt count. An unclaimed pending row,
+including a scheduled retry, moves its next attempt and keeps its attempt history. A row that
+a relay has claimed reports `Claimed` and is not changed. Repeating the call with the same time
+reports `AlreadyScheduled` and writes nothing. Consumers receive the republished event with the
+same ID. When the context also maps transport storage and still holds a delivery for the event,
+a published row reports `DeliveryRetained` and is not changed: the PostgreSQL transport
+producer would add a second delivery that the unique consumer and event index rejects, and the
+relay save would fail. Purge the poisoned delivery first, or use `ReleasePoisoned` to retry it.
+The check reads the transport table by event ID across consumers.
+
+Use `IntegrationEventOutboxControl.PurgePublished` to delete a published outbox row and
+`IntegrationEventTransportPoison.PurgePoisoned` to delete one consumer's poisoned transport row.
+These are the only terminal states. Other rows report `NotTerminal` and are not changed, and a
+repeated purge reports `NotFound`. A purge of one consumer's row leaves the same event for other
+consumers.
+
+The republish and purge calls load the row through the supplied context and save it, so a
+change the application tracks on the same context, such as an audit record, commits with them.
+A relay that claims the row between the read and the save makes the save fail with
+`DbUpdateConcurrencyException`. Applications own authorization, audit, confirmation and the
+serialization of concurrent operator requests for the same message.
 
 ## Completed inbox duplicates
 

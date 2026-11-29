@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
 /// <summary>
-/// Inspects and releases transport messages that exhausted their consume attempts. Call it from an audited operator
-/// workflow; it does not record who replayed a message.
+/// Inspects, releases and purges transport messages that exhausted their consume attempts. Call it from an audited
+/// operator workflow; it does not record who replayed or purged a message.
 /// </summary>
 public static class IntegrationEventTransportPoison
 {
@@ -65,5 +65,45 @@ public static class IntegrationEventTransportPoison
         message.ReleaseFromPoison(releasedAt);
         await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>Deletes one poisoned message for one consumer and saves the change.</summary>
+    /// <remarks>
+    /// Only a poisoned message is terminal. A pending, retrying or processed message is not changed, and the same event
+    /// for other consumers is never affected. A repeated call after a successful purge reports
+    /// <see cref="IntegrationEventPurgeOutcome.NotFound"/>. The save commits other changes the caller tracks on the same
+    /// context. Applications own authorization, audit, confirmation and the serialization of concurrent operator requests.
+    /// </remarks>
+    /// <param name="dbContext">A context with the transport storage mapping.</param>
+    /// <param name="consumerName">The exact consumer name.</param>
+    /// <param name="eventId">The envelope event identifier.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>What changed.</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="consumerName"/> or <paramref name="eventId"/> is <see langword="null"/>, empty, or white-space.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext"/> is <see langword="null"/>.</exception>
+    public static async Task<IntegrationEventPurgeOutcome> PurgePoisoned(
+        DbContext dbContext, string consumerName, string eventId, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentException.ThrowIfNullOrWhiteSpace(consumerName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(eventId);
+
+        var messages = dbContext.Set<IntegrationEventTransportMessage>();
+        var message = await messages
+            .SingleOrDefaultAsync(candidate => candidate.ConsumerName == consumerName && candidate.EventId == eventId, ct)
+            .ConfigureAwait(false);
+        if (message is null)
+        {
+            return IntegrationEventPurgeOutcome.NotFound;
+        }
+
+        if (message.PoisonedAt is null)
+        {
+            return IntegrationEventPurgeOutcome.NotTerminal;
+        }
+
+        messages.Remove(message);
+        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+        return IntegrationEventPurgeOutcome.Purged;
     }
 }

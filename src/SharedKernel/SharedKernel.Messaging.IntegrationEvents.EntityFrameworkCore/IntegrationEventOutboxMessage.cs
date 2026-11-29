@@ -133,6 +133,40 @@ internal sealed class IntegrationEventOutboxMessage : EventEnvelope, IIntegratio
     }
 
     /// <summary>
+    /// Schedules publication at <paramref name="at"/> under the same event identifier. A published message returns to
+    /// pending publication with a fresh attempt count; an unclaimed pending message moves its next attempt. A message
+    /// with a relay claim is left unchanged.
+    /// </summary>
+    /// <param name="at">When the message becomes due for publication.</param>
+    /// <returns>What changed.</returns>
+    public IntegrationEventRepublishOutcome ScheduleRepublish(DateTimeOffset at)
+    {
+        if (PublishedAt is not null)
+        {
+            PublishedAt = null;
+            PublishAttempts = 0;
+            NextPublishAttemptAt = at;
+            LastPublishError = null;
+            ClaimedBy = null;
+            ClaimedUntil = null;
+            return IntegrationEventRepublishOutcome.Republished;
+        }
+
+        if (ClaimedBy is not null)
+        {
+            return IntegrationEventRepublishOutcome.Claimed;
+        }
+
+        if (NextPublishAttemptAt == at)
+        {
+            return IntegrationEventRepublishOutcome.AlreadyScheduled;
+        }
+
+        NextPublishAttemptAt = at;
+        return IntegrationEventRepublishOutcome.Rescheduled;
+    }
+
+    /// <summary>
     /// Marks the message as claimed by a relay until the lease expires, so other relays skip it.
     /// </summary>
     /// <param name="claimedBy">Name of the claiming relay.</param>

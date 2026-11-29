@@ -344,6 +344,28 @@ internal sealed class ContextQualifiedMessagingPostgreSqlScenario : IAsyncDispos
             message.ClaimedUntil);
     }
 
+    /// <summary>Runs an operation on the first context in a fresh scope.</summary>
+    public async Task<TResult> RunFirst<TResult>(Func<DbContext, Task<TResult>> operation)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<FirstMessagingDbContext>();
+        return await operation(dbContext);
+    }
+
+    /// <summary>Moves the first consumer's transport row for the event to the poison state.</summary>
+    public async Task PoisonFirstTransport(string eventId, DateTimeOffset poisonedAt, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<FirstMessagingDbContext>();
+        var message = await dbContext.Set<IntegrationEventTransportMessage>()
+            .SingleAsync(candidate => candidate.ConsumerName == FirstConsumerName && candidate.EventId == eventId, ct);
+        message.MarkPoisoned(poisonedAt, "private-error");
+        _ = await dbContext.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Gets the consumer the first context's PostgreSQL transport producer publishes to.</summary>
+    public static string FirstConsumer => FirstConsumerName;
+
     /// <summary>
     /// Counts the transport messages stored by the first context.
     /// </summary>
