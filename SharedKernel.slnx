@@ -9,6 +9,7 @@
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/SharedKernel.AspNetCore.CodeFixes.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Localization/SharedKernel.AspNetCore.Localization.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.RateLimiting/SharedKernel.AspNetCore.RateLimiting.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.AspNetCore.RateLimiting.Redis/SharedKernel.AspNetCore.RateLimiting.Redis.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Seo/SharedKernel.AspNetCore.Seo.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.WebAnalytics/SharedKernel.AspNetCore.WebAnalytics.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Aspire.Analyzers/SharedKernel.Aspire.Analyzers.csproj" />
@@ -120,6 +121,7 @@
   <Project Path="tests/SharedKernel.AspNetCore.Authentication.Bff.Tests/SharedKernel.AspNetCore.Authentication.Bff.Tests.csproj" />
   <Project Path="tests/SharedKernel.AspNetCore.Localization.Tests/SharedKernel.AspNetCore.Localization.Tests.csproj" />
   <Project Path="tests/SharedKernel.AspNetCore.RateLimiting.Tests/SharedKernel.AspNetCore.RateLimiting.Tests.csproj" />
+  <Project Path="tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj" />
   <Project Path="tests/SharedKernel.AspNetCore.Seo.Tests/SharedKernel.AspNetCore.Seo.Tests.csproj" />
   <Project Path="tests/SharedKernel.AspNetCore.WebAnalytics.Tests/SharedKernel.AspNetCore.WebAnalytics.Tests.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Analyzers.Tests/SharedKernel.Aspire.Analyzers.Tests.csproj" />
@@ -179,6 +181,7 @@
   <Project Path="tests/SharedKernel.Messaging.Protobuf.Tests/SharedKernel.Messaging.Protobuf.Tests.csproj" />
   <Project Path="tests/SharedKernel.Messaging.Tests/SharedKernel.Messaging.Tests.csproj" />
   <Project Path="tests/SharedKernel.Npgsql.Testing/SharedKernel.Npgsql.Testing.csproj" />
+  <Project Path="tests/SharedKernel.Redis.Testing/SharedKernel.Redis.Testing.csproj" />
   <Project Path="tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj" />
   <Project Path="tests/SharedKernel.ObjectStorage.FileSystem.Tests/SharedKernel.ObjectStorage.FileSystem.Tests.csproj" />
   <Project Path="tests/SharedKernel.ObjectStorage.S3.Tests/SharedKernel.ObjectStorage.S3.Tests.csproj" />

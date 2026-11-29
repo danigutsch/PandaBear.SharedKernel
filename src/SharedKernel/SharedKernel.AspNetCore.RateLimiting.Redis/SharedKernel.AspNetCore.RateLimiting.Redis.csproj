@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis</PackageId>
+        <Description>A Redis store for the shared fixed-window rate-limit policies of PandaBear.SharedKernel.AspNetCore.RateLimiting, so every replica of a host spends one allowance.</Description>
+        <RootNamespace>SharedKernel.AspNetCore.RateLimiting.Redis</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>aspnetcore;rate-limiting;redis;security;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="StackExchange.Redis" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.AspNetCore.RateLimiting\SharedKernel.AspNetCore.RateLimiting.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

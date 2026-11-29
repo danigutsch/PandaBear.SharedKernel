@@ -3,7 +3,7 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.AspNetCore.RateLimiting</PackageId>
-        <Description>Remote-IP fixed-window rate-limit policies and rate-limit rejection telemetry for ASP.NET Core.</Description>
+        <Description>Remote-IP fixed-window rate-limit policies, process-local or shared across replicas through a store, and rate-limit rejection telemetry for ASP.NET Core.</Description>
         <RootNamespace>SharedKernel.AspNetCore.RateLimiting</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageTags>aspnetcore;rate-limiting;security;shared-kernel;dotnet</PackageTags>
@@ -19,6 +19,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

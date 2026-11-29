@@ -7,11 +7,11 @@ using SharedKernel.IntegrationTesting;
 namespace SharedKernel.TestServices.Host;
 
 /// <summary>
-/// Owns the services that the test assemblies of a CI slice borrow, one of each: the PostgreSQL server, and Umami with its
-/// test website on that server (see <see cref="SharedTestServices"/>). The CI tool starts it with standard input redirected and
+/// Owns the services that the test assemblies of a CI slice borrow, one of each: the PostgreSQL server, the Redis server, and
+/// Umami with its test website on the PostgreSQL server (see <see cref="SharedTestServices"/>). The CI tool starts it with standard input redirected and
 /// <see cref="ReadyFile.Variable"/> set, waits for the ready file, runs the tests with the values it holds, one per variable,
 /// and then closes standard input. The host stops the services and exits 0 when standard input ends or fails or SIGTERM,
-/// SIGINT or SIGHUP arrives; a second signal ends the process at once. A failure to start the PostgreSQL server exits 1 and
+/// SIGINT or SIGHUP arrives; a second signal ends the process at once. A failure to start the PostgreSQL or Redis server exits 1 and
 /// leaves no ready file; Umami that does not start is reported on standard error and handed over as unavailable. It never
 /// prints a value it hands over, which can carry a password.
 /// </summary>

@@ -53,3 +53,4 @@ Module README files beside source own consumer usage and examples. Samples and b
 - [SharedKernel C# namespaces](adr/20261124-sharedkernel-namespaces.md)
 - [Site editing package](adr/20261125-site-editing-package.md)
 - [PostgreSQL rules package](adr/20261125-postgresql-package.md)
+- [Redis rate-limiting package](adr/20261129-redis-rate-limiting-package.md)

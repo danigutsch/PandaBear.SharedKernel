@@ -52,6 +52,19 @@ The authentication and rate-limiting counters are registered by `SharedKernel.As
 `SharedKernel.AspNetCore.RateLimiting` but created by the core package, so they share its meter. See
 [ASP.NET Core error and security telemetry](aspnetcore-error-and-security-telemetry.md).
 
+### SharedKernel.AspNetCore.RateLimiting
+
+Meter `SharedKernel.AspNetCore.RateLimiting` (`RateLimitingTelemetry.MeterName`). No activity source.
+
+| Instrument | Kind | Unit | Description | Attributes |
+| --- | --- | --- | --- | --- |
+| `sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks` | Counter | `{decision}` | Rate-limit decisions taken on the process-local allowance because the shared store did not answer. | `sharedkernel.aspnetcore.rate_limit.policy` |
+
+The shared remote-IP fixed-window policies (`AddSharedRemoteIpFixedWindowPolicy`) create it through `AddSharedFixedWindowRateLimiting`,
+which the Redis store registration of `SharedKernel.AspNetCore.RateLimiting.Redis` calls. The policy tag is the one the rejection
+counter carries. No measurement or log entry carries a client address, a store address or a failure message; the outage events carry
+the failure's full type name only, and each is logged once per outage, not once per decision.
+
 ### SharedKernel.AspNetCore.WebAnalytics
 
 Meter `SharedKernel.AspNetCore.WebAnalytics` (`WebAnalyticsTelemetry.MeterName`). No activity source.
@@ -215,6 +228,7 @@ below for every event.
 | `SharedKernel.AspNetCore` | 4000-4099 |
 | `SharedKernel.AspNetCore.WebAnalytics` | 4200-4299 |
 | `SharedKernel.AspNetCore.Authentication.Bff` | 4300-4399 |
+| `SharedKernel.AspNetCore.RateLimiting` | 4400-4499 |
 | `SharedKernel.Blazor` | 7000-7099 |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9000-9099 |
 | `SharedKernel.Aspire.Hosting.Umami` | 9100-9199 |
@@ -252,6 +266,9 @@ before they moved into its own block as 4002 and 4003.
 | `SharedKernel.AspNetCore.Authentication.Bff` | 4311 | `IdentityProviderEndpointInvalid` | Error | `Operation` |
 | `SharedKernel.AspNetCore.Authentication.Bff` | 4312 | `IdentityProviderClientMissing` | Error | `Operation` |
 | `SharedKernel.AspNetCore.Authentication.Bff` | 4313 | `IdentityProviderDiscoveryFailed` | Warning | `Operation`, `ErrorType` |
+| `SharedKernel.AspNetCore.RateLimiting` | 4401 | `SharedStoreNotConfigured` | Warning; Information in the Development environment; once per policy | `Policy` |
+| `SharedKernel.AspNetCore.RateLimiting` | 4402 | `SharedStoreUnavailable` | Warning; once when an outage starts | `ErrorType`, `Policy` |
+| `SharedKernel.AspNetCore.RateLimiting` | 4403 | `SharedStoreRestored` | Information; once when the store answers again | `Policy` |
 | `SharedKernel.Blazor` | 7001 | `HandledUiFailure` | Error | `Operation`, `ErrorType`, `TraceId` |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9001 | `EphemeralDirectoryNotDeleted` | Warning | `Directory`; the exception is attached |
 | `SharedKernel.Aspire.Hosting.Umami` | 9101 | `WebsiteSetupStarted` | Information | `Endpoint`, `Username` |

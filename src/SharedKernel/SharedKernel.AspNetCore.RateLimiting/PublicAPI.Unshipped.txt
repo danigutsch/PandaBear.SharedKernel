@@ -22,3 +22,32 @@ override SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy
 override SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.ToString() -> string!
 static SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.operator !=(SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy? left, SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy? right) -> bool
 static SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.operator ==(SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy? left, SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy? right) -> bool
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.MeterName = "SharedKernel.AspNetCore.RateLimiting" -> string!
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreFallbacksCounterName = "sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks" -> string!
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreNotConfiguredEventId = 4401 -> int
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreRestoredEventId = 4403 -> int
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreUnavailableEventId = 4402 -> int
+SharedKernel.AspNetCore.RateLimiting.ISharedFixedWindowStore
+SharedKernel.AspNetCore.RateLimiting.ISharedFixedWindowStore.Increment(string! key, int permits, System.TimeSpan window, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount>
+SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.Count.get -> long
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.Count.init -> void
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.Deconstruct(out long Count, out System.TimeSpan ResetsIn) -> void
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.Equals(SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount other) -> bool
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.ResetsIn.get -> System.TimeSpan
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.ResetsIn.init -> void
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.SharedFixedWindowCount() -> void
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.SharedFixedWindowCount(long Count, System.TimeSpan ResetsIn) -> void
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowRateLimitingServiceCollectionExtensions
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowStoreUnavailableException
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowStoreUnavailableException.SharedFixedWindowStoreUnavailableException() -> void
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowStoreUnavailableException.SharedFixedWindowStoreUnavailableException(string! message) -> void
+SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowStoreUnavailableException.SharedFixedWindowStoreUnavailableException(string! message, System.Exception! innerException) -> void
+override SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.GetHashCode() -> int
+static SharedKernel.AspNetCore.RateLimiting.AspNetCoreRateLimitingExtensions.AddSharedRemoteIpFixedWindowPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName, int permitLimit, System.TimeSpan window) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!
+static SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.operator !=(SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount left, SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount right) -> bool
+static SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.operator ==(SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount left, SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount right) -> bool
+static SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowRateLimitingServiceCollectionExtensions.AddSharedFixedWindowRateLimiting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+~override SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.Equals(object obj) -> bool
+~override SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.ToString() -> string

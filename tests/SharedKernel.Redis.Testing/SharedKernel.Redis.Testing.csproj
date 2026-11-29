@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>SharedKernel.Redis.Testing</RootNamespace>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.Redis" />
+        <PackageReference Include="StackExchange.Redis" />
+        <PackageReference Include="xunit.v3.extensibility.core" VersionOverride="4.0.3" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.IntegrationTesting/SharedKernel.IntegrationTesting.csproj" />
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration" />
+        <InternalsVisibleTo Include="SharedKernel.TestServices.Host" />
+        <InternalsVisibleTo Include="SharedKernel.Npgsql.Tests" />
+    </ItemGroup>
+
+</Project>
