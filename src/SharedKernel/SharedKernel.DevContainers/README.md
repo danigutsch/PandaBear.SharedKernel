@@ -25,6 +25,9 @@ var exitCode = await PodmanDnsPreflight.Run(PodmanDnsHost.Current(), quiet: fals
 - `DevcontainerCliPins` pins the Node.js runtime by SHA-256 and the `@devcontainers/cli` package by its npm integrity.
 - The operations write to the writers they are given and return the exit code that the README of the tool
   documents.
+- `IsolatedPodman.Run` gives a child that does not set `TESTINGPLATFORM_PIPE_DIRECTORY` a short owner-only pipe
+  directory under the runtime parent or `/tmp`, so Microsoft.Testing.Platform sockets fit the Unix domain socket limit
+  even under a deep `TMPDIR`, and removes it with the rest of the private workspace.
 
 ## Package identity and availability
 
