@@ -99,3 +99,25 @@ static SharedKernel.Idempotency.IdempotencyStartResult.operator ==(SharedKernel.
 ~override SharedKernel.Idempotency.IdempotencyOperation.Equals(object obj) -> bool
 ~override SharedKernel.Idempotency.IdempotencyOperation.ToString() -> string
 ~override SharedKernel.Idempotency.IdempotencyScope.Equals(object obj) -> bool
+SharedKernel.Idempotency.IIdempotencyRetentionStore.PurgeExpiredReporting(System.DateTimeOffset cutoff, string? ownerTrackedScopePrefix, System.Collections.Generic.IReadOnlyCollection<string!>! heldRetentionOwners, int batchSize, System.Func<System.Collections.Generic.IReadOnlyList<SharedKernel.Idempotency.IdempotencyPurgedEntry!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! report, System.Threading.CancellationToken ct, string? scopePrefix = null, System.Func<System.Collections.Generic.IReadOnlyCollection<string!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlySet<string!>!>>? guard = null) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyRetentionPurgeResult!>
+SharedKernel.Idempotency.IIdempotencyRetentionStore.PurgeExpiredThroughReporting(System.DateTimeOffset cutoff, string? ownerTrackedScopePrefix, System.Collections.Generic.IReadOnlyCollection<string!>! heldRetentionOwners, int batchSize, System.Func<System.Collections.Generic.IReadOnlyList<SharedKernel.Idempotency.IdempotencyPurgedEntry!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! report, System.Threading.CancellationToken ct, string? scopePrefix = null, System.Func<System.Collections.Generic.IReadOnlyCollection<string!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlySet<string!>!>>? guard = null) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyRetentionPurgeResult!>
+SharedKernel.Idempotency.IdempotencyPurgedEntry
+SharedKernel.Idempotency.IdempotencyPurgedEntry.<Clone>$() -> SharedKernel.Idempotency.IdempotencyPurgedEntry!
+SharedKernel.Idempotency.IdempotencyPurgedEntry.CompletedAt.get -> System.DateTimeOffset?
+SharedKernel.Idempotency.IdempotencyPurgedEntry.CompletedAt.init -> void
+SharedKernel.Idempotency.IdempotencyPurgedEntry.Deconstruct(out string! Scope, out string! Key, out System.DateTimeOffset StartedAt, out System.DateTimeOffset? CompletedAt, out string? RetentionOwner) -> void
+SharedKernel.Idempotency.IdempotencyPurgedEntry.Equals(SharedKernel.Idempotency.IdempotencyPurgedEntry? other) -> bool
+SharedKernel.Idempotency.IdempotencyPurgedEntry.IdempotencyPurgedEntry(string! Scope, string! Key, System.DateTimeOffset StartedAt, System.DateTimeOffset? CompletedAt, string? RetentionOwner) -> void
+SharedKernel.Idempotency.IdempotencyPurgedEntry.Key.get -> string!
+SharedKernel.Idempotency.IdempotencyPurgedEntry.Key.init -> void
+SharedKernel.Idempotency.IdempotencyPurgedEntry.RetentionOwner.get -> string?
+SharedKernel.Idempotency.IdempotencyPurgedEntry.RetentionOwner.init -> void
+SharedKernel.Idempotency.IdempotencyPurgedEntry.Scope.get -> string!
+SharedKernel.Idempotency.IdempotencyPurgedEntry.Scope.init -> void
+SharedKernel.Idempotency.IdempotencyPurgedEntry.StartedAt.get -> System.DateTimeOffset
+SharedKernel.Idempotency.IdempotencyPurgedEntry.StartedAt.init -> void
+override SharedKernel.Idempotency.IdempotencyPurgedEntry.Equals(object? obj) -> bool
+override SharedKernel.Idempotency.IdempotencyPurgedEntry.GetHashCode() -> int
+override SharedKernel.Idempotency.IdempotencyPurgedEntry.ToString() -> string!
+static SharedKernel.Idempotency.IdempotencyPurgedEntry.operator !=(SharedKernel.Idempotency.IdempotencyPurgedEntry? left, SharedKernel.Idempotency.IdempotencyPurgedEntry? right) -> bool
+static SharedKernel.Idempotency.IdempotencyPurgedEntry.operator ==(SharedKernel.Idempotency.IdempotencyPurgedEntry? left, SharedKernel.Idempotency.IdempotencyPurgedEntry? right) -> bool
