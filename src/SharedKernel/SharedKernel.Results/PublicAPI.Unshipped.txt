@@ -54,3 +54,7 @@ SharedKernel.Results.ValidationErrors.Add(string! field, string! message) -> voi
 SharedKernel.Results.ValidationErrors.AddIfFailed(SharedKernel.Results.Result result) -> void
 SharedKernel.Results.ValidationErrors.AddIfFailed<T>(SharedKernel.Results.Result<T> result) -> void
 const SharedKernel.Results.ResultErrorCodes.ConcurrencyConflict = "concurrency_conflict" -> string!
+SharedKernel.Results.IResultErrorCatalogProvider
+SharedKernel.Results.IResultErrorCatalogProvider.Entries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Results.ResultErrorCatalogEntry!>!
+SharedKernel.Results.ResultErrorCatalog
+static SharedKernel.Results.ResultErrorCatalog.Read(System.Collections.Generic.IEnumerable<System.Reflection.Assembly!>! assemblies) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Results.ResultErrorCatalogEntry!>!

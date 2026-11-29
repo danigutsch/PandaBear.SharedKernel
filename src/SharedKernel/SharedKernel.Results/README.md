@@ -65,3 +65,14 @@ result of its own, such as a cross-field check; a null or blank field or message
 status is `Conflict`, like `ResultErrorCodes.Conflict`, so status-based mappings (409, a form's conflict message) treat both alike, and a
 caller that must recognize a stale version compares `ErrorDetails.Code` instead of the message. `ConvertError` keeps the status and the
 whole error, including a custom code.
+
+## Reading error catalogs
+
+The bundled generator emits one provider per assembly that has static `*Errors` classes, names it in
+`[assembly: ResultErrorCatalogProvider(typeof(...))]`, and implements `IResultErrorCatalogProvider` on it.
+`ResultErrorCatalog.Read(assemblies)` reads the providers of the given assemblies through that interface, not by
+member name, and returns their entries ordered by `Identifier` (ordinal). An assembly without a provider adds no
+entries. A duplicate identifier, or a declared provider type that does not implement the interface, throws
+`InvalidOperationException`. The reader creates each provider through its public parameterless constructor, which the
+attribute's trimming annotation preserves. Turning the entries into DTOs, endpoints, or HTTP responses stays with the
+application.

@@ -4,7 +4,7 @@ Incremental source generator for centralized `SharedKernel.Results` error catalo
 
 ## Behavior
 
-The generator discovers static result-returning error factories and properties and emits a typed error catalog provider. The consumer owns stable identifiers and business error ownership; the generator supplies catalog binding rather than business validation rules. It reports no diagnostics, so it has no diagnostic ID prefix.
+The generator discovers static result-returning error factories and properties and emits a typed error catalog provider that implements `IResultErrorCatalogProvider`; `ResultErrorCatalog.Read` reads it without member-name reflection. The consumer owns stable identifiers and business error ownership; the generator supplies catalog binding rather than business validation rules. It reports no diagnostics, so it has no diagnostic ID prefix.
 
 ## Example
 

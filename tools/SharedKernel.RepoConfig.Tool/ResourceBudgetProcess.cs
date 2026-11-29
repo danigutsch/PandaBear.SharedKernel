@@ -48,13 +48,12 @@ internal static class ResourceBudgetProcess
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                var observed = Capture(root);
+                var observed = Capture(root, ReadProc, exitedRootIsObserved: false);
                 var podmanTeardown = podman is null ? (ResourceBudgetPodmanAbort.Outcome?)null
                     : await podman.RequestStop(process).ConfigureAwait(false);
                 if (podman is not null && !process.HasExited)
                 {
-                    var latest = Capture(root);
-                    observed = new Observation([.. observed.Identities.Union(latest.Identities)], observed.Complete && latest.Complete);
+                    observed = ObserveAfterStop(observed, root, ReadProc);
                 }
 
                 await ProcessTree.Terminate(process, ExitTimeout).ConfigureAwait(false);
@@ -64,11 +63,38 @@ internal static class ResourceBudgetProcess
         }
     }
 
-    private static Observation Capture(ProcessIdentity? root)
+    /// <summary>Reads a procfs entry and reports whether the read established its contents or absence.</summary>
+    /// <param name="file">An absolute path to a procfs entry.</param>
+    /// <param name="readable">Whether the read established the entry contents or its absence.</param>
+    /// <returns>The entry contents, or <see langword="null"/> if unavailable.</returns>
+    internal delegate string? ProcReader(string file, out bool readable);
+
+    /// <summary>Adds the tree observed after cooperative teardown, while <see cref="Process.HasExited"/> is still false.</summary>
+    /// <remarks>
+    /// <see cref="Process.HasExited"/> can lag procfs. A root whose stat entry is absent, shows a zombie or dead state,
+    /// or shows another start time for a reused pid has exited. The stop-time observation then stands, as after a confirmed exit.
+    /// </remarks>
+    /// <param name="observed">The tree observed when the stop began.</param>
+    /// <param name="root">The owned root identity recorded at launch.</param>
+    /// <param name="read">Reads procfs entries.</param>
+    /// <returns>The combined observation.</returns>
+    internal static Observation ObserveAfterStop(Observation observed, ProcessIdentity? root, ProcReader read)
     {
-        if (root is not { } expected || ReadProcess(expected.Id, out _) != expected)
+        var latest = Capture(root, read, exitedRootIsObserved: true);
+        return new Observation([.. observed.Identities.Union(latest.Identities)], observed.Complete && latest.Complete);
+    }
+
+    private static Observation Capture(ProcessIdentity? root, ProcReader read, bool exitedRootIsObserved)
+    {
+        if (root is not { } expected)
         {
             return new Observation([], false);
+        }
+
+        if (ReadProcess(expected.Id, read, out var rootReadable) != expected)
+        {
+            // A readable entry establishes that the root exited; a failed read establishes nothing.
+            return new Observation([], exitedRootIsObserved && rootReadable);
         }
 
         List<ProcessIdentity> identities = [expected];
@@ -87,7 +113,7 @@ internal static class ResourceBudgetProcess
                         return new Observation(identities, false);
                     }
 
-                    var children = ReadProc(thread + "/children", out var readable);
+                    var children = read(thread + "/children", out var readable);
                     complete &= readable && (children is not null || !Directory.Exists(thread));
                     foreach (var child in children?.Split([' ', '\n'], StringSplitOptions.RemoveEmptyEntries) ?? [])
                     {
@@ -107,7 +133,7 @@ internal static class ResourceBudgetProcess
                             return new Observation(identities, false);
                         }
 
-                        var identity = ReadProcess(id, out var valid);
+                        var identity = ReadProcess(id, read, out var valid);
                         complete &= valid;
                         if (identity is { } running)
                         {
@@ -159,9 +185,11 @@ internal static class ResourceBudgetProcess
         return new Cleanup(complete, observed.Identities.Count, remaining);
     }
 
-    private static ProcessIdentity? ReadProcess(int id, out bool readable)
+    private static ProcessIdentity? ReadProcess(int id, out bool readable) => ReadProcess(id, ReadProc, out readable);
+
+    private static ProcessIdentity? ReadProcess(int id, ProcReader read, out bool readable)
     {
-        var stat = ReadProc(ProcPath(id) + "/stat", out readable);
+        var stat = read(ProcPath(id) + "/stat", out readable);
         if (stat is null)
         {
             return null;
@@ -209,6 +237,13 @@ internal static class ResourceBudgetProcess
 
     private static string ProcPath(int id) => "/proc/" + id.ToString(CultureInfo.InvariantCulture);
 
-    private sealed record ProcessIdentity(int Id, ulong StartTicks);
-    private sealed record Observation(IReadOnlyList<ProcessIdentity> Identities, bool Complete);
+    /// <summary>Identifies one process instance by its pid and kernel start time.</summary>
+    /// <param name="Id">The process id.</param>
+    /// <param name="StartTicks">The start time in clock ticks after boot.</param>
+    internal sealed record ProcessIdentity(int Id, ulong StartTicks);
+
+    /// <summary>Lists the observed process identities and whether the observation was complete.</summary>
+    /// <param name="Identities">The observed process identities.</param>
+    /// <param name="Complete">Whether every procfs read established its contents or absence.</param>
+    internal sealed record Observation(IReadOnlyList<ProcessIdentity> Identities, bool Complete);
 }
