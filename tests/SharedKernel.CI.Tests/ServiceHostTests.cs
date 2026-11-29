@@ -59,7 +59,7 @@ public sealed class ServiceHostTests
         };
 
         // Act
-        var narrow = service.RequiredVariables(["reader", "other-slice"]);
+        var narrow = service.RequiredVariables(["reader"]);
         var full = service.RequiredVariables(["reader", "writer"]);
         var startInfo = ServiceHost.CreateStartInfo(service, "Release", Path.GetTempPath(), "ready", narrow);
 
@@ -69,6 +69,8 @@ public sealed class ServiceHostTests
         startInfo.ArgumentList.TakeLast(2).ShouldBe(["--", "PATH"]);
         startInfo.Environment.ContainsKey("APP_VALUE").ShouldBeFalse();
         Service.RequiredVariables(["reader"]).ShouldBeNull();
+        service.RequiredVariables(["unlisted"]).ShouldBeNull();
+        service.RequiredVariables(["reader", "unlisted"]).ShouldBeNull();
     }
 
     [Theory]

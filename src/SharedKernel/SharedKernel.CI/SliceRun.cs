@@ -55,6 +55,7 @@ internal static class SliceRun
         {
             CiConfiguration configuration = null!;
             SliceConfiguration[] configured = [];
+            SliceSelection[] planned = [];
             await Phase("load", async () =>
             {
                 configuration = await CiConfigurationFile.Read(root, ct).ConfigureAwait(false);
@@ -65,7 +66,7 @@ internal static class SliceRun
                     throw new ArgumentException("Selection revision does not match the checkout revision.");
                 }
 
-                var planned = slices.Count == 0
+                planned = slices.Count == 0
                     ? plan.Slices.Where(static slice => slice.Required).ToArray()
                     : [.. slices.Select(name => plan.Slices.FirstOrDefault(slice => slice.Name == name) ?? throw new ArgumentException("Unknown slice: " + name + "."))];
                 slices = [.. planned.Select(static slice => slice.Name)];
@@ -173,7 +174,9 @@ internal static class SliceRun
             {
                 await Phase(ServiceHost.PhaseName(slice), async () =>
                 {
-                    var host = ServiceHost.Start(slice, service, options.Configuration, root, execution, start, selectedVariables: service.RequiredVariables(projects));
+                    var tests = planned.First(selection => selection.Name == slice).Tests;
+                    var variables = service.RequiredVariables(tests.Select(static test => test.Project));
+                    var host = ServiceHost.Start(slice, service, options.Configuration, root, execution, start, selectedVariables: variables);
                     hosts.Add(host);
                     handed.AddRange(await host.WaitUntilReady(ct).ConfigureAwait(false));
                     return host.ReadyMessage();
