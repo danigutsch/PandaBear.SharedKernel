@@ -1,0 +1,3 @@
+#nullable enable
+SharedKernel.AspNetCore.RateLimiting.Redis.RedisSharedFixedWindowStoreExtensions
+static SharedKernel.AspNetCore.RateLimiting.Redis.RedisSharedFixedWindowStoreExtensions.AddRedisSharedFixedWindowStore<TBuilder>(this TBuilder builder, string! connectionName, string! keyPrefix) -> TBuilder

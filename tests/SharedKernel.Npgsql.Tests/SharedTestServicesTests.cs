@@ -1,3 +1,4 @@
+using SharedKernel.Redis.Testing;
 using SharedKernel.TestServices.Host;
 
 namespace SharedKernel.Npgsql.Tests;
@@ -6,7 +7,7 @@ namespace SharedKernel.Npgsql.Tests;
 public sealed class SharedTestServicesTests
 {
     [Fact]
-    public void The_host_composes_one_postgresql_server_and_one_umami_that_keeps_its_database_on_that_server()
+    public void The_host_composes_one_postgresql_server_one_redis_server_and_one_umami_that_keeps_its_database_on_the_postgresql_server()
     {
         // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
@@ -19,8 +20,9 @@ public sealed class SharedTestServicesTests
         server.Name.ShouldBe(PostgreSqlTestServer.ResourceName);
         var umami = builder.Resources.OfType<UmamiResource>().ShouldHaveSingleItem();
         umami.Database.Parent.ShouldBeSameAs(server, "Umami keeps its data on the shared server instead of starting a second one");
+        builder.Resources.OfType<RedisResource>().ShouldHaveSingleItem("every test that needs Redis borrows this one server").Name.ShouldBe(RedisTestServer.ResourceName);
         builder.Resources.OfType<ContainerResource>().Select(static container => container.Name).Order(StringComparer.Ordinal).ToArray()
-            .ShouldBe([PostgreSqlTestServer.ResourceName, "umami"], "the host starts exactly one container per service");
+            .ShouldBe([PostgreSqlTestServer.ResourceName, RedisTestServer.ResourceName, "umami"], "the host starts exactly one container per service");
         builder.Resources.OfType<UmamiWebsiteResource>().ShouldHaveSingleItem().Umami.ShouldBeSameAs(umami);
     }
 
@@ -31,6 +33,6 @@ public sealed class SharedTestServicesTests
         var variables = SharedTestServices.Variables;
 
         // Assert
-        variables.ShouldBe(["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"]);
+        variables.ShouldBe(["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"]);
     }
 }

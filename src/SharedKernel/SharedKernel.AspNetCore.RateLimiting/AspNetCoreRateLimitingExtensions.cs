@@ -1,7 +1,11 @@
+using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace SharedKernel.AspNetCore.RateLimiting;
 
@@ -52,6 +56,76 @@ public static class AspNetCoreRateLimitingExtensions
         return options;
     }
 
+    /// <summary>
+    /// Adds a fixed-window rate-limit policy partitioned by remote IP address whose allowance every replica of the host spends together
+    /// through the registered <see cref="ISharedFixedWindowStore"/>, and sets the rejection status code to 429.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The host must call <see cref="SharedFixedWindowRateLimitingServiceCollectionExtensions.AddSharedFixedWindowRateLimiting"/>, which
+    /// a store registration does; otherwise the first request of the policy throws <see cref="InvalidOperationException"/>. Without a
+    /// registered store the policy enforces its allowance in each process, as <see cref="AddRemoteIpFixedWindowPolicy"/> does, and logs
+    /// that once. While the store does not answer, each decision falls back to a process-local fixed window with the same limit: the
+    /// host stays available, each replica still limits a client, and each fallback is counted and the outage logged.
+    /// </para>
+    /// <para>
+    /// A refusal from the store reports when the window resets as <see cref="MetadataName.RetryAfter"/>;
+    /// <see cref="RateLimitRejectionExtensions.UseNoStoreRetryAfterRejection"/> turns it into a <c>Retry-After</c> header. Store keys are
+    /// <c>{policyName}:{digest}</c>, where the digest is the first 128 bits of the SHA-256 hash of the address, in lowercase hex, so the
+    /// store never holds the address. The digest is not anonymization: the IPv4 address space is small enough to hash in full. IPv4-mapped
+    /// IPv6 addresses count as their IPv4 address. Applications behind reverse proxies must configure and trust forwarded headers before
+    /// this policy runs.
+    /// </para>
+    /// </remarks>
+    /// <param name="options">The rate limiter options to configure.</param>
+    /// <param name="policyName">The application-owned policy name.</param>
+    /// <param name="permitLimit">The maximum number of permitted requests per window and client.</param>
+    /// <param name="window">The fixed window duration; at least one millisecond, because stores count windows in milliseconds.</param>
+    /// <returns>The same <see cref="RateLimiterOptions"/> instance.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="options"/> or <paramref name="policyName"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="policyName"/> is empty or white-space.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="permitLimit"/> is zero or negative, or <paramref name="window"/> is shorter than one millisecond.
+    /// </exception>
+    public static RateLimiterOptions AddSharedRemoteIpFixedWindowPolicy(
+        this RateLimiterOptions options,
+        string policyName,
+        int permitLimit,
+        TimeSpan window)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(policyName);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(permitLimit);
+        ArgumentOutOfRangeException.ThrowIfLessThan(window, TimeSpan.FromMilliseconds(1));
+
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.AddPolicy(policyName, httpContext =>
+        {
+            var client = RemoteIpPartitionKey(httpContext.Connection.RemoteIpAddress);
+            var services = httpContext.RequestServices;
+            var telemetry = services.GetService<SharedFixedWindowTelemetry>()
+                ?? throw new InvalidOperationException(
+                    $"Rate-limit policy '{policyName}' needs {nameof(SharedFixedWindowRateLimitingServiceCollectionExtensions.AddSharedFixedWindowRateLimiting)} or a shared fixed-window store registration on the host.");
+            var store = services.GetService<ISharedFixedWindowStore>();
+            if (store is null)
+            {
+                telemetry.ProcessLocal(policyName);
+                return RateLimitPartition.GetFixedWindowLimiter(client, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = permitLimit,
+                    Window = window,
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+            }
+
+            return RateLimitPartition.Get(client, key => new SharedFixedWindowRateLimiter(
+                policyName, SharedStoreKey(policyName, key), permitLimit, window, store, telemetry));
+        });
+
+        return options;
+    }
+
     private static string RemoteIpPartitionKey(IPAddress? remoteIpAddress)
     {
         if (remoteIpAddress is null)
@@ -62,6 +136,13 @@ public static class AspNetCoreRateLimitingExtensions
         return remoteIpAddress.IsIPv4MappedToIPv6
             ? remoteIpAddress.MapToIPv4().ToString()
             : remoteIpAddress.ToString();
+    }
+
+    private static string SharedStoreKey(string policyName, string client)
+    {
+        Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
+        SHA256.HashData(Encoding.UTF8.GetBytes(client), digest);
+        return string.Create(CultureInfo.InvariantCulture, $"{policyName}:{Convert.ToHexStringLower(digest[..16])}");
     }
 
     /// <summary>

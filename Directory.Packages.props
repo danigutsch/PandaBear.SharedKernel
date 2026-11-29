@@ -41,6 +41,8 @@
     <PackageVersion Include="Microsoft.Extensions.Caching.Postgres" Version="1.2.2" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <!-- The version that Aspire 13.6.5's Redis integrations require, so a host that also uses them resolves one client. Upstream 3.x is a major line that Aspire 13.6.5 does not use yet. -->
+    <PackageVersion Include="StackExchange.Redis" Version="2.13.17" />
     <!-- Messaging packages -->
     <PackageVersion Include="CloudNative.CloudEvents" Version="2.9.0" />
     <PackageVersion Include="CloudNative.CloudEvents.Protobuf" Version="2.9.0" />

@@ -11,6 +11,7 @@
     {"path":"src/SharedKernel/SharedKernel.AspNetCore.Authentication/SharedKernel.AspNetCore.Authentication.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/SharedKernel.AspNetCore.CodeFixes.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.AspNetCore.Localization/SharedKernel.AspNetCore.Localization.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
+    {"path":"src/SharedKernel/SharedKernel.AspNetCore.RateLimiting.Redis/SharedKernel.AspNetCore.RateLimiting.Redis.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"src/SharedKernel/SharedKernel.AspNetCore.RateLimiting/SharedKernel.AspNetCore.RateLimiting.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.AspNetCore.Seo/SharedKernel.AspNetCore.Seo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"src/SharedKernel/SharedKernel.AspNetCore.WebAnalytics/SharedKernel.AspNetCore.WebAnalytics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
@@ -224,11 +225,18 @@
       ]
     },
     {
+      "path": "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.RateLimiting.Redis/SharedKernel.AspNetCore.RateLimiting.Redis.csproj","type":"Integration","dependency":"redis","capabilities":["RedisSharedFixedWindowStore","SharedRemoteIpFixedWindowPolicy"],"lane":"services"}
+      ]
+    },
+    {
       "path": "tests/SharedKernel.AspNetCore.RateLimiting.Tests/SharedKernel.AspNetCore.RateLimiting.Tests.csproj",
       "register": "tests/README.md",
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.RateLimiting/SharedKernel.AspNetCore.RateLimiting.csproj","type":"Component","dependency":"in-process-aspnet","capabilities":["RateLimitEventPipeline","RateLimitEventTelemetry"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.RateLimiting/SharedKernel.AspNetCore.RateLimiting.csproj","type":"Component","dependency":"in-process-aspnet","capabilities":["RateLimitEventPipeline","RateLimitEventTelemetry","SharedFixedWindowRateLimiter","SharedRemoteIpFixedWindowPolicy"],"lane":"library"}
       ]
     },
     {
@@ -1170,6 +1178,7 @@
     "tests/SharedKernel.MalwareScanning.ClamAv.Testing/SharedKernel.MalwareScanning.ClamAv.Testing.csproj",
     "tests/SharedKernel.Messaging.Protobuf.TestContracts/SharedKernel.Messaging.Protobuf.TestContracts.csproj",
     "tests/SharedKernel.Npgsql.Testing/SharedKernel.Npgsql.Testing.csproj",
+    "tests/SharedKernel.Redis.Testing/SharedKernel.Redis.Testing.csproj",
     "tests/SharedKernel.Terminal.Gui.Testing/SharedKernel.Terminal.Gui.Testing.csproj",
     "tests/SharedKernel.TestServices.Host/SharedKernel.TestServices.Host.csproj",
     "tests/SharedKernel.Testing.AspNetCore.TestApp/SharedKernel.Testing.AspNetCore.TestApp.csproj",

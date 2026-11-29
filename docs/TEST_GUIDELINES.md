@@ -117,7 +117,7 @@ already owns its kind; add a package only when a new kind needs a dependency tha
 
 Projects under `tests/` that are not packable (`SharedKernel.Testing.Packaging`,
 `SharedKernel.Testing.Integration`, `SharedKernel.Testing.Scenarios`, `SharedKernel.Testing.System`,
-`SharedKernel.Aspire.Hosting.Umami.Testing`, and `SharedKernel.TestServices.Host`) serve this repository's own suites and are not part of the public surface. Assertion
+`SharedKernel.Aspire.Hosting.Umami.Testing`, `SharedKernel.Redis.Testing`, and `SharedKernel.TestServices.Host`) serve this repository's own suites and are not part of the public surface. Assertion
 packages never depend on a browser, web, or database package, so a consumer takes only the assertions it uses.
 
 

@@ -35,31 +35,37 @@ limit PostgreSQL would otherwise truncate at, and non-ASCII names.
 `SharedKernel.Blazor.Site.Editing.Tests.Unit` renders the theme editor with bUnit in process: its controls, their binding, their
 field paths and where a save's rule errors land.
 
+`SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` runs the Redis fixed-window store on a real Redis server: atomic counts
+from two connections, window expiry, the outage translation, and the shared remote-IP policy in two in-process replicas whose keys
+never hold a client address. The partition limiter, its fallback and its telemetry are tested in process in
+`SharedKernel.AspNetCore.RateLimiting.Tests`.
+
 ## Shared test services
 
 `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;
-`SharedKernel.Aspire.Hosting.Umami.Tests` needs Umami with a website. Their fixtures start nothing until a test needs the service, and
-then borrow it or start one of their own (see `SharedKernel.Npgsql.Testing/README.md` and
-`SharedKernel.Aspire.Hosting.Umami.Testing/README.md`). The assemblies stay separate and run in parallel.
+`SharedKernel.Aspire.Hosting.Umami.Tests` needs Umami with a website; `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` needs
+Redis. Their fixtures start nothing until a test needs the service, and then borrow it or start one of their own (see
+`SharedKernel.Npgsql.Testing/README.md`, `SharedKernel.Aspire.Hosting.Umami.Testing/README.md` and `SharedKernel.Redis.Testing/README.md`). The assemblies stay separate and run in parallel.
 
 - CI runs them together in the `services` slice (`dotnet ci run --slice services`). The tool starts the host
   `SharedKernel.TestServices.Host` once, waits for its ready file, runs the tests with the PostgreSQL server connection string in
-  `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING` and the Umami website connection string in
-  `SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING`, and stops the host afterwards, so a complete run creates one PostgreSQL container
-  and one Umami container, which keeps its data in a database on that server.
+  `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING`, the Redis server connection string in
+  `SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING` and the Umami website connection string in
+  `SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING`, and stops the host afterwards, so a complete run creates one PostgreSQL container,
+  one Redis container and one Umami container, which keeps its data in a database on the PostgreSQL server.
 - A plain `dotnet test --solution` or `dotnet test --project` starts no host. Each assembly that runs a test that needs a service
   starts one of its own on first demand, once for the assembly, so a complete run creates up to one PostgreSQL container per
-  PostgreSQL assembly, and one Umami container with a PostgreSQL container of its own for the Umami assembly; a run that selects no
-  such test creates none.
+  PostgreSQL assembly, one Redis container for the Redis assembly, and one Umami container with a PostgreSQL container of its own for
+  the Umami assembly; a run that selects no such test creates none.
 - To run assemblies against one instance of each service by hand, follow what the tool does: start `dotnet
   SharedKernel.TestServices.Host.dll` from the Release build with standard input from a pipe that you keep open and
   `SHAREDKERNEL_TESTING_SERVICES_READY_FILE` set to a new file path in a private directory; wait for that file, which holds one
-  `NAME=value` line for each of the two variables; export each variable with the rest of its line as its value for the test run
+  `NAME=value` line for each of the three variables; export each variable with the rest of its line as its value for the test run
   only; then close the pipe, or send SIGTERM, and wait for the host to exit, which removes the containers. A second signal ends the
   host at once, and so does a kill; Aspire's DCP process runs detached and then removes the containers within seconds, so that is the
   way out of a stop that hangs. While Aspire checks for a container runtime the host does not look at stop requests, which takes
   about a minute when there is none. The host prints no value it hands over and no password. It exits 1 without a ready file when the
-  PostgreSQL server does not start; when Umami does not start, it writes why to standard error and hands over `Unavailable` for
+  PostgreSQL or Redis server does not start; when Umami does not start, it writes why to standard error and hands over `Unavailable` for
   Umami, so only the Umami tests fail. The borrowed server must be one that Aspire started: `AspireTestApplicationTests` asserts that
   it listens on a port in DCP's range, so a PostgreSQL on port 5432 fails that test. Aspire hands the generated password to the
   container runtime as an `-e` argument, so other local users of a shared machine can read it in the process list for about a
