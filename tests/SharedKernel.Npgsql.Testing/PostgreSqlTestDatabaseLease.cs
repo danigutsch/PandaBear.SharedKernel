@@ -35,7 +35,17 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
     /// <summary>Gets the lease-owned data source. </summary>
     public NpgsqlDataSource DataSource { get; }
 
-    /// <summary>Creates the named database on the server and opens a data source for it, dropping the database again if any later step fails.</summary>
+    /// <summary>Creates the named database with Npgsql's default pool settings; see the overload with pool options.</summary>
+    internal static Task<PostgreSqlTestDatabaseLease> Create(
+        string serverConnectionString,
+        string databaseName,
+        Action<string> onDropped,
+        CancellationToken ct) => Create(serverConnectionString, databaseName, pool: null, onDropped, ct);
+
+    /// <summary>
+    /// Creates the named database on the server and opens a data source for it, dropping the database again if any later step fails. The
+    /// lease's connection string, and with it every data source of the lease, uses <paramref name="pool"/> when one is given.
+    /// </summary>
     [SuppressMessage(
         "Security",
         "CA2100:Review SQL queries for security vulnerabilities",
@@ -47,6 +57,7 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
     internal static async Task<PostgreSqlTestDatabaseLease> Create(
         string serverConnectionString,
         string databaseName,
+        PostgreSqlConnectionPoolOptions? pool,
         Action<string> onDropped,
         CancellationToken ct)
     {
@@ -62,6 +73,10 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
         {
             Database = databaseName
         }.ConnectionString;
+        if (pool is not null)
+        {
+            databaseConnectionString = pool.ApplyTo(databaseConnectionString);
+        }
 
         try
         {

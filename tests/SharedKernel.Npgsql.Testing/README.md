@@ -35,6 +35,73 @@ cancellation-independent connection and forced database removal; failures retain
 final cleanup. The lease owns `DataSource`; additional sources returned by `CreateDataSource` belong to
 the caller and should be disposed before the lease. Never use production database credentials here.
 
+## Bounded and named pools
+
+Every leased database gets its own Npgsql pool, by default with up to 100 connections that stay open for 300 seconds of
+idleness. Suites that run several test classes at once, or several application stacks on one server, can exhaust the server's
+`max_connections` (`53300: sorry, too many clients already`). Pass `PostgreSqlConnectionPoolOptions` to bound and name the
+pools of every lease; options that are not set keep the connection string's value, and a pool without options behaves as before:
+
+```csharp
+await using var pool = new PostgreSqlTestDatabasePool(serverConnectionString, new PostgreSqlConnectionPoolOptions
+{
+    MaximumPoolSize = 5,
+    ConnectionIdleLifetime = TimeSpan.FromSeconds(15),
+    ConnectionPruningInterval = TimeSpan.FromSeconds(5),
+    ApplicationName = "myapp-tests",
+});
+await using var database = await pool.Create(cancellationToken);
+```
+
+The options apply to the lease's `ConnectionString`, its `DataSource`, and every source `CreateDataSource` returns, but not to
+the short administrative connections that create and drop databases. Durations are whole seconds, and the idle lifetime must not
+be shorter than the pruning interval, which Npgsql refuses; the pool checks both before it leases anything. `ApplicationName`
+appears in `pg_stat_activity.application_name`, so a connection count by name shows which suite or stack holds the server.
+
+An application under test gets its own pools from the connection strings it receives. `ApplyTo` derives a bounded one from a
+server or lease connection string:
+
+```csharp
+var stackPools = new PostgreSqlConnectionPoolOptions
+{
+    MaximumPoolSize = 3,
+    ConnectionIdleLifetime = TimeSpan.FromSeconds(15),
+    ConnectionPruningInterval = TimeSpan.FromSeconds(5),
+    ApplicationName = $"myapp-stack-{stack}",
+};
+configuration["ConnectionStrings:orders"] = stackPools.ApplyTo(ordersLease.ConnectionString);
+```
+
+Size the pools for the worst case, when every pool is full at once: the tests' concurrent leases times their maximum pool size,
+plus, for each running stack, its connection strings times the pools that use each of them (one per data source or `DbContext`
+pool, per process) times their maximum pool size, plus one administrative connection while a database is created or dropped.
+Keep that sum below the server's `max_connections` minus `superuser_reserved_connections`. Short idle lifetimes return the
+connections of finished tests and quiet workers to the server between those peaks. Bound connections this way, through pool
+sizes, rather than by capping test threads: a cap on concurrent leases can deadlock tests that take a second lease while they
+hold the first.
+
+[Npgsql pooling parameters](https://www.npgsql.org/doc/connection-string-parameters.html#pooling) ·
+[PostgreSQL `max_connections`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-MAX-CONNECTIONS)
+
+## Disposable servers without durability
+
+Every lease drops its database with `DROP DATABASE ... WITH (FORCE)`, and PostgreSQL's `dropdb` forces and waits for an
+immediate checkpoint (`RequestCheckpoint(CHECKPOINT_IMMEDIATE | CHECKPOINT_FORCE | CHECKPOINT_WAIT)`), which flushes every
+dirty buffer of the server to disk. On a durable server those checkpoints can dominate a suite: in one hosted suite they took
+70 to 80 percent of active connection time. A test server whose data is thrown away after the run does not need durability:
+
+```csharp
+var server = builder.AddPostgres("postgres").WithoutDurability();
+```
+
+`WithoutDurability` passes `PostgreSqlDisposableServer.NonDurableArguments` to the server: `-c fsync=off`,
+`-c synchronous_commit=off` and `-c full_page_writes=off`. Use the same arguments for a server started any other way. Never use
+them for a server whose data must survive: after a crash such a server can lose or corrupt committed data. The fixture's own
+container keeps the default durable settings.
+
+[PostgreSQL `dropdb` (REL_18_STABLE)](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/commands/dbcommands.c) ·
+[PostgreSQL non-durable settings](https://www.postgresql.org/docs/current/non-durability.html)
+
 ## Who owns the server
 
 `PostgreSqlTestServerFixture` is the native xUnit assembly fixture for library test suites. Creating and
