@@ -803,6 +803,15 @@ network configuration, and transient libpod state. The graph, volumes, static li
 the child's temporary path stay under the caller's normal disk-backed temporary location.
 The caller's runtime parent is preserved, and the engine checks and cleans up both private roots.
 The child inherits the user runtime directory and session bus and receives `ASPIRE_CONTAINER_RUNTIME=podman`.
+Microsoft.Testing.Platform creates its named pipes under `TESTINGPLATFORM_PIPE_DIRECTORY`, or under `TMPDIR`
+when that is not set, and a socket path longer than the 103-byte Unix domain socket limit stops the test host
+before any test runs. When the child environment does not set `TESTINGPLATFORM_PIPE_DIRECTORY`, the wrapper
+creates a new owner-only (0700) directory under `--runtime-parent`, or under `/tmp` without one, checks that the
+current user owns it, and passes it to the child; the child's `TMPDIR` is unchanged. The wrapper removes the
+directory after the child exits, times out, or is canceled, even when engine cleanup fails, and reports a
+directory that it had to retain. A caller-supplied `TESTINGPLATFORM_PIPE_DIRECTORY` passes through unchanged and
+no directory is created. When the runtime parent is too long for a socket path to fit, the wrapper fails before
+the engine starts; use a shorter runtime parent or set `TESTINGPLATFORM_PIPE_DIRECTORY` yourself.
 Ambient Docker and Podman endpoint overrides and forge tokens are removed from the child environment.
 The rootless network helper defaults to Pasta. On a host where the packaged security policy prevents
 Podman from stopping Pasta during teardown, use `--network-helper slirp4netns` if that helper is installed.

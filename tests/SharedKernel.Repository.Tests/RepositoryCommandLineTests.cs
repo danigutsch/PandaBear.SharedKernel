@@ -68,6 +68,8 @@ public sealed class RepositoryCommandLineTests
         "--symbols <file> (REQUIRED)",
         "--output <file>",
         "[default: TestResults/coverage-gate.json]",
+        "--details",
+        "--details-output <file>",
         "--root <path>")]
     [InlineData("install-playwright", "--project <path> (REQUIRED)", "--browser <name>", "--with-dependencies", "--configuration <name>", "--root <path>")]
     [InlineData(

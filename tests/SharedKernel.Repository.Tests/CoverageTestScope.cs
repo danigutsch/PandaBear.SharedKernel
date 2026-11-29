@@ -92,6 +92,20 @@ internal sealed class CoverageTestScope : IDisposable
         return await Verify(processes, reports);
     }
 
+    /// <summary>Records the symbols, then verifies the given reports, or <c>coverage.xml</c> when none is given, with the extra <paramref name="options"/> of <c>coverage verify</c>.</summary>
+    public async Task<RepositoryToolResult> RecordAndVerifyWithOptions(string[] options, params string[] reports)
+    {
+        var processes = Processes;
+        var recorded = await RepositoryToolInvocation.Run(Root, ["coverage", "record-symbols"], processes.Run, TestContext.Current.CancellationToken);
+        recorded.ExitCode.ShouldBe(0, recorded.Error);
+        return await RepositoryToolInvocation.Run(
+            Root,
+            ["coverage", "verify", .. (reports.Length == 0 ? ["coverage.xml"] : reports).SelectMany(static report => new[] { "--report", report }),
+                "--base", BaseRevision, "--symbols", "TestResults/symbol-evidence.json", .. options],
+            processes.Run,
+            TestContext.Current.CancellationToken);
+    }
+
     /// <summary>Runs <c>coverage verify</c> with <paramref name="processes"/> against the given report paths, or <c>coverage.xml</c> when none is given, using <see cref="BaseRevision"/> and the recorded symbol evidence.</summary>
     public Task<RepositoryToolResult> Verify(ProcessLog processes, params string[] reports) =>
         RepositoryToolInvocation.Run(

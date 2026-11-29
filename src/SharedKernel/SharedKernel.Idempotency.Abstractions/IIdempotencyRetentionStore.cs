@@ -114,4 +114,78 @@ public interface IIdempotencyRetentionStore
         string? scopePrefix = null,
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null) =>
         throw new NotSupportedException($"{GetType().Name} does not support an inclusive retention cutoff.");
+
+    /// <summary>
+    /// Purges one bounded batch of entries last touched before the cutoff, like
+    /// <see cref="PurgeExpired(DateTimeOffset, string, IReadOnlyCollection{string}, int, Func{IReadOnlyCollection{string}, CancellationToken, ValueTask{IReadOnlySet{string}}}, CancellationToken, string)" />,
+    /// and passes the entries it deleted to <paramref name="report" /> before the purge transaction ends.
+    /// </summary>
+    /// <remarks>
+    /// Selection, retention counts, scope restrictions and the optional guard follow the same rules as the overloads that only count.
+    /// The store calls <paramref name="report" /> once, after the delete and in the same transaction, with the entries the batch deleted:
+    /// as many as <see cref="IdempotencyRetentionPurgeResult.Purged" /> and never more than <paramref name="batchSize" />, in the order the
+    /// batch selected them. It does not call it when the batch deleted nothing. A host that records the removed entries in that
+    /// transaction commits them with the delete or loses them with it; whatever it keeps outside the transaction stays provisional
+    /// until the transaction commits. If <paramref name="report" /> throws or its token is cancelled, the exception propagates and the
+    /// delete does not commit.
+    /// </remarks>
+    /// <param name="cutoff">Entries last touched before this time are expired. The last touch is the completion time, or the start time when the entry never completed.</param>
+    /// <param name="ownerTrackedScopePrefix">The prefix requiring a retention owner, or <see langword="null" /> for none.</param>
+    /// <param name="heldRetentionOwners">The owner keys to retain before selecting the batch.</param>
+    /// <param name="batchSize">The maximum number of entries to select. It must be positive.</param>
+    /// <param name="report">Receives the entries the batch deleted and the token of the purge.</param>
+    /// <param name="ct">A token that can cancel the purge, the optional guard and <paramref name="report" />.</param>
+    /// <param name="scopePrefix">The prefix limiting the entire purge, or <see langword="null" /> for every scope.</param>
+    /// <param name="guard">An optional check that returns the owners to keep from the selected batch.</param>
+    /// <returns>The deleted, held, and unattributed entry counts.</returns>
+    /// <exception cref="NotSupportedException">The store cannot report the entries it purges.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="heldRetentionOwners" /> or <paramref name="report" /> is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is not positive.</exception>
+    /// <exception cref="ArgumentException">A prefix is invalid or an owner key is not a valid identifier.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct" /> was cancelled.</exception>
+    ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredReporting(
+        DateTimeOffset cutoff,
+        string? ownerTrackedScopePrefix,
+        IReadOnlyCollection<string> heldRetentionOwners,
+        int batchSize,
+        Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask> report,
+        CancellationToken ct,
+        string? scopePrefix = null,
+        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null) =>
+        throw new NotSupportedException($"{GetType().Name} does not report purged entries.");
+
+    /// <summary>
+    /// Purges one bounded batch of entries last touched at or before the cutoff, like
+    /// <see cref="PurgeExpiredThrough(DateTimeOffset, string, IReadOnlyCollection{string}, int, CancellationToken, string, Func{IReadOnlyCollection{string}, CancellationToken, ValueTask{IReadOnlySet{string}}})" />,
+    /// and passes the entries it deleted to <paramref name="report" /> before the purge transaction ends.
+    /// </summary>
+    /// <remarks>
+    /// The report follows the rules of
+    /// <see cref="PurgeExpiredReporting(DateTimeOffset, string, IReadOnlyCollection{string}, int, Func{IReadOnlyList{IdempotencyPurgedEntry}, CancellationToken, ValueTask}, CancellationToken, string, Func{IReadOnlyCollection{string}, CancellationToken, ValueTask{IReadOnlySet{string}}})" />,
+    /// with exact-cutoff entries included in the selection and the retention counts.
+    /// </remarks>
+    /// <param name="cutoff">The inclusive cutoff for selection and retention counts.</param>
+    /// <param name="ownerTrackedScopePrefix">The prefix requiring a retention owner, or <see langword="null" /> for none.</param>
+    /// <param name="heldRetentionOwners">The owner keys to retain before selecting the batch.</param>
+    /// <param name="batchSize">The maximum number of entries to select. It must be positive.</param>
+    /// <param name="report">Receives the entries the batch deleted and the token of the purge.</param>
+    /// <param name="ct">A token that can cancel the purge, the optional guard and <paramref name="report" />.</param>
+    /// <param name="scopePrefix">The prefix limiting the entire purge, or <see langword="null" /> for every scope.</param>
+    /// <param name="guard">An optional check that returns the owners to keep from the selected batch.</param>
+    /// <returns>The deleted, held, and unattributed entry counts.</returns>
+    /// <exception cref="NotSupportedException">The store cannot report the entries it purges.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="heldRetentionOwners" /> or <paramref name="report" /> is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is not positive.</exception>
+    /// <exception cref="ArgumentException">A prefix is invalid or an owner key is not a valid identifier.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct" /> was cancelled.</exception>
+    ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredThroughReporting(
+        DateTimeOffset cutoff,
+        string? ownerTrackedScopePrefix,
+        IReadOnlyCollection<string> heldRetentionOwners,
+        int batchSize,
+        Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask> report,
+        CancellationToken ct,
+        string? scopePrefix = null,
+        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null) =>
+        throw new NotSupportedException($"{GetType().Name} does not report purged entries.");
 }

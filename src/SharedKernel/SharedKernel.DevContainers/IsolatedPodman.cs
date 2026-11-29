@@ -48,7 +48,9 @@ public static class IsolatedPodman
     /// <param name="networkHelper">The installed rootless network helper.</param>
     /// <param name="runtimeParent">
     /// An existing absolute directory in which the wrapper creates a private runtime directory, or <see langword="null"/>
-    /// to keep runtime state alongside the private overlay graph. The wrapper owns only its generated subdirectory.
+    /// to keep runtime state alongside the private overlay graph. The wrapper owns only its generated subdirectory. A
+    /// child that does not set <c>TESTINGPLATFORM_PIPE_DIRECTORY</c> receives a new owner-only pipe directory here, or
+    /// under <c>/tmp</c> without a parent, which teardown removes.
     /// </param>
     /// <param name="command">The trusted local executable, arguments, working directory, stream settings, and environment.</param>
     /// <param name="runner">Process runner for the test command.</param>
@@ -163,6 +165,14 @@ public static class IsolatedPodman
             }
         }
 
+        // Microsoft.Testing.Platform puts its sockets under TMPDIR, which can be too deep for a socket path. A child that does
+        // not choose a pipe directory gets a short private one, checked before the engine starts.
+        var pipeParent = runtimeParent ?? TestPlatformPipeDirectory.DefaultParent;
+        if (!OperatingSystem.IsWindows() && TestPlatformPipeDirectory.IsNeeded(command))
+        {
+            TestPlatformPipeDirectory.VerifyLength(pipeParent);
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         var budget = cgroupParentSlice is null ? null
             : await IsolatedPodmanCgroupBudget.Resolve(host, cgroupParentSlice, cancellationToken).ConfigureAwait(false);
@@ -176,8 +186,10 @@ public static class IsolatedPodman
                 return host.RunProcess(startInfo, ct);
             }
         };
+        TestPlatformPipeDirectory? pipes = null;
         var verified = false;
         var cleaned = false;
+        var pipesRemoved = true;
         var childTimedOut = false;
         var exitCode = 1;
         try
@@ -188,6 +200,12 @@ public static class IsolatedPodman
             if (await PodmanDnsPreflight.Run(privateHost, quiet: true, output, error, cancellationToken).ConfigureAwait(false) == 0)
             {
                 workspace.SetEnvironment(child);
+                if (!OperatingSystem.IsWindows() && TestPlatformPipeDirectory.IsNeeded(child))
+                {
+                    pipes = TestPlatformPipeDirectory.Create(pipeParent);
+                    pipes.SetEnvironment(child);
+                }
+
                 ProcessOutput result;
                 try
                 {
@@ -212,6 +230,10 @@ public static class IsolatedPodman
             {
                 cleaned = await TryCleanup(workspace, privateHost, output, error, childTimedOut).ConfigureAwait(false);
             }
+            if (pipes is not null)
+            {
+                pipesRemoved = await TryDeletePipes(pipes, error).ConfigureAwait(false);
+            }
             reportTeardown?.Invoke(cleaned);
             if (!cleaned)
             {
@@ -226,7 +248,7 @@ public static class IsolatedPodman
             }
         }
 
-        return cleaned || exitCode != 0 ? exitCode : 1;
+        return (cleaned && pipesRemoved) || exitCode != 0 ? exitCode : 1;
     }
 
     private static ProcessStartInfo CopyCommand(ProcessStartInfo source)
@@ -251,6 +273,22 @@ public static class IsolatedPodman
             copy.Environment.Add(name, value);
         }
         return copy;
+    }
+
+    private static async Task<bool> TryDeletePipes(TestPlatformPipeDirectory pipes, TextWriter error)
+    {
+        try
+        {
+            pipes.Delete();
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            var message = $"run-isolated-podman: retained private test platform pipe directory at {ControlCharacters.Escape(pipes.Path)}. "
+                + ControlCharacters.Escape(exception.Message);
+            await error.WriteLineAsync(message.AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            return false;
+        }
     }
 
     private static async Task<bool> TryCleanup(

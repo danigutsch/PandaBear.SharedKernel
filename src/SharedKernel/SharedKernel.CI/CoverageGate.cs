@@ -30,7 +30,9 @@ internal static class CoverageGate
     /// <summary>Arguments that list the tracked files whose working-tree or index content differs from <c>HEAD</c>, one per line.</summary>
     public static readonly string[] StatusArguments = ["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=none"];
 
-    /// <summary>Checks that the working tree matches <c>HEAD</c>, then the symbol evidence, then the coverage of the lines added since <paramref name="baseRevision"/>.</summary>
+    /// <summary>Checks that the working tree matches <c>HEAD</c>, then the symbol evidence, then the coverage of the lines added since <paramref name="baseRevision"/>.
+    /// With <paramref name="details"/>, standard output also lists the uncovered changed lines and conditions of each file;
+    /// <paramref name="detailsOutput"/>, when set, receives the same detail as JSON.</summary>
     /// <exception cref="InvalidOperationException">The coverage is below the threshold, the evidence does not match, or Git failed.</exception>
     /// <exception cref="InvalidDataException">A report, the diff, or the evidence is invalid, or changed code has no coverage.</exception>
     public static async Task Verify(
@@ -39,6 +41,8 @@ internal static class CoverageGate
         string baseRevision,
         string symbols,
         string output,
+        bool details,
+        string? detailsOutput,
         Func<string, string[], string, CancellationToken, Task<string>> run,
         TextWriter standardOutput,
         CancellationToken ct)
@@ -51,6 +55,7 @@ internal static class CoverageGate
         string? revision = null;
         string[] parents = [];
         string[] files = [];
+        ChangedFileCoverage[]? measured = null;
         string? failure = null;
         try
         {
@@ -85,6 +90,7 @@ internal static class CoverageGate
             var changes = ChangedLines.Parse(patch, coverage.Includes);
             files = CoberturaReport.Find(root, reports);
             var report = CoberturaReport.Read(root, files, coverage.Includes);
+            var counted = new List<ChangedFileCoverage>();
             foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
             {
                 if (!report.TryGetValue(path, out var lines))
@@ -97,9 +103,17 @@ internal static class CoverageGate
                     throw new InvalidDataException("The changed source file " + path + " is in no coverage report, and the symbols do not show it without executable code.");
                 }
 
-                var counts = LineCoverage.CountChanged(changedLines, lines);
-                total += counts.Lines + counts.Conditions;
-                covered += counts.HitLines + counts.HitConditions;
+                var file = ChangedFileCoverage.Measure(path, changedLines, lines);
+                counted.Add(file);
+                total += file.Total;
+                covered += file.Covered;
+            }
+
+            // The detail is the same measurement the totals sum, so its counts always add up to the verdict.
+            measured = CoverageDetails.Order(counted);
+            if (details)
+            {
+                await CoverageDetails.Print(measured, standardOutput).ConfigureAwait(false);
             }
 
             passed = total == 0 || covered * 100 >= total * threshold;
@@ -122,6 +136,10 @@ internal static class CoverageGate
             // The evidence is written whether the check passes, fails, or is canceled, so the job can upload it.
             await Write(Path.GetFullPath(output, root), root, passed, threshold, covered, total, revision, parents, baseRevision, configurationHash, files, failure)
                 .ConfigureAwait(false);
+            if (detailsOutput is not null)
+            {
+                await CoverageDetails.Write(Path.GetFullPath(detailsOutput, root), measured, failure).ConfigureAwait(false);
+            }
         }
     }
 

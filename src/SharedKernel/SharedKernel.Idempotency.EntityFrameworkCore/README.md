@@ -41,6 +41,23 @@ Choose `PurgeExpiredThrough` when the host's retention policy includes an entry 
 uses an inclusive database comparison for both batch selection and retained counts. The same scope restriction,
 locking, transaction and optional guard behavior applies.
 
+## Reporting the removed entries
+
+A host that must record which entries a purge removed, for example restore-replay history that a restored database
+replays, calls `PurgeExpiredReporting` or `PurgeExpiredThroughReporting` with a `report` delegate
+(`Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask>`). Selection, counts, scope restriction and
+the optional guard follow the counting overloads. The delete reads the removed rows back with `RETURNING`, so the store
+reports exactly the rows it deleted: their stored scope, key, start and completion times and retention owner, in the order
+the batch selected them. It calls `report` once per batch with at most `batchSize` entries, after the delete and before
+the transaction commits, and not at all when nothing was deleted; run the purge again for the next batch.
+
+`report` runs in the purge transaction. Inside a transaction of the caller it runs in that transaction. Without one, the
+store opens its transaction on the context (instead of on the bare connection, as the counting overloads do), so the host
+can write its history through the same context and those writes commit with the delete. A rollback discards the delete and
+everything `report` wrote in the transaction; anything the host keeps outside it, such as in memory, stays provisional until
+the commit. If `report` throws or its token is cancelled, the exception propagates and the delete does not commit. A context
+with a retrying execution strategy runs the purge inside that strategy, as for any transaction the host opens.
+
 ## Install and example
 
 The following placeholders are intentional: replace `<validated-candidate-version>` with a candidate that has actually been built and validated, and `<private-candidate-feed>` with its private local feed. The placeholders do not identify a published package version. The code requires the package's target runtime; integration examples assume application-owned host/provider configuration.

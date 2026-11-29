@@ -92,6 +92,7 @@ SharedKernel.CI.CoverageVerifier.MeasureStagedWithEvidence(string! root, System.
 SharedKernel.CI.CoverageVerifier.MeasureStagedWithEvidence(string! root, System.Collections.Generic.IReadOnlyList<string!>! evidence, string? baseRevision, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CoverageVerifier.RecordSymbols(string! root, string! evidencePath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CoverageVerifier.Verify(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, string! baseRevision, string! symbolEvidencePath, string! gateEvidencePath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.CoverageVerifier.Verify(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, string! baseRevision, string! symbolEvidencePath, string! gateEvidencePath, bool details, string? detailsPath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.IReleaseAssets
 SharedKernel.CI.IReleaseAssets.Locate(string! tag, string! asset, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Uri!>!
 SharedKernel.CI.IReleaseStore

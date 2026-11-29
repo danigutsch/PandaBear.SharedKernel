@@ -175,6 +175,39 @@ internal sealed class PostgreSqlIdempotencyStoreScenario : IAsyncDisposable
     }
 
     /// <summary>
+    /// Runs a reporting purge in a new scope, which gets the retention store and the idempotency store of that scope's
+    /// context, in the transaction that <paramref name="transaction" /> chooses.
+    /// </summary>
+    public async ValueTask<IdempotencyRetentionPurgeResult> PurgeReporting(
+        Func<IIdempotencyRetentionStore, IIdempotencyStore, ValueTask<IdempotencyRetentionPurgeResult>> purge,
+        PurgeTransaction transaction,
+        CancellationToken ct)
+    {
+        saveBarrier.Release();
+        await using var scope = serviceProvider.CreateAsyncScope();
+        var retention = scope.ServiceProvider.GetRequiredService<IIdempotencyRetentionStore>();
+        var store = scope.ServiceProvider.GetRequiredService<IIdempotencyStore>();
+        if (transaction is PurgeTransaction.OwnedByStore)
+        {
+            return await purge(retention, store);
+        }
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<IdempotencyDbContext>();
+        await using var callerTransaction = await dbContext.Database.BeginTransactionAsync(ct);
+        var result = await purge(retention, store);
+        if (transaction is PurgeTransaction.CallerCommits)
+        {
+            await callerTransaction.CommitAsync(ct);
+        }
+        else
+        {
+            await callerTransaction.RollbackAsync(ct);
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Locks the stored row of the operation with SELECT ... FOR UPDATE on a separate connection until the returned handle is disposed.
     /// </summary>
     public async ValueTask<IAsyncDisposable> LockEntry(IdempotencyOperation operation, CancellationToken ct)

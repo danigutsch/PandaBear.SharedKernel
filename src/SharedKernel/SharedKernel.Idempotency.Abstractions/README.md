@@ -31,6 +31,13 @@ The separate EntityFrameworkCore package supplies reusable persistence; applicat
   `PurgeExpiredThrough` includes entries whose last touch equals the cutoff, for selection and counts. It supports the
   same scope, retention and optional guard rules. An older implementation reports `NotSupportedException` for this
   operation. Both `PurgeExpired` overloads continue to use a strict cutoff.
+  `PurgeExpiredReporting` (strict cutoff) and `PurgeExpiredThroughReporting` (inclusive cutoff) purge by the same rules and
+  also name what they deleted: they pass the deleted entries, as `IdempotencyPurgedEntry` values with the stored scope, key,
+  start and completion times and retention owner, to a caller-supplied `report` delegate. The store calls it once per batch,
+  after the delete and inside the purge transaction, with at most `batchSize` entries in selection order, and not at all
+  when the batch deleted nothing. A host that writes restore-replay history in `report` commits it with the delete or
+  loses it with a rollback; if `report` throws, the delete does not commit. The counting overloads are unchanged, and an
+  older implementation reports `NotSupportedException` for the reporting ones.
 
 Inbox/outbox tables and projection checkpoints can use these primitives without depending on HTTP, messaging, or a
 specific database provider.

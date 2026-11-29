@@ -10,7 +10,8 @@ namespace SharedKernel.Idempotency.EntityFrameworkCore;
 /// Purges expired idempotency entries from the table of a DbContext one batch at a time.
 /// A batch selects its rows with FOR UPDATE SKIP LOCKED, so concurrent workers never wait on or delete the same entry, and the rows stay locked until the delete.
 /// Selection, the optional guard call and the delete run in the transaction of the context (or in one of their own when none is open),
-/// so a caller that checks holds in that transaction decides and deletes atomically.
+/// so a caller that checks holds in that transaction decides and deletes atomically. A reporting purge passes the deleted rows,
+/// read back from the delete itself, to the report in that transaction before it commits.
 /// </summary>
 /// <typeparam name="TContext">The DbContext type that owns the idempotency table.</typeparam>
 internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) : IIdempotencyRetentionStore
@@ -28,7 +29,7 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         int batchSize,
         CancellationToken ct,
         string? scopePrefix = null) =>
-        Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard: null, scopePrefix, inclusiveCutoff: false, ct);
+        Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard: null, report: null, scopePrefix, inclusiveCutoff: false, ct);
 
     /// <inheritdoc />
     public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpired(
@@ -41,7 +42,7 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         string? scopePrefix = null)
     {
         ArgumentNullException.ThrowIfNull(guard);
-        return Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, scopePrefix, inclusiveCutoff: false, ct);
+        return Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report: null, scopePrefix, inclusiveCutoff: false, ct);
     }
 
     /// <inheritdoc />
@@ -53,7 +54,37 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         CancellationToken ct,
         string? scopePrefix = null,
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null) =>
-        Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, scopePrefix, inclusiveCutoff: true, ct);
+        Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report: null, scopePrefix, inclusiveCutoff: true, ct);
+
+    /// <inheritdoc />
+    public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredReporting(
+        DateTimeOffset cutoff,
+        string? ownerTrackedScopePrefix,
+        IReadOnlyCollection<string> heldRetentionOwners,
+        int batchSize,
+        Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask> report,
+        CancellationToken ct,
+        string? scopePrefix = null,
+        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report, scopePrefix, inclusiveCutoff: false, ct);
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredThroughReporting(
+        DateTimeOffset cutoff,
+        string? ownerTrackedScopePrefix,
+        IReadOnlyCollection<string> heldRetentionOwners,
+        int batchSize,
+        Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask> report,
+        CancellationToken ct,
+        string? scopePrefix = null,
+        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report, scopePrefix, inclusiveCutoff: true, ct);
+    }
 
     private async ValueTask<IdempotencyRetentionPurgeResult> Purge(
         DateTimeOffset cutoff,
@@ -61,6 +92,7 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         IReadOnlyCollection<string> heldRetentionOwners,
         int batchSize,
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard,
+        Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask>? report,
         string? scopePrefix,
         bool inclusiveCutoff,
         CancellationToken ct)
@@ -98,13 +130,26 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
             var ambient = dbContext.Database.CurrentTransaction?.GetDbTransaction();
             if (ambient is not null)
             {
-                return await PurgeBatch(sql, parameters, guard, ambient, ct).ConfigureAwait(false);
+                return await PurgeBatch(sql, parameters, guard, report, ambient, ct).ConfigureAwait(false);
+            }
+
+            if (report is not null)
+            {
+                // The report records the removed entries through the context, so the store opens its transaction on the
+                // context, where those writes join it, as they would join a transaction of the caller.
+                var contextTransaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+                await using (contextTransaction.ConfigureAwait(false))
+                {
+                    var reported = await PurgeBatch(sql, parameters, guard, report, contextTransaction.GetDbTransaction(), ct).ConfigureAwait(false);
+                    await contextTransaction.CommitAsync(ct).ConfigureAwait(false);
+                    return reported;
+                }
             }
 
             var own = await dbContext.Database.GetDbConnection().BeginTransactionAsync(ct).ConfigureAwait(false);
             await using (own.ConfigureAwait(false))
             {
-                var result = await PurgeBatch(sql, parameters, guard, own, ct).ConfigureAwait(false);
+                var result = await PurgeBatch(sql, parameters, guard, report: null, own, ct).ConfigureAwait(false);
                 await own.CommitAsync(ct).ConfigureAwait(false);
                 return result;
             }
@@ -122,6 +167,7 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         PurgeSql sql,
         PurgeParameters parameters,
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard,
+        Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask>? report,
         DbTransaction transaction,
         CancellationToken ct)
     {
@@ -157,24 +203,81 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         var guardHeldRows = selected.Count(entry => entry.Owner is not null && guardHeld.Contains(entry.Owner));
 
         long purged = 0;
+        IReadOnlyList<IdempotencyPurgedEntry> removed = [];
         if (selected.Count > guardHeldRows)
         {
-            var delete = CreateCommand(sql.Delete, transaction, parameters);
+            var delete = CreateCommand(report is null ? sql.Delete : sql.DeleteReturning, transaction, parameters);
             await using var _ = delete.ConfigureAwait(false);
             AddParameter(delete, "scopes", selected.Select(static entry => entry.Scope).ToArray());
             AddParameter(delete, "keys", selected.Select(static entry => entry.Key).ToArray());
             AddParameter(delete, "guardHeld", guardHeldOwners);
-            purged = await delete.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            if (report is null)
+            {
+                purged = await delete.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+            else
+            {
+                removed = await ReadRemoved(delete, selected, ct).ConfigureAwait(false);
+                purged = removed.Count;
+            }
         }
 
+        IdempotencyRetentionPurgeResult result;
         var count = CreateCommand(sql.Count, transaction, parameters);
-        await using var __ = count.ConfigureAwait(false);
-        var counts = await count.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using (counts.ConfigureAwait(false))
+        await using (count.ConfigureAwait(false))
         {
-            await counts.ReadAsync(ct).ConfigureAwait(false);
-            return new IdempotencyRetentionPurgeResult(purged, counts.GetInt64(0) + guardHeldRows, counts.GetInt64(1));
+            var counts = await count.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            await using (counts.ConfigureAwait(false))
+            {
+                await counts.ReadAsync(ct).ConfigureAwait(false);
+                result = new IdempotencyRetentionPurgeResult(purged, counts.GetInt64(0) + guardHeldRows, counts.GetInt64(1));
+            }
         }
+
+        // The report runs after every reader of the batch is closed, so it can use the connection, and before the commit.
+        if (report is not null && removed.Count > 0)
+        {
+            await report(removed, ct).ConfigureAwait(false);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Runs the delete and reads back the rows it removed, in the order the batch selected them, since the rows that
+    /// <c>RETURNING</c> yields have no defined order.
+    /// </summary>
+    private static async ValueTask<IReadOnlyList<IdempotencyPurgedEntry>> ReadRemoved(
+        DbCommand delete,
+        List<SelectedEntry> selected,
+        CancellationToken ct)
+    {
+        var deleted = new Dictionary<(string Scope, string Key), IdempotencyPurgedEntry>();
+        var reader = await delete.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using (reader.ConfigureAwait(false))
+        {
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                var entry = new IdempotencyPurgedEntry(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    await reader.GetFieldValueAsync<DateTimeOffset>(2, ct).ConfigureAwait(false),
+                    await reader.IsDBNullAsync(3, ct).ConfigureAwait(false) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(3, ct).ConfigureAwait(false),
+                    await reader.IsDBNullAsync(4, ct).ConfigureAwait(false) ? null : reader.GetString(4));
+                deleted.Add((entry.Scope, entry.Key), entry);
+            }
+        }
+
+        var ordered = new List<IdempotencyPurgedEntry>(deleted.Count);
+        foreach (var candidate in selected)
+        {
+            if (deleted.TryGetValue((candidate.Scope, candidate.Key), out var entry))
+            {
+                ordered.Add(entry);
+            }
+        }
+
+        return ordered;
     }
 
     [SuppressMessage(
@@ -214,8 +317,8 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
 
     private sealed record SelectedEntry(string Scope, string Key, string? Owner);
 
-    /// <summary>The select, delete and count statements built from the mapped table and column names.</summary>
-    private sealed record PurgeSql(string Select, string Delete, string Count)
+    /// <summary>The select, delete, reporting delete and count statements built from the mapped table and column names.</summary>
+    private sealed record PurgeSql(string Select, string Delete, string DeleteReturning, string Count)
     {
         /// <summary>Builds the statements using the column and table names of the mapped idempotency entity.</summary>
         /// <exception cref="InvalidOperationException">Thrown when <paramref name="entityType"/> is not mapped to a table.</exception>
@@ -237,6 +340,13 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
             var candidate = $"{touched} {comparison} @cutoff AND {inScope}";
             var isHeld = $"entry.{owner} = ANY(@held)";
             var isUnattributed = $"entry.{owner} IS NULL AND @tracked AND starts_with(entry.{scope}, @prefix)";
+            var delete = $"""
+                DELETE FROM {table} AS target
+                USING unnest(@scopes, @keys) AS selected(purge_scope, purge_key)
+                WHERE target.{scope} = selected.purge_scope
+                    AND target.{key} = selected.purge_key
+                    AND NOT COALESCE(target.{owner} = ANY(@guardHeld), FALSE)
+                """;
 
             return new PurgeSql(
                 $"""
@@ -249,12 +359,10 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
                 LIMIT @batch
                 FOR UPDATE SKIP LOCKED
                 """,
+                delete,
                 $"""
-                DELETE FROM {table} AS target
-                USING unnest(@scopes, @keys) AS selected(purge_scope, purge_key)
-                WHERE target.{scope} = selected.purge_scope
-                    AND target.{key} = selected.purge_key
-                    AND NOT COALESCE(target.{owner} = ANY(@guardHeld), FALSE)
+                {delete}
+                RETURNING target.{scope}, target.{key}, target.{startedAt}, target.{completedAt}, target.{owner}
                 """,
                 $"""
                 SELECT

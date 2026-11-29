@@ -59,7 +59,42 @@ public sealed class CoverageVerifier
     /// <exception cref="InvalidDataException">A report, the diff, or the evidence is invalid, or changed code has no coverage.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public Task Verify(
-        string root, IReadOnlyList<string> reports, string baseRevision, string symbolEvidencePath, string gateEvidencePath, TextWriter output, CancellationToken ct)
+        string root, IReadOnlyList<string> reports, string baseRevision, string symbolEvidencePath, string gateEvidencePath, TextWriter output, CancellationToken ct) =>
+        Verify(root, reports, baseRevision, symbolEvidencePath, gateEvidencePath, details: false, detailsPath: null, output, ct);
+
+    /// <summary>
+    /// Verifies the symbol evidence, then requires the configured share of the executable lines and conditions added since
+    /// <paramref name="baseRevision"/> to be covered, writes the gate evidence, and reports which changed lines and
+    /// conditions of each file are uncovered.
+    /// </summary>
+    /// <param name="root">The repository root.</param>
+    /// <param name="reports">Cobertura reports, or directories searched for <see cref="ReportFilePattern"/>, relative to the root.</param>
+    /// <param name="baseRevision">The full Git object ID of the base; the lines added in <c>&lt;base&gt;...HEAD</c> count.</param>
+    /// <param name="symbolEvidencePath">The symbol evidence that <see cref="RecordSymbols"/> wrote for <c>HEAD</c>, relative to the root.</param>
+    /// <param name="gateEvidencePath">The gate evidence file to write, relative to the root.</param>
+    /// <param name="details">
+    /// Whether <paramref name="output"/> also lists, for each counted file and the most uncovered first, its counts, its
+    /// uncovered lines, and its partly covered conditions. The counts are those the totals sum.
+    /// </param>
+    /// <param name="detailsPath">
+    /// The JSON file, relative to the root, that receives the same detail whether the check passes or fails, or
+    /// <see langword="null"/> to write none.
+    /// </param>
+    /// <param name="output">Receives the result.</param>
+    /// <param name="ct">Cancels Git.</param>
+    /// <exception cref="InvalidOperationException">The coverage is below the threshold, the evidence does not match, or Git failed.</exception>
+    /// <exception cref="InvalidDataException">A report, the diff, or the evidence is invalid, or changed code has no coverage.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
+    public Task Verify(
+        string root,
+        IReadOnlyList<string> reports,
+        string baseRevision,
+        string symbolEvidencePath,
+        string gateEvidencePath,
+        bool details,
+        string? detailsPath,
+        TextWriter output,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(reports);
@@ -67,7 +102,7 @@ public sealed class CoverageVerifier
         ArgumentNullException.ThrowIfNull(symbolEvidencePath);
         ArgumentNullException.ThrowIfNull(gateEvidencePath);
         ArgumentNullException.ThrowIfNull(output);
-        return CoverageGate.Verify(root, [.. reports], baseRevision, symbolEvidencePath, gateEvidencePath, _machine.Run, output, ct);
+        return CoverageGate.Verify(root, [.. reports], baseRevision, symbolEvidencePath, gateEvidencePath, details, detailsPath, _machine.Run, output, ct);
     }
 
     /// <summary>Reports the changed executable lines and conditions in the Git index, using local Cobertura reports and Release symbols.</summary>
@@ -177,10 +212,10 @@ public sealed class CoverageVerifier
         foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
         {
             var counts = report.TryGetValue(path, out var fileCoverage)
-                ? LineCoverage.CountChanged(changedLines, fileCoverage)
-                : default;
-            covered += counts.HitLines + counts.HitConditions;
-            total += counts.Lines + counts.Conditions;
+                ? ChangedFileCoverage.Measure(path, changedLines, fileCoverage)
+                : new ChangedFileCoverage(path, 0, 0, 0, 0, [], []);
+            covered += counts.Covered;
+            total += counts.Total;
             var summary = string.Create(
                 CultureInfo.InvariantCulture,
                 $"{path} {counts.HitLines}/{counts.Lines} executable lines, {counts.HitConditions}/{counts.Conditions} conditions.");
