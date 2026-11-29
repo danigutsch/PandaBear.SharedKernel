@@ -16,13 +16,36 @@ internal static class SharedTestServices
     /// <summary>Gets the environment variables that the host hands over, in the order of its ready file and of the CI configuration.</summary>
     internal static IReadOnlyList<string> Variables { get; } = [PostgreSqlTestServer.ConnectionStringVariable, RedisTestServer.ConnectionStringVariable, UmamiTestWebsite.ConnectionStringVariable];
 
-    /// <summary>Adds every shared service to <paramref name="builder"/>.</summary>
+    /// <summary>Adds the selected services and their dependencies, and returns the required health checks.</summary>
     /// <param name="builder">The builder.</param>
-    internal static void Add(IDistributedApplicationBuilder builder)
+    /// <param name="variables">The selected output variables.</param>
+    /// <returns>The resources that must be healthy before handover.</returns>
+    internal static List<string> Add(IDistributedApplicationBuilder builder, IReadOnlyList<string> variables)
     {
-        var postgres = PostgreSqlTestServer.Add(builder);
-        _ = RedisTestServer.Add(builder);
-        _ = UmamiTestWebsite.Add(builder, postgres);
+        if (variables.Count == 0 || variables.Any(variable => !Variables.Contains(variable, StringComparer.Ordinal))
+            || variables.Distinct(StringComparer.Ordinal).Count() != variables.Count)
+        {
+            throw new ArgumentException("Expected distinct names of supported service outputs.", nameof(variables));
+        }
+
+        List<string> healthy = [];
+        var umami = variables.Contains(UmamiTestWebsite.ConnectionStringVariable, StringComparer.Ordinal);
+        if (umami || variables.Contains(PostgreSqlTestServer.ConnectionStringVariable, StringComparer.Ordinal))
+        {
+            var postgres = PostgreSqlTestServer.Add(builder);
+            healthy.Add(postgres.Resource.Name);
+            if (umami)
+            {
+                _ = UmamiTestWebsite.Add(builder, postgres);
+            }
+        }
+
+        if (variables.Contains(RedisTestServer.ConnectionStringVariable, StringComparer.Ordinal))
+        {
+            healthy.Add(RedisTestServer.Add(builder).Resource.Name);
+        }
+
+        return healthy;
     }
 
     /// <summary>
@@ -34,26 +57,30 @@ internal static class SharedTestServices
     /// A testing builder that was created from an assembly that uses the Aspire AppHost SDK, on the synchronous call path of this call,
     /// because Aspire finds its DCP metadata by walking the call stack.
     /// </param>
+    /// <param name="variables">The selected output variables to hand to the test process.</param>
     /// <param name="error">Receives the report when Umami does not start.</param>
     /// <param name="ct">Cancels the start.</param>
     /// <returns>The started services. Disposing them stops every container.</returns>
-    internal static async Task<StartedTestServices> Start(IDistributedApplicationTestingBuilder builder, TextWriter error, CancellationToken ct)
+    internal static async Task<StartedTestServices> Start(IDistributedApplicationTestingBuilder builder, IReadOnlyList<string> variables, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        Add(builder);
-        var app = await AspireTestApplication.Start(builder, [PostgreSqlTestServer.ResourceName, RedisTestServer.ResourceName], resourceStartupTimeout: null, ct).ConfigureAwait(false);
+        var healthy = Add(builder, variables);
+        var app = await AspireTestApplication.Start(builder, healthy, resourceStartupTimeout: null, ct).ConfigureAwait(false);
         try
         {
-            var postgres = await app.GetConnectionString(PostgreSqlTestServer.ResourceName, ct).ConfigureAwait(false);
-            var redis = await app.GetConnectionString(RedisTestServer.ResourceName, ct).ConfigureAwait(false);
-            var umami = await UmamiTestWebsite.HandOver(app, error, ct).ConfigureAwait(false);
-            return new StartedTestServices(
-                [
-                    (PostgreSqlTestServer.ConnectionStringVariable, postgres),
-                    (RedisTestServer.ConnectionStringVariable, redis),
-                    (UmamiTestWebsite.ConnectionStringVariable, umami),
-                ],
-                app.DisposeAsync);
+            List<(string Variable, string Value)> values = [];
+            foreach (var variable in variables)
+            {
+                var value = variable switch
+                {
+                    PostgreSqlTestServer.ConnectionStringVariable => await app.GetConnectionString(PostgreSqlTestServer.ResourceName, ct).ConfigureAwait(false),
+                    RedisTestServer.ConnectionStringVariable => await app.GetConnectionString(RedisTestServer.ResourceName, ct).ConfigureAwait(false),
+                    _ => await UmamiTestWebsite.HandOver(app, error, ct).ConfigureAwait(false),
+                };
+                values.Add((variable, value));
+            }
+
+            return new StartedTestServices(values, app.DisposeAsync);
         }
         catch (Exception startFailure)
         {

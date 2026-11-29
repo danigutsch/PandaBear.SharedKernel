@@ -173,7 +173,7 @@ internal static class SliceRun
             {
                 await Phase(ServiceHost.PhaseName(slice), async () =>
                 {
-                    var host = ServiceHost.Start(slice, service, options.Configuration, root, execution, start);
+                    var host = ServiceHost.Start(slice, service, options.Configuration, root, execution, start, selectedVariables: service.RequiredVariables(projects));
                     hosts.Add(host);
                     handed.AddRange(await host.WaitUntilReady(ct).ConfigureAwait(false));
                     return host.ReadyMessage();

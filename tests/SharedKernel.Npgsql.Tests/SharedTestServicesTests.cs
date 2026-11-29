@@ -6,6 +6,23 @@ namespace SharedKernel.Npgsql.Tests;
 /// <summary>Guards what the test-services host composes: one instance of every shared service, and Umami on the one PostgreSQL server.</summary>
 public sealed class SharedTestServicesTests
 {
+    [Theory]
+    [InlineData(PostgreSqlTestServer.ConnectionStringVariable, "postgres")]
+    [InlineData(RedisTestServer.ConnectionStringVariable, "redis")]
+    [InlineData("SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "postgres,umami")]
+    public void Narrow_selections_compose_only_the_required_containers(string variable, string expected)
+    {
+        // Arrange
+        var builder = DistributedApplication.CreateBuilder([]);
+
+        // Act
+        _ = SharedTestServices.Add(builder, [variable]);
+
+        // Assert
+        builder.Resources.OfType<ContainerResource>().Select(static container => container.Name).Order(StringComparer.Ordinal).ToArray()
+            .ShouldBe(expected?.Split(','));
+    }
+
     [Fact]
     public void The_host_composes_one_postgresql_server_one_redis_server_and_one_umami_that_keeps_its_database_on_the_postgresql_server()
     {
@@ -13,7 +30,7 @@ public sealed class SharedTestServicesTests
         var builder = DistributedApplication.CreateBuilder([]);
 
         // Act
-        SharedTestServices.Add(builder);
+        SharedTestServices.Add(builder, SharedTestServices.Variables);
 
         // Assert
         var server = builder.Resources.OfType<PostgresServerResource>().ShouldHaveSingleItem("every test that needs PostgreSQL borrows this one server");

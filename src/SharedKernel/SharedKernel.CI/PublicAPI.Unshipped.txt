@@ -255,6 +255,8 @@ SharedKernel.CI.ServiceConfiguration.Deconstruct(out string! Project, out string
 SharedKernel.CI.ServiceConfiguration.Equals(SharedKernel.CI.ServiceConfiguration? other) -> bool
 SharedKernel.CI.ServiceConfiguration.Project.get -> string!
 SharedKernel.CI.ServiceConfiguration.Project.init -> void
+SharedKernel.CI.ServiceConfiguration.ProjectVariables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>?
+SharedKernel.CI.ServiceConfiguration.ProjectVariables.init -> void
 SharedKernel.CI.ServiceConfiguration.ReadyFileVariable.get -> string!
 SharedKernel.CI.ServiceConfiguration.ReadyFileVariable.init -> void
 SharedKernel.CI.ServiceConfiguration.ReadyTimeoutSeconds.get -> int

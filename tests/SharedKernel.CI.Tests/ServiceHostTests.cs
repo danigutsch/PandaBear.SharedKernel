@@ -45,6 +45,32 @@ public sealed class ServiceHostTests
         startInfo.Environment.ContainsKey("APP_VALUE").ShouldBeFalse();
     }
 
+    [Fact]
+    public void The_host_receives_the_union_of_selected_projects_outputs_in_declaration_order()
+    {
+        // Arrange
+        var service = Service with
+        {
+            ProjectVariables = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["reader"] = ["PATH"],
+                ["writer"] = ["PATH", "APP_VALUE"],
+            },
+        };
+
+        // Act
+        var narrow = service.RequiredVariables(["reader", "other-slice"]);
+        var full = service.RequiredVariables(["reader", "writer"]);
+        var startInfo = ServiceHost.CreateStartInfo(service, "Release", Path.GetTempPath(), "ready", narrow);
+
+        // Assert
+        narrow.ShouldBe(["PATH"]);
+        full.ShouldBe(["APP_VALUE", "PATH"]);
+        startInfo.ArgumentList.TakeLast(2).ShouldBe(["--", "PATH"]);
+        startInfo.Environment.ContainsKey("APP_VALUE").ShouldBeFalse();
+        Service.RequiredVariables(["reader"]).ShouldBeNull();
+    }
+
     [Theory]
     [InlineData("APP_DATABASE=Host=localhost;Password=secret\nAPP_ANALYTICS=Endpoint=http://localhost:3000;WebsiteId=a1\n")]
     [InlineData("APP_ANALYTICS=Endpoint=http://localhost:3000;WebsiteId=a1\nAPP_DATABASE=Host=localhost;Password=secret")]
