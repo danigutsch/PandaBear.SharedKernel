@@ -28,6 +28,10 @@ var exitCode = await PodmanDnsPreflight.Run(PodmanDnsHost.Current(), quiet: fals
 - `IsolatedPodman.Run` gives a child that does not set `TESTINGPLATFORM_PIPE_DIRECTORY` a short owner-only pipe
   directory under the runtime parent or `/tmp`, so Microsoft.Testing.Platform sockets fit the Unix domain socket limit
   even under a deep `TMPDIR`, and removes it with the rest of the private workspace.
+- `IsolatedPodman.Run` sets `UseSharedCompilation=false`, `MSBUILDDISABLENODEREUSE=1` and
+  `DOTNET_CLI_USE_MSBUILD_SERVER=false` for the child (`ProcessEnvironment.DisableBuildServers`), over any value in the
+  command's environment, so a child that builds .NET code leaves no compiler server, MSBuild node or MSBuild server for
+  the quiescence check to find.
 - When the child runs to its own exit, `IsolatedPodman.Run` also verifies that the private engine stays quiescent
   through teardown: it waits up to 30 seconds for owned processes to exit before it removes the private paths, then
   checks briefly that nothing recreates them. A process is owned when it inherited the private engine configuration

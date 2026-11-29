@@ -897,11 +897,15 @@ be ended.
 [repo-netavark-aardvark]: https://github.com/containers/netavark/blob/v1.16.1/src/dns/aardvark.rs
 [repo-aardvark-serve]: https://github.com/containers/aardvark-dns/blob/v1.16.0/src/server/serve.rs
 
-A child that builds code can leave the compiler server (`VBCSCompiler`) or
-MSBuild nodes running, and they count as owned leftovers. Set
-`UseSharedCompilation=false`, `MSBUILDDISABLENODEREUSE=1` and
-`DOTNET_CLI_USE_MSBUILD_SERVER=false` in the child's environment, or end the
-servers with `dotnet build-server shutdown` before the child exits.
+A child that builds code could leave the compiler server (`VBCSCompiler`), an
+MSBuild node or the MSBuild server running, and they would count as owned
+leftovers. The wrapper therefore sets `UseSharedCompilation=false`,
+`MSBUILDDISABLENODEREUSE=1` and `DOTNET_CLI_USE_MSBUILD_SERVER=false` in the
+child's environment, over any value the child would inherit, so the command
+after `--` needs no `env` prefix. MSBuild reads `UseSharedCompilation` as a
+property, so a project or a `-p:UseSharedCompilation=true` argument that sets
+it overrides the variable; such a child must end its servers with
+`dotnet build-server shutdown` before it exits.
 [dotnet build-server][repo-dotnet-build-server]
 
 [repo-dotnet-build-server]: https://learn.microsoft.com/dotnet/core/tools/dotnet-build-server

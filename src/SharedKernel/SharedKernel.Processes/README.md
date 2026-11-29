@@ -62,6 +62,9 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
   from its children without depending on a forge library, and `IsForgeTokenVariable` tells a configuration that names
   one apart. `RemoveGitVariables` drops every `GIT_*` variable, which could point Git at another repository, index, or
   configuration, and `Remove(startInfo, names)` drops named variables. Names compare without regard to case.
+  `DisableBuildServers` sets the variables of `BuildServerOptOut` (`UseSharedCompilation=false`,
+  `MSBUILDDISABLENODEREUSE=1`, and `DOTNET_CLI_USE_MSBUILD_SERVER=false`) over inherited values, so a child that builds
+  .NET code leaves no compiler server, MSBuild node or MSBuild server running after it exits.
 
 The runners pass arguments one by one without a shell. They set no environment; a caller that parses a tool's output
 sets the locale on the start information, as `PandaBear.SharedKernel.Packages` does.

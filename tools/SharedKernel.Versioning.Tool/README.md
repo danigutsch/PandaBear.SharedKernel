@@ -240,7 +240,10 @@ candidate's package hashes, then:
 1. records the consumer's `HEAD` and whether `git status --porcelain` is empty; with uncommitted consumer changes or
    a candidate whose `libraryDirty` is not `false`, the result is `pending` and nothing runs;
 2. clones the repository with `git clone --no-checkout --shared` into a scratch directory under the system
-   temporary directory and checks out the recorded revision detached;
+   temporary directory and checks out the recorded revision detached. On Linux and macOS the clone is created under the
+   caller's umask and never widened. Under a umask that removes read or traverse permission for other users, such as
+   `077`, a rootless container that runs as another user could not read files mounted from the clone, so the result is
+   `pending` and nothing runs; run it under `umask 022`;
 3. in the clone, requires the candidate version on all `PandaBear.SharedKernel.*` central package versions, entries in
    the selected projects' `packages.lock.json` files, and local tools, comparing IDs and versions case-insensitively.
    The selected projects come from `--solution` (default: the only `.slnx` in the repository root). A project can omit
@@ -252,7 +255,11 @@ candidate's package hashes, then:
    `PandaBear.SharedKernel.*` to exactly one source, a repository-relative folder that holds no package, and copies
    the candidate's packages there;
 5. runs the command after `--` or the ordered commands from `--recipe`, with the clone as their working directory
-   and `NUGET_PACKAGES` and `NUGET_HTTP_CACHE_PATH` in the scratch directory. Command output streams to standard error.
+   and `DOTNET_CLI_HOME`, `NUGET_PACKAGES` and `NUGET_HTTP_CACHE_PATH` in the scratch directory. `NUGET_PACKAGES` ends
+   with a directory separator, as MSBuild spells the folder. NuGet records the folder as it is spelled in
+   `project.assets.json`, so every restore of the clone agrees with the previous one and a repeated restore is a no-op. The command and every recipe step also get `UseSharedCompilation=false`, `MSBUILDDISABLENODEREUSE=1` and
+   `DOTNET_CLI_USE_MSBUILD_SERVER=false`, so a restore or build leaves no compiler server, MSBuild node or MSBuild
+   server behind and no step needs an `env` prefix. Command output streams to standard error.
 
 For multiple steps, commit a JSON recipe to the consumer repository and select it explicitly with
 `--recipe .config/consumer-validation.json`. The verifier reads the file from the detached clone and accepts up to
