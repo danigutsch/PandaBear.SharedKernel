@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SharedKernel.DevContainers.Tests;
 
 /// <summary>Tests how the isolated Podman teardown finds owned processes and recreated paths in a fake proc tree.</summary>
@@ -117,6 +119,53 @@ public sealed class IsolatedPodmanQuiescenceTests
 
         // Assert
         failure.Message.ShouldBe("The private engine paths were recreated after removal.");
+    }
+
+    [Fact]
+    public async Task Without_a_lingering_dns_daemon_nothing_is_signalled()
+    {
+        // Arrange
+        using var proc = new TemporaryDirectory();
+        using var run = new TemporaryDirectory();
+        _ = Directory.CreateDirectory(Path.Combine(proc.Path, "self"));
+        List<string> signals = [];
+        var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [Root]);
+
+        // Act
+        var report = await quiescence.EndDnsServers(run.Path, (name, pid, _) =>
+        {
+            signals.Add($"{name} {pid}");
+            return Task.FromResult(true);
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        report.ShouldBeNull();
+        signals.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_dns_daemon_that_still_holds_network_entries_is_terminated_without_a_reload()
+    {
+        // Arrange
+        using var proc = new TemporaryDirectory();
+        using var run = new TemporaryDirectory();
+        var configuration = FakeProcTree.AddDnsServer(proc.Path, 31, run.Path);
+        await File.WriteAllTextAsync(Path.Combine(configuration, "aardvark.pid"), "31", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(configuration, "stale-network"), "entry", TestContext.Current.CancellationToken);
+        List<string> signals = [];
+        var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [Root]);
+
+        // Act
+        var report = await quiescence.EndDnsServers(run.Path, (name, pid, _) =>
+        {
+            signals.Add($"{name} {pid}");
+            Directory.Delete(Path.Combine(proc.Path, pid.ToString(CultureInfo.InvariantCulture)), recursive: true);
+            return Task.FromResult(true);
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        signals.ShouldBe(["TERM 31"], "a reload cannot end a daemon whose configuration still names networks");
+        report.ShouldBe("The private aardvark-dns PID(s) 31 outlived container teardown; SIGTERM ended them.");
     }
 
     [Fact]

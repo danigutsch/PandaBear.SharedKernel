@@ -317,6 +317,15 @@ public static class IsolatedPodman
             {
                 throw new InvalidOperationException("The private engine still has containers or user-defined networks.");
             }
+
+            // The DNS check below counts a daemon that outlived its containers as stale, so a completed run ends its own first.
+            if (quiescence is not null
+                && await quiescence.EndDnsServers(workspace.RunRoot, (name, pid, ct) => Signal(host, name, pid, ct), deadline.Token)
+                    .ConfigureAwait(false) is { } dnsReport)
+            {
+                await error.WriteLineAsync($"run-isolated-podman: {dnsReport}").ConfigureAwait(false);
+            }
+
             if (await PodmanDnsPreflight.Run(host, quiet: true, output, error, deadline.Token).ConfigureAwait(false) != 0)
             {
                 return false;
@@ -346,6 +355,29 @@ public static class IsolatedPodman
             await error.WriteLineAsync($"run-isolated-podman: cleanup failed. {ControlCharacters.Escape(message)}").ConfigureAwait(false);
             return false;
         }
+    }
+
+    private static async Task<bool> Signal(PodmanDnsHost host, string name, int pid, CancellationToken cancellationToken)
+    {
+        var kill = new PathExecutableResolver(string.Concat("/usr/bin", Path.PathSeparator, "/bin"), isWindows: false).Find("kill");
+        if (kill is null)
+        {
+            return false;
+        }
+
+        var startInfo = new ProcessStartInfo(kill)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var argument in new[] { "-s", name, "--", pid.ToString(System.Globalization.CultureInfo.InvariantCulture) })
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        ProcessEnvironment.RemoveForgeTokens(startInfo);
+        return (await host.RunProcess(startInfo, cancellationToken).ConfigureAwait(false)).ExitCode == 0;
     }
 
     private static async Task RemoveContainers(
@@ -462,6 +494,8 @@ public static class IsolatedPodman
         public string Root { get; }
 
         public string RuntimeRoot { get; }
+
+        public string RunRoot => _run;
 
         public bool HasSeparateRuntime => _runtimeParent is not null;
 

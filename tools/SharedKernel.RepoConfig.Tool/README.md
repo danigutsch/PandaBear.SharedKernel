@@ -873,11 +873,29 @@ removal. After deleting the private directories, it checks for a second that
 they stay deleted and that no owned process appears. A violation fails the run
 like a failed ownership check: the wrapper names each owned process by ID and
 command name, reports the retained private directories, and returns 1 unless
-the child already failed. The wrapper stops nothing, and processes that are not
-owned, including other users' processes and the wrapper itself, never count.
+the child already failed. Apart from its own `aardvark-dns` daemon, described
+below, the wrapper stops nothing, and processes that are not owned, including
+other users' processes and the wrapper itself, never count.
 Polling cannot see a process that starts and ends between two samples. A run
 that is canceled, times out or stops on a guard keeps the existing teardown
 without these checks.
+
+Before its DNS check, a completed run also ends its own `aardvark-dns`
+daemon if it outlived container teardown. Netavark removes a container's DNS
+entries and sends the daemon SIGHUP when the container leaves its network, and
+the daemon removes its PID file and exits when a reload finds no configuration,
+so it normally ends within a fraction of a second. The wrapper gives it two
+seconds to do so, then sends the same SIGHUP when its configuration directory
+holds only the PID file, and SIGTERM if it still runs. It signals only daemons
+of the current user whose `--config` is this engine's DNS directory, and only
+while their start time is unchanged. A daemon that survives fails the run
+through the DNS and quiescence checks. Error output names a daemon that had to
+be ended.
+[netavark aardvark lifecycle][repo-netavark-aardvark] ·
+[aardvark-dns reload][repo-aardvark-serve]
+
+[repo-netavark-aardvark]: https://github.com/containers/netavark/blob/v1.16.1/src/dns/aardvark.rs
+[repo-aardvark-serve]: https://github.com/containers/aardvark-dns/blob/v1.16.0/src/server/serve.rs
 
 A child that builds code can leave the compiler server (`VBCSCompiler`) or
 MSBuild nodes running, and they count as owned leftovers. Set

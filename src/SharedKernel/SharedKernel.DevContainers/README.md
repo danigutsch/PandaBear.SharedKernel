@@ -32,7 +32,9 @@ var exitCode = await PodmanDnsPreflight.Run(PodmanDnsHost.Current(), quiet: fals
   through teardown: it waits up to 30 seconds for owned processes to exit before it removes the private paths, then
   checks briefly that nothing recreates them. A process is owned when it inherited the private engine configuration
   or names a private engine path on its command line. It reports owned leftovers, such as a compiler server the child
-  started, by process ID and name, keeps the engine files, and fails the run. It stops nothing.
+  started, by process ID and name, keeps the engine files, and fails the run. The only process it signals is the
+  engine's own `aardvark-dns` daemon when it outlives container teardown: SIGHUP, the reload netavark sends, when its
+  configuration is empty, then SIGTERM.
 
 ## Package identity and availability
 

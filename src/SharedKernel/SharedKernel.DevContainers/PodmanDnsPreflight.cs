@@ -581,6 +581,15 @@ public static class PodmanDnsPreflight
         return processId;
     }
 
+    /// <summary>
+    /// Finds the live aardvark-dns daemons of the current user whose configuration directory is the one below <paramref name="runRoot"/>,
+    /// with the start time of each.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The process filesystem or a daemon's identity could not be read.</exception>
+    /// <exception cref="IOException">A process file could not be read.</exception>
+    internal static SortedDictionary<int, ulong> FindRunRootDaemons(string procRoot, string runRoot) => FindRunRootDaemons(
+        procRoot, ReadEffectiveUserId(Path.Combine(procRoot, "self", "status")), CreatePaths(runRoot).AardvarkDirectory);
+
     private static SortedDictionary<int, ulong> FindRunRootDaemons(string procRoot, uint currentUserId, string aardvarkDirectory)
     {
         if (!DirectoryEntryExists(procRoot))
