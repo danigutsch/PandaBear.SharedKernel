@@ -18,6 +18,7 @@ SharedKernel seed and should stay reusable outside this repository.
 - PostgreSQL public-schema resets for known-baseline tests.
 - `IntegrationTestTraitValues.DatabaseIntegrationCategory` for tests that use a real database.
 - Start-on-first-demand sharing of an expensive test resource with `OnDemandResource<T>`.
+- Releasing one keyed resource or application profile early with `OnDemandResources<T>.Release` and `AspireSystemFixture.Stop`.
 
 ## Boundaries
 
@@ -83,6 +84,8 @@ public sealed class SystemFixture : AspireAppHostFixture<Projects.MyApp_AppHost>
 - `Application(profile, ct)` starts a profile (or the `default` one) on demand and shares it; profiles keep tests that change global
   state (an import, a reset) away from tests that share one application. `AspireSystemFixture` is the base for applications that are not
   an AppHost project: implement `Start(profile, folder, ct)` and build the builder there, in the test assembly.
+- `Stop(profile)` stops one profile and removes its folder while the other profiles keep running; its next demand starts it again.
+  See [Fixture lifetimes](#fixture-lifetimes-a-shared-stack-and-an-isolated-stack).
 - `AspireTestApplication` follows every resource's log lines from the start. A health wait that runs out of time (`Start`,
   `WaitForHealthy`, `StartResource`) throws `TimeoutException` with the requested resource diagnostics. Early resource failure throws
   `DistributedApplicationException` with the original Aspire failure as its inner exception. The diagnostics include state, health,
@@ -98,6 +101,60 @@ public sealed class SystemFixture : AspireAppHostFixture<Projects.MyApp_AppHost>
   retrying while a stopped process still holds a file. `TestWorkspace.Create(name, releaseFiles)` runs `releaseFiles` once before the
   delete; for SQLite files in the folder pass `SqliteConnection.ClearAllPools`, because pooled connections keep the files open and Windows
   refuses to delete an open file.
+
+## Fixture lifetimes: a shared stack and an isolated stack
+
+Most system tests share one long-lived application and own their data. Tests that assert on app-wide state (a rate-limit
+budget, a dashboard count) need an application of their own, but keeping it alive until the assembly ends holds its memory
+and database connections for the whole run. Give those tests a profile of their own and let their collection stop it:
+
+```csharp
+// The assembly fixture owns every profile; nothing starts before a test asks.
+[assembly: AssemblyFixture(typeof(SystemFixture))]
+
+public sealed class SystemFixture : AspireAppHostFixture<Projects.MyApp_AppHost>
+{
+    public const string IsolatedProfile = "isolated";
+
+    protected override string WorkspaceName => "myapp-system";
+
+    protected override AppHostLaunch Launch(string profile, string folder) =>
+        new([$"--AppHost:DataFolder={folder}"], [Resources.Web, Resources.Api], TimeSpan.FromMinutes(3));
+}
+
+// The collection fixture owns the isolated profile's lifetime: it starts on the first test that asks and stops when the
+// collection finishes, while other collections keep sharing the default profile.
+public sealed class IsolatedStackFixture(SystemFixture system) : IAsyncLifetime
+{
+    public Task<AspireTestApplication> Application(CancellationToken ct) => system.Application(SystemFixture.IsolatedProfile, ct);
+
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    public ValueTask DisposeAsync() => system.Stop(SystemFixture.IsolatedProfile);
+}
+
+[CollectionDefinition(Name)]
+public sealed class IsolatedStackCollection : ICollectionFixture<IsolatedStackFixture>
+{
+    public const string Name = "Isolated stack";
+}
+
+[Collection(IsolatedStackCollection.Name)]
+public sealed class RateLimitTests(IsolatedStackFixture stack)
+{
+    // var app = await stack.Application(TestContext.Current.CancellationToken);
+}
+```
+
+- The tests of one collection run one after another, in parallel with other collections, so the isolated profile serves one
+  test at a time and stops as soon as its last test ends. xUnit disposes collection fixtures before the assembly fixture.
+- `Stop(profile)` waits until the application is stopped and its folder removed, and reports a failure of either. A test that
+  asks for the profile afterwards starts it again in an empty folder.
+- An application whose stacks need more than one AppHost run, such as stacks with their own leased databases, keeps them in
+  an `OnDemandResources<TStack>` keyed by stack name: the value's `DisposeAsync` stops its application and drops its databases,
+  and `Release(stack)` from the collection fixture stops one stack the same way.
+
+Sources: [xUnit shared context: collection and assembly fixtures](https://xunit.net/docs/shared-context).
 
 ## Resources of a running application
 
@@ -194,6 +251,12 @@ public sealed class ServerFixture : IAsyncLifetime
   `AggregateException`. Overlapping and later calls wait for the first disposal and never repeat its failure. `Get`
   after disposal throws `ObjectDisposedException` without starting anything.
 - Dispose only after every borrower has finished.
+- `OnDemandResources<T>` keys resources by name. `Release(key)` disposes one key the way `DisposeAsync` disposes a single
+  resource and reports the failure; the key starts again on its next demand even when the release failed, and other keys are
+  untouched. A demand that overlaps a release gets the value being released or the next start, never the release's
+  cancellation or `ObjectDisposedException`, and the next start waits until the previous value is disposed, so a key never
+  has two live values. Disposing the set also waits for releases in flight. Release a key after its borrowers have finished.
+
 
 ## Concurrent container ports and cleanup
 

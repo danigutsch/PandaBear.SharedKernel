@@ -44,17 +44,7 @@ public sealed class TestWorkspace : IAsyncDisposable
     /// <param name="relativePath">The path below the root.</param>
     /// <returns>The full path.</returns>
     /// <exception cref="ArgumentException"><paramref name="relativePath"/> is blank or leaves the workspace.</exception>
-    public string Folder(string relativePath)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
-        var full = Path.GetFullPath(Path.Combine(Root, relativePath));
-        if (!full.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-        {
-            throw new ArgumentException("The path must stay inside the workspace.", nameof(relativePath));
-        }
-
-        return Directory.CreateDirectory(full).FullName;
-    }
+    public string Folder(string relativePath) => Directory.CreateDirectory(Inside(relativePath)).FullName;
 
     /// <summary>
     /// Runs the release callback once, then removes the folder and everything in it, retrying while a stopped process still holds a file.
@@ -64,16 +54,40 @@ public sealed class TestWorkspace : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Interlocked.Exchange(ref _releaseFiles, null)?.Invoke();
-        for (var attempt = 1; Directory.Exists(Root); attempt++)
+        await Delete(Root).ConfigureAwait(false);
+    }
+
+    /// <summary>Removes a folder inside the workspace and everything in it, retrying while a stopped process still holds a file.</summary>
+    /// <param name="relativePath">The path below the root.</param>
+    /// <returns>A task that completes when the folder is gone.</returns>
+    /// <exception cref="ArgumentException"><paramref name="relativePath"/> is blank or leaves the workspace.</exception>
+    /// <exception cref="IOException">A file stayed locked after several attempts.</exception>
+    internal ValueTask RemoveFolder(string relativePath) => Delete(Inside(relativePath));
+
+    private static async ValueTask Delete(string folder)
+    {
+        for (var attempt = 1; Directory.Exists(folder); attempt++)
         {
             try
             {
-                Directory.Delete(Root, recursive: true);
+                Directory.Delete(folder, recursive: true);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < DeleteAttempts)
             {
                 await Task.Delay(RetryDelay).ConfigureAwait(false);
             }
         }
+    }
+
+    private string Inside(string relativePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        var full = Path.GetFullPath(Path.Combine(Root, relativePath));
+        if (!full.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new ArgumentException("The path must stay inside the workspace.", nameof(relativePath));
+        }
+
+        return full;
     }
 }

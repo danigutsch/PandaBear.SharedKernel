@@ -59,4 +59,45 @@ public sealed class AspireSystemFixtureTests
         failures.ShouldContain(startFailure);
         failures.ShouldContain(failure => failure is IOException or UnauthorizedAccessException);
     }
+
+    [Fact]
+    public async Task Stopping_one_profile_keeps_another_serving_and_its_next_demand_starts_it_again_in_an_empty_folder()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var fixture = new TalkingSystemFixture();
+        var isolated = await fixture.Application("isolated", ct);
+        var shared = await fixture.Application("shared", ct);
+        var folder = Path.Combine(fixture.Workspace.Root, "isolated");
+        await File.WriteAllTextAsync(Path.Combine(folder, "app-wide-state"), "left by the first run", ct);
+
+        // Act
+        await fixture.Stop("isolated");
+        var folderRemoved = !Directory.Exists(folder);
+        var stillServing = await shared.WaitForState("shared", KnownResourceStates.Running, TimeSpan.FromSeconds(30), ct);
+        var sharedAgain = await fixture.Application("shared", ct);
+        var restarted = await fixture.Application("isolated", ct);
+
+        // Assert
+        folderRemoved.ShouldBeTrue("stopping a profile must remove its folder");
+        stillServing.Snapshot.State.ShouldNotBeNull().Text.ShouldBe(KnownResourceStates.Running);
+        sharedAgain.ShouldBeSameAs(shared, "stopping one profile must not stop another");
+        restarted.ShouldNotBeSameAs(isolated, "the next demand must start the stopped profile again");
+        Directory.GetFileSystemEntries(folder).ShouldBeEmpty("a restarted profile gets an empty folder");
+        fixture.Folders.Count(started => started == folder).ShouldBe(2);
+        _ = await restarted.WaitForState("isolated", KnownResourceStates.Running, TimeSpan.FromSeconds(30), ct);
+    }
+
+    [Fact]
+    public async Task Stopping_a_profile_that_never_started_starts_nothing()
+    {
+        // Arrange
+        await using var fixture = new TalkingSystemFixture();
+
+        // Act
+        await fixture.Stop("never");
+
+        // Assert
+        fixture.Folders.ShouldBeEmpty("stop must never start a profile");
+    }
 }
