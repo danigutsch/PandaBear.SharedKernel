@@ -8,7 +8,7 @@ public static class SharedFixedWindowRateLimitingServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the telemetry of the shared fixed-window policies that
-    /// <see cref="AspNetCoreRateLimitingExtensions.AddSharedRemoteIpFixedWindowPolicy"/> adds: the counter of decisions taken on the
+    /// <c>AddSharedRemoteIpFixedWindowPolicy</c> adds: the counter of decisions taken on the
     /// process-local allowance and the log events of a store outage or a missing store.
     /// </summary>
     /// <remarks>
