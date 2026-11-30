@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
 using OpenTelemetry;
 using OpenTelemetry.Instrumentation.AspNetCore;
 using OpenTelemetry.Metrics;
@@ -43,8 +45,14 @@ public static class ServiceDefaultsExtensions
     /// <param name="configure">Changes the default settings.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A health path does not start with <c>/</c>, or both paths are the same.</exception>
+    /// <exception cref="ArgumentException">
+    /// A health path does not start with <c>/</c>, both paths are the same, a health host is empty or contains white space, a health
+    /// port is not between 1 and 65535, or the health cache duration is negative.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">A value of the <see cref="ServiceDefaultsOptions.SectionName"/> section cannot be read.</exception>
     /// <remarks>
+    /// The deployment-owned settings are read from the <see cref="ServiceDefaultsOptions.SectionName"/> configuration section first, and
+    /// <paramref name="configure"/> runs on the result, so code can add to or replace what configuration set.
     /// The privacy processors are registered before the OTLP exporter, so they run first. Exceptions are not recorded on request spans;
     /// their messages can carry personal data. These are the HttpClient defaults of the host: do not add a second resilience or service
     /// discovery handler to every client, which would nest the pipelines.
@@ -55,6 +63,7 @@ public static class ServiceDefaultsExtensions
         ArgumentNullException.ThrowIfNull(builder);
 
         var options = new ServiceDefaultsOptions();
+        ServiceDefaultsSettings.Apply(builder.Configuration, options);
         configure?.Invoke(options);
         if (Problem(options) is { } problem)
         {
@@ -106,7 +115,10 @@ public static class ServiceDefaultsExtensions
     /// Maps the readiness endpoint (<see cref="ServiceDefaultsOptions.HealthPath"/>, every check) and the liveness endpoint
     /// (<see cref="ServiceDefaultsOptions.AlivePath"/>, checks tagged <see cref="LiveTag"/>), as <see cref="ServiceDefaultsOptions.Exposure"/>
     /// allows. They allow anonymous requests, forbid caching and answer only the overall status as plain text (<c>Healthy</c>,
-    /// <c>Degraded</c> or <c>Unhealthy</c>), never a check name, an exception or a dependency detail.
+    /// <c>Degraded</c> or <c>Unhealthy</c>), never a check name, an exception or a dependency detail. They answer only on the listener
+    /// ports in <see cref="ServiceDefaultsOptions.HealthPorts"/> and only requests for the hosts in
+    /// <see cref="ServiceDefaultsOptions.HealthHosts"/>, when those are set, and reuse a report for
+    /// <see cref="ServiceDefaultsOptions.HealthCacheDuration"/>.
     /// </summary>
     /// <param name="app">The application.</param>
     /// <returns>The same application.</returns>
@@ -115,6 +127,8 @@ public static class ServiceDefaultsExtensions
     /// <remarks>
     /// The default exposure is <see cref="HealthEndpointExposure.Always"/>: an Aspire AppHost's <c>WithHttpHealthCheck("/health")</c> and
     /// <c>WaitFor</c> need the endpoint in whatever environment the project runs, and container orchestrators probe production hosts.
+    /// For the same reason the endpoints answer on every listener and for every host unless the settings narrow them: whatever probes
+    /// the host has to be pointed at the chosen listener first.
     /// </remarks>
     public static WebApplication MapHealthEndpoints(this WebApplication app)
     {
@@ -127,9 +141,50 @@ public static class ServiceDefaultsExtensions
             return app;
         }
 
-        app.MapHealthChecks(options.HealthPath, CreateHealthCheckOptions(predicate: null)).AllowAnonymous();
-        app.MapHealthChecks(options.AlivePath, CreateHealthCheckOptions(static registration => registration.Tags.Contains(LiveTag))).AllowAnonymous();
+        MapHealthEndpoint(app, options.HealthPath, predicate: null, options);
+        MapHealthEndpoint(app, options.AlivePath, static registration => registration.Tags.Contains(LiveTag), options);
         return app;
+    }
+
+    // What MapHealthChecks does, with a listener check in front of the middleware and, when asked for, a report cache behind it.
+    private static void MapHealthEndpoint(
+        WebApplication app,
+        string path,
+        Func<HealthCheckRegistration, bool>? predicate,
+        ServiceDefaultsOptions options)
+    {
+        var branch = ((IEndpointRouteBuilder)app).CreateApplicationBuilder();
+        if (options.HealthPorts.Count > 0)
+        {
+            int[] ports = [.. options.HealthPorts];
+            branch.Use(next => context => ports.Contains(context.Connection.LocalPort) ? next(context) : NotFound(context));
+        }
+
+        var healthOptions = Options.Create(CreateHealthCheckOptions(predicate));
+        if (options.HealthCacheDuration > TimeSpan.Zero)
+        {
+            var cached = new CachedHealthCheckService(
+                app.Services.GetRequiredService<HealthCheckService>(),
+                options.HealthCacheDuration,
+                app.Services.GetService<TimeProvider>() ?? TimeProvider.System);
+            branch.UseMiddleware<HealthCheckMiddleware>(healthOptions, cached);
+        }
+        else
+        {
+            branch.UseMiddleware<HealthCheckMiddleware>(healthOptions);
+        }
+
+        var endpoint = app.Map(path, branch.Build()).WithDisplayName("Health checks").AllowAnonymous();
+        if (options.HealthHosts.Count > 0)
+        {
+            endpoint.RequireHost([.. options.HealthHosts]);
+        }
+    }
+
+    private static Task NotFound(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return Task.CompletedTask;
     }
 
     private static string? Problem(ServiceDefaultsOptions options)
@@ -137,6 +192,21 @@ public static class ServiceDefaultsExtensions
         if (!IsPath(options.HealthPath) || !IsPath(options.AlivePath))
         {
             return "The health and liveness paths must start with '/' and contain no white space.";
+        }
+
+        if (options.HealthHosts.Any(static host => string.IsNullOrWhiteSpace(host) || host.AsSpan().ContainsAnyWhiteSpace()))
+        {
+            return "A health host must not be empty or contain white space.";
+        }
+
+        if (options.HealthPorts.Any(static port => port is < 1 or > 65535))
+        {
+            return "A health port must be between 1 and 65535.";
+        }
+
+        if (options.HealthCacheDuration < TimeSpan.Zero)
+        {
+            return "The health cache duration must not be negative.";
         }
 
         return string.Equals(options.HealthPath, options.AlivePath, StringComparison.OrdinalIgnoreCase)

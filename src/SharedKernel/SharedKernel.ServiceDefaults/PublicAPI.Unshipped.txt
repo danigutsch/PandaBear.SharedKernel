@@ -19,3 +19,8 @@ SharedKernel.ServiceDefaults.ServiceDefaultsOptions.SensitiveTelemetryAttributes
 SharedKernel.ServiceDefaults.ServiceDefaultsOptions.ServiceDefaultsOptions() -> void
 static SharedKernel.ServiceDefaults.ServiceDefaultsExtensions.AddApplicationDefaults<TBuilder>(this TBuilder builder, System.Action<SharedKernel.ServiceDefaults.ServiceDefaultsOptions!>? configure = null) -> TBuilder
 static SharedKernel.ServiceDefaults.ServiceDefaultsExtensions.MapHealthEndpoints(this Microsoft.AspNetCore.Builder.WebApplication! app) -> Microsoft.AspNetCore.Builder.WebApplication!
+const SharedKernel.ServiceDefaults.ServiceDefaultsOptions.SectionName = "ServiceDefaults" -> string!
+SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthCacheDuration.get -> System.TimeSpan
+SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthCacheDuration.set -> void
+SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthHosts.get -> System.Collections.Generic.IList<string!>!
+SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthPorts.get -> System.Collections.Generic.ISet<int>!

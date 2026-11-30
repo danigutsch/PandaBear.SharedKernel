@@ -5,6 +5,12 @@ namespace SharedKernel.ServiceDefaults;
 /// <summary>Settings of <see cref="ServiceDefaultsExtensions.AddApplicationDefaults{TBuilder}"/>.</summary>
 public sealed class ServiceDefaultsOptions
 {
+    /// <summary>
+    /// The configuration section that <see cref="ServiceDefaultsExtensions.AddApplicationDefaults{TBuilder}"/> reads the
+    /// deployment-owned settings from before its callback runs: <c>ServiceDefaults</c>.
+    /// </summary>
+    public const string SectionName = "ServiceDefaults";
+
     /// <summary>Gets or sets the path of the readiness endpoint, which runs every health check. The default is <c>/health</c>.</summary>
     public string HealthPath { get; set; } = "/health";
 
@@ -16,6 +22,34 @@ public sealed class ServiceDefaultsOptions
 
     /// <summary>Gets or sets when the health endpoints are mapped. The default is <see cref="HealthEndpointExposure.Always"/>.</summary>
     public HealthEndpointExposure Exposure { get; set; } = HealthEndpointExposure.Always;
+
+    /// <summary>
+    /// Gets the host names, with an optional port, that a request must be addressed to for the health endpoints to answer it, in the
+    /// form of <c>RequireHost</c>: <c>internal.example.test</c>, <c>*.example.test</c>, <c>*:8081</c> or <c>internal.example.test:8081</c>.
+    /// Empty, the default, accepts any host. Read from <c>ServiceDefaults:HealthHosts</c>.
+    /// </summary>
+    /// <remarks>
+    /// The match uses the <c>Host</c> header, which the client writes. Rely on it only where something in front of the host fixes or
+    /// filters that header; use <see cref="HealthPorts"/> to bind the endpoints to a listener.
+    /// </remarks>
+    public IList<string> HealthHosts { get; } = [];
+
+    /// <summary>
+    /// Gets the local ports of the listeners that the health endpoints answer on; a request that arrived on another port gets 404.
+    /// Empty, the default, answers on every listener. Read from <c>ServiceDefaults:HealthPorts</c>.
+    /// </summary>
+    /// <remarks>
+    /// The port is that of the connection, not of the <c>Host</c> header, so a client cannot choose it. The host must listen on the
+    /// port, and whatever probes the host must be pointed at it.
+    /// </remarks>
+    public ISet<int> HealthPorts { get; } = new HashSet<int>();
+
+    /// <summary>
+    /// Gets or sets how long one health report answers later requests to the same endpoint. While a report is younger, and while the
+    /// checks are still running, a request does not start them again. <see cref="TimeSpan.Zero"/>, the default, runs the checks for
+    /// every request. Read from <c>ServiceDefaults:HealthCacheDuration</c>.
+    /// </summary>
+    public TimeSpan HealthCacheDuration { get; set; } = TimeSpan.Zero;
 
     /// <summary>
     /// Gets or sets a value indicating whether every <see cref="HttpClient"/> gets the standard resilience handler (retries, circuit breaker,
