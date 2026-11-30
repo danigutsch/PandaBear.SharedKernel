@@ -10,13 +10,13 @@ public static class SecureFile
 
     /// <summary>
     /// Writes text to <paramref name="path"/> readable and writable only by the current user on Unix. The text is
-    /// written to a new temporary file in the same directory first and then moved into place, so an interrupted write
-    /// never leaves a partial file and an overwritten file never keeps wider permissions. When the write does not complete,
-    /// the temporary file is deleted.
+    /// staged in the destination directory and published when complete. Replacing a file resets its Unix permissions.
     /// </summary>
     /// <param name="path">Destination file.</param>
     /// <param name="contents">Text to write as UTF-8 without a byte order mark.</param>
     /// <param name="overwrite">Whether an existing file may be replaced.</param>
+    /// <remarks>On Unix, publishing without overwriting requires hard-link support. If subsequent temporary-file cleanup
+    /// fails, the exception identifies both the published destination and the temporary name to remove.</remarks>
     /// <exception cref="ArgumentException"><paramref name="path"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="contents"/> is <see langword="null"/>.</exception>
     /// <exception cref="IOException">
@@ -32,13 +32,15 @@ public static class SecureFile
 
     /// <summary>
     /// Writes text like <see cref="WriteAllText(string, string, bool)"/> and observes a cancellation token before it creates
-    /// the temporary file and again before it moves that file into place. A write canceled before it starts touches no
+    /// the temporary file and again before publication. A write canceled before it starts touches no
     /// file; a write canceled later deletes the temporary file. Either way <paramref name="path"/> stays unchanged.
     /// </summary>
     /// <param name="path">Destination file.</param>
     /// <param name="contents">Text to write as UTF-8 without a byte order mark.</param>
     /// <param name="overwrite">Whether an existing file may be replaced.</param>
-    /// <param name="ct">Observed before the temporary file is created and before it is moved into place.</param>
+    /// <param name="ct">Observed before the temporary file is created and before publication.</param>
+    /// <remarks>On Unix, publishing without overwriting requires hard-link support. If subsequent temporary-file cleanup
+    /// fails, the exception identifies both the published destination and the temporary name to remove.</remarks>
     /// <exception cref="ArgumentException"><paramref name="path"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="IOException">
     /// The file exists and <paramref name="overwrite"/> is <see langword="false"/>, or it cannot be written, also when access
@@ -59,7 +61,8 @@ public static class SecureFile
     /// <param name="contents">Bytes to write verbatim.</param>
     /// <param name="overwrite">Whether an existing file may be replaced.</param>
     /// <param name="ct">Observed before opening the temporary file and before publication.</param>
-    /// <remarks>Creating a file without overwriting on Unix requires a filesystem that supports hard links.</remarks>
+    /// <remarks>On Unix, publishing without overwriting requires hard-link support. If subsequent temporary-file cleanup
+    /// fails, the exception identifies both the published destination and the temporary name to remove.</remarks>
     /// <exception cref="ArgumentException"><paramref name="path"/> is null or empty.</exception>
     /// <exception cref="IOException">Publication or temporary-file cleanup failed, including when overwriting is refused.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> is canceled.</exception>
@@ -93,11 +96,11 @@ public static class SecureFile
             if (!overwrite && !OperatingSystem.IsWindows())
             {
                 File.CreateHardLink(fullPath, temporaryPath);
-                File.Delete(temporaryPath);
             }
             else
             {
                 File.Move(temporaryPath, fullPath, overwrite);
+                return;
             }
         }
         catch (Exception exception)
@@ -114,6 +117,16 @@ public static class SecureFile
             }
 
             throw;
+        }
+
+        // The destination is already visible. A failure to remove its temporary name cannot undo publication.
+        try
+        {
+            File.Delete(temporaryPath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            DeleteTemporary(temporaryPath, fullPath, exception, published: true);
         }
     }
 
@@ -134,22 +147,17 @@ public static class SecureFile
     }
 
     // A temporary file that cannot be deleted is reported rather than left behind silently: it can hold the whole vault.
-    private static void DeleteTemporary(string temporaryPath, string fullPath, Exception reason)
+    private static void DeleteTemporary(string temporaryPath, string fullPath, Exception reason, bool published = false)
     {
         try
         {
             File.Delete(temporaryPath);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw Undeletable(temporaryPath, fullPath, reason);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw Undeletable(temporaryPath, fullPath, reason);
+            string outcome = published ? "was published" : "was not written";
+            throw new IOException(
+                $"Output file '{fullPath}' {outcome}, and its temporary file '{temporaryPath}' could not be deleted. Delete it by hand.", reason);
         }
     }
-
-    private static IOException Undeletable(string temporaryPath, string fullPath, Exception reason) =>
-        new($"Output file '{fullPath}' was not written, and its temporary file '{temporaryPath}' could not be deleted. Delete it by hand.", reason);
 }
