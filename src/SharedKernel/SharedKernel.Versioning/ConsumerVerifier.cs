@@ -91,6 +91,15 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
 
                 var clone = Path.Combine(scratch, "consumer");
                 Directory.CreateDirectory(scratch);
+                if (RestrictiveUmask(scratch) is { } umask)
+                {
+                    status = "pending";
+                    throw new ArgumentException(
+                        $"The clone would be created under umask {umask}, which hides it from other users, so a rootless container that runs "
+                        + "as another user could not read files mounted from it. Run verify-consumer under umask 022, such as "
+                        + "(umask 022 && dotnet release verify-consumer ...).");
+                }
+
                 await _commands.Run("git", ["clone", "--quiet", "--no-checkout", "--shared", "--", options.RepoRoot, clone], scratch, ct).ConfigureAwait(false);
                 await _commands.Run("git", ["checkout", "--quiet", "--detach", revision], clone, ct).ConfigureAwait(false);
                 var exemptProjects = await ReadExemptProjects(clone, ct).ConfigureAwait(false);
@@ -99,10 +108,25 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
                 var environment = new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["DOTNET_CLI_HOME"] = Path.Combine(scratch, "dotnet-home"),
-                    ["NUGET_PACKAGES"] = Path.Combine(scratch, "packages"),
+                    // NuGet records the folder as it is spelled here in project.assets.json, project.nuget.cache and the dgspec, and
+                    // MSBuild spells it with a trailing separator; another spelling would make the next restore run again.
+                    ["NUGET_PACKAGES"] = Path.Combine(scratch, "packages") + Path.DirectorySeparatorChar,
                     ["NUGET_HTTP_CACHE_PATH"] = Path.Combine(scratch, "http-cache"),
                     ["NUGET_FALLBACK_PACKAGES"] = null,
                 };
+                // Every command and recipe step gets these, so a restore or build in the clone leaves no compiler server, MSBuild
+                // node or MSBuild server behind; variables that differ only in case are removed so they cannot override them.
+                foreach (var name in Environment.GetEnvironmentVariables().Keys.Cast<string>()
+                    .Where(static name => ProcessEnvironment.BuildServerOptOut.Keys.Contains(name, StringComparer.OrdinalIgnoreCase)))
+                {
+                    environment[name] = null;
+                }
+
+                foreach (var (name, value) in ProcessEnvironment.BuildServerOptOut)
+                {
+                    environment[name] = value;
+                }
+
                 if (options.Recipe is { } recipe)
                 {
                     var steps = await ConsumerVerificationRecipe.Read(options.RepoRoot, clone, recipe, options.RecipeInputs, ct).ConfigureAwait(false);
@@ -424,6 +448,23 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
         {
             throw new ArgumentException(path + " references SharedKernel source " + id + " instead of the candidate's package.");
         }
+    }
+
+    // A directory is created with every permission that the umask leaves, so its mode shows the umask without changing it.
+    private static string? RestrictiveUmask(string directory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        const UnixFileMode all = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+            | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+            | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+        var mode = File.GetUnixFileMode(directory);
+        return mode.HasFlag(UnixFileMode.OtherRead | UnixFileMode.OtherExecute)
+            ? null
+            : Convert.ToString((int)(all & ~mode), 8).PadLeft(4, '0');
     }
 
     private static string Relative(string clone, string path) => Path.GetRelativePath(clone, path).Replace('\\', '/');

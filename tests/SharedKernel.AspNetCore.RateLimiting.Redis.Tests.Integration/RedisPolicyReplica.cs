@@ -32,6 +32,15 @@ internal sealed class RedisPolicyReplica : IAsyncDisposable
         _pipeline = app.Build();
     }
 
+    /// <summary>Gets the outages of the shared store that the replica logged, each as one <c>SharedStoreUnavailable</c> event.</summary>
+    public IReadOnlyList<RecordedLog> Outages =>
+        [.. _host.Logs.Where(static log => log.EventId.Id == RateLimitingTelemetry.SharedStoreUnavailableEventId)];
+
+    /// <summary>Starts the replica's host, as an application does before it serves requests.</summary>
+    /// <param name="ct">Cancels the start.</param>
+    /// <returns>A task that completes when the host started.</returns>
+    public Task Start(CancellationToken ct) => _host.Start(ct);
+
     /// <summary>Sends a request from the given client address to the rate-limited endpoint.</summary>
     /// <param name="clientAddress">The client address.</param>
     /// <returns>The response.</returns>

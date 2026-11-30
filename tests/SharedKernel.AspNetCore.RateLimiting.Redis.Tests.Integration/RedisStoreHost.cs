@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration;
@@ -13,6 +14,8 @@ internal sealed class RedisStoreHost : IAsyncDisposable
     public const string ConnectionName = "cache";
 
     private readonly IHost _host;
+    private readonly RecordingLoggerProvider _logs = new();
+    private bool _started;
 
     /// <summary>Builds the host, with a connection string for the store when one is given.</summary>
     /// <param name="connectionString">The connection string, or <see langword="null"/> for a host without one.</param>
@@ -22,7 +25,7 @@ internal sealed class RedisStoreHost : IAsyncDisposable
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Production });
         builder.Configuration.AddInMemoryCollection([new($"ConnectionStrings:{ConnectionName}", connectionString)]);
-        builder.Services.AddLogging();
+        builder.Services.AddLogging(logging => logging.AddProvider(_logs));
         builder.AddRedisSharedFixedWindowStore(ConnectionName, keyPrefix);
         configure?.Invoke(builder);
         _host = builder.Build();
@@ -34,13 +37,30 @@ internal sealed class RedisStoreHost : IAsyncDisposable
     /// <summary>Gets the registered store, or <see langword="null"/> when the host has none.</summary>
     public ISharedFixedWindowStore? Store => _host.Services.GetService<ISharedFixedWindowStore>();
 
+    /// <summary>Gets what the host logged.</summary>
+    public IReadOnlyList<RecordedLog> Logs => _logs.Records;
+
     /// <summary>Gets the names of the registered health checks.</summary>
     public IReadOnlyList<string> HealthCheckNames =>
         [.. _host.Services.GetService<IOptions<HealthCheckServiceOptions>>()?.Value.Registrations.Select(static registration => registration.Name) ?? []];
 
+    /// <summary>Starts the host, as an application does before it serves requests.</summary>
+    /// <param name="ct">Cancels the start.</param>
+    /// <returns>A task that completes when the host started.</returns>
+    public async Task Start(CancellationToken ct)
+    {
+        await _host.StartAsync(ct);
+        _started = true;
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        if (_started)
+        {
+            await _host.StopAsync(CancellationToken.None);
+        }
+
         if (_host is IAsyncDisposable asyncDisposable)
         {
             await asyncDisposable.DisposeAsync();
@@ -49,5 +69,7 @@ internal sealed class RedisStoreHost : IAsyncDisposable
         {
             _host.Dispose();
         }
+
+        _logs.Dispose();
     }
 }

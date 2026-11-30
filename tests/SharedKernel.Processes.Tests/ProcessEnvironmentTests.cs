@@ -41,6 +41,26 @@ public sealed class ProcessEnvironmentTests
     }
 
     [Fact]
+    public void Build_servers_are_disabled_over_inherited_values_in_any_case()
+    {
+        // Arrange
+        var startInfo = new ProcessStartInfo("/usr/bin/dotnet");
+        startInfo.Environment.Clear();
+        startInfo.Environment["USESHAREDCOMPILATION"] = "true";
+        startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "1";
+        startInfo.Environment["PATH"] = "/usr/bin";
+
+        // Act
+        ProcessEnvironment.DisableBuildServers(startInfo);
+
+        // Assert
+        startInfo.Environment.Select(static variable => variable.Key + "=" + variable.Value).Order(StringComparer.Ordinal).ToArray()
+            .ShouldBe(["DOTNET_CLI_USE_MSBUILD_SERVER=false", "MSBUILDDISABLENODEREUSE=1", "PATH=/usr/bin", "UseSharedCompilation=false"]);
+        Action withoutStartInfo = () => ProcessEnvironment.DisableBuildServers(null!);
+        withoutStartInfo.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("startInfo");
+    }
+
+    [Fact]
     public void Forge_token_variables_are_the_github_enterprise_and_forgejo_tokens()
     {
         // Assert

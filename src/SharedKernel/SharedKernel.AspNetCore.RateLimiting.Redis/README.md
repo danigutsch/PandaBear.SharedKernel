@@ -20,8 +20,16 @@ The package does not define policy names, limits or routes; each consuming appli
   milliseconds, so the first permit of a window starts it and Redis removes the key when it ends. Every replica runs the same script,
   so Redis serializes the increments and no replica can overspend a window.
 - Fail-fast client settings: `AbortOnConnectFail = false` (keep reconnecting) and `BacklogPolicy.FailFast` (no command backlog while
-  disconnected). A decision waits at most 250 milliseconds, including the first connection. A `RedisException` or a timeout becomes
+  disconnected). A decision waits at most 250 milliseconds for its answer. A `RedisException` or a timeout becomes
   `SharedFixedWindowStoreUnavailableException`, and the policy falls back to its process-local window and counts the fallback.
+- A budget of its own for the first connection: the store starts connecting when the host starts, without holding the start back,
+  and the connection has the `connectTimeout` of the connection string (5 seconds by default), counted from that moment. A decision
+  that arrives inside the budget waits for the connection and is counted in Redis, so a replica whose first connection is slow
+  neither falls back nor logs a `SharedStoreUnavailable`/`SharedStoreRestored` pair at startup. When the budget ends without a
+  connection, the waiting decisions and every later one fall back at once, the outage is logged, and the client keeps reconnecting.
+  A host with Redis down therefore still starts and admits requests on the process-local allowance; until the budget ends, a
+  request to a shared policy can wait for up to the rest of it, so lower `connectTimeout` (`cache:6379,connectTimeout=1000`) to
+  bound that wait. In a host that is built and never started, the first decision starts the connection and its budget.
 - No health check: a Redis outage degrades the quotas to process-local allowances instead of taking every replica out of readiness.
 
 ## Install

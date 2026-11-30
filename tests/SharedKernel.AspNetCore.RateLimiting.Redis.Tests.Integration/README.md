@@ -15,9 +15,13 @@ when `SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING` is set it borrows the server
 container once for the assembly through the Aspire application model. Each test writes under a key prefix of its own. Starting a
 server needs a working container runtime (Docker or Podman).
 
+The first-connection tests put `RedisRelay`, a loopback TCP relay that a test can hold, in front of that server: a decision that
+arrives while the first connection is held back waits for it, is counted in Redis and logs no outage; starting the host starts the
+connection before any decision; and a connected store that stops answering is reported as unavailable within the decision timeout.
+
 The registration tests need no server: a host without the connection string has no store, a configured store fails fast and adds no
-health check, and a Redis that refuses connections or accepts them and never answers is reported as unavailable within the command
-timeout.
+health check, a Redis that refuses connections or accepts them and never answers is reported as unavailable when the connect budget
+ends, and a host with Redis down starts without waiting and falls back to the process-local allowance.
 
 ## See Also
 

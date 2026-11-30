@@ -18,6 +18,7 @@ public static class IsolatedPodman
     /// <param name="networkHelper">The installed rootless network helper, <c>pasta</c> or <c>slirp4netns</c>.</param>
     /// <param name="command">The trusted local executable, arguments, working directory, stream settings, and environment.
     /// The wrapper copies those settings for each run and starts the command as the current user without shell execution.
+    /// The child always runs with <see cref="ProcessEnvironment.BuildServerOptOut"/>, so a build leaves no server behind.
     /// </param>
     /// <param name="runner">Process runner for the test command.</param>
     /// <param name="output">Receives the child's standard output.</param>
@@ -202,6 +203,9 @@ public static class IsolatedPodman
             if (await PodmanDnsPreflight.Run(privateHost, quiet: true, output, error, cancellationToken).ConfigureAwait(false) == 0)
             {
                 workspace.SetEnvironment(child);
+                // A compiler server, MSBuild node or MSBuild server that the child started would inherit the private engine
+                // configuration, outlive the child and fail the quiescence check.
+                ProcessEnvironment.DisableBuildServers(child);
                 if (!OperatingSystem.IsWindows() && TestPlatformPipeDirectory.IsNeeded(child))
                 {
                     pipes = TestPlatformPipeDirectory.Create(pipeParent);

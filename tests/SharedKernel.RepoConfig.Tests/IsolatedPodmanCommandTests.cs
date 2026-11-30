@@ -252,6 +252,31 @@ public sealed class IsolatedPodmanCommandTests
     }
 
     [Fact]
+    public async Task A_child_without_an_env_prefix_runs_with_build_servers_off()
+    {
+        // Arrange
+        using var context = new IsolatedPodmanTestContext();
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var child = new ProcessStartInfo(context.Executable);
+        child.Environment["UseSharedCompilation"] = "true";
+        child.Environment.Remove("MSBUILDDISABLENODEREUSE");
+        child.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "1";
+        var runner = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
+
+        // Act
+        var exitCode = await IsolatedPodman.Run(context.Host, context.ImageStore, "slirp4netns", child, runner, output, error, TestContext.Current.CancellationToken);
+
+        // Assert
+        exitCode.ShouldBe(0);
+        var environment = runner.Runs.ShouldHaveSingleItem().StartInfo.Environment;
+        environment["UseSharedCompilation"].ShouldBe("false", "a compiler server would outlive the child and fail the quiescence check");
+        environment["MSBUILDDISABLENODEREUSE"].ShouldBe("1", "an idle MSBuild node would outlive the child");
+        environment["DOTNET_CLI_USE_MSBUILD_SERVER"].ShouldBe("false", "an MSBuild server would outlive the child");
+        child.Environment["UseSharedCompilation"].ShouldBe("true", "the caller's start information is copied, not changed");
+    }
+
+    [Fact]
     public async Task Each_run_creates_a_new_private_scope()
     {
         // Arrange

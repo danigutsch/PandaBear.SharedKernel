@@ -41,3 +41,5 @@ static SharedKernel.Processes.GitStartInfo.Create(string! workingDirectory, Syst
 static SharedKernel.Processes.GitStartInfo.Create(string! workingDirectory, System.Collections.Generic.IEnumerable<string!>! arguments, SharedKernel.Processes.IExecutableResolver! resolver) -> System.Diagnostics.ProcessStartInfo!
 static SharedKernel.Processes.GitStartInfo.Timeout.get -> System.TimeSpan
 static SharedKernel.Processes.GitStartInfo.ApplyEnvironment(System.Diagnostics.ProcessStartInfo! startInfo) -> void
+static SharedKernel.Processes.ProcessEnvironment.BuildServerOptOut.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static SharedKernel.Processes.ProcessEnvironment.DisableBuildServers(System.Diagnostics.ProcessStartInfo! startInfo) -> void

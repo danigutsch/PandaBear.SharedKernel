@@ -19,6 +19,21 @@ public static class ProcessEnvironment
         ["GH_TOKEN", "GITHUB_TOKEN", "FORGEJO_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"];
 
     /// <summary>
+    /// Gets the variables that keep a .NET build from leaving a process behind, with their values:
+    /// <c>UseSharedCompilation=false</c>, which MSBuild reads as a property, so the compiler runs without the
+    /// <c>VBCSCompiler</c> server; <c>MSBUILDDISABLENODEREUSE=1</c>, so MSBuild worker nodes exit with their build; and
+    /// <c>DOTNET_CLI_USE_MSBUILD_SERVER=false</c>, so the .NET CLI starts no MSBuild server. See
+    /// <see href="https://learn.microsoft.com/dotnet/core/tools/dotnet-build-server">dotnet build-server</see>. A project
+    /// that sets <c>UseSharedCompilation</c> itself overrides the first one.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> BuildServerOptOut { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["UseSharedCompilation"] = "false",
+        ["MSBUILDDISABLENODEREUSE"] = "1",
+        ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false",
+    }.AsReadOnly();
+
+    /// <summary>
     /// Reports whether <paramref name="name"/> is one of <see cref="ForgeTokenVariableNames"/>, compared without regard to
     /// case.
     /// </summary>
@@ -53,6 +68,23 @@ public static class ProcessEnvironment
         ArgumentNullException.ThrowIfNull(names);
         var removed = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
         RemoveWhere(startInfo, removed.Contains);
+    }
+
+    /// <summary>
+    /// Sets every variable of <see cref="BuildServerOptOut"/> in the environment that <paramref name="startInfo"/> gives the
+    /// child, replacing a value it inherited in any case, so a child that builds .NET code leaves no compiler server, MSBuild
+    /// node or MSBuild server running after it exits.
+    /// </summary>
+    /// <param name="startInfo">The start information of a child process.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is <see langword="null"/>.</exception>
+    public static void DisableBuildServers(ProcessStartInfo startInfo)
+    {
+        ArgumentNullException.ThrowIfNull(startInfo);
+        Remove(startInfo, BuildServerOptOut.Keys);
+        foreach (var (name, value) in BuildServerOptOut)
+        {
+            startInfo.Environment[name] = value;
+        }
     }
 
     /// <summary>
