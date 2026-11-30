@@ -41,3 +41,5 @@ To compare two revisions, produce a metrics report in each checkout for the same
     dotnet tool run code-metrics -- compare base.json head.json changes.json
 
 The output lists added and removed signatures and routines with changed cognitive or branch scores. Each row gives the source location and both scores. A signature edit appears as removal and addition. A line move alone produces no change.
+
+Cohesion follows directly invoked local functions. Uninvoked local functions and anonymous-function bodies are excluded from the containing method's shared-state count.

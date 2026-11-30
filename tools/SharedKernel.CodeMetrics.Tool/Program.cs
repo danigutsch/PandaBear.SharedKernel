@@ -5,6 +5,13 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
+const string usage = "Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json\n       code-metrics compare BASE.json HEAD.json CHANGES.json";
+if (args is ["--help"] or ["-h"])
+{
+    Console.Out.WriteLine(usage);
+    return 0;
+}
+
 if (args is ["compare", var baseline, var current, var output])
 {
     return ReportComparison.Write(baseline, current, output);
@@ -12,7 +19,7 @@ if (args is ["compare", var baseline, var current, var output])
 
 if (args.Length != 3)
 {
-    Console.Error.WriteLine("Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json");
+    Console.Error.WriteLine(usage);
     return 2;
 }
 
@@ -126,21 +133,34 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
             }
             var state = methods[method] = new(SymbolEqualityComparer.Default);
             var invoked = calls[method] = [];
-            foreach (var name in declaration.DescendantNodes().OfType<SimpleNameSyntax>())
+            var pending = new Queue<SyntaxNode>();
+            var visited = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            pending.Enqueue(declaration);
+            while (pending.TryDequeue(out var scope))
             {
-                var member = model.GetSymbolInfo(name).Symbol;
-                if (member is null || member.IsStatic || !SymbolEqualityComparer.Default.Equals(member.ContainingType, owner))
+                var references = scope.DescendantNodes(node => node == scope || node is not
+                    (LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax));
+                foreach (var node in references)
                 {
-                    continue;
-                }
-                if (member is IFieldSymbol or IPropertySymbol)
-                {
-                    state.Add(member.OriginalDefinition);
-                }
-                if (member is IMethodSymbol helper && name.Ancestors().OfType<InvocationExpressionSyntax>().Any(call =>
-                        SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(call).Symbol, helper)))
-                {
-                    invoked.Add(helper.OriginalDefinition);
+                    if (node is InvocationExpressionSyntax invocation
+                        && model.GetSymbolInfo(invocation).Symbol is IMethodSymbol called)
+                    {
+                        if (called.MethodKind == MethodKind.LocalFunction && visited.Add(called.OriginalDefinition)
+                            && called.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is LocalFunctionStatementSyntax local)
+                        {
+                            pending.Enqueue(local);
+                        }
+                        else if (!called.IsStatic && SymbolEqualityComparer.Default.Equals(called.ContainingType, owner))
+                        {
+                            invoked.Add(called.OriginalDefinition);
+                        }
+                    }
+                    else if (node is SimpleNameSyntax name && model.GetSymbolInfo(name).Symbol is { IsStatic: false } member
+                        && member is IFieldSymbol or IPropertySymbol
+                        && SymbolEqualityComparer.Default.Equals(member.ContainingType, owner))
+                    {
+                        state.Add(member.OriginalDefinition);
+                    }
                 }
             }
         }
