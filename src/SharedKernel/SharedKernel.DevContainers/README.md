@@ -23,6 +23,9 @@ var exitCode = await PodmanDnsPreflight.Run(PodmanDnsHost.Current(), quiet: fals
 - `DevcontainerHost` and `PodmanDnsHost` describe the machine: the executables, the platform, the process runner, and
   the HTTP client that downloads the pinned CLI. `Current()` describes this machine; tests pass fakes.
 - `DevcontainerCliPins` pins the Node.js runtime by SHA-256 and the `@devcontainers/cli` package by its npm integrity.
+  The bootstrap downloads each archive up to 256 MiB with `PinnedDownload`, and reads `bin/node` and the `package/` tree
+  with `TarContent` from `PandaBear.SharedKernel.IO`: links and paths outside `package/` are rejected, and an archive
+  that expands past 1 GiB or 100,000 entries is refused.
 - The operations write to the writers they are given and return the exit code that the README of the tool
   documents.
 - `IsolatedPodman.Run` gives a child that does not set `TESTINGPLATFORM_PIPE_DIRECTORY` a short owner-only pipe
