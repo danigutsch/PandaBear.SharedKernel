@@ -28,6 +28,15 @@ runs:
     - shell: bash
       env:
         PROJECT: ${{ inputs.project }}
+        BASELINE: ${{ inputs.baseline }}
+        TARGETS: ${{ inputs.targets }}
+        REPORT: ${{ inputs.output }}
+        CHANGES: ${{ inputs.changes }}
+        VIOLATIONS: ${{ inputs.violations }}
+      run: dotnet tool run code-metrics -- validate-paths "$PROJECT" "$BASELINE" "$TARGETS" "$REPORT" "$CHANGES" "$VIOLATIONS"
+    - shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
         FRAMEWORK: ${{ inputs.framework }}
         OUTPUT: ${{ inputs.output }}
       run: dotnet tool run code-metrics -- "$PROJECT" "$FRAMEWORK" "$OUTPUT"

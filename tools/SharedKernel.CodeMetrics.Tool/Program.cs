@@ -12,19 +12,69 @@ if (args is ["--help"] or ["-h"])
     return 0;
 }
 
+static bool OutputOverlaps(string outputPath, params string[] inputs)
+{
+    var fullPath = Path.GetFullPath(outputPath);
+    var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    if (inputs.Any(input => string.Equals(Path.GetFullPath(input), fullPath, comparison)))
+    {
+        Console.Error.WriteLine($"Output path '{outputPath}' resolves to an input path.");
+        return true;
+    }
+
+    return false;
+}
+
+// The composite action validates its complete set of files before its first write.
+if (args is ["validate-paths", var projectInput, var baselineInput, var policyInput, var reportOutput, var changesOutput, var violationsOutput])
+{
+    var occupied = new List<string> { projectInput };
+    if (baselineInput.Length > 0)
+    {
+        occupied.Add(baselineInput);
+    }
+
+    if (policyInput.Length > 0)
+    {
+        occupied.Add(policyInput);
+    }
+
+    foreach (var destination in new[] { reportOutput, baselineInput.Length > 0 ? changesOutput : null, policyInput.Length > 0 ? violationsOutput : null })
+    {
+        if (destination is null)
+        {
+            continue;
+        }
+
+        if (OutputOverlaps(destination, [.. occupied]))
+        {
+            return 2;
+        }
+
+        occupied.Add(destination);
+    }
+
+    return 0;
+}
+
 if (args is ["compare", var baseline, var current, var output])
 {
-    return ReportComparison.Write(baseline, current, output);
+    return OutputOverlaps(output, baseline, current) ? 2 : ReportComparison.Write(baseline, current, output);
 }
 
 if (args is ["check", var report, var targets, var violations])
 {
-    return MetricTargets.Check(report, targets, violations);
+    return OutputOverlaps(violations, report, targets) ? 2 : MetricTargets.Check(report, targets, violations);
 }
 
 if (args.Length != 3)
 {
     Console.Error.WriteLine(usage);
+    return 2;
+}
+
+if (OutputOverlaps(args[2], args[0]))
+{
     return 2;
 }
 
@@ -71,6 +121,12 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
              SymbolEqualityComparer.Default).OrderBy(group => group.Key!.ToDisplayString(), StringComparer.Ordinal))
 {
     var owner = (INamedTypeSymbol)group.Key!;
+    var fileLocal = false;
+    for (var containing = owner; containing is not null; containing = containing.ContainingType)
+    {
+        fileLocal |= containing.IsFileLocal;
+    }
+
     var dependencies = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
     var methods = new Dictionary<IMethodSymbol, HashSet<ISymbol>>(SymbolEqualityComparer.Default);
     var calls = new Dictionary<IMethodSymbol, List<IMethodSymbol>>(SymbolEqualityComparer.Default);
@@ -132,12 +188,13 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
 
         foreach (var declaration in part.Members.OfType<MethodDeclarationSyntax>())
         {
-            if (model.GetDeclaredSymbol(declaration) is not IMethodSymbol method || method.IsStatic)
+            if (model.GetDeclaredSymbol(declaration) is not IMethodSymbol method || method.IsStatic || method.IsPartialDefinition)
             {
                 continue;
             }
-            var state = methods[method] = new(SymbolEqualityComparer.Default);
-            var invoked = calls[method] = [];
+            var logicalMethod = method.PartialDefinitionPart ?? method;
+            var state = methods[logicalMethod] = new(SymbolEqualityComparer.Default);
+            var invoked = calls[logicalMethod] = [];
             var pending = new Queue<SyntaxNode>();
             var visited = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
             pending.Enqueue(declaration);
@@ -157,7 +214,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
                         }
                         else if (!called.IsStatic && SymbolEqualityComparer.Default.Equals(called.ContainingType, owner))
                         {
-                            invoked.Add(called.OriginalDefinition);
+                            invoked.Add((called.PartialDefinitionPart ?? called).OriginalDefinition);
                         }
                     }
                     else if (node is SimpleNameSyntax name && model.GetSymbolInfo(name).Symbol is { IsStatic: false } member
@@ -213,6 +270,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
     results.Add(new
     {
         type = owner.ToDisplayString(),
+        fileLocal,
         inheritanceDepth,
         directInterfaces = owner.Interfaces.Length,
         routines,
