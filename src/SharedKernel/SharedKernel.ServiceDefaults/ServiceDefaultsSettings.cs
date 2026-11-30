@@ -9,6 +9,7 @@ internal static class ServiceDefaultsSettings
     private const string HealthHostsKey = "HealthHosts";
     private const string HealthPortsKey = "HealthPorts";
     private const string HealthCacheDurationKey = "HealthCacheDuration";
+    private const string AllowedServiceSchemesKey = "AllowedServiceSchemes";
 
     /// <summary>Applies the values of the <see cref="ServiceDefaultsOptions.SectionName"/> section to the options.</summary>
     /// <param name="configuration">The host configuration.</param>
@@ -20,6 +21,11 @@ internal static class ServiceDefaultsSettings
         foreach (var host in Values(section.GetSection(HealthHostsKey)))
         {
             options.HealthHosts.Add(host);
+        }
+
+        foreach (var scheme in Values(section.GetSection(AllowedServiceSchemesKey)))
+        {
+            options.AllowedServiceSchemes.Add(scheme);
         }
 
         var ports = section.GetSection(HealthPortsKey);

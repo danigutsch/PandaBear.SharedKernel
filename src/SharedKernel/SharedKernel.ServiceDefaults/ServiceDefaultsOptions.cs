@@ -52,6 +52,18 @@ public sealed class ServiceDefaultsOptions
     public TimeSpan HealthCacheDuration { get; set; } = TimeSpan.Zero;
 
     /// <summary>
+    /// Gets the URI schemes that service discovery may resolve a service name to, such as <c>https</c> and <c>http</c>. Empty, the
+    /// default, allows every scheme in Development and only <c>https</c> in any other environment, so a client address such as
+    /// <c>https+http://catalog</c> does not fall back to an unencrypted endpoint there. Read from
+    /// <c>ServiceDefaults:AllowedServiceSchemes</c>.
+    /// </summary>
+    /// <remarks>
+    /// List <c>https</c> and <c>http</c> where the platform encrypts the traffic between services itself and the services speak plain
+    /// HTTP to it. The list replaces the default; it is not added to it.
+    /// </remarks>
+    public IList<string> AllowedServiceSchemes { get; } = [];
+
+    /// <summary>
     /// Gets or sets a value indicating whether every <see cref="HttpClient"/> gets the standard resilience handler (retries, circuit breaker,
     /// timeouts). The default is <see langword="true"/>.
     /// </summary>

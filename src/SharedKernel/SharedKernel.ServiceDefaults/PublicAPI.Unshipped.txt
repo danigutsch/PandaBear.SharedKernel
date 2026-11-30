@@ -24,3 +24,4 @@ SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthCacheDuration.get -> S
 SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthCacheDuration.set -> void
 SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthHosts.get -> System.Collections.Generic.IList<string!>!
 SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthPorts.get -> System.Collections.Generic.ISet<int>!
+SharedKernel.ServiceDefaults.ServiceDefaultsOptions.AllowedServiceSchemes.get -> System.Collections.Generic.IList<string!>!

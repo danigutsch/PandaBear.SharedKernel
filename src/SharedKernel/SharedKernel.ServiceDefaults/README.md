@@ -25,7 +25,7 @@ app.Run();
 
 | Concern | What |
 | --- | --- |
-| Service discovery | `AddServiceDiscovery()`, and service discovery on every `HttpClient` |
+| Service discovery | `AddServiceDiscovery()`, and service discovery on every `HttpClient`; outside Development it resolves a service name only to `https` endpoints unless `AllowedServiceSchemes` says otherwise |
 | HTTP resilience | `AddStandardResilienceHandler()` on every `HttpClient`, outside the discovery handler so each retry resolves again; unsafe methods are never retried; off with `AddResilience = false` |
 | OpenTelemetry | `AddObservability()` (runtime metrics, service identity, log and span privacy processors), ASP.NET Core and `HttpClient` instrumentation, the application's own activity source, and every SharedKernel meter and source (`AddInstrumentation`) |
 | Privacy | The shared baseline, plus the attribute names in `SensitiveTelemetryAttributes`; exceptions are not recorded on request spans |
@@ -35,6 +35,35 @@ app.Run();
 
 The privacy processors are registered before the OTLP exporter, so they run first. A host that adds an exporter of its own adds it after
 this call for the same reason.
+
+## Service-to-service schemes
+
+A client address such as `https+http://catalog` asks service discovery for an HTTPS endpoint of `catalog` and, failing that, an HTTP
+one. That fallback suits a development machine. Elsewhere it would let a missing or misnamed HTTPS endpoint turn into unencrypted
+traffic without anyone deciding so, and therefore `AllowedServiceSchemes` decides which schemes a name may resolve to:
+
+| `AllowedServiceSchemes` | Development | Any other environment |
+| --- | --- | --- |
+| empty (default) | every scheme | `https` only |
+| listed, for example `https`, `http` | the listed schemes | the listed schemes |
+
+With `https` only, `https+http://catalog` resolves to the HTTPS endpoint of `catalog`; when there is none the request leaves for
+`https://catalog` and fails there. Where the platform encrypts the traffic between services itself and the services speak plain
+HTTP to it, list both schemes, in configuration or in the `AddApplicationDefaults` callback:
+
+```json
+{
+  "ServiceDefaults": {
+    "AllowedServiceSchemes": [ "https", "http" ]
+  }
+}
+```
+
+The list replaces the default and applies in every environment, Development included. It is passed to
+`ServiceDiscoveryOptions.AllowedSchemes` with `AllowAllSchemes` off, as
+[Service discovery in .NET](https://learn.microsoft.com/dotnet/core/extensions/service-discovery#scheme-selection-when-resolving-https-endpoints)
+describes; a host that configures `ServiceDiscoveryOptions` after `AddApplicationDefaults` overrides it. It filters resolution only:
+an address the host writes with one scheme, such as `http://catalog`, is sent as written.
 
 ## Health endpoints
 
@@ -86,8 +115,8 @@ The deployment owns these values, so they are read from configuration; code can 
 ```
 
 Calling `MapHealthEndpoints` without `AddApplicationDefaults` throws `InvalidOperationException`. Paths that do not
-start with `/`, the same path for both endpoints, an empty health host, a health port outside 1 to 65535 or a negative cache duration
-throw `ArgumentException` from `AddApplicationDefaults`; a configuration value that cannot be read throws `InvalidOperationException`
+start with `/`, the same path for both endpoints, an empty health host, a health port outside 1 to 65535, a negative cache duration or an
+allowed service scheme that is not a scheme name throw `ArgumentException` from `AddApplicationDefaults`; a configuration value that cannot be read throws `InvalidOperationException`
 naming its key.
 
 ## Options
@@ -103,6 +132,7 @@ before the `AddApplicationDefaults` callback runs, so the callback sees and can 
 | `HealthPorts` | empty | Local listener ports the health endpoints answer on; empty answers on every listener. Configuration: `ServiceDefaults:HealthPorts` |
 | `HealthHosts` | empty | Hosts the health endpoints match, as `RequireHost`; empty matches every host. Configuration: `ServiceDefaults:HealthHosts` |
 | `HealthCacheDuration` | `00:00:00` | How long one health report answers later requests; zero runs the checks for every request. Configuration: `ServiceDefaults:HealthCacheDuration` |
+| `AllowedServiceSchemes` | empty | URI schemes a service name may resolve to; empty allows every scheme in Development and `https` only elsewhere. Configuration: `ServiceDefaults:AllowedServiceSchemes` |
 | `AddResilience` | `true` | Standard resilience handler on every `HttpClient` |
 | `ConfigureResilience` | `null` | Changes the shared standard resilience options; unsafe-method retries stay off |
 | `SensitiveTelemetryAttributes` | empty | Extra attribute names to remove from logs and spans, compared without case; they cannot permit a name the baseline removes |

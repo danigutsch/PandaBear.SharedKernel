@@ -7,6 +7,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.ServiceDiscovery;
 using OpenTelemetry;
 using OpenTelemetry.Instrumentation.AspNetCore;
 using OpenTelemetry.Metrics;
@@ -38,7 +39,9 @@ public static class ServiceDefaultsExtensions
     /// and traces through <see cref="ObservabilityBuilderExtensions.AddObservability{TBuilder}"/> (privacy processors included) and
     /// every SharedKernel meter and activity source (the <c>SharedKernel.HttpClients</c> outcome source among them), an OTLP exporter only
     /// when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set, and a liveness check named <c>self</c> tagged <see cref="LiveTag"/>. Requests to
-    /// the health and liveness paths are not traced.
+    /// the health and liveness paths are not traced. Service discovery resolves a service name only to the schemes in
+    /// <see cref="ServiceDefaultsOptions.AllowedServiceSchemes"/>: by default every scheme in Development and only <c>https</c>
+    /// elsewhere.
     /// </summary>
     /// <typeparam name="TBuilder">The host builder type.</typeparam>
     /// <param name="builder">The host builder.</param>
@@ -47,7 +50,7 @@ public static class ServiceDefaultsExtensions
     /// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
     /// A health path does not start with <c>/</c>, both paths are the same, a health host is empty or contains white space, a health
-    /// port is not between 1 and 65535, or the health cache duration is negative.
+    /// port is not between 1 and 65535, the health cache duration is negative, or an allowed service scheme is not a URI scheme name.
     /// </exception>
     /// <exception cref="InvalidOperationException">A value of the <see cref="ServiceDefaultsOptions.SectionName"/> section cannot be read.</exception>
     /// <remarks>
@@ -73,6 +76,18 @@ public static class ServiceDefaultsExtensions
         builder.Services.AddSingleton(options);
 
         builder.Services.AddServiceDiscovery();
+        string[] schemes = options.AllowedServiceSchemes.Count > 0
+            ? [.. options.AllowedServiceSchemes.Distinct(StringComparer.OrdinalIgnoreCase)]
+            : builder.Environment.IsDevelopment() ? [] : [Uri.UriSchemeHttps];
+        if (schemes.Length > 0)
+        {
+            builder.Services.Configure<ServiceDiscoveryOptions>(discovery =>
+            {
+                discovery.AllowAllSchemes = false;
+                discovery.AllowedSchemes = schemes;
+            });
+        }
+
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
             if (options.AddResilience)
@@ -207,6 +222,11 @@ public static class ServiceDefaultsExtensions
         if (options.HealthCacheDuration < TimeSpan.Zero)
         {
             return "The health cache duration must not be negative.";
+        }
+
+        if (options.AllowedServiceSchemes.Any(static scheme => !Uri.CheckSchemeName(scheme)))
+        {
+            return "An allowed service scheme must be a URI scheme name such as 'https'.";
         }
 
         return string.Equals(options.HealthPath, options.AlivePath, StringComparison.OrdinalIgnoreCase)
