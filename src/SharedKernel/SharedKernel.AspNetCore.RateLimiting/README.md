@@ -15,6 +15,11 @@ telemetry for ASP.NET Core. The package does not define policy names or limits; 
   (`DefaultIPv6PrefixLength`), because a client that is assigned a prefix can use any address in it; see
   [IPv6 prefixes](#ipv6-prefixes). Applications behind reverse proxies must configure and trust forwarded headers before the limiter runs (see
   `AddConfiguredTrustedForwardedHeaders` in `PandaBear.SharedKernel.AspNetCore`).
+- Startup check: outside Development, a host with a remote-address policy does not start until its settings name the trusted
+  reverse proxies (`KnownProxies` or `KnownNetworks`) or state that clients connect directly (`DirectClientConnections`).
+  `AddConfiguredTrustedForwardedHeaders`, `AddRateLimitEventTelemetry` and `AddSharedFixedWindowRateLimiting` register the check;
+  `DeclareRemoteAddressPolicy` puts an application-owned policy that partitions by `RemoteIpAddress` under it. See
+  [Client address trust](../SharedKernel.AspNetCore/README.md#client-address-trust).
 - `AddSharedRemoteIpFixedWindowPolicy` (with `AddSharedFixedWindowRateLimiting`): a remote-IP fixed-window policy whose allowance
   every replica of the host spends together through the registered `ISharedFixedWindowStore`, such as the Redis store of
   [SharedKernel.AspNetCore.RateLimiting.Redis](../SharedKernel.AspNetCore.RateLimiting.Redis/README.md). The store answers each

@@ -91,6 +91,7 @@ public static class AspNetCoreRateLimitingExtensions
         ArgumentOutOfRangeException.ThrowIfGreaterThan(ipv6PrefixLength, 128);
 
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        RemoteAddressPolicies.Add(options, policyName);
         options.AddPolicy(policyName, httpContext => RateLimitPartition.GetFixedWindowLimiter(
             RemoteIpPartitionKey(httpContext.Connection.RemoteIpAddress, ipv6PrefixLength),
             _ => new FixedWindowRateLimiterOptions
@@ -180,6 +181,7 @@ public static class AspNetCoreRateLimitingExtensions
         ArgumentOutOfRangeException.ThrowIfGreaterThan(ipv6PrefixLength, 128);
 
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        RemoteAddressPolicies.Add(options, policyName);
         options.AddPolicy(policyName, httpContext =>
         {
             var client = RemoteIpPartitionKey(httpContext.Connection.RemoteIpAddress, ipv6PrefixLength);
@@ -204,6 +206,25 @@ public static class AspNetCoreRateLimitingExtensions
                 policyName, SharedStoreKey(policyName, key), permitLimit, window, store, telemetry));
         });
 
+        return options;
+    }
+
+    /// <summary>
+    /// Declares that an application-owned policy partitions by the remote address, so the startup check of
+    /// <see cref="ClientAddressTrustOptions"/> counts it as the SharedKernel remote-address policies are counted. It does not add or
+    /// change the policy.
+    /// </summary>
+    /// <param name="options">The rate limiter options the policy belongs to.</param>
+    /// <param name="policyName">The application-owned policy name.</param>
+    /// <returns>The same <see cref="RateLimiterOptions"/> instance.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="options"/> or <paramref name="policyName"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="policyName"/> is empty or white-space.</exception>
+    public static RateLimiterOptions DeclareRemoteAddressPolicy(this RateLimiterOptions options, string policyName)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(policyName);
+
+        RemoteAddressPolicies.Add(options, policyName);
         return options;
     }
 

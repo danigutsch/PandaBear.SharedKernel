@@ -73,3 +73,12 @@ static SharedKernel.AspNetCore.ErrorPageKinds.Of(int statusCode) -> SharedKernel
 SharedKernel.AspNetCore.PermanentRedirectPaths
 static SharedKernel.AspNetCore.PermanentRedirectPaths.Encode(string! path) -> string!
 static SharedKernel.AspNetCore.PermanentRedirectPaths.Normalize(string? path, int maxLength) -> string?
+SharedKernel.AspNetCore.ClientAddressTrustOptions
+SharedKernel.AspNetCore.ClientAddressTrustOptions.ClientAddressTrustOptions() -> void
+SharedKernel.AspNetCore.ClientAddressTrustOptions.Consumers.get -> System.Collections.Generic.ISet<string!>!
+SharedKernel.AspNetCore.ClientAddressTrustOptions.DirectClientConnections.get -> bool
+SharedKernel.AspNetCore.ClientAddressTrustOptions.DirectClientConnections.set -> void
+SharedKernel.AspNetCore.ClientAddressTrustOptions.TrustedProxyConfigured.get -> bool
+SharedKernel.AspNetCore.ClientAddressTrustOptions.TrustedProxyConfigured.set -> void
+SharedKernel.AspNetCore.ClientAddressTrustServiceCollectionExtensions
+static SharedKernel.AspNetCore.ClientAddressTrustServiceCollectionExtensions.AddClientAddressTrustValidation(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

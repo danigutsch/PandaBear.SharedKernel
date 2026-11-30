@@ -20,6 +20,8 @@ public static class AspNetCoreForwardedHeadersExtensions
 
     private const string ForwardLimitSectionName = "ForwardLimit";
 
+    private const string DirectClientConnectionsSectionName = "DirectClientConnections";
+
     /// <summary>Forwards the resolved client IP address on requests made by this HTTP client.</summary>
     /// <remarks>
     /// Opt in only for downstream services that explicitly trust this application's proxy address.
@@ -42,7 +44,8 @@ public static class AspNetCoreForwardedHeadersExtensions
     }
 
     /// <summary>
-    /// Registers forwarded-header options from the standard trusted-proxy configuration section.
+    /// Registers forwarded-header options from the standard trusted-proxy configuration section, <c>Security:ForwardedHeaders</c>,
+    /// and the startup check of <see cref="ClientAddressTrustOptions"/>.
     /// </summary>
     /// <param name="builder">The application builder.</param>
     /// <typeparam name="TApplicationBuilder">The application builder type.</typeparam>
@@ -60,8 +63,16 @@ public static class AspNetCoreForwardedHeadersExtensions
     }
 
     /// <summary>
-    /// Registers forwarded-header options with configured trusted proxy addresses/networks.
+    /// Registers forwarded-header options with configured trusted proxy addresses/networks, and the startup check of
+    /// <see cref="ClientAddressTrustOptions"/>.
     /// </summary>
+    /// <remarks>
+    /// The section's <c>KnownProxies</c> and <c>KnownNetworks</c> entries set
+    /// <see cref="ClientAddressTrustOptions.TrustedProxyConfigured"/>, and its <c>DirectClientConnections</c> value
+    /// (<c>true</c> or <c>false</c>) sets <see cref="ClientAddressTrustOptions.DirectClientConnections"/>. Outside Development, a host
+    /// with a feature that depends on the client address, such as a remote-address rate-limit policy, does not start until one of
+    /// them is set; see <see cref="ClientAddressTrustServiceCollectionExtensions.AddClientAddressTrustValidation"/>.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The configuration section containing known proxies and networks.</param>
     /// <returns>The same <see cref="IServiceCollection"/> instance.</returns>
@@ -75,6 +86,13 @@ public static class AspNetCoreForwardedHeadersExtensions
 
         services.Configure<ForwardedHeadersOptions>(options =>
             options.ConfigureTrustedForwardedHeaders(configuration));
+        services.AddClientAddressTrustValidation();
+        services.Configure<ClientAddressTrustOptions>(options =>
+        {
+            options.TrustedProxyConfigured |= GetValues(configuration.GetSection(KnownProxiesSectionName)).Length > 0
+                || GetValues(configuration.GetSection(KnownNetworksSectionName)).Length > 0;
+            options.DirectClientConnections |= GetDirectClientConnections(configuration);
+        });
         return services;
     }
 
@@ -171,6 +189,19 @@ public static class AspNetCoreForwardedHeadersExtensions
         return int.TryParse(value, out var forwardLimit) && forwardLimit > 0
             ? forwardLimit
             : throw new InvalidOperationException($"{configuration.GetSection(ForwardLimitSectionName).Path} must be a positive integer.");
+    }
+
+    private static bool GetDirectClientConnections(IConfiguration configuration)
+    {
+        var value = configuration[DirectClientConnectionsSectionName];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        return bool.TryParse(value, out var direct)
+            ? direct
+            : throw new InvalidOperationException($"{configuration.GetSection(DirectClientConnectionsSectionName).Path} must be true or false.");
     }
 
     private static System.Net.IPNetwork ParseIPNetwork(string value, string sectionPath)

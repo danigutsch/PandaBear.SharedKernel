@@ -19,6 +19,8 @@ policy. Each consuming application owns those decisions.
   keeps `max-age` (an unreadable `Cache-Control` becomes `private, no-cache`).
 - `AddConfiguredTrustedForwardedHeaders` and `ConfigureTrustedForwardedHeaders`: forwarded-header trust from
   configuration. `AddForwardedClientIp` forwards the resolved visitor identity to a downstream client (see below).
+- `AddClientAddressTrustValidation` with `ClientAddressTrustOptions`: a startup check that a host with a feature keyed on the
+  client address knows where that address comes from (see [Client address trust](#client-address-trust)).
 - `AddConfiguredOriginsPolicy`: a CORS policy from a configuration section of allowed origins.
 - `UsePermanentRedirects`: asks an application resolver where the path of a GET or HEAD request moved and answers with a 301.
   The resolver returns `PermanentRedirect(path, PreserveQuery: false)` or `null`. Only a plain local path is used: a single leading
@@ -109,6 +111,47 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseSecurityHeaders(contentSecurityPolicy: "default-src 'self'");
 ```
+
+## Client address trust
+
+A feature keyed on the client address, such as a remote-address rate-limit policy, is only as good as
+`HttpContext.Connection.RemoteIpAddress`. Without a trusted reverse proxy, forwarded headers are accepted from loopback only, so
+behind a reverse proxy every client appears with the proxy's address and shares one partition. The host cannot tell that
+apart from clients that really connect directly, so it has to be told.
+
+`AddConfiguredTrustedForwardedHeaders` reads these settings from its configuration section (`Security:ForwardedHeaders` for the
+builder overload):
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `KnownProxies:N` | none | Addresses of the reverse proxies allowed to supply the client address |
+| `KnownNetworks:N` | none | Networks of such reverse proxies, in CIDR notation |
+| `ForwardLimit` | the number of `KnownProxies`, else the framework default | How many forwarded hops are read |
+| `DirectClientConnections` | `false` | `true` states that clients connect to this host directly, with no reverse proxy in front |
+
+It also registers a startup check (`AddClientAddressTrustValidation`). Outside Development the host fails to start with
+`OptionsValidationException`, naming the dependent features, when all of these hold:
+
+- at least one feature depends on the client address: a SharedKernel remote-address rate-limit policy, a policy declared with
+  `DeclareRemoteAddressPolicy`, or a name the host added to `ClientAddressTrustOptions.Consumers`;
+- neither `KnownProxies` nor `KnownNetworks` has an entry (`ClientAddressTrustOptions.TrustedProxyConfigured` is `false`);
+- `DirectClientConnections` is not `true`.
+
+A host with no such feature, and any host in Development, starts as before. The check does not change how forwarded headers are
+processed: `DirectClientConnections` only records the decision. A host that configures `ForwardedHeadersOptions` in code sets
+`ClientAddressTrustOptions.TrustedProxyConfigured` itself:
+
+```csharp
+builder.Services.AddClientAddressTrustValidation();
+builder.Services.Configure<ClientAddressTrustOptions>(options =>
+{
+    options.TrustedProxyConfigured = true;   // the host trusts its reverse proxies in code
+    options.Consumers.Add("visit-log");      // a host-owned feature keyed on the client address
+});
+```
+
+The official guidance on trusting only known proxies is in
+[Configure ASP.NET Core to work with proxy servers and load balancers](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer).
 
 ## Migrating from the previous single package
 
