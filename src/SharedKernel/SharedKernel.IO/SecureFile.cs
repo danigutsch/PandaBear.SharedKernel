@@ -108,7 +108,7 @@ public static class SecureFile
             // Whatever stopped the write, the temporary file it created must not outlive it.
             if (created)
             {
-                DeleteTemporary(temporaryPath, fullPath, exception);
+                DeleteTemporary(temporaryPath, fullPath, exception, File.Delete, published: false);
             }
 
             if (exception is UnauthorizedAccessException)
@@ -119,14 +119,19 @@ public static class SecureFile
             throw;
         }
 
-        // The destination is already visible. A failure to remove its temporary name cannot undo publication.
+        DeletePublishedTemporary(temporaryPath, fullPath, File.Delete);
+    }
+
+    /// <summary>Removes the temporary name after publication, retrying once before reporting both paths.</summary>
+    internal static void DeletePublishedTemporary(string temporaryPath, string fullPath, Action<string> delete)
+    {
         try
         {
-            File.Delete(temporaryPath);
+            delete(temporaryPath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            DeleteTemporary(temporaryPath, fullPath, exception, published: true);
+            DeleteTemporary(temporaryPath, fullPath, exception, delete, published: true);
         }
     }
 
@@ -147,11 +152,11 @@ public static class SecureFile
     }
 
     // A temporary file that cannot be deleted is reported rather than left behind silently: it can hold the whole vault.
-    private static void DeleteTemporary(string temporaryPath, string fullPath, Exception reason, bool published = false)
+    private static void DeleteTemporary(string temporaryPath, string fullPath, Exception reason, Action<string> delete, bool published)
     {
         try
         {
-            File.Delete(temporaryPath);
+            delete(temporaryPath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

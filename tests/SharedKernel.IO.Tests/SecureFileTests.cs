@@ -41,6 +41,55 @@ public sealed class SecureFileTests : IDisposable
         Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Post_publication_cleanup_retries_the_temporary_name_and_preserves_the_published_bytes(bool persistentFailure)
+    {
+        // Arrange
+        var temporary = Path.Combine(DirectoryPath, ".data.tmp");
+        var destination = Path.Combine(DirectoryPath, "data.bin");
+        byte[] bytes = [0, 0xFF, 13, 10];
+        File.WriteAllBytes(temporary, bytes);
+        File.CreateHardLink(destination, temporary);
+        Exception firstFailure = persistentFailure ? new IOException("Busy") : new UnauthorizedAccessException("Access denied");
+        int attempts = 0;
+
+        // Act
+        var error = Record.Exception(() => SecureFile.DeletePublishedTemporary(temporary, destination, path =>
+        {
+            path.ShouldBe(temporary);
+            if (++attempts == 1)
+            {
+                throw firstFailure;
+            }
+
+            if (persistentFailure)
+            {
+                throw new UnauthorizedAccessException("Access denied");
+            }
+
+            File.Delete(path);
+        }));
+
+        // Assert
+        attempts.ShouldBe(2);
+        File.ReadAllBytes(destination).ShouldBe(bytes);
+        if (persistentFailure)
+        {
+            var failure = error.ShouldBeOfType<IOException>();
+            failure.InnerException.ShouldBeSameAs(firstFailure);
+            failure.Message.ShouldContain($"'{destination}' was published", StringComparison.Ordinal);
+            failure.Message.ShouldContain($"'{temporary}' could not be deleted", StringComparison.Ordinal);
+            File.ReadAllBytes(temporary).ShouldBe(bytes);
+        }
+        else
+        {
+            error.ShouldBeNull();
+            Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([destination]);
+        }
+    }
+
     [Fact]
     public async Task Concurrent_private_writes_publish_exactly_one_payload()
     {
