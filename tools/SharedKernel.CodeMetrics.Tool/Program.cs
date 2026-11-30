@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-const string usage = "Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json\n       code-metrics compare BASE.json HEAD.json CHANGES.json";
+const string usage = "Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json\n       code-metrics compare BASE.json HEAD.json CHANGES.json\n       code-metrics check REPORT.json TARGETS.json VIOLATIONS.json";
 if (args is ["--help"] or ["-h"])
 {
     Console.Out.WriteLine(usage);
@@ -15,6 +15,11 @@ if (args is ["--help"] or ["-h"])
 if (args is ["compare", var baseline, var current, var output])
 {
     return ReportComparison.Write(baseline, current, output);
+}
+
+if (args is ["check", var report, var targets, var violations])
+{
+    return MetricTargets.Check(report, targets, violations);
 }
 
 if (args.Length != 3)

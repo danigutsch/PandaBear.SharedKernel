@@ -16,6 +16,12 @@ inputs:
   changes:
     description: Output path for routine score changes when a baseline is supplied
     default: metrics-changes.json
+  targets:
+    description: Optional JSON file containing inclusive absolute metric targets
+    default: ''
+  violations:
+    description: Output path for absolute target violations
+    default: metrics-violations.json
 runs:
   using: composite
   steps:
@@ -32,3 +38,10 @@ runs:
         CURRENT: ${{ inputs.output }}
         CHANGES: ${{ inputs.changes }}
       run: dotnet tool run code-metrics -- compare "$BASELINE" "$CURRENT" "$CHANGES"
+    - if: inputs.targets != ''
+      shell: bash
+      env:
+        REPORT: ${{ inputs.output }}
+        TARGETS: ${{ inputs.targets }}
+        VIOLATIONS: ${{ inputs.violations }}
+      run: dotnet tool run code-metrics -- check "$REPORT" "$TARGETS" "$VIOLATIONS"

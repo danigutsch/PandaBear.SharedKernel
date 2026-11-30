@@ -43,3 +43,21 @@ To compare two revisions, produce a metrics report in each checkout for the same
 The output lists added and removed signatures and routines with changed cognitive or branch scores. Each row gives the source location and both scores. A signature edit appears as removal and addition. A line move alone produces no change.
 
 Cohesion follows directly invoked local functions. Uninvoked local functions and anonymous-function bodies are excluded from the containing method's shared-state count.
+
+## Absolute targets
+
+Commit a target file in the consuming repository. For example, this policy sets a maximum coupling of 20 per type, a minimum cohesion of 0.5 where cohesion is defined, and a maximum cognitive complexity of 15 per routine.
+
+```json
+{
+  "coupling": { "max": 20 },
+  "cohesion": { "min": 0.5 },
+  "cognitiveComplexity": { "max": 15 }
+}
+```
+
+    dotnet tool run code-metrics -- check metrics.json targets.json violations.json
+
+Each bound is inclusive. Supply both bounds for a range, or set both to the same value for an exact target. Type metrics are coupling, cohesion, methods, pairs, connected, inheritanceDepth and directInterfaces. Routine metrics are parameters, sourceLines, branchComplexity and cognitiveComplexity. A null cohesion is inapplicable and skipped.
+
+The command writes a JSON array containing the symbol, metric, actual value and configured bounds for each violation. Exit codes are 0 for passing, 1 for violations, and 2 for invalid inputs or an I/O failure. In the GitHub action, set the optional targets input to the policy path. It checks every measured symbol on the current revision, including when a baseline is supplied.
