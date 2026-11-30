@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration;
 
@@ -23,9 +24,15 @@ internal sealed class RedisPolicyReplica : IAsyncDisposable
     /// <param name="keyPrefix">The key prefix of the store.</param>
     public RedisPolicyReplica(string connectionString, string keyPrefix)
     {
-        _host = new RedisStoreHost(connectionString, keyPrefix, static builder => builder.Services.AddRateLimiter(options => options
-            .AddSharedRemoteIpFixedWindowPolicy(PolicyName, permitLimit: 2, window: TimeSpan.FromMinutes(1))
-            .UseNoStoreRetryAfterRejection()));
+        _host = new RedisStoreHost(connectionString, keyPrefix, static builder =>
+        {
+            builder.Services.AddRateLimiter(options => options
+                .AddSharedRemoteIpFixedWindowPolicy(PolicyName, permitLimit: 2, window: TimeSpan.FromMinutes(1))
+                .UseNoStoreRetryAfterRejection());
+
+            // The tests set the client address on each request themselves; outside Development the host must say so to start.
+            builder.Services.Configure<ClientAddressTrustOptions>(static options => options.DirectClientConnections = true);
+        });
         var app = new ApplicationBuilder(_host.Services);
         app.UseRateLimiter();
         app.Run(static _ => Task.CompletedTask);
