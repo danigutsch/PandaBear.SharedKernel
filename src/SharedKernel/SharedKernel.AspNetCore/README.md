@@ -21,6 +21,8 @@ policy. Each consuming application owns those decisions.
   configuration. `AddForwardedClientIp` forwards the resolved visitor identity to a downstream client (see below).
 - `AddClientAddressTrustValidation` with `ClientAddressTrustOptions`: a startup check that a host with a feature keyed on the
   client address knows where that address comes from (see [Client address trust](#client-address-trust)).
+- `RequireExplicitAllowedHosts`: a startup check that a host outside Development does not accept every `Host` header by
+  default (see [Explicit allowed hosts](#explicit-allowed-hosts)).
 - `AddConfiguredOriginsPolicy`: a CORS policy from a configuration section of allowed origins.
 - `UsePermanentRedirects`: asks an application resolver where the path of a GET or HEAD request moved and answers with a 301.
   The resolver returns `PermanentRedirect(path, PreserveQuery: false)` or `null`. Only a plain local path is used: a single leading
@@ -152,6 +154,33 @@ builder.Services.Configure<ClientAddressTrustOptions>(options =>
 
 The official guidance on trusting only known proxies is in
 [Configure ASP.NET Core to work with proxy servers and load balancers](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer).
+
+## Explicit allowed hosts
+
+The ASP.NET Core host filter accepts every `Host` header until `AllowedHosts` lists the host names, so a host that builds
+absolute links, redirects or cache keys from the header trusts whatever a client sends. `RequireExplicitAllowedHosts` makes
+that a decision instead of a default:
+
+```csharp
+builder.RequireExplicitAllowedHosts();
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `AllowedHosts` | none | Semicolon-separated host names the host filter accepts, for example `site.example.test;*.site.example.test` |
+| `Security:HostFiltering:AllowAnyHost` | `false` | `true` states that another component validates the `Host` header before requests reach this host |
+
+Outside Development the host fails to start with `OptionsValidationException` when either of these holds:
+
+- `AllowedHosts` is missing, empty or contains `*`, `0.0.0.0` or `[::]`, and `Security:HostFiltering:AllowAnyHost` is not `true`;
+- `Security:HostFiltering:AllowAnyHost` is neither `true` nor `false`.
+
+A host in Development starts as before. The check validates `HostFilteringOptions`, which the web host defaults fill from
+`AllowedHosts`, and does not change how the filter works: `AllowAnyHost` only records the decision. The setting names are the
+constants `ExplicitAllowedHostsExtensions.AllowedHostsKey` and `ExplicitAllowedHostsExtensions.AllowAnyHostKey`.
+
+The official guidance is in
+[Host filtering in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/host-filtering).
 
 ## Migrating from the previous single package
 

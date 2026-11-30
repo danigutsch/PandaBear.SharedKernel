@@ -82,3 +82,7 @@ SharedKernel.AspNetCore.ClientAddressTrustOptions.TrustedProxyConfigured.get -> 
 SharedKernel.AspNetCore.ClientAddressTrustOptions.TrustedProxyConfigured.set -> void
 SharedKernel.AspNetCore.ClientAddressTrustServiceCollectionExtensions
 static SharedKernel.AspNetCore.ClientAddressTrustServiceCollectionExtensions.AddClientAddressTrustValidation(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions
+const SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions.AllowAnyHostKey = "Security:HostFiltering:AllowAnyHost" -> string!
+const SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions.AllowedHostsKey = "AllowedHosts" -> string!
+static SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions.RequireExplicitAllowedHosts<TBuilder>(this TBuilder builder) -> TBuilder
