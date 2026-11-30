@@ -23,11 +23,16 @@ A PostgreSQL or Redis server that does not start exits 1 without a ready file. U
 that cannot be set up, does not hold the PostgreSQL tests back: the host writes the reason to standard error and hands over
 `Unavailable`, which fails every Umami test with a message that points at that report. The host prints no value it hands over.
 
+Once the services run, the host writes one line to standard output that names the containers it started, dependencies included, and
+the variables it hands over, for example `The test services started the containers postgres, umami and hand over
+SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING.` In CI the line is in `service-services.stdout.log`, so the evidence of a run shows what
+its selection provisioned.
+
 It stops the services and exits 0 when standard input ends or fails, or SIGTERM, SIGINT or SIGHUP arrives; a second signal ends it at
 once. `tests/README.md` describes how to run it by hand. Its tests are in `SharedKernel.Npgsql.Tests` (`ReadyFileTests`,
 `ShutdownRequestTests`, `SharedTestServicesTests`), and the Umami hand-over in `SharedKernel.Aspire.Hosting.Umami.Tests`.
 
-The preview workflow invokes the built host with `--dotnet-test` followed by the normal test arguments. It passes the service values to the child process, streams the test output and returns its exit code.
+The preview workflow invokes the built host with `--dotnet-test` followed by the normal test arguments. It passes the service values to the child process, streams the test output and returns its exit code. The host removes its containers when the suite passes or fails, and when a signal cancels it: it then ends the suite's process tree first and exits 1. `DotnetTestTests` covers the three outcomes with a stand-in suite.
 
 ## See Also
 

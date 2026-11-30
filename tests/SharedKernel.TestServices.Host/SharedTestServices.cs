@@ -48,6 +48,12 @@ internal static class SharedTestServices
         return healthy;
     }
 
+    /// <summary>Names the containers that <paramref name="builder"/> composes, which are the ones the application starts.</summary>
+    /// <param name="builder">The builder, after <see cref="Add"/>.</param>
+    /// <returns>The container names in name order.</returns>
+    internal static IReadOnlyList<string> Containers(IDistributedApplicationBuilder builder) =>
+        [.. builder.Resources.OfType<ContainerResource>().Select(static container => container.Name).Order(StringComparer.Ordinal)];
+
     /// <summary>
     /// Starts the services and waits for them. The PostgreSQL and Redis servers must start, or the start fails; Umami waits for its database on that
     /// server, and when it does not start, <paramref name="error"/> says why and its variable carries <see cref="UmamiTestWebsite.Unavailable"/>,
@@ -65,6 +71,7 @@ internal static class SharedTestServices
     {
         ArgumentNullException.ThrowIfNull(builder);
         var healthy = Add(builder, variables);
+        var containers = Containers(builder);
         var app = await AspireTestApplication.Start(builder, healthy, resourceStartupTimeout: null, ct).ConfigureAwait(false);
         try
         {
@@ -80,7 +87,7 @@ internal static class SharedTestServices
                 values.Add((variable, value));
             }
 
-            return new StartedTestServices(values, app.DisposeAsync);
+            return new StartedTestServices(values, app.DisposeAsync) { Containers = containers };
         }
         catch (Exception startFailure)
         {

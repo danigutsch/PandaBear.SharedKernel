@@ -52,4 +52,46 @@ public sealed class SharedTestServicesTests
         // Assert
         variables.ShouldBe(["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"]);
     }
+
+    [Theory]
+    [InlineData(PostgreSqlTestServer.ConnectionStringVariable, "postgres")]
+    [InlineData(RedisTestServer.ConnectionStringVariable, "redis")]
+    [InlineData("SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "postgres,umami")]
+    [InlineData("SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING,SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING,SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "postgres,redis,umami")]
+    public async Task The_start_record_names_the_containers_of_the_selection_and_the_variables_but_no_value(string variables, string containers)
+    {
+        // Arrange
+        var builder = DistributedApplication.CreateBuilder([]);
+        ArgumentNullException.ThrowIfNull(variables);
+        ArgumentNullException.ThrowIfNull(containers);
+        var selected = variables.Split(',');
+        _ = SharedTestServices.Add(builder, selected);
+        await using var services = new StartedTestServices([.. selected.Select(static variable => (variable, "Password=canary-9f2c1b"))], static () => ValueTask.CompletedTask)
+        {
+            Containers = SharedTestServices.Containers(builder),
+        };
+
+        // Act
+        var record = services.StartRecord;
+
+        // Assert
+        record.ShouldBe($"The test services started the containers {containers.Replace(",", ", ", StringComparison.Ordinal)} and hand over {variables.Replace(",", ", ", StringComparison.Ordinal)}.");
+        record.ShouldNotContain("canary", StringComparison.Ordinal, "a value can carry a password");
+    }
+
+    [Fact]
+    public async Task An_unavailable_umami_is_named_in_the_start_record()
+    {
+        // Arrange
+        await using var services = new StartedTestServices([("SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "Unavailable")], static () => ValueTask.CompletedTask)
+        {
+            Containers = ["postgres", "umami"],
+        };
+
+        // Act
+        var record = services.StartRecord;
+
+        // Assert
+        record.ShouldBe("The test services started the containers postgres, umami and hand over SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING (unavailable).");
+    }
 }

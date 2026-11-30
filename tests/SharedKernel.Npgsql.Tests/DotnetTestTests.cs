@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using SharedKernel.TestServices.Host;
 
 namespace SharedKernel.Npgsql.Tests;
@@ -56,5 +57,89 @@ public sealed class DotnetTestTests
 
         // Assert
         failure.CancellationToken.ShouldBe(token);
+    }
+
+    [Fact(SkipType = typeof(StandInSuite), SkipWhen = nameof(StandInSuite.IsUnavailable), Skip = StandInSuite.UnavailableReason)]
+    public async Task A_failing_suite_returns_its_exit_code_after_the_services_are_stopped()
+    {
+        // Arrange
+        var stops = 0;
+        ProcessStartInfo? suite = null;
+        await using var output = new InvariantStringWriter();
+
+        // Act
+        var exitCode = await DotnetTest.RunWithServices(
+            ["--solution", "Suite.slnx"],
+            _ => Task.FromResult(StandInSuite.Services(() => stops++)),
+            output,
+            TestContext.Current.CancellationToken,
+            startInfo =>
+            {
+                suite = startInfo;
+                return StandInSuite.Shell("exit 7");
+            });
+
+        // Assert
+        exitCode.ShouldBe(7, "the workflow step fails with the code of the suite");
+        stops.ShouldBe(1, "a failed suite must not leave the containers running");
+        suite.ShouldNotBeNull().Environment[SharedTestServices.Variables[0]].ShouldBe("postgres value");
+        suite.ArgumentList.ToArray().ShouldBe(["test", "--solution", "Suite.slnx"]);
+        output.ToString().ShouldBe("The test services started the containers postgres, umami and hand over " + SharedTestServices.Variables[0] + ".\n");
+    }
+
+    [Fact(SkipType = typeof(StandInSuite), SkipWhen = nameof(StandInSuite.IsUnavailable), Skip = StandInSuite.UnavailableReason)]
+    public async Task Cancelling_a_running_suite_ends_its_process_and_stops_the_services()
+    {
+        // Arrange
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var stops = 0;
+        var started = new TaskCompletionSource<Process>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Act
+        var run = DotnetTest.RunWithServices(
+            [],
+            _ => Task.FromResult(StandInSuite.Services(() => stops++)),
+            TextWriter.Null,
+            cancellation.Token,
+            _ =>
+            {
+                var process = StandInSuite.Shell("sleep 600");
+                started.SetResult(process);
+                return process;
+            });
+        var suite = await started.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        var suiteId = suite.Id;
+        await cancellation.CancelAsync();
+        Func<Task> wait = () => run;
+        var failure = await wait.ShouldThrowAssignableTo<OperationCanceledException>();
+
+        // Assert
+        failure.CancellationToken.ShouldBe(cancellation.Token);
+        stops.ShouldBe(1, "a cancelled suite must not leave the containers running");
+        StandInSuite.IsRunning(suiteId).ShouldBeFalse("the suite's process tree ends before the services stop");
+    }
+
+    [Fact]
+    public async Task Services_that_do_not_start_run_no_suite_and_report_their_own_failure()
+    {
+        // Arrange
+        var suites = 0;
+
+        // Act
+        Func<Task> run = () => DotnetTest.RunWithServices(
+            [],
+            static _ => Task.FromException<StartedTestServices>(new InvalidOperationException("no container runtime")),
+            TextWriter.Null,
+            TestContext.Current.CancellationToken,
+            _ =>
+            {
+                suites++;
+                return StandInSuite.Shell("exit 0");
+            });
+        var failure = await run.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        failure.Message.ShouldBe("no container runtime");
+        suites.ShouldBe(0);
     }
 }
