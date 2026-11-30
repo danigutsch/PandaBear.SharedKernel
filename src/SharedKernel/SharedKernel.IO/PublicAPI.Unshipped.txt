@@ -20,6 +20,7 @@ SharedKernel.IO.RepositoryPath.Value.get -> string!
 static SharedKernel.IO.RepositoryPath.operator !=(SharedKernel.IO.RepositoryPath left, SharedKernel.IO.RepositoryPath right) -> bool
 static SharedKernel.IO.RepositoryPath.operator ==(SharedKernel.IO.RepositoryPath left, SharedKernel.IO.RepositoryPath right) -> bool
 SharedKernel.IO.SecureFile
+static SharedKernel.IO.SecureFile.WriteAllBytes(string! path, System.ReadOnlySpan<byte> contents, bool overwrite, System.Threading.CancellationToken ct) -> void
 static SharedKernel.IO.SecureFile.WriteAllText(string! path, System.ReadOnlySpan<char> contents, bool overwrite, System.Threading.CancellationToken ct) -> void
 static SharedKernel.IO.SecureFile.WriteAllText(string! path, string! contents, bool overwrite) -> void
 SharedKernel.IO.SeekableContent

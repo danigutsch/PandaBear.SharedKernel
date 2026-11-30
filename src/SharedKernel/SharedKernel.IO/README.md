@@ -65,6 +65,8 @@ if (!saved && stored.Created)
 
 ## Secret files and path identity
 
+`SecureFile.WriteAllBytes` preserves arbitrary bytes, including zero bytes and invalid UTF-8. Both private write methods stage the content in the destination directory. On Unix they create the temporary file with mode 0600. With overwriting disabled, publication creates a hard link, which requires filesystem support and leaves an existing destination intact if two writers race. [Linux link semantics](https://man7.org/linux/man-pages/man2/link.2.html)
+
 `SecureFile.WriteAllText` writes text that should stay private, such as a decrypted export: on Unix the file is readable and
 writable only by its owner. It writes a temporary file in the same directory and moves it into place, so an interrupted write
 leaves no partial file and a replaced file never keeps wider permissions; a canceled or failed write deletes the temporary

@@ -11,6 +11,83 @@ public sealed class SecureFileTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => temporaryDirectory.Dispose();
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WriteAllBytes_publishes_the_original_bytes_with_private_permissions(bool overwrite)
+    {
+        // Arrange
+        var path = Path.Combine(DirectoryPath, "data.bin");
+        byte[] bytes = [0, 0xFF, 0x80, 13, 10];
+        if (overwrite)
+        {
+            File.WriteAllText(path, "previous");
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(path, OwnerOnly | UnixFileMode.GroupRead);
+            }
+        }
+
+        // Act
+        SecureFile.WriteAllBytes(path, bytes, overwrite, TestContext.Current.CancellationToken);
+
+        // Assert
+        File.ReadAllBytes(path).ShouldBe(bytes);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.GetUnixFileMode(path).ShouldBe(OwnerOnly);
+        }
+
+        Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
+    }
+
+    [Fact]
+    public async Task Concurrent_private_writes_publish_exactly_one_payload()
+    {
+        // Arrange
+        var path = Path.Combine(DirectoryPath, "data.bin");
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ct = TestContext.Current.CancellationToken;
+        var writers = Enumerable.Range(1, 8).Select(async value =>
+        {
+            await start.Task.WaitAsync(ct);
+            var error = Record.Exception(() => SecureFile.WriteAllBytes(path, [(byte)value], overwrite: false, ct));
+            return (Value: value, Error: error);
+        }).ToArray();
+
+        // Act
+        start.SetResult();
+        var outcomes = await Task.WhenAll(writers);
+
+        // Assert
+        outcomes.Where(outcome => outcome.Error != null).ShouldAllSatisfy(outcome => outcome.Error.ShouldBeOfType<IOException>());
+        var winner = outcomes.Where(outcome => outcome.Error == null).ShouldHaveSingleItem();
+        var result = await File.ReadAllBytesAsync(path, ct);
+        result.ShouldBe([(byte)winner.Value]);
+        Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
+    }
+
+    [Fact]
+    public void WriteAllBytes_preserves_the_existing_file_on_refusal_or_cancellation()
+    {
+        // Arrange
+        var path = Path.Combine(DirectoryPath, "data.bin");
+        byte[] previous = [0, 0xFF];
+        File.WriteAllBytes(path, previous);
+        using var canceled = new CancellationTokenSource();
+        canceled.Cancel();
+
+        // Act
+        var refuse = () => SecureFile.WriteAllBytes(path, [1], overwrite: false, TestContext.Current.CancellationToken);
+        var cancel = () => SecureFile.WriteAllBytes(path, [2], overwrite: true, canceled.Token);
+
+        // Assert
+        refuse.ShouldThrow<IOException>();
+        cancel.ShouldThrow<OperationCanceledException>();
+        File.ReadAllBytes(path).ShouldBe(previous);
+        Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
+    }
+
     [Fact]
     public void WriteAllText_creates_file_readable_only_by_owner()
     {
@@ -144,4 +221,5 @@ public sealed class SecureFileTests : IDisposable
         Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
         Directory.GetFileSystemEntries(path).ShouldBeEmpty();
     }
+
 }

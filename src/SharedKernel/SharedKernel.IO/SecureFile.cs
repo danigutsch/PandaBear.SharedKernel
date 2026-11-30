@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 
 namespace SharedKernel.IO;
@@ -46,6 +47,28 @@ public static class SecureFile
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> is canceled.</exception>
     public static void WriteAllText(string path, ReadOnlySpan<char> contents, bool overwrite, CancellationToken ct)
     {
+        Write(path, contents, overwrite, static (text, stream) =>
+        {
+            using var writer = new StreamWriter(stream, Utf8);
+            writer.Write(text);
+        }, ct);
+    }
+
+    /// <summary>Publishes the supplied bytes with owner-only permissions on Unix.</summary>
+    /// <param name="path">Destination file in an existing directory.</param>
+    /// <param name="contents">Bytes to write verbatim.</param>
+    /// <param name="overwrite">Whether an existing file may be replaced.</param>
+    /// <param name="ct">Observed before opening the temporary file and before publication.</param>
+    /// <remarks>Creating a file without overwriting on Unix requires a filesystem that supports hard links.</remarks>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is null or empty.</exception>
+    /// <exception cref="IOException">Publication or temporary-file cleanup failed, including when overwriting is refused.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> is canceled.</exception>
+    public static void WriteAllBytes(string path, ReadOnlySpan<byte> contents, bool overwrite, CancellationToken ct) =>
+        Write(path, contents, overwrite, static (bytes, stream) => stream.Write(bytes), ct);
+
+    private static void Write<T>(string path, ReadOnlySpan<T> contents, bool overwrite, ReadOnlySpanAction<T, FileStream> write,
+        CancellationToken ct)
+    {
         ArgumentException.ThrowIfNullOrEmpty(path);
         ct.ThrowIfCancellationRequested();
 
@@ -63,12 +86,19 @@ public static class SecureFile
             using (FileStream stream = CreateOwnerOnly(temporaryPath))
             {
                 created = true;
-                using var writer = new StreamWriter(stream, Utf8);
-                writer.Write(contents);
+                write(contents, stream);
             }
 
             ct.ThrowIfCancellationRequested();
-            File.Move(temporaryPath, fullPath, overwrite);
+            if (!overwrite && !OperatingSystem.IsWindows())
+            {
+                File.CreateHardLink(fullPath, temporaryPath);
+                File.Delete(temporaryPath);
+            }
+            else
+            {
+                File.Move(temporaryPath, fullPath, overwrite);
+            }
         }
         catch (Exception exception)
         {
