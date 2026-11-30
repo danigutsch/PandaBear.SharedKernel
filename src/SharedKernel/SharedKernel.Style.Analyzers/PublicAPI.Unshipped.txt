@@ -23,3 +23,7 @@ const SharedKernel.Style.Analyzers.StyleDiagnosticIds.FileNameMismatch = "SKSTYL
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.UndocumentedMember = "SKSTYLE017" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.UndocumentedThrownException = "SKSTYLE018" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.GuardedResultProjection = "SKSTYLE019" -> string!
+SharedKernel.Style.Analyzers.CognitiveComplexityAnalyzer
+SharedKernel.Style.Analyzers.CognitiveComplexityAnalyzer.CognitiveComplexityAnalyzer() -> void
+override SharedKernel.Style.Analyzers.CognitiveComplexityAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override SharedKernel.Style.Analyzers.CognitiveComplexityAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>

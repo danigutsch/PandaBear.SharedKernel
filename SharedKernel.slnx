@@ -252,6 +252,7 @@
   <Project Path="benchmarks/SharedKernel.Results.Benchmarks/SharedKernel.Results.Benchmarks.csproj" />
   <Project Path="benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Mediator.Benchmarks.csproj" />
   <Project Path="tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj" />
+  <Project Path="tools/SharedKernel.CodeMetrics.Tool/SharedKernel.CodeMetrics.Tool.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.CI/SharedKernel.CI.csproj" />
   <Project Path="tests/SharedKernel.CI.Tests/SharedKernel.CI.Tests.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.CI.GitHub/SharedKernel.CI.GitHub.csproj" />

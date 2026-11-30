@@ -1,0 +1,208 @@
+using SharedKernel.CodeMetrics.Tool;
+using System.Diagnostics;
+using System.Text.Json;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+if (args is ["compare", var baseline, var current, var output])
+{
+    return ReportComparison.Write(baseline, current, output);
+}
+
+if (args.Length != 3)
+{
+    Console.Error.WriteLine("Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json");
+    return 2;
+}
+
+var project = Path.GetFullPath(args[0]);
+var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Path.GetDirectoryName(project)! };
+var inputPath = Path.GetTempFileName();
+byte[] data;
+try
+{
+    foreach (var argument in new[] { "msbuild", project, "-nologo", "-t:Build", "-p:Configuration=Release",
+        "-p:TargetFramework=" + args[1], "-getItem:Compile,ReferencePath", "-getProperty:DefineConstants",
+        "-getResultOutputFile:" + inputPath })
+    {
+        start.ArgumentList.Add(argument);
+    }
+
+    using var process = Process.Start(start)!;
+    process.WaitForExit();
+    if (process.ExitCode != 0)
+    {
+        return process.ExitCode;
+    }
+
+    data = File.ReadAllBytes(inputPath);
+}
+finally
+{
+    File.Delete(inputPath);
+}
+
+using var input = JsonDocument.Parse(data);
+var items = input.RootElement.GetProperty("Items");
+var defines = input.RootElement.GetProperty("Properties").GetProperty("DefineConstants").GetString()!;
+var options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview)
+    .WithPreprocessorSymbols(defines.Split(';', StringSplitOptions.RemoveEmptyEntries));
+string[] Paths(string key) => items.GetProperty(key).EnumerateArray()
+    .Select(item => item.GetProperty("FullPath").GetString()!).Distinct().ToArray();
+var trees = Paths("Compile").Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), options, path)).ToArray();
+var compilation = CSharpCompilation.Create("Measurement", trees,
+    Paths("ReferencePath").Select(path => MetadataReference.CreateFromFile(path)));
+var declarations = trees.SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>());
+var results = new List<object>();
+foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(node.SyntaxTree).GetDeclaredSymbol(node),
+             SymbolEqualityComparer.Default).OrderBy(group => group.Key!.ToDisplayString(), StringComparer.Ordinal))
+{
+    var owner = (INamedTypeSymbol)group.Key!;
+    var dependencies = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+    var methods = new Dictionary<IMethodSymbol, HashSet<ISymbol>>(SymbolEqualityComparer.Default);
+    var calls = new Dictionary<IMethodSymbol, List<IMethodSymbol>>(SymbolEqualityComparer.Default);
+    var routines = new List<object>();
+    foreach (var part in group)
+    {
+        var model = compilation.GetSemanticModel(part.SyntaxTree);
+        foreach (var routine in part.Members.OfType<BaseMethodDeclarationSyntax>())
+        {
+            var body = (SyntaxNode?)routine.Body ?? routine.ExpressionBody;
+            if (body is null || model.GetDeclaredSymbol(routine) is not IMethodSymbol symbol)
+            {
+                continue;
+            }
+
+            var nodes = body.DescendantNodesAndSelf(node => node is not AnonymousFunctionExpressionSyntax
+                and not LocalFunctionStatementSyntax);
+            var decisions = nodes.Count(node => node.Kind() is
+                SyntaxKind.IfStatement or SyntaxKind.ForStatement or SyntaxKind.ForEachStatement
+                or SyntaxKind.ForEachVariableStatement or SyntaxKind.WhileStatement or SyntaxKind.DoStatement
+                or SyntaxKind.CatchClause or SyntaxKind.CatchFilterClause or SyntaxKind.ConditionalExpression
+                or SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression or SyntaxKind.CoalesceExpression
+                or SyntaxKind.CaseSwitchLabel or SyntaxKind.CasePatternSwitchLabel or SyntaxKind.WhenClause
+                or SyntaxKind.AndPattern or SyntaxKind.OrPattern
+                || node is SwitchExpressionArmSyntax { Pattern: not DiscardPatternSyntax });
+            var points = SharedKernel.Style.Analyzers.CognitiveComplexity.Measure(routine);
+            var span = routine.GetLocation().GetLineSpan();
+            routines.Add(new
+            {
+                name = symbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat),
+                file = Path.GetRelativePath(Path.GetDirectoryName(project)!, span.Path).Replace(Path.DirectorySeparatorChar, '/'),
+                line = span.StartLinePosition.Line + 1,
+                sourceLines = span.EndLinePosition.Line - span.StartLinePosition.Line + 1,
+                parameters = symbol.Parameters.Length,
+                cognitiveComplexity = points.Sum(point => point.Cost),
+                contributions = points.Select(point => new
+                {
+                    line = point.Location.GetLineSpan().StartLinePosition.Line + 1,
+                    cost = point.Cost
+                }),
+                branchComplexity = 1 + decisions
+            });
+        }
+
+        foreach (var node in part.DescendantNodes(n => n == part || n is not BaseTypeDeclarationSyntax).OfType<SimpleNameSyntax>())
+        {
+            var symbol = model.GetSymbolInfo(node).Symbol;
+            var target = symbol switch
+            {
+                INamedTypeSymbol named => named.OriginalDefinition,
+                IMethodSymbol or IPropertySymbol or IFieldSymbol or IEventSymbol => symbol.ContainingType?.OriginalDefinition,
+                _ => null
+            };
+            if (target is not null && !SymbolEqualityComparer.Default.Equals(target, owner))
+            {
+                dependencies.Add(target);
+            }
+        }
+
+        foreach (var declaration in part.Members.OfType<MethodDeclarationSyntax>())
+        {
+            if (model.GetDeclaredSymbol(declaration) is not IMethodSymbol method || method.IsStatic)
+            {
+                continue;
+            }
+            var state = methods[method] = new(SymbolEqualityComparer.Default);
+            var invoked = calls[method] = [];
+            foreach (var name in declaration.DescendantNodes().OfType<SimpleNameSyntax>())
+            {
+                var member = model.GetSymbolInfo(name).Symbol;
+                if (member is null || member.IsStatic || !SymbolEqualityComparer.Default.Equals(member.ContainingType, owner))
+                {
+                    continue;
+                }
+                if (member is IFieldSymbol or IPropertySymbol)
+                {
+                    state.Add(member.OriginalDefinition);
+                }
+                if (member is IMethodSymbol helper && name.Ancestors().OfType<InvocationExpressionSyntax>().Any(call =>
+                        SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(call).Symbol, helper)))
+                {
+                    invoked.Add(helper.OriginalDefinition);
+                }
+            }
+        }
+    }
+
+    bool changed;
+    do
+    {
+        changed = false;
+        foreach (var (method, helpers) in calls)
+        {
+            foreach (var helper in helpers)
+            {
+                if (methods.TryGetValue(helper, out var fields))
+                {
+                    int before = methods[method].Count;
+                    methods[method].UnionWith(fields);
+                    changed |= before != methods[method].Count;
+                }
+            }
+        }
+    } while (changed);
+
+    var visible = methods.Where(entry => entry.Key.DeclaredAccessibility != Accessibility.Private
+        || entry.Key.ExplicitInterfaceImplementations.Length > 0).Select(entry => entry.Value).ToArray();
+    long pairs = (long)visible.Length * (visible.Length - 1) / 2;
+    long connected = 0;
+    for (int i = 0; i < visible.Length; i++)
+    {
+        for (int j = 0; j < i; j++)
+        {
+            if (visible[i].Overlaps(visible[j]))
+            {
+                connected++;
+            }
+        }
+    }
+
+    var inheritanceDepth = 0;
+    for (var ancestor = owner.BaseType; ancestor is not null; ancestor = ancestor.BaseType)
+    {
+        inheritanceDepth++;
+    }
+
+    results.Add(new
+    {
+        type = owner.ToDisplayString(),
+        inheritanceDepth,
+        directInterfaces = owner.Interfaces.Length,
+        routines,
+        coupling = dependencies.Count,
+        sharedState = methods.OrderBy(entry => entry.Key.ToDisplayString(), StringComparer.Ordinal)
+            .Select(entry => new
+            {
+                method = entry.Key.ToDisplayString(),
+                members = entry.Value.Select(member => member.Name).Order(StringComparer.Ordinal)
+            }),
+        methods = visible.Length,
+        pairs,
+        connected,
+        cohesion = pairs == 0 ? (double?)null : (double)connected / pairs
+    });
+}
+File.WriteAllText(args[2], JsonSerializer.Serialize(results));
+return 0;

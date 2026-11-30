@@ -1,0 +1,43 @@
+# C# code metrics
+
+Install PandaBear.SharedKernel.CodeMetrics.Tool into the consuming repository's local .NET tool manifest from a preview package feed. Restore the manifest and target project before running locally or in CI.
+
+    dotnet tool restore
+    dotnet restore MyLibrary.csproj
+    dotnet tool run code-metrics -- MyLibrary.csproj net11.0 metrics.json
+
+The tool builds the selected trusted project in Release and analyzes its MSBuild Compile items and references. Each JSON row identifies a type, including merged partial declarations. Coupling counts distinct external type definitions resolved from simple names and named member references. The cohesion fraction counts pairs of non-private or explicit-interface instance methods accessing a common declared field or property, including through same-type instance method calls. Zero eligible pairs produce null. Accessors and constructors are excluded as methods. These source-level estimates omit source-generator output and unresolved symbols. Upload the output file as a CI artifact to compare runs on the same framework.
+
+To create a local preview feed from the source checkout:
+
+    dotnet pack tools/SharedKernel.CodeMetrics.Tool -c Release -o /tmp/metrics-feed
+
+From a repository with a local tool manifest, install the package using its exact generated version:
+
+    dotnet tool install PandaBear.SharedKernel.CodeMetrics.Tool --version 0.1.0-alpha.0 --source /tmp/metrics-feed
+
+In GitHub Actions, after checkout, SDK setup, tool restore and project restore, invoke the composite action from a revision containing it:
+
+    - uses: danigutsch/PandaBear.SharedKernel/.github/actions/code-metrics@<commit-sha>
+      with:
+        project: src/MyLibrary/MyLibrary.csproj
+        framework: net11.0
+        output: metrics.json
+
+The same manifest command works in other CI systems.
+
+Each type also reports its base-class depth (including System.Object) and number of directly declared interfaces. Each implemented method, constructor, destructor or operator has a signature, project-relative file, first line, inclusive physical line span, parameter count and branch complexity. This last measure starts at one and counts explicit loops, if statements, conditional expressions, catches and filters, non-default switch labels, non-discard switch arms, guards, short-circuit boolean expressions, coalescing expressions and binary logical patterns. Nested local functions and lambdas have separate control flow and are excluded. Accessors and implicit constructors have no routine rows. These counting rules support comparing runs of this tool.
+
+## Related analysis capabilities
+
+- Visual Studio reports cyclomatic complexity, size, inheritance, coupling and a composite maintainability index. Its executable-line count uses logical operations. [Microsoft code metrics](https://learn.microsoft.com/en-us/visualstudio/code-quality/how-to-generate-code-metrics-data)
+- SonarQube distinguishes path complexity from cognitive complexity and reports duplication, test coverage, issue-based ratings and quality gates on new or overall code. Coverage needs execution data. [Sonar metric definitions](https://docs.sonarsource.com/sonarqube-server/2025.5/user-guide/code-metrics/metrics-definition)
+- Rider offers solution-wide inspections such as unused non-private members. InspectCode exports findings in SARIF with source locations and configurable severity. Public API usage by other repositories requires additional context. [Rider solution-wide analysis](https://www.jetbrains.com/help/rider/Code_Analysis__Solution-Wide_Analysis.html) and [InspectCode](https://www.jetbrains.com/help/rider/InspectCode.html)
+
+Routine rows include cognitiveComplexity and its contributing lines and costs. The opt-in SKSTYLE020 diagnostic uses the same nesting-weighted calculation. Type rows also list the instance fields and properties each method uses, including state reached through helper calls.
+
+To compare two revisions, produce a metrics report in each checkout for the same project and framework using the same tool version. Run:
+
+    dotnet tool run code-metrics -- compare base.json head.json changes.json
+
+The output lists added and removed signatures and routines with changed cognitive or branch scores. Each row gives the source location and both scores. A signature edit appears as removal and addition. A line move alone produces no change.
