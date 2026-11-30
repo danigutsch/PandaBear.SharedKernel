@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Aspire.Hosting.Testing;
-using SharedKernel.Aspire.Hosting.Umami.Testing;
 using SharedKernel.IntegrationTesting;
 
 namespace SharedKernel.TestServices.Host;
@@ -25,25 +24,36 @@ internal static class Program
         "Design",
         "CA1031:Do not catch general exception types",
         Justification = "The host reports every failure on standard error and exits 1; an unhandled exception would only end the process without stopping the container first.")]
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] args)
     {
-        using var standardInput = Console.OpenStandardInput();
+        var runTests = args is ["--dotnet-test", ..];
+        using var standardInput = runTests ? null : Console.OpenStandardInput();
         using var shutdown = new ShutdownRequest(standardInput, ShutdownRequest.TerminationSignals);
         try
         {
+            if (runTests)
+            {
+                // The delegate runs before the first await of RunWithServices, so the builder is still created on the synchronous path.
+                return await DotnetTest.RunWithServices(
+                    args[1..],
+                    ct => SharedTestServices.Start(CreateBuilder(), SharedTestServices.Variables, Console.Error, ct),
+                    Console.Out,
+                    shutdown.Token).ConfigureAwait(false);
+            }
+
             var readyFile = ReadyFile.Resolve(Environment.GetEnvironmentVariable);
-            await using var services = await SharedTestServices.Start(CreateBuilder(), Console.Error, shutdown.Token).ConfigureAwait(false);
+            await using var services = await SharedTestServices.Start(CreateBuilder(), args.Length == 0 ? SharedTestServices.Variables : args, Console.Error, shutdown.Token).ConfigureAwait(false);
+            await Console.Out.WriteLineAsync(services.StartRecord).ConfigureAwait(false);
             ReadyFile.Publish(readyFile, services.Values);
-            var handedOver = string.Join(", ", services.Values.Select(static value => value.Value == UmamiTestWebsite.Unavailable ? value.Variable + " (unavailable)" : value.Variable));
-            await Console.Out.WriteLineAsync($"The test services are ready and the ready file hands over {handedOver}.").ConfigureAwait(false);
+            await Console.Out.WriteLineAsync("The test services are ready and the ready file holds the values.").ConfigureAwait(false);
             await shutdown.Wait().ConfigureAwait(false);
             await Console.Out.WriteLineAsync($"Stopping the test services: {shutdown.Reason}.").ConfigureAwait(false);
             return 0;
         }
         catch (OperationCanceledException) when (shutdown.Token.IsCancellationRequested)
         {
-            await Console.Out.WriteLineAsync($"Stopped before the test services were ready: {shutdown.Reason}.").ConfigureAwait(false);
-            return 0;
+            await Console.Out.WriteLineAsync($"Stopping the test services: {shutdown.Reason}.").ConfigureAwait(false);
+            return runTests ? 1 : 0;
         }
         catch (Exception failure)
         {

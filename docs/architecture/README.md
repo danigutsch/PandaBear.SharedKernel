@@ -54,6 +54,7 @@ flowchart TB
     SharedKernel_CommandLine[SharedKernel.CommandLine] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
     SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_ContentRights[SharedKernel.ContentRights] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
+    SharedKernel_DevContainers[SharedKernel.DevContainers] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_DevContainers[SharedKernel.DevContainers] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
     SharedKernel_DevContainers[SharedKernel.DevContainers] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_DispositionHold_EntityFrameworkCore[SharedKernel.DispositionHold.EntityFrameworkCore] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]

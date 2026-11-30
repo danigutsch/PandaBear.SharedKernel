@@ -14,6 +14,8 @@ public sealed class SliceServiceTests
 {
     private const string Database = ServiceRunScope.DatabaseHost;
 
+    private const string AnalyticsTests = "tests/Analytics.Tests/Analytics.Tests.csproj";
+
     private static readonly string HostReady = ServiceRunScope.Ready + FakeServiceHost.WaitForEndOfInput;
 
     [PosixFact]
@@ -517,5 +519,82 @@ public sealed class SliceServiceTests
         test.Environment["FAKE_QUEUE_VALUE"].ShouldBe("queue-value");
         run.Host.IsRunning(Database).ShouldBeFalse();
         run.Host.IsRunning(queueHost).ShouldBeFalse();
+    }
+
+    [PosixFact]
+    public async Task A_narrow_selection_requests_and_hands_over_only_the_outputs_of_its_projects()
+    {
+        // Arrange
+        using var run = SelectingScope(FakeServiceHost.Ready([("FAKE_SERVICE_VALUE", ServiceRunScope.Value)]) + FakeServiceHost.WaitForEndOfInput);
+        _ = run.Repository.WriteSelection("fixture", ("database", [ServiceRunScope.DatabaseTests]));
+
+        // Act
+        var result = await run.Run(["run", "--slice", "database"], TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        run.Host.Starts.ShouldHaveSingleItem().Arguments.TakeLast(2).ShouldBe(["--", "FAKE_SERVICE_VALUE"], "The host starts only what the selected project borrows.");
+        var test = run.Processes.Calls.Single(static call => call.Arguments[0] == "test");
+        test.Environment!["FAKE_SERVICE_VALUE"].ShouldBe(ServiceRunScope.Value);
+        test.Environment.ContainsKey("FAKE_SERVICE_ENDPOINT").ShouldBeFalse("An output that no selected project borrows is neither requested nor expected in the ready file.");
+        run.Host.IsRunning(Database).ShouldBeFalse();
+    }
+
+    [PosixFact]
+    public async Task The_complete_selection_requests_and_hands_over_every_output_in_declaration_order()
+    {
+        // Arrange
+        using var run = SelectingScope(HostReady);
+        _ = run.Repository.WriteSelection("fixture", ("database", [AnalyticsTests, ServiceRunScope.DatabaseTests]));
+
+        // Act
+        var result = await run.Run(["run", "--slice", "database"], TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        run.Host.Starts.ShouldHaveSingleItem().Arguments.TakeLast(3).ShouldBe(["--", "FAKE_SERVICE_VALUE", "FAKE_SERVICE_ENDPOINT"]);
+        var test = run.Processes.Calls.Single(static call => call.Arguments[0] == "test");
+        test.Environment!["FAKE_SERVICE_VALUE"].ShouldBe(ServiceRunScope.Value);
+        test.Environment["FAKE_SERVICE_ENDPOINT"].ShouldBe(ServiceRunScope.Endpoint);
+        run.Host.IsRunning(Database).ShouldBeFalse();
+    }
+
+    [PosixFact]
+    public async Task A_narrow_selection_whose_host_fails_is_stopped_and_fails_the_run_before_the_tests()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var run = SelectingScope("echo 'no container runtime' >&2\nexit 3\n");
+        _ = run.Repository.WriteSelection("fixture", ("database", [ServiceRunScope.DatabaseTests]));
+
+        // Act
+        var result = await run.Run(["run", "--slice", "database"], ct);
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+        run.Host.Starts.ShouldHaveSingleItem().Arguments.TakeLast(2).ShouldBe(["--", "FAKE_SERVICE_VALUE"]);
+        run.Processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet test", StringComparison.Ordinal));
+        (await ServiceRunScope.Phases(run.Execution, ct)).ShouldContain("service-database failed");
+        run.Host.IsRunning(Database).ShouldBeFalse();
+    }
+
+    /// <summary>A scope whose <c>database</c> slice has two test projects, each borrowing one of the two outputs of the service.</summary>
+    private static ServiceRunScope SelectingScope(string hostBody)
+    {
+        var run = new ServiceRunScope(hostBody);
+        run.Repository.AddTestProject(AnalyticsTests, "src/Core/Core.csproj");
+        run.Repository.Configure($$"""
+            [
+              { "name": "library", "projects": [] },
+              {
+                "name": "database", "projects": ["{{AnalyticsTests}}", "{{ServiceRunScope.DatabaseTests}}"],
+                "service": {
+                  "project": "{{Database}}", "readyFileVariable": "FAKE_READY_FILE", "valueVariables": ["FAKE_SERVICE_VALUE", "FAKE_SERVICE_ENDPOINT"],
+                  "projectVariables": { "{{AnalyticsTests}}": ["FAKE_SERVICE_ENDPOINT"], "{{ServiceRunScope.DatabaseTests}}": ["FAKE_SERVICE_VALUE"] }
+                }
+              }
+            ]
+            """);
+        return run;
     }
 }

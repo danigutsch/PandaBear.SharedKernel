@@ -126,3 +126,68 @@ in the consumer. `VerifiedArtifact.Read` returns bounded bytes that matched an e
 `VerifiedArtifact.Verify` checks a digest without retaining the file contents. Keep the artifact bundle
 in a caller-controlled directory. The consumer owns migration phases, release policy, SQL validation,
 and execution.
+
+## Pinned downloads and verified installation
+
+These operations cover a consumer that installs pinned release assets as a raw executable, as one member of a compressed
+archive, or as a complete directory. The consumer's manifest keeps the release URLs, the pins, the target paths and the
+platform choice; nothing here knows a release host or a tool.
+
+| Step | Operation | Reads the network |
+| --- | --- | --- |
+| Plan an executable | `InstalledExecutable.Matches(path, sha256, ct)` | No |
+| Plan a directory | `FileTree.Matches(root, treeSha256, ct)` | No |
+| Fetch | `PinnedDownload.Read(client, uri, algorithm, digest, maxBytes, ct)` | Yes |
+| Take one archive member | `TarContent.CopyFile(tar, member, destination, maxBytes, ct)` | No |
+| Expand an archive | `TarContent.Extract(tar, directory, new TarExtraction(maxBytes, maxEntries), ct)` | No |
+| Install an executable | `InstalledExecutable.Replace(path, content, sha256, mode, ct)` | No |
+| Install a directory | `FileTree.Replace(staged, target)` | No |
+
+```csharp
+if (!await InstalledExecutable.Matches(path, asset.InstalledSha256, ct))
+{
+    var download = await PinnedDownload.Read(client, asset.Url, HashAlgorithmName.SHA256, Convert.FromHexString(asset.Sha256), maxBytes, ct);
+    using var tar = new GZipStream(new MemoryStream(download, writable: false), CompressionMode.Decompress);
+    using var executable = new MemoryStream();
+    await TarContent.CopyFile(tar, asset.Member, executable, maxBytes, ct);
+    await InstalledExecutable.Replace(path, executable.ToArray(), asset.InstalledSha256, mode, ct);
+}
+```
+
+- **Plan offline.** `Matches` reads only local files. An executable matches when it is a regular file, not a link, that
+  its owner may execute and whose SHA-256 equals the pin. A directory matches when `FileTree.Digest` equals the pin. A
+  second plan after a successful apply is empty; changed bytes, a lost execute permission, an added, removed or changed
+  entry and a link in place of the target are all reported.
+- **Reject before installing.** `PinnedDownload.Read` returns bytes only when they are within `maxBytes` and match the
+  digest of the given algorithm, and throws `InvalidDataException` otherwise. A response without a success status throws
+  `HttpRequestException` with its `StatusCode`. `InstalledExecutable.Replace` checks the content against the pin again
+  and writes nothing on a mismatch.
+- **Bounded, confined expansion.** `TarContent` reads an uncompressed tar stream, so the caller picks the decompressor.
+  `CopyFile` copies the one regular file with the exact member name and rejects a missing, repeated, linked or oversized
+  member. `Extract` needs an absent or empty directory, stops at `TarExtraction.MaxBytes` expanded bytes or `MaxEntries`
+  entries, and rejects a repeated path and every path that is not made of plain names (`..`, `.`, empty, rooted, or with
+  `\` or `:`), so no entry is written outside the directory. `StripComponents` drops leading segments as
+  `tar --strip-components` does, and `Root` requires one top-level directory.
+- **Links.** Hard links, devices and FIFOs are always rejected, and symbolic links are rejected unless
+  `TarExtraction.SymbolicLinks` is set. An allowed link must be relative, stay inside the directory and not pass through
+  another link, and no entry may be written below a link.
+- **Executable mode.** An extracted file is `rwxr-xr-x` when its owner could execute it in the archive and `rw-r--r--`
+  otherwise; ownership, other mode bits and times are not restored. `InstalledExecutable.Replace` sets the mode the
+  caller passes, which must let the owner read and execute the file. Windows has no execute permission, so it is neither
+  set nor checked there.
+- **Interrupted replacement.** `InstalledExecutable.Replace` writes the content and the mode to a temporary file in the
+  destination directory and renames it over the destination, so the previous file or the new one is there, never a part
+  of one; a link at the destination is replaced, not followed. `FileTree.Replace` renames an existing target beside
+  itself as `<target>.previous-<id>`, renames the staged tree into place, and puts the previous tree back when that
+  fails. It returns the previous tree's path for the caller to delete or keep. A process that ends between the two
+  renames leaves no target, which the next plan reports and the next apply repairs. Stage on the target's volume.
+
+`FileTree.Digest` is the SHA-256, as uppercase hexadecimal, of one record per entry in ordinal path order: the
+forward-slash path relative to the root, a zero byte, the state, a zero byte, in UTF-8. The state is `directory`,
+`link <target>`, or `file <SHA-256>` or `executable <SHA-256>` with the uppercase content digest. Links are recorded and
+never followed.
+
+`TarContent.Extract` leaves the entries written so far when it fails. Extract into a staging directory, verify it with
+`FileTree.Matches`, then publish it with `FileTree.Replace`, and delete the staging directory on failure. The
+[Dev Container CLI bootstrap](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.DevContainers/DevcontainerCliBootstrap.cs)
+uses the download, member and extraction operations.
