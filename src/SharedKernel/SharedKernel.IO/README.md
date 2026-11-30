@@ -65,10 +65,9 @@ if (!saved && stored.Created)
 
 ## Secret files and path identity
 
-`SecureFile.WriteAllText` writes text that should stay private, such as a decrypted export: on Unix the file is readable and
-writable only by its owner. It writes a temporary file in the same directory and moves it into place, so an interrupted write
-leaves no partial file and a replaced file never keeps wider permissions; a canceled or failed write deletes the temporary
-file. Without `overwrite` an existing file is refused.
+`SecureFile.WriteAllText` writes private text such as a decrypted export. `SecureFile.WriteAllBytes` preserves arbitrary bytes, including zero bytes and invalid UTF-8. Both stage the complete content in the destination directory before publication. On Unix they create the temporary file with owner-only permissions, including when replacing a previously readable file. On Windows the containing directory's ACL governs access.
+
+With overwriting disabled, concurrent writers leave the winner's file intact. Windows uses a move without replacement. Unix creates a hard link and therefore requires a filesystem that supports hard links. If cleanup of the temporary name still fails after a retry, the exception identifies the published destination and the temporary name to remove. [Linux link semantics](https://man7.org/linux/man-pages/man2/link.2.html)
 
 `FilePaths.ResolveLinks` returns a path with every symbolic link in it resolved, component by component as the operating
 system follows them, and `FilePaths.MayNameSameFile` tells whether two paths may reach the same file, ignoring case because a
