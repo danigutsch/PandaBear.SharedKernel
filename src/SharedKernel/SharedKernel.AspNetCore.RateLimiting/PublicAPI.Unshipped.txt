@@ -51,3 +51,9 @@ static SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.operator ==(S
 static SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowRateLimitingServiceCollectionExtensions.AddSharedFixedWindowRateLimiting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 ~override SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.Equals(object obj) -> bool
 ~override SharedKernel.AspNetCore.RateLimiting.SharedFixedWindowCount.ToString() -> string
+const SharedKernel.AspNetCore.RateLimiting.AspNetCoreRateLimitingExtensions.DefaultIPv6PrefixLength = 64 -> int
+SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.IPv6PrefixLength.get -> int
+SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.IPv6PrefixLength.init -> void
+static SharedKernel.AspNetCore.RateLimiting.AspNetCoreRateLimitingExtensions.AddRemoteIpFixedWindowPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName, int permitLimit, System.TimeSpan window, int ipv6PrefixLength) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!
+static SharedKernel.AspNetCore.RateLimiting.AspNetCoreRateLimitingExtensions.AddSharedRemoteIpFixedWindowPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName, int permitLimit, System.TimeSpan window, int ipv6PrefixLength) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!
+static SharedKernel.AspNetCore.RateLimiting.AspNetCoreRateLimitingExtensions.DeclareRemoteAddressPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!

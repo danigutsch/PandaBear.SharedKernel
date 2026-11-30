@@ -96,6 +96,13 @@
         "project": "tests/SharedKernel.TestServices.Host/SharedKernel.TestServices.Host.csproj",
         "readyFileVariable": "SHAREDKERNEL_TESTING_SERVICES_READY_FILE",
         "valueVariables": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"],
+        "projectVariables": {
+          "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING"],
+          "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj": ["SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"],
+          "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
+          "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
+          "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"]
+        },
         "readyTimeoutSeconds": 600,
         "stopTimeoutSeconds": 180
       }

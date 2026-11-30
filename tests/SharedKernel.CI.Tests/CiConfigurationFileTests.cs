@@ -126,6 +126,31 @@ public sealed class CiConfigurationFileTests : IDisposable
         configuration.Slices.ShouldHaveSingleItem().Service.ShouldNotBeNull().ValueVariables.ShouldBe(["APP_DATABASE", "APP_ANALYTICS"]);
     }
 
+    [Theory]
+    [InlineData("{}", "must cover exactly the test projects of its slice.")]
+    [InlineData("""{"tests/B/B.csproj":["APP_VALUE"]}""", "must cover exactly the test projects of its slice.")]
+    [InlineData("""{"tests/A/A.csproj":[]}""", "for tests/A/A.csproj must name distinct declared valueVariables.")]
+    [InlineData("""{"tests/A/A.csproj":["OTHER_VALUE"]}""", "for tests/A/A.csproj must name distinct declared valueVariables.")]
+    [InlineData("""{"tests/A/A.csproj":["APP_VALUE","APP_VALUE"]}""", "for tests/A/A.csproj must name distinct declared valueVariables.")]
+    public async Task Invalid_project_output_requirements_identify_the_mapping_error(string mapping, string reason)
+    {
+        // Arrange
+        var slice = $$"""
+            "name": "library", "projects": ["tests/A/A.csproj"], "service": {
+                "project": "tests/Host/Host.csproj", "readyFileVariable": "APP_READY_FILE",
+                "valueVariables": ["APP_VALUE"], "projectVariables": {{mapping}}
+            }
+            """;
+        scope.WriteFile(".config/sharedkernel-ci.json", RepositoryTestScope.DefaultConfiguration.Replace(Library, slice, StringComparison.Ordinal));
+
+        // Act
+        Func<Task> read = () => CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe(".config/sharedkernel-ci.json: $.slices[0].service.projectVariables " + reason);
+    }
+
     [Fact]
     public async Task A_slice_without_a_service_reads_none()
     {

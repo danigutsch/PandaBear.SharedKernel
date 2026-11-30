@@ -14,13 +14,15 @@ internal static class DefaultsApplication
     /// <param name="environment">The host environment name.</param>
     /// <param name="configure">Changes the service defaults settings.</param>
     /// <param name="arrange">Changes the builder after the service defaults are added.</param>
+    /// <param name="settings">Configuration values that are present before the service defaults are added.</param>
     /// <returns>The started application.</returns>
     internal static async Task<WebApplication> Start(
         string environment,
         Action<ServiceDefaultsOptions>? configure = null,
-        Action<WebApplicationBuilder>? arrange = null)
+        Action<WebApplicationBuilder>? arrange = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
-        var app = Build(environment, configure, arrange);
+        var app = Build(environment, configure, arrange, settings);
         app.MapHealthEndpoints();
         app.MapGet("/ping", () =>
         {
@@ -38,17 +40,24 @@ internal static class DefaultsApplication
     /// <param name="environment">The host environment name.</param>
     /// <param name="configure">Changes the service defaults settings.</param>
     /// <param name="arrange">Changes the builder after the service defaults are added.</param>
+    /// <param name="settings">Configuration values that are present before the service defaults are added.</param>
     /// <returns>The application.</returns>
     internal static WebApplication Build(
         string environment,
         Action<ServiceDefaultsOptions>? configure = null,
-        Action<WebApplicationBuilder>? arrange = null)
+        Action<WebApplicationBuilder>? arrange = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
 
         // An OTLP endpoint in the test process's environment must not decide what the tests see.
         builder.Configuration[OtlpEndpointKey] = string.Empty;
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            builder.Configuration[key] = value;
+        }
+
         builder.AddApplicationDefaults(configure);
 
         // After the defaults, as a host adds its own exporters, so the privacy processors run first.

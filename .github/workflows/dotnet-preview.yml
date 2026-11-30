@@ -53,4 +53,4 @@ jobs:
           properties=("-p:RepositoryTargetFramework=net$NEXT_MAJOR.0" -p:RestorePackagesWithLockFile=false -p:RestoreLockedMode=false)
           dotnet restore SharedKernel.slnx "${properties[@]}"
           dotnet build SharedKernel.slnx -c Release --no-restore "${properties[@]}"
-          dotnet test --solution SharedKernel.slnx -c Release --no-build --no-restore "${properties[@]}"
+          dotnet "tests/SharedKernel.TestServices.Host/bin/Release/net$NEXT_MAJOR.0/SharedKernel.TestServices.Host.dll" --dotnet-test --solution SharedKernel.slnx -c Release --no-build --no-restore "${properties[@]}"

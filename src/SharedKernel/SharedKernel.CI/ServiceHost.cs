@@ -77,6 +77,7 @@ internal sealed class ServiceHost
     /// Reads the ready file at the path it is given, or throws <see cref="FileNotFoundException"/> when the file is not there yet; by default
     /// a bounded read that refuses a file larger than 4 KiB. A test passes its own to decide when the service's writes happen.
     /// </param>
+    /// <param name="selectedVariables">Outputs requested from a host that supports selection. An unconfigured host receives no arguments.</param>
     /// <exception cref="InvalidOperationException">The process could not start.</exception>
     public static ServiceHost Start(
         string slice,
@@ -85,7 +86,8 @@ internal sealed class ServiceHost
         string root,
         string execution,
         Func<ProcessStartInfo, Process> start,
-        Func<string, CancellationToken, Task<byte[]>>? readReadyFile = null)
+        Func<string, CancellationToken, Task<byte[]>>? readReadyFile = null,
+        IReadOnlyList<string>? selectedVariables = null)
     {
         // The directory is created before the process, so the process never finds its ready file's directory missing.
         var directory = Directory.CreateTempSubdirectory(TempPrefix);
@@ -93,7 +95,7 @@ internal sealed class ServiceHost
         try
         {
             var readyFile = Path.Combine(directory.FullName, ReadyFileName);
-            var process = start(CreateStartInfo(configuration, buildConfiguration, root, readyFile));
+            var process = start(CreateStartInfo(configuration, buildConfiguration, root, readyFile, selectedVariables));
             var name = PhaseName(slice);
             var logs = Task.WhenAll(
                 Copy(process.StandardOutput.BaseStream, Path.Combine(execution, name + ".stdout.log")),
@@ -104,7 +106,7 @@ internal sealed class ServiceHost
                 slice,
                 process,
                 logs,
-                configuration,
+                selectedVariables is null ? configuration : configuration with { ValueVariables = selectedVariables },
                 directory,
                 readyFile,
                 readReadyFile ?? ((path, ct) => BoundedFile.Read(path, MaxValueBytes, $"The ready file of the service of slice {slice}", ct)),
@@ -124,7 +126,7 @@ internal sealed class ServiceHost
     /// ready file in the environment. The environment has no GitHub token, and none of the value variables, because the service creates
     /// what the values stand for and must not borrow them.
     /// </summary>
-    internal static ProcessStartInfo CreateStartInfo(ServiceConfiguration configuration, string buildConfiguration, string root, string readyFile)
+    internal static ProcessStartInfo CreateStartInfo(ServiceConfiguration configuration, string buildConfiguration, string root, string readyFile, IReadOnlyList<string>? selectedVariables = null)
     {
         var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet"))
         {
@@ -138,6 +140,15 @@ internal sealed class ServiceHost
         foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);
+        }
+
+        if (selectedVariables is not null)
+        {
+            startInfo.ArgumentList.Add("--");
+            foreach (var variable in selectedVariables)
+            {
+                startInfo.ArgumentList.Add(variable);
+            }
         }
 
         ProcessEnvironment.RemoveForgeTokens(startInfo);

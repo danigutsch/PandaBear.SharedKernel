@@ -225,6 +225,24 @@ public static partial class CiConfigurationFile
             }
         }
 
+        if (service.ProjectVariables is { } requirements)
+        {
+            var projects = testProjects.Where(entry => entry.Value == slice).Select(static entry => entry.Key);
+            if (!requirements.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(projects))
+            {
+                throw Invalid(path + ".projectVariables must cover exactly the test projects of its slice.");
+            }
+
+            foreach (var (project, variables) in requirements)
+            {
+                if (variables is null || variables.Count == 0 || variables.Any(variable => !service.ValueVariables.Contains(variable, StringComparer.Ordinal))
+                    || variables.Distinct(StringComparer.Ordinal).Count() != variables.Count)
+                {
+                    throw Invalid(path + ".projectVariables for " + project + " must name distinct declared valueVariables.");
+                }
+            }
+        }
+
         ValidateTimeout(service.ReadyTimeoutSeconds, path + ".readyTimeoutSeconds");
         ValidateTimeout(service.StopTimeoutSeconds, path + ".stopTimeoutSeconds");
     }

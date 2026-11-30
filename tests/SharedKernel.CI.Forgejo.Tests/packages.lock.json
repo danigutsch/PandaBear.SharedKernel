@@ -187,6 +187,7 @@
       "PandaBear.SharedKernel.DevContainers": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }

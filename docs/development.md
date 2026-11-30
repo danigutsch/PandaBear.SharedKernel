@@ -15,6 +15,8 @@ a service can consist of several containers. Today there are three: a PostgreSQL
 website, which keeps its data in a database of its own on the PostgreSQL server. No kind of container gets a CI slice or a convention
 exception of its own.
 
+The preview workflow runs its prebuilt solution under the same service host, so the preview SDK validates every test project against one set of services.
+
 Each service has a helper that its test assemblies reference, and the helper reads one environment variable:
 
 | Service | Helper | Variable | Test assemblies |
@@ -39,10 +41,10 @@ The assemblies stay separate. Each fixture starts nothing until a test needs its
 
 CI shares one instance of each instead. `.config/sharedkernel-ci.json` lists the five projects in the `services` slice and
 gives it a `service`: the project `tests/SharedKernel.TestServices.Host`, which composes every service with its helper.
-`dotnet ci run --slice services` starts that host after the build. The host starts the PostgreSQL and Redis servers, then Umami
-with its database on the PostgreSQL server and the website `site`, which the website resource sets up in Umami through `AddWebsite`.
+`dotnet ci run --slice services` starts that host after the build. The tool looks up the selected projects in `service.projectVariables` and passes the union of their output names to the host.
+The host starts the required services. Umami shares its database on PostgreSQL and creates the website `site` through `AddWebsite`.
 It writes the file that `SHAREDKERNEL_TESTING_SERVICES_READY_FILE` names, one `NAME=value` line for each variable that the
-service's `valueVariables` lists, and the tool hands each value to the test run alone through its variable. After the
+selected projects request, and the tool hands each value to the test run alone through its variable. After the
 tests the tool closes the host's standard input, which makes the host remove its containers. The host's output is in
 `service-services.stdout.log` and `service-services.stderr.log` beside the other logs of the slice's evidence, and no value
 is in a log. The [CI tool README](../tools/SharedKernel.CI.Tool/README.md#services) describes the protocol. Parallel test

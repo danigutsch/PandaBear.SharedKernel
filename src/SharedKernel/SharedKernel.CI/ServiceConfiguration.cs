@@ -20,6 +20,31 @@ public sealed record ServiceConfiguration(
     int ReadyTimeoutSeconds = ServiceConfiguration.DefaultReadyTimeoutSeconds,
     int StopTimeoutSeconds = ServiceConfiguration.DefaultStopTimeoutSeconds)
 {
+    /// <summary>Gets the outputs required by each test project of the slice. When configured, the host receives the selected output names as arguments.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>>? ProjectVariables { get; init; }
+
+    /// <summary>Collects distinct outputs required by the selected projects, preserving declaration order.</summary>
+    internal IReadOnlyList<string>? RequiredVariables(IEnumerable<string> projects)
+    {
+        if (ProjectVariables is null)
+        {
+            return null;
+        }
+
+        var required = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var project in projects)
+        {
+            if (!ProjectVariables.TryGetValue(project, out var variables))
+            {
+                return null;
+            }
+
+            required.UnionWith(variables);
+        }
+
+        return [.. ValueVariables.Where(required.Contains)];
+    }
+
     /// <summary>The default time to become ready: enough for a container image pull on a cold runner.</summary>
     public const int DefaultReadyTimeoutSeconds = 300;
 

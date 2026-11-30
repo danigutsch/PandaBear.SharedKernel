@@ -37,8 +37,8 @@ public sealed class FooterSample : ComponentBase
         {
             content.AddContent(0, List(
                 "contact",
-                Item("Travessa do Fala Só, 11, 2.º Esq., 1250-109 Lisboa, Portugal"),
-                Item("<span id=\"phone-label\">Telefone:</span> <a id=\"phone\" href=\"tel:+491712198987\">+491712198987</a>"),
+                Item("Travessa do Exemplo, 11, 2.º Esq., 1000-001 Lisboa, Portugal"),
+                Item("<span id=\"phone-label\">Telefone:</span> <a id=\"phone\" href=\"tel:+491713920000\">+491713920000</a>"),
                 Item("E-mail: <a href=\"mailto:info@example.org\">info@example.org</a>")));
             content.AddContent(1, List(
                 "legal",
