@@ -5,7 +5,7 @@ namespace SharedKernel.AspNetCore.RateLimiting;
 /// partition instead of one each.
 /// </summary>
 /// <remarks>
-/// <see cref="AspNetCoreRateLimitingExtensions.AddSharedRemoteIpFixedWindowPolicy"/> spends from the store that is registered as this
+/// <c>AddSharedRemoteIpFixedWindowPolicy</c> spends from the store that is registered as this
 /// service. An implementation answers quickly or throws <see cref="SharedFixedWindowStoreUnavailableException"/>: the caller then decides
 /// on a process-local allowance instead of waiting for the store.
 /// </remarks>

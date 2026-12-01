@@ -16,7 +16,8 @@ public static class RateLimitEventTelemetryServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
     /// <remarks>
     /// Not instrumented: a limiter configured only through the <c>UseRateLimiter(RateLimiterOptions)</c> overload.
-    /// Reporting never throws into the host.
+    /// Reporting never throws into the host. It also registers the startup check of
+    /// <see cref="ClientAddressTrustOptions"/>, which the remote-address policies are subject to.
     /// </remarks>
     /// <param name="services">The service collection to configure.</param>
     /// <returns>The same service collection.</returns>
@@ -25,6 +26,7 @@ public static class RateLimitEventTelemetryServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddMetrics();
+        services.AddClientAddressTrustValidation();
         services.TryAddSingleton<SecurityEventReporter>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<RateLimiterOptions>, RateLimiterSecurityEventsPostConfigureOptions>());
         return services;

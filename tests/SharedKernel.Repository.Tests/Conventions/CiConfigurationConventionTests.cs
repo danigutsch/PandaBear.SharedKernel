@@ -11,6 +11,22 @@ public sealed class CiConfigurationConventionTests
     private const string StyleAnalyzerTests = "tests/SharedKernel.Style.Analyzers.Tests/SharedKernel.Style.Analyzers.Tests.csproj";
 
     [Fact]
+    public async Task Each_service_test_project_requests_only_the_outputs_its_fixtures_borrow()
+    {
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var configuration = await CiConfigurationFile.Read(root, TestContext.Current.CancellationToken);
+        var graph = SolutionGraph.Load(root, configuration.Solution);
+        var helpers = SharedServiceHelpers.Find(root, configuration, graph);
+        var slice = configuration.Slices.ShouldHaveSingleItem(static slice => slice.Name == "services");
+        var requirements = slice.Service.ShouldNotBeNull().ProjectVariables.ShouldNotBeNull();
+
+        foreach (var project in slice.Projects)
+        {
+            requirements[project].ShouldBe(SharedServiceHelpers.Borrowed(root, project, helpers));
+        }
+    }
+
+    [Fact]
     public async Task Every_packable_project_change_requires_a_build_and_so_the_candidate_job()
     {
         // Arrange

@@ -20,6 +20,7 @@ SharedKernel.IO.RepositoryPath.Value.get -> string!
 static SharedKernel.IO.RepositoryPath.operator !=(SharedKernel.IO.RepositoryPath left, SharedKernel.IO.RepositoryPath right) -> bool
 static SharedKernel.IO.RepositoryPath.operator ==(SharedKernel.IO.RepositoryPath left, SharedKernel.IO.RepositoryPath right) -> bool
 SharedKernel.IO.SecureFile
+static SharedKernel.IO.SecureFile.WriteAllBytes(string! path, System.ReadOnlySpan<byte> contents, bool overwrite, System.Threading.CancellationToken ct) -> void
 static SharedKernel.IO.SecureFile.WriteAllText(string! path, System.ReadOnlySpan<char> contents, bool overwrite, System.Threading.CancellationToken ct) -> void
 static SharedKernel.IO.SecureFile.WriteAllText(string! path, string! contents, bool overwrite) -> void
 SharedKernel.IO.SeekableContent
@@ -58,3 +59,25 @@ override SharedKernel.IO.StoredFile.GetHashCode() -> int
 ~override SharedKernel.IO.StoredFile.ToString() -> string
 static SharedKernel.IO.StoredFile.operator !=(SharedKernel.IO.StoredFile left, SharedKernel.IO.StoredFile right) -> bool
 static SharedKernel.IO.StoredFile.operator ==(SharedKernel.IO.StoredFile left, SharedKernel.IO.StoredFile right) -> bool
+SharedKernel.IO.FileTree
+SharedKernel.IO.InstalledExecutable
+SharedKernel.IO.PinnedDownload
+SharedKernel.IO.TarContent
+SharedKernel.IO.TarExtraction
+SharedKernel.IO.TarExtraction.MaxBytes.get -> long
+SharedKernel.IO.TarExtraction.MaxEntries.get -> int
+SharedKernel.IO.TarExtraction.Root.get -> string?
+SharedKernel.IO.TarExtraction.Root.init -> void
+SharedKernel.IO.TarExtraction.StripComponents.get -> int
+SharedKernel.IO.TarExtraction.StripComponents.init -> void
+SharedKernel.IO.TarExtraction.SymbolicLinks.get -> bool
+SharedKernel.IO.TarExtraction.SymbolicLinks.init -> void
+SharedKernel.IO.TarExtraction.TarExtraction(long maxBytes, int maxEntries) -> void
+static SharedKernel.IO.FileTree.Digest(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.IO.FileTree.Matches(string! root, string! sha256, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+static SharedKernel.IO.FileTree.Replace(string! staged, string! target) -> string?
+static SharedKernel.IO.InstalledExecutable.Matches(string! path, string! sha256, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+static SharedKernel.IO.InstalledExecutable.Replace(string! path, System.ReadOnlyMemory<byte> content, string! sha256, System.IO.UnixFileMode mode, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+static SharedKernel.IO.PinnedDownload.Read(System.Net.Http.HttpClient! client, System.Uri! uri, System.Security.Cryptography.HashAlgorithmName algorithm, System.ReadOnlyMemory<byte> digest, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<byte[]!>!
+static SharedKernel.IO.TarContent.CopyFile(System.IO.Stream! archive, string! member, System.IO.Stream! destination, long maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.IO.TarContent.Extract(System.IO.Stream! archive, string! directory, SharedKernel.IO.TarExtraction! options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!

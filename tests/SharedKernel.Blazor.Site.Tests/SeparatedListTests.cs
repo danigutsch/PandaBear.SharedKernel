@@ -16,7 +16,7 @@ public sealed class SeparatedListTests : BunitContext
             .Add(component => component.ChildContent, (RenderFragment)(builder =>
             {
                 builder.OpenComponent<SeparatedListItem>(0);
-                builder.AddComponentParameter(1, nameof(SeparatedListItem.ChildContent), (RenderFragment)(text => text.AddMarkupContent(0, "Telefone: <a href=\"tel:+491712198987\">+49 171 2198987</a>")));
+                builder.AddComponentParameter(1, nameof(SeparatedListItem.ChildContent), (RenderFragment)(text => text.AddMarkupContent(0, "Telefone: <a href=\"tel:+491713920000\">+49 171 2198987</a>")));
                 builder.CloseComponent();
                 builder.OpenComponent<SeparatedListItem>(2);
                 builder.AddComponentParameter(3, "id", "mail");

@@ -30,16 +30,31 @@ internal sealed class SharedPolicyHost : IAsyncDisposable
     /// <param name="store">The shared store, or <see langword="null"/> for a host without one.</param>
     /// <param name="permitLimit">The permits each window allows a client.</param>
     /// <param name="registerSharedRateLimiting">Whether the host calls <c>AddSharedFixedWindowRateLimiting</c>.</param>
-    public SharedPolicyHost(ISharedFixedWindowStore? store, int permitLimit = 2, bool registerSharedRateLimiting = true)
+    /// <param name="addPolicy">
+    /// Adds the policy <see cref="PolicyName"/>; the shared remote-IP policy with <paramref name="permitLimit"/> a minute when it is
+    /// <see langword="null"/>.
+    /// </param>
+    public SharedPolicyHost(
+        ISharedFixedWindowStore? store, int permitLimit = 2, bool registerSharedRateLimiting = true, Action<RateLimiterOptions>? addPolicy = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IMeterFactory>(Meters);
         services.AddSingleton<ILogger<SharedFixedWindowTelemetry>>(Logger);
         services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Production });
-        services.AddRateLimiter(options => options
-            .AddSharedRemoteIpFixedWindowPolicy(PolicyName, permitLimit, TimeSpan.FromMinutes(1))
-            .UseNoStoreRetryAfterRejection());
+        services.AddRateLimiter(options =>
+        {
+            if (addPolicy is null)
+            {
+                options.AddSharedRemoteIpFixedWindowPolicy(PolicyName, permitLimit, TimeSpan.FromMinutes(1));
+            }
+            else
+            {
+                addPolicy(options);
+            }
+
+            options.UseNoStoreRetryAfterRejection();
+        });
         if (registerSharedRateLimiting)
         {
             services.AddSharedFixedWindowRateLimiting();
