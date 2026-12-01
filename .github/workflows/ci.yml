@@ -437,6 +437,11 @@ jobs:
       - uses: ./.github/actions/setup-dotnet-tool
         with:
           project: tools/SharedKernel.Versioning.Tool
+      - name: Reuse the hash-verified packages of this prerelease
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/published-candidate/feed
+          key: candidate-feed-${{ runner.os }}-${{ inputs.candidate_version }}
       - name: Stage the prerelease packages after checking the clean source revision
         shell: pwsh
         run: |
@@ -498,6 +503,16 @@ jobs:
           ref: ${{ steps.candidate.outputs.library_revision }}
           path: comparison-candidate-source
           persist-credentials: false
+      - name: Reuse the hash-verified packages of the baseline
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/published-api-comparison/baseline/feed
+          key: candidate-feed-${{ runner.os }}-${{ inputs.baseline_candidate_version }}
+      - name: Reuse the hash-verified packages of the candidate
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/published-api-comparison/candidate/feed
+          key: candidate-feed-${{ runner.os }}-${{ inputs.candidate_version }}
       - name: Stage both immutable prereleases after checking their source revisions
         id: stage
         shell: bash
