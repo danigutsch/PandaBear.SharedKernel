@@ -154,6 +154,41 @@ public sealed class CandidateStagingReleaseTests
             "Retry-After is honored up to the cap; without it the first retry waits one second.");
     }
 
+    [Fact]
+    public async Task A_minute_of_server_errors_does_not_fail_the_download()
+    {
+        // Arrange
+        using var scope = new CandidateStagingScope();
+        using var server = FakeReleaseServer.For(scope);
+        var answers = new List<Func<HttpResponseMessage>>();
+        for (var failure = 0; failure < 6; failure++)
+        {
+            answers.Add(static () => FakeReleaseServer.Status(HttpStatusCode.InternalServerError));
+        }
+
+        answers.Add(() => FakeReleaseServer.Ok(scope.Pin));
+        server.Set(FakeReleaseServer.ReleaseUrl("candidate.json"), [.. answers]);
+        var timeProvider = new ImmediateTimeProvider(TimeSpan.FromMinutes(1));
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(
+            scope.Base,
+            scope.Arguments(CandidateStagingScope.Repository),
+            new ProcessLog().Run,
+            CandidateStagingTestServices.Create(new CandidateGit(), server, timeProvider),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        var waits = timeProvider.Timers.Where(static timer => timer < CandidateDownloadLimits.Default.RequestTimeout).ToArray();
+        waits.ShouldBe(
+            [
+                TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4),
+                TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(16), TimeSpan.FromSeconds(32),
+            ],
+            "The waits double from one second and together outlast a minute of server errors.");
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.BadGateway)]

@@ -802,8 +802,9 @@ of them.
 `https://github.com/<owner>/<name>/releases/download/v<version>/<asset>`, which GitHub redirects to its release-asset
 host, `release-assets.githubusercontent.com`. It follows at most five redirects and refuses one that is not HTTPS,
 sends a `User-Agent`, and never sends an `Authorization` header or a token. Each request, with its redirects and body,
-times out after five minutes. A 404 or another client error fails at once; 408, 429, and 5xx answers are retried, four
-attempts in all, after the `Retry-After` delay capped at 60 seconds, or after one, two, and four seconds without it.
+times out after five minutes. A 404 or another client error fails at once; 408, 429, and 5xx answers are retried, seven
+attempts in all, after the `Retry-After` delay capped at 60 seconds, or after waits that double from one second to 32
+seconds without it, 63 seconds together.
 Integrity rests on the pinned SHA-256 hashes, not on the transport.
 
 `prune-prereleases` sends requests only to `https://api.github.com/repos/<owner>/<name>/releases`, built from the

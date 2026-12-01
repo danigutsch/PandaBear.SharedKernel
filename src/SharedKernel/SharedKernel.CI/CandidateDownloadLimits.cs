@@ -18,6 +18,6 @@ public sealed record CandidateDownloadLimits(
         64L * 1024 * 1024,
         256L * 1024 * 1024,
         TimeSpan.FromMinutes(5),
-        4,
+        7,
         TimeSpan.FromSeconds(60));
 }
