@@ -17,7 +17,9 @@ public sealed class CodeMetricsCliTests
             $"<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>{framework}</TargetFramework></PropertyGroup></Project>", ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "A.cs"), """
             file class Local { public class Nested { public void Run() {} } }
-            public partial class Ledger { int balance; public partial void Credit(); public int Read() => balance; }
+            public partial class Ledger { int balance; public partial void Credit(); public int Read() { int LocalRead() => GetBalance(); return LocalRead(); }
+                private int GetBalance() => balance;
+                public static bool IsPositive(int number) => number switch { > 0 => true, _ => false }; }
             """, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "B.cs"), """
             file class Local { public class Nested { public void Run() {} } }
