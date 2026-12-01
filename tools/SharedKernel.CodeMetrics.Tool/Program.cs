@@ -12,6 +12,22 @@ if (args is ["--help"] or ["-h"])
     return 0;
 }
 
+static string RoutineName(IMethodSymbol method)
+{
+    var format = SymbolDisplayFormat.CSharpErrorMessageFormat;
+    var parts = method.ToDisplayParts(format);
+    for (int i = 1; i < parts.Length; i++)
+    {
+        if (parts[i].ToString() == "?" && parts[i - 1].Symbol is ITypeParameterSymbol { IsValueType: true })
+        {
+            // T? is also the display spelling of a nullable reference parameter. These overloads can coexist.
+            return method.ToDisplayString(format.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.ExpandNullable));
+        }
+    }
+
+    return parts.ToDisplayString();
+}
+
 static bool OutputOverlaps(string outputPath, params string[] inputs)
 {
     var fullPath = Path.GetFullPath(outputPath);
@@ -166,7 +182,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
             var span = routine.GetLocation().GetLineSpan();
             routines.Add(new
             {
-                name = symbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat),
+                name = RoutineName(symbol),
                 file = Path.GetRelativePath(Path.GetDirectoryName(project)!, span.Path).Replace(Path.DirectorySeparatorChar, '/'),
                 line = span.StartLinePosition.Line + 1,
                 sourceLines = span.EndLinePosition.Line - span.StartLinePosition.Line + 1,
@@ -290,7 +306,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
         sharedState = methods.OrderBy(entry => entry.Key.ToDisplayString(), StringComparer.Ordinal)
             .Select(entry => new
             {
-                method = entry.Key.ToDisplayString(),
+                method = RoutineName(entry.Key),
                 members = entry.Value.Select(member => member.Name).Order(StringComparer.Ordinal)
             }),
         methods = visible.Length,

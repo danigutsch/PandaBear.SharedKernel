@@ -104,6 +104,25 @@ public sealed class CodeMetricsPolicyTests
         File.Exists(Path.Combine(scope.Path, "output")).ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task Directory_exclusions_apply_only_to_the_chosen_routine_metric()
+    {
+        using var scope = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        const string report = """
+            [{"type":"Database","routines":[
+                {"name":"Build","file":"Persistence/Migrations/Model.cs","sourceLines":120,"parameters":8},
+                {"name":"Load","file":"Persistence/MigrationsReader/Load.cs","sourceLines":80,"parameters":1}]}]
+            """;
+        const string policy = """{"sourceLines":{"max":60,"excludeFilePrefixes":["Persistence/Migrations/"]},"parameters":{"max":7}}""";
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
+        var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output");
+        result.ExitCode.ShouldBe(1, result.Error);
+        using var output = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "output"), ct));
+        output.RootElement.EnumerateArray().Select(row => row.GetProperty("symbol").GetString()).ToArray().ShouldBe(["Load", "Build"]);
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("""{"typo":{"max":1}}""")]
@@ -117,6 +136,12 @@ public sealed class CodeMetricsPolicyTests
     [InlineData("""{"methods":{"min":0,"minMethods":4}}""")]
     [InlineData("""{"cohesion":{"min":0,"minMethods":-1}}""")]
     [InlineData("""{"cohesion":{"min":0,"statefulOnly":"yes"}}""")]
+    [InlineData("""{"methods":{"min":1,"excludeFilePrefixes":[]}}""")]
+    [InlineData("""{"sourceLines":{"max":60,"excludeFilePrefixes":[""]}}""")]
+    [InlineData("""{"sourceLines":{"max":60,"excludeFilePrefixes":["dir"]}}""")]
+    [InlineData("""{"sourceLines":{"max":60,"excludeFilePrefixes":["/dir/"]}}""")]
+    [InlineData("""{"sourceLines":{"max":60,"excludeFilePrefixes":["../dir/"]}}""")]
+    [InlineData("""{"sourceLines":{"max":60,"excludeFilePrefixes":[null]}}""")]
     [InlineData("invalid JSON")]
     public async Task Rejects_invalid_policies(string policy)
     {

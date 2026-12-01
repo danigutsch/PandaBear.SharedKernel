@@ -10,50 +10,52 @@ internal static class ReportComparison
     {
         var oldRows = Read(baseline);
         var newRows = Read(current);
-        var scopedNames = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var rows in new[] { oldRows, newRows })
+        var scopedNames = FileScopedNames(oldRows).Concat(FileScopedNames(newRows)).ToHashSet(StringComparer.Ordinal);
+        (string Name, string? Scope) Key(Routine row) =>
+            (row.Name, (row.FileLocal ?? scopedNames.Contains(row.Name)) ? row.File : null);
+
+        if (oldRows.GroupBy(Key).Any(group => group.Skip(1).Any()) || newRows.GroupBy(Key).Any(group => group.Skip(1).Any()))
         {
-            foreach (var group in rows.GroupBy(row => row.Name, StringComparer.Ordinal))
-            {
-                if (group.Skip(1).Any() || group.Any(row => row.FileLocal == true))
-                {
-                    scopedNames.Add(group.Key);
-                }
-            }
+            Console.Error.WriteLine("Re-measure both revisions with the current tool. A report contains indistinguishable routine signatures.");
+            return 2;
         }
 
         var before = oldRows.ToDictionary(Key);
         var after = newRows.ToDictionary(Key);
-        (string Name, string? Scope) Key(Routine row) =>
-            (row.Name, (row.FileLocal ?? scopedNames.Contains(row.Name)) ? row.File : null);
         var changes = new List<object>();
         foreach (var name in before.Keys.Union(after.Keys).OrderBy(key => key.Name, StringComparer.Ordinal).ThenBy(key => key.Scope, StringComparer.Ordinal))
         {
-            var existed = before.TryGetValue(name, out var previous);
-            var exists = after.TryGetValue(name, out var next);
-            if (existed && exists && previous.Score == next.Score && previous.Branches == next.Branches)
+            before.TryGetValue(name, out var previous);
+            after.TryGetValue(name, out var next);
+            if (previous?.Score == next?.Score && previous?.Branches == next?.Branches)
             {
                 continue;
             }
 
+            var location = next ?? previous!;
             changes.Add(new
             {
                 name = name.Name,
-                status = !existed ? "added" : !exists ? "removed" : "changed",
-                file = exists ? next.File : previous.File,
-                line = exists ? next.Line : previous.Line,
-                previousCognitive = existed ? previous.Score : (int?)null,
-                currentCognitive = exists ? next.Score : (int?)null,
-                cognitiveDelta = existed && exists ? next.Score - previous.Score : (int?)null,
-                previousBranches = existed ? previous.Branches : (int?)null,
-                branchDelta = existed && exists ? next.Branches - previous.Branches : (int?)null,
-                currentBranches = exists ? next.Branches : (int?)null
+                status = previous is null ? "added" : next is null ? "removed" : "changed",
+                file = location.File,
+                line = location.Line,
+                previousCognitive = previous?.Score,
+                currentCognitive = next?.Score,
+                cognitiveDelta = next?.Score - previous?.Score,
+                previousBranches = previous?.Branches,
+                branchDelta = next?.Branches - previous?.Branches,
+                currentBranches = next?.Branches
             });
         }
 
         File.WriteAllText(output, JsonSerializer.Serialize(changes));
         return 0;
     }
+
+    private static IEnumerable<string> FileScopedNames(Routine[] rows) =>
+        rows.GroupBy(row => row.Name, StringComparer.Ordinal)
+            .Where(group => group.Skip(1).Any() || group.Any(row => row.FileLocal == true))
+            .Select(group => group.Key);
 
     private static Routine[] Read(string path)
     {
@@ -69,5 +71,5 @@ internal static class ReportComparison
     }
 
     /// <summary>A routine measurement, with optional scope metadata for older reports.</summary>
-    private readonly record struct Routine(string Name, int Score, int Branches, string File, int Line, bool? FileLocal);
+    private sealed record Routine(string Name, int Score, int Branches, string File, int Line, bool? FileLocal);
 }

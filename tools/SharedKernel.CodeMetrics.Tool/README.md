@@ -74,6 +74,8 @@ A new symbol must meet the configured bounds. A matching symbol outside a bound 
 
 A cohesion target can restrict the eligible population using `"cohesion": { "min": 0.30, "minMethods": 4, "statefulOnly": true }`. Both filters are optional. The method count is the report's eligible instance-method count. The stateful flag identifies types declaring an instance field or instance property, including compiler-represented members such as auto-properties. Re-measure with this version before enabling the stateful filter.
 
+A routine metric can exclude specific project-relative directories. For example, `"sourceLines": { "max": 60, "excludeFilePrefixes": ["Migrations/"] }` still checks other configured bounds in that directory. Use case-sensitive forward-slash paths with the trailing slash. This compares against the report's routine file, so `MigrationsReader/` stays in scope.
+
 ## Project inventories
 
 Run a single policy against multiple restored projects from the repository root. Supply a UTF-8 text file with one repository-relative C# project path per line. Generate it from the repository's production roots or CI project selection. For example:
@@ -84,3 +86,8 @@ Run a single policy against multiple restored projects from the repository root.
 For each project the command reads the original target frameworks from its restored `obj/project.assets.json` and measures every framework. `src/Widgets/Widgets.csproj` on `net11.0` writes `report.json` and `violations.json` under `TestResults/metrics/src/Widgets/Widgets.csproj/net11.0/`. Its optional allowance file is `baselines/src/Widgets/Widgets.csproj/net11.0.json`. A project without an allowance receives the full absolute check. Keep inputs outside the output directory. Review each allowance change. For different policies by role, submit a project list and targets for each role.
 
 An empty list, missing restore, or failed measurement fails the scan. Exit 1 means at least one policy violation. Exit 2 means invalid inputs or an unsuccessful measurement. The single-project command can measure projects that customize their intermediate directory.
+
+For generic signatures containing a nullable value-type parameter, the report spells out `System.Nullable<T>`.
+This distinguishes overloads taking a nullable value from overloads taking a nullable reference of the same type parameter name.
+Re-measure both revisions with the same tool when comparing such signatures across tool versions. Older reports can give
+both overloads the same name and cannot identify which one changed.

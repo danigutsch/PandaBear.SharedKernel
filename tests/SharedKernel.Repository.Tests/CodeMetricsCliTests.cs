@@ -23,6 +23,12 @@ public sealed class CodeMetricsCliTests
             """, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "B.cs"), """
             file class Local { public class Nested { public void Run() {} } }
+            #nullable enable
+            public static class Narrow
+            {
+                public static T? Value<T>(T? value) where T : class => value;
+                public static T? Value<T>(T? value) where T : struct => value;
+            }
             public partial class Ledger { public partial void Credit() => balance++; }
             """, ct);
         var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
@@ -46,6 +52,9 @@ public sealed class CodeMetricsCliTests
             localFiles.Select(row => row.GetProperty("file").GetString()).Distinct().Order().ToArray().ShouldBe(["A.cs", "B.cs"]);
             ledger.GetProperty("methods").GetInt32().ShouldBe(2);
             ledger.GetProperty("cohesion").GetDecimal().ShouldBe(1m);
+            var narrow = report.RootElement.EnumerateArray().Where(row => row.GetProperty("type").GetString() == "Narrow").ShouldHaveSingleItem();
+            var signatures = narrow.GetProperty("routines").EnumerateArray().Select(row => row.GetProperty("name").GetString()).Order(StringComparer.Ordinal).ToArray();
+            signatures.ShouldBe(["Narrow.Value<T>(System.Nullable<T>)", "Narrow.Value<T>(T?)"]);
         }
     }
 

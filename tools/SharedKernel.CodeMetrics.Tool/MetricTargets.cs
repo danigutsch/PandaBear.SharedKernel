@@ -95,14 +95,16 @@ internal static class MetricTargets
     }
 
     /// <summary>Identifies the report scope and configured interval for one metric.</summary>
-    private sealed record Limit(string Metric, bool Routine, decimal? Min, decimal? Max, int? MinMethods, bool StatefulOnly)
+    private sealed record Limit(string Metric, bool Routine, decimal? Min, decimal? Max, int? MinMethods, bool StatefulOnly, string[] ExcludedPrefixes)
     {
         internal static Limit Parse(JsonProperty entry)
         {
+            bool routine = IsRoutineMetric(entry.Name);
             var options = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
             foreach (var option in entry.Value.EnumerateObject())
             {
-                bool supported = option.Name is "min" or "max" || (entry.Name == "cohesion" && option.Name is "minMethods" or "statefulOnly");
+                bool supported = option.Name is "min" or "max" || (routine && option.Name == "excludeFilePrefixes")
+                    || (entry.Name == "cohesion" && option.Name is "minMethods" or "statefulOnly");
                 if (!supported || !options.TryAdd(option.Name, option.Value))
                 {
                     throw new InvalidDataException($"Invalid or repeated option '{option.Name}' for '{entry.Name}'.");
@@ -118,7 +120,22 @@ internal static class MetricTargets
                 throw new InvalidDataException($"Invalid bounds for '{entry.Name}'.");
             }
 
-            return new Limit(entry.Name, IsRoutineMetric(entry.Name), min, max, minMethods, stateful);
+            string[] prefixes = options.TryGetValue("excludeFilePrefixes", out var paths)
+                ? paths.EnumerateArray().Select(ReadDirectoryPrefix).ToArray()
+                : [];
+            return new Limit(entry.Name, routine, min, max, minMethods, stateful, prefixes);
+        }
+
+        private static string ReadDirectoryPrefix(JsonElement value)
+        {
+            string? prefix = value.GetString();
+            if (string.IsNullOrEmpty(prefix) || !prefix.EndsWith('/', StringComparison.Ordinal) || prefix.Contains('\\', StringComparison.Ordinal)
+                || prefix[..^1].Split('/').Any(part => part is "" or "." or ".." || part.Contains(':', StringComparison.Ordinal)))
+            {
+                throw new InvalidDataException("Use project-relative directory prefixes with a trailing slash.");
+            }
+
+            return prefix;
         }
 
         private static bool IsRoutineMetric(string metric) => metric switch
@@ -128,6 +145,8 @@ internal static class MetricTargets
             _ => throw new InvalidDataException($"Unknown metric '{metric}'.")
         };
 
+        private bool IsExcluded(string file) => ExcludedPrefixes.Any(prefix => file.StartsWith(prefix, StringComparison.Ordinal));
+
         internal IEnumerable<(JsonElement Row, string Symbol, string? Scope)> Measurements(JsonElement type, bool usesBaseline)
         {
             bool local = type.TryGetProperty("fileLocal", out var fileLocal) && fileLocal.GetBoolean();
@@ -135,6 +154,11 @@ internal static class MetricTargets
             {
                 foreach (var row in type.GetProperty("routines").EnumerateArray())
                 {
+                    if (ExcludedPrefixes.Length > 0 && IsExcluded(row.GetProperty("file").GetString()!))
+                    {
+                        continue;
+                    }
+
                     yield return (row, row.GetProperty("name").GetString()!, local ? row.GetProperty("file").GetString() : null);
                 }
             }
