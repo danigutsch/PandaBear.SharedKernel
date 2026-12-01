@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.Repositories.Forgejo.ForgejoLabelStore", "metric": "coupling", "actual": 55}
+]

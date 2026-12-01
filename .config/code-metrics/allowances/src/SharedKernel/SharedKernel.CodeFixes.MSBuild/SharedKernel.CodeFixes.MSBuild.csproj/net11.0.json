@@ -1,0 +1,6 @@
+[
+  {"symbol": "SharedKernel.CodeFixes.MSBuild.CodeFixFileChanges.Apply(Microsoft.CodeAnalysis.Solution, Microsoft.CodeAnalysis.Solution, System.Func<string, string, System.Xml.Linq.XNamespace, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Xml.Linq.XElement?>>, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 21},
+  {"symbol": "SharedKernel.CodeFixes.MSBuild.CodeFixFileChanges", "metric": "coupling", "actual": 50},
+  {"symbol": "SharedKernel.CodeFixes.MSBuild.CodeFixFileChanges.Apply(Microsoft.CodeAnalysis.Solution, Microsoft.CodeAnalysis.Solution, System.Func<string, string, System.Xml.Linq.XNamespace, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Xml.Linq.XElement?>>, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 86},
+  {"symbol": "SharedKernel.CodeFixes.MSBuild.MSBuildCodeFixRunner", "metric": "coupling", "actual": 55}
+]

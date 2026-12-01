@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.CI.GitHub.GitHubReleaseStore", "metric": "coupling", "actual": 42}
+]

@@ -8,6 +8,8 @@ Run `dotnet format SharedKernel.slnx --verify-no-changes --no-restore`, then `do
 
 Use file-scoped namespaces, nullable references, four spaces, one top-level type per new file, and XML documentation on public APIs. Do not append `Async` to methods. Preserve warnings-as-errors, vulnerability auditing, public API validation, authorization, validation, privacy, and meaningful regressions. Prove actionable behavior gaps with failing tests before production changes. Prefer existing .NET tools and platform APIs; review any new dependency, including transitives.
 
+The [production C# metrics policy](ci/code-metrics.md) describes the repository quality gate, baseline by project role, and advisory cohesion review.
+
 ## Shared test services
 
 Every service that tests need runs once per test run, and every test assembly that needs it borrows that one instance;

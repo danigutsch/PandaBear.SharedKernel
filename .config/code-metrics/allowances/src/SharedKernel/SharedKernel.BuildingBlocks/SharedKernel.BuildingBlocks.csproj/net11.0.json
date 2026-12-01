@@ -1,0 +1,5 @@
+[
+  {"symbol": "SharedKernel.BuildingBlocks.Iban.GetPattern(string)", "metric": "branchComplexity", "actual": 90},
+  {"symbol": "SharedKernel.BuildingBlocks.Iban.GetPattern(string)", "metric": "sourceLines", "actual": 93},
+  {"symbol": "SharedKernel.BuildingBlocks.PostalAddress.Create(string?, string?, string?, string?, string?, string?, string?, SharedKernel.BuildingBlocks.PostalAddressLabels?)", "metric": "parameters", "actual": 8}
+]

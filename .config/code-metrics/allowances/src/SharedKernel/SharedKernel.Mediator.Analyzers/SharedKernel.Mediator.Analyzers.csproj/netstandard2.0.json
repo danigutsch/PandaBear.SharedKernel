@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.Mediator.Analyzers.MediatorAnalyzer", "metric": "coupling", "actual": 49}
+]

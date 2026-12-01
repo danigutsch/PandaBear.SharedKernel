@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.Documentation.DocumentationConformanceChecker.ValidateCheck(SharedKernel.Documentation.DocumentationFactCheck, string)", "metric": "branchComplexity", "actual": 23},
+  {"symbol": "SharedKernel.Documentation.DocumentationSourceFacts", "metric": "coupling", "actual": 48}
+]

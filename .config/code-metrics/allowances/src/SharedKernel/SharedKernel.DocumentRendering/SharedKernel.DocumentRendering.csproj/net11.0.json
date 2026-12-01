@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.DocumentRendering.HtmlDocumentRenderer.RenderCore(SharedKernel.DocumentRendering.DocumentRenderRequest, int?, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 19},
+  {"symbol": "SharedKernel.DocumentRendering.HtmlDocumentRenderer.RenderCore(SharedKernel.DocumentRendering.DocumentRenderRequest, int?, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 84}
+]

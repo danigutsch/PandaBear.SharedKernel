@@ -326,7 +326,7 @@ jobs:
     needs: selection
     if: ${{ github.event.action != 'labeled' || github.event.label.name == 'ci:rerun' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -355,6 +355,30 @@ jobs:
       - name: Check governed literals against every library of the solution build
         if: needs.selection.outputs.build_required == 'true'
         run: dotnet test --project tests/SharedKernel.Style.Analyzers.Tests/SharedKernel.Style.Analyzers.Tests.csproj -c Release --no-build --no-restore --explicit only
+      - name: Enforce production code metrics
+        id: production-metrics
+        if: needs.selection.outputs.build_required == 'true'
+        env:
+          FULL: ${{ needs.selection.outputs.full_validation }}
+        run: |
+          inventory="$RUNNER_TEMP/metrics-projects.txt"
+          if [[ "$FULL" == true ]]; then
+            git ls-files 'src/**/*.csproj' 'tools/**/*.csproj' > "$inventory"
+          else
+            jq -r '.buildProjects[] | select(startswith("src/") or startswith("tools/"))' TestResults/selection/selection.json > "$inventory"
+            if [[ ! -s "$inventory" ]]; then
+              echo "No affected production projects."
+              exit 0
+            fi
+          fi
+          BuildProjectReferences=false dotnet run --project tools/SharedKernel.CodeMetrics.Tool -c Release --no-build --no-restore -- scan "$inventory" .config/code-metrics/targets.json .config/code-metrics/allowances TestResults/code-metrics
+      - name: Upload code metrics
+        if: ${{ !cancelled() && (steps.production-metrics.outcome == 'success' || steps.production-metrics.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-code-metrics
+          path: TestResults/code-metrics/
+          if-no-files-found: ignore
       - name: Verify pinned third-party actions
         if: needs.selection.outputs.build_required == 'true'
         run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-action-pins

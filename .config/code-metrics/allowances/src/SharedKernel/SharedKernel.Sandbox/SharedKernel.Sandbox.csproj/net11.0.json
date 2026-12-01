@@ -1,0 +1,6 @@
+[
+  {"symbol": "SharedKernel.Sandbox.DesiredSettings.Build(SharedKernel.Sandbox.SandboxConfiguration, SharedKernel.Sandbox.SettingsRiskFlags, System.Collections.Generic.IReadOnlyList<string>, bool)", "metric": "cognitiveComplexity", "actual": 24},
+  {"symbol": "SharedKernel.Sandbox.DesiredSettings.Build(SharedKernel.Sandbox.SandboxConfiguration, SharedKernel.Sandbox.SettingsRiskFlags, System.Collections.Generic.IReadOnlyList<string>, bool)", "metric": "branchComplexity", "actual": 21},
+  {"symbol": "SharedKernel.Sandbox.DesiredSettings.Build(SharedKernel.Sandbox.SandboxConfiguration, SharedKernel.Sandbox.SettingsRiskFlags, System.Collections.Generic.IReadOnlyList<string>, bool)", "metric": "sourceLines", "actual": 117},
+  {"symbol": "SharedKernel.Sandbox.WritePathPolicy.Classify(string, System.Collections.Generic.IReadOnlyList<string>)", "metric": "cognitiveComplexity", "actual": 17}
+]

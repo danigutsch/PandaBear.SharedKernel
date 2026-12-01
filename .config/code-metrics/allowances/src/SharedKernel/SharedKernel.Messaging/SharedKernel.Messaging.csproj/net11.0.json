@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.Messaging.EventEnvelope.EventEnvelope(string, string, string, System.Uri, string, int?, System.DateTimeOffset?, string?, string?, System.Uri?, string?, SharedKernel.Messaging.EventPayloadEncoding, string?)", "metric": "parameters", "actual": 13}
+]

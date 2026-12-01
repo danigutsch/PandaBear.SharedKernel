@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.Sandbox.Tool.SettingsCommand.Run(string, SharedKernel.Sandbox.Tool.SettingsMode, bool, SharedKernel.Sandbox.SettingsRiskFlags, SharedKernel.Sandbox.ISandboxEnvironment, System.IO.TextWriter, System.Action?, System.Threading.CancellationToken)", "metric": "parameters", "actual": 8}
+]

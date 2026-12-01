@@ -1,0 +1,6 @@
+[
+  {"symbol": "SharedKernel.IO.SeekableContent.Create(System.IO.Stream, long, int, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 22},
+  {"symbol": "SharedKernel.IO.SeekableContent.Create(System.IO.Stream, long, int, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 81},
+  {"symbol": "SharedKernel.IO.TarContent.Extract(System.IO.Stream, string, SharedKernel.IO.TarExtraction, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 27},
+  {"symbol": "SharedKernel.IO.TarContent.Extract(System.IO.Stream, string, SharedKernel.IO.TarExtraction, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 89}
+]

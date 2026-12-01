@@ -1,0 +1,19 @@
+[
+  {"symbol": "SharedKernel.SecretScanning.CardNumberValidator.Brand(string)", "metric": "branchComplexity", "actual": 42},
+  {"symbol": "SharedKernel.SecretScanning.SecretRuleCatalog.Build()", "metric": "sourceLines", "actual": 350},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.ScanCatalog(string, string)", "metric": "cognitiveComplexity", "actual": 26},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.ScanLines(string, string, SharedKernel.SecretScanning.SecretScanContext, bool)", "metric": "cognitiveComplexity", "actual": 31},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.ScanIbans(string, string)", "metric": "cognitiveComplexity", "actual": 18},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.ScanLines(string, string, SharedKernel.SecretScanning.SecretScanContext, bool)", "metric": "branchComplexity", "actual": 25},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.LineFinding(string, int, SharedKernel.SecretScanning.KeyClass, int, string, int, string, SharedKernel.SecretScanning.SecretScanContext, bool)", "metric": "branchComplexity", "actual": 33},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.ScanCardNumbers(string, string)", "metric": "branchComplexity", "actual": 25},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.ScanHighEntropy(string, string)", "metric": "branchComplexity", "actual": 45},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner", "metric": "coupling", "actual": 53},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.QuestionFinding(string, int, int, int, string, int, int, SharedKernel.SecretScanning.Confidence)", "metric": "parameters", "actual": 8},
+  {"symbol": "SharedKernel.SecretScanning.SecretScanner.LineFinding(string, int, SharedKernel.SecretScanning.KeyClass, int, string, int, string, SharedKernel.SecretScanning.SecretScanContext, bool)", "metric": "parameters", "actual": 9},
+  {"symbol": "SharedKernel.SecretScanning.TotpUri.TryDecodeParameters(System.ReadOnlyMemory<byte>, out SharedKernel.SecretScanning.MigratedOtp?)", "metric": "cognitiveComplexity", "actual": 24},
+  {"symbol": "SharedKernel.SecretScanning.TotpUri.TryNormalizeOtpauth(string, string?, string?, out string?)", "metric": "cognitiveComplexity", "actual": 18},
+  {"symbol": "SharedKernel.SecretScanning.TotpUri.TryDecodeParameters(System.ReadOnlyMemory<byte>, out SharedKernel.SecretScanning.MigratedOtp?)", "metric": "branchComplexity", "actual": 25},
+  {"symbol": "SharedKernel.SecretScanning.TotpUri.TryNormalizeOtpauth(string, string?, string?, out string?)", "metric": "branchComplexity", "actual": 28},
+  {"symbol": "SharedKernel.SecretScanning.TotpUri.TryNormalizeOtpauth(string, string?, string?, out string?)", "metric": "sourceLines", "actual": 82}
+]

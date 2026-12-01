@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.Versioning.Tool.VersioningCommandLine", "metric": "coupling", "actual": 79},
+  {"symbol": "SharedKernel.Versioning.Tool.VersioningCommandLine.CreateVerifyConsumer(SharedKernel.Versioning.ConsumerVerifier)", "metric": "sourceLines", "actual": 82}
+]

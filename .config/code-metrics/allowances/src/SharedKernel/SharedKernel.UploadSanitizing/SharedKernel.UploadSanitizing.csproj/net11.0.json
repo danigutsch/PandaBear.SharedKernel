@@ -1,0 +1,11 @@
+[
+  {"symbol": "SharedKernel.UploadSanitizing.Fonts.Woff2Reader.ReadTableEntry(System.ReadOnlySpan<byte>, ref int, ref int, ref int)", "metric": "cognitiveComplexity", "actual": 22},
+  {"symbol": "SharedKernel.UploadSanitizing.Images.AvifReader.TryReadPrimaryExtents(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, uint, int, out int, out int)", "metric": "cognitiveComplexity", "actual": 23},
+  {"symbol": "SharedKernel.UploadSanitizing.Images.JpegSanitizer.Clean(System.Span<byte>, out int, out int)", "metric": "cognitiveComplexity", "actual": 33},
+  {"symbol": "SharedKernel.UploadSanitizing.Images.JpegSanitizer.Clean(System.Span<byte>, out int, out int)", "metric": "branchComplexity", "actual": 21},
+  {"symbol": "SharedKernel.UploadSanitizing.Images.JpegSanitizer.Clean(System.Span<byte>, out int, out int)", "metric": "sourceLines", "actual": 95},
+  {"symbol": "SharedKernel.UploadSanitizing.Images.PngSanitizer.Clean(System.Span<byte>, out int, out int, out bool)", "metric": "cognitiveComplexity", "actual": 19},
+  {"symbol": "SharedKernel.UploadSanitizing.Images.WebpSanitizer.Clean(System.Span<byte>, out int, out int, out int, out bool)", "metric": "cognitiveComplexity", "actual": 23},
+  {"symbol": "SharedKernel.UploadSanitizing.Images.WebpSanitizer.Clean(System.Span<byte>, out int, out int, out int, out bool)", "metric": "branchComplexity", "actual": 24},
+  {"symbol": "SharedKernel.UploadSanitizing.Images.WebpSanitizer.Clean(System.Span<byte>, out int, out int, out int, out bool)", "metric": "sourceLines", "actual": 101}
+]

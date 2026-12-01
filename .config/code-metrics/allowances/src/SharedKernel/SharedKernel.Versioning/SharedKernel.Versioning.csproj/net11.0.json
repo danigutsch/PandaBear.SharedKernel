@@ -1,0 +1,23 @@
+[
+  {"symbol": "SharedKernel.Versioning.CandidateEvidenceMerge.Run(string, System.Collections.Generic.IReadOnlyList<string>, string, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 18},
+  {"symbol": "SharedKernel.Versioning.CandidateSourceLinkVerification.Run(string, string, string, System.Collections.Generic.IReadOnlyList<string>, string, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 20},
+  {"symbol": "SharedKernel.Versioning.CandidateSourceLinkVerification.Run(string, string, string, System.Collections.Generic.IReadOnlyList<string>, string, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 21},
+  {"symbol": "SharedKernel.Versioning.CandidateSourceLinkVerification", "metric": "coupling", "actual": 62},
+  {"symbol": "SharedKernel.Versioning.CandidateSourceLinkVerification.Run(string, string, string, System.Collections.Generic.IReadOnlyList<string>, string, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 117},
+  {"symbol": "SharedKernel.Versioning.CandidateValidator", "metric": "coupling", "actual": 52},
+  {"symbol": "SharedKernel.Versioning.ConsumerVerifier.Verify(SharedKernel.Versioning.ConsumerVerificationOptions, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 17},
+  {"symbol": "SharedKernel.Versioning.ConsumerVerifier.ValidateConsumer(string, string, string, System.Collections.Generic.HashSet<string>)", "metric": "cognitiveComplexity", "actual": 20},
+  {"symbol": "SharedKernel.Versioning.ConsumerVerifier.Verify(SharedKernel.Versioning.ConsumerVerificationOptions, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 29},
+  {"symbol": "SharedKernel.Versioning.ConsumerVerifier", "metric": "coupling", "actual": 64},
+  {"symbol": "SharedKernel.Versioning.ConsumerVerifier.Verify(SharedKernel.Versioning.ConsumerVerificationOptions, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 137},
+  {"symbol": "SharedKernel.Versioning.PackageConsumption.ConsumeSamples(SharedKernel.Versioning.ExternalCommands, string, string, string, bool, string, string, string[], System.Collections.Generic.Dictionary<string, string>, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 20},
+  {"symbol": "SharedKernel.Versioning.PackageConsumption.ConsumeSamples(SharedKernel.Versioning.ExternalCommands, string, string, string, bool, string, string, string[], System.Collections.Generic.Dictionary<string, string>, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "parameters", "actual": 11},
+  {"symbol": "SharedKernel.Versioning.PackageLockInventory.AddAssetsPackages(string, string, System.Collections.Generic.Dictionary<string, System.Collections.Generic.SortedSet<string>>?, System.Collections.Generic.List<(string Project, string Package)>)", "metric": "cognitiveComplexity", "actual": 18},
+  {"symbol": "SharedKernel.Versioning.PortableSourceLink.CheckMapping(System.Reflection.Metadata.MetadataReader, System.Uri, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 22},
+  {"symbol": "SharedKernel.Versioning.PortableSourceLink.CheckMapping(System.Reflection.Metadata.MetadataReader, System.Uri, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 25},
+  {"symbol": "SharedKernel.Versioning.PortableSourceLink", "metric": "coupling", "actual": 43},
+  {"symbol": "SharedKernel.Versioning.RepositoryFrameworks.Resolve(string, string, System.Collections.Generic.List<(string LocalName, string Value, bool Conditional)>, string, System.Collections.Generic.HashSet<string>)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.Versioning.ToolPackageCheck", "metric": "coupling", "actual": 49},
+  {"symbol": "SharedKernel.Versioning.ToolPackageCheck.Run(string, string, string, System.Collections.Generic.IReadOnlyList<string>, System.Uri, SharedKernel.Versioning.ExternalCommands, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "parameters", "actual": 8},
+  {"symbol": "SharedKernel.Versioning.ToolPackageCheck.Audit(string, string, string, System.Collections.Generic.IReadOnlyList<string>, System.Uri, SharedKernel.Versioning.ExternalCommands, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "parameters", "actual": 8}
+]

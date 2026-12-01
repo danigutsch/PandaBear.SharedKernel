@@ -1,0 +1,12 @@
+[
+  {"symbol": "SharedKernel.RepoConfig.Tool.LinuxResourceBudgetSampler.ReadCgroupHeadroom(System.Func<string, string?>)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigCommandLine", "metric": "coupling", "actual": 82},
+  {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigCommandLine.CreateNewCommand(SharedKernel.RepoConfig.Tool.RepoConfigToolEnvironment, SharedKernel.CommandLine.RootOption)", "metric": "sourceLines", "actual": 118},
+  {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigCommandLine.CreateRunIsolatedPodmanCommand(SharedKernel.RepoConfig.Tool.RepoConfigToolEnvironment)", "metric": "sourceLines", "actual": 116},
+  {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigToolApplication", "metric": "coupling", "actual": 88},
+  {"symbol": "SharedKernel.RepoConfig.Tool.ResourceBudgetCommandLine", "metric": "coupling", "actual": 47},
+  {"symbol": "SharedKernel.RepoConfig.Tool.ResourceBudgetCommandLine.Run(string, string, string, SharedKernel.RepoConfig.Tool.ResourceBudgetGuard.Limits, System.TimeSpan, bool, string[], System.Threading.CancellationToken)", "metric": "parameters", "actual": 8},
+  {"symbol": "SharedKernel.RepoConfig.Tool.ResourceBudgetCommandLine.Create()", "metric": "sourceLines", "actual": 102},
+  {"symbol": "SharedKernel.RepoConfig.Tool.ResourceBudgetGuard.Run(SharedKernel.RepoConfig.Tool.ResourceBudgetGuard.Limits, System.Func<SharedKernel.RepoConfig.Tool.ResourceBudgetGuard.Sample>, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task>, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.RepoConfig.Tool.ResourceBudgetGuard.ChildResult>>, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 22},
+  {"symbol": "SharedKernel.RepoConfig.Tool.ResourceBudgetProcess.Capture(SharedKernel.RepoConfig.Tool.ResourceBudgetProcess.ProcessIdentity?, SharedKernel.RepoConfig.Tool.ResourceBudgetProcess.ProcReader, bool)", "metric": "cognitiveComplexity", "actual": 31}
+]

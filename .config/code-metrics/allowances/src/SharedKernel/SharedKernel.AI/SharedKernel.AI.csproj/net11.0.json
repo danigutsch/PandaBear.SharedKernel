@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.AI.LiteLlmImageTextGenerator", "metric": "coupling", "actual": 64}
+]

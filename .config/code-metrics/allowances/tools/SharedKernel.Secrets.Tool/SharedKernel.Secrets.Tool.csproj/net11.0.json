@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.Secrets.Tool.SecretsCommandLine", "metric": "coupling", "actual": 41},
+  {"symbol": "SharedKernel.Secrets.Tool.SecretsCommandLine.Create(SharedKernel.Secrets.Tool.SecretsEnvironment)", "metric": "sourceLines", "actual": 269}
+]
