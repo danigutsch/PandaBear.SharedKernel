@@ -298,7 +298,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
         type = owner.ToDisplayString(),
         fileLocal,
         file = fileLocal ? Path.GetRelativePath(Path.GetDirectoryName(project)!, group.First().SyntaxTree.FilePath).Replace(Path.DirectorySeparatorChar, '/') : null,
-        stateful = owner.GetMembers().Any(member => !member.IsStatic && member is IFieldSymbol or IPropertySymbol),
+        stateful = owner.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic),
         inheritanceDepth,
         directInterfaces = owner.Interfaces.Length,
         routines,

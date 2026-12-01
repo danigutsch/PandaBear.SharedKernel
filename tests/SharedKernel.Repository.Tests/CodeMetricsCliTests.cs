@@ -24,6 +24,11 @@ public sealed class CodeMetricsCliTests
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "B.cs"), """
             file class Local { public class Nested { public void Run() {} } }
             #nullable enable
+            public interface IContract { string Name { get; } }
+            public class Computed { public int Current => 2; }
+            public class Counter { public int Value { get; set; } }
+            public class Captured(int n) { public int Read() => n; }
+            public record Label(string Text);
             public static class Narrow
             {
                 public static T? Value<T>(T? value) where T : class => value;
@@ -52,6 +57,9 @@ public sealed class CodeMetricsCliTests
             localFiles.Select(row => row.GetProperty("file").GetString()).Distinct().Order().ToArray().ShouldBe(["A.cs", "B.cs"]);
             ledger.GetProperty("methods").GetInt32().ShouldBe(2);
             ledger.GetProperty("cohesion").GetDecimal().ShouldBe(1m);
+            var stateful = report.RootElement.EnumerateArray().Where(row => row.GetProperty("stateful").GetBoolean())
+                .Select(row => row.GetProperty("type").GetString()).Order(StringComparer.Ordinal).ToArray();
+            stateful.ShouldBe(["Captured", "Counter", "Label", "Ledger"]);
             var narrow = report.RootElement.EnumerateArray().Where(row => row.GetProperty("type").GetString() == "Narrow").ShouldHaveSingleItem();
             var signatures = narrow.GetProperty("routines").EnumerateArray().Select(row => row.GetProperty("name").GetString()).Order(StringComparer.Ordinal).ToArray();
             signatures.ShouldBe(["Narrow.Value<T>(System.Nullable<T>)", "Narrow.Value<T>(T?)"]);
