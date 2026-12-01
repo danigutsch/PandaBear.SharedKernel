@@ -5,11 +5,27 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-const string usage = "Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json\n       code-metrics compare BASE.json HEAD.json CHANGES.json\n       code-metrics check REPORT.json TARGETS.json VIOLATIONS.json";
+const string usage = "Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json\n       code-metrics compare BASE.json HEAD.json CHANGES.json\n       code-metrics check REPORT.json TARGETS.json VIOLATIONS.json [BASELINE-VIOLATIONS.json]\n       code-metrics scan PROJECTS.txt TARGETS.json BASELINES_DIRECTORY OUTPUT_DIRECTORY";
 if (args is ["--help"] or ["-h"])
 {
     Console.Out.WriteLine(usage);
     return 0;
+}
+
+static string RoutineName(IMethodSymbol method)
+{
+    var format = SymbolDisplayFormat.CSharpErrorMessageFormat;
+    var parts = method.ToDisplayParts(format);
+    for (int i = 1; i < parts.Length; i++)
+    {
+        if (parts[i].ToString() == "?" && parts[i - 1].Symbol is ITypeParameterSymbol { IsValueType: true })
+        {
+            // T? is also the display spelling of a nullable reference parameter. These overloads can coexist.
+            return method.ToDisplayString(format.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.ExpandNullable));
+        }
+    }
+
+    return parts.ToDisplayString();
 }
 
 static bool OutputOverlaps(string outputPath, params string[] inputs)
@@ -65,6 +81,16 @@ if (args is ["compare", var baseline, var current, var output])
 if (args is ["check", var report, var targets, var violations])
 {
     return OutputOverlaps(violations, report, targets) ? 2 : MetricTargets.Check(report, targets, violations);
+}
+
+if (args is ["check", var reportPath, var policyPath, var outputPath, var allowancePath])
+{
+    return OutputOverlaps(outputPath, reportPath, policyPath, allowancePath) ? 2 : MetricTargets.Check(reportPath, policyPath, outputPath, allowancePath);
+}
+
+if (args is ["scan", var projects, var scanTargets, var baselines, var scanOutput])
+{
+    return ProjectScan.Run(projects, scanTargets, baselines, scanOutput);
 }
 
 if (args.Length != 3)
@@ -156,7 +182,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
             var span = routine.GetLocation().GetLineSpan();
             routines.Add(new
             {
-                name = symbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat),
+                name = RoutineName(symbol),
                 file = Path.GetRelativePath(Path.GetDirectoryName(project)!, span.Path).Replace(Path.DirectorySeparatorChar, '/'),
                 line = span.StartLinePosition.Line + 1,
                 sourceLines = span.EndLinePosition.Line - span.StartLinePosition.Line + 1,
@@ -271,6 +297,8 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
     {
         type = owner.ToDisplayString(),
         fileLocal,
+        file = fileLocal ? Path.GetRelativePath(Path.GetDirectoryName(project)!, group.First().SyntaxTree.FilePath).Replace(Path.DirectorySeparatorChar, '/') : null,
+        stateful = owner.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic),
         inheritanceDepth,
         directInterfaces = owner.Interfaces.Length,
         routines,
@@ -278,7 +306,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
         sharedState = methods.OrderBy(entry => entry.Key.ToDisplayString(), StringComparer.Ordinal)
             .Select(entry => new
             {
-                method = entry.Key.ToDisplayString(),
+                method = RoutineName(entry.Key),
                 members = entry.Value.Select(member => member.Name).Order(StringComparer.Ordinal)
             }),
         methods = visible.Length,

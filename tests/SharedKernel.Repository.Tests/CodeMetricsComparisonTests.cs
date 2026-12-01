@@ -37,6 +37,27 @@ public sealed class CodeMetricsComparisonTests
         changes[2].GetProperty("branchDelta").GetInt32().ShouldBe(1);
     }
 
+    [Fact]
+    public async Task Comparing_an_ambiguous_legacy_signature_requests_new_measurements()
+    {
+        // Arrange
+        using var scope = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        const string report = """
+            [{"fileLocal":false,"routines":[
+            {"name":"M<T>(T?)","file":"a.cs","line":2,"cognitiveComplexity":1,"branchComplexity":2},
+            {"name":"M<T>(T?)","file":"a.cs","line":3,"cognitiveComplexity":0,"branchComplexity":1}]}]
+            """;
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
+
+        // Act
+        var result = await CodeMetricsProcess.RunTool(scope.Path, "compare", "report", "report", "changes");
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+        result.Error.ShouldContain("Re-measure", StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(0, "--help")]
     [InlineData(0, "-h")]
