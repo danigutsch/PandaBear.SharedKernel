@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <IsPackable>true</IsPackable>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>SharedKernel.CodeMetrics.Tool</RootNamespace>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>code-metrics</ToolCommandName>
+        <PackageId>PandaBear.SharedKernel.CodeMetrics.Tool</PackageId>
+        <Description>Measures C# type coupling and cohesion.</Description>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>quality;coupling;cohesion;dotnet-tool;shared-kernel</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/CognitiveComplexity.cs" Link="CognitiveComplexity.cs" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

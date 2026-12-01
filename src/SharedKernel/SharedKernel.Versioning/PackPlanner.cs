@@ -13,6 +13,7 @@ public static class PackPlanner
         "SharedKernel.Testing.CodeFixRunner",
         "SharedKernel.PlaywrightMcp.Tool",
         "SharedKernel.Documentation.Tool",
+        "SharedKernel.CodeMetrics.Tool",
         "SharedKernel.RepoConfig.Tool",
         "SharedKernel.CI.Tool",
         "SharedKernel.K6.Tool",

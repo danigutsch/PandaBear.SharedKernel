@@ -1,0 +1,56 @@
+name: C# code metrics
+description: Write per-type coupling and cohesion counts to JSON
+inputs:
+  project:
+    description: Path to a trusted C# project
+    required: true
+  framework:
+    description: Target framework to evaluate
+    required: true
+  output:
+    description: JSON output path
+    default: metrics.json
+  baseline:
+    description: Optional base revision report from the same project and framework
+    default: ''
+  changes:
+    description: Output path for routine score changes when a baseline is supplied
+    default: metrics-changes.json
+  targets:
+    description: Optional JSON file containing inclusive absolute metric targets
+    default: ''
+  violations:
+    description: Output path for absolute target violations
+    default: metrics-violations.json
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        BASELINE: ${{ inputs.baseline }}
+        TARGETS: ${{ inputs.targets }}
+        REPORT: ${{ inputs.output }}
+        CHANGES: ${{ inputs.changes }}
+        VIOLATIONS: ${{ inputs.violations }}
+      run: dotnet tool run code-metrics -- validate-paths "$PROJECT" "$BASELINE" "$TARGETS" "$REPORT" "$CHANGES" "$VIOLATIONS"
+    - shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        FRAMEWORK: ${{ inputs.framework }}
+        OUTPUT: ${{ inputs.output }}
+      run: dotnet tool run code-metrics -- "$PROJECT" "$FRAMEWORK" "$OUTPUT"
+    - if: inputs.baseline != ''
+      shell: bash
+      env:
+        BASELINE: ${{ inputs.baseline }}
+        CURRENT: ${{ inputs.output }}
+        CHANGES: ${{ inputs.changes }}
+      run: dotnet tool run code-metrics -- compare "$BASELINE" "$CURRENT" "$CHANGES"
+    - if: inputs.targets != ''
+      shell: bash
+      env:
+        REPORT: ${{ inputs.output }}
+        TARGETS: ${{ inputs.targets }}
+        VIOLATIONS: ${{ inputs.violations }}
+      run: dotnet tool run code-metrics -- check "$REPORT" "$TARGETS" "$VIOLATIONS"

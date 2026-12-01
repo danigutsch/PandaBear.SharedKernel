@@ -270,3 +270,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
    with `[diagram]` without running them.
 4. Write the packed README, and add the test project to the `windows-package-consumption` job's test step when
    consumers run the tool on Windows.
+
+## C# code metrics
+
+The [code-metrics tool](../tools/SharedKernel.CodeMetrics.Tool/README.md) produces a per-type JSON report of outgoing coupling and shared-state cohesion for a selected project and target framework. Use the same .NET tool manifest locally and in CI.

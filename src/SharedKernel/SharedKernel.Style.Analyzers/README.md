@@ -368,3 +368,15 @@ verified guards.
 [*.cs]
 dotnet_diagnostic.SKSTYLE019.severity = suggestion
 ```
+
+### SKSTYLE020
+
+Opt into nesting-weighted cognitive complexity for selected C# files. The diagnostic points to a routine, supplies contributing decision locations, and fires when the score exceeds the threshold (default 15).
+
+```ini
+[*.cs]
+dotnet_diagnostic.SKSTYLE020.severity = suggestion
+dotnet_code_quality.SKSTYLE020.threshold = 15
+```
+
+The code-metrics .NET tool uses the same calculation. Each if, loop, switch statement or expression, catch and ternary costs one plus its nesting depth. Else-if continues at the previous if's depth. A final else costs one. Switch arms, patterns, boolean operators and recursion add no points under this convention. The calculation excludes nested local functions and lambdas.
