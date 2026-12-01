@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-const string usage = "Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json\n       code-metrics compare BASE.json HEAD.json CHANGES.json\n       code-metrics check REPORT.json TARGETS.json VIOLATIONS.json";
+const string usage = "Usage: code-metrics PROJECT FRAMEWORK OUTPUT.json\n       code-metrics compare BASE.json HEAD.json CHANGES.json\n       code-metrics check REPORT.json TARGETS.json VIOLATIONS.json [BASELINE-VIOLATIONS.json]\n       code-metrics scan PROJECTS.txt TARGETS.json BASELINES_DIRECTORY OUTPUT_DIRECTORY";
 if (args is ["--help"] or ["-h"])
 {
     Console.Out.WriteLine(usage);
@@ -65,6 +65,16 @@ if (args is ["compare", var baseline, var current, var output])
 if (args is ["check", var report, var targets, var violations])
 {
     return OutputOverlaps(violations, report, targets) ? 2 : MetricTargets.Check(report, targets, violations);
+}
+
+if (args is ["check", var reportPath, var policyPath, var outputPath, var allowancePath])
+{
+    return OutputOverlaps(outputPath, reportPath, policyPath, allowancePath) ? 2 : MetricTargets.Check(reportPath, policyPath, outputPath, allowancePath);
+}
+
+if (args is ["scan", var projects, var scanTargets, var baselines, var scanOutput])
+{
+    return ProjectScan.Run(projects, scanTargets, baselines, scanOutput);
 }
 
 if (args.Length != 3)
@@ -271,6 +281,8 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
     {
         type = owner.ToDisplayString(),
         fileLocal,
+        file = fileLocal ? Path.GetRelativePath(Path.GetDirectoryName(project)!, group.First().SyntaxTree.FilePath).Replace(Path.DirectorySeparatorChar, '/') : null,
+        stateful = owner.GetMembers().Any(member => !member.IsStatic && member is IFieldSymbol or IPropertySymbol),
         inheritanceDepth,
         directInterfaces = owner.Interfaces.Length,
         routines,

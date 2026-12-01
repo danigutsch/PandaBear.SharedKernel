@@ -31,6 +31,80 @@ public sealed class CodeMetricsPolicyTests
     }
 
     [Theory]
+    [InlineData(9, 0)]
+    [InlineData(8, 0)]
+    [InlineData(10, 1)]
+    public async Task Gates_new_and_worsening_debt_against_the_matching_symbol(int parameters, int regressions)
+    {
+        using var scope = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        const string baseline = """[{"symbol":"F","metric":"parameters","actual":9,"file":"a.cs"}]""";
+        const string policy = """{"parameters":{"max":7}}""";
+        var report = $$"""
+            [{"type":"Local","fileLocal":true,"file":"a.cs","routines":[{"name":"F","parameters":{{parameters}},"file":"a.cs"}]},
+             {"type":"Local","fileLocal":true,"file":"b.cs","routines":[{"name":"F","parameters":8,"file":"b.cs"}]}]
+            """;
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "baseline"), baseline, ct);
+        var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output", "baseline");
+        result.ExitCode.ShouldBe(1, result.Error);
+        using var output = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "output"), ct));
+        output.RootElement.GetArrayLength().ShouldBe(1 + regressions);
+        output.RootElement.EnumerateArray().Last().GetProperty("file").GetString().ShouldBe("b.cs");
+    }
+
+    [Theory]
+    [InlineData(3, true, 0)]
+    [InlineData(4, false, 0)]
+    [InlineData(4, true, 1)]
+    public async Task Limits_cohesion_to_the_configured_population(int methods, bool stateful, int expected)
+    {
+        using var scope = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        const string policy = """{"cohesion":{"min":0.30,"minMethods":4,"statefulOnly":true}}""";
+        var report = JsonSerializer.Serialize(new[] { new { type = "Ledger", cohesion = 0.25, methods, stateful } });
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
+        var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output");
+        result.ExitCode.ShouldBe(expected, result.Error);
+    }
+
+    [Theory]
+    [InlineData(0.10, 0.20, 1)]
+    [InlineData(0.20, 0.20, 0)]
+    [InlineData(0.25, 0.20, 0)]
+    [InlineData(0.30, 0.20, 0)]
+    public async Task Gates_cohesion_at_the_lower_bound(double actual, double prior, int expected)
+    {
+        using var scope = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        var report = JsonSerializer.Serialize(new[] { new { type = "Ledger", cohesion = actual } });
+        var baseline = JsonSerializer.Serialize(new[] { new { symbol = "Ledger", metric = "cohesion", actual = prior } });
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "baseline"), baseline, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), """{"cohesion":{"min":0.30}}""", ct);
+        var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output", "baseline");
+        result.ExitCode.ShouldBe(expected, result.Error);
+    }
+
+    [Theory]
+    [InlineData("""[{"symbol":"","metric":"parameters","actual":9}]""")]
+    [InlineData("""[{"symbol":"A","metric":"parameters","actual":9},{"symbol":"A","metric":"parameters","actual":10}]""")]
+    [InlineData("""[{"symbol":"A","metric":"parameters"}]""")]
+    public async Task Rejects_incomplete_or_duplicate_allowances(string baseline)
+    {
+        using var scope = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), Report, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), """{"parameters":{"max":7}}""", ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "baseline"), baseline, ct);
+        var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output", "baseline");
+        result.ExitCode.ShouldBe(2, result.Error);
+        File.Exists(Path.Combine(scope.Path, "output")).ShouldBeFalse();
+    }
+
+    [Theory]
     [InlineData("{}")]
     [InlineData("""{"typo":{"max":1}}""")]
     [InlineData("""{"methods":{}}""")]
@@ -40,6 +114,9 @@ public sealed class CodeMetricsPolicyTests
     [InlineData("""{"methods":{"max":1,"max":2}}""")]
     [InlineData("""{"methods":{"other":1}}""")]
     [InlineData("""{"methods":{"max":"two"}}""")]
+    [InlineData("""{"methods":{"min":0,"minMethods":4}}""")]
+    [InlineData("""{"cohesion":{"min":0,"minMethods":-1}}""")]
+    [InlineData("""{"cohesion":{"min":0,"statefulOnly":"yes"}}""")]
     [InlineData("invalid JSON")]
     public async Task Rejects_invalid_policies(string policy)
     {

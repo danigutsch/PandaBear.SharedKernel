@@ -63,3 +63,24 @@ Each bound is inclusive. Supply both bounds for a range, or set both to the same
 The command writes a JSON array containing the symbol, metric, actual value and configured bounds for each violation. Exit codes are 0 for passing, 1 for violations, and 2 for invalid inputs or an I/O failure. In the GitHub action, set the optional targets input to the policy path. It checks every measured symbol on the current revision, including when a baseline is supplied.
 
 File-local types (including their nested types) are compared within their project-relative source file. Moving such a type to another file appears as removal and addition. Ordinary routines retain their identity across file moves. Partial method declarations and implementations count once for cohesion. Use distinct input and output paths; the action checks all enabled outputs before measuring the project.
+
+## Existing violations
+
+The optional final input to `check` is a violations file from the same project and framework. For example, capture existing violations once with the four-argument command above. Commit the reviewed violations alongside the policy and use a separate output file on subsequent runs.
+
+    dotnet tool run code-metrics -- check metrics.json targets.json regressions.json baseline-violations.json
+
+A new symbol must meet the configured bounds. A matching symbol outside a bound passes while its value stays equal to or improves on the committed allowance. The matching key is the metric and fully qualified symbol, plus project-relative file for file-local types and their routines. The baseline records an absolute value. Lower the allowance for an improved upper-bound metric, raise it for an improved lower-bound metric, and remove an allowance once the symbol meets the target or disappears. Review these edits alongside the source change.
+
+A cohesion target can restrict the eligible population using `"cohesion": { "min": 0.30, "minMethods": 4, "statefulOnly": true }`. Both filters are optional. The method count is the report's eligible instance-method count. The stateful flag identifies types declaring an instance field or instance property, including compiler-represented members such as auto-properties. Re-measure with this version before enabling the stateful filter.
+
+## Project inventories
+
+Run a single policy against multiple restored projects from the repository root. Supply a UTF-8 text file with one repository-relative C# project path per line. Generate it from the repository's production roots or CI project selection. For example:
+
+    git ls-files 'src/**/*.csproj' 'tools/**/*.csproj' > projects.txt
+    dotnet tool run code-metrics -- scan projects.txt targets.json baselines TestResults/metrics
+
+For each project the command reads the original target frameworks from its restored `obj/project.assets.json` and measures every framework. `src/Widgets/Widgets.csproj` on `net11.0` writes `report.json` and `violations.json` under `TestResults/metrics/src/Widgets/Widgets.csproj/net11.0/`. Its optional allowance file is `baselines/src/Widgets/Widgets.csproj/net11.0.json`. A project without an allowance receives the full absolute check. Keep inputs outside the output directory. Review each allowance change. For different policies by role, submit a project list and targets for each role.
+
+An empty list, missing restore, or failed measurement fails the scan. Exit 1 means at least one policy violation. Exit 2 means invalid inputs or an unsuccessful measurement. The single-project command can measure projects that customize their intermediate directory.

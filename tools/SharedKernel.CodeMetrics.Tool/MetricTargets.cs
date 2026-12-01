@@ -6,29 +6,22 @@ namespace SharedKernel.CodeMetrics.Tool;
 internal static class MetricTargets
 {
     /// <summary>Writes every violation and returns the CI gate exit status.</summary>
-    internal static int Check(string reportPath, string targetPath, string outputPath)
+    internal static int Check(string reportPath, string targetPath, string outputPath, string? baselinePath = null)
     {
         try
         {
             using var policy = JsonDocument.Parse(File.ReadAllBytes(targetPath));
             var limits = ReadLimits(policy.RootElement);
+            var allowances = ReadAllowances(baselinePath);
             using var report = JsonDocument.Parse(File.ReadAllBytes(reportPath));
             var violations = new List<object>();
             foreach (var type in report.RootElement.EnumerateArray())
             {
-                var typeName = type.GetProperty("type").GetString();
                 foreach (var limit in limits)
                 {
-                    if (limit.Routine)
+                    foreach (var (row, symbol, file) in limit.Measurements(type, baselinePath is not null))
                     {
-                        foreach (var routine in type.GetProperty("routines").EnumerateArray())
-                        {
-                            Evaluate(routine, routine.GetProperty("name").GetString(), limit);
-                        }
-                    }
-                    else
-                    {
-                        Evaluate(type, typeName, limit);
+                        Evaluate(row, symbol, file, limit);
                     }
                 }
             }
@@ -36,7 +29,7 @@ internal static class MetricTargets
             File.WriteAllText(outputPath, JsonSerializer.Serialize(violations));
             return violations.Count == 0 ? 0 : 1;
 
-            void Evaluate(JsonElement row, string? symbol, Limit limit)
+            void Evaluate(JsonElement row, string symbol, string? file, Limit limit)
             {
                 var metric = row.GetProperty(limit.Metric);
                 if (limit.Metric == "cohesion" && metric.ValueKind == JsonValueKind.Null)
@@ -45,9 +38,10 @@ internal static class MetricTargets
                 }
 
                 decimal actual = metric.GetDecimal();
-                if (actual < limit.Min || actual > limit.Max)
+                bool allowed = allowances.TryGetValue((symbol, limit.Metric, file), out decimal prior);
+                if ((actual < limit.Min && (!allowed || actual < prior)) || (actual > limit.Max && (!allowed || actual > prior)))
                 {
-                    violations.Add(new { symbol, metric = limit.Metric, actual, min = limit.Min, max = limit.Max });
+                    violations.Add(new { symbol, file, metric = limit.Metric, actual, min = limit.Min, max = limit.Max });
                     Console.Error.WriteLine(FormattableString.Invariant($"{symbol}: {limit.Metric} = {actual} violates configured bounds"));
                 }
             }
@@ -65,40 +59,96 @@ internal static class MetricTargets
         var limits = new List<Limit>();
         foreach (var entry in policy.EnumerateObject())
         {
-            bool routine = entry.Name switch
+            if (limits.Exists(limit => limit.Metric == entry.Name))
             {
-                "parameters" or "branchComplexity" or "cognitiveComplexity" or "sourceLines" => true,
-                "coupling" or "methods" or "pairs" or "connected" or "cohesion" or "inheritanceDepth" or "directInterfaces" => false,
-                _ => throw new InvalidDataException($"Unknown metric '{entry.Name}'.")
-            };
-            decimal? min = null;
-            decimal? max = null;
-            foreach (var bound in entry.Value.EnumerateObject())
-            {
-                switch (bound.Name)
-                {
-                    case "min" when min is null:
-                        min = bound.Value.GetDecimal();
-                        break;
-                    case "max" when max is null:
-                        max = bound.Value.GetDecimal();
-                        break;
-                    default:
-                        throw new InvalidDataException($"Invalid or repeated bound '{bound.Name}' for '{entry.Name}'.");
-                }
+                throw new InvalidDataException($"Repeated target for '{entry.Name}'.");
             }
 
-            if ((min is null && max is null) || min > max || limits.Exists(limit => limit.Metric == entry.Name))
-            {
-                throw new InvalidDataException($"Invalid or repeated target for '{entry.Name}'.");
-            }
-
-            limits.Add(new Limit(entry.Name, routine, min, max));
+            limits.Add(Limit.Parse(entry));
         }
 
         return limits.Count > 0 ? limits : throw new InvalidDataException("Specify at least one metric target.");
     }
 
+    private static Dictionary<(string Symbol, string Metric, string? File), decimal> ReadAllowances(string? path)
+    {
+        var allowances = new Dictionary<(string, string, string?), decimal>();
+        if (path is null)
+        {
+            return allowances;
+        }
+
+        using var baseline = JsonDocument.Parse(File.ReadAllBytes(path));
+        foreach (var row in baseline.RootElement.EnumerateArray())
+        {
+            var symbol = row.GetProperty("symbol").GetString();
+            var metric = row.GetProperty("metric").GetString();
+            var file = row.TryGetProperty("file", out var scope) ? scope.GetString() : null;
+            decimal actual = row.GetProperty("actual").GetDecimal();
+            if (string.IsNullOrEmpty(symbol) || string.IsNullOrEmpty(metric) || !allowances.TryAdd((symbol, metric, file), actual))
+            {
+                throw new InvalidDataException("Missing or repeated symbol and metric in the baseline.");
+            }
+        }
+
+        return allowances;
+    }
+
     /// <summary>Identifies the report scope and configured interval for one metric.</summary>
-    private sealed record Limit(string Metric, bool Routine, decimal? Min, decimal? Max);
+    private sealed record Limit(string Metric, bool Routine, decimal? Min, decimal? Max, int? MinMethods, bool StatefulOnly)
+    {
+        internal static Limit Parse(JsonProperty entry)
+        {
+            var options = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            foreach (var option in entry.Value.EnumerateObject())
+            {
+                bool supported = option.Name is "min" or "max" || (entry.Name == "cohesion" && option.Name is "minMethods" or "statefulOnly");
+                if (!supported || !options.TryAdd(option.Name, option.Value))
+                {
+                    throw new InvalidDataException($"Invalid or repeated option '{option.Name}' for '{entry.Name}'.");
+                }
+            }
+
+            decimal? min = options.TryGetValue("min", out var lower) ? lower.GetDecimal() : null;
+            decimal? max = options.TryGetValue("max", out var upper) ? upper.GetDecimal() : null;
+            int? minMethods = options.TryGetValue("minMethods", out var count) ? count.GetInt32() : null;
+            bool stateful = options.TryGetValue("statefulOnly", out var filter) && filter.GetBoolean();
+            if ((min is null && max is null) || min > max || minMethods < 0)
+            {
+                throw new InvalidDataException($"Invalid bounds for '{entry.Name}'.");
+            }
+
+            return new Limit(entry.Name, IsRoutineMetric(entry.Name), min, max, minMethods, stateful);
+        }
+
+        private static bool IsRoutineMetric(string metric) => metric switch
+        {
+            "parameters" or "branchComplexity" or "cognitiveComplexity" or "sourceLines" => true,
+            "coupling" or "methods" or "pairs" or "connected" or "cohesion" or "inheritanceDepth" or "directInterfaces" => false,
+            _ => throw new InvalidDataException($"Unknown metric '{metric}'.")
+        };
+
+        internal IEnumerable<(JsonElement Row, string Symbol, string? Scope)> Measurements(JsonElement type, bool usesBaseline)
+        {
+            bool local = type.TryGetProperty("fileLocal", out var fileLocal) && fileLocal.GetBoolean();
+            if (Routine)
+            {
+                foreach (var row in type.GetProperty("routines").EnumerateArray())
+                {
+                    yield return (row, row.GetProperty("name").GetString()!, local ? row.GetProperty("file").GetString() : null);
+                }
+            }
+            else if ((MinMethods is null || type.GetProperty("methods").GetInt32() >= MinMethods)
+                && (!StatefulOnly || type.GetProperty("stateful").GetBoolean()))
+            {
+                string? scope = local && type.TryGetProperty("file", out var path) ? path.GetString() : null;
+                if (usesBaseline && local && scope is null)
+                {
+                    throw new InvalidDataException("Re-measure file-local types to check their allowances.");
+                }
+
+                yield return (type, type.GetProperty("type").GetString()!, scope);
+            }
+        }
+    }
 }

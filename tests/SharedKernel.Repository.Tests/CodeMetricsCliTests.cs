@@ -40,6 +40,10 @@ public sealed class CodeMetricsCliTests
         {
             using var report = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "report.json"), ct));
             var ledger = report.RootElement.EnumerateArray().Where(row => row.GetProperty("type").GetString() == "Ledger").ShouldHaveSingleItem();
+            ledger.GetProperty("stateful").GetBoolean().ShouldBeTrue();
+            var localFiles = report.RootElement.EnumerateArray().Where(row => row.GetProperty("fileLocal").GetBoolean()).ToArray();
+            localFiles.All(row => !row.GetProperty("stateful").GetBoolean()).ShouldBeTrue();
+            localFiles.Select(row => row.GetProperty("file").GetString()).Distinct().Order().ToArray().ShouldBe(["A.cs", "B.cs"]);
             ledger.GetProperty("methods").GetInt32().ShouldBe(2);
             ledger.GetProperty("cohesion").GetDecimal().ShouldBe(1m);
         }
