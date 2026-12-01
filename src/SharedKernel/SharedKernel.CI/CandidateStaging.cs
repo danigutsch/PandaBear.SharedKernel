@@ -48,30 +48,7 @@ internal static class CandidateStaging
         var missing = await FindMissing(pin, request.Output, ct).ConfigureAwait(false);
         using (var scratch = StagingScratch.Create(request.Output))
         {
-            // The release's archive supplies in one request what it holds of the missing packages; the others, or all of
-            // them without a usable archive, are downloaded one by one. Either way every package is verified below.
-            HashSet<string> archived = packages is null || missing.Count == 0
-                ? []
-                : await packages.StageArchive(missing, scratch.FullPath, error, ct).ConfigureAwait(false);
-            foreach (var name in missing)
-            {
-                var staged = Path.Combine(scratch.FullPath, name);
-                var fromArchive = archived.Contains(name);
-                if (packages is null)
-                {
-                    File.Copy(Path.Combine(request.Feed!, name), staged);
-                }
-                else if (!fromArchive)
-                {
-                    await packages.Download(name, staged, ct).ConfigureAwait(false);
-                }
-
-                if (!string.Equals(await CandidateManifest.HashPackage(staged, ct).ConfigureAwait(false), pin.PackageSha256[name], StringComparison.Ordinal))
-                {
-                    throw new InvalidDataException(
-                        $"{name}{(fromArchive ? " from " + CandidateArchive.FileName : string.Empty)} does not match its pinned SHA-256 hash.");
-                }
-            }
+            await Obtain(packages, request.Feed, missing, scratch.FullPath, pin, error, ct).ConfigureAwait(false);
 
             // Once every package is verified, the moves and the pin write are not interrupted, so a cancellation never
             // leaves the pin beside packages that are not all in place.
@@ -91,6 +68,35 @@ internal static class CandidateStaging
         await output.WriteLineAsync(
             ($"Staged {pin.PackageVersion} in {request.Output}: {Packages(missing.Count)} added, {present} already present.").AsMemory(),
             CancellationToken.None).ConfigureAwait(false);
+    }
+
+    // The release's archive supplies in one request what it holds of the missing packages; the others, or all of them
+    // without a usable archive, are downloaded one by one. Either way every package is verified here.
+    private static async Task Obtain(
+        CandidateReleasePackages? packages, string? feed, List<string> missing, string scratch, CandidatePin pin, TextWriter error, CancellationToken ct)
+    {
+        HashSet<string> archived = packages is null || missing.Count == 0
+            ? []
+            : await packages.StageArchive(missing, scratch, error, ct).ConfigureAwait(false);
+        foreach (var name in missing)
+        {
+            var staged = Path.Combine(scratch, name);
+            var fromArchive = archived.Contains(name);
+            if (packages is null)
+            {
+                File.Copy(Path.Combine(feed!, name), staged);
+            }
+            else if (!fromArchive)
+            {
+                await packages.Download(name, staged, ct).ConfigureAwait(false);
+            }
+
+            if (!string.Equals(await CandidateManifest.HashPackage(staged, ct).ConfigureAwait(false), pin.PackageSha256[name], StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    $"{name}{(fromArchive ? " from " + CandidateArchive.FileName : string.Empty)} does not match its pinned SHA-256 hash.");
+            }
+        }
     }
 
     private static HttpClient CreateHttpClient(HttpMessageHandler handler, CandidateStagingServices services)
