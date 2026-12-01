@@ -29,7 +29,7 @@ internal static partial class RepositoryCommandLine
     {
         var machine = services.Machine;
         var root = new RootCommand(
-            "Selects and runs affected test projects, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, prunes old prereleases, verifies commit messages, and runs mutation tests.");
+            "Selects and runs affected test projects, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, packs candidate archives, prunes old prereleases, verifies commit messages, and runs mutation tests.");
 
         // Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
@@ -42,6 +42,7 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateInstallPlaywright(workingDirectory, machine));
         root.Subcommands.Add(CreateCoverage(workingDirectory, machine));
         root.Subcommands.Add(CreateStageCandidate(workingDirectory, services));
+        root.Subcommands.Add(CreatePackCandidateArchive(workingDirectory));
         root.Subcommands.Add(CreatePrunePrereleases(services));
         root.Subcommands.Add(CreateVerifyCommitMessage(workingDirectory));
         root.Subcommands.Add(CreateVerifyRestoreWarnings(workingDirectory));
@@ -585,7 +586,7 @@ internal static partial class RepositoryCommandLine
         });
         command.SetAction((parseResult, ct) => Execute(
             parseResult,
-            async (output, _) =>
+            async (output, error) =>
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
                 var feed = parseResult.GetValue(feedOption);
@@ -605,7 +606,38 @@ internal static partial class RepositoryCommandLine
                         feed is null ? null : Path.GetFullPath(feed, root)),
                     release,
                     output,
+                    error,
                     ct).ConfigureAwait(false);
+            },
+            ct));
+        return command;
+    }
+
+    private static Command CreatePackCandidateArchive(string workingDirectory)
+    {
+        var candidateOption = PathOption(
+            "--candidate", "Directory that holds candidate.json and the packages it lists. Relative to the current directory.", "directory");
+        candidateOption.Required = true;
+        var outputOption = PathOption(
+            "--output",
+            $"Archive file to write. Relative to the current directory. Without it, {CandidateArchive.FileName} in the candidate directory.",
+            "file");
+        var command = new Command(
+            "pack-candidate-archive",
+            $"Verify the packages of a candidate against candidate.json, then write them as one reproducible archive, {CandidateArchive.FileName}, that a release publishes beside them.")
+        {
+            candidateOption,
+            outputOption,
+        };
+        command.SetAction((parseResult, ct) => Execute(
+            parseResult,
+            (output, _) =>
+            {
+                var candidate = Path.GetFullPath(parseResult.GetRequiredValue(candidateOption), workingDirectory);
+                var archive = parseResult.GetValue(outputOption) is { } path
+                    ? Path.GetFullPath(path, workingDirectory)
+                    : Path.Combine(candidate, CandidateArchive.FileName);
+                return CandidateArchive.Pack(candidate, archive, output, ct);
             },
             ct));
         return command;

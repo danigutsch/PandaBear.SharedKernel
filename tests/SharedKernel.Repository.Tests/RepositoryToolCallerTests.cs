@@ -82,6 +82,7 @@ public sealed class RepositoryToolCallerTests
                     + " --repository danigutsch/PandaBear.SharedKernel",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed"
                     + " --feed <packages>",
+                "pack-candidate-archive --candidate <candidate-directory>",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1 --force",
                 "verify-restore-warnings --log restore.log --report restore-warnings.json",
@@ -106,6 +107,7 @@ public sealed class RepositoryToolCallerTests
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "refresh")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "install-playwright")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "stage-candidate")]
+    [InlineData("tools/SharedKernel.CI.Tool/README.md", "pack-candidate-archive")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "prune-prereleases")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "verify-commit-message")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "run-mutation-tests")]

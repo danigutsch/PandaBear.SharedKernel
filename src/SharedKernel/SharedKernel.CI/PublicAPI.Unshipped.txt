@@ -1,4 +1,5 @@
 #nullable enable
+SharedKernel.CI.CandidateArchive
 SharedKernel.CI.CandidateDownloadLimits
 SharedKernel.CI.CandidateDownloadLimits.<Clone>$() -> SharedKernel.CI.CandidateDownloadLimits!
 SharedKernel.CI.CandidateDownloadLimits.CandidateDownloadLimits(long MaxPackageBytes, long MaxTotalBytes, System.TimeSpan RequestTimeout, int MaxAttempts, System.TimeSpan MaxRetryDelay) -> void
@@ -21,6 +22,7 @@ SharedKernel.CI.CandidateStager.DownloadTimeProvider.init -> void
 SharedKernel.CI.CandidateStager.Limits.get -> SharedKernel.CI.CandidateDownloadLimits!
 SharedKernel.CI.CandidateStager.Limits.init -> void
 SharedKernel.CI.CandidateStager.Stage(SharedKernel.CI.CandidateStagingRequest! request, SharedKernel.CI.IReleaseAssets? release, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.CandidateStager.Stage(SharedKernel.CI.CandidateStagingRequest! request, SharedKernel.CI.IReleaseAssets? release, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CandidateStagingRequest
 SharedKernel.CI.CandidateStagingRequest.<Clone>$() -> SharedKernel.CI.CandidateStagingRequest!
 SharedKernel.CI.CandidateStagingRequest.CandidateStagingRequest(string! Root, string! Pin, string! LibraryRoot, string! Output, string? Feed) -> void
@@ -333,6 +335,7 @@ SharedKernel.CI.TestSelector.Select(string! root, string! selectionDirectory, st
 SharedKernel.CI.TestSelector.Select(string! root, string! selectionDirectory, string? baseRevision, string? candidateExcludedSource, SharedKernel.CI.IRunOutputs? outputs, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.SelectionPlan!>!
 SharedKernel.CI.TestSelector.TestSelector(SharedKernel.CI.CiMachine! machine) -> void
 SharedKernel.CI.WarningReports
+const SharedKernel.CI.CandidateArchive.FileName = "candidate-packages.tar" -> string!
 const SharedKernel.CI.CiConfigurationFile.RelativePath = ".config/sharedkernel-ci.json" -> string!
 const SharedKernel.CI.CoverageVerifier.DefaultGateEvidencePath = "TestResults/coverage-gate.json" -> string!
 const SharedKernel.CI.CoverageVerifier.DefaultSymbolEvidencePath = "TestResults/symbol-evidence.json" -> string!
@@ -399,6 +402,7 @@ override SharedKernel.CI.SliceSelection.ToString() -> string!
 override SharedKernel.CI.TestPathRule.Equals(object? obj) -> bool
 override SharedKernel.CI.TestPathRule.GetHashCode() -> int
 override SharedKernel.CI.TestPathRule.ToString() -> string!
+static SharedKernel.CI.CandidateArchive.Pack(string! candidateDirectory, string! archive, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.CandidateDownloadLimits.Default.get -> SharedKernel.CI.CandidateDownloadLimits!
 static SharedKernel.CI.CandidateDownloadLimits.operator !=(SharedKernel.CI.CandidateDownloadLimits? left, SharedKernel.CI.CandidateDownloadLimits? right) -> bool
 static SharedKernel.CI.CandidateDownloadLimits.operator ==(SharedKernel.CI.CandidateDownloadLimits? left, SharedKernel.CI.CandidateDownloadLimits? right) -> bool

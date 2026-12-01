@@ -8,7 +8,8 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 configures, writes a solution filter for each CI test slice, runs the selected test projects of one or more slices
 through one solution filter with the slices' services running around the tests, checks the changed projects without a Unix
 domain socket for a sandbox that refuses them, generates OpenAPI documents, installs
-Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, deletes
+Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, packs
+the packages of a candidate into the one archive that a release publishes beside them, deletes
 GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, and runs Stryker.NET mutation tests.
 
 The tool is a command-line wrapper over the
@@ -578,6 +579,22 @@ packages of a deleted or re-created release are refused; evidence properties may
 packages missing from `--output`, at most 64 MiB each and 256 MiB in all, counted while they stream. With `--feed`, it
 copies the missing packages from the directory and sends no request.
 
+When at least one package is missing, the command first requests the release asset `candidate-packages.tar`, the one
+archive of all packages that [`pack-candidate-archive`](#pack-candidate-archive) writes, so that a release is staged
+with one download instead of one per package. The request follows the rules of every other download: HTTPS only, at
+most five redirects, a timeout for each attempt, retries of 408, 429, and 5xx answers, and no credentials. The archive
+counts toward the 256 MiB total while it streams, and a larger one fails the command. The archive is not trusted: the
+command takes only regular files whose entry name is exactly a missing package of `packageSha256`, the first entry of
+each name, at most 64 MiB each. It reads past every other entry without writing it: a name that is not listed, a name
+with a directory, a link, a directory, or a device. A package from the archive is verified against its pinned SHA-256
+hash exactly as a downloaded one is, and a mismatch fails the command; the package is not fetched again. An asset that
+is not a tar archive also fails it.
+
+The archive is optional. A release without it, which answers 404, is staged by downloading each package and nothing is
+reported. An archive that cannot be downloaded, for example because the asset still answers 5xx after the last attempt
+or a request times out, does not fail the command: standard error names the reason and the command downloads each
+missing package on its own. Packages that the archive lacks are downloaded the same way.
+
 Packages land in a staging directory beside `--output`, on the same volume, named `.<output name>.stage-<id>`. They
 are verified against the pinned SHA-256 hashes there and only then move into `--output`. A package already in
 `--output` is kept when its hash matches and refused otherwise; the command never overwrites it, and a concurrent run
@@ -586,6 +603,25 @@ as `<output>/candidate.json`. Packages of other versions in `--output` stay. The
 command ends; one older than a day, which an interrupted run left behind, is deleted when the next run starts, while a
 concurrent run's newer one stays. A staging directory that cannot be deleted stays for a later run and does not fail
 the command. Standard output reports how many packages were added and how many were already present.
+
+### pack-candidate-archive
+
+```text
+dotnet tool run ci -- pack-candidate-archive --candidate <candidate-directory>
+```
+
+Writes `candidate-packages.tar`, the one archive of a candidate's packages that a release publishes beside them and
+that `stage-candidate --repository` downloads first. `--candidate` names the directory that holds `candidate.json` and
+its packages. `--output` names the archive file; without it the archive is `candidate-packages.tar` in the candidate
+directory. Both paths resolve from the current directory.
+
+The command checks `candidate.json` as `stage-candidate` checks a pin, then verifies the SHA-256 hash of every package
+that `packageSha256` lists. A missing package or a hash that does not match fails the command, and no archive is
+written. The archive is an uncompressed tar, because packages are already compressed, of exactly the listed packages:
+other files in the directory, such as symbol packages, are left out. Entries are in ordinal name order with mode 644,
+owner and group 0, and the time 2000-01-01T00:00:00Z, so the same candidate always gives the same bytes. The archive
+is written to a temporary file beside its target and moved into place once it is complete. Standard output reports
+the path, the number of packages, and the size.
 
 ### prune-prereleases
 
