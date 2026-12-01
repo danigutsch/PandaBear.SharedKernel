@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SharedKernel.BuildingBlocks;
 
 /// <summary>
@@ -106,17 +108,6 @@ public readonly record struct PageWindow
             return null;
         }
 
-        var page = 0;
-        foreach (var digit in text)
-        {
-            if (page > (int.MaxValue - (digit - '0')) / 10)
-            {
-                return int.MaxValue;
-            }
-
-            page = (page * 10) + (digit - '0');
-        }
-
-        return page;
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var page) ? page : int.MaxValue;
     }
 }

@@ -20,6 +20,10 @@ public sealed class PageWindowTests
     [InlineData("10", 10, false)]
     [InlineData("11", 10, true)]
     [InlineData("99999999999999999999", 10, true)]
+    [InlineData("000000000000000000000000000003", 3, false)]
+    [InlineData("2147483648x", 1, true)]
+    [InlineData("3\0", 1, true)]
+    [InlineData("٣", 1, true)]
     public void The_requested_page_text_is_clamped_to_the_pages_that_exist_and_a_page_that_does_not_exist_is_flagged(string? requested, int expected, bool outOfRange)
     {
         // Arrange & Act
