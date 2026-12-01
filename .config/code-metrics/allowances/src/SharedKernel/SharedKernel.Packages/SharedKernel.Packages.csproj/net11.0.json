@@ -1,0 +1,10 @@
+[
+  {"symbol": "SharedKernel.Packages.DeclaredPackages.Create(System.Collections.Generic.IReadOnlyDictionary<SharedKernel.Packages.PackageManagerKind, System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageRequirement>>, string)", "metric": "cognitiveComplexity", "actual": 17},
+  {"symbol": "SharedKernel.Packages.OsvAdvisorySource.Build(string, System.Collections.Generic.Dictionary<SharedKernel.Packages.InstalledPackage, string[]>, System.Collections.Generic.Dictionary<string, SharedKernel.Packages.OsvRecord>)", "metric": "cognitiveComplexity", "actual": 24},
+  {"symbol": "SharedKernel.Packages.OsvAdvisorySource.QueryBatch(string, SharedKernel.Packages.InstalledPackage[], System.Collections.Generic.Dictionary<SharedKernel.Packages.InstalledPackage, string[]>, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 25},
+  {"symbol": "SharedKernel.Packages.OsvAdvisorySource.GetRecord(string, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 17},
+  {"symbol": "SharedKernel.Packages.OsvAdvisorySource", "metric": "coupling", "actual": 57},
+  {"symbol": "SharedKernel.Packages.OsvSeverity.BaseScore(string?)", "metric": "branchComplexity", "actual": 21},
+  {"symbol": "SharedKernel.Packages.PackageConfigurationEdit", "metric": "coupling", "actual": 45},
+  {"symbol": "SharedKernel.Packages.UpdatePolicy.DecideCore(SharedKernel.Packages.PackageManagerKind?, SharedKernel.Packages.UpdateCandidate, System.Collections.Generic.IEnumerable<SharedKernel.Packages.Advisory>, SharedKernel.Packages.MinimumReleaseAge, System.DateTimeOffset, SharedKernel.Packages.PackagePin?)", "metric": "cognitiveComplexity", "actual": 16}
+]

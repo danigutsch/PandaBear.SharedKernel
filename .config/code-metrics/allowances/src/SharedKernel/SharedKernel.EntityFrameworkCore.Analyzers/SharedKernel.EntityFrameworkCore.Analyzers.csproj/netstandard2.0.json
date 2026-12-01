@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.EntityFrameworkCore.Analyzers.UniqueIndexChain.DescribeIndex(Microsoft.CodeAnalysis.SemanticModel, System.Collections.Generic.List<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 19},
+  {"symbol": "SharedKernel.EntityFrameworkCore.Analyzers.UniqueIndexChain", "metric": "coupling", "actual": 43}
+]

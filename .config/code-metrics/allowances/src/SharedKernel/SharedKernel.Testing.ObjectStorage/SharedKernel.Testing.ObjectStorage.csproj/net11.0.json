@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.Testing.ObjectStorage.InMemoryObjectStore", "metric": "coupling", "actual": 60}
+]

@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.PageSections.Blazor.PageSectionsView<TImageId, TLink, TExtra>", "metric": "coupling", "actual": 43}
+]

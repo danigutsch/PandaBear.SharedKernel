@@ -1,0 +1,7 @@
+[
+  {"symbol": "SharedKernel.LoadTesting.LoadTestConfigurationFile.Validate(SharedKernel.LoadTesting.LoadTestConfiguration)", "metric": "cognitiveComplexity", "actual": 22},
+  {"symbol": "SharedKernel.LoadTesting.LoadTestRunner.Run(SharedKernel.LoadTesting.LoadTestSettings, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.LoadTesting.LoadTestRunner.Run(SharedKernel.LoadTesting.LoadTestSettings, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 21},
+  {"symbol": "SharedKernel.LoadTesting.LoadTestRunner.Run(SharedKernel.LoadTesting.LoadTestSettings, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 132},
+  {"symbol": "SharedKernel.LoadTesting.ManagedHost", "metric": "coupling", "actual": 47}
+]

@@ -1,0 +1,5 @@
+[
+  {"symbol": "SharedKernel.EventSourcing.Npgsql.PostgreSqlEventStore", "metric": "coupling", "actual": 56},
+  {"symbol": "SharedKernel.EventSourcing.Npgsql.PostgreSqlEventStore.AppendEvent(Npgsql.NpgsqlConnection, Npgsql.NpgsqlTransaction, string, SharedKernel.EventSourcing.StreamId, long, object, System.DateTimeOffset, System.Guid?, System.Threading.CancellationToken)", "metric": "parameters", "actual": 9},
+  {"symbol": "SharedKernel.EventSourcing.Npgsql.PostgreSqlEventStore.AppendEvents(SharedKernel.EventSourcing.StreamId, SharedKernel.EventSourcing.ExpectedStreamRevision, System.Collections.Generic.IReadOnlyCollection<object>, System.Guid?, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 86}
+]

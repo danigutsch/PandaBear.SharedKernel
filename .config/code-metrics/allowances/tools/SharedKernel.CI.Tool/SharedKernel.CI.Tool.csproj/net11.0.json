@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.CI.Tool.RepositoryCommandLine", "metric": "coupling", "actual": 85},
+  {"symbol": "SharedKernel.CI.Tool.RepositoryCommandLine.CreateRun(string, SharedKernel.CI.CiMachine)", "metric": "sourceLines", "actual": 105}
+]

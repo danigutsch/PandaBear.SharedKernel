@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.ContentRights.CreativeCommonsTerms.TryIdentify(SharedKernel.ContentRights.ContentLicenseKind, SharedKernel.BuildingBlocks.WebUrl, out SharedKernel.BuildingBlocks.WebUrl?, out string?, out string?)", "metric": "branchComplexity", "actual": 24},
+  {"symbol": "SharedKernel.ContentRights.PublicContentCredit.PublicContentCredit(string?, System.Collections.Generic.IReadOnlyList<SharedKernel.ContentRights.ContentCreditParty>, SharedKernel.BuildingBlocks.WebUrl?, string?, string?, string?, System.Collections.Generic.IReadOnlyList<string>, SharedKernel.ContentRights.ContentLicense)", "metric": "parameters", "actual": 8}
+]

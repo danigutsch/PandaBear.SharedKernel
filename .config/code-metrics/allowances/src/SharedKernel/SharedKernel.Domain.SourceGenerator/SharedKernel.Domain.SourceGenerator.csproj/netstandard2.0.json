@@ -1,0 +1,7 @@
+[
+  {"symbol": "SharedKernel.Domain.SourceGenerator.ModelIdentityGenerator", "metric": "coupling", "actual": 61},
+  {"symbol": "SharedKernel.Domain.SourceGenerator.ModelIdentityGenerator.BuildModel(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax, Microsoft.CodeAnalysis.INamedTypeSymbol, Microsoft.CodeAnalysis.Compilation, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 92},
+  {"symbol": "SharedKernel.Domain.SourceGenerator.ValueObjectGenerator", "metric": "coupling", "actual": 60},
+  {"symbol": "SharedKernel.Domain.SourceGenerator.ValueObjectGenerator.BuildModel(Microsoft.CodeAnalysis.GeneratorAttributeSyntaxContext, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 90},
+  {"symbol": "SharedKernel.Domain.SourceGenerator.ValueObjectGenerator.AppendJsonReadBody(System.Text.StringBuilder, SharedKernel.Domain.SourceGenerator.ValueObjectGenerator.ValueObjectModel)", "metric": "sourceLines", "actual": 104}
+]

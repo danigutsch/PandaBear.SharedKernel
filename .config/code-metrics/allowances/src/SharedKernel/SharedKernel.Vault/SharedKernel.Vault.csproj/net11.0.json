@@ -1,0 +1,20 @@
+[
+  {"symbol": "SharedKernel.Vault.Analysis.PasswordHealthReport.CheckMembers(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<SharedKernel.Vault.Model.VaultItem>>)", "metric": "cognitiveComplexity", "actual": 26},
+  {"symbol": "SharedKernel.Vault.Attachments.SafeArchive", "metric": "coupling", "actual": 45},
+  {"symbol": "SharedKernel.Vault.Brief.AgentDecisions.Check(SharedKernel.Vault.Merge.MergeDecisions, SharedKernel.Vault.Brief.BriefDocument)", "metric": "cognitiveComplexity", "actual": 20},
+  {"symbol": "SharedKernel.Vault.Brief.BriefBuilder", "metric": "coupling", "actual": 56},
+  {"symbol": "SharedKernel.Vault.Catalog.CatalogBuilder.Build(SharedKernel.Vault.Pipeline.LoadedVault, string, SharedKernel.Vault.Merge.MergeDecisions)", "metric": "cognitiveComplexity", "actual": 19},
+  {"symbol": "SharedKernel.Vault.Csv.CsvReader.Parse(string)", "metric": "cognitiveComplexity", "actual": 36},
+  {"symbol": "SharedKernel.Vault.Csv.CsvReader.Parse(string)", "metric": "branchComplexity", "actual": 25},
+  {"symbol": "SharedKernel.Vault.Csv.CsvReader.Parse(string)", "metric": "sourceLines", "actual": 92},
+  {"symbol": "SharedKernel.Vault.Merge.GroupMerger.MergeFolder(SharedKernel.Vault.Model.VaultItem)", "metric": "cognitiveComplexity", "actual": 19},
+  {"symbol": "SharedKernel.Vault.Merge.GroupMerger.MergeScalar(SharedKernel.Vault.Model.VaultItem, SharedKernel.Vault.Merge.ScalarField)", "metric": "cognitiveComplexity", "actual": 20},
+  {"symbol": "SharedKernel.Vault.Merge.GroupMerger", "metric": "coupling", "actual": 44},
+  {"symbol": "SharedKernel.Vault.Pipeline.UnmatchedDecisions.AddGroupWarnings(System.Collections.Generic.List<string>, System.Collections.Generic.IReadOnlyList<SharedKernel.Vault.Merge.GroupDecision>, SharedKernel.Vault.Pipeline.PipelineResult)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.Vault.Pipeline.VaultPipeline", "metric": "coupling", "actual": 70},
+  {"symbol": "SharedKernel.Vault.Review.ReviewSession", "metric": "coupling", "actual": 85},
+  {"symbol": "SharedKernel.Vault.Secrets.ItemScanner.AssignTargets(System.Collections.Generic.List<SharedKernel.Vault.Secrets.SecretFinding>, SharedKernel.Vault.Secrets.ItemScanner.ItemContext)", "metric": "cognitiveComplexity", "actual": 23},
+  {"symbol": "SharedKernel.Vault.Secrets.ItemScanner.AssignTargets(System.Collections.Generic.List<SharedKernel.Vault.Secrets.SecretFinding>, SharedKernel.Vault.Secrets.ItemScanner.ItemContext)", "metric": "branchComplexity", "actual": 40},
+  {"symbol": "SharedKernel.Vault.Secrets.ItemScanner.AssignTargets(System.Collections.Generic.List<SharedKernel.Vault.Secrets.SecretFinding>, SharedKernel.Vault.Secrets.ItemScanner.ItemContext)", "metric": "sourceLines", "actual": 82},
+  {"symbol": "SharedKernel.Vault.Secrets.SecretPlacer.Place(SharedKernel.Vault.Secrets.PlacementState, SharedKernel.Vault.Secrets.SecretFinding, string)", "metric": "branchComplexity", "actual": 24}
+]

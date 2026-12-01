@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.Blazor.Analyzers.BlazorAnalyzer", "metric": "coupling", "actual": 63},
+  {"symbol": "SharedKernel.Blazor.Analyzers.BusyFlagPattern", "metric": "coupling", "actual": 41}
+]

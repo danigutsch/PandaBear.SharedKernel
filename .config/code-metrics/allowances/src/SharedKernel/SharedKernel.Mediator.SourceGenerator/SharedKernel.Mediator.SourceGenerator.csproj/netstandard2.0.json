@@ -1,0 +1,10 @@
+[
+  {"symbol": "SharedKernel.Mediator.SourceGenerator.AppMediatorEmitter.Emit(SharedKernel.Mediator.SourceGenerator.DiscoveryModel)", "metric": "sourceLines", "actual": 124},
+  {"symbol": "SharedKernel.Mediator.SourceGenerator.AppMediatorEmitter.EmitTypedSendOverload(System.Text.StringBuilder, SharedKernel.Mediator.SourceGenerator.RequestDescriptor, int)", "metric": "sourceLines", "actual": 122},
+  {"symbol": "SharedKernel.Mediator.SourceGenerator.AppMediatorEmitter.EmitStreamSendHelper(System.Text.StringBuilder, SharedKernel.Mediator.SourceGenerator.StreamRequestDescriptor, int, string, string, SharedKernel.Mediator.SourceGenerator.StreamHandlerDescriptor)", "metric": "sourceLines", "actual": 86},
+  {"symbol": "SharedKernel.Mediator.SourceGenerator.DiscoveryModelBuilder", "metric": "coupling", "actual": 72},
+  {"symbol": "SharedKernel.Mediator.SourceGenerator.DiscoveryModelBuilder.BuildRequestDescriptors(System.Collections.Generic.IDictionary<string, SharedKernel.Mediator.SourceGenerator.RawRequestContract>, System.Collections.Generic.IEnumerable<SharedKernel.Mediator.SourceGenerator.HandlerDescriptor>, System.Collections.Generic.IEnumerable<SharedKernel.Mediator.SourceGenerator.RawPipelineDescriptor>, Microsoft.CodeAnalysis.IAssemblySymbol, SharedKernel.Mediator.SourceGenerator.DiscoveryState)", "metric": "sourceLines", "actual": 81},
+  {"symbol": "SharedKernel.Mediator.SourceGenerator.GeneratedDispatchEmitter.EmitNotificationDispatchMethod(System.Text.StringBuilder, SharedKernel.Mediator.SourceGenerator.NotificationDescriptor, int)", "metric": "cognitiveComplexity", "actual": 18},
+  {"symbol": "SharedKernel.Mediator.SourceGenerator.GeneratedDispatchEmitter.Emit(SharedKernel.Mediator.SourceGenerator.DiscoveryModel)", "metric": "sourceLines", "actual": 229},
+  {"symbol": "SharedKernel.Mediator.SourceGenerator.GeneratedDispatchEmitter.EmitNotificationDispatchMethod(System.Text.StringBuilder, SharedKernel.Mediator.SourceGenerator.NotificationDescriptor, int)", "metric": "sourceLines", "actual": 204}
+]

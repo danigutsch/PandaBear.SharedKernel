@@ -1,0 +1,5 @@
+[
+  {"symbol": "SharedKernel.Offerings.Offering<TImageId, TPriceKind, TMetric>", "metric": "coupling", "actual": 42},
+  {"symbol": "SharedKernel.Offerings.OfferingRestoration", "metric": "coupling", "actual": 41},
+  {"symbol": "SharedKernel.Offerings.OfferingValidator<TImageId, TPriceKind, TMetric>", "metric": "coupling", "actual": 51}
+]

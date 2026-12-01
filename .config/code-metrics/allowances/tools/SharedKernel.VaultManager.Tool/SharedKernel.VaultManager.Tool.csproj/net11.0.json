@@ -1,0 +1,14 @@
+[
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.ApplyCommand.Run(SharedKernel.VaultManager.Tool.Cli.ApplyCommand.ApplyArguments, System.CommandLine.InvocationConfiguration, SharedKernel.VaultManager.Tool.Cli.PasswordPrompts, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 22},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.ApplyCommand.Run(SharedKernel.VaultManager.Tool.Cli.ApplyCommand.ApplyArguments, System.CommandLine.InvocationConfiguration, SharedKernel.VaultManager.Tool.Cli.PasswordPrompts, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 21},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.ApplyCommand", "metric": "coupling", "actual": 42},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.ApplyCommand.Run(SharedKernel.VaultManager.Tool.Cli.ApplyCommand.ApplyArguments, System.CommandLine.InvocationConfiguration, SharedKernel.VaultManager.Tool.Cli.PasswordPrompts, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 99},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.MergeCommand.Run(SharedKernel.VaultManager.Tool.Cli.MergeArguments, System.CommandLine.InvocationConfiguration, SharedKernel.VaultManager.Tool.Cli.PasswordPrompts, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.MergeCommand.Report(SharedKernel.Vault.Pipeline.PipelineResult, SharedKernel.Vault.Merge.PendingDecisions, SharedKernel.VaultManager.Tool.Cli.MergeCommand.AgentAudit?)", "metric": "cognitiveComplexity", "actual": 17},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.MergeCommand.AppendDecidedByAgent(System.Text.StringBuilder, SharedKernel.Vault.Merge.MergeDecisions)", "metric": "cognitiveComplexity", "actual": 17},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.MergeCommand", "metric": "coupling", "actual": 70},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.MergeCommand.Run(SharedKernel.VaultManager.Tool.Cli.MergeArguments, System.CommandLine.InvocationConfiguration, SharedKernel.VaultManager.Tool.Cli.PasswordPrompts, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 81},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.OutputFiles.CanWrite(string, string, System.Collections.Generic.IReadOnlyList<string>, System.Collections.Generic.IReadOnlyList<(string Path, string Name)>, bool, System.IO.TextWriter)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.VaultManager.Tool.Cli.ReviewCommand", "metric": "coupling", "actual": 46},
+  {"symbol": "SharedKernel.VaultManager.Tool.Review.ReviewWindow", "metric": "coupling", "actual": 65}
+]

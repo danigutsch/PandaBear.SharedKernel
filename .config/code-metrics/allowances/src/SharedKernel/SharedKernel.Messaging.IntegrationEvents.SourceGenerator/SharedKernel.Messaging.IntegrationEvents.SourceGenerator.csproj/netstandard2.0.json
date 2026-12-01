@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.Messaging.IntegrationEvents.SourceGenerator.IntegrationEventMappingGenerator", "metric": "coupling", "actual": 94},
+  {"symbol": "SharedKernel.Messaging.IntegrationEvents.SourceGenerator.IntegrationEventMappingGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext)", "metric": "sourceLines", "actual": 159}
+]

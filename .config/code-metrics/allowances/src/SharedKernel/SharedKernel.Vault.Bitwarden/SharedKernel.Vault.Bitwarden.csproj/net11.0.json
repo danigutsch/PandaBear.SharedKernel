@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.Vault.Bitwarden.BitwardenJsonReader.CheckItems(System.Collections.Generic.IReadOnlyList<SharedKernel.Vault.Bitwarden.BitwardenItemDto>)", "metric": "cognitiveComplexity", "actual": 25}
+]

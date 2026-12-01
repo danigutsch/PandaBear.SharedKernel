@@ -1,0 +1,10 @@
+[
+  {"symbol": "SharedKernel.Style.Analyzers.ResultProjectionMatch.Find(Microsoft.CodeAnalysis.CSharp.Syntax.IfStatementSyntax, Microsoft.CodeAnalysis.SemanticModel, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 31},
+  {"symbol": "SharedKernel.Style.Analyzers.ResultProjectionMatch", "metric": "coupling", "actual": 70},
+  {"symbol": "SharedKernel.Style.Analyzers.ResultProjectionMatch.Find(Microsoft.CodeAnalysis.CSharp.Syntax.IfStatementSyntax, Microsoft.CodeAnalysis.SemanticModel, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 86},
+  {"symbol": "SharedKernel.Style.CodeFixes.StyleCodeFixProvider.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "metric": "cognitiveComplexity", "actual": 23},
+  {"symbol": "SharedKernel.Style.CodeFixes.SuccessOnlyResultMethodCodeFix.TryGetTargetMethod(Microsoft.CodeAnalysis.SyntaxNode, Microsoft.CodeAnalysis.SemanticModel, Microsoft.CodeAnalysis.Diagnostic, System.Threading.CancellationToken, out Microsoft.CodeAnalysis.IMethodSymbol)", "metric": "branchComplexity", "actual": 21},
+  {"symbol": "SharedKernel.Style.CodeFixes.SuccessOnlyResultMethodCodeFix", "metric": "coupling", "actual": 74},
+  {"symbol": "SharedKernel.Style.CodeFixes.SuccessOnlyResultMethodCodeFix.TryCreateReferenceEdit(Microsoft.CodeAnalysis.SyntaxNode, Microsoft.CodeAnalysis.SemanticModel, Microsoft.CodeAnalysis.DocumentId, Microsoft.CodeAnalysis.Location, Microsoft.CodeAnalysis.IMethodSymbol, Microsoft.CodeAnalysis.INamedTypeSymbol, bool, System.Threading.CancellationToken, out SharedKernel.Style.CodeFixes.SuccessOnlyResultMethodCodeFix.ReferenceEdit?)", "metric": "parameters", "actual": 9},
+  {"symbol": "SharedKernel.Style.CodeFixes.SuccessOnlyResultMethodCodeFix.TryCreateFailureGuardEdit(Microsoft.CodeAnalysis.SyntaxNode, Microsoft.CodeAnalysis.SemanticModel, Microsoft.CodeAnalysis.DocumentId, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax, Microsoft.CodeAnalysis.INamedTypeSymbol, bool, System.Threading.CancellationToken, out SharedKernel.Style.CodeFixes.SuccessOnlyResultMethodCodeFix.ReferenceEdit?)", "metric": "parameters", "actual": 8}
+]

@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.LoadTesting.K6.K6ArgumentPolicy.Validate(System.Collections.Generic.IReadOnlyList<string>, System.Collections.Generic.IReadOnlyCollection<string>, bool, bool)", "metric": "cognitiveComplexity", "actual": 20}
+]

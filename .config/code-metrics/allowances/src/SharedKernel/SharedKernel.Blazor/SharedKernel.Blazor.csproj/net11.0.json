@@ -1,0 +1,6 @@
+[
+  {"symbol": "SharedKernel.Blazor.FormFieldMarkup.Render(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder, string?, string?, string?, string?, bool, Microsoft.AspNetCore.Components.RenderFragment<System.Collections.Generic.IReadOnlyDictionary<string, object>>?, System.Collections.Generic.IReadOnlyList<string>)", "metric": "parameters", "actual": 8},
+  {"symbol": "SharedKernel.Blazor.ImagePicker<TKey, TOption>", "metric": "coupling", "actual": 54},
+  {"symbol": "SharedKernel.Blazor.ImagePicker<TKey, TOption>.BuildChosen(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder)", "metric": "sourceLines", "actual": 82},
+  {"symbol": "SharedKernel.Blazor.ServerFormSubmission.ForRecord(Microsoft.AspNetCore.Components.Forms.EditContext, System.Collections.Generic.IEnumerable<string>, string, string, string?, string?, string?, string?)", "metric": "parameters", "actual": 8}
+]

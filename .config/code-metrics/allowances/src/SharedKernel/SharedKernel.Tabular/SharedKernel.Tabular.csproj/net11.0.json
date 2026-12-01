@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.Tabular.CsvReader<T, TSymbols>.ReadRecord(System.ReadOnlySpan<T>, ref int, ref int, System.Collections.Generic.List<string>, out bool)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.Tabular.CsvReader<T, TSymbols>.ReadQuoted(System.ReadOnlySpan<T>, int, ref int, ref int, System.Collections.Generic.List<string>)", "metric": "cognitiveComplexity", "actual": 16}
+]

@@ -1,0 +1,3 @@
+[
+  {"symbol": "SharedKernel.ObjectStorage.FileSystem.FileSystemObjectStore", "metric": "coupling", "actual": 48}
+]

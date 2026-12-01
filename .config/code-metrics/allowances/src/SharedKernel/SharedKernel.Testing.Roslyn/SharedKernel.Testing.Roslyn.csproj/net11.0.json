@@ -1,0 +1,7 @@
+[
+  {"symbol": "SharedKernel.Testing.Roslyn.CodeFixWorkspace", "metric": "coupling", "actual": 54},
+  {"symbol": "SharedKernel.Testing.Roslyn.GovernedConstantGuard.Validate(System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.Compilation>, string)", "metric": "cognitiveComplexity", "actual": 57},
+  {"symbol": "SharedKernel.Testing.Roslyn.GovernedConstantGuard.FindReferencedFields(SharedKernel.Style.Analyzers.GovernedLiteral, System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.IAssemblySymbol>)", "metric": "cognitiveComplexity", "actual": 16},
+  {"symbol": "SharedKernel.Testing.Roslyn.GovernedConstantGuard.Validate(System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.Compilation>, string)", "metric": "branchComplexity", "actual": 25},
+  {"symbol": "SharedKernel.Testing.Roslyn.GovernedConstantGuard.Validate(System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.Compilation>, string)", "metric": "sourceLines", "actual": 95}
+]

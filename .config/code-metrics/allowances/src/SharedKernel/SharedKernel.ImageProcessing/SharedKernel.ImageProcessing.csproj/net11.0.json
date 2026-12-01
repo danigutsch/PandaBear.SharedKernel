@@ -1,0 +1,4 @@
+[
+  {"symbol": "SharedKernel.ImageProcessing.ImageAnimationDetector.DetectWebP<TSource>(TSource, uint)", "metric": "cognitiveComplexity", "actual": 18},
+  {"symbol": "SharedKernel.ImageProcessing.MagickImageProcessor", "metric": "coupling", "actual": 45}
+]
