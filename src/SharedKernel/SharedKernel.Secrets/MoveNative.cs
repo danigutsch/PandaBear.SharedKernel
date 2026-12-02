@@ -38,34 +38,38 @@ internal static unsafe partial class MoveNative
 
     private static bool IsRegular(SafeFileHandle file)
     {
+        var status = Status(file);
+        return (status.Mode & 0xF000) == 0x8000; // S_IFREG
+    }
+
+    /// <summary>Identifies the actual held directory without reopening its pathname.</summary>
+    internal static (ulong Device, ulong Inode) Identity(SafeFileHandle file)
+    {
+        var status = Status(file);
+        return (status.Device, status.Inode);
+    }
+
+    private static (ushort Mode, ulong Device, ulong Inode) Status(SafeFileHandle file)
+    {
         // statx is 256 bytes. Darwin's 64-bit struct stat also fits in this buffer.
         byte* info = stackalloc byte[256];
-        ushort mode;
         if (OperatingSystem.IsLinux())
         {
-            // AT_EMPTY_PATH asks for the held descriptor. STATX_TYPE requests stx_mode at byte 28.
-            if (Statx(file, "", 0x1000, 1, info) != 0)
+            // AT_EMPTY_PATH asks about this descriptor. Request STATX_TYPE | STATX_INO.
+            if (Statx(file, "", 0x1000, 0x101, info) != 0 || (*(uint*)info & 0x101) != 0x101)
             {
-                return false;
+                throw new IOException("The identity of a held repository entry could not be read.");
             }
 
-            mode = *(ushort*)(info + 28);
-        }
-        else
-        {
-            // Darwin arm64 always uses the 64-bit inode layout; x64 exports that ABI with a suffix.
-            int result = RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-                ? MacStat(file, info)
-                : MacStat64(file, info);
-            if (result != 0)
-            {
-                return false;
-            }
-
-            mode = *(ushort*)(info + 4); // st_mode follows the four-byte device number.
+            ulong device = ((ulong)*(uint*)(info + 136) << 32) | *(uint*)(info + 140);
+            return (*(ushort*)(info + 28), device, *(ulong*)(info + 32));
         }
 
-        return (mode & 0xF000) == 0x8000; // S_IFREG
+        // Darwin arm64 uses the 64-bit inode layout; x64 exports that ABI with a suffix.
+        int result = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? MacStat(file, info) : MacStat64(file, info);
+        return result == 0
+            ? (*(ushort*)(info + 4), *(uint*)info, *(ulong*)(info + 8))
+            : throw new IOException("The identity of a held repository entry could not be read.");
     }
 
     /// <summary>Holds the named Windows directory or file and rejects reparse points.</summary>

@@ -3,7 +3,7 @@ using Microsoft.Win32.SafeHandles;
 namespace SharedKernel.Secrets;
 
 /// <summary>Keeps each rename relative to the checked directory; Windows pins its directory chain against renames.</summary>
-internal sealed class MoveDirectory : IDisposable
+internal sealed partial class MoveDirectory : IDisposable
 {
     private readonly List<SafeFileHandle> handles = [];
     private readonly string directory;
@@ -75,13 +75,29 @@ internal sealed class MoveDirectory : IDisposable
     /// <exception cref="InvalidOperationException">Another file occupied the source during rollback.</exception>
     internal async Task RenameChecked(string source, MoveDirectory target, string destination, Func<string, Task> validate)
     {
-        string name = Path.GetFileName(source);
-        string pending = name + ".moving";
-        Rename(name, this, pending);
-        try
+        await Capture(source, async pending =>
         {
             await validate(pending).ConfigureAwait(false);
             Rename(pending, target, destination);
+        }).ConfigureAwait(false);
+    }
+
+    private async Task Capture(string source, Func<string, Task> publish)
+    {
+        string name = Path.GetFileName(source);
+        string pending = name + ".moving";
+        try
+        {
+            Rename(name, this, pending);
+        }
+        catch (IOException error)
+        {
+            throw new InvalidOperationException($"The source could not be reserved. Check {source} and {source}.moving before retrying.", error);
+        }
+
+        try
+        {
+            await publish(pending).ConfigureAwait(false);
         }
         catch
         {

@@ -8,4 +8,15 @@ internal static class EscapedOutput
     /// <summary>Writes <paramref name="text"/> with control characters escaped, then a line end.</summary>
     public static Task Line(TextWriter writer, string text, CancellationToken cancellationToken) =>
         writer.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), cancellationToken);
+
+    /// <summary>Writes each diagnostic line with control characters escaped and returns the command failure code.</summary>
+    internal static async Task<int> Failure(TextWriter writer, string diagnostic, CancellationToken cancellationToken)
+    {
+        foreach (var line in ControlCharacters.EscapeLines(diagnostic))
+        {
+            await writer.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
+        }
+
+        return SecretsExitCodes.Failure;
+    }
 }

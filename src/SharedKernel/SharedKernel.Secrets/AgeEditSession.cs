@@ -12,17 +12,56 @@ public sealed class AgeEditSession : IDisposable
     private readonly RepositoryPath path;
     private readonly byte[] original;
     private readonly IAgeTool age;
-    private readonly TimeSpan readTimeout;
+    private readonly ReviewedFile selected;
 
     /// <summary>Keeps the selected path, original ciphertext, and provider used to open this document.</summary>
-    internal AgeEditSession(string root, RepositoryPath path, byte[] original, SecretBytes content, IAgeTool age, TimeSpan readTimeout)
+    internal AgeEditSession(string root, RepositoryPath path, ReviewedFile selected, byte[] original, SecretBytes content, IAgeTool age)
     {
         this.root = root;
         this.path = path;
         this.original = original;
         Content = content;
         this.age = age;
-        this.readTimeout = readTimeout;
+        this.selected = selected;
+    }
+
+    /// <summary>Opens the selected document and transfers the checked file and decrypted bytes to a new session.</summary>
+    /// <exception cref="ArgumentNullException">The file or identity is null.</exception>
+    internal static async Task<Result<AgeEditSession>> Open(string root, SecretsPrograms programs, string file, AgeIdentityRef identity, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(identity);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!BrowseOperation.IsAgePath(file))
+        {
+            return Result.Error<AgeEditSession>("Select a repository-relative .age file.");
+        }
+
+        ReviewedFile? selected = null;
+        try
+        {
+            var path = RepositoryPath.Parse(file);
+            selected = new ReviewedFile(root, path);
+            var original = await selected.Read(SopsFileLimits.MaxBytes, cancellationToken).ConfigureAwait(false);
+            var age = programs.Age();
+            var decrypted = await age.Decrypt(identity, original, cancellationToken).ConfigureAwait(false);
+            if (decrypted.IsFailure)
+            {
+                return Result.Error<AgeEditSession>("The selected identity could not decrypt the age file.");
+            }
+
+            var session = new AgeEditSession(root, path, selected, original, decrypted.Value, age);
+            selected = null; // The session now owns the checked directory.
+            return Result.Ok(session);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            return Result.Error<AgeEditSession>("The age file or provider is unavailable.");
+        }
+        finally
+        {
+            selected?.Dispose();
+        }
     }
 
     /// <summary>Gets the decrypted bytes, valid until the session is disposed or successfully saved.</summary>
@@ -59,7 +98,7 @@ public sealed class AgeEditSession : IDisposable
                 return Result.Error("A SOPS creation rule covers the selected path. The age file was left unchanged.");
             }
 
-            await ReviewedFile.Replace(root, path, original, encrypted.Value, readTimeout, cancellationToken).ConfigureAwait(false);
+            await selected.Replace(original, encrypted.Value, cancellationToken).ConfigureAwait(false);
             Dispose();
             return Result.Ok();
         }
@@ -74,5 +113,9 @@ public sealed class AgeEditSession : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose() => Content.Dispose();
+    public void Dispose()
+    {
+        Content.Dispose();
+        selected.Dispose();
+    }
 }

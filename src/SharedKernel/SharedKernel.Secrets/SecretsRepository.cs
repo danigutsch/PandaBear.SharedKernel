@@ -1,4 +1,3 @@
-using SharedKernel.InputNormalization;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -214,12 +213,7 @@ public sealed partial class SecretsRepository
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            foreach (var line in ControlCharacters.EscapeLines(exception.Message))
-            {
-                await error.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
-            }
-
-            return SecretsExitCodes.Failure;
+            return await EscapedOutput.Failure(error, exception.Message, cancellationToken).ConfigureAwait(false);
         }
     }
 }
