@@ -5,6 +5,15 @@ namespace SharedKernel.Secrets.Tool.Tests;
 /// <summary>Runs the tool with fake programs, fake standard streams, and a temporary repository.</summary>
 internal static class SecretsToolHarness
 {
+    /// <summary>Creates a repository that can read metadata but cannot start an external program.</summary>
+    internal static SecretsRepository MetadataRepository(string root) => new(root, new SecretsPrograms
+    {
+        Runner = ScriptedToolRunner.Unused(),
+        ExecutableResolver = new ExecutableMap(),
+        Age = static () => throw new InvalidOperationException("Browsing must not start age."),
+        Sops = static () => throw new InvalidOperationException("Browsing must not start sops."),
+    });
+
     /// <summary>Resolves every known program to a fake absolute path.</summary>
     public static string? ResolveAll(string command) => "/fake/" + command;
 

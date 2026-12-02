@@ -38,7 +38,7 @@ internal static class VerifyOperation
         var rules = await SecretsConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
         var baseline = options.BaseRevision is null ? null : await GitBase.Open(programs, root, options.BaseRevision, cancellationToken).ConfigureAwait(false);
         Tally tally = new();
-        foreach (var entry in SopsFileFinder.Find(root))
+        foreach (var entry in SopsFileFinder.Find(root, cancellationToken))
         {
             await Examine(programs, entry, rules, baseline, tally, output, error, cancellationToken).ConfigureAwait(false);
         }

@@ -1,0 +1,53 @@
+using System.CommandLine;
+using SharedKernel.CommandLine;
+
+namespace SharedKernel.Secrets.Tool;
+
+/// <summary>Builds the read-only commands for inspecting an encrypted repository.</summary>
+internal static class RepositoryInspectionCommands
+{
+    /// <summary>Creates the metadata browser command.</summary>
+    internal static Command Browse(RootOption rootOption, SecretsEnvironment environment)
+    {
+        var browse = new Command("browse", "Browse encrypted files and their public metadata. Redirect output to list the metadata as text.") { rootOption };
+        SecretsCommandLine.SetRootAction(browse, rootOption, environment, (parseResult, repository, cancellationToken) => SecretsBrowser.Run(
+            repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output, cancellationToken));
+        return browse;
+    }
+
+    /// <summary>Creates the repository rule verification command.</summary>
+    internal static Command Verify(RootOption rootOption, SecretsEnvironment environment)
+    {
+        var allowUnverified = new Option<bool>("--allow-unverified-files")
+        {
+            Description = "RISK: do not fail because some *.sops.* files match no creation rule. Those files are listed but nobody checks who can read them.",
+        };
+        var baseOption = new Option<string>("--base")
+        {
+            Description = "A git revision (such as origin/main). A label whose enc is new or different from that revision's is reported as 'changed: needs review', because only someone holding the data key can legitimately change it.",
+            HelpName = "rev",
+        };
+        var allowChanged = new Option<bool>("--allow-changed-recipients")
+        {
+            Description = "RISK: do not fail because a label's enc changed since --base. A forged label looks exactly like this; review the changes instead.",
+        };
+        var verify = new Command("verify", "Check that every SOPS-encrypted file is consistent with the recipients of its creation rule, with nothing in clear. Proves labels and structure, not who can decrypt. Fails when nothing is verified, an entry cannot be judged, or a file matches no rule.")
+        {
+            rootOption,
+            allowUnverified,
+            baseOption,
+            allowChanged,
+        };
+        SecretsCommandLine.SetRootAction(verify, rootOption, environment, (parseResult, repository, cancellationToken) => repository.Verify(
+            new VerifySettings
+            {
+                AllowUnverifiedFiles = parseResult.GetValue(allowUnverified),
+                BaseRevision = parseResult.GetValue(baseOption),
+                AllowChangedRecipients = parseResult.GetValue(allowChanged),
+            },
+            parseResult.InvocationConfiguration.Output,
+            parseResult.InvocationConfiguration.Error,
+            cancellationToken));
+        return verify;
+    }
+}
