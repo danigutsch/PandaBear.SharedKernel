@@ -38,10 +38,11 @@ internal static class EncryptedFileReplacement
         {
             await WriteDurably(temporary, document, OperatingSystem.IsWindows() ? default : File.GetUnixFileMode(destination), cancellationToken).ConfigureAwait(false);
             beforeSwap?.Invoke();
+            cancellationToken.ThrowIfCancellationRequested();
             if (LinuxFileSystem.TryExchange(temporary, destination))
             {
-                // The temporary name now holds what was in place; it must be the version the operation started from.
-                if (!await Holds(temporary, expected, readTimeout, cancellationToken).ConfigureAwait(false))
+                // After exchange, finish verifying or restoring the displaced file even if the caller cancels.
+                if (!await Holds(temporary, expected, readTimeout, CancellationToken.None).ConfigureAwait(false))
                 {
                     keepTemporary = !LinuxFileSystem.TryExchange(temporary, destination);
                     throw new InvalidOperationException(keepTemporary
@@ -56,6 +57,7 @@ internal static class EncryptedFileReplacement
                     throw new InvalidOperationException(Changed);
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 File.Move(temporary, destination, overwrite: true);
             }
 

@@ -331,3 +331,8 @@ override SharedKernel.Secrets.SecretFileMetadata.GetHashCode() -> int
 override SharedKernel.Secrets.SecretFileMetadata.ToString() -> string!
 static SharedKernel.Secrets.SecretFileMetadata.operator !=(SharedKernel.Secrets.SecretFileMetadata? left, SharedKernel.Secrets.SecretFileMetadata? right) -> bool
 static SharedKernel.Secrets.SecretFileMetadata.operator ==(SharedKernel.Secrets.SecretFileMetadata? left, SharedKernel.Secrets.SecretFileMetadata? right) -> bool
+SharedKernel.Secrets.AgeEditSession
+SharedKernel.Secrets.AgeEditSession.Content.get -> SharedKernel.Secrets.SecretBytes!
+SharedKernel.Secrets.AgeEditSession.Dispose() -> void
+SharedKernel.Secrets.AgeEditSession.Save(System.ReadOnlyMemory<byte> content, SharedKernel.Secrets.AgeRecipientSet! confirmedRecipients, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Secrets.SecretsRepository.OpenAgeDocument(string! file, SharedKernel.Secrets.AgeIdentityRef! identity, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.AgeEditSession!>>!

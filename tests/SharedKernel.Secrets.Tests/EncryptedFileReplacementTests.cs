@@ -43,6 +43,33 @@ public sealed class EncryptedFileReplacementTests
         Directory.EnumerateFiles(directory.Path).ShouldHaveSingleItem();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Cancellation_before_publication_preserves_the_current_file(bool competingWriter)
+    {
+        using var directory = new TemporaryDirectory();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var file = Path.Combine(directory.Path, "vault.age");
+        await File.WriteAllTextAsync(file, "old", cancellation.Token);
+
+        var replace = () => EncryptedFileReplacement.Replace(
+            file, "old"u8.ToArray(), "new", TimeSpan.FromSeconds(5), () =>
+            {
+                if (competingWriter)
+                {
+                    File.WriteAllText(file, "writer");
+                }
+
+                cancellation.Cancel();
+            }, cancellation.Token);
+
+        await replace.ShouldThrowAssignableTo<OperationCanceledException>();
+        var current = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+        current.ShouldBe(competingWriter ? "writer" : "old");
+        Directory.EnumerateFiles(directory.Path).ShouldHaveSingleItem();
+    }
+
     [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.UnixFileModes), Skip = "Unix file modes only.")]
     [UnsupportedOSPlatform("windows")]
     public async Task The_new_version_keeps_the_mode_of_the_file_it_replaces()
