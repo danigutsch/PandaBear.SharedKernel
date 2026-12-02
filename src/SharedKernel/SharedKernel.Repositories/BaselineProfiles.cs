@@ -19,6 +19,8 @@ internal static class BaselineProfiles
         *.pdf binary
         *.zip binary
         *.gz binary
+        packages.lock.json text eol=lf merge=binary
+        packages.*.lock.json text eol=lf merge=binary
         """;
 
     private const string GitattributesShell = Gitattributes + "\n" + """

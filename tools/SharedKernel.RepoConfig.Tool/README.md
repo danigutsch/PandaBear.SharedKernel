@@ -472,7 +472,8 @@ content the configuration produces. The tool names no forge, owner, or host; the
   by hand), or `unmanaged` (no marker, different content). Line-ending differences are not drift; files are written
   with LF.
 
-Embedded profiles, all generic: `gitattributes` (LF policy, CRLF for `.cmd` and `.bat`, binary extensions),
+Embedded profiles, all generic: `gitattributes` (LF policy, CRLF for `.cmd` and `.bat`, binary extensions,
+and explicit merge resolution for `packages.lock.json` and `packages.*.lock.json` at any depth while retaining LF text diffs),
 `editorconfig` (UTF-8, LF, final newline, indentation), `gitignore` (environment files, logs, temporary files, OS
 and IDE folders), `readme` (skeleton using the two variables), `pull-request-template`, `issue-form-bug`,
 `issue-form-feature` (YAML issue forms that GitHub and Forgejo read), `pre-commit-diff-check` (staged whitespace),
