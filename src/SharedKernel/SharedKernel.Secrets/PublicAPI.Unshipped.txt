@@ -334,3 +334,8 @@ static SharedKernel.Secrets.SecretFileMetadata.operator !=(SharedKernel.Secrets.
 static SharedKernel.Secrets.SecretFileMetadata.operator ==(SharedKernel.Secrets.SecretFileMetadata? left, SharedKernel.Secrets.SecretFileMetadata? right) -> bool
 SharedKernel.Secrets.EditSettings.EditorArguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Secrets.EditSettings.EditorArguments.init -> void
+SharedKernel.Secrets.AgeEditSession
+SharedKernel.Secrets.AgeEditSession.Content.get -> SharedKernel.Secrets.SecretBytes!
+SharedKernel.Secrets.AgeEditSession.Dispose() -> void
+SharedKernel.Secrets.AgeEditSession.Save(System.ReadOnlyMemory<byte> content, SharedKernel.Secrets.AgeRecipientSet! confirmedRecipients, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Secrets.SecretsRepository.OpenAgeDocument(string! file, SharedKernel.Secrets.AgeIdentityRef! identity, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.AgeEditSession!>>!
