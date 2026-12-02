@@ -34,6 +34,7 @@ file arguments are relative to it. A relative root resolves from the current dir
 
 ```text
 dotnet secrets browse --root .
+dotnet secrets browse --root . --identity ~/.config/age/work.txt
 dotnet secrets keygen --output ~/.config/age/work.txt
 dotnet secrets keygen --output ~/.config/age/work.txt --force
 dotnet secrets encrypt secrets/app.sops.yaml
@@ -57,7 +58,7 @@ dotnet secrets verify --allow-unverified-files
 dotnet secrets --help
 ```
 
-- `browse` lists SOPS documents and age files. Select a file to see its creation rule and recipient labels. The initial display masks content. Esc closes the browser. Redirecting output produces a metadata report and never requests an identity. Standalone age envelopes do not expose recipient labels.
+- `browse` lists SOPS documents and age files. Select a file to see its creation rule and recipient labels. The initial display masks content. F2 opens the selected SOPS document for review with the supplied identity. The editor starts masked. Press F2 again to reveal and edit the UTF-8 text. Ctrl+S asks for confirmation with Cancel selected. Esc discards the draft. A confirmed SOPS edit uses the memory-backed workspace and preserves the existing data key and recipient labels. Esc closes the browser. Redirecting output produces a metadata report and never requests an identity. Standalone age envelopes do not expose recipient labels.
 - `keygen` runs `age-keygen`, which writes the identity file with mode 0600, and prints only the public recipient. It never
   overwrites a file. Back the file up; the tool cannot recover a lost key.
 - `encrypt` finds the first creation rule that matches the new file, reads the plaintext from standard input (up to 16 MiB),

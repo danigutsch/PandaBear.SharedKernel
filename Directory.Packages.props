@@ -87,6 +87,7 @@
     <PackageVersion Include="System.CommandLine" Version="3.0.0" />
     <!-- Exact version: Terminal.Gui minor versions contain breaking changes, so an upgrade follows its release notes. -->
     <PackageVersion Include="Terminal.Gui" Version="[2.5.0]" />
+    <PackageVersion Include="Terminal.Gui.Editor" Version="[2.5.7]" />
     <!-- Test packages -->
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />

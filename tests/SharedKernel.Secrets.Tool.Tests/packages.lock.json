@@ -309,7 +309,8 @@
           "PandaBear.SharedKernel.Secrets.Sops": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Terminal.Gui": "[0.1.0-alpha.0, )",
           "System.CommandLine": "[3.0.0, )",
-          "Terminal.Gui": "[2.5.0, 2.5.0]"
+          "Terminal.Gui": "[2.5.0, 2.5.0]",
+          "Terminal.Gui.Editor": "[2.5.7, 2.5.7]"
         }
       },
       "PandaBear.SharedKernel.Terminal.Gui": {
@@ -372,6 +373,15 @@
           "TextMateSharp": "2.0.4",
           "TextMateSharp.Grammars": "2.0.4",
           "Wcwidth": "4.0.1"
+        }
+      },
+      "Terminal.Gui.Editor": {
+        "type": "CentralTransitive",
+        "requested": "[2.5.7, 2.5.7]",
+        "resolved": "2.5.7",
+        "contentHash": "7AjENfZ2xfRvaDQLXrkxttSkr1XAynH6KlRyn8eRSVpzKtthBUki3LV20AaN174Jg2yXQV+e017Mb5vs0d+4Bw==",
+        "dependencies": {
+          "Terminal.Gui": "2.4.17"
         }
       },
       "xunit.v3.extensibility.core": {

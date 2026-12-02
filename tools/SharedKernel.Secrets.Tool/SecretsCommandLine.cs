@@ -23,10 +23,6 @@ internal static class SecretsCommandLine
             Description = "Make the change. Without it the command only previews.",
         };
 
-        var browse = new Command("browse", "Browse encrypted files and their public metadata. Redirect output to list the metadata as text.") { rootOption };
-        SetRootAction(browse, rootOption, environment, (parseResult, repository, cancellationToken) => SecretsBrowser.Run(
-            repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output, cancellationToken));
-
         var keygenOutput = new Option<string>("--output", "-o")
         {
             Description = "The identity file to create. It must not exist; age-keygen writes it with mode 0600.",
@@ -72,6 +68,15 @@ internal static class SecretsCommandLine
             Description = "The age identity file. Defaults to the path in SOPS_AGE_KEY_FILE.",
             HelpName = "path",
         };
+        var browse = new Command("browse", "Browse encrypted files and review the selected document in a terminal. Redirected output contains only masked metadata.")
+        {
+            rootOption,
+            identityOption,
+        };
+        SetRootAction(browse, rootOption, environment, (parseResult, repository, cancellationToken) =>
+            SecretsBrowser.Run(repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output,
+                (file, token) => BrowserEdit.Open(repository, file, OptionalIdentity(parseResult, identityOption, environment), environment, token), cancellationToken));
+
         var decryptOutput = new Option<string>("--output", "-o")
         {
             Description = "Write the plaintext to this new file inside the root (mode 0600, written through a temporary file) instead of standard output. Relative to the root, no symbolic links. Needs --force.",
@@ -224,19 +229,8 @@ internal static class SecretsCommandLine
                 return SecretsExitCodes.Failure;
             }
 
-            var runtime = environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
             return await repository.Edit(
-                new EditSettings
-                {
-                    File = parseResult.GetValue(editFile)!,
-                    IdentityPath = identity,
-                    Editor = editor,
-                    TemporaryRoot = runtime is not null && Path.IsPathFullyQualified(runtime) ? runtime : "/dev/shm",
-                    TerminalEnvironment = EditSettings.TerminalVariableNames
-                        .Select(name => (Name: name, Value: environment.GetEnvironmentVariable(name)))
-                        .Where(static variable => !string.IsNullOrEmpty(variable.Value))
-                        .ToDictionary(static variable => variable.Name, static variable => variable.Value!, StringComparer.Ordinal),
-                },
+                BrowserEdit.Settings(environment, parseResult.GetValue(editFile)!, identity, editor),
                 parseResult.InvocationConfiguration.Output,
                 error,
                 cancellationToken).ConfigureAwait(false);
