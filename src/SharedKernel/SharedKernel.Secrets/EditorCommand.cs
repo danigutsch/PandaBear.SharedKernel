@@ -77,6 +77,12 @@ public sealed class EditorCommand
         return HasQuote(executable) ? QuotedPath() : Result.Ok(new EditorCommand(executable, words[1..]));
     }
 
+    /// <summary>Adds program arguments that SOPS can split back into the original words.</summary>
+    internal Result<EditorCommand> Append(IReadOnlyList<string> arguments) =>
+        arguments.Any(static word => string.IsNullOrEmpty(word) || HasQuote(word) || word.Any(char.IsControl))
+            ? Invalid("An editor argument is empty or contains a quote or control character.")
+            : Result.Ok(new EditorCommand(Executable, [.. Arguments, .. arguments]));
+
     /// <summary>
     /// Returns the command as single-quoted words, the form in which <c>sops</c> reads <c>EDITOR</c> and splits it again
     /// without a shell.

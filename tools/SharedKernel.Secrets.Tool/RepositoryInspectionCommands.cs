@@ -3,15 +3,17 @@ using SharedKernel.CommandLine;
 
 namespace SharedKernel.Secrets.Tool;
 
-/// <summary>Builds the read-only commands for inspecting an encrypted repository.</summary>
+/// <summary>Builds the terminal browser and repository verification commands.</summary>
 internal static class RepositoryInspectionCommands
 {
-    /// <summary>Creates the metadata browser command.</summary>
-    internal static Command Browse(RootOption rootOption, SecretsEnvironment environment)
+    /// <summary>Creates the terminal browser command.</summary>
+    internal static Command Browse(RootOption rootOption, Option<string> identityOption, SecretsEnvironment environment)
     {
-        var browse = new Command("browse", "Browse encrypted files and their public metadata. Redirect output to list the metadata as text.") { rootOption };
+        var browse = new Command("browse", "Review encrypted files and their creation rules in a terminal. Redirect output for the metadata report.") { rootOption, identityOption };
         SecretsCommandLine.SetRootAction(browse, rootOption, environment, (parseResult, repository, cancellationToken) => SecretsBrowser.Run(
-            repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output, cancellationToken));
+            repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output,
+            (file, token) => BrowserEdit.Open(repository, file, SecretsCommandLine.OptionalIdentity(parseResult, identityOption, environment), environment, token),
+            cancellationToken));
         return browse;
     }
 

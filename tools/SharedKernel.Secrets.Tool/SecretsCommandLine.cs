@@ -220,19 +220,8 @@ internal static class SecretsCommandLine
                 return SecretsExitCodes.Failure;
             }
 
-            var runtime = environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
             return await repository.Edit(
-                new EditSettings
-                {
-                    File = parseResult.GetValue(editFile)!,
-                    IdentityPath = identity,
-                    Editor = editor,
-                    TemporaryRoot = runtime is not null && Path.IsPathFullyQualified(runtime) ? runtime : "/dev/shm",
-                    TerminalEnvironment = EditSettings.TerminalVariableNames
-                        .Select(name => (Name: name, Value: environment.GetEnvironmentVariable(name)))
-                        .Where(static variable => !string.IsNullOrEmpty(variable.Value))
-                        .ToDictionary(static variable => variable.Name, static variable => variable.Value!, StringComparer.Ordinal),
-                },
+                BrowserEdit.Settings(environment, parseResult.GetValue(editFile)!, identity, editor),
                 parseResult.InvocationConfiguration.Output,
                 error,
                 cancellationToken).ConfigureAwait(false);
@@ -242,7 +231,7 @@ internal static class SecretsCommandLine
 
         // Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
-        root.Subcommands.Add(RepositoryInspectionCommands.Browse(rootOption, environment));
+        root.Subcommands.Add(RepositoryInspectionCommands.Browse(rootOption, identityOption, environment));
         root.Subcommands.Add(keygen);
         root.Subcommands.Add(encrypt);
         root.Subcommands.Add(decrypt);
@@ -296,7 +285,8 @@ internal static class SecretsCommandLine
     private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     /// <summary>Returns the absolute identity path from <c>--identity</c> or <c>SOPS_AGE_KEY_FILE</c>, or <see langword="null"/> when neither is given.</summary>
-    private static string? OptionalIdentity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment)
+    /// <summary>Reads an explicit identity argument or the configured SOPS age identity path.</summary>
+    internal static string? OptionalIdentity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment)
     {
         var identity = parseResult.GetValue(identityOption) ?? environment.GetEnvironmentVariable(IdentityVariable);
         return string.IsNullOrEmpty(identity) ? null : Path.GetFullPath(identity, environment.WorkingDirectory);

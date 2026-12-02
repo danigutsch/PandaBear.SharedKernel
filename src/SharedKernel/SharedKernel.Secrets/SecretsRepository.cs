@@ -1,4 +1,3 @@
-using SharedKernel.InputNormalization;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -9,7 +8,7 @@ namespace SharedKernel.Secrets;
 /// report with control characters escaped, and write a refusal or failure to the error writer instead of throwing it.
 /// Plaintext travels only through the streams that the settings open, never through an argument or a writer.
 /// </summary>
-public sealed class SecretsRepository
+public sealed partial class SecretsRepository
 {
     private readonly string _root;
     private readonly SecretsPrograms _programs;
@@ -214,12 +213,7 @@ public sealed class SecretsRepository
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            foreach (var line in ControlCharacters.EscapeLines(exception.Message))
-            {
-                await error.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
-            }
-
-            return SecretsExitCodes.Failure;
+            return await EscapedOutput.Failure(error, exception.Message, cancellationToken).ConfigureAwait(false);
         }
     }
 }

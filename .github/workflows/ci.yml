@@ -98,6 +98,9 @@ jobs:
         with:
           name: selection-and-reasons
           path: TestResults/selection
+      - name: Prepare native age for selected secrets tests
+        if: matrix.slice == 'library'
+        run: dotnet run --property:ImportDirectoryBuildProps=false --file .github/ci/PrepareAge.cs -- TestResults/selection/selection.json
       - name: Run the selected test projects of the slice
         env:
           DOTNET_CLI_CONTEXT_VERBOSE: 'true'
@@ -292,6 +295,9 @@ jobs:
           path: artifacts/candidate
       - name: Consume the same candidate packages on Windows
         run: dotnet run --project tools/SharedKernel.Versioning.Tool -c Release --no-build --no-restore -- consume-candidate --candidate-directory artifacts/candidate --aot
+      - name: Verify native encrypted file operations from the candidate
+        timeout-minutes: 5
+        run: dotnet run --property:ImportDirectoryBuildProps=false --file .github/ci/RunSecretsFiles.cs -- artifacts/candidate
       - name: Validate Windows setup and workflow contracts
         shell: pwsh
         run: |

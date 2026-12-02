@@ -34,6 +34,7 @@ file arguments are relative to it. A relative root resolves from the current dir
 
 ```text
 dotnet secrets browse --root .
+dotnet secrets browse --root . --identity ~/.config/age/work.txt
 dotnet secrets keygen --output ~/.config/age/work.txt
 dotnet secrets keygen --output ~/.config/age/work.txt --force
 dotnet secrets encrypt secrets/app.sops.yaml
@@ -57,7 +58,11 @@ dotnet secrets verify --allow-unverified-files
 dotnet secrets --help
 ```
 
-- `browse` lists SOPS documents and age files. Select a file to see its creation rule and recipient labels. The initial display masks content. Esc closes the browser. Redirecting output produces a metadata report and never requests an identity. Standalone age envelopes do not expose recipient labels.
+- `browse` lists SOPS and age documents. Select a file to see its creation rule and public recipient labels. Redirected output contains only metadata. Press Esc to close the browser.
+  - F2 reviews the selected document using `--identity` or `SOPS_AGE_KEY_FILE`. The editor starts masked. Press F2 in the editor to reveal or hide UTF-8 text. Ctrl+S asks for confirmation with Cancel selected. Esc discards the draft. The SOPS editor uses a memory-backed workspace and preserves the existing data key and recipient labels. Standalone age headers hide the original audience, so saving asks you to enter and confirm every output recipient.
+  - F3 moves the ciphertext to a free repository-relative name under an equivalent creation rule. The destination directory must already exist. See the [move and recovery details](../../src/SharedKernel/SharedKernel.Secrets/README.md#moving-encrypted-files).
+  - F4 opens the existing creation-rule configuration. Review the ordered JSON rules before saving. The first matching rule applies. A successful policy edit changes how the tool evaluates files. Use `verify` to check the current ciphertext against the updated policy.
+  - If a standalone age or policy save is interrupted, the original may be under `<name>.moving` beside a staging file. Preserve these files and any newer destination. Inspect them and recover the original under a free name before retrying.
 - `keygen` runs `age-keygen`, which writes the identity file with mode 0600, and prints only the public recipient. It never
   overwrites a file. Back the file up; the tool cannot recover a lost key.
 - `encrypt` finds the first creation rule that matches the new file, reads the plaintext from standard input (up to 16 MiB),

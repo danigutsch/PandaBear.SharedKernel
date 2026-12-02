@@ -312,6 +312,7 @@ static SharedKernel.Secrets.VerifySettings.operator !=(SharedKernel.Secrets.Veri
 static SharedKernel.Secrets.VerifySettings.operator ==(SharedKernel.Secrets.VerifySettings? left, SharedKernel.Secrets.VerifySettings? right) -> bool
 SharedKernel.Secrets.SecretsRepository.BrowseFiles(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Secrets.SecretsRepository.InspectFile(string! file, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SecretFileMetadata!>>!
+SharedKernel.Secrets.SecretsRepository.MoveFile(string! file, string! destination, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<string!>>!
 SharedKernel.Secrets.SecretFileKind
 SharedKernel.Secrets.SecretFileKind.Age = 1 -> SharedKernel.Secrets.SecretFileKind
 SharedKernel.Secrets.SecretFileKind.Sops = 0 -> SharedKernel.Secrets.SecretFileKind
@@ -331,3 +332,11 @@ override SharedKernel.Secrets.SecretFileMetadata.GetHashCode() -> int
 override SharedKernel.Secrets.SecretFileMetadata.ToString() -> string!
 static SharedKernel.Secrets.SecretFileMetadata.operator !=(SharedKernel.Secrets.SecretFileMetadata? left, SharedKernel.Secrets.SecretFileMetadata? right) -> bool
 static SharedKernel.Secrets.SecretFileMetadata.operator ==(SharedKernel.Secrets.SecretFileMetadata? left, SharedKernel.Secrets.SecretFileMetadata? right) -> bool
+SharedKernel.Secrets.EditSettings.EditorArguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Secrets.EditSettings.EditorArguments.init -> void
+SharedKernel.Secrets.AgeEditSession
+SharedKernel.Secrets.AgeEditSession.Content.get -> SharedKernel.Secrets.SecretBytes!
+SharedKernel.Secrets.AgeEditSession.Dispose() -> void
+SharedKernel.Secrets.AgeEditSession.Save(System.ReadOnlyMemory<byte> content, SharedKernel.Secrets.AgeRecipientSet! confirmedRecipients, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Secrets.SecretsRepository.OpenAgeDocument(string! file, SharedKernel.Secrets.AgeIdentityRef! identity, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.AgeEditSession!>>!
+SharedKernel.Secrets.SecretsRepository.EditCreationRules(System.Func<string!, string?>! review, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!

@@ -80,6 +80,11 @@ internal static class RewriteOperation
 
         var identity = Identity(settings.IdentityPath);
         var editor = EditorCommand.Create(settings.Editor, programs.ExecutableResolver);
+        if (editor.IsSuccess && settings.EditorArguments.Count > 0)
+        {
+            editor = editor.Value.Append(settings.EditorArguments);
+        }
+
         if (editor.IsFailure)
         {
             throw new InvalidOperationException(editor.ErrorDetails?.Detail ?? "The editor command is invalid.");

@@ -52,10 +52,12 @@ internal static class BrowseOperation
         }
     }
 
-    private static bool IsAgePath(string path) =>
+    /// <summary>Identifies a repository-relative standalone age file suitable for the browser.</summary>
+    internal static bool IsAgePath(string path) =>
         path.EndsWith(AgeExtension, StringComparison.OrdinalIgnoreCase)
         && RepositoryPath.IsValid(path)
-        && !path.Any(char.IsControl);
+        && !path.Any(char.IsControl)
+        && !path.Split('/').Contains(".git", StringComparer.OrdinalIgnoreCase);
 
     private static bool IsSopsPath(string candidate)
     {

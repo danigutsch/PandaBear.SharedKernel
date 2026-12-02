@@ -21,7 +21,7 @@ public sealed class SecretsBrowserWindowTests
         var engine = MetadataRepository(repository.Path);
         var cancellationToken = TestContext.Current.CancellationToken;
         using IApplication app = HeadlessTerminal.Start();
-        using var window = new SecretsBrowserWindow(engine, engine.BrowseFiles(cancellationToken), cancellationToken);
+        using var window = new SecretsBrowserWindow(engine, engine.BrowseFiles(cancellationToken), null, "Select an encrypted file.", cancellationToken);
         SessionToken token = app.Begin(window).ShouldNotBeNull();
         string firstFile = window.SelectedFile;
 
