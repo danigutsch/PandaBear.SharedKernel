@@ -15,9 +15,17 @@ internal static class BrowserEdit
             return "Supply --identity or SOPS_AGE_KEY_FILE to open encrypted content.";
         }
 
+        using var report = new StringWriter(CultureInfo.InvariantCulture);
         if (file.EndsWith(".age", StringComparison.OrdinalIgnoreCase))
         {
-            return "This standalone age envelope has no visible recipient labels.";
+            var key = AgeIdentityRef.Create(identity);
+            if (key.IsFailure)
+            {
+                return key.ErrorDetails?.Detail ?? "The age identity path is invalid.";
+            }
+
+            int ageResult = await AgeBrowserEditor.Run(repository, file, key.Value, ReviewText, report, cancellationToken).ConfigureAwait(false);
+            return Status(ageResult, report);
         }
 
         var command = EditorProgram();
@@ -27,10 +35,21 @@ internal static class BrowserEdit
         }
 
         var settings = Settings(environment, file, identity, command.Value.Executable) with { EditorArguments = command.Value.Arguments };
-        using var report = new StringWriter(CultureInfo.InvariantCulture);
         int result = await repository.Edit(settings, report, report, cancellationToken).ConfigureAwait(false);
-        return result == SecretsExitCodes.Success ? "Returned from document review." : report.ToString().TrimEnd();
+        return Status(result, report);
     }
+
+    /// <summary>Reviews the existing ordered policy and conditionally replaces it after confirmation.</summary>
+    internal static async Task<string> Rules(SecretsRepository repository, CancellationToken cancellationToken)
+    {
+        using var report = new StringWriter(CultureInfo.InvariantCulture);
+        int result = await CreationRuleBrowserEditor.Run(repository,
+            static (title, text) => ReviewText(title, () => text), report, cancellationToken).ConfigureAwait(false);
+        return Status(result, report);
+    }
+
+    private static string Status(int result, StringWriter report) =>
+        result == SecretsExitCodes.Success ? "Returned from document review." : report.ToString().TrimEnd();
 
     // SOPS starts the editor in an isolated environment. Use the already-running framework's host
     // even when an apphost located it through DOTNET_ROOT, which is intentionally absent in the child.

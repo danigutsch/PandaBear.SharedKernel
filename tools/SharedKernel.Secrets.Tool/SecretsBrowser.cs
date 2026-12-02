@@ -24,20 +24,25 @@ internal static class SecretsBrowser
         while (!cancellationToken.IsCancellationRequested)
         {
             var files = repository.BrowseFiles(cancellationToken);
-            selected = RunWindow(repository, files, selected, status, cancellationToken);
-            if (selected is null)
+            (var action, selected) = RunWindow(repository, files, selected, status, cancellationToken);
+            if (action == BrowserAction.Close)
             {
                 return SecretsExitCodes.Success;
             }
 
-            status = await edit(selected, cancellationToken).ConfigureAwait(false);
+            status = action switch
+            {
+                BrowserAction.Moved => "Moved the encrypted file.",
+                BrowserAction.EditRules => await BrowserEdit.Rules(repository, cancellationToken).ConfigureAwait(false),
+                _ => await edit(selected!, cancellationToken).ConfigureAwait(false),
+            };
         }
 
         cancellationToken.ThrowIfCancellationRequested();
         return SecretsExitCodes.Success;
     }
 
-    private static string? RunWindow(SecretsRepository repository, IReadOnlyList<string> files, string? selected, string status, CancellationToken cancellationToken)
+    private static (BrowserAction Action, string? File) RunWindow(SecretsRepository repository, IReadOnlyList<string> files, string? selected, string status, CancellationToken cancellationToken)
     {
         using IApplication app = Application.Create();
         app.Init();
@@ -46,7 +51,7 @@ internal static class SecretsBrowser
         cancellationToken.ThrowIfCancellationRequested();
         app.Run(window, null);
         cancellationToken.ThrowIfCancellationRequested();
-        return window.EditFile;
+        return window.Request;
     }
 
     private static async Task<int> WriteList(

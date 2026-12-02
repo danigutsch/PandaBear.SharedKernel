@@ -18,6 +18,7 @@ internal sealed class SecretsBrowserWindow : Window
     private readonly ListView fileList;
     private readonly Label heading;
     private readonly TableView details;
+    private readonly Label help;
 
     /// <summary>Builds a browser for discovered files in one repository.</summary>
     public SecretsBrowserWindow(SecretsRepository repository, IReadOnlyList<string> files, string? selected, string status, CancellationToken cancellationToken)
@@ -34,9 +35,11 @@ internal sealed class SecretsBrowserWindow : Window
         heading = new Label();
         details = TerminalViews.CreateDetail();
         ListDetailLayout.Position(navigation, heading, details);
-        var help = new Label { Y = Pos.AnchorEnd(2), Width = Dim.Fill(), Text = TerminalText.OneLine(status) };
+        help = new Label { Y = Pos.AnchorEnd(2), Width = Dim.Fill(), Text = TerminalText.OneLine(status) };
         var commands = new StatusBar();
         commands.Add(new Shortcut(Key.F2, "Review / edit", Choose, string.Empty));
+        commands.Add(new Shortcut(Key.F3, "Move", Move, string.Empty));
+        commands.Add(new Shortcut(Key.F4, "Creation rules", () => Finish(BrowserAction.EditRules, SelectedPath), string.Empty));
         commands.Add(new Shortcut(Key.Esc, "Close", () => App?.RequestStop(this), string.Empty));
         Add(navigation, heading, details, help, commands);
         fileList.ValueChanged += (_, _) => ShowSelection();
@@ -49,16 +52,44 @@ internal sealed class SecretsBrowserWindow : Window
     /// <summary>Gets the public metadata currently displayed.</summary>
     internal ITableSource? Details => details.Table;
 
-    /// <summary>Gets the selected raw repository path when the operator opens a document.</summary>
-    internal string? EditFile { get; private set; }
+    /// <summary>Gets the action and selected repository path requested by the operator.</summary>
+    internal (BrowserAction Action, string? File) Request { get; private set; }
+
+    private string? SelectedPath => fileList.SelectedItem is int index && (uint)index < (uint)files.Count ? files[index] : null;
 
     private void Choose()
     {
-        if (fileList.SelectedItem is int index && (uint)index < (uint)files.Count)
+        if (SelectedPath is { } file)
         {
-            EditFile = files[index];
-            App?.RequestStop(this);
+            Finish(BrowserAction.EditFile, file);
         }
+    }
+
+    private void Move()
+    {
+        if (SelectedPath is not { } source || App is not { } app)
+        {
+            return;
+        }
+
+        if (TerminalDialogs.Unavailable(app, 66, 14) is { } reason)
+        {
+            help.Text = reason;
+            return;
+        }
+
+        using var dialog = new SecretFileMoveDialog(repository, source, cancellationToken);
+        app.Run(dialog, null);
+        if (dialog.Result is { } destination)
+        {
+            Finish(BrowserAction.Moved, destination);
+        }
+    }
+
+    private void Finish(BrowserAction action, string? file)
+    {
+        Request = (action, file);
+        App?.RequestStop(this);
     }
 
     /// <inheritdoc />
