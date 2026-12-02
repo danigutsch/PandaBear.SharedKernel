@@ -108,8 +108,12 @@ internal static class NewRepositorySeeds
 
     /// <summary>Gets the write-once features in catalog order.</summary>
     internal static IReadOnlyList<RepositoryFeature> Features { get; } =
-        [RepositoryFeature.Agents, RepositoryFeature.GlobalJson, RepositoryFeature.NugetConfig, RepositoryFeature.BuildProps,
-            RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier];
+        [RepositoryFeature.Agents, RepositoryFeature.ClaudeInstructions, RepositoryFeature.GlobalJson, RepositoryFeature.NugetConfig,
+            RepositoryFeature.BuildProps, RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier];
+
+    /// <summary>Returns whether the selected seeds include the shared AGENTS.md file.</summary>
+    internal static bool IncludesAgentInstructions(IReadOnlyCollection<RepositoryFeature> features) =>
+        features.Contains(RepositoryFeature.Agents) || features.Contains(RepositoryFeature.ClaudeInstructions);
 
     /// <summary>Renders the files of the selected seed features in catalog order, each with LF line endings and a final newline.</summary>
     /// <param name="repositoryName">The validated repository name.</param>
@@ -117,14 +121,10 @@ internal static class NewRepositorySeeds
     /// <param name="sdk">The SDK version; required when a selected feature needs it.</param>
     public static IReadOnlyList<(string Path, string Content)> Render(string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk)
     {
-        List<(string, string)> files = [];
+        var files = RenderAgentInstructions(repositoryName, features);
         foreach (var feature in Features.Where(features.Contains))
         {
-            if (feature == RepositoryFeature.Agents)
-            {
-                files.Add(("AGENTS.md", Agents.Replace("@@name@@", repositoryName, StringComparison.Ordinal)));
-            }
-            else if (feature == RepositoryFeature.GlobalJson)
+            if (feature == RepositoryFeature.GlobalJson)
             {
                 var version = Required(sdk);
                 files.Add(("global.json", GlobalJson
@@ -155,6 +155,22 @@ internal static class NewRepositorySeeds
         }
 
         return [.. files.Select(static f => (f.Item1, f.Item2.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n') + "\n"))];
+    }
+
+    private static List<(string, string)> RenderAgentInstructions(string repositoryName, IReadOnlyCollection<RepositoryFeature> features)
+    {
+        List<(string, string)> files = [];
+        if (IncludesAgentInstructions(features))
+        {
+            files.Add(("AGENTS.md", Agents.Replace("@@name@@", repositoryName, StringComparison.Ordinal)));
+        }
+
+        if (features.Contains(RepositoryFeature.ClaudeInstructions))
+        {
+            files.Add(("CLAUDE.md", "@AGENTS.md"));
+        }
+
+        return files;
     }
 
     private static SdkVersion Required(SdkVersion? sdk) =>

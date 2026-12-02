@@ -41,6 +41,9 @@ public sealed record RepositoryFeature
     /// <summary>A neutral <c>AGENTS.md</c> skeleton, written once.</summary>
     public static readonly RepositoryFeature Agents = new("agents", selectedByDefault: true);
 
+    /// <summary>Shared <c>AGENTS.md</c> instructions and a write-once <c>CLAUDE.md</c> import.</summary>
+    public static readonly RepositoryFeature ClaudeInstructions = new("claude-instructions", selectedByDefault: false);
+
     /// <summary>A <c>global.json</c> that pins the .NET SDK, written once. Needs <c>--sdk-version</c>.</summary>
     public static readonly RepositoryFeature GlobalJson = new("global-json", selectedByDefault: true, RepositoryLanguage.Dotnet);
 
@@ -74,7 +77,7 @@ public sealed record RepositoryFeature
 
     /// <summary>Gets every feature, in the order that files and settings are written and messages list them.</summary>
     public static IReadOnlyList<RepositoryFeature> All { get; } =
-        [Readme, Gitignore, Gitattributes, Editorconfig, Hooks, GitConfig, SignedCommits, Agents, GlobalJson, NugetConfig, BuildProps,
+        [Readme, Gitignore, Gitattributes, Editorconfig, Hooks, GitConfig, SignedCommits, Agents, ClaudeInstructions, GlobalJson, NugetConfig, BuildProps,
             PrePushHook, CommitMessageHook, CheckRunner, PublicationGuard, SdkBootstrap, Devcontainer, SignatureVerifier];
 
     /// <summary>Gets the ID that the <c>--feature</c> option takes.</summary>

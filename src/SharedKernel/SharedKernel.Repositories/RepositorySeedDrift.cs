@@ -53,7 +53,7 @@ public static class RepositorySeedDrift
 
         var root = Path.GetFullPath(rootPath);
         var repositoryName = name ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(root));
-        if ((name is not null || features.Contains(RepositoryFeature.Agents)) && !BaselineConfiguration.IsValidRepositoryName(repositoryName))
+        if ((name is not null || NewRepositorySeeds.IncludesAgentInstructions(features)) && !BaselineConfiguration.IsValidRepositoryName(repositoryName))
         {
             throw new InvalidOperationException("invalid --name. Use 1 to 100 letters, digits, '.', '-', or '_'.");
         }
