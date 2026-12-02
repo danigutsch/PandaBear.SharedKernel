@@ -312,6 +312,7 @@ static SharedKernel.Secrets.VerifySettings.operator !=(SharedKernel.Secrets.Veri
 static SharedKernel.Secrets.VerifySettings.operator ==(SharedKernel.Secrets.VerifySettings? left, SharedKernel.Secrets.VerifySettings? right) -> bool
 SharedKernel.Secrets.SecretsRepository.BrowseFiles(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Secrets.SecretsRepository.InspectFile(string! file, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SecretFileMetadata!>>!
+SharedKernel.Secrets.SecretsRepository.MoveFile(string! file, string! destination, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<string!>>!
 SharedKernel.Secrets.SecretFileKind
 SharedKernel.Secrets.SecretFileKind.Age = 1 -> SharedKernel.Secrets.SecretFileKind
 SharedKernel.Secrets.SecretFileKind.Sops = 0 -> SharedKernel.Secrets.SecretFileKind
