@@ -24,12 +24,7 @@ public sealed partial class SecretsRepository
         try
         {
             var path = RepositoryPath.Parse(file);
-            var (original, problem) = await GuardedFileReader.Read(path.ResolveUnder(_root), SopsFileLimits.MaxBytes, _programs.FileReadTimeout, cancellationToken).ConfigureAwait(false);
-            if (problem is not null)
-            {
-                return Result.Error<AgeEditSession>(problem);
-            }
-
+            var original = await ReviewedFile.Read(_root, path, SopsFileLimits.MaxBytes, cancellationToken).ConfigureAwait(false);
             var age = _programs.Age();
             var decrypted = await age.Decrypt(identity, original, cancellationToken).ConfigureAwait(false);
             return decrypted.IsSuccess

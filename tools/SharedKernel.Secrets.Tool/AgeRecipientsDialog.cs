@@ -68,7 +68,7 @@ internal sealed class AgeRecipientsDialog : Dialog<AgeRecipientSet>
             var parsed = AgeRecipient.Create(line);
             if (parsed.IsFailure)
             {
-                return SharedKernel.Results.Result.Error<AgeRecipientSet>(parsed.ErrorDetails?.Detail ?? "The recipient is invalid.");
+                return Results.Result.Error<AgeRecipientSet>(parsed.ErrorDetails?.Detail ?? "The recipient is invalid.");
             }
 
             items.Add(parsed.Value);

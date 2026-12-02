@@ -59,7 +59,7 @@ public sealed class AgeEditSession : IDisposable
                 return Result.Error("A SOPS creation rule covers the selected path. The age file was left unchanged.");
             }
 
-            await EncryptedFileReplacement.Replace(path.ResolveUnder(root), original, encrypted.Value, readTimeout, cancellationToken).ConfigureAwait(false);
+            await ReviewedFile.Replace(root, path, original, encrypted.Value, readTimeout, cancellationToken).ConfigureAwait(false);
             Dispose();
             return Result.Ok();
         }

@@ -48,6 +48,13 @@ public sealed class AgeBrowserEditorTests
         byte[] binary = raw.StandardOutput.AsSpan().ToArray();
         await File.WriteAllBytesAsync(disk, binary, token);
 
+        var git = Directory.CreateDirectory(Path.Combine(directory.Path, ".git"));
+        await File.WriteAllBytesAsync(Path.Combine(git.FullName, file), binary, token);
+        var internalFile = await repo.OpenAgeDocument(".git/" + file, originalReader, token);
+        internalFile.IsFailure.ShouldBeTrue();
+        var wrongSpelling = await repo.OpenAgeDocument("Sample.age", originalReader, token);
+        wrongSpelling.IsFailure.ShouldBeTrue();
+
         var unopened = await AgeBrowserEditor.Run(repo, file, replacementReader, (_, _) => null, static () => throw new NotSupportedException(), errors, token);
         unopened.ShouldBe(0);
         var denied = await AgeBrowserEditor.Run(repo, file, replacementReader, (_, reveal) => reveal(), static () => throw new NotSupportedException(), errors, token);
