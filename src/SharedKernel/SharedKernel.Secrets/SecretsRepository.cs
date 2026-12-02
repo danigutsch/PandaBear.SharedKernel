@@ -1,11 +1,12 @@
 using SharedKernel.InputNormalization;
+using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
 
 /// <summary>
 /// The age and SOPS secrets of one repository: the creation rules in <c>.config/sharedkernel-secrets.json</c> under its
-/// root and the encrypted files they cover. Every operation returns one of <see cref="SecretsExitCodes"/>, writes what it
-/// reports with control characters escaped, and writes a refusal or failure to the error writer instead of throwing it.
+/// root and the encrypted files they cover. Command operations return one of <see cref="SecretsExitCodes"/>, write what they
+/// report with control characters escaped, and write a refusal or failure to the error writer instead of throwing it.
 /// Plaintext travels only through the streams that the settings open, never through an argument or a writer.
 /// </summary>
 public sealed class SecretsRepository
@@ -79,6 +80,23 @@ public sealed class SecretsRepository
     {
         ArgumentNullException.ThrowIfNull(settings);
         return Guard(error, () => DecryptOperation.Run(_root, _programs, settings, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Lists repository-relative encrypted file candidates without following links or opening the files.</summary>
+    /// <param name="cancellationToken">Cancels discovery.</param>
+    /// <returns>Paths ordered using ordinal comparison.</returns>
+    public IReadOnlyList<string> BrowseFiles(CancellationToken cancellationToken) =>
+        BrowseOperation.Files(_root, cancellationToken);
+
+    /// <summary>Inspects unencrypted SOPS metadata or identifies a standalone age file candidate by its extension.</summary>
+    /// <param name="file">The repository-relative path.</param>
+    /// <param name="cancellationToken">Cancels inspection.</param>
+    /// <returns>The metadata or an inspection failure.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="file"/> is <see langword="null"/>.</exception>
+    public Task<Result<SecretFileMetadata>> InspectFile(string file, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return BrowseOperation.Inspect(_root, file, cancellationToken);
     }
 
     /// <summary>Lists the age recipients, any other key holder, and the concerns of a file, from its metadata.</summary>

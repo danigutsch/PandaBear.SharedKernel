@@ -23,6 +23,10 @@ internal static class SecretsCommandLine
             Description = "Make the change. Without it the command only previews.",
         };
 
+        var browse = new Command("browse", "Browse encrypted files and their public metadata. Redirect output to list the metadata as text.") { rootOption };
+        SetRootAction(browse, rootOption, environment, (parseResult, repository, cancellationToken) => SecretsBrowser.Run(
+            repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output, cancellationToken));
+
         var keygenOutput = new Option<string>("--output", "-o")
         {
             Description = "The identity file to create. It must not exist; age-keygen writes it with mode 0600.",
@@ -273,6 +277,7 @@ internal static class SecretsCommandLine
 
         // Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
+        root.Subcommands.Add(browse);
         root.Subcommands.Add(keygen);
         root.Subcommands.Add(encrypt);
         root.Subcommands.Add(decrypt);

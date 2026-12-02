@@ -33,6 +33,7 @@ Changes are previewed unless `--force` is given. `--root <path>` is the reposito
 file arguments are relative to it. A relative root resolves from the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`.
 
 ```text
+dotnet secrets browse --root .
 dotnet secrets keygen --output ~/.config/age/work.txt
 dotnet secrets keygen --output ~/.config/age/work.txt --force
 dotnet secrets encrypt secrets/app.sops.yaml
@@ -56,6 +57,7 @@ dotnet secrets verify --allow-unverified-files
 dotnet secrets --help
 ```
 
+- `browse` lists SOPS documents and age files. Select a file to see its creation rule and recipient labels. The initial display masks content. Esc closes the browser. Redirecting output produces a metadata report and never requests an identity. Standalone age envelopes do not expose recipient labels.
 - `keygen` runs `age-keygen`, which writes the identity file with mode 0600, and prints only the public recipient. It never
   overwrites a file. Back the file up; the tool cannot recover a lost key.
 - `encrypt` finds the first creation rule that matches the new file, reads the plaintext from standard input (up to 16 MiB),

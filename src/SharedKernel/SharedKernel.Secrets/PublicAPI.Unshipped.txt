@@ -310,3 +310,24 @@ override SharedKernel.Secrets.VerifySettings.ToString() -> string!
 SharedKernel.Secrets.VerifySettings.VerifySettings() -> void
 static SharedKernel.Secrets.VerifySettings.operator !=(SharedKernel.Secrets.VerifySettings? left, SharedKernel.Secrets.VerifySettings? right) -> bool
 static SharedKernel.Secrets.VerifySettings.operator ==(SharedKernel.Secrets.VerifySettings? left, SharedKernel.Secrets.VerifySettings? right) -> bool
+SharedKernel.Secrets.SecretsRepository.BrowseFiles(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Secrets.SecretsRepository.InspectFile(string! file, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SecretFileMetadata!>>!
+SharedKernel.Secrets.SecretFileKind
+SharedKernel.Secrets.SecretFileKind.Age = 1 -> SharedKernel.Secrets.SecretFileKind
+SharedKernel.Secrets.SecretFileKind.Sops = 0 -> SharedKernel.Secrets.SecretFileKind
+SharedKernel.Secrets.SecretFileMetadata
+SharedKernel.Secrets.SecretFileMetadata.<Clone>$() -> SharedKernel.Secrets.SecretFileMetadata!
+SharedKernel.Secrets.SecretFileMetadata.Deconstruct(out SharedKernel.Secrets.SecretFileKind Kind, out SharedKernel.Secrets.SopsCreationRule? Rule, out SharedKernel.Secrets.SopsFileRecipients? Recipients) -> void
+SharedKernel.Secrets.SecretFileMetadata.Equals(SharedKernel.Secrets.SecretFileMetadata? other) -> bool
+SharedKernel.Secrets.SecretFileMetadata.Kind.get -> SharedKernel.Secrets.SecretFileKind
+SharedKernel.Secrets.SecretFileMetadata.Kind.init -> void
+SharedKernel.Secrets.SecretFileMetadata.Recipients.get -> SharedKernel.Secrets.SopsFileRecipients?
+SharedKernel.Secrets.SecretFileMetadata.Recipients.init -> void
+SharedKernel.Secrets.SecretFileMetadata.Rule.get -> SharedKernel.Secrets.SopsCreationRule?
+SharedKernel.Secrets.SecretFileMetadata.Rule.init -> void
+SharedKernel.Secrets.SecretFileMetadata.SecretFileMetadata(SharedKernel.Secrets.SecretFileKind Kind, SharedKernel.Secrets.SopsCreationRule? Rule, SharedKernel.Secrets.SopsFileRecipients? Recipients) -> void
+override SharedKernel.Secrets.SecretFileMetadata.Equals(object? obj) -> bool
+override SharedKernel.Secrets.SecretFileMetadata.GetHashCode() -> int
+override SharedKernel.Secrets.SecretFileMetadata.ToString() -> string!
+static SharedKernel.Secrets.SecretFileMetadata.operator !=(SharedKernel.Secrets.SecretFileMetadata? left, SharedKernel.Secrets.SecretFileMetadata? right) -> bool
+static SharedKernel.Secrets.SecretFileMetadata.operator ==(SharedKernel.Secrets.SecretFileMetadata? left, SharedKernel.Secrets.SecretFileMetadata? right) -> bool
