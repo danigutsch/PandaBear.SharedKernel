@@ -24,7 +24,8 @@ internal static class BrowserEdit
                 return key.ErrorDetails?.Detail ?? "The age identity path is invalid.";
             }
 
-            int ageResult = await AgeBrowserEditor.Run(repository, file, key.Value, ReviewText, report, cancellationToken).ConfigureAwait(false);
+            int ageResult = await AgeBrowserEditor.Run(repository, file, key.Value,
+                (title, reveal) => ReviewText(title, reveal, cancellationToken), report, cancellationToken).ConfigureAwait(false);
             return Status(ageResult, report);
         }
 
@@ -44,7 +45,7 @@ internal static class BrowserEdit
     {
         using var report = new StringWriter(CultureInfo.InvariantCulture);
         int result = await CreationRuleBrowserEditor.Run(repository,
-            static (title, text) => ReviewText(title, () => text), report, cancellationToken).ConfigureAwait(false);
+            (title, text) => ReviewText(title, () => text, cancellationToken), report, cancellationToken).ConfigureAwait(false);
         return Status(result, report);
     }
 
@@ -93,12 +94,19 @@ internal static class BrowserEdit
     }
 
     /// <summary>Opens the masked editor on the current terminal and returns only a confirmed change.</summary>
-    internal static string? ReviewText(string title, Func<string> reveal)
+    internal static string? ReviewText(string title, Func<string> reveal) =>
+        ReviewText(title, reveal, CancellationToken.None);
+
+    private static string? ReviewText(string title, Func<string> reveal, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         using IApplication app = Application.Create();
         app.Init();
         using var window = new SecretTextWindow(title, reveal);
+        using var registration = cancellationToken.Register(() => app.Invoke(() => app.RequestStop(window)));
+        cancellationToken.ThrowIfCancellationRequested();
         app.Run(window, null);
-        return window.SavedText;
+        cancellationToken.ThrowIfCancellationRequested();
+        return window.Finish();
     }
 }

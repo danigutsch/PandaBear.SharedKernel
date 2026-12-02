@@ -68,15 +68,6 @@ internal static class SecretsCommandLine
             Description = "The age identity file. Defaults to the path in SOPS_AGE_KEY_FILE.",
             HelpName = "path",
         };
-        var browse = new Command("browse", "Browse encrypted files and review the selected document in a terminal. Redirected output contains only masked metadata.")
-        {
-            rootOption,
-            identityOption,
-        };
-        SetRootAction(browse, rootOption, environment, (parseResult, repository, cancellationToken) =>
-            SecretsBrowser.Run(repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output,
-                (file, token) => BrowserEdit.Open(repository, file, OptionalIdentity(parseResult, identityOption, environment), environment, token), cancellationToken));
-
         var decryptOutput = new Option<string>("--output", "-o")
         {
             Description = "Write the plaintext to this new file inside the root (mode 0600, written through a temporary file) instead of standard output. Relative to the root, no symbolic links. Needs --force.",
@@ -240,7 +231,7 @@ internal static class SecretsCommandLine
 
         // Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
-        root.Subcommands.Add(RepositoryInspectionCommands.Browse(rootOption, environment));
+        root.Subcommands.Add(RepositoryInspectionCommands.Browse(rootOption, identityOption, environment));
         root.Subcommands.Add(keygen);
         root.Subcommands.Add(encrypt);
         root.Subcommands.Add(decrypt);
@@ -294,7 +285,8 @@ internal static class SecretsCommandLine
     private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     /// <summary>Returns the absolute identity path from <c>--identity</c> or <c>SOPS_AGE_KEY_FILE</c>, or <see langword="null"/> when neither is given.</summary>
-    private static string? OptionalIdentity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment)
+    /// <summary>Reads an explicit identity argument or the configured SOPS age identity path.</summary>
+    internal static string? OptionalIdentity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment)
     {
         var identity = parseResult.GetValue(identityOption) ?? environment.GetEnvironmentVariable(IdentityVariable);
         return string.IsNullOrEmpty(identity) ? null : Path.GetFullPath(identity, environment.WorkingDirectory);

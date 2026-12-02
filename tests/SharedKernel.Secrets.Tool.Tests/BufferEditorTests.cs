@@ -77,4 +77,35 @@ public sealed class BufferEditorTests
         result.ShouldBe(SecretsExitCodes.Failure);
         File.ReadAllBytes(file).ShouldBe(expected);
     }
+
+    [Theory(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.Available), Skip = "The handoff requires a Linux memory-backed file system.")]
+    [InlineData(0)]
+    [InlineData(16777217)]
+    public void Reveal_rechecks_the_current_buffer_length_before_reading(int size)
+    {
+        // Arrange
+        using var root = MemoryRoot.Create();
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(root.Path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        string file = Path.Combine(root.Path, "buffer");
+        File.WriteAllText(file, "initial text");
+
+        // Act
+        int result = BufferEditor.Run(file, root.Path, root.Path, true, (_, reveal) =>
+        {
+            // A native writer can change the held Unix file independently of .NET's FileShare flags.
+            var request = new ToolRequest("/usr/bin/truncate", ["-s", size.ToString(System.Globalization.CultureInfo.InvariantCulture), file]);
+            using var resize = new SystemToolRunner().Run(request, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+            resize.ExitCode.ShouldBe(0);
+            _ = reveal();
+            return "replacement";
+        });
+
+        // Assert
+        result.ShouldBe(SecretsExitCodes.Failure);
+        new FileInfo(file).Length.ShouldBe(size);
+    }
 }

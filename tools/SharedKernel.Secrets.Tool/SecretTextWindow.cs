@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.Editor.Document;
@@ -18,6 +19,7 @@ internal sealed class SecretTextWindow : Window
     private Editor? _text;
     private readonly Label _status;
     private string? _original;
+    private ExceptionDispatchInfo? _revealFailure;
 
     /// <summary>Creates a masked editor without reading its content.</summary>
     internal SecretTextWindow(string title, Func<string> reveal)
@@ -36,11 +38,18 @@ internal sealed class SecretTextWindow : Window
     /// <summary>Gets a confirmed replacement, or null when the operator closes or leaves the document unchanged.</summary>
     internal string? SavedText { get; private set; }
 
+    /// <summary>Returns the confirmed text or lets the provider report its original refusal after leaving the terminal.</summary>
+    internal string? Finish()
+    {
+        _revealFailure?.Throw();
+        return SavedText;
+    }
+
     private void Toggle()
     {
         if (_text?.Document is { } document)
         {
-            if (document.Text != _original && (App is not { } app || !TerminalDialogs.Confirm(app, "Discard edits?", "Mask the document and discard these unsaved edits?")))
+            if (document.Text != _original && !Confirm("Discard edits?", "Mask the document and discard these unsaved edits?"))
             {
                 return;
             }
@@ -62,6 +71,13 @@ internal sealed class SecretTextWindow : Window
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DecoderFallbackException)
         {
             _status.Text = "The document could not be opened as UTF-8 text.";
+            return;
+        }
+        catch (InvalidOperationException failure)
+        {
+            // The provider owns its diagnostic. Finish hands the refusal back outside the terminal run loop.
+            _revealFailure = ExceptionDispatchInfo.Capture(failure);
+            App?.RequestStop(this);
             return;
         }
 
@@ -92,16 +108,26 @@ internal sealed class SecretTextWindow : Window
             return;
         }
 
-        if (TerminalDialogs.Unavailable(app, 44, 12) is { } unavailable)
-        {
-            _status.Text = unavailable;
-            return;
-        }
-
-        if (TerminalDialogs.Confirm(app, "Save edits?", "Use the edited text as the replacement document?"))
+        if (Confirm("Save edits?", "Use the edited text as the replacement document?"))
         {
             SavedText = document.Text;
             app.RequestStop(this);
         }
+    }
+
+    private bool Confirm(string title, string message)
+    {
+        if (App is not { } app)
+        {
+            return false;
+        }
+
+        if (TerminalDialogs.Unavailable(app, 44, 12) is { } unavailable)
+        {
+            _status.Text = unavailable;
+            return false;
+        }
+
+        return TerminalDialogs.Confirm(app, title, message);
     }
 }

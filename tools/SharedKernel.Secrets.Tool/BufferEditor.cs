@@ -71,7 +71,13 @@ internal static class BufferEditor
 
     private static string Read(FileStream stream)
     {
-        byte[] buffer = new byte[checked((int)stream.Length)];
+        long length = stream.Length;
+        if (length is <= 0 or > Limit)
+        {
+            throw new IOException("The current SOPS buffer is empty or exceeds the size limit.");
+        }
+
+        byte[] buffer = new byte[(int)length];
         try
         {
             stream.Position = 0;

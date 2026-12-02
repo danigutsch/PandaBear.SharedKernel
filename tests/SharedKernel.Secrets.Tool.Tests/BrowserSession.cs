@@ -22,7 +22,7 @@ internal sealed class BrowserSession
         Application.InstanceInitialized += DriveTerminal;
         try
         {
-            return await SecretsBrowser.Run(repository, true, TextWriter.Null, cancellation.Token);
+            return await SecretsBrowser.Run(repository, true, TextWriter.Null, static (_, _) => throw new InvalidOperationException("This session only browses metadata."), cancellation.Token);
         }
         finally
         {

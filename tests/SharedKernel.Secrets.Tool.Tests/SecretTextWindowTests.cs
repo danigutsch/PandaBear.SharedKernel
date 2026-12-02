@@ -104,4 +104,60 @@ public sealed class SecretTextWindowTests
         window.SavedText.ShouldBeNull();
         app.End(token);
     }
+
+    [Fact]
+    public void Hiding_modified_text_in_a_small_terminal_preserves_it_without_opening_a_dialog()
+    {
+        // Arrange
+        using var app = HeadlessTerminal.Start();
+        using var window = new SecretTextWindow("Test document", () => "original");
+        var token = app.Begin(window).ShouldNotBeNull();
+        HeadlessTerminal.Press(app, Key.F2);
+        var editor = window.SubViews.OfType<Editor>().ShouldHaveSingleItem();
+        editor.Document = new TextDocument("modified");
+        app.Driver.ShouldNotBeNull().SetScreenSize(42, 10);
+        int prompts = 0;
+        app.Iteration += (_, _) =>
+        {
+            if (app.TopRunnable is Dialog dialog)
+            {
+                prompts++;
+                app.RequestStop(dialog);
+            }
+        };
+
+        // Act
+        HeadlessTerminal.Press(app, Key.F2);
+
+        // Assert
+        prompts.ShouldBe(0);
+        string status = string.Join(' ', window.SubViews.OfType<Label>().Select(label => label.Text));
+        status.ShouldContain("too small", StringComparison.Ordinal);
+        editor.Document.Text.ShouldBe("modified");
+        window.SavedText.ShouldBeNull();
+        app.End(token);
+    }
+
+    [Fact]
+    public void A_provider_refusal_is_returned_to_the_presenter_after_leaving_the_terminal()
+    {
+        // Arrange
+        using var app = HeadlessTerminal.Start();
+        const string reason = "The selected identity could not decrypt the age file.";
+        using var window = new SecretTextWindow("Test document", () => throw new InvalidOperationException(reason));
+        var token = app.Begin(window).ShouldNotBeNull();
+
+        // Act
+        HeadlessTerminal.Press(app, Key.F2);
+        app.End(token);
+
+        // Assert
+        window.StopRequested.ShouldBeTrue();
+        window.SubViews.OfType<Editor>().ShouldBeEmpty();
+        string labels = string.Join(' ', window.SubViews.OfType<Label>().Select(label => label.Text));
+        labels.ShouldNotContain(reason, StringComparison.Ordinal);
+        Action finish = () => window.Finish();
+        var failure = finish.ShouldThrow<InvalidOperationException>();
+        failure.Message.ShouldBe(reason);
+    }
 }
