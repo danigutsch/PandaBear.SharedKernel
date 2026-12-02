@@ -117,6 +117,17 @@ and candidate manifest discovery belong to the C# commands, with regression test
 A test pass does not imply line coverage of shell syntax; actual clean-checkout bootstrap and packed
 candidate jobs provide integration evidence.
 
+The hosted library job runs `.github/ci/PrepareAge.cs` against the generated selection. When the secrets CLI tests
+are selected, APT downloads Ubuntu 26.04’s amd64 `age` package (1.2.1-1build1) and verifies its SHA-256 against
+the pin from Ubuntu’s signed `resolute/universe` package index. `dpkg-deb` extracts it under the runner’s temporary
+directory. Both `age` and `age-keygen` then run in the native browser and recovery tests. This uses no sudo or
+system package installation. Local developers can run the same tests with the two programs on PATH. The additional
+native SOPS cases run when `sops` is available. Ubuntu lists the binaries in its [age package inventory](https://packages.ubuntu.com/resolute/amd64/age/filelist).
+
+When a candidate contains `PandaBear.SharedKernel.Secrets`, the Windows job runs a consumer against that exact
+package. It checks that moving ciphertext preserves its bytes, a confirmed policy edit reaches disk, and a competing
+edit survives when the pending save is refused.
+
 ## CI throughput and squash merging
 
 The main ruleset requires `SharedKernel Validation` and `PR Metadata / Validate squash header`
