@@ -144,8 +144,7 @@ public sealed class SecretFileMoveTests
         File.Exists(Path.Join(repository.Path, "new.age")).ShouldBeFalse();
     }
 
-    [Fact]
-    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.UnixFiles), Skip = "The fixture uses Unix symbolic links.")]
     public async Task Symbolic_source_destination_and_directory_links_are_rejected()
     {
         // Arrange
@@ -175,10 +174,9 @@ public sealed class SecretFileMoveTests
         new FileInfo(Path.Join(repository.Path, "dangling.age")).LinkTarget.ShouldNotBeNull();
     }
 
-    [Theory]
+    [Theory(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.FifoAvailable), Skip = "The fixture requires Unix mkfifo.")]
     [InlineData(true)]
     [InlineData(false)]
-    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public async Task A_fifo_as_source_or_rule_file_returns_promptly_without_mutation(bool policy)
     {
         // Arrange

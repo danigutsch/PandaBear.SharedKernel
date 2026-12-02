@@ -9,6 +9,12 @@ internal static class RealPrograms
     /// <summary>Gets a value indicating whether the programs are installed and <c>/dev/shm</c> is a tmpfs, which <c>edit</c> needs.</summary>
     public static bool EditAvailable => AllAvailable && MemoryRoot.Available;
 
+    /// <summary>Gets whether ordinary Unix symbolic links are available for the native file fixture.</summary>
+    public static bool UnixFiles => OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
+
+    /// <summary>Gets whether the Unix FIFO fixture can create its special file.</summary>
+    public static bool FifoAvailable => UnixFiles && File.Exists("/usr/bin/mkfifo");
+
     /// <summary>Gets a value indicating whether <c>git</c> is installed.</summary>
     public static bool GitAvailable => Find("git") is not null;
 
