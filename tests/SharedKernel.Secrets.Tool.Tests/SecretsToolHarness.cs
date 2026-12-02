@@ -117,4 +117,13 @@ internal static class SecretsToolHarness
                 break;
         }
     }
+
+    /// <summary>Creates a repository that can move ciphertext without any encryption tools.</summary>
+    internal static SecretsRepository Engine(string root) => new(root, new SecretsPrograms
+    {
+        Runner = ScriptedToolRunner.Unused(),
+        ExecutableResolver = new ExecutableMap(),
+        Age = static () => throw new InvalidOperationException("Moving should not start age."),
+        Sops = static () => throw new InvalidOperationException("Moving should not start sops."),
+    });
 }

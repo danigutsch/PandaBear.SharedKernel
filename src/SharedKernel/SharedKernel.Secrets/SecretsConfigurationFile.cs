@@ -1,5 +1,6 @@
 using System.Globalization;
 using SharedKernel.ConfigurationFiles;
+using SharedKernel.IO;
 
 namespace SharedKernel.Secrets;
 
@@ -28,6 +29,34 @@ public static class SecretsConfigurationFile
             .ConfigureAwait(false);
         return Validate(configuration);
     }
+
+    /// <summary>Returns null for an age-only repository without a policy; a present policy must be valid.</summary>
+    /// <exception cref="InvalidOperationException">The policy is linked, invalid or exceeds the size limit.</exception>
+    internal static async Task<SopsCreationRuleSet?> ReadOptional(string root, CancellationToken cancellationToken)
+    {
+        string absolute = RepositoryPath.Parse(RelativePath).ResolveUnder(root);
+        try
+        {
+            _ = File.GetAttributes(absolute);
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+
+        // A present but invalid or special policy file cannot grant an unruled age move.
+        using var parent = MoveDirectory.Open(root, RelativePath);
+        string name = Path.GetFileName(RelativePath);
+        parent.RequireSpelling(name);
+        using var file = parent.OpenFile(name);
+        var bytes = await BoundedReader.ReadToEnd(file, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+            ?? throw Invalid("The file is larger than 1 MiB.");
+        return Parse(bytes);
+    }
+
+    /// <summary>Parses and validates a captured repository policy using the normal configuration contract.</summary>
+    internal static SopsCreationRuleSet Parse(ReadOnlySpan<byte> content) =>
+        Validate(JsonConfigurationFile.Parse(content, RelativePath, SecretsConfigurationJsonContext.Default.SecretsConfiguration));
 
     private static SopsCreationRuleSet Validate(SecretsConfiguration configuration)
     {

@@ -140,3 +140,9 @@ Keep decrypted values short-lived, dispose them, and write them only where you m
 - The sops provider is for Unix-like systems (`sops encrypt` reads `/dev/stdin`), and `Edit` needs a tmpfs or ramfs.
 - Plugin recipients validate here, but the program you run must support them; `sops` support for plugin recipients is its own.
 - Reading the key groups of a file with Shamir thresholds lists every holder; it does not judge the threshold.
+
+### Moving encrypted files
+
+`SecretsRepository.MoveFile` moves the original ciphertext to a free name in an existing directory of the same repository and filesystem. A SOPS document keeps its JSON or YAML format, exact recipient labels and minimum under both first-matching creation rules. Raw binary or armored `.age` files can move between paths outside every SOPS rule. A raw age header cannot identify its recipients. Moving a file never requires an identity or re-encrypts it.
+
+The move validates the file captured under the temporary sibling name `<old-name>.moving`. If another file takes the destination, the original returns to its old name. After an interruption or an occupied original name, inspect the sibling and both paths. Preserve any newer file before returning the captured ciphertext to a free name and retrying. Linux, macOS and Windows require a filesystem supporting same-volume exclusive rename.
