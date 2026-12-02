@@ -18,13 +18,7 @@ public sealed class SecretsBrowserWindowTests
         using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
         WriteFile(repository.Path, "archives/sample.age", "synthetic ciphertext");
         WriteFile(repository.Path, "secrets/app.sops.yaml", TestRecipients.Yaml([TestRecipients.First]));
-        var engine = new SecretsRepository(repository.Path, new SecretsPrograms
-        {
-            Runner = ScriptedToolRunner.Unused(),
-            ExecutableResolver = new ExecutableMap(),
-            Age = static () => throw new InvalidOperationException("Browsing must not start age."),
-            Sops = static () => throw new InvalidOperationException("Browsing must not start sops."),
-        });
+        var engine = MetadataRepository(repository.Path);
         var cancellationToken = TestContext.Current.CancellationToken;
         using IApplication app = HeadlessTerminal.Start();
         using var window = new SecretsBrowserWindow(engine, engine.BrowseFiles(cancellationToken), null, "Select an encrypted file.", cancellationToken);
@@ -43,5 +37,29 @@ public sealed class SecretsBrowserWindowTests
         details[4, 1].ShouldBe(TerminalText.Mask);
         app.RequestStop(window);
         app.End(token);
+    }
+
+    [Fact]
+    public async Task Escape_closes_the_empty_browser()
+    {
+        using var directory = CreateRepository(null);
+        var terminal = new BrowserSession();
+
+        int status = await terminal.Run(MetadataRepository(directory.Path), cancel: false);
+
+        status.ShouldBe(SecretsExitCodes.Success);
+        terminal.Selected.ShouldBe("No encrypted files found.");
+    }
+
+    [Fact]
+    public async Task Cancellation_while_the_browser_is_open_propagates_to_the_caller()
+    {
+        using var directory = CreateRepository(null);
+        var terminal = new BrowserSession();
+
+        Func<Task> run = () => terminal.Run(MetadataRepository(directory.Path), cancel: true);
+
+        await run.ShouldThrow<OperationCanceledException>();
+        terminal.Selected.ShouldBe("No encrypted files found.");
     }
 }
