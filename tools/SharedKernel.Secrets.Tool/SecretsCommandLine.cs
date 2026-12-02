@@ -23,10 +23,6 @@ internal static class SecretsCommandLine
             Description = "Make the change. Without it the command only previews.",
         };
 
-        var browse = new Command("browse", "Browse encrypted files and their public metadata. Redirect output to list the metadata as text.") { rootOption };
-        SetRootAction(browse, rootOption, environment, (parseResult, repository, cancellationToken) => SecretsBrowser.Run(
-            repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output, cancellationToken));
-
         var keygenOutput = new Option<string>("--output", "-o")
         {
             Description = "The identity file to create. It must not exist; age-keygen writes it with mode 0600.",
@@ -242,49 +238,18 @@ internal static class SecretsCommandLine
                 cancellationToken).ConfigureAwait(false);
         });
 
-        var allowUnverified = new Option<bool>("--allow-unverified-files")
-        {
-            Description = "RISK: do not fail because some *.sops.* files match no creation rule. Those files are listed but nobody checks who can read them.",
-        };
-        var baseOption = new Option<string>("--base")
-        {
-            Description = "A git revision (such as origin/main). A label whose enc is new or different from that revision's is reported as 'changed: needs review', because only someone holding the data key can legitimately change it.",
-            HelpName = "rev",
-        };
-        var allowChanged = new Option<bool>("--allow-changed-recipients")
-        {
-            Description = "RISK: do not fail because a label's enc changed since --base. A forged label looks exactly like this; review the changes instead.",
-        };
-        var verify = new Command("verify", "Check that every SOPS-encrypted file is consistent with the recipients of its creation rule, with nothing in clear. Proves labels and structure, not who can decrypt. Fails when nothing is verified, an entry cannot be judged, or a file matches no rule.")
-        {
-            rootOption,
-            allowUnverified,
-            baseOption,
-            allowChanged,
-        };
-        SetRootAction(verify, rootOption, environment, (parseResult, repository, cancellationToken) => repository.Verify(
-            new VerifySettings
-            {
-                AllowUnverifiedFiles = parseResult.GetValue(allowUnverified),
-                BaseRevision = parseResult.GetValue(baseOption),
-                AllowChangedRecipients = parseResult.GetValue(allowChanged),
-            },
-            parseResult.InvocationConfiguration.Output,
-            parseResult.InvocationConfiguration.Error,
-            cancellationToken));
-
         var root = new RootCommand("Generates age identities; encrypts, decrypts, and edits SOPS files; updates their recipients and rotates their data keys; and checks every encrypted file against the creation rules in .config/sharedkernel-secrets.json. Secrets travel on standard input and output only.");
 
         // Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
-        root.Subcommands.Add(browse);
+        root.Subcommands.Add(RepositoryInspectionCommands.Browse(rootOption, environment));
         root.Subcommands.Add(keygen);
         root.Subcommands.Add(encrypt);
         root.Subcommands.Add(decrypt);
         root.Subcommands.Add(edit);
         root.Subcommands.Add(recipients);
         root.Subcommands.Add(rotate);
-        root.Subcommands.Add(verify);
+        root.Subcommands.Add(RepositoryInspectionCommands.Verify(rootOption, environment));
         return root;
     }
 
@@ -292,7 +257,7 @@ internal static class SecretsCommandLine
     /// Sets an action that runs with the repository at the existing <c>--root</c>, or prints that the root is not an
     /// existing directory and returns <see cref="SecretsExitCodes.Failure"/>.
     /// </summary>
-    private static void SetRootAction(
+    internal static void SetRootAction(
         Command command,
         RootOption rootOption,
         SecretsEnvironment environment,

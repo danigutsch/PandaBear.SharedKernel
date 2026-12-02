@@ -1,3 +1,4 @@
+using SharedKernel.Terminal.Gui;
 using static SharedKernel.Secrets.Tool.Tests.SecretsToolHarness;
 
 namespace SharedKernel.Secrets.Tool.Tests;
@@ -48,5 +49,32 @@ public sealed class BrowseCommandTests
         run.Output.ShouldContain("secrets/valid.sops.json", StringComparison.Ordinal);
         run.Output.ShouldContain(TestRecipients.First, StringComparison.Ordinal);
         run.Output.ShouldNotContain("synthetic invalid file", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Redirected_browse_reports_an_empty_repository()
+    {
+        using var repository = CreateRepository(null);
+
+        ToolRun run = await Run(repository.Path, "browse");
+
+        run.ExitCode.ShouldBe(SecretsExitCodes.Success);
+        run.Output.TrimEnd().ShouldBe("No encrypted files found.");
+    }
+
+    [Fact]
+    public async Task Encrypted_file_without_a_matching_rule_still_shows_its_reported_labels()
+    {
+        using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
+        WriteFile(repository.Path, "elsewhere/holder.sops.json", TestRecipients.Json([TestRecipients.Second]));
+
+        ToolRun run = await Run(repository.Path, "browse");
+
+        run.ExitCode.ShouldBe(SecretsExitCodes.Success);
+        run.Output.ShouldContain("Creation rule: No matching rule", StringComparison.Ordinal);
+        run.Output.ShouldContain("Reported recipient: " + TestRecipients.Second, StringComparison.Ordinal);
+        run.Output.ShouldNotContain("Rule recipient:", StringComparison.Ordinal);
+        run.Output.ShouldContain(TerminalText.Mask, StringComparison.Ordinal);
+        run.Output.ShouldNotContain(TestRecipients.Encrypted, StringComparison.Ordinal);
     }
 }
