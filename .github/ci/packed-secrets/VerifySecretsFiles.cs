@@ -46,7 +46,8 @@ try
     string destination = Path.Join(root, "after.age");
     File.WriteAllBytes(source, ciphertext);
     var move = await secrets.MoveFile("before.age", "after.age", CancellationToken.None);
-    Require(move.IsSuccess && !File.Exists(source) && File.ReadAllBytes(destination).AsSpan().SequenceEqual(ciphertext), "Moving the ciphertext failed to preserve its bytes.");
+    Require(move.IsSuccess, $"The ciphertext move failed: {move.ErrorDetails?.Detail}");
+    Require(!File.Exists(source) && File.ReadAllBytes(destination).AsSpan().SequenceEqual(ciphertext), "Moving the ciphertext failed to preserve its bytes.");
 
     const string policy = """{"version":1,"creationRules":[]}""";
     const string updated = """
@@ -75,13 +76,16 @@ try
         }
         return updated;
     }, CancellationToken.None);
-    Require(save.IsSuccess && File.ReadAllText(policyPath) == updated, "The confirmed policy edit was not saved.");
+    Require(save.IsSuccess, $"The confirmed policy edit failed: {save.ErrorDetails?.Detail}");
+    Require(File.ReadAllText(policyPath) == updated, "The confirmed policy edit did not save the requested text.");
     var conflict = await secrets.EditCreationRules(text =>
     {
         File.WriteAllText(policyPath, text + " ");
         return text + "\n";
     }, CancellationToken.None);
-    Require(conflict.IsFailure && File.ReadAllText(policyPath) == updated + " " && Directory.EnumerateFiles(config).Count() == 1,
+    Require(conflict.IsFailure && conflict.ErrorDetails?.Detail == "The file changed since it was reviewed. Open the document again.",
+        $"Expected a changed-file refusal: {conflict.ErrorDetails?.Detail}");
+    Require(File.ReadAllText(policyPath) == updated + " " && Directory.EnumerateFiles(config).Count() == 1,
         "The conflicting save did not preserve the later edit and clean up its temporary files.");
     Console.WriteLine("Verified the packed Secrets library, byte-preserving move and confirmed/conflicting policy saves.");
 }
