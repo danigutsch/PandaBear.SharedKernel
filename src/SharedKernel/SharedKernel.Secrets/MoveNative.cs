@@ -76,13 +76,15 @@ internal static unsafe partial class MoveNative
     /// <exception cref="IOException">The entry cannot be opened with the required type.</exception>
     internal static SafeFileHandle OpenWindows(string path, bool directory)
     {
+        // MS-FSA 2.1.5.1.2.2 counts list-directory access when enforcing the retained handle's sharing mode.
+        const uint listDirectory = 0x01;
         const uint readAttributes = 0x80;
         const uint genericRead = 0x80000000;
         const uint openExisting = 3;
         const uint openReparsePoint = 0x00200000;
         const uint backupSemantics = 0x02000000;
         var sharing = directory ? FileShare.ReadWrite : FileShare.Read;
-        var handle = CreateFile(path, directory ? readAttributes : genericRead, (uint)sharing, 0,
+        var handle = CreateFile(path, directory ? listDirectory | readAttributes : genericRead, (uint)sharing, 0,
             openExisting, openReparsePoint | (directory ? backupSemantics : 0), 0);
         uint* info = stackalloc uint[2]; // FILE_ATTRIBUTE_TAG_INFO holds attributes, then a reparse tag.
         if (!handle.IsInvalid && GetFileAttributes(handle, 9, info, 8)
