@@ -336,3 +336,4 @@ SharedKernel.Secrets.AgeEditSession.Content.get -> SharedKernel.Secrets.SecretBy
 SharedKernel.Secrets.AgeEditSession.Dispose() -> void
 SharedKernel.Secrets.AgeEditSession.Save(System.ReadOnlyMemory<byte> content, SharedKernel.Secrets.AgeRecipientSet! confirmedRecipients, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
 SharedKernel.Secrets.SecretsRepository.OpenAgeDocument(string! file, SharedKernel.Secrets.AgeIdentityRef! identity, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.AgeEditSession!>>!
+SharedKernel.Secrets.SecretsRepository.EditCreationRules(System.Func<string!, string?>! review, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
