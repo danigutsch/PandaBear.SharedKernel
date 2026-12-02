@@ -13,6 +13,29 @@ public sealed class NewLanguageAndDevcontainerTests
     private const string Digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private const string Image = "registry.example.test:5000/tools/shell@sha256:" + Digest;
 
+    [Theory]
+    [InlineData("packages.lock.json")]
+    [InlineData("src/Application/packages.lock.json")]
+    [InlineData("src/Application/packages.linux-x64.lock.json")]
+    public async Task Nuget_locks_keep_text_diffs_and_require_explicit_merge_resolution(string path)
+    {
+        // Arrange
+        using var workspace = new TemporaryRepoConfigWorkspace();
+        var creation = await Run(workspace, "--language", "dotnet", "--feature", "gitattributes", "--force");
+
+        // Act
+        var attributes = await RunGit(workspace, ["check-attr", "merge", "text", "eol", "diff", "--", path, "src/Application/package-lock.json"]);
+
+        // Assert
+        creation.ExitCode.ShouldBe(0, creation.Error);
+        attributes.ExitCode.ShouldBe(0, attributes.Error);
+        attributes.Output.ShouldContain(path + ": merge: binary", StringComparison.Ordinal);
+        attributes.Output.ShouldContain(path + ": text: set", StringComparison.Ordinal);
+        attributes.Output.ShouldContain(path + ": eol: lf", StringComparison.Ordinal);
+        attributes.Output.ShouldContain(path + ": diff: unspecified", StringComparison.Ordinal);
+        attributes.Output.ShouldContain("src/Application/package-lock.json: merge: unspecified", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Shell_defaults_normalize_shell_sources_to_lf()
     {
