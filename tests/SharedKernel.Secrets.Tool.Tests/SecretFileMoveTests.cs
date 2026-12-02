@@ -36,6 +36,10 @@ public sealed class SecretFileMoveTests
     [InlineData("raw.age", ".git/hidden.age")]
     [InlineData("raw.age", "missing/absent.age")]
     [InlineData("raw.age", "new.sops.json")]
+    [InlineData("raw.age", "raw.age")]
+    [InlineData("raw.age", "ordinary.txt")]
+    [InlineData("raw.age", "unprintable\n.age")]
+    [InlineData("raw.age", "other.sops.ini")]
     public async Task Raw_age_refuses_a_rule_at_either_end_and_invalid_destinations(string source, string destination)
     {
         // Arrange
@@ -119,6 +123,69 @@ public sealed class SecretFileMoveTests
         again.IsFailure.ShouldBeTrue();
         string actual = await ReadText(repository.Path, destination);
         actual.ShouldBe(original);
+    }
+
+    [Fact]
+    public async Task A_destination_beyond_the_supported_path_length_refuses_before_mutation()
+    {
+        using var root = CreateRepository(null);
+        const string file = "original.age";
+        const string envelope = "age-encryption.org/v1\nfixture";
+        WriteFile(root.Path, file, envelope);
+
+        var result = await Engine(root.Path).MoveFile(file, new string('a', EncryptedFilePath.MaxLength) + ".age", TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        var original = await ReadText(root.Path, file);
+        original.ShouldBe(envelope);
+    }
+
+    [Fact]
+    public async Task Empty_encrypted_file_is_left_for_recovery_and_can_be_replaced_before_retry()
+    {
+        using var root = CreateRepository(null);
+        const string file = "placeholder.age";
+        const string destination = "new.age";
+        WriteFile(root.Path, file, string.Empty);
+        var repository = Engine(root.Path);
+        var token = TestContext.Current.CancellationToken;
+
+        var refused = await repository.MoveFile(file, destination, token);
+
+        refused.IsFailure.ShouldBeTrue();
+        new FileInfo(Path.Join(root.Path, file)).Length.ShouldBe(0);
+        File.Exists(Path.Join(root.Path, destination)).ShouldBeFalse();
+        const string envelope = "-----BEGIN AGE ENCRYPTED FILE-----\nfixture";
+        WriteFile(root.Path, file, envelope);
+        var retried = await repository.MoveFile(file, destination, token);
+        retried.IsSuccess.ShouldBeTrue();
+        var moved = await ReadText(root.Path, destination);
+        moved.ShouldBe(envelope);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Malformed_or_oversized_sops_metadata_does_not_move_the_source(bool oversized)
+    {
+        using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
+        const string source = "secrets/old.sops.json";
+        const string target = "secrets/new.sops.json";
+        WriteFile(root.Path, source, "{}");
+        string path = Path.Join(root.Path, source);
+        if (oversized)
+        {
+            using var stream = File.OpenWrite(path);
+            stream.SetLength((16L * 1024 * 1024) + 1);
+        }
+
+        long size = new FileInfo(path).Length;
+        var moved = await Engine(root.Path).MoveFile(source, target, TestContext.Current.CancellationToken);
+
+        moved.IsFailure.ShouldBeTrue();
+        new FileInfo(path).Length.ShouldBe(size);
+        File.Exists(Path.Join(root.Path, target)).ShouldBeFalse();
+        File.Exists(path + ".moving").ShouldBeFalse();
     }
 
     [Fact]

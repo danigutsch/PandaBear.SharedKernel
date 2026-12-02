@@ -9,6 +9,44 @@ namespace SharedKernel.Secrets.Tool.Tests;
 public sealed class CreationRuleBrowserEditorTests
 {
     [Fact]
+    public async Task Existing_policy_larger_than_one_mebibyte_is_refused_before_display()
+    {
+        using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
+        string path = Path.Join(root.Path, SecretsConfigurationFile.RelativePath);
+        const int excessive = 1024 * 1024 + 1;
+        using (var stream = File.OpenWrite(path))
+        {
+            stream.SetLength(excessive);
+        }
+
+        var result = await Engine(root.Path).EditCreationRules(
+            static _ => throw new InvalidOperationException("The oversized policy was displayed."), TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldContain("size", StringComparison.OrdinalIgnoreCase);
+        new FileInfo(path).Length.ShouldBe(excessive);
+    }
+
+    [Theory]
+    [InlineData('x', 1048577)]
+    [InlineData('金', 400000)]
+    [InlineData('\ud800', 1)]
+    public async Task Invalid_utf8_or_excessive_policy_edits_leave_the_original_bytes(char character, int count)
+    {
+        var config = TestRecipients.Config(1, TestRecipients.First);
+        using var root = CreateRepository(config);
+        var token = TestContext.Current.CancellationToken;
+        string path = Path.Join(root.Path, SecretsConfigurationFile.RelativePath);
+        var before = await File.ReadAllBytesAsync(path, token);
+
+        var result = await Engine(root.Path).EditCreationRules(_ => new string(character, count), token);
+
+        result.IsFailure.ShouldBeTrue();
+        var after = await File.ReadAllBytesAsync(path, token);
+        after.ShouldBe(before);
+    }
+
+    [Fact]
     public async Task Cancel_invalid_rules_concurrent_change_and_retry_preserve_the_reviewed_file()
     {
         string original = TestRecipients.Config(1, TestRecipients.First);

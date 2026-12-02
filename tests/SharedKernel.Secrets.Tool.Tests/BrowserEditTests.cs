@@ -7,6 +7,22 @@ namespace SharedKernel.Secrets.Tool.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class BrowserEditTests
 {
+    [Theory]
+    [InlineData(null)]
+    [InlineData("relative/runtime")]
+    public async Task An_invalid_age_identity_is_reported_before_files_or_tools_are_opened(string? runtime)
+    {
+        using var root = CreateRepository(null);
+        var environment = new SecretsEnvironment(root.Path, new ExecutableMap(), ScriptedToolRunner.Unused(),
+            () => Stream.Null, () => Stream.Null, name => name == "XDG_RUNTIME_DIR" ? runtime : null, () => true);
+
+        string status = await BrowserEdit.Open(MetadataRepository(root.Path), "private.age", "relative.key", environment, TestContext.Current.CancellationToken);
+
+        status.ShouldContain("absolute", StringComparison.OrdinalIgnoreCase);
+        var settings = BrowserEdit.Settings(environment, "profile.sops.json", "/keys/selected", "/tools/editor");
+        settings.TemporaryRoot.ShouldBe("/dev/shm");
+    }
+
     [Theory(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.Available), Skip = "SOPS edits require a memory-backed file system.")]
     [InlineData(true, 0)]
     [InlineData(true, 2)]

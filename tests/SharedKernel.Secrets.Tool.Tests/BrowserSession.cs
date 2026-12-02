@@ -5,7 +5,7 @@ using Terminal.Gui.Input;
 
 namespace SharedKernel.Secrets.Tool.Tests;
 
-/// <summary>Drives the ordinary interactive browser in the buffer-only ANSI terminal on the calling thread.</summary>
+/// <summary>Drives the ordinary interactive browser in the buffer-only ANSI terminal through its asynchronous operations.</summary>
 internal sealed class BrowserSession
 {
     /// <summary>Gets the selection observed when the browser first opens.</summary>
@@ -16,26 +16,9 @@ internal sealed class BrowserSession
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(TimeSpan.FromSeconds(15));
-        var oldDriverIo = Environment.GetEnvironmentVariable("DisableRealDriverIO");
-        Environment.SetEnvironmentVariable("DisableRealDriverIO", "1");
-        Application.InstanceCreated += UseBufferOnlyDriver;
-        Application.InstanceInitialized += DriveTerminal;
-        try
-        {
-            return await SecretsBrowser.Run(repository, true, TextWriter.Null, static (_, _) => throw new InvalidOperationException("This session only browses metadata."), cancellation.Token);
-        }
-        finally
-        {
-            Application.InstanceCreated -= UseBufferOnlyDriver;
-            Application.InstanceInitialized -= DriveTerminal;
-            Environment.SetEnvironmentVariable("DisableRealDriverIO", oldDriverIo);
-        }
-
-        void DriveTerminal(object? sender, EventArgs<IApplication> args)
-        {
-            var app = args.Value;
-            app.Driver.ShouldNotBeNull().Clipboard = new FakeClipboard();
-            app.Iteration += (_, _) =>
+        return await Drive(
+            () => SecretsBrowser.Run(repository, true, TextWriter.Null, static (_, _) => throw new InvalidOperationException("This session only browses metadata."), cancellation.Token),
+            app =>
             {
                 if (Selected is not null || app.TopRunnable is not SecretsBrowserWindow window)
                 {
@@ -51,7 +34,49 @@ internal sealed class BrowserSession
                 {
                     HeadlessTerminal.Press(app, Key.Esc);
                 }
-            };
+            });
+    }
+
+    /// <summary>Drives each new application on its GUI thread, restoring global driver hooks when the operation finishes.</summary>
+    internal static async Task<T> Drive<T>(Func<Task<T>> run, Action<IApplication> iteration, Action? initialized = null)
+    {
+        var oldDriverIo = Environment.GetEnvironmentVariable("DisableRealDriverIO");
+        Environment.SetEnvironmentVariable("DisableRealDriverIO", "1");
+        // Terminal.Gui's two lifecycle events are thread-local. Follow only this command's execution
+        // context when a native read or write resumes its next window on a thread-pool thread.
+        var active = new AsyncLocal<bool>(change =>
+        {
+            if (change.CurrentValue)
+            {
+                Application.InstanceCreated += UseBufferOnlyDriver;
+                Application.InstanceInitialized += DriveTerminal;
+            }
+            else
+            {
+                Application.InstanceCreated -= UseBufferOnlyDriver;
+                Application.InstanceInitialized -= DriveTerminal;
+            }
+        })
+        {
+            Value = true,
+        };
+        try
+        {
+            return await run();
+        }
+        finally
+        {
+            active.Value = false;
+            Environment.SetEnvironmentVariable("DisableRealDriverIO", oldDriverIo);
+        }
+
+        void DriveTerminal(object? sender, EventArgs<IApplication> args)
+        {
+            var app = args.Value;
+            app.Driver.ShouldNotBeNull().Clipboard = new FakeClipboard();
+            app.Driver.SetScreenSize(80, 24);
+            app.Iteration += (_, _) => iteration(app);
+            initialized?.Invoke();
         }
     }
 

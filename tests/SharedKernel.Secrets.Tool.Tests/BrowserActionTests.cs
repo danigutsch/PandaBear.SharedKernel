@@ -38,6 +38,37 @@ public sealed class BrowserActionTests
         app.End(token);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Move_requires_a_selected_file_and_space_for_the_destination_prompt(bool present)
+    {
+        using var root = CreateRepository(null);
+        if (present)
+        {
+            WriteFile(root.Path, "test.age", "age-encryption.org/v1\nfixture");
+        }
+
+        var repository = Engine(root.Path);
+        var token = TestContext.Current.CancellationToken;
+        using var app = HeadlessTerminal.Start();
+        app.Driver.ShouldNotBeNull().SetScreenSize(42, 10);
+        using var window = new SecretsBrowserWindow(repository, repository.BrowseFiles(token), null, "Select a file.", token);
+        var running = app.Begin(window).ShouldNotBeNull();
+
+        HeadlessTerminal.Press(app, Key.F3);
+
+        app.TopRunnable.ShouldBeSameAs(window);
+        window.StopRequested.ShouldBeFalse();
+        window.Request.Action.ShouldBe(BrowserAction.Close);
+        if (present)
+        {
+            string labels = string.Join(' ', window.SubViews.OfType<global::Terminal.Gui.Views.Label>().Select(static label => label.Text));
+            labels.ShouldContain("too small", StringComparison.Ordinal);
+        }
+        app.End(running);
+    }
+
     [Fact]
     public void Moving_keeps_the_renamed_file_selected_after_browser_refresh()
     {

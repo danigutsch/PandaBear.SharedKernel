@@ -10,6 +10,34 @@ public sealed class AgeBrowserEditorTests
     /// <summary>Gets whether native age and keygen are available.</summary>
     public static bool AgeAvailable => RealPrograms.Find("age") is not null && RealPrograms.Find("age-keygen") is not null;
 
+    [Fact(SkipUnless = nameof(AgeAvailable), Skip = "Requires age and age-keygen.")]
+    public async Task A_reviewed_file_replaced_with_a_directory_is_preserved_and_save_can_be_retried()
+    {
+        using var root = new TemporaryDirectory();
+        var token = TestContext.Current.CancellationToken;
+        var setup = await NativeAgeSample.Create(root.Path, "before"u8.ToArray());
+        string file = Path.Join(root.Path, "sample.age");
+        string parked = Path.Join(root.Path, "parked.age");
+        using var viewed = (await setup.Repository.OpenAgeDocument("sample.age", setup.Key, token)).Value;
+        File.Move(file, parked);
+        Directory.CreateDirectory(file);
+
+        var refused = await viewed.Save("edited"u8.ToArray(), setup.Recipients, token);
+
+        refused.IsFailure.ShouldBeTrue();
+        Directory.Exists(file).ShouldBeTrue();
+        using (var before = (await setup.Repository.OpenAgeDocument("parked.age", setup.Key, token)).Value)
+        {
+            before.Content.RevealUtf8().ShouldBe("before");
+        }
+        Directory.Delete(file);
+        File.Move(parked, file);
+        var retried = await viewed.Save("edited"u8.ToArray(), setup.Recipients, token);
+        retried.IsSuccess.ShouldBeTrue();
+        using var current = (await setup.Repository.OpenAgeDocument("sample.age", setup.Key, token)).Value;
+        current.Content.RevealUtf8().ShouldBe("edited");
+    }
+
     [Fact]
     public void The_output_audience_starts_empty_and_requires_distinct_public_recipients()
     {
@@ -17,6 +45,33 @@ public sealed class AgeBrowserEditorTests
         AgeRecipientsDialog.Parse($"{TestRecipients.First}, {TestRecipients.First}").IsFailure.ShouldBeTrue();
         AgeRecipientsDialog.Parse($"{TestRecipients.First},").IsFailure.ShouldBeTrue();
         AgeRecipientsDialog.Parse($"{TestRecipients.First}, {TestRecipients.Second}").Value.Count.ShouldBe(2);
+    }
+
+    [Theory(SkipUnless = nameof(AgeAvailable), Skip = "Requires age and age-keygen.")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Undisplayable_encrypted_bytes_and_unreviewed_replacements_preserve_the_original(bool invalidUtf8)
+    {
+        using var root = new TemporaryDirectory();
+        using var errors = new InvariantStringWriter();
+        var token = TestContext.Current.CancellationToken;
+        var setup = await NativeAgeSample.Create(root.Path, invalidUtf8 ? [0xff] : [7]);
+        const string file = "sample.age";
+        var path = Path.Join(root.Path, file);
+        var original = await File.ReadAllBytesAsync(path, token);
+
+        int refused = await AgeBrowserEditor.Run(setup.Repository, file, setup.Key, (_, reveal) => reveal(), static () => throw new NotSupportedException(), errors, token);
+        int unreviewed = await AgeBrowserEditor.Run(setup.Repository, file, setup.Key, (_, _) => "never revealed", static () => throw new NotSupportedException(), errors, token);
+        using var session = (await setup.Repository.OpenAgeDocument(file, setup.Key, token)).Value;
+        var oversized = await session.Save(new byte[16 * 1024 * 1024 + 1], setup.Recipients, token);
+
+        refused.ShouldBe(2);
+        unreviewed.ShouldBe(2);
+        oversized.IsFailure.ShouldBeTrue();
+        errors.ToString().ShouldContain(invalidUtf8 ? "UTF-8" : "plain text", StringComparison.Ordinal);
+        errors.ToString().ShouldContain("Reveal the document", StringComparison.Ordinal);
+        var after = await File.ReadAllBytesAsync(path, token);
+        after.ShouldBe(original);
     }
 
     [Fact(SkipUnless = nameof(AgeAvailable), Skip = "Requires age and age-keygen.")]

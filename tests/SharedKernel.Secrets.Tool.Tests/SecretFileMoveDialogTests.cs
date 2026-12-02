@@ -24,7 +24,12 @@ public sealed class SecretFileMoveDialogTests
 
         // Act
         HeadlessTerminal.Type(app, "second.age");
-        HeadlessTerminal.Press(app, confirm ? Key.Enter : Key.Esc);
+        if (!confirm)
+        {
+            dialog.Buttons.Where(static button => button.Text == "Cancel").ShouldHaveSingleItem().SetFocus();
+        }
+
+        HeadlessTerminal.Press(app, Key.Enter);
         app.End(token);
 
         // Assert
