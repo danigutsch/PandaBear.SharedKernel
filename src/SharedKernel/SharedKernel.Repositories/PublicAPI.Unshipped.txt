@@ -396,6 +396,7 @@ static SharedKernel.Repositories.VerificationIssue.operator !=(SharedKernel.Repo
 static SharedKernel.Repositories.VerificationIssue.operator ==(SharedKernel.Repositories.VerificationIssue? left, SharedKernel.Repositories.VerificationIssue? right) -> bool
 static readonly SharedKernel.Repositories.RepositoryFeature.Agents -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.BuildProps -> SharedKernel.Repositories.RepositoryFeature!
+static readonly SharedKernel.Repositories.RepositoryFeature.ClaudeInstructions -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.Editorconfig -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.Gitattributes -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.GitConfig -> SharedKernel.Repositories.RepositoryFeature!

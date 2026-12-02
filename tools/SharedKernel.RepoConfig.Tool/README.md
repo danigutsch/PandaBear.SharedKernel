@@ -529,9 +529,15 @@ chosen language and features, writes the files and the configuration in one roll
 
 The features are `readme`, `gitignore`, `gitattributes`, `editorconfig`, `hooks` (a tracked `pre-commit` hook and
 `core.hooksPath`), `git-config` (`init.defaultBranch`, `pull.ff`, `fetch.prune`), and `signed-commits`
-(`commit.gpgsign`, `tag.gpgsign`, `gpg.format=ssh`). Four more features are written once and never managed, because they
-have no comment for the marker or are meant to be edited: `agents` (`AGENTS.md`), and with `--language dotnet`
-`global-json`, `nuget-config`, and `build-props`. `new` never replaces such a file: if one exists it is a conflict.
+(`commit.gpgsign`, `tag.gpgsign`, `gpg.format=ssh`). The default write-once features include `agents` (`AGENTS.md`)
+and, with `--language dotnet`, `global-json`, `nuget-config`, and `build-props`. These files either lack a comment
+syntax for the marker or are meant for the owner to edit. An existing write-once file is a conflict.
+
+Add `--with claude-instructions` to generate a plain `CLAUDE.md` containing the relative import `@AGENTS.md`.
+It also creates the shared `AGENTS.md` seed. For example, `--feature readme --feature claude-instructions` creates
+both instruction files. An existing instruction file makes the whole scaffold report a conflict. The plain import
+works on Windows checkouts with symlinks disabled. Compare both files with `dotnet repo seed-drift --feature claude-instructions`. [Claude Code project instructions](https://code.claude.com/docs/en/memory#share-one-file-with-other-coding-tools)
+
 `nuget-config` makes nuget.org the only package source, with source mapping, and the only
 [audit source](https://learn.microsoft.com/nuget/concepts/auditing-packages#audit-sources), so the audit stays on
 nuget.org when a feed is added and NuGet reports `NU1905` when the source provides no vulnerability data.
@@ -593,7 +599,7 @@ under their own permissions policy. [GitHub workflow syntax](https://docs.github
 dotnet repo seed-drift --root ./example --feature agents --feature global-json --sdk-version 10.0.100
 ```
 
-Repeat `--feature` to choose from `agents`, `global-json`, `nuget-config`, `build-props`, `check-runner`,
+Repeat `--feature` to choose from `agents`, `claude-instructions`, `global-json`, `nuget-config`, `build-props`, `check-runner`,
 `publication-guard`, and `signature-verifier`. Pass the expected `--sdk-version` for `global-json` and
 `build-props`. Use `--name` when the name for `AGENTS.md` differs from the
 directory name. The check compares UTF-8 files up to 1 MiB, ignoring CRLF versus LF and a leading UTF-8 byte order mark.
