@@ -72,6 +72,24 @@ public sealed class DotnetPackageSeedCommandTests
     }
 
     [Fact]
+    public async Task Original_seed_drift_overload_compares_settings_without_a_manifest()
+    {
+        // Arrange
+        using var repo = new TemporaryRepoConfigWorkspace();
+        using var output = new InvariantStringWriter();
+        var creation = await Run(repo, "--language", "dotnet", "--feature", "readme", "--feature", "central-packages", "--force");
+
+        // Act
+        var status = await RepositorySeedDrift.Run(repo.RootPath, null, null, ["central-packages"], output, TestContext.Current.CancellationToken);
+
+        // Assert
+        creation.ExitCode.ShouldBe(0, creation.Error);
+        status.ShouldBe(0);
+        output.ToString().ShouldBe("current: " + CentralPath + Environment.NewLine);
+        repo.FileExists(ManifestPath).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Drift_detects_missing_settings_and_different_owner_pins_without_writing()
     {
         // Arrange
