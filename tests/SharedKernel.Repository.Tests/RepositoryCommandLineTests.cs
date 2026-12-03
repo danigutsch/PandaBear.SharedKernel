@@ -80,6 +80,7 @@ public sealed class RepositoryCommandLineTests
         "--repository <owner/name>",
         "--feed <directory>",
         "--root <path>")]
+    [InlineData("pack-candidate-archive", "--candidate <directory> (REQUIRED)", "--output <file>", "candidate-packages.tar")]
     [InlineData("verify-commit-message", "--event <path>", "--file <path>")]
     [InlineData("run-mutation-tests", "--root <path>")]
     public async Task Command_help_lists_the_command_options(string command, params string[] expectedText)

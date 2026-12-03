@@ -29,7 +29,7 @@ internal static partial class RepositoryCommandLine
     {
         var machine = services.Machine;
         var root = new RootCommand(
-            "Selects and runs affected test projects, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, prunes old prereleases, verifies commit messages, and runs mutation tests.");
+            "Selects and runs affected test projects, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, packs candidate archives, prunes old prereleases, verifies commit messages, and runs mutation tests.");
 
         // Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
@@ -41,7 +41,8 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateOpenApi(workingDirectory, machine));
         root.Subcommands.Add(CreateInstallPlaywright(workingDirectory, machine));
         root.Subcommands.Add(CreateCoverage(workingDirectory, machine));
-        root.Subcommands.Add(CreateStageCandidate(workingDirectory, services));
+        root.Subcommands.Add(CandidateCommands.CreateStage(workingDirectory, services));
+        root.Subcommands.Add(CandidateCommands.CreatePack(workingDirectory));
         root.Subcommands.Add(CreatePrunePrereleases(services));
         root.Subcommands.Add(CreateVerifyCommitMessage(workingDirectory));
         root.Subcommands.Add(CreateVerifyRestoreWarnings(workingDirectory));
@@ -542,75 +543,6 @@ internal static partial class RepositoryCommandLine
         return option;
     }
 
-    private static Command CreateStageCandidate(string workingDirectory, CiToolServices services)
-    {
-        var pinOption = PathOption(
-            "--pin", "Candidate manifest that pins the library revision, the package version, and the package hashes. Relative to the root.", "file");
-        pinOption.Required = true;
-        var libraryRootOption = PathOption(
-            "--library-root", "Clean SharedKernel checkout, at its top level, of the pinned revision. Relative to the root.", "path");
-        libraryRootOption.Required = true;
-        var outputOption = PathOption("--output", "Local feed that receives the packages and candidate.json. Relative to the root.", "directory");
-        outputOption.Required = true;
-        var repositoryOption = new RepositoryOption("GitHub repository whose v<version> release supplies the packages.");
-        var feedOption = PathOption("--feed", "Directory that holds the packages. Relative to the root.", "directory");
-        var forgejoOption = new ForgejoOption("Forgejo instance, such as https://codeberg.org, whose --repository release supplies the packages instead of GitHub's.");
-        var rootOption = CreateRootOption(workingDirectory);
-        var command = new Command(
-            "stage-candidate",
-            "Verify a pinned candidate against a clean library checkout, then stage its packages from a release or a directory in a local feed.")
-        {
-            pinOption,
-            libraryRootOption,
-            outputOption,
-            repositoryOption,
-            feedOption,
-            forgejoOption,
-            rootOption,
-        };
-        command.Validators.Add(result =>
-        {
-            var hasRepository = result.GetResult(repositoryOption) is not null;
-            if (hasRepository == (result.GetResult(feedOption) is not null))
-            {
-                result.AddError(hasRepository
-                    ? $"Options '{repositoryOption.Name}' and '{feedOption.Name}' cannot be combined."
-                    : $"Option '{repositoryOption.Name}' or '{feedOption.Name}' is required.");
-            }
-
-            if (result.GetResult(forgejoOption) is not null && !hasRepository)
-            {
-                result.AddError($"Option '{forgejoOption.Name}' requires '{repositoryOption.Name}'.");
-            }
-        });
-        command.SetAction((parseResult, ct) => Execute(
-            parseResult,
-            async (output, _) =>
-            {
-                var root = rootOption.GetExistingDirectory(parseResult);
-                var feed = parseResult.GetValue(feedOption);
-                var stager = new CandidateStager(services.Machine, services.CreateDownloadHandler, CiToolServices.UserAgent)
-                {
-                    Limits = services.DownloadLimits,
-                    DownloadTimeProvider = services.DownloadTimeProvider,
-                };
-                var release = ReleaseAssets(parseResult.GetValue(repositoryOption), parseResult.GetValue(forgejoOption), services);
-                using var disposable = release as IDisposable;
-                await stager.Stage(
-                    new CandidateStagingRequest(
-                        root,
-                        Path.GetFullPath(parseResult.GetRequiredValue(pinOption), root),
-                        Path.GetFullPath(parseResult.GetRequiredValue(libraryRootOption), root),
-                        Path.GetFullPath(parseResult.GetRequiredValue(outputOption), root),
-                        feed is null ? null : Path.GetFullPath(feed, root)),
-                    release,
-                    output,
-                    ct).ConfigureAwait(false);
-            },
-            ct));
-        return command;
-    }
-
     private static Command CreatePrunePrereleases(CiToolServices services)
     {
         var repositoryOption = new RepositoryOption("GitHub repository whose prereleases are pruned.") { Required = true };
@@ -703,12 +635,6 @@ internal static partial class RepositoryCommandLine
                 $"Set GH_TOKEN or GITHUB_TOKEN to a token that may delete the releases of {repository} (contents: write); --force sent no request.")
             : new GitHubReleaseStore(services.CreateApiHandler(), repository, CiToolServices.UserAgent, token);
     }
-
-    // Release lookups on Forgejo are anonymous, like the downloads.
-    private static IReleaseAssets? ReleaseAssets(string? repository, Uri? forgejo, CiToolServices services) =>
-        repository is null ? null
-        : forgejo is null ? new GitHubReleaseAssets(repository)
-        : new ForgejoReleaseAssets(services.CreateApiHandler(), forgejo, repository, CiToolServices.UserAgent);
 
     private static Command CreateVerifyCommitMessage(string workingDirectory)
     {
@@ -864,7 +790,8 @@ internal static partial class RepositoryCommandLine
         return option;
     }
 
-    private static RootOption CreateRootOption(string workingDirectory) => new(workingDirectory, "Repository root. Defaults to the current directory.");
+    /// <summary>Creates the <c>--root</c> option, which defaults to the current directory.</summary>
+    internal static RootOption CreateRootOption(string workingDirectory) => new(workingDirectory, "Repository root. Defaults to the current directory.");
 
     private static Option<string> CreateSelectionOption()
     {
@@ -873,7 +800,8 @@ internal static partial class RepositoryCommandLine
         return option;
     }
 
-    private static Option<string> PathOption(string name, string description, string helpName)
+    /// <summary>Creates a path option that refuses an empty value.</summary>
+    internal static Option<string> PathOption(string name, string description, string helpName)
     {
         var option = new Option<string>(name) { Description = description, HelpName = helpName };
 
@@ -888,7 +816,9 @@ internal static partial class RepositoryCommandLine
         return option;
     }
 
-    private static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task> action, CancellationToken ct)
+    /// <summary>Runs a command action with the output and error writers, and turns its expected failures into the failure exit code.</summary>
+    /// <exception cref="OperationCanceledException">The command was cancelled.</exception>
+    internal static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task> action, CancellationToken ct)
     {
         var error = parseResult.InvocationConfiguration.Error;
         try

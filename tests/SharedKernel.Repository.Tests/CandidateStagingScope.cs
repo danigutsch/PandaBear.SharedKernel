@@ -107,6 +107,24 @@ internal sealed class CandidateStagingScope : IDisposable
         return Pin;
     }
 
+    /// <summary>Adds a package to the feed and rewrites the pin so that it lists the package too.</summary>
+    public void AddListedPackage(string name)
+    {
+        AddPackage(name);
+        WritePin(CreatePin());
+    }
+
+    /// <summary>
+    /// Returns every file and directory under <see cref="Base"/>, relative to it with forward slashes and in ordinal
+    /// order, so a test can tell exactly what a run created.
+    /// </summary>
+    public string[] Entries() =>
+    [
+        .. Directory.EnumerateFileSystemEntries(Base, "*", SearchOption.AllDirectories)
+            .Select(entry => Path.GetRelativePath(Base, entry).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal),
+    ];
+
     /// <summary>Returns the stage-candidate arguments for the feed or, with <paramref name="repository"/>, a release.</summary>
     public string[] Arguments(string? repository = null) =>
     [
