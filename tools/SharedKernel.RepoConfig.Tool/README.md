@@ -526,6 +526,8 @@ chosen language and features, writes the files and the configuration in one roll
 | `--forge <kind>` | Selects `github` or `forgejo` pull request templates and issue forms. |
 | `--ci-policy <path>` | Caller-owned JSON policy for the selected forge's pull request workflow. Requires `--forge`. |
 | `--tool-manifest-source <path>` | Caller-owned native local tool manifest, required with `tool-manifest`. Relative paths start at the invocation directory. |
+| `--nuget-local-feed <path>` | Directory relative to the generated repository for the optional local source in `nuget-config`. |
+| `--nuget-local-package <pattern>` | Exact package ID or prefix ending in `*` to map to that feed. Repeat for multiple patterns. |
 | `--force` | Writes instead of previewing. |
 
 The features are `readme`, `gitignore`, `gitattributes`, `editorconfig`, `hooks` (a tracked `pre-commit` hook and
@@ -539,7 +541,7 @@ It also creates the shared `AGENTS.md` seed. For example, `--feature readme --fe
 both instruction files. An existing instruction file makes the whole scaffold report a conflict. The plain import
 works on Windows checkouts with symlinks disabled. Compare both files with `dotnet repo seed-drift --feature claude-instructions`. [Claude Code project instructions](https://code.claude.com/docs/en/memory#share-one-file-with-other-coding-tools)
 
-`nuget-config` makes nuget.org the only package source, with source mapping, and the only
+`nuget-config` defaults to nuget.org as the package source, with source mapping, and uses it as the only
 [audit source](https://learn.microsoft.com/nuget/concepts/auditing-packages#audit-sources), so the audit stays on
 nuget.org when a feed is added and NuGet reports `NU1905` when the source provides no vulnerability data.
 The standard features for the language and `pre-commit` are selected by default. Use
@@ -608,6 +610,19 @@ It reports `current`, `different`, or `missing` with each selected path and retu
 or input errors. It reads the files without changing them.
 
 ### Central package management and pinned local tools
+
+A repository with locally staged packages can add a feed to the existing `nuget-config` feature. Supply its
+repository-relative directory and the package IDs or prefixes that it owns. The feed can be populated after
+scaffolding. Use the same options to compare the generated configuration later.
+
+```sh
+dotnet repo new --root ./example --language dotnet --feature readme --feature nuget-config --nuget-local-feed .tmp/feed --nuget-local-package 'Example.*' --force
+dotnet repo seed-drift --root ./example --feature nuget-config --nuget-local-feed .tmp/feed --nuget-local-package 'Example.*'
+```
+
+The generated `local` source receives the specified patterns. NuGet selects exact IDs and longer matching
+prefixes before the `*` fallback on nuget.org. The audit source stays on nuget.org. Quote a wildcard pattern
+in the shell so the CLI receives the literal asterisk. [NuGet package source mapping](https://learn.microsoft.com/en-us/nuget/consume-packages/package-source-mapping)
 
 With `--language dotnet`, select `central-packages` to create `Directory.Packages.props` with
 `ManagePackageVersionsCentrally` enabled. Add each dependency's `PackageVersion` to this file and reference it

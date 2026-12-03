@@ -1,11 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace SharedKernel.Repositories;
 
 /// <summary>Validates an owner-supplied local tool manifest without restoring or invoking its tools.</summary>
-internal static partial class ScaffoldToolManifest
+internal static class ScaffoldToolManifest
 {
     /// <summary>The native local tool manifest path relative to the repository root.</summary>
     internal const string Path = ".config/dotnet-tools.json";
@@ -46,7 +45,7 @@ internal static partial class ScaffoldToolManifest
         HashSet<string> commands = new(StringComparer.OrdinalIgnoreCase);
         foreach (var package in tools.EnumerateObject())
         {
-            if (!NuGetTrialProps.IsPackageId(package.Name) || !PackageIdPattern().IsMatch(package.Name) || !packages.Add(package.Name))
+            if (!ScaffoldPackageId.IsValid(package.Name) || !packages.Add(package.Name))
             {
                 throw new InvalidOperationException($"{Path}: each tool needs a unique NuGet package ID.");
             }
@@ -82,9 +81,6 @@ internal static partial class ScaffoldToolManifest
             }
         }
     }
-
-    [GeneratedRegex(@"\A[A-Za-z0-9_]+(?:[.-][A-Za-z0-9_]+)*\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PackageIdPattern();
 
     private static bool IsCommandName(string name) =>
         name is not ("." or "..") && !name.Any(static c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\' or ':' or '<' or '>' or '"' or '|' or '?' or '*');

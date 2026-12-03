@@ -312,6 +312,8 @@ internal static class RepoConfigCommandLine
         Option<string?> securitySource = new("--security-source") { Description = "Path to the caller's SECURITY.md template." };
         Option<string?> codeOwnersSource = new("--codeowners-source") { Description = "Path to the caller's CODEOWNERS template." };
         var toolManifestSource = ToolManifestSourceOption();
+        var localFeed = NuGetLocalFeedOption();
+        var localPackages = NuGetLocalPackagesOption();
         Option<string?> owner = new("--owner")
         {
             Description = "Value for @@owner@@ in a supplied policy template."
@@ -340,7 +342,7 @@ internal static class RepoConfigCommandLine
         Command command = new("new", "Start a repository: write the chosen baseline files and their consumer configuration, and initialize Git. Previews unless --force is given.")
         {
             name, branch, language, sdkVersion, feature, with, force, root,
-            licenseSource, securitySource, codeOwnersSource, owner, copyrightHolder, devcontainerImage, forge, ciPolicy, toolManifestSource
+            licenseSource, securitySource, codeOwnersSource, owner, copyrightHolder, devcontainerImage, forge, ciPolicy, toolManifestSource, localFeed, localPackages
         };
         command.Validators.Add(result =>
         {
@@ -380,7 +382,9 @@ internal static class RepoConfigCommandLine
                         _ => null
                     },
                     CiPolicySource = ResolvePolicySource(parseResult.GetValue(ciPolicy), environment.WorkingDirectory),
-                    ToolManifestSource = ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory)
+                    ToolManifestSource = ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory),
+                    NuGetLocalFeed = parseResult.GetValue(localFeed),
+                    NuGetLocalPackages = parseResult.GetValue(localPackages) ?? []
                 },
                 parseResult.GetValue(devcontainerImage),
                 parseResult.GetValue(force),
@@ -397,6 +401,12 @@ internal static class RepoConfigCommandLine
     private static Option<string?> ToolManifestSourceOption() =>
         new("--tool-manifest-source") { Description = "Path to the caller's local .NET tool manifest containing the expected tool pins." };
 
+    private static Option<string?> NuGetLocalFeedOption() =>
+        new("--nuget-local-feed") { Description = "Repository-relative directory containing the packages mapped to the local NuGet source." };
+
+    private static Option<string[]> NuGetLocalPackagesOption() =>
+        new("--nuget-local-package") { Description = "Exact package ID or prefix ending in '*' to map to the local feed. Repeat for each pattern." };
+
     private static Command CreateSeedDriftCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Option<string?> name = new("--name")
@@ -412,16 +422,23 @@ internal static class RepoConfigCommandLine
             Description = "Write-once scaffold feature to compare. Repeat to compare several."
         };
         var toolManifestSource = ToolManifestSourceOption();
+        var localFeed = NuGetLocalFeedOption();
+        var localPackages = NuGetLocalPackagesOption();
         Command command = new("seed-drift", "Compare selected write-once files to the current catalog without changing them.")
         {
-            name, sdkVersion, feature, root, toolManifestSource
+            name, sdkVersion, feature, root, toolManifestSource, localFeed, localPackages
         };
-        SetGuardedAction(command, (parseResult, output, _, ct) => RepositorySeedDrift.Run(
+        SetGuardedAction(command, (parseResult, output, _, ct) => RepositorySeedDrift.RunWithSources(
             root.GetDirectory(parseResult),
             parseResult.GetValue(name),
             parseResult.GetValue(sdkVersion),
             parseResult.GetValue(feature) ?? [],
-            ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory),
+            new RepositoryPolicySources
+            {
+                ToolManifestSource = ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory),
+                NuGetLocalFeed = parseResult.GetValue(localFeed),
+                NuGetLocalPackages = parseResult.GetValue(localPackages) ?? []
+            },
             output,
             ct));
         return command;

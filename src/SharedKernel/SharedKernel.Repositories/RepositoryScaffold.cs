@@ -193,7 +193,7 @@ public static class RepositoryScaffold
         }
 
         var policyFiles = await NewRepositoryPolicyFiles.Render(policySources, baseline, cancellationToken).ConfigureAwait(false);
-        var seedFiles = (await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, policySources?.ToolManifestSource, cancellationToken).ConfigureAwait(false)).Concat(policyFiles);
+        var seedFiles = (await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, policySources, cancellationToken).ConfigureAwait(false)).Concat(policyFiles);
         if (devcontainerConfiguration is not null)
         {
             seedFiles = seedFiles.Append((".devcontainer/devcontainer.json", devcontainerConfiguration));

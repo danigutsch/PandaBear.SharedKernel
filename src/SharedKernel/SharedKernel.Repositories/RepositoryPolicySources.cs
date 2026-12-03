@@ -21,4 +21,10 @@ public sealed record RepositoryPolicySources(
 
     /// <summary>Gets the path to the native local .NET tool manifest supplied for the tool-manifest feature.</summary>
     public string? ToolManifestSource { get; init; }
+
+    /// <summary>Gets the repository-relative local NuGet feed to add to the nuget-config seed.</summary>
+    public string? NuGetLocalFeed { get; init; }
+
+    /// <summary>Gets the exact package IDs and prefix patterns mapped to the local NuGet feed.</summary>
+    public IReadOnlyList<string> NuGetLocalPackages { get; init; } = [];
 }
