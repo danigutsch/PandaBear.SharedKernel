@@ -12,11 +12,24 @@ public static class RepositorySeedDrift
     /// <summary>Reports each selected seed path and returns zero when every file matches.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>
     /// <exception cref="InvalidOperationException">A render input or repository path is invalid, or a seed cannot be compared.</exception>
+    public static Task<int> Run(
+        string rootPath,
+        string? name,
+        string? sdkVersion,
+        IReadOnlyList<string> featureIds,
+        TextWriter output,
+        CancellationToken cancellationToken) =>
+        Run(rootPath, name, sdkVersion, featureIds, null, output, cancellationToken);
+
+    /// <summary>Compares selected write-once seeds, including a caller-supplied local .NET tool manifest.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">An input is invalid, or a seed cannot be compared.</exception>
     public static async Task<int> Run(
         string rootPath,
         string? name,
         string? sdkVersion,
         IReadOnlyList<string> featureIds,
+        string? toolManifestSource,
         TextWriter output,
         CancellationToken cancellationToken)
     {
@@ -59,7 +72,8 @@ public static class RepositorySeedDrift
         }
 
         var hasDrift = false;
-        foreach (var (path, expected) in NewRepositorySeeds.Render(repositoryName, features, sdk))
+        var seeds = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, toolManifestSource, cancellationToken).ConfigureAwait(false);
+        foreach (var (path, expected) in seeds)
         {
             var actual = await ReadSeed(root, path, cancellationToken).ConfigureAwait(false);
             var status = actual switch

@@ -525,6 +525,7 @@ chosen language and features, writes the files and the configuration in one roll
 | `--devcontainer-image <image>` | Caller-selected SHA-256 pinned image for the `devcontainer` feature. |
 | `--forge <kind>` | Selects `github` or `forgejo` pull request templates and issue forms. |
 | `--ci-policy <path>` | Caller-owned JSON policy for the selected forge's pull request workflow. Requires `--forge`. |
+| `--tool-manifest-source <path>` | Caller-owned native local tool manifest, required with `tool-manifest`. Relative paths start at the invocation directory. |
 | `--force` | Writes instead of previewing. |
 
 The features are `readme`, `gitignore`, `gitattributes`, `editorconfig`, `hooks` (a tracked `pre-commit` hook and
@@ -599,12 +600,35 @@ under their own permissions policy. [GitHub workflow syntax](https://docs.github
 dotnet repo seed-drift --root ./example --feature agents --feature global-json --sdk-version 10.0.100
 ```
 
-Repeat `--feature` to choose from `agents`, `claude-instructions`, `global-json`, `nuget-config`, `build-props`, `check-runner`,
+Repeat `--feature` to choose from `agents`, `claude-instructions`, `global-json`, `nuget-config`, `build-props`, `central-packages`, `tool-manifest`, `check-runner`,
 `publication-guard`, and `signature-verifier`. Pass the expected `--sdk-version` for `global-json` and
 `build-props`. Use `--name` when the name for `AGENTS.md` differs from the
 directory name. The check compares UTF-8 files up to 1 MiB, ignoring CRLF versus LF and a leading UTF-8 byte order mark.
 It reports `current`, `different`, or `missing` with each selected path and returns 1 for differences, missing files,
 or input errors. It reads the files without changing them.
+
+### Central package management and pinned local tools
+
+With `--language dotnet`, select `central-packages` to create `Directory.Packages.props` with
+`ManagePackageVersionsCentrally` enabled. Add each dependency's `PackageVersion` to this file and reference it
+from project files using `PackageReference`. [NuGet Central Package Management](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)
+
+Select `tool-manifest` and supply the manifest your team uses. For a repository using the SharedKernel tools, this
+source can pin `PandaBear.SharedKernel.CI.Tool` (`ci`), `PandaBear.SharedKernel.RepoConfig.Tool` (`repo`), and
+`PandaBear.SharedKernel.Versioning.Tool` (`release`). Additional tools, different package versions, multi-command
+tools, and `rollForward` settings are preserved. The source must be a version 1 UTF-8 manifest of at most 1 MiB,
+with a boolean `isRoot` and at least one package. Each package needs a concrete NuGet version and at least one
+unique command name. The scaffold writes the source text to `.config/dotnet-tools.json` with LF line endings.
+Use `dotnet tool list --local` to inspect the pins and `dotnet tool restore` to install them.
+[.NET local tools](https://learn.microsoft.com/en-us/dotnet/core/tools/local-tools-how-to-use)
+
+```sh
+dotnet repo new --root ./example --language dotnet --feature readme --feature central-packages --feature tool-manifest --tool-manifest-source ./policy/dotnet-tools.json
+dotnet repo seed-drift --root ./example --feature central-packages --feature tool-manifest --tool-manifest-source ./policy/dotnet-tools.json
+```
+
+Add `--force` to the preview command to create the files. If either selected destination already exists,
+creation reports a conflict. For a drift comparison, supply an independent copy of the expected tool manifest.
 
 ### Repository checks
 

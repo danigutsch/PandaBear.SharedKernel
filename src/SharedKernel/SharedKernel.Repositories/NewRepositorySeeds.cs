@@ -109,7 +109,28 @@ internal static class NewRepositorySeeds
     /// <summary>Gets the write-once features in catalog order.</summary>
     internal static IReadOnlyList<RepositoryFeature> Features { get; } =
         [RepositoryFeature.Agents, RepositoryFeature.ClaudeInstructions, RepositoryFeature.GlobalJson, RepositoryFeature.NugetConfig,
-            RepositoryFeature.BuildProps, RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier];
+            RepositoryFeature.BuildProps, RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier,
+            RepositoryFeature.CentralPackages, RepositoryFeature.ToolManifest];
+
+    /// <summary>Renders catalog seeds and validates the caller-owned tool manifest before any files are written or compared.</summary>
+    /// <exception cref="InvalidOperationException">A selected tool manifest has no valid source, or a source was supplied without selecting it.</exception>
+    internal static async Task<IReadOnlyList<(string Path, string Content)>> RenderWithSources(
+        string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, string? toolManifestSource, CancellationToken cancellationToken)
+    {
+        var files = Render(repositoryName, features, sdk);
+        if (!features.Contains(RepositoryFeature.ToolManifest))
+        {
+            return toolManifestSource is null ? files : throw new InvalidOperationException("--tool-manifest-source requires the tool-manifest feature.");
+        }
+
+        if (string.IsNullOrWhiteSpace(toolManifestSource))
+        {
+            throw new InvalidOperationException("The tool-manifest feature requires --tool-manifest-source.");
+        }
+
+        var manifest = await ScaffoldToolManifest.Read(toolManifestSource, cancellationToken).ConfigureAwait(false);
+        return [.. files, (ScaffoldToolManifest.Path, manifest)];
+    }
 
     /// <summary>Returns whether the selected seeds include the shared AGENTS.md file.</summary>
     internal static bool IncludesAgentInstructions(IReadOnlyCollection<RepositoryFeature> features) =>
@@ -152,6 +173,17 @@ internal static class NewRepositorySeeds
             {
                 files.Add((CommitSignatureVerifier.SignerPath, AllowedSigners));
             }
+        }
+
+        if (features.Contains(RepositoryFeature.CentralPackages))
+        {
+            files.Add(("Directory.Packages.props", """
+                <Project>
+                  <PropertyGroup>
+                    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+                  </PropertyGroup>
+                </Project>
+                """));
         }
 
         return [.. files.Select(static f => (f.Item1, f.Item2.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n') + "\n"))];

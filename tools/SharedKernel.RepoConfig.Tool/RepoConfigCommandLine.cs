@@ -78,7 +78,7 @@ internal static class RepoConfigCommandLine
             CreateVerifyDevcontainerCommand(environment, root),
             CreateBaselineCommand(environment, root),
             CreateNewCommand(environment, root),
-            CreateSeedDriftCommand(root),
+            CreateSeedDriftCommand(environment, root),
         };
 
         // Consumer caller tests run "[diagram] <command line>" to parse a command line without running it.
@@ -308,18 +308,10 @@ internal static class RepoConfigCommandLine
             Description = "Add a feature to the language defaults; repeat to add several. Cannot be combined with --feature.",
             HelpName = "feature"
         };
-        Option<string?> licenseSource = new("--license-source")
-        {
-            Description = "Path to the caller's LICENSE template."
-        };
-        Option<string?> securitySource = new("--security-source")
-        {
-            Description = "Path to the caller's SECURITY.md template."
-        };
-        Option<string?> codeOwnersSource = new("--codeowners-source")
-        {
-            Description = "Path to the caller's CODEOWNERS template."
-        };
+        Option<string?> licenseSource = new("--license-source") { Description = "Path to the caller's LICENSE template." };
+        Option<string?> securitySource = new("--security-source") { Description = "Path to the caller's SECURITY.md template." };
+        Option<string?> codeOwnersSource = new("--codeowners-source") { Description = "Path to the caller's CODEOWNERS template." };
+        var toolManifestSource = ToolManifestSourceOption();
         Option<string?> owner = new("--owner")
         {
             Description = "Value for @@owner@@ in a supplied policy template."
@@ -348,7 +340,7 @@ internal static class RepoConfigCommandLine
         Command command = new("new", "Start a repository: write the chosen baseline files and their consumer configuration, and initialize Git. Previews unless --force is given.")
         {
             name, branch, language, sdkVersion, feature, with, force, root,
-            licenseSource, securitySource, codeOwnersSource, owner, copyrightHolder, devcontainerImage, forge, ciPolicy
+            licenseSource, securitySource, codeOwnersSource, owner, copyrightHolder, devcontainerImage, forge, ciPolicy, toolManifestSource
         };
         command.Validators.Add(result =>
         {
@@ -387,7 +379,8 @@ internal static class RepoConfigCommandLine
                         "forgejo" => ForgeKind.Forgejo,
                         _ => null
                     },
-                    CiPolicySource = ResolvePolicySource(parseResult.GetValue(ciPolicy), environment.WorkingDirectory)
+                    CiPolicySource = ResolvePolicySource(parseResult.GetValue(ciPolicy), environment.WorkingDirectory),
+                    ToolManifestSource = ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory)
                 },
                 parseResult.GetValue(devcontainerImage),
                 parseResult.GetValue(force),
@@ -401,7 +394,10 @@ internal static class RepoConfigCommandLine
     private static string? ResolvePolicySource(string? path, string workingDirectory) =>
         string.IsNullOrWhiteSpace(path) ? path : Path.GetFullPath(path, Path.GetFullPath(workingDirectory));
 
-    private static Command CreateSeedDriftCommand(RootOption root)
+    private static Option<string?> ToolManifestSourceOption() =>
+        new("--tool-manifest-source") { Description = "Path to the caller's local .NET tool manifest containing the expected tool pins." };
+
+    private static Command CreateSeedDriftCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Option<string?> name = new("--name")
         {
@@ -415,15 +411,17 @@ internal static class RepoConfigCommandLine
         {
             Description = "Write-once scaffold feature to compare. Repeat to compare several."
         };
+        var toolManifestSource = ToolManifestSourceOption();
         Command command = new("seed-drift", "Compare selected write-once files to the current catalog without changing them.")
         {
-            name, sdkVersion, feature, root
+            name, sdkVersion, feature, root, toolManifestSource
         };
         SetGuardedAction(command, (parseResult, output, _, ct) => RepositorySeedDrift.Run(
             root.GetDirectory(parseResult),
             parseResult.GetValue(name),
             parseResult.GetValue(sdkVersion),
             parseResult.GetValue(feature) ?? [],
+            ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory),
             output,
             ct));
         return command;

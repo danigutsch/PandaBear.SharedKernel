@@ -51,6 +51,11 @@ A language and a feature are sealed records with a private constructor and a `Tr
 
 ## Comparing write-once files
 
+The optional .NET `central-packages` and `tool-manifest` features participate in the scaffold's usual write-once
+batch. The first enables NuGet central package management. The second validates a complete native manifest
+provided by the caller through `--tool-manifest-source`. Tool choices and version pins belong to each consuming
+repository. Drift checks use the same source and content rendering as scaffold creation.
+
 `dotnet repo seed-drift` optionally compares selected write-once files with the current catalog. The caller
 selects features explicitly and supplies the repository name or SDK version needed to render them. Seed selections and
 SDK inputs are supplied at scaffold time, and consumers can customize the resulting files. The read-only command reports
