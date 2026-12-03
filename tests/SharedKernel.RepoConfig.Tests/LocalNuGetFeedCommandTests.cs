@@ -19,7 +19,7 @@ public sealed class LocalNuGetFeedCommandTests
         const string relativeFeed = ".tmp/fixture & feed";
         const string id = "Fixture.Local.Sample";
         string[] selection = ["--feature", "nuget-config", "--nuget-local-feed", relativeFeed,
-            "--nuget-local-package", "Fixture.Local.*", "--nuget-local-package", "Other.Exact"];
+            "--nuget-local-package", "Fixture.Local.*", "--nuget-local-package", "Other.Exact", "--nuget-local-package", "Standalone*"];
         string[] create = ["--language", "dotnet", "--feature", "readme", .. selection];
 
         // Act
@@ -35,10 +35,11 @@ public sealed class LocalNuGetFeedCommandTests
         var local = config.Element("packageSources")!.Elements("add").ShouldHaveSingleItem(entry => (string?)entry.Attribute("value") == relativeFeed);
         var mapping = config.Element("packageSourceMapping")!.Elements("packageSource").ShouldHaveSingleItem(entry =>
             (string?)entry.Attribute("key") == (string?)local.Attribute("key"));
-        mapping.Elements("package").Select(entry => (string?)entry.Attribute("pattern")).ShouldBe(["Fixture.Local.*", "Other.Exact"]);
+        mapping.Elements("package").Select(entry => (string?)entry.Attribute("pattern")).ShouldBe(["Fixture.Local.*", "Other.Exact", "Standalone*"]);
         config.Element("auditSources")!.Elements("add").Select(entry => (string?)entry.Attribute("key")).ShouldBe(["nuget.org"]);
         var drift = await SeedDrift(repo, "--feature", "nuget-config", "--nuget-local-feed", "./" + relativeFeed,
-            "--nuget-local-package", "Other.Exact", "--nuget-local-package", "Fixture.Local.*", "--nuget-local-package", "Other.Exact");
+            "--nuget-local-package", "Standalone*", "--nuget-local-package", "Other.Exact", "--nuget-local-package", "Fixture.Local.*",
+            "--nuget-local-package", "Other.Exact");
         drift.ExitCode.ShouldBe(0, drift.Error);
         var other = await SeedDrift(repo, "--feature", "nuget-config");
         other.Output.ShouldBe("different: NuGet.Config" + Environment.NewLine);
@@ -59,6 +60,23 @@ public sealed class LocalNuGetFeedCommandTests
         restore.ExitCode.ShouldBe(0, restore.StandardOutput + restore.StandardError);
         using var metadata = JsonDocument.Parse(cache.ReadFile("fixture.local.sample/1.0.0/.nupkg.metadata"));
         metadata.RootElement.GetProperty("source").GetString().ShouldBe(feed);
+    }
+
+    [Fact]
+    public async Task Public_drift_API_accepts_the_standard_configuration_without_any_policy_sources()
+    {
+        // Arrange
+        using var repo = new TemporaryRepoConfigWorkspace();
+        using var output = new InvariantStringWriter();
+        var creation = await Run(repo, "--language", "dotnet", "--feature", "readme", "--feature", "nuget-config", "--force");
+
+        // Act
+        var status = await RepositorySeedDrift.RunWithSources(repo.RootPath, null, null, ["nuget-config"], null, output, TestContext.Current.CancellationToken);
+
+        // Assert
+        creation.ExitCode.ShouldBe(0, creation.Error);
+        status.ShouldBe(0);
+        output.ToString().ShouldBe("current: NuGet.Config" + Environment.NewLine);
     }
 
     [Fact]
@@ -87,6 +105,13 @@ public sealed class LocalNuGetFeedCommandTests
     [InlineData("/outside", "Fixture.*", "repository-relative")]
     [InlineData("https://packages.example.test/", "Fixture.*", "repository-relative")]
     [InlineData("%FEED%/foo", "Fixture.*", "repository-relative")]
+    [InlineData("wild*card", "Fixture.*", "repository-relative")]
+    [InlineData("wild?card", "Fixture.*", "repository-relative")]
+    [InlineData("bad<path", "Fixture.*", "repository-relative")]
+    [InlineData("bad>path", "Fixture.*", "repository-relative")]
+    [InlineData("bad\"path", "Fixture.*", "repository-relative")]
+    [InlineData("bad|path", "Fixture.*", "repository-relative")]
+    [InlineData("bad\tpath", "Fixture.*", "repository-relative")]
     [InlineData("feed", "*", "package pattern")]
     [InlineData("feed", "Fi*x", "package pattern")]
     [InlineData("feed", "Fi*x*", "package pattern")]
