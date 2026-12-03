@@ -44,6 +44,16 @@ internal sealed class FakeReleaseServer : HttpMessageHandler
         return server;
     }
 
+    /// <summary>
+    /// Serves <paramref name="content"/> as the release's package archive, redirected to the asset host as GitHub does.
+    /// Without this call the archive answers 404, as for a release published without one.
+    /// </summary>
+    public void ServeArchive(byte[] content)
+    {
+        Set(ReleaseUrl(CandidateArchive.FileName), () => Redirect(AssetUrl(CandidateArchive.FileName)));
+        Set(AssetUrl(CandidateArchive.FileName), () => Ok(content));
+    }
+
     /// <summary>Returns a 200 response whose body is <paramref name="content"/>.</summary>
     public static HttpResponseMessage Ok(byte[] content) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(content) };
 

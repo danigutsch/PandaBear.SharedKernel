@@ -41,11 +41,19 @@ Publish only when a consumer needs the content. Write the notes first:
 - **breaking** changes, behaviour changes and new dependencies (transitive ones included) in bold;
 - end with `Prerelease only; nothing is published to a package registry.`
 
-Then, from `<dir>/<version>`, with the files unchanged:
+Then pack the one archive of the packages, from this repository at any revision that has the command. It verifies
+every `.nupkg` against `packageSha256` again and writes `<dir>/<version>/candidate-packages.tar`. `stage-candidate`
+downloads that one asset first and falls back to the single packages, so a release without it still works:
+
+```bash
+dotnet run --project tools/SharedKernel.CI.Tool -c Release -- pack-candidate-archive --candidate <dir>/<version>
+```
+
+Then, from `<dir>/<version>`, with the other files unchanged:
 
 ```bash
 gh release create v<version> --prerelease --target <libraryRevision> --title "<version>" \
-  --notes-file <notes.md> candidate.json *.nupkg *.snupkg
+  --notes-file <notes.md> candidate.json candidate-packages.tar *.nupkg *.snupkg
 ```
 
 ## 4. Move a consumer to it

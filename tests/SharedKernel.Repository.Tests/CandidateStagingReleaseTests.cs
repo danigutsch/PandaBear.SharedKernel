@@ -34,8 +34,14 @@ public sealed class CandidateStagingReleaseTests
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
         server.Addresses.ShouldBe(
-            [FakeReleaseServer.ReleaseUrl("candidate.json"), FakeReleaseServer.ReleaseUrl(missing), FakeReleaseServer.AssetUrl(missing)],
-            "The manifest is always fetched, and only the missing package is downloaded.");
+            [
+                FakeReleaseServer.ReleaseUrl("candidate.json"),
+                FakeReleaseServer.ReleaseUrl(CandidateArchive.FileName),
+                FakeReleaseServer.ReleaseUrl(missing),
+                FakeReleaseServer.AssetUrl(missing),
+            ],
+            "The manifest is always fetched, the release has no archive, and only the missing package is downloaded.");
+        result.Error.ShouldBe(string.Empty, userMessage: "A release without an archive is not reported.");
         server.Requests.ShouldAllSatisfy(static request =>
         {
             request.UserAgent.ShouldStartWith("sharedkernel-ci/", StringComparison.Ordinal);

@@ -43,23 +43,48 @@ public sealed class CandidateStager
     /// </summary>
     /// <param name="request">The pin, the checkout, the output, and the feed directory when no release supplies the packages.</param>
     /// <param name="release">The release assets of the forge repository whose <c>v&lt;version&gt;</c> release supplies the packages, or <see langword="null"/> to copy them from <see cref="CandidateStagingRequest.Feed"/>.</param>
-    /// <param name="output">Receives the result line.</param>
+    /// <param name="output">Receives the result line, and the note about a release archive that could not be downloaded.</param>
     /// <param name="ct">Cancels Git and the downloads.</param>
     /// <exception cref="ArgumentException">Both or neither of <paramref name="release"/> and the feed are given.</exception>
     /// <exception cref="InvalidOperationException">The pin, the checkout, or the output is refused.</exception>
     /// <exception cref="InvalidDataException">A package or the release manifest does not match the pin.</exception>
     /// <exception cref="HttpRequestException">A download failed.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task Stage(CandidateStagingRequest request, IReleaseAssets? release, TextWriter output, CancellationToken ct)
+    public Task Stage(CandidateStagingRequest request, IReleaseAssets? release, TextWriter output, CancellationToken ct) =>
+        Stage(request, release, output, output, ct);
+
+    /// <summary>
+    /// Validates the pin, checks the SDK lockstep and the library checkout, then stages every missing package and writes the
+    /// pin as <c>candidate.json</c>. Packages are verified against their pinned SHA-256 hashes before they reach the output,
+    /// and a different package already there is never overwritten.
+    /// </summary>
+    /// <remarks>
+    /// A release may hold <see cref="CandidateArchive.FileName"/>, one archive of all its packages. When a package is
+    /// missing, the archive is downloaded first and the missing packages it holds are taken from it; the others are
+    /// downloaded one by one. A release without the archive, or an archive that cannot be downloaded, does not fail the
+    /// staging: every missing package is then downloaded on its own.
+    /// </remarks>
+    /// <param name="request">The pin, the checkout, the output, and the feed directory when no release supplies the packages.</param>
+    /// <param name="release">The release assets of the forge repository whose <c>v&lt;version&gt;</c> release supplies the packages, or <see langword="null"/> to copy them from <see cref="CandidateStagingRequest.Feed"/>.</param>
+    /// <param name="output">Receives the result line.</param>
+    /// <param name="error">Receives the note about a release archive that could not be downloaded.</param>
+    /// <param name="ct">Cancels Git and the downloads.</param>
+    /// <exception cref="ArgumentException">Both or neither of <paramref name="release"/> and the feed are given.</exception>
+    /// <exception cref="InvalidOperationException">The pin, the checkout, or the output is refused.</exception>
+    /// <exception cref="InvalidDataException">A package, the release manifest, or the release archive does not match the pin.</exception>
+    /// <exception cref="HttpRequestException">A download failed.</exception>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public Task Stage(CandidateStagingRequest request, IReleaseAssets? release, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
         if ((release is null) == (request.Feed is null))
         {
             throw new ArgumentException("Stage from either a release or a feed directory.", nameof(release));
         }
 
         var services = new CandidateStagingServices(_machine.RunGit, _createHttpHandler, DownloadTimeProvider ?? _machine.TimeProvider, Limits, _userAgent);
-        return CandidateStaging.Run(request, release, services, output, ct);
+        return CandidateStaging.Run(request, release, services, output, error, ct);
     }
 }

@@ -17,12 +17,13 @@ internal static class CandidateStaging
     /// <exception cref="InvalidOperationException">The feed directory does not exist.</exception>
     /// <exception cref="InvalidDataException">A staged package does not match its pinned SHA-256 hash.</exception>
     /// <remarks>
-    /// Packages are copied or downloaded into a staging directory beside the output, verified there, and only then moved
-    /// into the output, so the output never holds an unverified package. An identical package already in the output is
-    /// kept; a different one is refused and never overwritten. The pin is written last and atomically, and other
-    /// versions in the output are kept.
+    /// Packages are copied, extracted from the release's archive, or downloaded into a staging directory beside the
+    /// output, verified there, and only then moved into the output, so the output never holds an unverified package. An
+    /// identical package already in the output is kept; a different one is refused and never overwritten. The pin is
+    /// written last and atomically, and other versions in the output are kept.
     /// </remarks>
-    public static async Task Run(CandidateStagingRequest request, IReleaseAssets? release, CandidateStagingServices services, TextWriter output, CancellationToken ct)
+    public static async Task Run(
+        CandidateStagingRequest request, IReleaseAssets? release, CandidateStagingServices services, TextWriter output, TextWriter error, CancellationToken ct)
     {
         var pinBytes = await BoundedFile.Read(request.Pin, CandidatePin.MaxBytes, "The pin " + request.Pin, ct).ConfigureAwait(false);
         var pin = CandidatePin.Parse(pinBytes, "The pin " + request.Pin);
@@ -43,28 +44,11 @@ internal static class CandidateStaging
             await VerifyRelease(assets, release!, tag, pin, ct).ConfigureAwait(false);
         }
 
+        var packages = assets is null ? null : new CandidateReleasePackages(assets, release!, tag, services.Limits);
         var missing = await FindMissing(pin, request.Output, ct).ConfigureAwait(false);
         using (var scratch = StagingScratch.Create(request.Output))
         {
-            long downloaded = 0;
-            foreach (var name in missing)
-            {
-                var staged = Path.Combine(scratch.FullPath, name);
-                if (assets is null)
-                {
-                    File.Copy(Path.Combine(request.Feed!, name), staged);
-                }
-                else
-                {
-                    var uri = await release!.Locate(tag, name, ct).ConfigureAwait(false);
-                    downloaded += await Download(assets, services.Limits, uri, staged, downloaded, ct).ConfigureAwait(false);
-                }
-
-                if (!string.Equals(await CandidateManifest.HashPackage(staged, ct).ConfigureAwait(false), pin.PackageSha256[name], StringComparison.Ordinal))
-                {
-                    throw new InvalidDataException($"{name} does not match its pinned SHA-256 hash.");
-                }
-            }
+            await Obtain(packages, request.Feed, missing, scratch.FullPath, pin, error, ct).ConfigureAwait(false);
 
             // Once every package is verified, the moves and the pin write are not interrupted, so a cancellation never
             // leaves the pin beside packages that are not all in place.
@@ -84,6 +68,35 @@ internal static class CandidateStaging
         await output.WriteLineAsync(
             ($"Staged {pin.PackageVersion} in {request.Output}: {Packages(missing.Count)} added, {present} already present.").AsMemory(),
             CancellationToken.None).ConfigureAwait(false);
+    }
+
+    // The release's archive supplies in one request what it holds of the missing packages; the others, or all of them
+    // without a usable archive, are downloaded one by one. Either way every package is verified here.
+    private static async Task Obtain(
+        CandidateReleasePackages? packages, string? feed, List<string> missing, string scratch, CandidatePin pin, TextWriter error, CancellationToken ct)
+    {
+        HashSet<string> archived = packages is null || missing.Count == 0
+            ? []
+            : await packages.StageArchive(missing, scratch, error, ct).ConfigureAwait(false);
+        foreach (var name in missing)
+        {
+            var staged = Path.Combine(scratch, name);
+            var fromArchive = archived.Contains(name);
+            if (packages is null)
+            {
+                File.Copy(Path.Combine(feed!, name), staged);
+            }
+            else if (!fromArchive)
+            {
+                await packages.Download(name, staged, ct).ConfigureAwait(false);
+            }
+
+            if (!string.Equals(await CandidateManifest.HashPackage(staged, ct).ConfigureAwait(false), pin.PackageSha256[name], StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    $"{name}{(fromArchive ? " from " + CandidateArchive.FileName : string.Empty)} does not match its pinned SHA-256 hash.");
+            }
+        }
     }
 
     private static HttpClient CreateHttpClient(HttpMessageHandler handler, CandidateStagingServices services)
@@ -125,20 +138,6 @@ internal static class CandidateStaging
         }
 
         return missing;
-    }
-
-    private static async Task<long> Download(
-        ReleaseAssetClient assets, CandidateDownloadLimits limits, Uri uri, string destination, long downloaded, CancellationToken ct)
-    {
-        var remaining = limits.MaxTotalBytes - downloaded;
-        var (maxBytes, limit) = remaining < limits.MaxPackageBytes
-            ? (remaining, "the total download limit of " + DataSize.Format(limits.MaxTotalBytes))
-            : (limits.MaxPackageBytes, "the per-package limit of " + DataSize.Format(limits.MaxPackageBytes));
-        var file = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81_920, useAsync: true);
-        await using (file.ConfigureAwait(false))
-        {
-            return await assets.Copy(uri, file, maxBytes, limit, ct).ConfigureAwait(false);
-        }
     }
 
     // File.Move without overwrite fails when the target exists, so a package in the output is never overwritten. A

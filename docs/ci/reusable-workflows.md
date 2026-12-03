@@ -107,6 +107,15 @@ and update every reference in the same change. Do not edit a workflow alone: the
 SharedKernel bumps a pin, each consumer takes the bump with its next SharedKernel revision pin, then updates its own
 references to the new SHA and version comment.
 
+### Caching a staged candidate feed
+
+`actions/cache` is approved for one use: keeping the output directory of `stage-candidate` between jobs and runs, so a
+job does not download every package of a prerelease again. Use the package version, or a hash of the committed pin, in
+the key, and run `stage-candidate` after the restore as before. It treats the restored directory as untrusted: it checks
+every package against the SHA-256 of the pin, downloads only what is missing and refuses a package that differs, so a
+tampered cache fails the job instead of entering the build. The packages are public; never put a credential or other
+private data in a cached path, because any pull request can read the caches of its base branch.
+
 ## Actionlint and dependency review
 
 All of these take `runner` (default `ubuntu-latest`), declare `permissions` per job, and receive no secrets. SARIF and

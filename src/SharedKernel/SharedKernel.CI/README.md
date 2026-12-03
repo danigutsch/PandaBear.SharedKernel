@@ -32,10 +32,11 @@ var plan = await new TestSelector(machine).Select(
   `GitStartInfo.ApplyEnvironment` (no prompt, askpass program, forge token, or inherited `GIT_*` variable) and 30
   seconds; when the runner is `SystemProcessRunner`, which has no output limit, Git runs through `BoundedProcessRunner`.
 - The operations are `TestSelector`, `SliceRunner`, `LocalCheckRunner`, `OpenApiGenerator`, `PlaywrightInstaller`,
-  `CoverageVerifier`, `MutationTestRunner`, `CandidateStager`, `PrereleasePruner`, `CommitMessageVerifier`, and
-  `WarningReports`. Each takes the repository root and a settings record where it needs one, writes results and
-  progress to the `TextWriter`s it is given, and throws `InvalidOperationException`, `InvalidDataException`,
-  `ArgumentException`, `HttpRequestException`, or `TimeoutException` for a failure, with a message meant for the user.
+  `CoverageVerifier`, `MutationTestRunner`, `CandidateStager`, `CandidateArchive`, `PrereleasePruner`,
+  `CommitMessageVerifier`, and `WarningReports`. Each takes the repository root and a settings record where it needs
+  one, writes results and progress to the `TextWriter`s it is given, and throws `InvalidOperationException`,
+  `InvalidDataException`, `ArgumentException`, `HttpRequestException`, or `TimeoutException` for a failure, with a
+  message meant for the user.
 - `CiConfigurationFile.Read`, `SolutionGraph.Load`, and `ProjectSelector` read the configuration and the solution and
   select projects without Git, for repository convention tests. `SelectionPlanFile` reads and writes `selection.json`.
 - Forge-specific parts are seams that provider packages implement: `IRunOutputs` (step outputs), `IStepSummary` (step
