@@ -112,12 +112,14 @@ internal static class NewRepositorySeeds
             RepositoryFeature.BuildProps, RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier,
             RepositoryFeature.CentralPackages, RepositoryFeature.ToolManifest];
 
-    /// <summary>Renders catalog seeds and validates the caller-owned tool manifest before any files are written or compared.</summary>
-    /// <exception cref="InvalidOperationException">A selected tool manifest has no valid source, or a source was supplied without selecting it.</exception>
+    /// <summary>Renders catalog seeds and validates the caller's tool manifest and local feed before any files are written or compared.</summary>
+    /// <exception cref="InvalidOperationException">A selected source or its policy is invalid or missing.</exception>
     internal static async Task<IReadOnlyList<(string Path, string Content)>> RenderWithSources(
-        string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, string? toolManifestSource, CancellationToken cancellationToken)
+        string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, RepositoryPolicySources? sources, CancellationToken cancellationToken)
     {
-        var files = Render(repositoryName, features, sdk);
+        var nugetConfig = ScaffoldNuGetFeed.Render(NugetConfig, features.Contains(RepositoryFeature.NugetConfig), sources);
+        var files = Render(repositoryName, features, sdk, nugetConfig);
+        var toolManifestSource = sources?.ToolManifestSource;
         if (!features.Contains(RepositoryFeature.ToolManifest))
         {
             return toolManifestSource is null ? files : throw new InvalidOperationException("--tool-manifest-source requires the tool-manifest feature.");
@@ -140,21 +142,19 @@ internal static class NewRepositorySeeds
     /// <param name="repositoryName">The validated repository name.</param>
     /// <param name="features">The selected features; features that are not seeds are ignored.</param>
     /// <param name="sdk">The SDK version; required when a selected feature needs it.</param>
-    public static IReadOnlyList<(string Path, string Content)> Render(string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk)
+    /// <param name="nugetConfig">The NuGet configuration rendered with the caller's selected feed policy.</param>
+    private static IReadOnlyList<(string Path, string Content)> Render(string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, string nugetConfig)
     {
         var files = RenderAgentInstructions(repositoryName, features);
         foreach (var feature in Features.Where(features.Contains))
         {
             if (feature == RepositoryFeature.GlobalJson)
             {
-                var version = Required(sdk);
-                files.Add(("global.json", GlobalJson
-                    .Replace("@@sdk@@", version.Value, StringComparison.Ordinal)
-                    .Replace("@@runner@@", version.Major >= 10 ? TestRunner : string.Empty, StringComparison.Ordinal)));
+                files.Add(("global.json", RenderGlobalJson(Required(sdk))));
             }
             else if (feature == RepositoryFeature.NugetConfig)
             {
-                files.Add(("NuGet.Config", NugetConfig));
+                files.Add(("NuGet.Config", nugetConfig));
             }
             else if (feature == RepositoryFeature.BuildProps)
             {
@@ -204,6 +204,10 @@ internal static class NewRepositorySeeds
 
         return files;
     }
+
+    private static string RenderGlobalJson(SdkVersion version) => GlobalJson
+        .Replace("@@sdk@@", version.Value, StringComparison.Ordinal)
+        .Replace("@@runner@@", version.Major >= 10 ? TestRunner : string.Empty, StringComparison.Ordinal);
 
     private static SdkVersion Required(SdkVersion? sdk) =>
         sdk ?? throw new InvalidOperationException("A selected feature needs an SDK version; the caller validates this before rendering.");

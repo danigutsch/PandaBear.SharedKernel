@@ -24,12 +24,25 @@ public static class RepositorySeedDrift
     /// <summary>Compares selected write-once seeds, including a caller-supplied local .NET tool manifest.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>
     /// <exception cref="InvalidOperationException">An input is invalid, or a seed cannot be compared.</exception>
-    public static async Task<int> Run(
+    public static Task<int> Run(
         string rootPath,
         string? name,
         string? sdkVersion,
         IReadOnlyList<string> featureIds,
         string? toolManifestSource,
+        TextWriter output,
+        CancellationToken cancellationToken) =>
+        RunWithSources(rootPath, name, sdkVersion, featureIds, new RepositoryPolicySources { ToolManifestSource = toolManifestSource }, output, cancellationToken);
+
+    /// <summary>Compares selected write-once files using the same tool manifest and NuGet feed policy as scaffold creation.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">An input is invalid, or a seed cannot be compared.</exception>
+    public static async Task<int> RunWithSources(
+        string rootPath,
+        string? name,
+        string? sdkVersion,
+        IReadOnlyList<string> featureIds,
+        RepositoryPolicySources? sources,
         TextWriter output,
         CancellationToken cancellationToken)
     {
@@ -72,7 +85,7 @@ public static class RepositorySeedDrift
         }
 
         var hasDrift = false;
-        var seeds = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, toolManifestSource, cancellationToken).ConfigureAwait(false);
+        var seeds = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, cancellationToken).ConfigureAwait(false);
         foreach (var (path, expected) in seeds)
         {
             var actual = await ReadSeed(root, path, cancellationToken).ConfigureAwait(false);

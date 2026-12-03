@@ -56,6 +56,10 @@ batch. The first enables NuGet central package management. The second validates 
 provided by the caller through `--tool-manifest-source`. Tool choices and version pins belong to each consuming
 repository. Drift checks use the same source and content rendering as scaffold creation.
 
+The optional local feed policy extends the existing `nuget-config` seed with a repository-relative package
+source and owner-supplied exact or prefix patterns. The nuget.org source keeps the fallback mapping and
+provides vulnerability auditing. The same options render the configuration for preview, creation and seed drift.
+
 `dotnet repo seed-drift` optionally compares selected write-once files with the current catalog. The caller
 selects features explicitly and supplies the repository name or SDK version needed to render them. Seed selections and
 SDK inputs are supplied at scaffold time, and consumers can customize the resulting files. The read-only command reports

@@ -492,6 +492,11 @@ SharedKernel.Repositories.RepositoryPolicySources.CiPolicySource.get -> string?
 SharedKernel.Repositories.RepositoryPolicySources.CiPolicySource.init -> void
 SharedKernel.Repositories.RepositoryPolicySources.ToolManifestSource.get -> string?
 SharedKernel.Repositories.RepositoryPolicySources.ToolManifestSource.init -> void
+SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalFeed.get -> string?
+SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalFeed.init -> void
+SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalPackages.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalPackages.init -> void
+static SharedKernel.Repositories.RepositorySeedDrift.RunWithSources(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, SharedKernel.Repositories.RepositoryPolicySources? sources, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.RepositorySeedDrift.Run(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, string? toolManifestSource, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.RepositoryPolicySources.Forge.get -> SharedKernel.Repositories.ForgeKind?
 SharedKernel.Repositories.RepositoryPolicySources.Forge.init -> void
