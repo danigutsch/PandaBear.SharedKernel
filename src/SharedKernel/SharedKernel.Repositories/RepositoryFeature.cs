@@ -53,6 +53,12 @@ public sealed record RepositoryFeature
     /// <summary>A <c>Directory.Build.props</c> with strict compiler and analysis settings, written once. Needs <c>--sdk-version</c>.</summary>
     public static readonly RepositoryFeature BuildProps = new("build-props", selectedByDefault: true, RepositoryLanguage.Dotnet);
 
+    /// <summary>A write-once <c>Directory.Packages.props</c> enabling NuGet Central Package Management.</summary>
+    public static readonly RepositoryFeature CentralPackages = new("central-packages", selectedByDefault: false, RepositoryLanguage.Dotnet);
+
+    /// <summary>A write-once local .NET tool manifest containing the caller's pinned tools.</summary>
+    public static readonly RepositoryFeature ToolManifest = new("tool-manifest", selectedByDefault: false, RepositoryLanguage.Dotnet);
+
     /// <summary>An owner-editable configuration for tracked-file validation lanes.</summary>
     public static readonly RepositoryFeature CheckRunner = new("check-runner", selectedByDefault: false);
 
@@ -78,7 +84,7 @@ public sealed record RepositoryFeature
     /// <summary>Gets every feature, in the order that files and settings are written and messages list them.</summary>
     public static IReadOnlyList<RepositoryFeature> All { get; } =
         [Readme, Gitignore, Gitattributes, Editorconfig, Hooks, GitConfig, SignedCommits, Agents, ClaudeInstructions, GlobalJson, NugetConfig, BuildProps,
-            PrePushHook, CommitMessageHook, CheckRunner, PublicationGuard, SdkBootstrap, Devcontainer, SignatureVerifier];
+            PrePushHook, CommitMessageHook, CheckRunner, PublicationGuard, SdkBootstrap, Devcontainer, SignatureVerifier, CentralPackages, ToolManifest];
 
     /// <summary>Gets the ID that the <c>--feature</c> option takes.</summary>
     public string Id { get; }

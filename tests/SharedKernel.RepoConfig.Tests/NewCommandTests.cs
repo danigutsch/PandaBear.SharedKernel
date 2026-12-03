@@ -379,6 +379,8 @@ public sealed class NewCommandTests
         workspace.ReadFile("Directory.Build.props").ShouldContain("<TargetFramework>net10.0</TargetFramework>", StringComparison.Ordinal, "The target framework follows the SDK major version.");
         workspace.ReadFile("AGENTS.md").ShouldContain("example-repo", StringComparison.Ordinal, "The name is substituted.");
         workspace.FileExists("CLAUDE.md").ShouldBeFalse("The import is opt-in.");
+        workspace.FileExists("Directory.Packages.props").ShouldBeFalse("Central package management is opt-in.");
+        workspace.FileExists(".config/dotnet-tools.json").ShouldBeFalse("The tool manifest is opt-in.");
         verification.ExitCode.ShouldBe(0, "Seed files are not managed, so verify ignores them.");
     }
 

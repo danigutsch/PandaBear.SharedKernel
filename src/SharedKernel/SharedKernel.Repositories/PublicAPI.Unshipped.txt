@@ -397,6 +397,8 @@ static SharedKernel.Repositories.VerificationIssue.operator ==(SharedKernel.Repo
 static readonly SharedKernel.Repositories.RepositoryFeature.Agents -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.BuildProps -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.ClaudeInstructions -> SharedKernel.Repositories.RepositoryFeature!
+static readonly SharedKernel.Repositories.RepositoryFeature.CentralPackages -> SharedKernel.Repositories.RepositoryFeature!
+static readonly SharedKernel.Repositories.RepositoryFeature.ToolManifest -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.Editorconfig -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.Gitattributes -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.GitConfig -> SharedKernel.Repositories.RepositoryFeature!
@@ -488,5 +490,8 @@ SharedKernel.Repositories.ForgeKind.Forgejo = 1 -> SharedKernel.Repositories.For
 SharedKernel.Repositories.ForgeKind.GitHub = 0 -> SharedKernel.Repositories.ForgeKind
 SharedKernel.Repositories.RepositoryPolicySources.CiPolicySource.get -> string?
 SharedKernel.Repositories.RepositoryPolicySources.CiPolicySource.init -> void
+SharedKernel.Repositories.RepositoryPolicySources.ToolManifestSource.get -> string?
+SharedKernel.Repositories.RepositoryPolicySources.ToolManifestSource.init -> void
+static SharedKernel.Repositories.RepositorySeedDrift.Run(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, string? toolManifestSource, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.RepositoryPolicySources.Forge.get -> SharedKernel.Repositories.ForgeKind?
 SharedKernel.Repositories.RepositoryPolicySources.Forge.init -> void

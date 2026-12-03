@@ -18,4 +18,7 @@ public sealed record RepositoryPolicySources(
 
     /// <summary>Gets the path to the optional caller-owned JSON policy for the selected forge's CI workflow.</summary>
     public string? CiPolicySource { get; init; }
+
+    /// <summary>Gets the path to the native local .NET tool manifest supplied for the tool-manifest feature.</summary>
+    public string? ToolManifestSource { get; init; }
 }
