@@ -1,17 +1,13 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Net.Sockets;
-using System.Text;
-using SharedKernel.IO;
 using SharedKernel.Results;
-using SharedKernel.Secrets;
 
 namespace SharedKernel.Processes.OpenSsh;
 
 /// <summary>Runs a Linux process through OpenSSH with a dedicated identity and an immutable host pin.</summary>
 public sealed class PinnedSshRunner : IProcessRunner, IDisposable
 {
-    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly SshTarget target;
     private readonly IExecutableResolver executables;
     private readonly IProcessRunner controller;
@@ -44,52 +40,9 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
         ArgumentNullException.ThrowIfNull(executables);
         ArgumentNullException.ThrowIfNull(controller);
         cancellationToken.ThrowIfCancellationRequested();
-        if (target.Address is null || target.Port is < 1 or > 65535
-            || (target.Address.AddressFamily == AddressFamily.InterNetworkV6 && target.Address.ScopeId != 0)
-            || string.IsNullOrEmpty(target.User) || target.User[0] == '-'
-            || !target.User.All(static c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.'))
-        {
-            return Invalid("The SSH endpoint or login account is invalid.");
-        }
-
-        if (string.IsNullOrWhiteSpace(target.KnownHostsFile) || string.IsNullOrWhiteSpace(target.IdentityFile)
-            || !Path.IsPathFullyQualified(target.KnownHostsFile) || !Path.IsPathFullyQualified(target.IdentityFile)
-            || !File.Exists(target.IdentityFile) || target.IdentityFile.Any(char.IsControl)
-            || target.IdentityFile.Contains("${", StringComparison.Ordinal))
-        {
-            return Invalid("Supply an absolute host pin path and an existing absolute login identity path.");
-        }
-
-        DirectoryInfo? temporary = null;
-        try
-        {
-            const int limit = 16 * 1024;
-            if (new FileInfo(target.KnownHostsFile).Length is <= 0 or > limit)
-            {
-                return Invalid("The dedicated SSH host pin file must be nonempty and at most 16 KiB.");
-            }
-
-            var bytes = await BoundedReader.ReadFile(target.KnownHostsFile, limit, cancellationToken).ConfigureAwait(false);
-            var entry = bytes is null ? null : HostEntry(target, StrictUtf8.GetString(bytes));
-            if (entry is null)
-            {
-                return Invalid("The trust file must pin exactly one Ed25519 host key for the requested endpoint.");
-            }
-
-            temporary = Directory.CreateTempSubdirectory("inventory-ssh-");
-            await File.WriteAllTextAsync(Path.Combine(temporary.FullName, "known_hosts"), entry + "\n", StrictUtf8, cancellationToken).ConfigureAwait(false);
-            var runner = new PinnedSshRunner(target, executables, controller, useSudo, temporary);
-            temporary = null;
-            return Result.Ok(runner);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DecoderFallbackException)
-        {
-            return Invalid("The SSH host pin could not be read or staged.");
-        }
-        finally
-        {
-            temporary?.Delete(true);
-        }
+        var staged = await SshHostPin.Stage(target, cancellationToken).ConfigureAwait(false);
+        return staged.TryGetError(out var error) ? Result<PinnedSshRunner>.FromError(error)
+            : Result.Ok(new PinnedSshRunner(target, executables, controller, useSudo, staged.Value));
     }
 
     /// <inheritdoc />
@@ -187,20 +140,4 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
 
     private string Resolve(string executable) => executables.Find(executable) is { } path && Path.IsPathFullyQualified(path)
         ? path : throw new InvalidOperationException("The controller requires an installed OpenSSH client.");
-
-    private static string? HostEntry(SshTarget target, string text)
-    {
-        var line = text.TrimEnd('\r', '\n');
-        var fields = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-        var host = target.Port == 22 ? target.Address.ToString() : string.Create(CultureInfo.InvariantCulture, $"[{target.Address}]:{target.Port}");
-        if (line.AsSpan().ContainsAny('\r', '\n') || fields.Length < 3 || fields[0] != host || fields[1] != "ssh-ed25519")
-        {
-            return null;
-        }
-
-        var key = AgeRecipient.Create(fields[1] + " " + fields[2]);
-        return key.IsSuccess ? host + " " + key.Value.Value : null;
-    }
-
-    private static Result<PinnedSshRunner> Invalid(string message) => Result.Invalid<PinnedSshRunner>(message, "ssh", message);
 }
