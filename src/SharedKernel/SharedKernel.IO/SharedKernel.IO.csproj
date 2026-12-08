@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <!-- Source-generated Unix link(2) interop supports consumers building for earlier runtimes. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <PackageId>PandaBear.SharedKernel.IO</PackageId>
         <Description>Bounded seekable stream spooling with explicit ownership and cleanup, bounded whole-file and whole-stream reads, atomic and content-addressed file writes, repository-relative paths, and pinned downloads with confined tar extraction and verified executable and directory installation.</Description>
         <PackageTags>io;streams;spooling;shared-kernel;dotnet</PackageTags>

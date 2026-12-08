@@ -138,6 +138,7 @@ platform choice; nothing here knows a release host or a tool.
 | Plan a directory | `FileTree.Matches(root, treeSha256, ct)` | No |
 | Fetch | `PinnedDownload.Read(client, uri, algorithm, digest, maxBytes, ct)` | Yes |
 | Take one archive member | `TarContent.CopyFile(tar, member, destination, maxBytes, ct)` | No |
+| Read a tar or ZIP containing exactly one regular file | `TarContent.ReadSingleFile(tar, member, maxBytes, ct)` or `ZipContent.ReadSingleFile(zip, member, maxBytes, ct)` | No |
 | Expand an archive | `TarContent.Extract(tar, directory, new TarExtraction(maxBytes, maxEntries), ct)` | No |
 | Install an executable | `InstalledExecutable.Replace(path, content, sha256, mode, ct)` | No |
 | Install a directory | `FileTree.Replace(staged, target)` | No |
@@ -163,7 +164,9 @@ if (!await InstalledExecutable.Matches(path, asset.InstalledSha256, ct))
   and writes nothing on a mismatch.
 - **Bounded, confined expansion.** `TarContent` reads an uncompressed tar stream, so the caller picks the decompressor.
   `CopyFile` copies the one regular file with the exact member name and rejects a missing, repeated, linked or oversized
-  member. `Extract` needs an absent or empty directory, stops at `TarExtraction.MaxBytes` expanded bytes or `MaxEntries`
+  member. For a strict installer, `ReadSingleFile` checks the entry count, exact file name, type and expanded byte limit
+  before returning bytes. Both readers leave the input open. Pass an uncompressed stream for tar and a bounded ZIP
+  archive for ZIP. Verify the archive pin before reading and the executable pin before installation. `Extract` needs an absent or empty directory, stops at `TarExtraction.MaxBytes` expanded bytes or `MaxEntries`
   entries, and rejects a repeated path and every path that is not made of plain names (`..`, `.`, empty, rooted, or with
   `\` or `:`), so no entry is written outside the directory. `StripComponents` drops leading segments as
   `tar --strip-components` does, and `Root` requires one top-level directory.
