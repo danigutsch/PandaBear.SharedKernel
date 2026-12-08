@@ -56,6 +56,9 @@ internal static class CoverageGate
         string[] parents = [];
         string[] files = [];
         ChangedFileCoverage[]? measured = null;
+
+        // Stays null without coverage.ownership, so the evidence of a repository that does not opt in is unchanged.
+        (string Path, int[] Lines)[]? incidental = null;
         string? failure = null;
         try
         {
@@ -89,7 +92,16 @@ internal static class CoverageGate
             var patch = await run("git", [.. DiffArguments, baseRevision + "...HEAD", "--"], root, ct).ConfigureAwait(false);
             var changes = ChangedLines.Parse(patch, coverage.Includes);
             files = CoberturaReport.Find(root, reports);
-            var report = CoberturaReport.Read(root, files, coverage.Includes);
+            Dictionary<string, Dictionary<int, LineCoverage>> report;
+            if (coverage.Ownership is { } ownership)
+            {
+                (report, incidental) = OwnedReport(root, files, coverage.Includes, ownership, changes);
+            }
+            else
+            {
+                report = CoberturaReport.Read(root, files, coverage.Includes);
+            }
+
             var counted = new List<ChangedFileCoverage>();
             foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
             {
@@ -100,7 +112,9 @@ internal static class CoverageGate
                         continue;
                     }
 
-                    throw new InvalidDataException("The changed source file " + path + " is in no coverage report, and the symbols do not show it without executable code.");
+                    throw new InvalidDataException(coverage.Ownership is null
+                        ? "The changed source file " + path + " is in no coverage report, and the symbols do not show it without executable code."
+                        : "The changed source file " + path + " has no owning test project that reports it, and the symbols do not show it without executable code.");
                 }
 
                 var file = ChangedFileCoverage.Measure(path, changedLines, lines);
@@ -134,13 +148,71 @@ internal static class CoverageGate
         finally
         {
             // The evidence is written whether the check passes, fails, or is canceled, so the job can upload it.
-            await Write(Path.GetFullPath(output, root), root, passed, threshold, covered, total, revision, parents, baseRevision, configurationHash, files, failure)
+            await Write(Path.GetFullPath(output, root), root, passed, threshold, covered, total, revision, parents, baseRevision, configurationHash, files, incidental, failure)
                 .ConfigureAwait(false);
             if (detailsOutput is not null)
             {
                 await CoverageDetails.Write(Path.GetFullPath(detailsOutput, root), measured, failure).ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Merges, for each changed file, the lines of the test projects that own it, and lists the changed lines that only other
+    /// test projects hit.
+    /// </summary>
+    private static (Dictionary<string, Dictionary<int, LineCoverage>> Report, (string Path, int[] Lines)[] Incidental) OwnedReport(
+        string root,
+        string[] files,
+        Func<string, bool> isIncluded,
+        CoverageOwnership ownership,
+        Dictionary<string, HashSet<int>> changes)
+    {
+        var byProject = CoberturaReport.ReadByTestProject(root, files, isIncluded);
+        var report = new Dictionary<string, Dictionary<int, LineCoverage>>(StringComparer.Ordinal);
+        var incidental = new List<(string Path, int[] Lines)>();
+        foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
+        {
+            var sourceProject = TestOwnership.SourceProject(root, path);
+            Dictionary<int, LineCoverage>? owned = null;
+            var others = new HashSet<int>();
+            foreach (var (testProject, reports) in byProject.OrderBy(static entry => entry.Key, StringComparer.Ordinal))
+            {
+                if (!reports.TryGetValue(path, out var lines))
+                {
+                    continue;
+                }
+
+                if (!TestOwnership.Owns(ownership, testProject, path, sourceProject))
+                {
+                    others.UnionWith(lines.Where(static line => line.Value.Hit).Select(static line => line.Key));
+                    continue;
+                }
+
+                owned ??= [];
+                foreach (var (number, line) in lines)
+                {
+                    owned.TryGetValue(number, out var previous);
+                    owned[number] = new LineCoverage(previous.Hit || line.Hit, Math.Max(previous.CoveredBranches, line.CoveredBranches), Math.Max(previous.Branches, line.Branches));
+                }
+            }
+
+            if (owned is not null)
+            {
+                report.Add(path, owned);
+            }
+
+            var onlyOthers = changedLines
+                .Where(number => others.Contains(number) && !(owned is not null && owned.TryGetValue(number, out var line) && line.Hit))
+                .Order()
+                .ToArray();
+            if (onlyOthers.Length > 0)
+            {
+                incidental.Add((path, onlyOthers));
+            }
+        }
+
+        return (report, [.. incidental]);
     }
 
     private static async Task Write(
@@ -155,6 +227,7 @@ internal static class CoverageGate
         string baseRevision,
         string? configurationHash,
         string[] files,
+        (string Path, int[] Lines)[]? incidental,
         string? failure)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
@@ -183,6 +256,26 @@ internal static class CoverageGate
             }
 
             writer.WriteEndArray();
+            if (incidental is not null)
+            {
+                writer.WriteStartArray("incidentalOnly");
+                foreach (var (path, lines) in incidental)
+                {
+                    writer.WriteStartObject();
+                    writer.WriteString("path", path);
+                    writer.WriteStartArray("lines");
+                    foreach (var line in lines)
+                    {
+                        writer.WriteNumberValue(line);
+                    }
+
+                    writer.WriteEndArray();
+                    writer.WriteEndObject();
+                }
+
+                writer.WriteEndArray();
+            }
+
             if (failure is not null)
             {
                 writer.WriteString("error", failure);

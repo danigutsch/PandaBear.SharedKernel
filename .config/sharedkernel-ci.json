@@ -123,6 +123,37 @@
     "symbolDirectories": [
       "src",
       "tools"
-    ]
+    ],
+    "ownership": {
+      "owners": [
+        { "tests": "SharedKernel.AspNetCore.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/*"] },
+        { "tests": "SharedKernel.AspNetCore.Tests", "covers": ["src/SharedKernel/SharedKernel.HttpCaching.AspNetCore/*"] },
+        { "tests": "SharedKernel.Aspire.Hosting.Tests", "covers": ["src/SharedKernel/SharedKernel.Aspire.Hosting.ClamAv/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Grafana/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/*"] },
+        { "tests": "SharedKernel.AuditTrail.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.AuditTrail/*"] },
+        { "tests": "SharedKernel.DocumentRendering.Tests", "covers": ["src/SharedKernel/SharedKernel.DocumentRendering.Pdf/*", "src/SharedKernel/SharedKernel.DocumentRendering.Pdf.Chromium/*"] },
+        { "tests": "SharedKernel.Documentation.Tests", "covers": ["tools/SharedKernel.Documentation.Tool/*"] },
+        { "tests": "SharedKernel.Domain.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Domain/*"] },
+        { "tests": "SharedKernel.Domain.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Domain/*"] },
+        { "tests": "SharedKernel.EntityFrameworkCore.Sqlite.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Sqlite/*"] },
+        { "tests": "SharedKernel.EntityFrameworkCore.Tests", "covers": ["src/SharedKernel/SharedKernel.DispositionHold.EntityFrameworkCore/*", "src/SharedKernel/SharedKernel.DocumentWorkflow.EntityFrameworkCore/*", "src/SharedKernel/SharedKernel.EntityFrameworkCore.Npgsql/*", "src/SharedKernel/SharedKernel.Idempotency.EntityFrameworkCore/*", "src/SharedKernel/SharedKernel.IntegrationTesting/*", "src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore/*", "src/SharedKernel/SharedKernel.Testing.EntityFrameworkCore/*"] },
+        { "tests": "SharedKernel.MalwareScanning.ClamAv.Tests", "covers": ["src/SharedKernel/SharedKernel.MalwareScanning/*"] },
+        { "tests": "SharedKernel.Mediator.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Mediator/*"] },
+        { "tests": "SharedKernel.Mediator.PackageConsumptionTests", "covers": ["src/SharedKernel/SharedKernel.Mediator/*"] },
+        { "tests": "SharedKernel.Mediator.Tests", "covers": ["src/SharedKernel/SharedKernel.Mediator.Abstractions/*", "src/SharedKernel/SharedKernel.Testing.Mediator/*"] },
+        { "tests": "SharedKernel.Messaging.IntegrationEvents.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Messaging.IntegrationEvents/*"] },
+        { "tests": "SharedKernel.ObjectStorage.FileSystem.Tests", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
+        { "tests": "SharedKernel.ObjectStorage.S3.Tests", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
+        { "tests": "SharedKernel.Observability.Tests", "covers": ["src/SharedKernel/SharedKernel.Observability.Npgsql/*"] },
+        { "tests": "SharedKernel.RepoConfig.Tests", "covers": ["tools/SharedKernel.RepoConfig.Tool/*"] },
+        { "tests": "SharedKernel.Repository.Tests", "covers": ["tools/SharedKernel.CI.Tool/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
+        { "tests": "SharedKernel.Results.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Results/*"] },
+        { "tests": "SharedKernel.Style.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Roslyn/*"] },
+        { "tests": "SharedKernel.Testing.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.CodeFixes/*"] },
+        { "tests": "SharedKernel.Testing.CodeFixRunner.Tests", "covers": ["src/SharedKernel/SharedKernel.CodeFixes.MSBuild/*"] },
+        { "tests": "SharedKernel.Testing.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Testing/*"] },
+        { "tests": "SharedKernel.Testing.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.AI/*", "src/SharedKernel/SharedKernel.Testing.Assertions/*", "src/SharedKernel/SharedKernel.Testing.Data/*", "src/SharedKernel/SharedKernel.Testing.Http/*", "src/SharedKernel/SharedKernel.Testing.Logging/*", "src/SharedKernel/SharedKernel.Testing.MalwareScanning/*", "src/SharedKernel/SharedKernel.Testing.Messaging/*", "src/SharedKernel/SharedKernel.Testing.Playwright/*", "src/SharedKernel/SharedKernel.Testing.Roslyn/*", "src/SharedKernel/SharedKernel.Testing.Snapshots/*", "src/SharedKernel/SharedKernel.Testing.Web/*", "src/SharedKernel/SharedKernel.Testing.Xunit/*"] },
+        { "tests": "SharedKernel.Versioning.Tests", "covers": ["tools/SharedKernel.Versioning.Tool/*"] }
+      ]
+    }
   }
 }
