@@ -305,4 +305,12 @@
   <Project Path="tests/SharedKernel.PageSections.Tests/SharedKernel.PageSections.Tests.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.PageSections.Blazor/SharedKernel.PageSections.Blazor.csproj" />
   <Project Path="tests/SharedKernel.PageSections.Blazor.Tests/SharedKernel.PageSections.Blazor.Tests.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.InfrastructureInventory/SharedKernel.InfrastructureInventory.csproj" />
+  <Project Path="tests/SharedKernel.InfrastructureInventory.Tests.Unit/SharedKernel.InfrastructureInventory.Tests.Unit.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj" />
+  <Project Path="tests/SharedKernel.InfrastructureInventory.Yaml.Tests.Unit/SharedKernel.InfrastructureInventory.Yaml.Tests.Unit.csproj" />
+  <Project Path="tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj" />
+  <Project Path="tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.InfrastructureInventory.Sops/SharedKernel.InfrastructureInventory.Sops.csproj" />
+  <Project Path="tests/SharedKernel.InfrastructureInventory.Sops.Tests.Component/SharedKernel.InfrastructureInventory.Sops.Tests.Component.csproj" />
 </Solution>

@@ -1,0 +1,3 @@
+#nullable enable
+SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader
+static SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader.Read(string! yaml) -> SharedKernel.Results.Result<SharedKernel.InfrastructureInventory.Inventory!>

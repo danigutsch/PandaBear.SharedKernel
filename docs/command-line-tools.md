@@ -7,8 +7,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 
 - Packaged tools set `PackAsTool`, a unique `ToolCommandName` without an extension, `PackageId`, and
   `PackageReadmeFile`, as described in [Create a .NET tool](https://learn.microsoft.com/dotnet/core/tools/global-tools-how-to-create)
-  and the [pack target](https://learn.microsoft.com/nuget/reference/msbuild-targets#pack-target). Command names
-  start with `sharedkernel-`.
+  and the [pack target](https://learn.microsoft.com/nuget/reference/msbuild-targets#pack-target). Choose an unprefixed command name that is distinct from SDK commands.
 - Executable tools live under `tools/` and libraries, analyzers, and generators under `src/SharedKernel`, whatever they
   do and whoever consumes them. `SharedKernel.Testing.CodeFixRunner` is a `PackAsTool` project, so it stays in `tools/`
   beside the analyzers it applies; its test project is `tests/SharedKernel.Testing.CodeFixRunner.Tests`.
@@ -261,11 +260,11 @@ incrementally. Each wrapped tool and the libraries it wraps:
 1. Create the engine `src/SharedKernel/SharedKernel.<Name>` in the `SharedKernel.<Name>` namespace, with PublicAPI files,
    a README, and a lock-file decision (a generic core plus one `SharedKernel.<Name>.<Provider>` library per verified
    provider, as the [tool engines ADR](adr/20261115-tool-engines-and-thin-wrappers.md) decides), and `tools/SharedKernel.<Name>.Tool` in the `SharedKernel.<Name>.Tool` namespace,
-   with the packaging properties above, the `sharedkernel-<name>` command name, the
+   with the packaging properties above, an unprefixed command name, the
    `PandaBear.SharedKernel.<Name>.Tool` package ID, and a `ProjectReference` to the engine. Add them and
    `tests/SharedKernel.<Name>.Tool.Tests` to `SharedKernel.slnx`.
 2. Add the project to `PackPlanner.PackagedTools`, so candidates pack it and candidate consumption
-   installs it and runs `sharedkernel-<name> --help` on Linux and Windows.
+   installs it and runs the installed command with `--help` on Linux and Windows.
 3. Add System.CommandLine's `DiagramDirective` to the root command, so consumer caller tests can parse command lines
    with `[diagram]` without running them.
 4. Write the packed README, and add the test project to the `windows-package-consumption` job's test step when

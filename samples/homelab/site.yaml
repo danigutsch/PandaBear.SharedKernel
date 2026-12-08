@@ -1,0 +1,24 @@
+schemaVersion: 1
+networks:
+  - id: management
+roles:
+  - id: forge
+    requiredHardwareFacts: [architecture]
+hosts:
+  - id: lab-node
+    roles: [forge]
+    addresses:
+      - network: management
+        value: 192.0.2.41
+    hardwareFacts:
+      architecture: x86_64
+recipientGroups:
+  - id: operators
+    shared: true
+    admins:
+      - age1s6ljywnmxkxndew9qztcjgfa3lsqfwe0rec66a9jjugzuxaagg3sgumkyf
+      - age1pz4srxz4yn6h4puyx9mgzk63pn4tuhyla67rrglluyqjnlhyz5sqx2vc4h
+    owners: []
+secrets:
+  - path: shared.sops.yaml
+    recipientGroup: operators

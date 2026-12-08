@@ -40,6 +40,11 @@ from two connections, window expiry, the outage translation, and the shared remo
 never hold a client address. The partition limiter, its fallback and its telemetry are tested in process in
 `SharedKernel.AspNetCore.RateLimiting.Tests`.
 
+`SharedKernel.InfrastructureInventory.Tests.Unit` validates network addresses, host roles, hardware requirements and deterministic Ansible inventory rendering.
+`SharedKernel.InfrastructureInventory.Sops.Tests.Component` checks encrypted files from a synthetic repository against its declared recipients.
+`SharedKernel.InfrastructureInventory.Yaml.Tests.Unit` reads synthetic site documents through the versioned YAML schema.
+`SharedKernel.Inventory.Tool.Tests.Component` exercises the inventory command against site files.
+
 ## Shared test services
 
 `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;
