@@ -51,7 +51,7 @@ internal static class RecoveryCapture
         try
         {
             await source.Docker.Run(ct, "stop", source.Forgejo).ConfigureAwait(false);
-            await Encrypt(source, age, journal.Pending, blob, ct).ConfigureAwait(false);
+            await Encrypt(journal, age, blob, ct).ConfigureAwait(false);
             journal = await journal.Seal(ct).ConfigureAwait(false);
             await journal.Publish(ct).ConfigureAwait(false);
         }
@@ -67,13 +67,14 @@ internal static class RecoveryCapture
         }
     }
 
-    private static async Task Encrypt(RecoveryInstance source, ProcessAgeTool age, string pending, string blob, CancellationToken ct)
+    private static async Task Encrypt(CaptureJournal journal, ProcessAgeTool age, string blob, CancellationToken ct)
     {
-        var staging = Directory.CreateTempSubdirectory("service-backup-");
+        var source = journal.Source;
+        using var staging = PlaintextWorkspace.Open("capture", journal.Output);
+        var artifacts = new CaptureArtifacts(journal);
         try
         {
-            await Dump(source, staging.FullName, ct).ConfigureAwait(false);
-            await Files(source, staging.FullName, ct).ConfigureAwait(false);
+            await artifacts.Collect(staging.DirectoryPath, ct).ConfigureAwait(false);
             var manifest = new JsonObject
             {
                 ["version"] = 1,
@@ -84,10 +85,10 @@ internal static class RecoveryCapture
                 ["path"] = source.Deployment.Backup.Path,
                 ["blob"] = blob
             };
-            await File.WriteAllTextAsync(Path.Join(staging.FullName, RecoveryBundle.Manifest), manifest.ToJsonString(), ct).ConfigureAwait(false);
-            var archive = Path.Join(staging.FullName, "backup.tar");
-            await RecoveryBundle.Pack(staging.FullName, archive, ct).ConfigureAwait(false);
-            var encrypted = await age.EncryptFile(source.Deployment.Recipients, archive, pending, ct).ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Join(staging.DirectoryPath, RecoveryBundle.Manifest), manifest.ToJsonString(), ct).ConfigureAwait(false);
+            var archive = Path.Join(staging.DirectoryPath, "backup.tar");
+            await RecoveryBundle.Pack(staging.DirectoryPath, archive, ct).ConfigureAwait(false);
+            var encrypted = await age.EncryptFile(source.Deployment.Recipients, archive, journal.Pending, ct).ConfigureAwait(false);
             if (encrypted.IsFailure)
             {
                 throw new RecoveryException("The configured public recipients could not encrypt the recovery bundle.");
@@ -95,40 +96,7 @@ internal static class RecoveryCapture
         }
         finally
         {
-            staging.Delete(recursive: true);
-        }
-    }
-
-    private static async Task Dump(RecoveryInstance source, string staging, CancellationToken ct)
-    {
-        var remote = "/tmp/recovery-" + Guid.NewGuid().ToString("N") + ".dump";
-        try
-        {
-            await source.Docker.Run(ct, "exec", source.Postgres, "sh", "-c", "export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec pg_dump -w -U postgres -Fc -f \"$1\" --dbname=\"$2\"",
-                "recovery", remote, source.Database).ConfigureAwait(false);
-            await source.Docker.Run(ct, "cp", source.Postgres + ":" + remote, Path.Join(staging, RecoveryBundle.Database)).ConfigureAwait(false);
-        }
-        finally
-        {
-            await source.Docker.Run(CancellationToken.None, "exec", source.Postgres, "rm", "-f", remote).ConfigureAwait(false);
-        }
-    }
-
-    private static async Task Files(RecoveryInstance source, string staging, CancellationToken ct)
-    {
-        var helper = await source.Docker.Run(ct, "create", "--network", "none", "--user", "0", "--volumes-from", source.Forgejo + ":ro", "--entrypoint", "sh", source.Image,
-            "-ec", "tar -cpf /tmp/data.tar -C /var/lib/gitea . && tar -cpf /tmp/config.tar -C /etc/gitea .").ConfigureAwait(false);
-        try
-        {
-            await source.Docker.Run(ct, "start", "--attach", helper).ConfigureAwait(false);
-            foreach (var member in new[] { RecoveryBundle.Data, RecoveryBundle.Config })
-            {
-                await source.Docker.Run(ct, "cp", helper + ":/tmp/" + member, Path.Join(staging, member)).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            await source.Docker.Run(CancellationToken.None, "rm", "--force", helper).ConfigureAwait(false);
+            await artifacts.Remove(CancellationToken.None).ConfigureAwait(false);
         }
     }
 }

@@ -14,7 +14,7 @@ backup:
   tokenSecret: secrets/api.sops.yaml#recoveryRead
 ```
 
-Resolve the declared API selector into `SERVICE_RECOVERY_TOKEN` through the site's credential provider. Use a token scoped to repository reads. `--token-env` selects a different environment variable. The database password stays in the provisioned PostgreSQL container. Decryption uses a separate operator-held age identity. Keep the controller's temporary directory on encrypted storage with capacity for the database dump, repository and configuration trees.
+Resolve the declared API selector into `SERVICE_RECOVERY_TOKEN` through the site's credential provider. Use a token scoped to repository reads. `--token-env` selects a different environment variable. The database password stays in the provisioned PostgreSQL container. Decryption uses a separate operator-held age identity. Keep the controller's per-user application data directory on encrypted storage with capacity for the database dump, repository and configuration trees.
 
 ## Capture and fence
 
@@ -45,5 +45,7 @@ service-recovery verify --site bravo.yaml --host node-b --service forge \
 ```
 
 Restore requires access to the original database's maintenance catalog to check that the source is fenced against this archive. It stages the database, repository and configuration before starting the target and reading back the private Git object and its SHA-256 content digest. The target retains the original database under a unique rollback name recorded in its maintenance catalog. A second restore of a verified archive checks the target receipt and the protected file. The separate `verify` command decrypts the archive and repeats the readback.
+
+After a controller interruption, repeat the same operation on the same controller with the same archive path. The source journal identifies its partial native dump and capture helper. The target journal identifies staged directories, database names and the restore receipt. The next operation clears its previous plaintext directory under the controller’s per-user application data. A forced shutdown can leave plaintext there until the next attempt. Restrict access to this directory and the Docker daemon throughout recovery.
 
 An offline loss of the source requires an operator-custody procedure with independent evidence that the old writer cannot return.

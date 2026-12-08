@@ -16,20 +16,19 @@ internal static class RecoveryRestore
             throw new RecoveryException("Recovery requires an independent database cluster and a stopped target Forgejo.");
         }
 
-        var staging = Directory.CreateTempSubdirectory("service-restore-");
-        try
+        using var staging = PlaintextWorkspace.Open("restore-" + target.Cluster, archive);
         {
-            var copy = Path.Join(staging.FullName, "archive.age");
+            var copy = Path.Join(staging.DirectoryPath, "archive.age");
             File.Copy(archive, copy);
             var digest = await RecoveryFence.Digest(copy, ct).ConfigureAwait(false);
             await RecoveryFence.Verify(source, digest, ct).ConfigureAwait(false);
-            var unpacked = Path.Join(staging.FullName, "bundle.tar");
+            var unpacked = Path.Join(staging.DirectoryPath, "bundle.tar");
             if ((await age.DecryptFile(identity, copy, unpacked, ct).ConfigureAwait(false)).IsFailure)
             {
                 throw new RecoveryException("The independent recovery identity could not decrypt the selected archive.");
             }
 
-            var manifest = await RecoveryBundle.Unpack(unpacked, staging.FullName, ct).ConfigureAwait(false);
+            var manifest = await RecoveryBundle.Unpack(unpacked, staging.DirectoryPath, ct).ConfigureAwait(false);
             if ((int?)manifest["version"] != 1 || (string?)manifest["sourceCluster"] != source.Cluster || (string?)manifest["sourceProject"] != source.Deployment.Project
                 || (string?)manifest["sourceService"] != source.Deployment.Forgejo.Id || (string?)manifest["repository"] != target.Deployment.Backup.Repository
                 || (string?)manifest["path"] != target.Deployment.Backup.Path || (string?)manifest["blob"] is not { Length: > 0 } expected)
@@ -72,11 +71,7 @@ internal static class RecoveryRestore
                 throw new RecoveryException("The target database already contains application objects.");
             }
 
-            await Install(source, target, staging.FullName, digest, expected, token, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            staging.Delete(recursive: true);
+            await Install(source, target, staging.DirectoryPath, digest, expected, token, ct).ConfigureAwait(false);
         }
     }
 
@@ -141,6 +136,7 @@ internal static class RecoveryRestore
         var storage = await TargetStorage.Open(target, journal.Operation, ct).ConfigureAwait(false);
         await storage.Rollback(ct).ConfigureAwait(false);
         await target.Docker.Sql(target.Postgres, "postgres", "DROP DATABASE IF EXISTS " + journal.Staged, ct).ConfigureAwait(false);
+        await target.Docker.Run(ct, "exec", target.Postgres, "rm", "-f", "/tmp/" + journal.Staged + ".dump").ConfigureAwait(false);
         await storage.Cleanup().ConfigureAwait(false);
         await journal.Finish(ct).ConfigureAwait(false);
     }

@@ -74,6 +74,8 @@ internal sealed record CaptureJournal(RecoveryInstance Source, string Output, bo
             await Source.Docker.Run(ct, "start", Source.Forgejo).ConfigureAwait(false);
         }
 
+        await new CaptureArtifacts(this).Remove(ct).ConfigureAwait(false);
+        using var workspace = PlaintextWorkspace.Open("capture", Output);
         File.Delete(Pending);
         await Finish(ct).ConfigureAwait(false);
     }

@@ -34,7 +34,7 @@ public sealed class RecoveryEngine
     public async Task Backup(RecoveryDeployment deployment, string archive, string token, bool fence, CancellationToken ct)
     {
         var source = await Open(deployment, ct).ConfigureAwait(false);
-        var lease = await RecoveryLease.Acquire(source, ct).ConfigureAwait(false);
+        var lease = await RecoveryReservation.Acquire(source, ct).ConfigureAwait(false);
         await using var leaseLifetime = lease.ConfigureAwait(false);
         await RecoveryCapture.Capture(source, _age, archive, token, fence, ct).ConfigureAwait(false);
     }
@@ -58,9 +58,9 @@ public sealed class RecoveryEngine
             throw new RecoveryException("Restore requires two independent database clusters.");
         }
 
-        var first = await RecoveryLease.Acquire(original, ct).ConfigureAwait(false);
+        var first = await RecoveryReservation.Acquire(original, ct).ConfigureAwait(false);
         await using var firstLifetime = first.ConfigureAwait(false);
-        var second = await RecoveryLease.Acquire(destination, ct).ConfigureAwait(false);
+        var second = await RecoveryReservation.Acquire(destination, ct).ConfigureAwait(false);
         await using var secondLifetime = second.ConfigureAwait(false);
         await RecoveryRestore.Restore(original, destination, _age, identity, archive, token, ct).ConfigureAwait(false);
     }
@@ -78,25 +78,20 @@ public sealed class RecoveryEngine
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(token);
         var target = await Open(deployment, ct).ConfigureAwait(false);
-        var stage = Directory.CreateTempSubdirectory("service-verify-");
-        try
+        using var stage = PlaintextWorkspace.Open("verify-" + target.Cluster, archive);
         {
-            var bundle = Path.Join(stage.FullName, "bundle.tar");
+            var bundle = Path.Join(stage.DirectoryPath, "bundle.tar");
             if ((await _age.DecryptFile(identity, archive, bundle, ct).ConfigureAwait(false)).IsFailure)
             {
                 throw new RecoveryException("The independent recovery identity could not decrypt the selected archive.");
             }
 
-            var manifest = await RecoveryBundle.Unpack(bundle, stage.FullName, ct).ConfigureAwait(false);
+            var manifest = await RecoveryBundle.Unpack(bundle, stage.DirectoryPath, ct).ConfigureAwait(false);
             if ((int?)manifest["version"] != 1 || (string?)manifest["repository"] != deployment.Backup.Repository || (string?)manifest["path"] != deployment.Backup.Path
                 || (string?)manifest["blob"] != await target.Docker.ReadBlob(target.Forgejo, deployment.Backup, token, ct).ConfigureAwait(false))
             {
                 throw new RecoveryException("The deployment did not return the archived private Git blob.");
             }
-        }
-        finally
-        {
-            stage.Delete(recursive: true);
         }
     }
 

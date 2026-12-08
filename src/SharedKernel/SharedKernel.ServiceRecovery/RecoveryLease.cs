@@ -8,9 +8,8 @@ internal sealed class RecoveryLease(Process process) : IAsyncDisposable
     /// <summary>Obtains a daemon-scoped lock for the selected database container.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The successful caller owns the live lock. Failed acquisition closes the child process in the catch block.")]
-    internal static async Task<RecoveryLease> Acquire(RecoveryInstance instance, CancellationToken ct)
+    internal static async Task<RecoveryLease> Acquire(RecoveryInstance instance, string name, CancellationToken ct)
     {
-        var name = "service-recovery-" + instance.Cluster;
         var start = instance.Docker.StartInfo(["run", "--rm", "--name", name, "--network", "none", "--read-only", "--interactive", "--entrypoint", "sh", instance.Image,
             "-ec", "echo acquired; cat >/dev/null"]);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);

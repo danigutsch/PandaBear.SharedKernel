@@ -50,6 +50,12 @@ public sealed class RecoveryDeployment
             throw new ArgumentException("Expected a validated inventory, stable project, Compose file and optional Docker context.");
         }
 
+        var managed = inventory.Hosts.SingleOrDefault(item => item.Id == host)?.Management;
+        if (managed is not null && managed.Project != project)
+        {
+            throw new ArgumentException("The selected Compose project differs from the host management declaration.");
+        }
+
         var forgejo = inventory.Services.OfType<ForgejoService>().SingleOrDefault(item => item.Id == service && item.Host == host);
         if (forgejo?.Backup is not { } backup)
         {
