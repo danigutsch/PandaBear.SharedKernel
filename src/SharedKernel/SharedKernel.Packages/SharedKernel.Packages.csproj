@@ -3,7 +3,7 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Packages</PackageId>
-        <Description>Package manager model and read-only engine: validated package names and versions, the .config/sharedkernel-packages.json declaration, installed-state readers, a plan of missing or mismatched packages, and update decisions against advisories and a minimum release age.</Description>
+        <Description>Package declarations and convergence, including verified Ubuntu apt bootstrap: validated package names and versions, the .config/sharedkernel-packages.json declaration, installed-state readers, a plan of missing or mismatched packages, and update decisions against advisories and a minimum release age.</Description>
         <PackageTags>packages;apt;cargo;npm;flatpak;snap;homebrew;osv;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
