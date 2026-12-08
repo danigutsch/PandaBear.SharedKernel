@@ -250,6 +250,7 @@ SharedKernel.Secrets.SopsFormat.Json = 1 -> SharedKernel.Secrets.SopsFormat
 SharedKernel.Secrets.SopsFormat.Yaml = 0 -> SharedKernel.Secrets.SopsFormat
 SharedKernel.Secrets.SopsMetadataReader
 static SharedKernel.Secrets.SopsMetadataReader.Read(string! content, SharedKernel.Secrets.SopsFormat format) -> SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>
+static SharedKernel.Secrets.SopsMetadataReader.ReadDirectAge(string! content, SharedKernel.Secrets.SopsFormat format) -> SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>
 SharedKernel.Secrets.SopsTrial
 SharedKernel.Secrets.SopsTrial.Detail.get -> string!
 SharedKernel.Secrets.SopsTrial.Outcome.get -> SharedKernel.Secrets.SopsTrialOutcome
