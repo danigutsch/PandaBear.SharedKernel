@@ -17,4 +17,7 @@ public sealed record Inventory(
 
     /// <summary>Gets Ansible host variable names and the network that supplies each address.</summary>
     public IReadOnlyDictionary<string, string> AnsibleAddressVariables { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>Private Ansible group variable and chezmoi data documents, keyed by their consumer-relative destinations.</summary>
+    public IReadOnlyDictionary<string, string> VariableDocuments { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 }

@@ -116,3 +116,5 @@ SharedKernel.InfrastructureInventory.Inventory.RecipientGroups.init -> void
 SharedKernel.InfrastructureInventory.Inventory.AnsibleAddressVariables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.InfrastructureInventory.Inventory.AnsibleAddressVariables.init -> void
 SharedKernel.InfrastructureInventory.InventoryRecipientGroup.ExpectedRecipients(string! field = "recipientGroup") -> SharedKernel.Results.Result<SharedKernel.Secrets.AgeRecipientSet!>
+SharedKernel.InfrastructureInventory.Inventory.VariableDocuments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.InfrastructureInventory.Inventory.VariableDocuments.init -> void

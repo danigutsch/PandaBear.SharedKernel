@@ -52,6 +52,37 @@ public sealed class InventoryCommandTests
         verified.Output.ShouldBe(string.Empty);
     }
 
+    [Fact]
+    public async Task Lists_declared_document_destinations_in_ordinal_order()
+    {
+        // Arrange
+        var site = Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "samples", "homelab", "site.yaml");
+
+        // Act
+        var listed = await Invoke("list-documents", "--site", site);
+
+        // Assert
+        listed.ExitCode.ShouldBe(0);
+        listed.Output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ShouldBe([".chezmoidata/service.yaml", "group_vars/forge/service.yaml"]);
+    }
+
+    [Theory]
+    [InlineData("group_vars/forge/service.yaml", "forge_hosts: [\"lab-node\"]\nlisten_address: \"192.0.2.41\"\n")]
+    [InlineData(".chezmoidata/service.yaml", "forgeHost: \"192.0.2.41\"\narchitecture: \"x86_64\"\n")]
+    public async Task Projects_site_addresses_and_roles_into_native_variable_documents(string destination, string expected)
+    {
+        // Arrange
+        var site = Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "samples", "homelab", "site.yaml");
+
+        // Act
+        var rendered = await Invoke("render", "--site", site, "--document", destination);
+
+        // Assert
+        rendered.ExitCode.ShouldBe(0);
+        rendered.Error.ShouldBe(string.Empty);
+        rendered.Output.ShouldBe(expected);
+    }
+
     [Theory]
     [InlineData("schemaVersion: unexpected-private-marker")]
     [InlineData("schemaVersion: 999")]

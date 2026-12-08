@@ -18,6 +18,8 @@ internal static class InventorySchema
         var secrets = OptionalSequence(fields, "secrets", ReadSecret);
         var projectedAddresses = fields.Remove("ansibleAddressVariables", out var variables)
             ? TextMap(variables, "ansibleAddressVariables") : new Dictionary<string, string>(StringComparer.Ordinal);
+        var documents = fields.Remove("variableDocuments", out var templates)
+            ? TextMap(templates, "variableDocuments") : new Dictionary<string, string>(StringComparer.Ordinal);
         var site = Fields(fields, "site", "schemaVersion", "networks", "roles", "hosts");
         if (Text(site["schemaVersion"], "schemaVersion") != "1")
         {
@@ -31,6 +33,7 @@ internal static class InventorySchema
         {
             RecipientGroups = groups,
             Secrets = secrets,
+            VariableDocuments = documents,
             AnsibleAddressVariables = projectedAddresses
         };
     }
