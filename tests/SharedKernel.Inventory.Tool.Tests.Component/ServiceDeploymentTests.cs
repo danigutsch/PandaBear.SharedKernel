@@ -13,6 +13,11 @@ public sealed class ServiceDeploymentTests
     [InlineData("verify", "new", false, 0, 0)]
     [InlineData("verify", "matched", true, 0, 0)]
     [InlineData("apply", "matched", true, 0, 0)]
+    [InlineData("apply", "fenced", false, 0, 0)]
+    [InlineData("plan", "fenced", true, 0, 0)]
+    [InlineData("verify", "fenced", false, 0, 0)]
+    [InlineData("apply", "capture-journal", false, 0, 0)]
+    [InlineData("apply", "restore-journal", false, 0, 0)]
     [InlineData("apply", "moved", false, 0, 0)]
     [InlineData("apply", "new", true, 0, 1)]
     [InlineData("apply", "refused-secret", false, 0, 0)]
@@ -58,6 +63,10 @@ public sealed class ServiceDeploymentTests
                 ? Result.Error<SecretBytes>("fixture$credential") : Result.Ok(SecretBytes.CopyOf("fixture$credential"u8))), ct), report, TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBe(success);
+        if (scenario == "fenced")
+        {
+            report.ToString().Trim().ShouldBe("resolve recovery or database availability before reconciling store");
+        }
         authentications.ShouldBe(probes);
         writes.ShouldBe(applies);
         retained.All(static value => value == 0).ShouldBeTrue();
