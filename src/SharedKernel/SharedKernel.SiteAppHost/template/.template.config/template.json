@@ -5,6 +5,6 @@
   "identity": "PandaBear.SharedKernel.SiteAppHost",
   "name": "YAML-driven site AppHost",
   "shortName": "site-apphost",
-  "sources": [{ "source": "./", "target": "./", "rename": { "Site.AppHost.template": "Site.AppHost.csproj" } }],
+  "sources": [{ "source": "./", "target": "./", "rename": { "Site.AppHost.template": "Site.AppHost.csproj", "Program.template": "Program.cs" } }],
   "tags": { "language": "C#", "type": "project" }
 }
