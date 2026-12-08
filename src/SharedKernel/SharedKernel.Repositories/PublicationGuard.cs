@@ -101,7 +101,7 @@ public static class PublicationGuard
     }
 
     private static async Task Scan(
-        string root, PublicationGuardPolicy policy, IReadOnlyList<IndexEntry> index, string[] local, CancellationToken ct)
+        string root, PublicationGuardPolicy policy, IReadOnlyList<GitIndexFile> index, string[] local, CancellationToken ct)
     {
         var scratch = Directory.CreateTempSubdirectory("sharedkernel-publication-");
         try
@@ -140,7 +140,7 @@ public static class PublicationGuard
     private static async Task ScanPatterns(
         string root,
         string scratch,
-        IReadOnlyList<IndexEntry> index,
+        IReadOnlyList<GitIndexFile> index,
         string[] patterns,
         HashSet<string> excluded,
         string scope,
@@ -231,41 +231,21 @@ public static class PublicationGuard
         return patterns.Length == 0 ? ([], "skip: optional local patterns file is empty") : (patterns, null);
     }
 
-    private static async Task<List<IndexEntry>> ReadIndex(string root, CancellationToken ct)
+    private static async Task<List<GitIndexFile>> ReadIndex(string root, CancellationToken ct)
     {
-        var result = await Git(root, ["ls-files", "--stage", "-z"], MaxIndexBytes, ct).ConfigureAwait(false);
-        var data = StrictUtf8.GetString(RequireSuccess(result, "could not inspect staged paths").Span);
-        List<IndexEntry> entries = [];
-        foreach (var record in data.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+        try
         {
-            var split = record.IndexOf('\t', StringComparison.Ordinal);
-            if (split < 0 || record[..split].Split(' ') is not [var mode, var objectId, var stage]
-                || mode is not ("100644" or "100755" or "120000" or "160000")
-                || objectId.Length is not (40 or 64) || !objectId.All(char.IsAsciiHexDigit))
-            {
-                throw new CheckFailure("could not inspect staged paths");
-            }
-
-            if (stage != "0")
-            {
-                throw new CheckFailure("resolve unmerged paths before checking publication");
-            }
-
-            entries.Add(new IndexEntry(record[(split + 1)..], mode, objectId));
+            return await GitIndexFile.ReadIndex(root, [], ct).ConfigureAwait(false);
         }
-
-        return entries;
+        catch (InvalidDataException error)
+        {
+            throw new CheckFailure(error.Message, error);
+        }
     }
 
     private static Task<CapturedProcessOutput> Git(
-        string root, IReadOnlyList<string> arguments, int maxOutputBytes, CancellationToken ct, ReadOnlyMemory<byte> input = default)
-    {
-        var git = GitProcess.Default;
-        var start = git.CreateStartInfo(root, ["--no-replace-objects", .. arguments]);
-        start.Environment["GIT_NO_LAZY_FETCH"] = "1";
-        start.Environment["LC_ALL"] = "C";
-        return git.Run(start, maxOutputBytes, input, ct);
-    }
+        string root, IReadOnlyList<string> arguments, int maxOutputBytes, CancellationToken ct, ReadOnlyMemory<byte> input = default) =>
+        GitProcess.RunLocal(root, arguments, maxOutputBytes, ct, input);
 
     private static ReadOnlyMemory<byte> RequireSuccess(CapturedProcessOutput result, string error) =>
         result.ExitCode == 0 && result.StandardError.Length == 0
@@ -290,6 +270,4 @@ public static class PublicationGuard
         {
         }
     }
-
-    private sealed record IndexEntry(string Path, string Mode, string ObjectId);
 }
