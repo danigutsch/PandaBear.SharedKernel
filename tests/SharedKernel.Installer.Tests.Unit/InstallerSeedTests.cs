@@ -9,6 +9,26 @@ public sealed class InstallerSeedTests
     private const string Debian = "__STORAGE__\nd-i passwd/username string __ACCOUNT__\nd-i passwd/user-fullname string __FULL_NAME__\nd-i preseed/late_command string KEY=__PUBLIC_KEY__ sh /cdrom/bootstrap\n";
     private const string Key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g";
 
+    [Theory]
+    [InlineData("ssh-ed25519 AAAAA")]
+    [InlineData("ssh-rsa AAAA")]
+    public void Commissioned_ubuntu_refuses_invalid_or_mismatched_wire_key_blobs(string invalid)
+    {
+        var seed = UbuntuAutoinstall.Render(Ubuntu, new("disk", "host", "guest", invalid), new("disk", "unlock", "hash"));
+
+        seed.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public void A_private_nocloud_seed_must_check_unique_live_disks_before_storage()
+    {
+        var seed = UbuntuAutoinstall.Render("#cloud-config\nautoinstall:\n  version: 1\n" + string.Join('\n', Ubuntu.Split('\n').Where(static s => s.Length > 0).Select(static s => "  " + s)),
+            new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
+
+        seed.Value.ShouldContain("early-commands:", StringComparison.Ordinal);
+        seed.Value.ShouldContain("udevadm", StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Renders_ubuntu_with_quoted_scalars_only_after_disk_confirmation()
     {
@@ -20,7 +40,70 @@ public sealed class InstallerSeedTests
         var result = UbuntuAutoinstall.Render(Ubuntu, host, commissioning);
 
         // Assert
-        result.Value.ShouldBe("serial: \"ssd-2\"\nhostname: \"site-b\"\nusername: \"operator\"\npassword: \"fixture-hash\"\nkey: \"fixture : [#]\"\nauthorized-keys:\n  - \"" + Key + "\"\n");
+        result.Value.ShouldEndWith("serial: \"ssd-2\"\nhostname: \"site-b\"\nusername: \"operator\"\npassword: \"fixture-hash\"\nkey: \"fixture : [#]\"\nauthorized-keys:\n  - \"" + Key + "\"\n", StringComparison.Ordinal);
+    }
+
+    /// <summary>Indicates that the native POSIX shell and awk fixture can run.</summary>
+    public static bool Posix => !OperatingSystem.IsWindows();
+
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    [Theory(SkipUnless = nameof(Posix), Skip = "The native installer command runs in a POSIX shell.")]
+    [InlineData(0, false, 1)]
+    [InlineData(1, false, 0)]
+    [InlineData(2, false, 1)]
+    [InlineData(1, true, 1)]
+    public async Task Native_guard_requires_one_matching_whole_disk_and_a_complete_enumeration(int matches, bool interrupted, int expected)
+    {
+        const string record = "E: SUBSYSTEM=block\nE: DEVTYPE=disk\nE: ID_SERIAL=target\nE: ID_SERIAL_SHORT=target\n\n";
+        using var directory = new SharedKernel.Testing.TemporaryDirectory();
+        var records = string.Concat(Enumerable.Repeat(record, matches)) + record.Replace("DEVTYPE=disk", "DEVTYPE=partition", StringComparison.Ordinal)
+            + record.Replace("ID_SERIAL=target", "ID_SERIAL=target2", StringComparison.Ordinal).Replace("ID_SERIAL_SHORT=target", "ID_SERIAL_SHORT=target2", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "records"), records, TestContext.Current.CancellationToken);
+        SharedKernel.Testing.FakeExecutable.WriteScript(Path.Combine(directory.Path, "udevadm"), "if [ \"$1\" = settle ]; then exit 0; fi\ncat records\nexit " + (interrupted ? "1" : "0"));
+        SharedKernel.Testing.FakeExecutable.WriteScript(Path.Combine(directory.Path, "mktemp"), "printf '%s\\n' \"$PWD/snapshot\"");
+        var seed = UbuntuAutoinstall.Render(Ubuntu, new("target", "host", "guest", Key), new("target", "unlock", "hash"));
+        var entry = seed.Value.Split('\n').First(static line => line.TrimStart().StartsWith("- [", StringComparison.Ordinal));
+        using var arguments = System.Text.Json.JsonDocument.Parse(entry[(entry.IndexOf('[', StringComparison.Ordinal))..]);
+        var argv = arguments.RootElement.EnumerateArray().Select(static scalar => scalar.GetString()!).ToArray();
+        var start = new System.Diagnostics.ProcessStartInfo(argv[0]) { WorkingDirectory = directory.Path };
+        start.Environment["PATH"] = directory.Path + ":/usr/bin:/bin";
+        foreach (var argument in argv.Skip(1))
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        var result = await new SharedKernel.Processes.SystemProcessRunner().Run(start, null, TestContext.Current.CancellationToken);
+
+        result.ExitCode.ShouldBe(expected);
+        File.Exists(Path.Combine(directory.Path, "snapshot")).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("early-commands: []")]
+    [InlineData("early-commands: [site-command]")]
+    [InlineData("early-commands:\n  - site-command")]
+    public void Live_disk_check_precedes_existing_site_commands(string existing)
+    {
+        var seed = UbuntuAutoinstall.Render(existing + "\n" + Ubuntu, new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
+
+        var value = seed.Value;
+        value.Split("early-commands:").Length.ShouldBe(2);
+        value.IndexOf("udevadm", StringComparison.Ordinal).ShouldBeGreaterThan(0);
+        if (existing is not null && existing.Contains("site-command", StringComparison.Ordinal))
+        {
+            value.IndexOf("site-command", StringComparison.Ordinal).ShouldBeGreaterThan(value.IndexOf("udevadm", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData("early-commands: {}")]
+    [InlineData("early-commands: []\nearly-commands: []")]
+    [InlineData("#cloud-config")]
+    public void Refuses_ambiguous_installer_commands(string prefix)
+    {
+        var seed = UbuntuAutoinstall.Render(prefix + "\n" + Ubuntu, new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
+
+        seed.Status.ShouldBe(ResultStatus.Invalid);
     }
 
     [Theory]

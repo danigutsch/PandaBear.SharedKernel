@@ -168,7 +168,8 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.Encodings": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
+          "SharpYaml": "[3.18.0, )"
         }
       },
       "PandaBear.SharedKernel.Processes": {
@@ -195,6 +196,12 @@
         "requested": "[11.0.0, )",
         "resolved": "11.0.0",
         "contentHash": "KygQMITBDDPXw7+AAgdwQvVAaTXuDsc1iCAuvhO73ERxKX+d92cdbgZmpoYF7DIUq2hfs/yO2KD87uIreRy3MA=="
+      },
+      "SharpYaml": {
+        "type": "CentralTransitive",
+        "requested": "[3.18.0, )",
+        "resolved": "3.18.0",
+        "contentHash": "UKnmu8eacY4SL5CGZKeIirF0JTFNG+861MffpiwnAreJmqXHhqT0t5KcnrJ+uCiWpjVh7jmBj6eyGump7jfzGg=="
       },
       "xunit.v3.extensibility.core": {
         "type": "CentralTransitive",

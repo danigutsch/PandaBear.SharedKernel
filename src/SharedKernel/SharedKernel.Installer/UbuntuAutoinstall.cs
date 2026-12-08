@@ -25,6 +25,11 @@ public static class UbuntuAutoinstall
             return SeedTemplate.Invalid("diskSerial", "Supply an exact disk serial matching the independent confirmation.");
         }
 
+        if (!InstallerKey.TryRead(host.SshPublicKey, out _))
+        {
+            return SeedTemplate.Invalid("sshPublicKey", "Supply a valid Ed25519 public key.");
+        }
+
         Dictionary<string, string> fields = new(StringComparer.Ordinal)
         {
             ["DISK_SERIAL"] = host.DiskSerial,
@@ -44,6 +49,7 @@ public static class UbuntuAutoinstall
             fields[name] = "\"" + JsonEncodedText.Encode(value).ToString() + "\"";
         }
 
-        return SeedTemplate.Render(template, fields, yaml: true);
+        var rendered = SeedTemplate.Render(template, fields, yaml: true);
+        return rendered.IsSuccess ? UbuntuDiskGuard.Insert(rendered.Value, host.DiskSerial) : rendered;
     }
 }
