@@ -48,3 +48,25 @@ dotnet tool run inventory -- host verify --site site.yaml --host node
 ```
 
 Plan reads the package database. An empty plan produces no output. Apply installs the Docker runtime and Compose plugin, and reads back their state. Verify checks the pinned login, package database, server version and native Compose version independently. For a disconnected guest, pass both `--apt-lock` and `--guest-archive-directory` to apply. The authenticated lock resides on the controller and the matching archives reside on the guest.
+
+## Deploy services to a managed Linux host
+
+Publish the selected host's Aspire Compose document, review its image digests, exposed listeners, bind sources, database settings and secret references, and record its SHA-256 with that approval.
+
+```sh
+sha256sum -- site/compose/docker-compose.yaml
+```
+
+Set `APPROVED_SHA256` to that recorded digest. The artifact path is relative to the directory containing the site YAML. The selected management account needs its pinned host key, login identity and noninteractive sudo. The host runtime must already pass `inventory host verify`.
+
+```sh
+inventory services plan --site site/site.yaml --host forge-host --compose-file compose/docker-compose.yaml --sha256 "$APPROVED_SHA256"
+inventory services apply --site site/site.yaml --host forge-host --compose-file compose/docker-compose.yaml --sha256 "$APPROVED_SHA256" --age-identity /private/site.agekey
+inventory services verify --site site/site.yaml --host forge-host --compose-file compose/docker-compose.yaml --sha256 "$APPROVED_SHA256"
+```
+
+An empty plan indicates convergence. Verification checks container identity, image, mount sources, bound ports, restart policy, native health and the Forgejo version API. Apply claims the dedicated guest state and data roots, makes fresh rootless Forgejo data and configuration directories owned by UID and GID 1000, and serializes the Compose transaction with a guest kernel lock. A retry reuses the recorded ownership and exact approved artifact. Existing unclaimed data or a project owned by a different deployment blocks application.
+
+Apply takes a local snapshot of the declared encrypted files, checks the complete recipient sets and decrypts the selected values with SOPS. The pinned SSH connection carries password bytes through standard input. A reopened descriptor in guest tmpfs supplies the dotenv data to Compose. Docker stores the resulting service environment in its daemon state. Restrict access to that daemon and its data.
+
+Changing encrypted credential inputs on an initialized PostgreSQL volume requires the selected password to authenticate against the existing database before application. A separately managed database password rotation must finish before deploying the corresponding credential change. Removing a service or relocating its data requires an explicit migration. The plan reports extra project members for review.
