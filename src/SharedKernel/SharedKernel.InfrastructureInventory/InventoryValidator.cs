@@ -31,6 +31,7 @@ public static class InventoryValidator
         {
             var host = inventory.Hosts[index];
             var location = At("hosts", index);
+            ManagementValidation.Validate(host, location, inventory.Services, errors);
             ValidateHostRoles(host, location, inventory.Roles, roles, errors);
             ValidateAddresses(host.Addresses, location, networks, addresses, errors);
         }

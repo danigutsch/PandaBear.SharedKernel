@@ -11,6 +11,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../SharedKernel.Forgejo/SharedKernel.Forgejo.csproj" />
+        <ProjectReference Include="../SharedKernel.IO/SharedKernel.IO.csproj" />
         <ProjectReference Include="../SharedKernel.PostgreSql/SharedKernel.PostgreSql.csproj" />
         <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
         <ProjectReference Include="..\SharedKernel.Secrets\SharedKernel.Secrets.csproj" />

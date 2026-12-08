@@ -36,3 +36,7 @@ if (Bech32.TryDecode(text, maxLength: null, out var prefix, out var fiveBit)
 `Base32` is [RFC 4648](https://www.rfc-editor.org/rfc/rfc4648#section-6) Base32, the encoding of TOTP secrets. `Encode` writes
 bytes without padding, and `Normalize` uppercases text and drops everything outside the alphabet, such as the spaces and dashes
 that authenticator setup screens put into a secret.
+
+## OpenSSH public key blobs
+
+`SshKeyBlob.IsExactly(type, bytes)` checks the decoded wire representation used for SSH recipients and installer login keys. It accepts a single Ed25519 public key or an RSA key with two minimally encoded positive integers. Extra data, truncated fields and unknown types fail the check.

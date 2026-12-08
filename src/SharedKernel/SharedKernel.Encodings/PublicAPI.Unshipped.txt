@@ -7,3 +7,5 @@ SharedKernel.Encodings.Bech32
 const SharedKernel.Encodings.Bech32.Bip173MaxLength = 90 -> int
 static SharedKernel.Encodings.Bech32.TryConvertToBytes(System.ReadOnlySpan<byte> fiveBit, out byte[]! bytes) -> bool
 static SharedKernel.Encodings.Bech32.TryDecode(string! text, int? maxLength, out string! humanReadablePart, out byte[]! data) -> bool
+SharedKernel.Encodings.SshKeyBlob
+static SharedKernel.Encodings.SshKeyBlob.IsExactly(string! type, System.ReadOnlySpan<byte> blob) -> bool

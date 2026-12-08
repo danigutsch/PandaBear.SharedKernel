@@ -13,7 +13,10 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all">
+            <!-- The packed generator must use a Roslyn API that the consuming .NET 10 SDK can load. -->
+            <VersionOverride Condition="'$([MSBuild]::GetTargetFrameworkVersion($(RepositoryTargetFramework)))' == '10.0'">$(ResultsNet10RoslynVersion)</VersionOverride>
+        </PackageReference>
     </ItemGroup>
 
 </Project>

@@ -109,12 +109,22 @@ internal static class InventorySchema
 
     private static InventoryHost ReadHost(JsonNode? node)
     {
+        HostManagement? management = null;
+        if (node is JsonObject mapping && mapping.Remove("management", out var access))
+        {
+            var fields = Fields(access, "management", "network", "port", "user", "knownHostsFile", "identityEnvironment", "project", "stagingRoot", "stateRoot");
+            string Field(string key) => Text(fields[key], key);
+            var ssh = new ManagementSsh(Field("network"), Port(fields, "port"), Field("user"), Field("knownHostsFile"), Field("identityEnvironment"));
+            management = new HostManagement(ssh, Field("project"), Field("stagingRoot"), Field("stateRoot"));
+        }
+
         var host = Fields(node, "host", "id", "roles", "addresses", "hardwareFacts");
         return new InventoryHost(
             Text(host["id"], "host id"),
             Sequence(host, "roles", role => Text(role, "host role")),
             Sequence(host, "addresses", ReadAddress),
-            TextMap(host["hardwareFacts"], "hardwareFacts"));
+            TextMap(host["hardwareFacts"], "hardwareFacts"))
+        { Management = management };
     }
 
     private static InventoryAddress ReadAddress(JsonNode? node)
