@@ -31,7 +31,7 @@ public static class SopsMetadataReader
         "unencrypted_suffix", "encrypted_suffix", "unencrypted_regex", "encrypted_regex", "unencrypted_comment_regex", "encrypted_comment_regex", "mac_only_encrypted",
     };
 
-    private static readonly HashSet<string> KeyHolderProperties = new(StringComparer.Ordinal) { "kms", "gcp_kms", "azure_kv", "hc_vault", "pgp", "hckms" };
+    private static readonly HashSet<string> KeyHolderProperties = new(StringComparer.OrdinalIgnoreCase) { "kms", "gcp_kms", "azure_kv", "hc_vault", "pgp", "hckms" };
 
     private static readonly HashSet<string> FalseSpellings = new(StringComparer.OrdinalIgnoreCase) { "false", "no", "n", "off", string.Empty };
 
@@ -40,7 +40,17 @@ public static class SopsMetadataReader
     /// <param name="format">The document format.</param>
     /// <returns>The key holders, or an error that never echoes file content.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
-    public static Result<SopsFileRecipients> Read(string content, SopsFormat format)
+    public static Result<SopsFileRecipients> Read(string content, SopsFormat format) => Read(content, format, directAge: false);
+
+    /// <summary>Reads a document whose data key must be directly wrapped for each age recipient.</summary>
+    /// <param name="content">The encrypted document text.</param>
+    /// <param name="format">The document format.</param>
+    /// <returns>The key holders and any content concerns, or an error for missing direct recipients, key groups, a nontrivial threshold, or another key provider.</returns>
+    /// <remarks>Compare the result with the expected creation rule using <see cref="RecipientVerification.Compare"/>. Recipient metadata describes the wrapping scheme. Successful decryption establishes possession of a working identity.</remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
+    public static Result<SopsFileRecipients> ReadDirectAge(string content, SopsFormat format) => Read(content, format, directAge: true);
+
+    private static Result<SopsFileRecipients> Read(string content, SopsFormat format, bool directAge)
     {
         ArgumentNullException.ThrowIfNull(content);
         string json;
@@ -68,10 +78,10 @@ public static class SopsMetadataReader
 
         try
         {
-            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Disallow, AllowTrailingCommas = false });
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Disallow, AllowTrailingCommas = false, AllowDuplicateProperties = !directAge });
             var hasComment = false;
             var plain = yamlData is null ? PlainValueScanner.CountJson(document.RootElement) : PlainValueScanner.CountYaml(yamlData, out hasComment);
-            return ReadDocument(document.RootElement, plain, hasComment);
+            return ReadDocument(document.RootElement, plain, hasComment, directAge, format);
         }
         catch (JsonException)
         {
@@ -79,7 +89,7 @@ public static class SopsMetadataReader
         }
     }
 
-    private static Result<SopsFileRecipients> ReadDocument(JsonElement root, int plainValues, bool hasComment)
+    private static Result<SopsFileRecipients> ReadDocument(JsonElement root, int plainValues, bool hasComment, bool directAge, SopsFormat format)
     {
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -120,6 +130,11 @@ public static class SopsMetadataReader
             return Failure(problem);
         }
 
+        if (directAge && (age.Count == 0 || other.Count > 0 || !UsesDirectAge(block, format)))
+        {
+            return Failure("The data key must be wrapped directly for each age recipient.");
+        }
+
         if (plainValues > 0)
         {
             concerns.Add(plainValues == 1 ? "1 value is not encrypted" : $"{plainValues} values are not encrypted");
@@ -131,6 +146,41 @@ public static class SopsMetadataReader
         }
 
         return Result.Ok(new SopsFileRecipients(age, [.. other], concerns, labelEnvelopes));
+    }
+
+    private static bool UsesDirectAge(JsonElement block, SopsFormat format)
+    {
+        if (!block.TryGetProperty("age", out var age) || age.ValueKind != JsonValueKind.Array)
+        {
+            return false;
+        }
+
+        foreach (var field in block.EnumerateObject())
+        {
+            var value = field.Value;
+            if (field.Name.Equals("key_groups", StringComparison.OrdinalIgnoreCase) && (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > 0))
+            {
+                return false;
+            }
+
+            if (KeyHolderProperties.Contains(field.Name) && value.ValueKind != JsonValueKind.Null && (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > 0))
+            {
+                return false;
+            }
+
+            if (field.Name.Equals("shamir_threshold", StringComparison.OrdinalIgnoreCase))
+            {
+                // The YAML subset represents scalar values as text. JSON preserves their original type.
+                var direct = format == SopsFormat.Yaml ? value.ValueKind == JsonValueKind.String && value.GetString() is "0" or "1" :
+                    value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var threshold) && threshold is 0 or 1;
+                if (!direct)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static bool ReadHolders(JsonElement block, List<AgeRecipient> age, SortedSet<string> other, List<string> concerns, HashSet<string> envelopes, Dictionary<string, string> labelEnvelopes, out string problem)
