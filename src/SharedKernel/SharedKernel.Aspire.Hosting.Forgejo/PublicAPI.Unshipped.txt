@@ -1,0 +1,10 @@
+#nullable enable
+Aspire.Hosting.ApplicationModel.ForgejoResource
+Aspire.Hosting.ApplicationModel.ForgejoResource.ConnectionStringExpression.get -> Aspire.Hosting.ApplicationModel.ReferenceExpression!
+Aspire.Hosting.ApplicationModel.ForgejoResource.Database.get -> Aspire.Hosting.ApplicationModel.PostgresDatabaseResource!
+Aspire.Hosting.ApplicationModel.ForgejoResource.ForgejoResource(string! name, Aspire.Hosting.ApplicationModel.PostgresDatabaseResource! database) -> void
+Aspire.Hosting.ApplicationModel.ForgejoResource.HttpEndpoint.get -> Aspire.Hosting.ApplicationModel.EndpointReference!
+Aspire.Hosting.ForgejoResourceExtensions
+static Aspire.Hosting.ForgejoResourceExtensions.AddForgejo(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.PostgresDatabaseResource!>! database) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>!
+static Aspire.Hosting.ForgejoResourceExtensions.WithDataVolumes(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>! builder, string! dataVolume, string! configVolume) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>!
+static Aspire.Hosting.ForgejoResourceExtensions.WithSshEndpoint(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>! builder, string! host, int port) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>!

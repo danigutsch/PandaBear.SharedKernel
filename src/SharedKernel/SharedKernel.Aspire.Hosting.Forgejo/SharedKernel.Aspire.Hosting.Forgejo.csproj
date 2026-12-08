@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Aspire.Hosting.Forgejo</PackageId>
+        <Description>Compose a rootless Forgejo server with a PostgreSQL database in Aspire.</Description>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>aspire;forgejo;postgresql;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+</Project>
