@@ -7,6 +7,11 @@ internal static class RecoveryFence
 {
     private const string Table = "service_recovery.fences";
 
+    /// <summary>Detects any permanent source fence even if an operator has manually changed database accessibility.</summary>
+    internal static async Task<bool> Exists(RecoveryInstance source, CancellationToken ct) =>
+        await source.Docker.Boolean(source.Postgres, "postgres", $"SELECT to_regclass('{Table}') IS NOT NULL", ct).ConfigureAwait(false)
+        && await source.Docker.Boolean(source.Postgres, "postgres", $"SELECT EXISTS (SELECT FROM {Table} WHERE database_name='{source.Database}')", ct).ConfigureAwait(false);
+
     /// <summary>Binds the final archive digest to the stopped source database.</summary>
     internal static async Task Record(RecoveryInstance source, string archive, CancellationToken ct)
     {

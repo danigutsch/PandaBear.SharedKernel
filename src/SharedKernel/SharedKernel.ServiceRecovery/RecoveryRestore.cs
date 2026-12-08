@@ -113,8 +113,8 @@ internal static class RecoveryRestore
     }
 
     private static async Task<bool> HasReceipt(RecoveryInstance target, string digest, CancellationToken ct) =>
-        (await target.Docker.Sql(target.Postgres, "postgres", "SELECT to_regclass('service_recovery.restores')", ct).ConfigureAwait(false)).Length > 0
-        && await target.Docker.Sql(target.Postgres, "postgres", $"SELECT digest FROM service_recovery.restores WHERE database_name='{target.Database}'", ct).ConfigureAwait(false) == digest;
+        await target.Docker.Boolean(target.Postgres, "postgres", "SELECT to_regclass('service_recovery.restores') IS NOT NULL", ct).ConfigureAwait(false)
+        && await target.Docker.Boolean(target.Postgres, "postgres", $"SELECT EXISTS (SELECT FROM service_recovery.restores WHERE database_name='{target.Database}' AND digest='{digest}')", ct).ConfigureAwait(false);
 
     private static async Task Undo(RestoreJournal journal, CancellationToken ct)
     {

@@ -10,21 +10,18 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
     internal static async Task<TargetStorage> Open(RecoveryInstance target, string run, CancellationToken ct)
     {
         var reservation = "io.sharedkernel.recovery.transaction=" + run;
-        var helper = await target.Docker.Run(ct, "ps", "--all", "--quiet", "--no-trunc", "--filter", "label=" + reservation).ConfigureAwait(false);
-        if (helper.Length == 0)
-        {
-            helper = await target.Docker.Run(ct, "create", "--network", "none", "--user", "0", "--label", reservation,
-                "--mount", "type=bind,src=" + target.Deployment.Forgejo.StorageRoot + ",dst=/site", "--entrypoint", "sleep", target.Image, "86400").ConfigureAwait(false);
-        }
-        else if (helper.Length != 64 || !helper.All(char.IsAsciiHexDigitLower))
+        var existing = await target.Docker.Helpers(reservation, ct).ConfigureAwait(false);
+        if (existing.Length > 1)
         {
             throw new RecoveryException("The recovery transaction has an ambiguous native helper.");
         }
 
+        var helper = existing.Length == 1 ? existing[0] : await target.Docker.Run(ct, "create", "--network", "none", "--user", "0", "--label", reservation,
+            "--mount", "type=bind,src=" + target.Deployment.Forgejo.StorageRoot + ",dst=/site", "--entrypoint", "sleep", target.Image, "86400").ConfigureAwait(false);
         var storage = new TargetStorage(target, helper, "/site/.service-recovery-" + run);
         await target.Docker.Run(ct, "start", helper).ConfigureAwait(false);
-        var owner = await storage.Exec(ct, "sh", "-ec", "if test -f \"$1/owner\"; then cat \"$1/owner\"; fi", "recovery", storage.Staging).ConfigureAwait(false);
-        storage._ownsStaging = owner == run;
+        var owner = await storage.Exec(ct, "sh", "-ec", "if test -f \"$1/owner\"; then cat \"$1/owner\"; else echo absent; fi", "recovery", storage.Staging).ConfigureAwait(false);
+        storage._ownsStaging = RecoveryDocker.ParseBoolean(owner, run, "absent");
         return storage;
     }
 
@@ -36,7 +33,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
         {
             var path = "/site/" + name;
             await Exec(ct, "sh", "-ec", "test -d \"$1\" && test ! -L \"$1\"", "recovery", path).ConfigureAwait(false);
-            if ((await Exec(ct, "find", path, "-mindepth", "1", "-maxdepth", "1", "-print", "-quit").ConfigureAwait(false)).Length != 0)
+            if (!await IsEmpty(path, ct).ConfigureAwait(false))
             {
                 throw new RecoveryException("The recovery target requires empty repository and configuration mounts.");
             }
@@ -68,7 +65,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
         foreach (var name in new[] { "data", "config" })
         {
             var destination = "/site/" + name;
-            if ((await Exec(ct, "find", destination, "-mindepth", "1", "-maxdepth", "1", "-print", "-quit").ConfigureAwait(false)).Length != 0)
+            if (!await IsEmpty(destination, ct).ConfigureAwait(false))
             {
                 throw new RecoveryException("A recovery target mount changed during staging.");
             }
@@ -106,7 +103,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
     {
         try
         {
-            if (_ownsStaging && await target.Docker.Inspect(helper, "{{.State.Running}}", CancellationToken.None).ConfigureAwait(false) == "true")
+            if (_ownsStaging && RecoveryDocker.ParseBoolean(await target.Docker.Inspect(helper, "{{.State.Running}}", CancellationToken.None).ConfigureAwait(false), "true", "false"))
             {
                 await Exec(CancellationToken.None, "rm", "-rf", Staging).ConfigureAwait(false);
             }
@@ -115,6 +112,15 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
         {
             await target.Docker.Run(CancellationToken.None, "rm", "--force", helper).ConfigureAwait(false);
         }
+    }
+
+    private async Task<bool> IsEmpty(string path, CancellationToken ct)
+    {
+        var observation = await Exec(ct, "sh", "-ec", """
+            first=$(find "$1" -mindepth 1 -maxdepth 1 -print -quit)
+            if test -z "$first"; then echo empty; else echo occupied; fi
+            """, "recovery", path).ConfigureAwait(false);
+        return RecoveryDocker.ParseBoolean(observation, "empty", "occupied");
     }
 
     private Task<string> Exec(CancellationToken ct, params string[] arguments) => target.Docker.Run(ct, ["exec", helper, .. arguments]);
