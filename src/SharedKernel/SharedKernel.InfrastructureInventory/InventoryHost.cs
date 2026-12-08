@@ -9,4 +9,8 @@ public sealed record InventoryHost(
     string Id,
     IReadOnlyList<string> RoleIds,
     IReadOnlyList<InventoryAddress> Addresses,
-    IReadOnlyDictionary<string, string> HardwareFacts);
+    IReadOnlyDictionary<string, string> HardwareFacts)
+{
+    /// <summary>Gets the optional management endpoint and deployment directories for an explicitly provisioned Linux host.</summary>
+    public HostManagement? Management { get; init; }
+}

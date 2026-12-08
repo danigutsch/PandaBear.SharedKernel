@@ -20,7 +20,7 @@ internal static class InventoryCommandLine
         validate.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, token));
         checkSecrets.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, token));
         render.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), parsed.GetValue(connection), token));
-        var root = new RootCommand("Validate and render infrastructure inventories.") { validate, render, checkSecrets };
+        var root = new RootCommand("Validate and render infrastructure inventories.") { validate, render, checkSecrets, HostCommandLine.Create() };
         root.Directives.Add(new DiagramDirective());
         return root;
     }
@@ -55,7 +55,8 @@ internal static class InventoryCommandLine
         return 0;
     }
 
-    private static int Report(TextWriter writer, ResultError error)
+    /// <summary>Writes field diagnostics and returns the CLI error code.</summary>
+    internal static int Report(TextWriter writer, ResultError error)
     {
         if (error.ValidationErrors is { Count: > 0 } fields)
         {

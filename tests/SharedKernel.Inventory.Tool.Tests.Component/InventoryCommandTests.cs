@@ -87,6 +87,24 @@ public sealed class InventoryCommandTests
         result.Error.ShouldContain("cannot be read", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    [InlineData("verify")]
+    public async Task Host_commands_require_explicit_management_access(string verb)
+    {
+        // Arrange
+        var sample = Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "samples", "homelab", "site.yaml");
+
+        // Act
+        var result = await Invoke("host", verb, "--site", sample, "--host", "lab-node");
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldContain("management endpoint", StringComparison.Ordinal);
+        result.Output.ShouldBe(string.Empty);
+    }
+
     [Fact]
     public void Documented_commands_are_accepted_by_the_command_tree()
     {
