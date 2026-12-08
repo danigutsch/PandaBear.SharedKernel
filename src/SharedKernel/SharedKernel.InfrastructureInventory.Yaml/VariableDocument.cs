@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text;
 using System.Globalization;
 using SharpYaml;
@@ -145,17 +144,9 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
         {
             var scalar = reader.Expect<Scalar>();
             copied = scalar.End.Index;
-            var role = scalar.Value;
-            if (!inventory.Roles.Any(item => item.Id == role))
-            {
-                throw new FormatException("The variable document references an undeclared role.");
-            }
-
-            var members = inventory.Hosts.Where(host => host.RoleIds.Contains(role, StringComparer.Ordinal))
-                .Select(static host => host.Id).Order(StringComparer.Ordinal);
             Append("[");
             var separator = string.Empty;
-            foreach (var member in members)
+            foreach (var member in VariableReferences.Members(inventory, scalar.Value))
             {
                 Append(separator);
                 AppendQuoted(member);
@@ -179,27 +170,7 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
         var hostId = Text();
         var field = Text();
         copied = reader.Expect<SequenceEnd>().End.Index;
-        var host = inventory.Hosts.FirstOrDefault(item => item.Id == hostId)
-            ?? throw new FormatException("The variable document references an undeclared host.");
-        if (tag == "!site/fact")
-        {
-            if (!host.HardwareFacts.TryGetValue(field, out var fact))
-            {
-                throw new FormatException("The variable document references an undeclared hardware fact.");
-            }
-
-            AppendQuoted(fact);
-        }
-        else
-        {
-            var addresses = host.Addresses.Where(item => item.NetworkId == field).Take(2).ToArray();
-            if (addresses.Length != 1 || !IPAddress.TryParse(addresses[0].Value, out var address))
-            {
-                throw new FormatException("The address reference needs exactly one IP address on its network.");
-            }
-
-            AppendQuoted(address.ToString());
-        }
+        AppendQuoted(VariableReferences.HostValue(inventory, hostId, field, tag));
     }
 
     private string Text()
