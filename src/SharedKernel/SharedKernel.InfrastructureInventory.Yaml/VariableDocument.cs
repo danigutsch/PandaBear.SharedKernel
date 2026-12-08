@@ -11,7 +11,7 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
 {
     private const int MaximumCharacters = 1_048_576;
     private readonly StringBuilder output = new();
-    private readonly Dictionary<string, int> anchors = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (int Size, MergeShape Shape)> anchors = new(StringComparer.Ordinal);
     private int expandedSize;
     private int copied;
 
@@ -46,18 +46,18 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
         return document.output.ToString();
     }
 
-    private void ReadValue()
+    private MergeShape ReadValue()
     {
         if (reader.Accept<AnchorAlias>())
         {
             var alias = reader.Expect<AnchorAlias>().Value;
-            if (!anchors.TryGetValue(alias, out var size))
+            if (!anchors.TryGetValue(alias, out var saved))
             {
                 throw new FormatException("An alias must refer to an earlier complete variable value.");
             }
 
-            CountExpanded(size);
-            return;
+            CountExpanded(saved.Size);
+            return saved.Shape;
         }
 
         if (reader.Parser.Current is not NodeEvent node)
@@ -76,35 +76,39 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
             }
 
             Replace(node.Tag, node.Start.Index);
-            return;
+            return MergeShape.Other;
         }
 
-        ReadNativeValue(node);
-        if (anchor is not null && !anchors.TryAdd(anchor, expandedSize - startSize))
+        var shape = ReadNativeValue(node);
+        if (anchor is not null && !anchors.TryAdd(anchor, (expandedSize - startSize, shape)))
         {
             throw new FormatException("Variable anchors must have distinct names.");
         }
+
+        return shape;
     }
 
-    private void ReadNativeValue(NodeEvent node)
+    private MergeShape ReadNativeValue(NodeEvent node)
     {
         switch (node)
         {
             case Scalar:
                 CountExpanded(reader.Expect<Scalar>().Value.Length);
-                break;
+                return MergeShape.Other;
             case SequenceStart:
                 reader.Expect<SequenceStart>();
+                var mappingsOnly = true;
                 while (!reader.Accept<SequenceEnd>())
                 {
-                    ReadValue();
+                    var item = ReadValue();
+                    mappingsOnly &= item == MergeShape.Mapping;
                 }
 
                 reader.Expect<SequenceEnd>();
-                break;
+                return mappingsOnly ? MergeShape.MappingSequence : MergeShape.Other;
             case MappingStart:
                 ReadMapping();
-                break;
+                return MergeShape.Mapping;
             default:
                 throw new FormatException("Unsupported variable document node.");
         }
@@ -113,17 +117,22 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
     private void ReadMapping()
     {
         reader.Expect<MappingStart>();
-        var names = new HashSet<string>(StringComparer.Ordinal);
+        var names = new HashSet<(string Key, bool Merge)>();
         while (!reader.Accept<MappingEnd>())
         {
+            var merge = reader.Parser.Current is Scalar { Style: ScalarStyle.Plain, Value: "<<" };
             var key = Text();
             CountExpanded(key.Length);
-            if (!names.Add(key))
+            if (!names.Add((key, merge)))
             {
                 throw new FormatException("Variable mapping keys must be distinct and explicit.");
             }
 
-            ReadValue();
+            var value = ReadValue();
+            if (merge && value == MergeShape.Other)
+            {
+                throw new FormatException("A YAML merge requires a mapping or a sequence of mappings.");
+            }
         }
 
         reader.Expect<MappingEnd>();

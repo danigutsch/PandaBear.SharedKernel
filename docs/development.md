@@ -13,8 +13,7 @@ The [production C# metrics policy](ci/code-metrics.md) describes the repository 
 ## Shared test services
 
 Every service that tests need runs once per test run, and every test assembly that needs it borrows that one instance;
-a service can consist of several containers. Today there are three: a PostgreSQL server, a Redis server, and Umami with a test
-website, which keeps its data in a database of its own on the PostgreSQL server. No kind of container gets a CI slice or a convention
+a service can consist of several containers. The host runs PostgreSQL, Redis, an Umami test website and a Forgejo recovery fixture. Umami and Forgejo use separate databases on the same PostgreSQL server. No kind of container gets a CI slice or a convention
 exception of its own.
 
 The preview workflow runs its prebuilt solution under the same service host, so the preview SDK validates every test project against one set of services.
@@ -25,6 +24,7 @@ Each service has a helper that its test assemblies reference, and the helper rea
 | --- | --- | --- | --- |
 | PostgreSQL server | `tests/SharedKernel.Npgsql.Testing` | `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING` | `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests`, `SharedKernel.EntityFrameworkCore.Tests` |
 | Redis server | `tests/SharedKernel.Redis.Testing` | `SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING` | `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` |
+| Forgejo repository recovery | `tests/SharedKernel.Aspire.Hosting.Forgejo.Testing` | `SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION` | `SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` |
 | Umami website | `tests/SharedKernel.Aspire.Hosting.Umami.Testing` | `SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING` | `SharedKernel.Aspire.Hosting.Umami.Tests` |
 
 The assemblies stay separate. Each fixture starts nothing until a test needs its service, and then:
@@ -39,18 +39,18 @@ The assemblies stay separate. Each fixture starts nothing until a test needs its
 - When it is absent or blank, as in a plain `dotnet test --solution SharedKernel.slnx -c Release --no-build
   --no-restore`, the assembly starts an instance of its own through Aspire on first use, once for the assembly, and stops
   it when its tests end. A test that needs no service starts no container, so a complete local run starts one instance per
-  assembly that needs one: up to three PostgreSQL servers, one Redis server, and one Umami with a PostgreSQL server of its own.
+  assembly that needs one, including an isolated database server for each standalone Umami or Forgejo fixture.
 
-CI shares one instance of each instead. `.config/sharedkernel-ci.json` lists the five projects in the `services` slice and
+CI shares one instance of each instead. `.config/sharedkernel-ci.json` lists the six projects in the `services` slice and
 gives it a `service`: the project `tests/SharedKernel.TestServices.Host`, which composes every service with its helper.
 `dotnet ci run --slice services` starts that host after the build. The tool looks up the selected projects in `service.projectVariables` and passes the union of their output names to the host.
-The host starts the required services. Umami shares its database on PostgreSQL and creates the website `site` through `AddWebsite`.
+The host starts the required services. Umami creates the website `site` through `AddWebsite`. The Forgejo fixture captures a private Git repository and restores it into a second Forgejo instance. Its test process reads the blob through the protected API using the temporary credential passed by the host.
 It writes the file that `SHAREDKERNEL_TESTING_SERVICES_READY_FILE` names, one `NAME=value` line for each variable that the
 selected projects request, and the tool hands each value to the test run alone through its variable. After the
 tests the tool closes the host's standard input, which makes the host remove its containers. The host's output is in
 `service-services.stdout.log` and `service-services.stderr.log` beside the other logs of the slice's evidence, and no value
 is in a log. The [CI tool README](../tools/SharedKernel.CI.Tool/README.md#services) describes the protocol. Parallel test
-modules stay enabled, so the five assemblies run at the same time against the one PostgreSQL server, the one Redis server and the one Umami.
+modules stay enabled, so the six assemblies can use the shared services concurrently.
 
 The PostgreSQL and Redis servers must start, or the host exits 1 without a ready file and the slice fails before its tests. Umami
 must not hold back the tests that need only PostgreSQL: when it does not start within five minutes, or its website cannot
@@ -66,8 +66,8 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run --slice servic
 ```
 
 `select` without `--base` selects every test project and writes the plan to `TestResults/selection`. `run` restores and
-builds the slice, runs the host, runs the five projects with the values, and stops the host. The evidence is in
-`TestResults/selection/execution-services`. A change under `tests/SharedKernel.TestServices.Host` selects the five projects
+builds the slice, runs the host, runs the six projects with the values, and stops the host. The evidence is in
+`TestResults/selection/execution-services`. A change under `tests/SharedKernel.TestServices.Host` selects the six projects
 through `selection.testPaths`, because only `SharedKernel.Npgsql.Tests` references the host. So does a change to
 `ServiceHost.cs` or `ServiceConfiguration.cs` of the CI tool, which also selects the tests of the tool, because only a run
 through the real tool and host proves the start, the hand-over, and the stop of the services.
@@ -76,8 +76,15 @@ A new shared service follows the same pattern: a helper with a borrow-or-start f
 service composed in the host, and its variable and test projects added to the `services` slice. The conventions in
 `CiConfigurationConventionTests` keep that true: every variable that a slice service hands over is read by a helper, every
 test project that references a helper runs in the slice whose service hands over its variable, and every hosted test
-project (one built with the Aspire AppHost SDK) runs in a slice with a service and borrows from it, so CI never starts a
+project (one that references `Aspire.Hosting.AppHost`) runs in a slice with a service and borrows from it, so CI never starts a
 second instance of a shared service.
+
+The hosted test projects and the service host use the standard .NET SDK with the `Aspire.Hosting.AppHost` package; Aspire 17
+made `Aspire.AppHost.Sdk` obsolete. An Aspire 17 C# AppHost takes DCP and the dashboard from the Aspire CLI bundle instead of
+NuGet packages, so no lock file records them. `AspireCliInvocationMode` is `DnxPinned` in `Directory.Build.props`: when
+`~/.aspire` holds no bundle, the first build runs the Aspire CLI version paired with the package through `dnx` to install it,
+which downloads the `Aspire.Cli` package from the configured NuGet source. The build accepts a bundle that an older CLI
+installed, so after an Aspire upgrade refresh it with `dnx --yes aspire.cli@<version> -- setup --install-path ~/.aspire`.
 
 ## JavaScript tooling
 
@@ -91,7 +98,7 @@ These commands and workload requirements follow the [official NativeAOT prerequi
 
 ## Status evidence
 
-The repository-wide build badge links to the [main validation workflow](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml); it reports repository validation rather than per-package coverage or publication. Coverage is collected locally with `coverlet.MTP`; no hosted coverage service is configured. The `coverage-gate` job of the main validation workflow enforces 90% coverage of the changed executable lines and conditions of a pull request. Registry publication is deferred, so no version/publication badge may claim a public package exists. Add badges only when intended readers can access their actual evidence without credentials in URLs.
+The repository-wide build badge links to the [main validation workflow](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml); it reports repository validation rather than per-package coverage or publication. Coverage is collected locally with `coverlet.MTP`; no hosted coverage service is configured. The `coverage-gate` job of the main validation workflow enforces 90% coverage of the changed executable lines and conditions of a pull request. Only test projects that own a source project count towards it: `X.Tests` and `X.Tests.<Type>` own `X` by name, and `coverage.ownership` in `.config/sharedkernel-ci.json` adds the exceptions, so a test project that merely passes through a library, for example by reusing a shared host, does not cover it. `SharedKernel.Repository.Tests` is an explicit owner of `src/SharedKernel/SharedKernel.CI` as well as of the CI tool, because the end-to-end scenarios of the engine, including those of the coverage gate itself, run through the tool's command line there. Registry publication is deferred, so no version/publication badge may claim a public package exists. Add badges only when intended readers can access their actual evidence without credentials in URLs.
 
 ## Engineering review guidance
 

@@ -56,6 +56,11 @@ internal static class ServiceValidation
             Report(errors, field + ".database", "Expected a dedicated PostgreSQL service on the same host.");
         }
 
+        if (service.ExternalUrl is { } externalUrl && !PublicHttpUrl(externalUrl))
+        {
+            Report(errors, field + ".externalUrl", "Expected a public HTTP or HTTPS base URL without credentials, query, fragment or substitutions.");
+        }
+
         ValidateListener(service.HttpNetwork, service.HttpPort, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
         if (service.Ssh is { } ssh)
         {
@@ -67,6 +72,11 @@ internal static class ServiceValidation
             ValidateListener(ssh.Network, ssh.Port, host, listeners, field + ".ssh.network", field + ".ssh.port", errors);
         }
     }
+
+    private static bool PublicHttpUrl(Uri uri) => uri.IsAbsoluteUri
+        && uri.IsWellFormedOriginalString() && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+        && uri.Host.Length > 0 && uri.Port > 0 && uri.UserInfo.Length == 0
+        && !uri.OriginalString.Any(ch => ch is '$' or '?' or '#' || char.IsWhiteSpace(ch) || char.IsControl(ch));
 
     private static void ValidateListener(
         string network, int port, InventoryHost? host, HashSet<(string Host, int Port)> listeners,

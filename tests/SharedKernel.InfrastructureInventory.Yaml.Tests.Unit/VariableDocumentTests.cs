@@ -52,6 +52,33 @@ public sealed class VariableDocumentTests
         result.ErrorDetails!.Detail.ShouldNotContain("marker", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("settings: {<<: ordinary}")]
+    [InlineData("a: &v scalar\nsettings: {<<: *v}")]
+    [InlineData("a: &v [ scalar ]\nsettings: {<<: *v}")]
+    [InlineData("a: &v {port: 42}\nsettings: {<<: [*v, scalar]}")]
+    public void Rejects_values_that_native_yaml_cannot_merge(string template)
+    {
+        // Act
+        var result = InventoryVariableRenderer.Render(VariableSite.WithTemplate(template), VariableSite.File);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Theory]
+    [InlineData("base: &base {port: 42}\nservices: {<<: [*base, {enabled: true}]}")]
+    [InlineData("base: &base [{port: 42}]\nservices: {<<: *base}")]
+    [InlineData("services: {<<: {port: 42}, '<<': 'literal value'}")]
+    public void Preserves_native_mapping_merges_and_quoted_literal_keys(string template)
+    {
+        // Act
+        var result = InventoryVariableRenderer.Render(VariableSite.WithTemplate(template), VariableSite.File);
+
+        // Assert
+        result.ShouldBeSuccess().ShouldBe(template + "\n");
+    }
+
     [Fact]
     public void Expanded_aliases_cannot_exceed_the_document_limit()
     {

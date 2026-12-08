@@ -325,6 +325,33 @@ public static partial class CiConfigurationFile
                     + "] must be a repository-relative directory with '/' separators and without empty, '.', or '..' segments.");
             }
         }
+
+        if (coverage.Ownership is { } ownership)
+        {
+            ValidateOwnership(ownership);
+        }
+    }
+
+    private static void ValidateOwnership(CoverageOwnership ownership)
+    {
+        ValidatePatterns(ownership.NonOwners ?? [], "$.coverage.ownership.nonOwners");
+        var owners = ownership.Owners ?? [];
+        for (var index = 0; index < owners.Count; index++)
+        {
+            var path = "$.coverage.ownership.owners[" + index.ToString(CultureInfo.InvariantCulture) + "]";
+            var owner = owners[index] ?? throw Invalid(path + " must be an object.");
+            if (string.IsNullOrWhiteSpace(owner.Tests))
+            {
+                throw Invalid(path + ".tests must name a test project.");
+            }
+
+            if (owner.Covers is null || owner.Covers.Count == 0)
+            {
+                throw Invalid(path + ".covers must name at least one pattern.");
+            }
+
+            ValidatePatterns(owner.Covers, path + ".covers");
+        }
     }
 
     private static void ValidateTestPaths(IReadOnlyList<TestPathRule> rules)

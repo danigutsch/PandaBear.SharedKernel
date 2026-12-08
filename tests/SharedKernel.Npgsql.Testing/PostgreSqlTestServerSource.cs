@@ -18,7 +18,7 @@ internal sealed class PostgreSqlTestServerSource : IAsyncDisposable
 
     /// <summary>Creates a source that starts its own server on a testing builder from <paramref name="createBuilder"/>.</summary>
     /// <param name="createBuilder">
-    /// Creates the testing builder. It must be an override in an assembly that uses the Aspire AppHost SDK, marked
+    /// Creates the testing builder. It must be an override in an assembly that references Aspire.Hosting.AppHost, marked
     /// <see cref="System.Runtime.CompilerServices.MethodImplOptions.NoInlining"/>, because the first demand calls it on
     /// the demanding thread and Aspire finds its DCP metadata by walking that call stack.
     /// </param>
