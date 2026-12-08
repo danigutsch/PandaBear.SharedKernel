@@ -18,7 +18,20 @@ public static class SopsFileReader
     /// <param name="readTimeout">The longest the read may take; ten seconds by default. A FIFO or device that never ends is an error, not a hang.</param>
     /// <returns>The key holders or an error that never echoes file content.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="absoluteFile"/> is <see langword="null"/>.</exception>
-    public static async Task<Result<SopsFileRecipients>> ReadRecipients(string absoluteFile, CancellationToken cancellationToken, TimeSpan? readTimeout = null)
+    public static Task<Result<SopsFileRecipients>> ReadRecipients(string absoluteFile, CancellationToken cancellationToken, TimeSpan? readTimeout = null) =>
+        Read(absoluteFile, readTimeout, SopsMetadataReader.Read, cancellationToken);
+
+    /// <summary>Reads the direct age recipients of a SOPS JSON or YAML file of at most 16 MiB. Each recipient must have its own wrapping of the data key.</summary>
+    /// <param name="absoluteFile">The absolute path of the encrypted file.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="readTimeout">The longest the read may take. The default is ten seconds.</param>
+    /// <returns>The direct key holders and any content concerns, or a content-free error.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="absoluteFile"/> is null.</exception>
+    public static Task<Result<SopsFileRecipients>> ReadDirectAgeRecipients(string absoluteFile, CancellationToken cancellationToken, TimeSpan? readTimeout = null) =>
+        Read(absoluteFile, readTimeout, SopsMetadataReader.ReadDirectAge, cancellationToken);
+
+    private static async Task<Result<SopsFileRecipients>> Read(string absoluteFile, TimeSpan? readTimeout,
+        Func<string, SopsFormat, Result<SopsFileRecipients>> readMetadata, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(absoluteFile);
         var invalid = ToolRuns.CheckFileArgument(absoluteFile);
@@ -55,6 +68,6 @@ public static class SopsFileReader
             return Result.Error<SopsFileRecipients>("The file cannot be read.");
         }
 
-        return text.Length == 0 ? Result.Error<SopsFileRecipients>("The file is empty or larger than 16 MiB.") : SopsMetadataReader.Read(text, format.Value);
+        return text.Length == 0 ? Result.Error<SopsFileRecipients>("The file is empty or larger than 16 MiB.") : readMetadata(text, format.Value);
     }
 }
