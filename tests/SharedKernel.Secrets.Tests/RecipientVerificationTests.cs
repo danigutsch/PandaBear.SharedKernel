@@ -94,9 +94,12 @@ public sealed class RecipientVerificationTests
         Action noHolders = () => RecipientVerification.Compare(null!, Rule);
         Action noRule = () => RecipientVerification.Compare(new SopsFileRecipients([], []), null!);
 
+        Action noExpected = () => RecipientVerification.CompareRecipients(new SopsFileRecipients([], []), null!);
+
         // Assert
         noHolders.ShouldThrow<ArgumentNullException>();
         noRule.ShouldThrow<ArgumentNullException>();
+        noExpected.ShouldThrow<ArgumentNullException>();
     }
 
     [Fact]

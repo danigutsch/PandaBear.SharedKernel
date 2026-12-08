@@ -1,0 +1,120 @@
+#nullable enable
+SharedKernel.InfrastructureInventory.Inventory
+SharedKernel.InfrastructureInventory.Inventory.<Clone>$() -> SharedKernel.InfrastructureInventory.Inventory!
+SharedKernel.InfrastructureInventory.Inventory.Deconstruct(out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryHost!>! Hosts, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryNetwork!>! Networks, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryRole!>! Roles) -> void
+SharedKernel.InfrastructureInventory.Inventory.Equals(SharedKernel.InfrastructureInventory.Inventory? other) -> bool
+SharedKernel.InfrastructureInventory.Inventory.Hosts.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryHost!>!
+SharedKernel.InfrastructureInventory.Inventory.Hosts.init -> void
+SharedKernel.InfrastructureInventory.Inventory.Inventory(System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryHost!>! Hosts, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryNetwork!>! Networks, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryRole!>! Roles) -> void
+SharedKernel.InfrastructureInventory.Inventory.Networks.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryNetwork!>!
+SharedKernel.InfrastructureInventory.Inventory.Networks.init -> void
+SharedKernel.InfrastructureInventory.Inventory.Roles.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryRole!>!
+SharedKernel.InfrastructureInventory.Inventory.Roles.init -> void
+SharedKernel.InfrastructureInventory.InventoryAddress
+SharedKernel.InfrastructureInventory.InventoryAddress.<Clone>$() -> SharedKernel.InfrastructureInventory.InventoryAddress!
+SharedKernel.InfrastructureInventory.InventoryAddress.Deconstruct(out string! NetworkId, out string! Value) -> void
+SharedKernel.InfrastructureInventory.InventoryAddress.Equals(SharedKernel.InfrastructureInventory.InventoryAddress? other) -> bool
+SharedKernel.InfrastructureInventory.InventoryAddress.InventoryAddress(string! NetworkId, string! Value) -> void
+SharedKernel.InfrastructureInventory.InventoryAddress.NetworkId.get -> string!
+SharedKernel.InfrastructureInventory.InventoryAddress.NetworkId.init -> void
+SharedKernel.InfrastructureInventory.InventoryAddress.Value.get -> string!
+SharedKernel.InfrastructureInventory.InventoryAddress.Value.init -> void
+SharedKernel.InfrastructureInventory.InventoryHost
+SharedKernel.InfrastructureInventory.InventoryHost.<Clone>$() -> SharedKernel.InfrastructureInventory.InventoryHost!
+SharedKernel.InfrastructureInventory.InventoryHost.Addresses.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryAddress!>!
+SharedKernel.InfrastructureInventory.InventoryHost.Addresses.init -> void
+SharedKernel.InfrastructureInventory.InventoryHost.Deconstruct(out string! Id, out System.Collections.Generic.IReadOnlyList<string!>! RoleIds, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryAddress!>! Addresses, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! HardwareFacts) -> void
+SharedKernel.InfrastructureInventory.InventoryHost.Equals(SharedKernel.InfrastructureInventory.InventoryHost? other) -> bool
+SharedKernel.InfrastructureInventory.InventoryHost.HardwareFacts.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.InfrastructureInventory.InventoryHost.HardwareFacts.init -> void
+SharedKernel.InfrastructureInventory.InventoryHost.Id.get -> string!
+SharedKernel.InfrastructureInventory.InventoryHost.Id.init -> void
+SharedKernel.InfrastructureInventory.InventoryHost.InventoryHost(string! Id, System.Collections.Generic.IReadOnlyList<string!>! RoleIds, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryAddress!>! Addresses, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! HardwareFacts) -> void
+SharedKernel.InfrastructureInventory.InventoryHost.RoleIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.InventoryHost.RoleIds.init -> void
+SharedKernel.InfrastructureInventory.InventoryNetwork
+SharedKernel.InfrastructureInventory.InventoryNetwork.<Clone>$() -> SharedKernel.InfrastructureInventory.InventoryNetwork!
+SharedKernel.InfrastructureInventory.InventoryNetwork.Deconstruct(out string! Id) -> void
+SharedKernel.InfrastructureInventory.InventoryNetwork.Equals(SharedKernel.InfrastructureInventory.InventoryNetwork? other) -> bool
+SharedKernel.InfrastructureInventory.InventoryNetwork.Id.get -> string!
+SharedKernel.InfrastructureInventory.InventoryNetwork.Id.init -> void
+SharedKernel.InfrastructureInventory.InventoryNetwork.InventoryNetwork(string! Id) -> void
+SharedKernel.InfrastructureInventory.InventoryRole
+SharedKernel.InfrastructureInventory.InventoryRole.<Clone>$() -> SharedKernel.InfrastructureInventory.InventoryRole!
+SharedKernel.InfrastructureInventory.InventoryRole.Deconstruct(out string! Id, out System.Collections.Generic.IReadOnlyList<string!>! RequiredHardwareFacts) -> void
+SharedKernel.InfrastructureInventory.InventoryRole.Equals(SharedKernel.InfrastructureInventory.InventoryRole? other) -> bool
+SharedKernel.InfrastructureInventory.InventoryRole.Id.get -> string!
+SharedKernel.InfrastructureInventory.InventoryRole.Id.init -> void
+SharedKernel.InfrastructureInventory.InventoryRole.InventoryRole(string! Id, System.Collections.Generic.IReadOnlyList<string!>! RequiredHardwareFacts) -> void
+SharedKernel.InfrastructureInventory.InventoryRole.RequiredHardwareFacts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.InventoryRole.RequiredHardwareFacts.init -> void
+SharedKernel.InfrastructureInventory.InventoryValidator
+override SharedKernel.InfrastructureInventory.Inventory.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.Inventory.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.Inventory.ToString() -> string!
+override SharedKernel.InfrastructureInventory.InventoryAddress.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.InventoryAddress.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.InventoryAddress.ToString() -> string!
+override SharedKernel.InfrastructureInventory.InventoryHost.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.InventoryHost.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.InventoryHost.ToString() -> string!
+override SharedKernel.InfrastructureInventory.InventoryNetwork.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.InventoryNetwork.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.InventoryNetwork.ToString() -> string!
+override SharedKernel.InfrastructureInventory.InventoryRole.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.InventoryRole.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.InventoryRole.ToString() -> string!
+static SharedKernel.InfrastructureInventory.Inventory.operator !=(SharedKernel.InfrastructureInventory.Inventory? left, SharedKernel.InfrastructureInventory.Inventory? right) -> bool
+static SharedKernel.InfrastructureInventory.Inventory.operator ==(SharedKernel.InfrastructureInventory.Inventory? left, SharedKernel.InfrastructureInventory.Inventory? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryAddress.operator !=(SharedKernel.InfrastructureInventory.InventoryAddress? left, SharedKernel.InfrastructureInventory.InventoryAddress? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryAddress.operator ==(SharedKernel.InfrastructureInventory.InventoryAddress? left, SharedKernel.InfrastructureInventory.InventoryAddress? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryHost.operator !=(SharedKernel.InfrastructureInventory.InventoryHost? left, SharedKernel.InfrastructureInventory.InventoryHost? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryHost.operator ==(SharedKernel.InfrastructureInventory.InventoryHost? left, SharedKernel.InfrastructureInventory.InventoryHost? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryNetwork.operator !=(SharedKernel.InfrastructureInventory.InventoryNetwork? left, SharedKernel.InfrastructureInventory.InventoryNetwork? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryNetwork.operator ==(SharedKernel.InfrastructureInventory.InventoryNetwork? left, SharedKernel.InfrastructureInventory.InventoryNetwork? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryRole.operator !=(SharedKernel.InfrastructureInventory.InventoryRole? left, SharedKernel.InfrastructureInventory.InventoryRole? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryRole.operator ==(SharedKernel.InfrastructureInventory.InventoryRole? left, SharedKernel.InfrastructureInventory.InventoryRole? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryValidator.Validate(SharedKernel.InfrastructureInventory.Inventory! inventory) -> SharedKernel.Results.Result
+SharedKernel.InfrastructureInventory.AnsibleInventoryRenderer
+static SharedKernel.InfrastructureInventory.AnsibleInventoryRenderer.Render(SharedKernel.InfrastructureInventory.Inventory! inventory, string? connectionNetwork = null) -> SharedKernel.Results.Result<string!>
+SharedKernel.InfrastructureInventory.InventorySecret
+SharedKernel.InfrastructureInventory.InventorySecret.<Clone>$() -> SharedKernel.InfrastructureInventory.InventorySecret!
+SharedKernel.InfrastructureInventory.InventorySecret.Deconstruct(out string! Path, out string! RecipientGroup) -> void
+SharedKernel.InfrastructureInventory.InventorySecret.Equals(SharedKernel.InfrastructureInventory.InventorySecret? other) -> bool
+SharedKernel.InfrastructureInventory.InventorySecret.InventorySecret(string! Path, string! RecipientGroup) -> void
+override SharedKernel.InfrastructureInventory.InventorySecret.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.InventorySecret.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.InventorySecret.ToString() -> string!
+static SharedKernel.InfrastructureInventory.InventorySecret.operator !=(SharedKernel.InfrastructureInventory.InventorySecret? left, SharedKernel.InfrastructureInventory.InventorySecret? right) -> bool
+static SharedKernel.InfrastructureInventory.InventorySecret.operator ==(SharedKernel.InfrastructureInventory.InventorySecret? left, SharedKernel.InfrastructureInventory.InventorySecret? right) -> bool
+SharedKernel.InfrastructureInventory.InventorySecret.Path.get -> string!
+SharedKernel.InfrastructureInventory.InventorySecret.Path.init -> void
+SharedKernel.InfrastructureInventory.InventorySecret.RecipientGroup.get -> string!
+SharedKernel.InfrastructureInventory.InventorySecret.RecipientGroup.init -> void
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.<Clone>$() -> SharedKernel.InfrastructureInventory.InventoryRecipientGroup!
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Deconstruct(out string! Id, out bool Shared, out System.Collections.Generic.IReadOnlyList<string!>! Admins, out System.Collections.Generic.IReadOnlyList<string!>! Owners) -> void
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Equals(SharedKernel.InfrastructureInventory.InventoryRecipientGroup? other) -> bool
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.InventoryRecipientGroup(string! Id, bool Shared, System.Collections.Generic.IReadOnlyList<string!>! Admins, System.Collections.Generic.IReadOnlyList<string!>! Owners) -> void
+override SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.InventoryRecipientGroup.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.InventoryRecipientGroup.ToString() -> string!
+static SharedKernel.InfrastructureInventory.InventoryRecipientGroup.operator !=(SharedKernel.InfrastructureInventory.InventoryRecipientGroup? left, SharedKernel.InfrastructureInventory.InventoryRecipientGroup? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryRecipientGroup.operator ==(SharedKernel.InfrastructureInventory.InventoryRecipientGroup? left, SharedKernel.InfrastructureInventory.InventoryRecipientGroup? right) -> bool
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Id.get -> string!
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Id.init -> void
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Shared.get -> bool
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Shared.init -> void
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Admins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Admins.init -> void
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Owners.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.Owners.init -> void
+SharedKernel.InfrastructureInventory.Inventory.Secrets.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventorySecret!>!
+SharedKernel.InfrastructureInventory.Inventory.Secrets.init -> void
+SharedKernel.InfrastructureInventory.Inventory.RecipientGroups.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryRecipientGroup!>!
+SharedKernel.InfrastructureInventory.Inventory.RecipientGroups.init -> void
+SharedKernel.InfrastructureInventory.Inventory.AnsibleAddressVariables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.InfrastructureInventory.Inventory.AnsibleAddressVariables.init -> void
+SharedKernel.InfrastructureInventory.InventoryRecipientGroup.ExpectedRecipients(string! field = "recipientGroup") -> SharedKernel.Results.Result<SharedKernel.Secrets.AgeRecipientSet!>
+SharedKernel.InfrastructureInventory.Inventory.VariableDocuments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.InfrastructureInventory.Inventory.VariableDocuments.init -> void

@@ -1,0 +1,3 @@
+#nullable enable
+SharedKernel.InfrastructureInventory.Sops.InventorySecretVerifier
+static SharedKernel.InfrastructureInventory.Sops.InventorySecretVerifier.Verify(SharedKernel.InfrastructureInventory.Inventory! inventory, string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!

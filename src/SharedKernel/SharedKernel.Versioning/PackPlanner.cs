@@ -19,6 +19,7 @@ public static class PackPlanner
         "SharedKernel.K6.Tool",
         "SharedKernel.Sandbox.Tool",
         "SharedKernel.Packages.Tool",
+        "SharedKernel.Inventory.Tool",
         "SharedKernel.Secrets.Tool",
     ];
     /// <summary>

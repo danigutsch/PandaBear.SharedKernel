@@ -1,0 +1,15 @@
+namespace SharedKernel.InfrastructureInventory.Tests;
+
+/// <summary>Synthetic inventory data for validation tests.</summary>
+internal static class InventoryFixture
+{
+    /// <summary>Creates a valid single-host inventory.</summary>
+    public static Inventory ValidInventory() => new(
+        [Host("example-1", "192.0.2.1")],
+        [new InventoryNetwork("example-net")],
+        [new InventoryRole("worker", ["cpu"])]);
+
+    /// <summary>Creates a host on the synthetic network.</summary>
+    public static InventoryHost Host(string id, string address) => new(
+        id, ["worker"], [new InventoryAddress("example-net", address)], new Dictionary<string, string> { ["cpu"] = "example" });
+}

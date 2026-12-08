@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.InfrastructureInventory.Yaml</PackageId>
+        <Description>Read and validate a versioned infrastructure inventory in YAML.</Description>
+        <PackageTags>inventory;yaml;infrastructure</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="SharpYaml" />
+        <ProjectReference Include="../SharedKernel.InfrastructureInventory/SharedKernel.InfrastructureInventory.csproj" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+</Project>

@@ -106,6 +106,8 @@ runner:
 
 ## Reading and checking recipients
 
+`SopsMetadataReader.ReadDirectAge` requires each age recipient to have its own direct wrapping of the data key. It checks JSON and YAML for grouped or threshold-based wrapping and additional key providers. Compare its result with the expected creation rule to check the audience and content concerns.
+
 `SopsMetadataReader` reads the key holders from a file's `sops` block without decrypting and without a YAML library (a
 purpose-built reader of the subset SOPS writes). `RecipientVerification.Compare` then checks them against a rule:
 

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.InfrastructureInventory</PackageId>
+        <Description>Provider-neutral infrastructure inventory and validation for hosts, networks, and roles.</Description>
+        <RootNamespace>SharedKernel.InfrastructureInventory</RootNamespace>
+        <PackageTags>infrastructure;inventory;validation;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
+        <ProjectReference Include="..\SharedKernel.Secrets\SharedKernel.Secrets.csproj" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

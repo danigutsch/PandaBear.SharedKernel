@@ -50,7 +50,18 @@ public sealed class RecipientVerification
     {
         ArgumentNullException.ThrowIfNull(actual);
         ArgumentNullException.ThrowIfNull(rule);
-        var expected = rule.Recipients;
+        return CompareRecipients(actual, rule.Recipients);
+    }
+
+    /// <summary>Compares SOPS metadata with an exact set of declared public recipients.</summary>
+    /// <param name="actual">The key holders read from the encrypted file.</param>
+    /// <param name="expected">The complete allowed recipient set.</param>
+    /// <returns>Missing or unexpected recipients, other key holders and metadata concerns.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public static RecipientVerification CompareRecipients(SopsFileRecipients actual, AgeRecipientSet expected)
+    {
+        ArgumentNullException.ThrowIfNull(actual);
+        ArgumentNullException.ThrowIfNull(expected);
         var missing = expected.Recipients.Where(item => !actual.Age.Contains(item)).ToArray();
         var unexpected = actual.Age.Where(item => !expected.Contains(item)).ToArray();
         return new RecipientVerification(missing, unexpected, actual.OtherKeyTypes, actual.Concerns);

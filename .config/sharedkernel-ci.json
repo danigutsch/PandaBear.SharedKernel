@@ -40,6 +40,13 @@
     "requireCoveringTests": false,
     "testPaths": [
       {
+        "paths": ["samples/homelab/*"],
+        "tests": [
+          "tests/SharedKernel.InfrastructureInventory.Sops.Tests.Component/SharedKernel.InfrastructureInventory.Sops.Tests.Component.csproj",
+          "tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj"
+        ]
+      },
+      {
         "paths": ["tests/SharedKernel.TestServices.Host/*"],
         "tests": [
           "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj",

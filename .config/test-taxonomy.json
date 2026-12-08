@@ -74,6 +74,9 @@
     {"path":"src/SharedKernel/SharedKernel.Idempotency.AspNetCore/SharedKernel.Idempotency.AspNetCore.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Idempotency.EntityFrameworkCore/SharedKernel.Idempotency.EntityFrameworkCore.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.ImageProcessing/SharedKernel.ImageProcessing.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.InfrastructureInventory.Sops/SharedKernel.InfrastructureInventory.Sops.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.InfrastructureInventory/SharedKernel.InfrastructureInventory.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.InputNormalization/SharedKernel.InputNormalization.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.IntegrationTesting/SharedKernel.IntegrationTesting.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.LoadTesting.K6/SharedKernel.LoadTesting.K6.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -157,6 +160,7 @@
     {"path":"tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Architecture","Component"]},
     {"path":"tools/SharedKernel.CodeMetrics.Tool/SharedKernel.CodeMetrics.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"tools/SharedKernel.Documentation.Tool/SharedKernel.Documentation.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
+    {"path":"tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.K6.Tool/SharedKernel.K6.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration","Unit"]},
     {"path":"tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"tools/SharedKernel.PlaywrightMcp.Tool/SharedKernel.PlaywrightMcp.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -631,11 +635,39 @@
       ]
     },
     {
+      "path": "tests/SharedKernel.InfrastructureInventory.Sops.Tests.Component/SharedKernel.InfrastructureInventory.Sops.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.InfrastructureInventory.Sops/SharedKernel.InfrastructureInventory.Sops.csproj","type":"Component","dependency":"filesystem","capabilities":["InventorySecretVerifier"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.InfrastructureInventory.Tests.Unit/SharedKernel.InfrastructureInventory.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.InfrastructureInventory/SharedKernel.InfrastructureInventory.csproj","type":"Unit","dependency":"in-process","capabilities":["InventoryValidator","AnsibleInventoryRenderer"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.InfrastructureInventory.Yaml.Tests.Unit/SharedKernel.InfrastructureInventory.Yaml.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj","type":"Unit","dependency":"in-process","capabilities":["InventoryYamlReader"],"lane":"library"}
+      ]
+    },
+    {
       "path": "tests/SharedKernel.InputNormalization.Tests/SharedKernel.InputNormalization.Tests.csproj",
       "register": "tests/README.md",
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.InputNormalization/SharedKernel.InputNormalization.csproj","type":"Unit","dependency":"in-process","capabilities":["ControlCharacters","NumericSanitizer"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["InventoryCommand"],"lane":"library"}
       ]
     },
     {
