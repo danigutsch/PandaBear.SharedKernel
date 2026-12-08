@@ -6,6 +6,7 @@ namespace SharedKernel.Packages;
 /// <summary>Plans and explicitly installs declared packages on an Ubuntu host through caller-owned process boundaries.</summary>
 public sealed class AptBootstrap
 {
+    private readonly IProcessRunner _observer;
     private readonly AptPackageReader _reader;
     private readonly IProcessRunner _privileged;
 
@@ -16,6 +17,7 @@ public sealed class AptBootstrap
     public AptBootstrap(IProcessRunner observer, IProcessRunner privileged)
     {
         ArgumentNullException.ThrowIfNull(privileged);
+        _observer = observer;
         _reader = new AptPackageReader(observer, "/usr/bin/dpkg-query");
         _privileged = privileged;
     }
@@ -27,14 +29,14 @@ public sealed class AptBootstrap
     public async Task<Result<IReadOnlyList<PackageChange>>> Plan(PackageSet desired, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(desired);
-        if (desired.Requirements.Any(static r => !ValidName(r.Name.Value) || r.Version is not null && !ValidVersion(r.Version.Value)))
+        if (desired.Requirements.Any(static r => !AptNativeNames.ValidDeclaration(r.Name.Value) || r.Version is not null && !ValidVersion(r.Version.Value)))
         {
             return Result.Error<IReadOnlyList<PackageChange>>("The apt declaration contains an invalid binary package name or version.");
         }
 
         var installed = await _reader.ListInstalled(cancellationToken).ConfigureAwait(false);
         return installed.IsSuccess
-            ? Result.Ok(PackagePlanner.Plan(desired.Requirements, installed.Value))
+            ? await AptNativeNames.Plan(_observer, desired, installed.Value, cancellationToken).ConfigureAwait(false)
             : Result.Error<IReadOnlyList<PackageChange>>(installed.ErrorDetails!.Detail);
     }
 
@@ -50,7 +52,7 @@ public sealed class AptBootstrap
             return before.ToResult();
         }
 
-        var changes = before.Value.Select(static c => c.Requirement).ToArray();
+        var changes = before.Value.Select(static c => AptNativeNames.Unqualified(c.Requirement)).ToArray();
         var result = bundle is null
             ? await InstallOnline(changes, cancellationToken).ConfigureAwait(false)
             : await AptOfflineInstall.Run(_privileged, changes, bundle, cancellationToken).ConfigureAwait(false);
@@ -129,6 +131,8 @@ public sealed class AptBootstrap
             selectors.Add(requirement.Name.Value + "=" + versions.Single());
         }
 
-        return await Install(_privileged, [], selectors, token).ConfigureAwait(false);
+        return changes.Any(static requirement => requirement.Pin is not null)
+            ? await AptVerifiedDownload.Run(_privileged, changes, selectors, token).ConfigureAwait(false)
+            : await Install(_privileged, [], selectors, token).ConfigureAwait(false);
     }
 }

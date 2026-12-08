@@ -7,8 +7,6 @@ namespace SharedKernel.Packages;
 /// <summary>Verifies a private archive snapshot before offering it to the native apt resolver.</summary>
 internal static class AptOfflineInstall
 {
-    private const string Prefix = "/var/tmp/apt-bootstrap.";
-
     /// <summary>Installs from the declared target directory without a network package source.</summary>
     internal static async Task<Result> Run(IProcessRunner runner, PackageRequirement[] changes, AptBundle bundle, CancellationToken token)
     {
@@ -36,30 +34,7 @@ internal static class AptOfflineInstall
             return Result.Error("The offline package lock does not match the target architecture.");
         }
 
-        var create = await AptBootstrap.Command(runner, "mktemp", ["--directory", "--", Prefix + "XXXXXXXXXX"], token).ConfigureAwait(false);
-        if (create.IsFailure)
-        {
-            return create.ToResult();
-        }
-
-        var directory = create.Value.TrimEnd('\r', '\n');
-        if (directory.Length != Prefix.Length + 10 || !directory.StartsWith(Prefix, StringComparison.Ordinal) || !directory[Prefix.Length..].All(char.IsAsciiLetterOrDigit))
-        {
-            return Result.Error("mktemp did not return the expected private target directory.");
-        }
-
-        Result result;
-        Result<string> cleanup;
-        try
-        {
-            result = await VerifyAndInstall(runner, bundle, directory, selectors, token).ConfigureAwait(false);
-        }
-        finally
-        {
-            cleanup = await AptBootstrap.Command(runner, "rm", ["--recursive", "--force", "--", directory], CancellationToken.None).ConfigureAwait(false);
-        }
-
-        return result.IsSuccess && cleanup.IsFailure ? cleanup.ToResult() : result;
+        return await AptPrivateDirectory.Run(runner, (directory, ct) => VerifyAndInstall(runner, bundle, directory, selectors, ct), token).ConfigureAwait(false);
     }
 
     private static bool ValidBundle(AptBundle bundle)
@@ -76,9 +51,8 @@ internal static class AptOfflineInstall
             if (archive is null || archive.Name is null || archive.Pin is null || archive.Architecture is null
                 || !archive.Architecture.All(static c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-')
                 || !AptBootstrap.ValidName(archive.Name.Value) || !AptBootstrap.ValidVersion(archive.Pin.Version.Value)
-                || archive.FileName is not { Length: > 4 and <= 255 } name || !char.IsAsciiLetterOrDigit(name[0]) || !name.EndsWith(".deb", StringComparison.Ordinal)
-                || !name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '+' or '-' or '_' or '%' or ':' or '~')
-                || !files.Add(name) || !packages.Add(archive.Name))
+                || !ValidFileName(archive.FileName)
+                || !files.Add(archive.FileName) || !packages.Add(archive.Name))
             {
                 return false;
             }
@@ -86,6 +60,10 @@ internal static class AptOfflineInstall
 
         return files.Count > 0;
     }
+
+    /// <summary>Recognizes a safe archive basename from a staged lock or the native download cache.</summary>
+    internal static bool ValidFileName(string name) => name is { Length: > 4 and <= 255 } && char.IsAsciiLetterOrDigit(name[0])
+        && name.EndsWith(".deb", StringComparison.Ordinal) && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '+' or '-' or '_' or '%' or ':' or '~');
 
     private static async Task<Result> VerifyAndInstall(IProcessRunner runner, AptBundle bundle, string directory, List<string> selectors, CancellationToken token)
     {
@@ -110,23 +88,6 @@ internal static class AptOfflineInstall
             return Result.Error("A staged archive changed type before verification.");
         }
 
-        // Noble apt needs its local file acquisition step even for verified archives. Isolate all repository lists and caches.
-        var empty = directory + "/sources";
-        var parts = await AptBootstrap.Command(runner, "mkdir", ["--", empty], token).ConfigureAwait(false);
-        if (parts.IsFailure)
-        {
-            return parts.ToResult();
-        }
-
-        var sourceList = directory + "/sources.list";
-        var list = await AptBootstrap.Command(runner, "touch", ["--", sourceList], token).ConfigureAwait(false);
-        if (list.IsFailure)
-        {
-            return list.ToResult();
-        }
-
-        List<string> options = ["-o", "Dir::Etc::sourcelist=" + sourceList, "-o", "Dir::Etc::sourceparts=" + empty,
-            "-o", "Dir::State::lists=" + empty, "-o", "Dir::Cache::pkgcache=", "-o", "Dir::Cache::srcpkgcache="];
         foreach (var archive in bundle.Archives)
         {
             var path = directory + "/" + archive.FileName;
@@ -141,7 +102,33 @@ internal static class AptOfflineInstall
             {
                 return Result.Error("An offline apt archive does not match its locked package name, version and architecture.");
             }
+        }
 
+        return await InstallSnapshot(runner, directory, paths, selectors, token).ConfigureAwait(false);
+    }
+
+    /// <summary>Exposes only the verified local archives to apt in an otherwise empty cache and source set.</summary>
+    internal static async Task<Result> InstallSnapshot(IProcessRunner runner, string directory, IReadOnlyList<string> paths, IReadOnlyList<string> selectors, CancellationToken token)
+    {
+        // Noble apt needs its local file acquisition step even for verified archives. Isolate all repository lists and caches.
+        var empty = directory + "/sources";
+        var parts = await AptBootstrap.Command(runner, "mkdir", ["--parents", "--", empty, directory + "/install-cache/partial"], token).ConfigureAwait(false);
+        if (parts.IsFailure)
+        {
+            return parts.ToResult();
+        }
+
+        var sourceList = directory + "/sources.list";
+        var list = await AptBootstrap.Command(runner, "touch", ["--", sourceList], token).ConfigureAwait(false);
+        if (list.IsFailure)
+        {
+            return list.ToResult();
+        }
+
+        List<string> options = ["-o", "Dir::Etc::sourcelist=" + sourceList, "-o", "Dir::Etc::sourceparts=" + empty,
+            "-o", "Dir::State::lists=" + empty, "-o", "Dir::Cache::pkgcache=", "-o", "Dir::Cache::srcpkgcache=", "-o", "Dir::Cache::archives=" + directory + "/install-cache"];
+        foreach (var path in paths)
+        {
             options.Add("--with-source");
             options.Add(path);
         }
