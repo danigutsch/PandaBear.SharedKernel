@@ -1,5 +1,7 @@
 using SharedKernel.IntegrationTesting;
 
+#pragma warning disable CS0618 // AppHostModel.Project returns the legacy ProjectResource, which only the obsolete AddProject creates.
+
 namespace SharedKernel.Npgsql.Tests;
 
 /// <summary>Tests AppHostModel, which reads an AppHost's application model (projects, waits, environment, health checks) without starting it.</summary>

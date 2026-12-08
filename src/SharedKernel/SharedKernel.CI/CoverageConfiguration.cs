@@ -5,7 +5,8 @@ namespace SharedKernel.CI;
 /// <param name="Include">Path patterns of the source files whose changed lines count.</param>
 /// <param name="Exclude">Path patterns of included source files whose changed lines do not count.</param>
 /// <param name="SymbolDirectories">Repository-relative directories searched for the Release portable PDBs of the build.</param>
-public sealed record CoverageConfiguration(int ThresholdPercent, IReadOnlyList<string> Include, IReadOnlyList<string> Exclude, IReadOnlyList<string> SymbolDirectories)
+/// <param name="Ownership">When set, <c>coverage verify</c> counts a changed line as covered only when a test project that owns its source project hit it; when <see langword="null"/>, every report counts.</param>
+public sealed record CoverageConfiguration(int ThresholdPercent, IReadOnlyList<string> Include, IReadOnlyList<string> Exclude, IReadOnlyList<string> SymbolDirectories, CoverageOwnership? Ownership = null)
 {
     /// <summary>Returns whether the coverage policy counts the repository-relative source path.</summary>
     internal bool Includes(string path) =>

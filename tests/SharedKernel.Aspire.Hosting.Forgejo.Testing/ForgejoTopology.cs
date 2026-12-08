@@ -24,8 +24,10 @@ internal sealed class ForgejoTopology
             .WithImageTag("18.6-trixie").WithImageSHA256("e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42");
         var liveDb = server.AddDatabase("source-db", "forgejo_source_db");
         var recoveryDb = server.AddDatabase("restored-db", "forgejo_restored_db");
-        builder.AddForgejo("original", liveDb).WithContainerName(Source).WithDataVolumes(Source + "-data", Source + "-config");
-        builder.AddForgejo("recovered", recoveryDb).WithContainerName(Restored).WithDataVolumes(Restored + "-data", Restored + "-config").WithExplicitStart();
+        builder.AddForgejo("original", liveDb).WithContainerName(Source).WithDataVolumes(Source + "-data", Source + "-config")
+            .WithEnvironment("FORGEJO__server__ROOT_URL", "https://forgejo.example.test/");
+        builder.AddForgejo("recovered", recoveryDb).WithContainerName(Restored).WithDataVolumes(Restored + "-data", Restored + "-config")
+            .WithEnvironment("FORGEJO__server__ROOT_URL", "https://forgejo.example.test/").WithExplicitStart();
     }
 
 }

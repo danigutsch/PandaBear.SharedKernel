@@ -239,6 +239,7 @@ static SharedKernel.Secrets.SopsEditSession.operator !=(SharedKernel.Secrets.Sop
 static SharedKernel.Secrets.SopsEditSession.operator ==(SharedKernel.Secrets.SopsEditSession? left, SharedKernel.Secrets.SopsEditSession? right) -> bool
 SharedKernel.Secrets.SopsFileReader
 static SharedKernel.Secrets.SopsFileReader.ReadRecipients(string! absoluteFile, System.Threading.CancellationToken cancellationToken, System.TimeSpan? readTimeout = null) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>>!
+static SharedKernel.Secrets.SopsFileReader.ReadDirectAgeRecipients(string! absoluteFile, System.Threading.CancellationToken cancellationToken, System.TimeSpan? readTimeout = null) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>>!
 SharedKernel.Secrets.SopsFileRecipients
 SharedKernel.Secrets.SopsFileRecipients.Age.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Secrets.AgeRecipient!>!
 SharedKernel.Secrets.SopsFileRecipients.Concerns.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -250,6 +251,7 @@ SharedKernel.Secrets.SopsFormat.Json = 1 -> SharedKernel.Secrets.SopsFormat
 SharedKernel.Secrets.SopsFormat.Yaml = 0 -> SharedKernel.Secrets.SopsFormat
 SharedKernel.Secrets.SopsMetadataReader
 static SharedKernel.Secrets.SopsMetadataReader.Read(string! content, SharedKernel.Secrets.SopsFormat format) -> SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>
+static SharedKernel.Secrets.SopsMetadataReader.ReadDirectAge(string! content, SharedKernel.Secrets.SopsFormat format) -> SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>
 SharedKernel.Secrets.SopsTrial
 SharedKernel.Secrets.SopsTrial.Detail.get -> string!
 SharedKernel.Secrets.SopsTrial.Outcome.get -> SharedKernel.Secrets.SopsTrialOutcome

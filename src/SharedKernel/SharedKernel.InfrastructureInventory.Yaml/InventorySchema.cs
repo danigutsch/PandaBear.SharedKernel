@@ -19,6 +19,8 @@ internal static class InventorySchema
         var services = OptionalSequence(fields, "services", ReadService);
         var projectedAddresses = fields.Remove("ansibleAddressVariables", out var variables)
             ? TextMap(variables, "ansibleAddressVariables") : new Dictionary<string, string>(StringComparer.Ordinal);
+        var documents = fields.Remove("variableDocuments", out var templates)
+            ? TextMap(templates, "variableDocuments") : new Dictionary<string, string>(StringComparer.Ordinal);
         var site = Fields(fields, "site", "schemaVersion", "networks", "roles", "hosts");
         if (Text(site["schemaVersion"], "schemaVersion") != "1")
         {
@@ -33,6 +35,7 @@ internal static class InventorySchema
             RecipientGroups = groups,
             Secrets = secrets,
             Services = services,
+            VariableDocuments = documents,
             AnsibleAddressVariables = projectedAddresses
         };
     }
@@ -69,8 +72,19 @@ internal static class InventorySchema
                 ssh = new ServiceSshEndpoint(Text(endpoint["network"], "network"), Text(endpoint["host"], "host"), Port(endpoint, "port"));
             }
 
+            Uri? externalUrl = null;
+            if (service.Remove("externalUrl", out var url) && !Uri.TryCreate(Text(url, "externalUrl"), UriKind.Absolute, out externalUrl))
+            {
+                throw new FormatException("Expected an absolute URL for externalUrl.");
+            }
+
             Fields(service, "Forgejo service", "id", "type", "host", "storageRoot", "database", "httpNetwork", "httpPort");
-            return new ForgejoService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), Field("httpNetwork"), Port(service, "httpPort")) { Ssh = ssh, Backup = backup };
+            return new ForgejoService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), Field("httpNetwork"), Port(service, "httpPort"))
+            {
+                Backup = backup,
+                ExternalUrl = externalUrl,
+                Ssh = ssh
+            };
         }
 
         throw new FormatException("Unsupported service type.");

@@ -13,6 +13,9 @@ public sealed record ForgejoService(string Id, string Host, string StorageRoot, 
     /// <summary>Gets the optional archive custody and independent API readback policy.</summary>
     public ForgejoBackupPolicy? Backup { get; init; }
 
+    /// <summary>Gets the optional public HTTP or HTTPS base URL advertised to clients.</summary>
+    public Uri? ExternalUrl { get; init; }
+
     /// <summary>Gets the optional Git-over-SSH listener and advertised clone address.</summary>
     public ServiceSshEndpoint? Ssh { get; init; }
 }

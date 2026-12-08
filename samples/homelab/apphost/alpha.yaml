@@ -23,6 +23,7 @@ services:
     database: alpha-database
     httpNetwork: alpha-net
     httpPort: 6181
+    externalUrl: https://git.alpha.example/
     ssh: {network: alpha-net, host: git.alpha.example, port: 6122}
   - id: alpha-database
     type: postgres

@@ -59,7 +59,7 @@ SHA-256 hash of the client address; choose a prefix per application and environm
 
 ## Dependencies
 
-`StackExchange.Redis` 2.13.17, the version Aspire 13.6.5's Redis integrations use, which brings `Pipelines.Sockets.Unofficial`. The
+`StackExchange.Redis` 2.13.17, the version Aspire 17.0.1's Redis integrations use, which brings `Pipelines.Sockets.Unofficial`. The
 package takes no Aspire client integration.
 
 ## Package identity and availability
