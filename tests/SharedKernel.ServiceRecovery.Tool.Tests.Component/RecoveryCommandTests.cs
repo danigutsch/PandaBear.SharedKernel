@@ -27,6 +27,18 @@ public sealed class RecoveryCommandTests
     }
 
     [Fact]
+    public void Refuses_a_project_that_differs_from_the_host_management_declaration()
+    {
+        using var root = new TemporaryDirectory();
+        var scenario = new ScriptedDocker(root.Path);
+
+        Action select = () => scenario.Instance("different-project");
+
+        select.ShouldThrow<ArgumentException>();
+        scenario.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Rejects_an_undeclared_service_before_contacting_the_runtime()
     {
         using var root = new TemporaryDirectory();

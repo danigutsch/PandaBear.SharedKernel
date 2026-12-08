@@ -1,4 +1,5 @@
 using System.Text;
+using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Secrets;
 
@@ -16,7 +17,7 @@ internal sealed class ScriptedDocker(string directory, params string[] responses
     internal List<string> Inputs { get; } = [];
 
     /// <summary>Opens a synthetic, fully declared Forgejo service and PostgreSQL instance.</summary>
-    internal RecoveryInstance Instance()
+    internal RecoveryInstance Instance(string? managedProject = null)
     {
         var site = InventoryYamlReader.Read("""
             schemaVersion: 1
@@ -29,6 +30,15 @@ internal sealed class ScriptedDocker(string directory, params string[] responses
               - {id: database, type: postgres, host: host-a, storageRoot: /mnt/db, databaseName: repos, passwordParameter: db-access, passwordSecret: example.sops.yaml#password}
               - {id: forge, type: forgejo, host: host-a, storageRoot: /mnt/forge, database: database, httpNetwork: local, httpPort: 8041, backup: {recipientGroup: holder, repository: owner/project, path: notes/readme, tokenSecret: example.sops.yaml#readOnly}}
             """).ShouldBeSuccess();
+        if (managedProject is not null)
+        {
+            var host = site.Hosts[0] with
+            {
+                Management = new HostManagement(new ManagementSsh("local", 22, "owner", "trust/guest.pub", "OWNER_IDENTITY"), managedProject, "/home/owner/staging", "/var/lib/site-deployment")
+            };
+            site = site with { Hosts = [host] };
+        }
+
         var compose = Path.Join(directory, "compose.yaml");
         File.WriteAllText(compose, "services: {}");
         var selected = RecoveryDeployment.Select(site, "host-a", "forge", "site-a", compose, "trusted");
