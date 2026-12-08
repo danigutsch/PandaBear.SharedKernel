@@ -10,6 +10,9 @@ namespace SharedKernel.InfrastructureInventory;
 public sealed record ForgejoService(string Id, string Host, string StorageRoot, string Database, string HttpNetwork, int HttpPort)
     : InventoryService(Id, Host, StorageRoot)
 {
+    /// <summary>Gets the optional archive custody and independent API readback policy.</summary>
+    public ForgejoBackupPolicy? Backup { get; init; }
+
     /// <summary>Gets the optional Git-over-SSH listener and advertised clone address.</summary>
     public ServiceSshEndpoint? Ssh { get; init; }
 }

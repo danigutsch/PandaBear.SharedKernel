@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.Forgejo;
 using SharedKernel.PostgreSql;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
@@ -37,6 +38,7 @@ internal static class ServiceValidation
                     break;
                 case ForgejoService forgejo:
                     var host = hosts.TryGetValue(forgejo.Host, out var hostIndex) ? inventory.Hosts[hostIndex] : null;
+                    ValidateBackup(forgejo.Backup, inventory, field + ".backup", errors);
                     ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
                     break;
                 default:
@@ -44,6 +46,32 @@ internal static class ServiceValidation
                     break;
             }
         }
+    }
+
+    private static void ValidateBackup(ForgejoBackupPolicy? policy, Inventory inventory, string field, ValidationErrors errors)
+    {
+        if (policy is null)
+        {
+            return;
+        }
+
+        if (!inventory.RecipientGroups.Any(group => group.Id == policy.RecipientGroup))
+        {
+            Report(errors, field + ".recipientGroup", "Expected a declared archive recipient group.");
+        }
+
+        if (!ForgejoRepositoryName.TryParse(policy.Repository, out _, out _))
+        {
+            Report(errors, field + ".repository", "Expected a repository in owner/name form.");
+        }
+
+        if (policy.Path.Length > 4096 || policy.Path.Split('/').Any(part => part is "" or "." or ".."
+            || part.Any(ch => char.IsControl(ch) || ch == '\\')))
+        {
+            Report(errors, field + ".path", "Expected a relative Git file path.");
+        }
+
+        ValidateSecret(policy.TokenSecret, inventory.Secrets, field + ".tokenSecret", errors);
     }
 
     private static void ValidateForgejo(
@@ -90,15 +118,20 @@ internal static class ServiceValidation
             Report(errors, field + ".databaseName", "Expected a PostgreSQL identifier.");
         }
 
-        var reference = SecretRef.Create(service.PasswordSecret);
-        if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
-        {
-            Report(errors, field + ".passwordSecret", "Expected a selector in a declared encrypted file.");
-        }
+        ValidateSecret(service.PasswordSecret, secrets, field + ".passwordSecret", errors);
 
         if (!ids.Add(service.Id + "-db") || !Name(service.PasswordParameter) || !ids.Add(service.PasswordParameter))
         {
             Report(errors, field + ".passwordParameter", "Database resources and secret parameters require unique resource names.");
+        }
+    }
+
+    private static void ValidateSecret(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
+    {
+        var reference = SecretRef.Create(value);
+        if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
+        {
+            Report(errors, field, "Expected a selector in a declared encrypted file.");
         }
     }
 

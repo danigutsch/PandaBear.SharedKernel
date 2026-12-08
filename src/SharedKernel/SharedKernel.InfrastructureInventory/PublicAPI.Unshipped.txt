@@ -190,3 +190,23 @@ override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.GetHashCode() -
 override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.ToString() -> string!
 static SharedKernel.InfrastructureInventory.ServiceSshEndpoint.operator !=(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? left, SharedKernel.InfrastructureInventory.ServiceSshEndpoint? right) -> bool
 static SharedKernel.InfrastructureInventory.ServiceSshEndpoint.operator ==(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? left, SharedKernel.InfrastructureInventory.ServiceSshEndpoint? right) -> bool
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.<Clone>$() -> SharedKernel.InfrastructureInventory.ForgejoBackupPolicy!
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.Deconstruct(out string! RecipientGroup, out string! Repository, out string! Path, out string! TokenSecret) -> void
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.Equals(SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? other) -> bool
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.ForgejoBackupPolicy(string! RecipientGroup, string! Repository, string! Path, string! TokenSecret) -> void
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.Path.get -> string!
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.Path.init -> void
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.RecipientGroup.get -> string!
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.RecipientGroup.init -> void
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.Repository.get -> string!
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.Repository.init -> void
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.TokenSecret.get -> string!
+SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.TokenSecret.init -> void
+SharedKernel.InfrastructureInventory.ForgejoService.Backup.get -> SharedKernel.InfrastructureInventory.ForgejoBackupPolicy?
+SharedKernel.InfrastructureInventory.ForgejoService.Backup.init -> void
+override SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.ToString() -> string!
+static SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.operator !=(SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? left, SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? right) -> bool
+static SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.operator ==(SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? left, SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? right) -> bool
