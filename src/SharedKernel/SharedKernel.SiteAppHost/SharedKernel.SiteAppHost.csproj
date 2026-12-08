@@ -13,8 +13,7 @@
         <ProjectReference Include="../SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj" />
         <None Include="README.md" Pack="true" PackagePath="\" />
         <None Include="template/.template.config/template.json" Pack="true" PackagePath="templates/site/.template.config/" />
-        <Compile Remove="template/Program.cs" />
-        <None Include="template/Program.cs" Pack="true" PackagePath="templates/site/" />
+        <None Update="template/Program.template" Pack="true" PackagePath="templates/site/Program.template" />
     </ItemGroup>
 
     <!-- The consuming AppHost uses the pinned Aspire CLI for native tools on its platform. Pack the matching AppHost and engine
