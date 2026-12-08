@@ -42,6 +42,7 @@
       {
         "paths": ["samples/homelab/*"],
         "tests": [
+          "tests/SharedKernel.ServiceRecovery.Tool.Tests.Component/SharedKernel.ServiceRecovery.Tool.Tests.Component.csproj",
           "tests/SharedKernel.SiteAppHost.Tests.Component/SharedKernel.SiteAppHost.Tests.Component.csproj",
           "tests/SharedKernel.InfrastructureInventory.Sops.Tests.Component/SharedKernel.InfrastructureInventory.Sops.Tests.Component.csproj",
           "tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj"
@@ -138,6 +139,7 @@
     ],
     "ownership": {
       "owners": [
+        { "tests": "SharedKernel.ServiceRecovery.Tool.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.ServiceRecovery/*"] },
         { "tests": "SharedKernel.AspNetCore.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/*"] },
         { "tests": "SharedKernel.AspNetCore.Tests", "covers": ["src/SharedKernel/SharedKernel.HttpCaching.AspNetCore/*"] },
         { "tests": "SharedKernel.Aspire.Hosting.Tests", "covers": ["src/SharedKernel/SharedKernel.Aspire.Hosting.ClamAv/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Forgejo/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Grafana/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/*"] },

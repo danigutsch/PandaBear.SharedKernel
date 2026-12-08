@@ -86,6 +86,7 @@
   <Project Path="src/SharedKernel/SharedKernel.Review/SharedKernel.Review.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Scheduling/SharedKernel.Scheduling.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.ServiceDefaults/SharedKernel.ServiceDefaults.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Style.Analyzers/SharedKernel.Style.Analyzers.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Style.CodeFixes/SharedKernel.Style.CodeFixes.csproj" />
@@ -315,6 +316,8 @@
   <Project Path="src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj" />
   <Project Path="tests/SharedKernel.InfrastructureInventory.Yaml.Tests.Unit/SharedKernel.InfrastructureInventory.Yaml.Tests.Unit.csproj" />
   <Project Path="tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj" />
+  <Project Path="tools/SharedKernel.ServiceRecovery.Tool/SharedKernel.ServiceRecovery.Tool.csproj" />
+  <Project Path="tests/SharedKernel.ServiceRecovery.Tool.Tests.Component/SharedKernel.ServiceRecovery.Tool.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.InfrastructureInventory.Sops/SharedKernel.InfrastructureInventory.Sops.csproj" />
   <Project Path="tests/SharedKernel.InfrastructureInventory.Sops.Tests.Component/SharedKernel.InfrastructureInventory.Sops.Tests.Component.csproj" />

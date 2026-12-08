@@ -54,6 +54,8 @@ never hold a client address. The partition limiter, its fallback and its telemet
 
 `SharedKernel.Processes.OpenSsh.Tests.Component` verifies dedicated identity and host-pin handling, SFTP destinations and Linux argument boundaries.
 
+`SharedKernel.ServiceRecovery.Tool.Tests.Component` exercises the recovery commands and site selection before a native operation.
+
 ## Shared test services
 
 `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;

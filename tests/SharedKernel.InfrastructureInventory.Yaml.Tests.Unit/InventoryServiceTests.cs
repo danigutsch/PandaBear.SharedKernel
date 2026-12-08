@@ -34,6 +34,21 @@ public sealed class InventoryServiceTests
     }
 
     [Theory]
+    [InlineData("users", "owner/project", "docs/README.md", "example.sops.yaml#token", true)]
+    [InlineData("missing", "owner/project", "docs/README.md", "example.sops.yaml#token", false)]
+    [InlineData("users", "owner/../project", "docs/README.md", "example.sops.yaml#token", false)]
+    [InlineData("users", "owner/project", "../config", "example.sops.yaml#token", false)]
+    [InlineData("users", "owner/project", "README.md", "other.sops.yaml#token", false)]
+    [InlineData("users", "owner/project", "README.md", "example.sops.yaml#password", false)]
+    public void Checks_archive_custody_and_private_readback_references(string group, string repository, string path, string token, bool valid)
+    {
+        var policy = $"backup: {{recipientGroup: {group}, repository: {repository}, path: {path}, tokenSecret: {token}}}";
+        var yaml = Site.Replace("httpPort: 8041}", "httpPort: 8041, " + policy + "}", StringComparison.Ordinal);
+
+        InventoryYamlReader.Read(yaml).IsSuccess.ShouldBe(valid);
+    }
+
+    [Theory]
     [InlineData("https://git.example.test/", true)]
     [InlineData("http://git.example.test:8080/forge", true)]
     [InlineData("/forge", false)]
