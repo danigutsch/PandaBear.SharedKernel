@@ -14,6 +14,11 @@ internal static class ServiceObservationFixture
         {
             var scenario = observe();
             var args = run.Arguments;
+            if (args.Contains("recovery-status"))
+            {
+                return new ProcessOutput(scenario is "fenced" or "capture-journal" or "restore-journal" ? 75 : 0, "");
+            }
+
             if (args.Contains("check-data"))
             {
                 return new ProcessOutput(0, scenario == "initialized" ? "x" : "");
@@ -45,7 +50,8 @@ internal static class ServiceObservationFixture
                 var image = args[^1] == forge ? "forge-image" : "store-image";
                 var actual = scenario == "image" && args[^1] == forge ? "other" : image + "-sha";
                 var health = scenario == "unhealthy" && args[^1] == forge ? "unhealthy" : "healthy";
-                return new ProcessOutput(0, string.Join('|', image, actual, "running", health, "unless-stopped"));
+                var status = scenario is "fenced" or "capture-journal" or "restore-journal" && args[^1] == forge ? "exited" : "running";
+                return new ProcessOutput(0, string.Join('|', image, actual, status, health, "unless-stopped"));
             }
 
             if (args[^1] == store)

@@ -25,7 +25,7 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
 
     /// <summary>Determines the native layout expected for each declared service.</summary>
     internal static string[] Layout(IEnumerable<InventoryService> services) =>
-        [.. services.SelectMany(static service => new[] { service.Id, service is PostgresService ? "postgres" : "forgejo", service.StorageRoot })];
+        [.. services.SelectMany(static service => new[] { service.Id, service is PostgresService ? "postgres" : "forgejo", service.StorageRoot, service is PostgresService db ? db.DatabaseName : "-" })];
 
     /// <summary>Runs a read-only guest process and returns only its selected public output.</summary>
     internal static async Task<Result<string>> Read(IProcessRunner observer, string command, string[] arguments, CancellationToken token)

@@ -14,7 +14,7 @@ public sealed class ServiceClaimTests
     public async Task Stale_artifact_or_credentials_stop_before_the_privileged_transaction(string expectedDigest, string expectedCredentials)
     {
         var absent = "/var/lib/unused-claim-" + Guid.NewGuid().ToString("N") + "/state";
-        var command = ServiceGuest.Script(GuestServiceFiles.Apply, absent, "host", "project", expectedDigest, expectedCredentials, "digest", "credentials", "1", "", "");
+        var command = ServiceGuest.Script(GuestServiceFiles.Apply, absent, "host", "project", expectedDigest, expectedCredentials, "digest", "credentials", "1", "", "", "helper-image");
 
         var result = await new SystemProcessRunner().Run(command, null, TestContext.Current.CancellationToken);
 

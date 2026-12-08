@@ -34,6 +34,23 @@ internal static class ServiceDeployment
             return state.ToResult();
         }
 
+        var databases = services.OfType<PostgresService>().ToArray();
+        if (!state.Value.ExtraMembers)
+        {
+            foreach (var database in databases)
+            {
+                if (state.Value.Containers.TryGetValue(database.Id, out var container))
+                {
+                    var allowed = await ServiceGuest.Read(guest.Observer, "/bin/sh", ["-eu", "-c", GuestRecoveryInterlock.Probe, "recovery-status", container, database.DatabaseName], token).ConfigureAwait(false);
+                    if (allowed.IsFailure)
+                    {
+                        await report.WriteLineAsync(("resolve recovery or database availability before reconciling " + database.Id).AsMemory(), token).ConfigureAwait(false);
+                        return verb == "plan" ? Result.Ok() : Result.Error("The existing database is unavailable, fenced or has unfinished recovery. Service reconciliation requires a writable deployment.");
+                    }
+                }
+            }
+        }
+
         foreach (var difference in state.Value.Changes)
         {
             await report.WriteLineAsync(difference.AsMemory(), token).ConfigureAwait(false);
@@ -54,7 +71,6 @@ internal static class ServiceDeployment
             return Result.Error("An existing service requires a reviewed removal or storage migration before this placement can be applied.");
         }
 
-        var databases = services.OfType<PostgresService>().ToArray();
         var opened = await openPasswords(databases, token).ConfigureAwait(false);
         if (opened.IsFailure)
         {
@@ -74,7 +90,7 @@ internal static class ServiceDeployment
         var management = host.Management!;
         var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, host.Id, management.Project, GuestServiceFiles.Apply,
             state.Value.Digest, state.Value.Credentials, inputs.Digest, inputs.Credentials, inputs.Compose.Length.ToString(CultureInfo.InvariantCulture),
-            state.Value.Digest == inputs.Digest ? string.Join(' ', state.Value.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), .. ServiceGuest.Layout(services)]);
+            state.Value.Digest == inputs.Digest ? string.Join(' ', state.Value.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), inputs.Images[services[0].Id], .. ServiceGuest.Layout(services)]);
         var framed = passwords.Frame(inputs.Compose);
         try
         {

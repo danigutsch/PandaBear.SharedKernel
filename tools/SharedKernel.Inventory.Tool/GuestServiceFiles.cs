@@ -101,7 +101,7 @@ internal static class GuestServiceFiles
         state=$1; host=$2; project=$3; shift 3
         check_state
         check_project
-        while [ "$#" -gt 0 ]; do check_layout "$1" "$2" "$3"; shift 3; done
+        while [ "$#" -gt 0 ]; do check_layout "$1" "$2" "$3"; shift 4; done
         printf '%s\n%s\n' "$active" "$previous"
         """;
 
@@ -115,23 +115,25 @@ internal static class GuestServiceFiles
         """;
 
     /// <summary>Revalidates the observed claims under lock, persists ownership and consumes a framed artifact and dotenv stream.</summary>
-    internal const string Apply = Files + "\n" + """
-        state=$1; host=$2; project=$3; observed=$4; observed_credentials=$5; digest=$6; credentials=$7; length=$8; forced=$9; shift 9; roster=$1; shift
+    internal const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + """
+        state=$1; host=$2; project=$3; observed=$4; observed_credentials=$5; digest=$6; credentials=$7; length=$8; forced=$9; shift 9; roster=$1; helper=$2; shift 2
         check_state
         if [ "$active" != "$observed" ] || [ "$previous" != "$observed_credentials" ]; then exit 75; fi
         check_project
-        validate_layouts() { while [ "$#" -gt 0 ]; do check_layout "$1" "$2" "$3" || return 1; shift 3; done; }
+        validate_layouts() { while [ "$#" -gt 0 ]; do check_layout "$1" "$2" "$3" || return 1; shift 4; done; }
         validate_layouts "$@"
         [ "$(stat -f -c %T /dev/shm)" = tmpfs ]
+        docker=/usr/bin/docker
+        prepare_leases
+        take_lease "site-operation-$project"
+        reserve_databases "$@"
         if [ "$owner" = - ]; then
           claim=$(mktemp "${state%/*}/.compose-owner.XXXXXXXXXX")
-          trap 'rm -f -- "$claim"' EXIT
           printf '%s' "$host/$project" > "$claim"
           ln -- "$claim" "$state/owner"
           rm -- "$claim"
         fi
         tmp=$(mktemp "$state/.compose.XXXXXXXXXX")
-        trap 'rm -f -- "$tmp"' EXIT
         dd iflag=fullblock bs="$length" count=1 status=none > "$tmp"
         test "$(sha256sum -- "$tmp")" = "$digest  $tmp"
         artifact=$state/compose-$digest.yaml
@@ -142,7 +144,7 @@ internal static class GuestServiceFiles
           ln -- "$tmp" "$artifact"
         fi
         while [ "$#" -gt 0 ]; do
-          id=$1; kind=$2; data=$3; shift 3
+          id=$1; kind=$2; data=$3; shift 4
           trusted_tree "${data%/*}" yes
           if [ ! -d "$data" ]; then mkdir -m 0755 -- "$data"; fi
           if [ ! -e "$state/layout.$id" ]; then write_marker "$state/layout.$id" "$kind:$data"; fi
