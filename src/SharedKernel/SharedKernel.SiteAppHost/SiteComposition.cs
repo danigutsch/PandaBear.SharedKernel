@@ -32,6 +32,7 @@ internal static class SiteComposition
             .WithEnvironment("POSTGRES_DB", service.DatabaseName)
             .PublishAsDockerComposeService((_, container) =>
             {
+                container.Restart = "unless-stopped";
                 container.Ports.Clear();
                 container.Volumes.Add(Bind(service.StorageRoot, "/var/lib/postgresql"));
                 container.Healthcheck = new Healthcheck
@@ -56,13 +57,17 @@ internal static class SiteComposition
         ForgejoService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
         var publishedEndpoint = PublishedEndpoint(addresses, service.HttpNetwork, service.HttpPort);
+        var rootUrl = service.ExternalUrl is { } externalUrl
+            ? externalUrl.AbsoluteUri.TrimEnd('/') + "/"
+            : builder.ExecutionContext.IsRunMode
+                ? string.Create(CultureInfo.InvariantCulture, $"http://localhost:{service.HttpPort}/")
+                : $"http://{publishedEndpoint}/";
         var server = builder.AddForgejo(service.Id, database)
             .WithEndpoint("http", endpoint => endpoint.Port = service.HttpPort)
-            .WithEnvironment("FORGEJO__server__ROOT_URL", builder.ExecutionContext.IsRunMode
-                ? string.Create(CultureInfo.InvariantCulture, $"http://localhost:{service.HttpPort}/")
-                : $"http://{publishedEndpoint}/")
+            .WithEnvironment("FORGEJO__server__ROOT_URL", rootUrl)
             .PublishAsDockerComposeService((_, container) =>
             {
+                container.Restart = "unless-stopped";
                 container.Ports.Clear();
                 container.Ports.Add($"{publishedEndpoint}:3000");
                 if (service.Ssh is { } ssh)

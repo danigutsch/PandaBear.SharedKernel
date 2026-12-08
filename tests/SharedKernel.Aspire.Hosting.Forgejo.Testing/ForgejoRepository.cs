@@ -9,6 +9,13 @@ internal static class ForgejoRepository
     /// <summary>Reads the authenticated repository blob identifier and checks its contents.</summary>
     internal static async Task<string> ReadBlob(HttpClient client, CancellationToken ct)
     {
+        using var repository = JsonDocument.Parse(await client.GetStringAsync(new Uri("/api/v1/repos/example-owner/backup-check", UriKind.Relative), ct));
+        if (!repository.RootElement.GetProperty("private").GetBoolean()
+            || repository.RootElement.GetProperty("clone_url").GetString() != "https://forgejo.example.test/example-owner/backup-check.git")
+        {
+            throw new InvalidDataException("The private repository did not advertise its configured public clone URL.");
+        }
+
         using var result = JsonDocument.Parse(await client.GetStringAsync(new Uri("/api/v1/repos/example-owner/backup-check/contents/README.md", UriKind.Relative), ct));
         var blob = result.RootElement.GetProperty("sha").GetString();
         var encoded = result.RootElement.GetProperty("content").GetString();

@@ -64,8 +64,18 @@ internal static class InventorySchema
                 ssh = new ServiceSshEndpoint(Text(endpoint["network"], "network"), Text(endpoint["host"], "host"), Port(endpoint, "port"));
             }
 
+            Uri? externalUrl = null;
+            if (service.Remove("externalUrl", out var url) && !Uri.TryCreate(Text(url, "externalUrl"), UriKind.Absolute, out externalUrl))
+            {
+                throw new FormatException("Expected an absolute URL for externalUrl.");
+            }
+
             Fields(service, "Forgejo service", "id", "type", "host", "storageRoot", "database", "httpNetwork", "httpPort");
-            return new ForgejoService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), Field("httpNetwork"), Port(service, "httpPort")) { Ssh = ssh };
+            return new ForgejoService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), Field("httpNetwork"), Port(service, "httpPort"))
+            {
+                ExternalUrl = externalUrl,
+                Ssh = ssh
+            };
         }
 
         throw new FormatException("Unsupported service type.");

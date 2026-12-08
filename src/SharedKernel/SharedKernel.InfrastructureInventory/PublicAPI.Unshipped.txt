@@ -121,6 +121,8 @@ SharedKernel.InfrastructureInventory.ForgejoService.Database.get -> string!
 SharedKernel.InfrastructureInventory.ForgejoService.Database.init -> void
 SharedKernel.InfrastructureInventory.ForgejoService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out string! Database, out string! HttpNetwork, out int HttpPort) -> void
 SharedKernel.InfrastructureInventory.ForgejoService.Equals(SharedKernel.InfrastructureInventory.ForgejoService? other) -> bool
+SharedKernel.InfrastructureInventory.ForgejoService.ExternalUrl.get -> System.Uri?
+SharedKernel.InfrastructureInventory.ForgejoService.ExternalUrl.init -> void
 SharedKernel.InfrastructureInventory.ForgejoService.ForgejoService(string! Id, string! Host, string! StorageRoot, string! Database, string! HttpNetwork, int HttpPort) -> void
 SharedKernel.InfrastructureInventory.ForgejoService.HttpPort.get -> int
 SharedKernel.InfrastructureInventory.ForgejoService.HttpPort.init -> void

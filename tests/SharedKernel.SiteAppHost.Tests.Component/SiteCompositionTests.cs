@@ -63,6 +63,7 @@ public sealed class SiteCompositionTests
         var publishedDatabase = new Service { Name = server.Name };
         var publisher = publishedServerResource.Annotations.OfType<DockerComposeServiceCustomizationAnnotation>().ShouldHaveSingleItem();
         publisher.Configure(new DockerComposeServiceResource(server.Name, publishedServerResource, environment), publishedDatabase);
+        publishedDatabase.Restart.ShouldBe("unless-stopped");
         publishedDatabase.Ports.ShouldBeEmpty();
         publishedDatabase.Volumes.ShouldHaveSingleItem().Source.ShouldBe(root + "/postgres");
         var publishedForgejo = new Service { Name = forgejo.Name };
@@ -72,7 +73,16 @@ public sealed class SiteCompositionTests
         var expectedPorts = lab == "alpha"
             ? new[] { FormattableString.Invariant($"{address}:{port}:3000"), $"{address}:6122:2222" }
             : [FormattableString.Invariant($"{address}:{port}:3000")];
+        publishedForgejo.Restart.ShouldBe("unless-stopped");
         publishedForgejo.Ports.ToArray().ShouldBe(expectedPorts);
+        var variables = new Dictionary<string, object>();
+        var context = new EnvironmentCallbackContext(publish.ExecutionContext, publishedForgejoResource, variables, TestContext.Current.CancellationToken);
+        foreach (var annotation in publishedForgejoResource.Annotations.OfType<EnvironmentCallbackAnnotation>())
+        {
+            await annotation.Callback(context);
+        }
+
+        variables["FORGEJO__server__ROOT_URL"].ShouldBe(lab == "alpha" ? "https://git.alpha.example/" : FormattableString.Invariant($"http://{address}:{port}/"));
         publishedForgejo.DependsOn[server.Name].Condition.ShouldBe("service_healthy");
         publishedForgejo.Volumes.Select(volume => volume.Source).ToArray().ShouldBe(mounts);
     }

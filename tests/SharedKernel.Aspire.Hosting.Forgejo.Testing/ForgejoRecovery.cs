@@ -24,13 +24,15 @@ internal sealed class ForgejoRecovery : IAsyncDisposable
     internal async Task<string> Restore(AspireTestApplication application, CancellationToken ct)
     {
         using var live = application.CreateHttpClient("original");
-        var password = Guid.NewGuid().ToString("N");
-        await _runtime.Run(ct, "exec", Topology.Source, "forgejo", "admin", "user", "create", "--username", "example-owner", "--password", password,
-            "--email", "owner@example.invalid", "--must-change-password=false");
-        live.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"example-owner:{password}")));
+        await _runtime.Run(ct, "exec", Topology.Source, "forgejo", "admin", "user", "create", "--admin", "--username", "example-owner", "--random-password",
+            "--random-password-length", "40", "--email", "owner@example.invalid", "--must-change-password=false");
+        var writer = await IssueToken("fixture-writer", "write:user,write:repository", ct);
+        live.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", writer);
         using var create = new StringContent("""{"name":"backup-check","auto_init":true,"private":true}""", Encoding.UTF8, "application/json");
         using var reply = await live.PostAsync(new Uri("/api/v1/user/repos", UriKind.Relative), create, ct);
         reply.EnsureSuccessStatusCode();
+        var reader = await IssueToken("independent-reader", "read:repository", ct);
+        live.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", reader);
         var commit = await ForgejoRepository.ReadBlob(live, ct);
 
         await _runtime.Run(ct, "restart", Topology.Source);
@@ -60,7 +62,7 @@ internal sealed class ForgejoRecovery : IAsyncDisposable
         return new DbConnectionStringBuilder
         {
             ["Endpoint"] = application.GetEndpoint("recovered", "http").AbsoluteUri,
-            ["Password"] = password,
+            ["Token"] = reader,
             ["Blob"] = commit,
         }.ConnectionString;
     }
@@ -76,13 +78,19 @@ internal sealed class ForgejoRecovery : IAsyncDisposable
         }
 
         using var client = new HttpClient { BaseAddress = endpoint };
-        var credentials = "example-owner:" + (string)connection["Password"];
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", (string)connection["Token"]);
         var actual = await ForgejoRepository.ReadBlob(client, ct);
         if (actual != (string)connection["Blob"])
         {
             throw new InvalidDataException("The recovered repository returned a different Git blob.");
         }
+    }
+
+    private async Task<string> IssueToken(string name, string scopes, CancellationToken ct)
+    {
+        var output = await _runtime.Run(ct, "exec", Topology.Source, "forgejo", "admin", "user", "generate-access-token", "--username", "example-owner",
+            "--token-name", name, "--scopes", scopes, "--raw");
+        return output.Trim();
     }
 
     /// <inheritdoc />
