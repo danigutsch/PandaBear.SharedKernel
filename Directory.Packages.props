@@ -3,6 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <MediatorRoslynAnalyzersVersion>5.12.0</MediatorRoslynAnalyzersVersion>
+    <ResultsNet10RoslynVersion>5.9.0</ResultsNet10RoslynVersion>
     <MediatorRoslynVersion>5.12.0</MediatorRoslynVersion>
     <CodeFixStringToolsVersion>18.12.2</CodeFixStringToolsVersion>
   </PropertyGroup>

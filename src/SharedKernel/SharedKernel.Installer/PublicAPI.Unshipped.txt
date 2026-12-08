@@ -1,0 +1,13 @@
+#nullable enable
+SharedKernel.Installer.DebianPreseed
+SharedKernel.Installer.NoCloudSource
+SharedKernel.Installer.UbuntuAutoinstall
+SharedKernel.Installer.UbuntuCommissioning
+SharedKernel.Installer.UbuntuCommissioning.UbuntuCommissioning(string! confirmedDiskSerial, string! temporaryUnlock, string! passwordHash) -> void
+SharedKernel.Installer.UbuntuHost
+SharedKernel.Installer.UbuntuHost.UbuntuHost(string! diskSerial, string! hostname, string! username, string! sshPublicKey) -> void
+static SharedKernel.Installer.DebianPreseed.Render(string! template, string! storage, string! account, string! fullName, string! sshPublicKey) -> SharedKernel.Results.Result<string!>
+static SharedKernel.Installer.NoCloudSource.Render(string! address) -> SharedKernel.Results.Result<string!>
+static SharedKernel.Installer.UbuntuAutoinstall.Render(string! template, SharedKernel.Installer.UbuntuHost! host, SharedKernel.Installer.UbuntuCommissioning! commissioning) -> SharedKernel.Results.Result<string!>
+static SharedKernel.Installer.UbuntuAutoinstall.InteractiveSeed.get -> string!
+static SharedKernel.Installer.DebianPreseed.InteractiveSeed.get -> string!

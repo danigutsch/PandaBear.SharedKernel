@@ -101,6 +101,8 @@ flowchart TB
     SharedKernel_InfrastructureInventory_Sops[SharedKernel.InfrastructureInventory.Sops] --> SharedKernel_Secrets[SharedKernel.Secrets]
     SharedKernel_InfrastructureInventory_Yaml[SharedKernel.InfrastructureInventory.Yaml] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_InfrastructureInventory_Yaml[SharedKernel.InfrastructureInventory.Yaml] --> SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory]
+    SharedKernel_Installer[SharedKernel.Installer] --> SharedKernel_Encodings[SharedKernel.Encodings]
+    SharedKernel_Installer[SharedKernel.Installer] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_IntegrationTesting[SharedKernel.IntegrationTesting] --> SharedKernel_Testing_Xunit[SharedKernel.Testing.Xunit]
     SharedKernel_LoadTesting[SharedKernel.LoadTesting] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
     SharedKernel_LoadTesting[SharedKernel.LoadTesting] --> SharedKernel_IO[SharedKernel.IO]

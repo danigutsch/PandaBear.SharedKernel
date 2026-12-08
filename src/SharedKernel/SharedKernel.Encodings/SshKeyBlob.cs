@@ -1,18 +1,26 @@
 using System.Buffers.Binary;
-using System.Text;
 
-namespace SharedKernel.Secrets;
+namespace SharedKernel.Encodings;
 
 /// <summary>Checks that bytes are exactly one SSH public key of a given type, with nothing after it.</summary>
-internal static class SshKeyBlob
+public static class SshKeyBlob
 {
     private const int Ed25519KeyLength = 32;
 
     /// <summary>Returns whether <paramref name="blob"/> is a well-formed <paramref name="type"/> key: ed25519 is a 32-byte string, rsa is two minimal positive integers, and nothing follows.</summary>
-    internal static bool IsExactly(string type, ReadOnlySpan<byte> blob)
+    /// <param name="type">One of the supported key types, <c>ssh-ed25519</c> or <c>ssh-rsa</c>.</param>
+    /// <param name="blob">Decoded binary content of the OpenSSH public key.</param>
+    /// <returns>Whether the complete blob encodes a key of the requested type.</returns>
+    public static bool IsExactly(string type, ReadOnlySpan<byte> blob)
     {
+        ReadOnlySpan<byte> expected = type switch
+        {
+            "ssh-ed25519" => "ssh-ed25519"u8,
+            "ssh-rsa" => "ssh-rsa"u8,
+            _ => []
+        };
         var rest = blob;
-        if (!TryReadString(ref rest, out var name) || !name.SequenceEqual(Encoding.ASCII.GetBytes(type)))
+        if (expected.IsEmpty || !TryReadString(ref rest, out var name) || !name.SequenceEqual(expected))
         {
             return false;
         }

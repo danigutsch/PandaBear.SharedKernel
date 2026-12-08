@@ -51,6 +51,7 @@ never hold a client address. The partition limiter, its fallback and its telemet
 `SharedKernel.InfrastructureInventory.Sops.Tests.Component` checks encrypted files from a synthetic repository against its declared recipients.
 `SharedKernel.InfrastructureInventory.Yaml.Tests.Unit` reads synthetic site documents through the versioned YAML schema.
 `SharedKernel.Inventory.Tool.Tests.Component` exercises the inventory command against site files.
+`SharedKernel.Installer.Tests.Unit` renders Debian and Ubuntu seed templates with synthetic commissioning identities and checks public NoCloud boot arguments.
 
 ## Shared test services
 
