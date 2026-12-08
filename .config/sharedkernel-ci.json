@@ -143,6 +143,7 @@
         { "tests": "SharedKernel.Messaging.IntegrationEvents.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Messaging.IntegrationEvents/*"] },
         { "tests": "SharedKernel.ObjectStorage.FileSystem.Tests", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
         { "tests": "SharedKernel.ObjectStorage.S3.Tests", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
+        { "tests": "SharedKernel.Npgsql.Tests", "covers": ["src/SharedKernel/SharedKernel.IntegrationTesting/*"] },
         { "tests": "SharedKernel.Observability.Tests", "covers": ["src/SharedKernel/SharedKernel.Observability.Npgsql/*"] },
         { "tests": "SharedKernel.RepoConfig.Tests", "covers": ["tools/SharedKernel.RepoConfig.Tool/*"] },
         { "tests": "SharedKernel.Repository.Tests", "covers": ["src/SharedKernel/SharedKernel.CI/*", "tools/SharedKernel.CI.Tool/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
