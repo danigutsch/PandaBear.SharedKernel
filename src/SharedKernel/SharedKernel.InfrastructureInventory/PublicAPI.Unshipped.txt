@@ -190,3 +190,5 @@ override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.GetHashCode() -
 override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.ToString() -> string!
 static SharedKernel.InfrastructureInventory.ServiceSshEndpoint.operator !=(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? left, SharedKernel.InfrastructureInventory.ServiceSshEndpoint? right) -> bool
 static SharedKernel.InfrastructureInventory.ServiceSshEndpoint.operator ==(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? left, SharedKernel.InfrastructureInventory.ServiceSshEndpoint? right) -> bool
+SharedKernel.InfrastructureInventory.Inventory.VariableDocuments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.InfrastructureInventory.Inventory.VariableDocuments.init -> void

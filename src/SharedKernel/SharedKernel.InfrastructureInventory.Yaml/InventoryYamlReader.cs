@@ -66,7 +66,21 @@ public static class InventoryYamlReader
         {
             var inventory = InventorySchema.Read(root);
             var validation = InventoryValidator.Validate(inventory);
-            return validation.IsFailure ? Result<Inventory>.FromError(validation.ErrorDetails) : Result.Ok(inventory);
+            if (validation.IsFailure)
+            {
+                return Result<Inventory>.FromError(validation.ErrorDetails);
+            }
+
+            foreach (var destination in inventory.VariableDocuments.Keys)
+            {
+                var document = InventoryVariableRenderer.Render(inventory, destination);
+                if (document.TryGetError(out var invalid))
+                {
+                    return Result<Inventory>.FromError(invalid);
+                }
+            }
+
+            return Result.Ok(inventory);
         }
         catch (FormatException error)
         {
