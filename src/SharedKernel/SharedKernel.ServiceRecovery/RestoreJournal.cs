@@ -18,13 +18,13 @@ internal sealed record RestoreJournal(RecoveryInstance Target, string Operation,
     /// <exception cref="RecoveryException">The operator selected a different archive or the operation identity is invalid.</exception>
     internal static async Task<RestoreJournal?> Find(RecoveryInstance target, string digest, CancellationToken ct)
     {
-        if ((await target.Docker.Sql(target.Postgres, "postgres", $"SELECT to_regclass('{Table}')", ct).ConfigureAwait(false)).Length == 0)
+        if (!await target.Docker.Boolean(target.Postgres, "postgres", $"SELECT to_regclass('{Table}') IS NOT NULL", ct).ConfigureAwait(false))
         {
             return null;
         }
 
-        var saved = await target.Docker.Sql(target.Postgres, "postgres", $"SELECT operation || ':' || digest FROM {Table} WHERE database_name='{target.Database}'", ct).ConfigureAwait(false);
-        if (saved.Length == 0)
+        var saved = await target.Docker.Sql(target.Postgres, "postgres", $"SELECT COALESCE((SELECT operation || ':' || digest FROM {Table} WHERE database_name='{target.Database}'), 'absent')", ct).ConfigureAwait(false);
+        if (saved == "absent")
         {
             return null;
         }
@@ -49,8 +49,8 @@ internal sealed record RestoreJournal(RecoveryInstance Target, string Operation,
     }
 
     /// <summary>Checks which phase of the database swap is durably visible.</summary>
-    internal async Task<bool> IsSwapped(CancellationToken ct) =>
-        await Target.Docker.Sql(Target.Postgres, "postgres", $"SELECT EXISTS (SELECT FROM pg_database WHERE datname='{Original}')", ct).ConfigureAwait(false) == "t";
+    internal Task<bool> IsSwapped(CancellationToken ct) =>
+        Target.Docker.Boolean(Target.Postgres, "postgres", $"SELECT EXISTS (SELECT FROM pg_database WHERE datname='{Original}')", ct);
 
     /// <summary>Commits two database renames in a single transaction.</summary>
     internal Task<string> Swap(string outgoing, string incoming, CancellationToken ct) => Target.Docker.Sql(Target.Postgres, "postgres",

@@ -4,12 +4,12 @@ namespace SharedKernel.ServiceRecovery.Tests;
 public sealed class RecoveryJournalTests
 {
     [Theory]
-    [InlineData("")]
-    [InlineData("service_recovery.installations")]
+    [InlineData("f")]
+    [InlineData("t")]
     public async Task A_new_target_has_no_interrupted_installation(string table)
     {
         using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, table, "");
+        var scenario = new ScriptedDocker(root.Path, table, "absent");
         var target = scenario.Instance();
 
         var journal = await RestoreJournal.Find(target, new string('b', 64), TestContext.Current.CancellationToken);
@@ -18,12 +18,13 @@ public sealed class RecoveryJournalTests
     }
 
     [Theory]
+    [InlineData("")]
     [InlineData("wrong-operation")]
     [InlineData("67f9834b1f024be2a7de9741a3b54a95:original-archive")]
     public async Task An_interrupted_installation_rejects_an_invalid_or_unrelated_archive(string row)
     {
         using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, "service_recovery.installations", row);
+        var scenario = new ScriptedDocker(root.Path, "t", row);
         var target = scenario.Instance();
 
         Func<Task> read = () => RestoreJournal.Find(target, new string('a', 64), TestContext.Current.CancellationToken);
@@ -38,7 +39,7 @@ public sealed class RecoveryJournalTests
         using var root = new TemporaryDirectory();
         const string operation = "67f9834b1f024be2a7de9741a3b54a95";
         var digest = new string('d', 64);
-        var scenario = new ScriptedDocker(root.Path, "service_recovery.installations", operation + ":" + digest, "t", "", "");
+        var scenario = new ScriptedDocker(root.Path, "t", operation + ":" + digest, "t", "", "");
         var target = scenario.Instance();
         var ct = TestContext.Current.CancellationToken;
 

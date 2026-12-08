@@ -61,6 +61,33 @@ public sealed class RecoveryDockerTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("unknown")]
+    public async Task An_incomplete_native_running_state_cannot_authorize_restoration(string state)
+    {
+        using var root = new TemporaryDirectory();
+        var scenario = new ScriptedDocker(root.Path, state);
+        var site = scenario.Instance();
+
+        Func<Task> read = () => site.IsRunning(TestContext.Current.CancellationToken);
+
+        await read.ShouldThrow<RecoveryException>();
+    }
+
+    [Fact]
+    public async Task Refuses_truncated_native_image_observations_even_when_both_are_empty()
+    {
+        using var root = new TemporaryDirectory();
+        const string repository = "codeberg.org/forgejo/forgejo";
+        var runtime = new ScriptedDocker(root.Path, repository + "@sha256:" + new string('a', 64), "", "");
+        var site = runtime.Instance();
+
+        Func<Task> check = () => site.Docker.CheckImage(site.Forgejo, "forge", repository, TestContext.Current.CancellationToken);
+
+        await check.ShouldThrow<RecoveryException>();
+    }
+
+    [Theory]
     [InlineData("tag", false, false)]
     [InlineData("digest", false, false)]
     [InlineData("digest", true, true)]

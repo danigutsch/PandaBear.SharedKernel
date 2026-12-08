@@ -28,14 +28,9 @@ internal sealed class CaptureArtifacts(CaptureJournal journal)
     internal async Task Remove(CancellationToken ct)
     {
         var source = journal.Source;
-        var helpers = await source.Docker.Run(ct, "ps", "--all", "--quiet", "--no-trunc", "--filter", "label=" + Label).ConfigureAwait(false);
-        foreach (var id in helpers.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        var helpers = await source.Docker.Helpers(Label, ct).ConfigureAwait(false);
+        foreach (var id in helpers)
         {
-            if (id.Length != 64 || !id.All(char.IsAsciiHexDigitLower))
-            {
-                throw new RecoveryException("The capture's plaintext helper identifier was invalid.");
-            }
-
             await source.Docker.Run(ct, "rm", "--force", id).ConfigureAwait(false);
         }
 

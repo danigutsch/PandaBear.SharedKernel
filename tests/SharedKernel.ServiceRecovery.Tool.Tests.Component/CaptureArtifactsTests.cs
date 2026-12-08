@@ -9,13 +9,13 @@ public sealed class CaptureArtifactsTests
         using var root = new TemporaryDirectory();
         var operation = Guid.NewGuid().ToString("N");
         var helper = new string('a', 64);
-        var runtime = new ScriptedDocker(root.Path, helper, "", "");
+        var runtime = new ScriptedDocker(root.Path, "CONTAINER ID\n" + helper, "", "");
         var site = runtime.Instance();
         var journal = new CaptureJournal(site, Path.Join(root.Path, "capture.age"), false, operation, "");
 
         await new CaptureArtifacts(journal).Remove(TestContext.Current.CancellationToken);
 
-        runtime.Requests[0].Arguments[^1].ShouldBe("label=io.sharedkernel.recovery.capture=" + operation);
+        runtime.Requests[0].Arguments.ShouldContain("label=io.sharedkernel.recovery.capture=" + operation);
         runtime.Requests[1].Arguments[^1].ShouldBe(helper);
         runtime.Requests[2].Arguments[^1].ShouldBe("/tmp/service-backup-" + operation + ".dump");
     }

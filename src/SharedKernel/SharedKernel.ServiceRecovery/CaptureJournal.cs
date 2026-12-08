@@ -20,14 +20,14 @@ internal sealed record CaptureJournal(RecoveryInstance Source, string Output, bo
     /// <exception cref="RecoveryException">The selected controller output or requested operation differs from the original capture.</exception>
     internal static async Task<CaptureJournal?> Find(RecoveryInstance source, string output, bool fence, CancellationToken ct)
     {
-        if ((await source.Docker.Sql(source.Postgres, "postgres", $"SELECT to_regclass('{Table}')", ct).ConfigureAwait(false)).Length == 0)
+        if (!await source.Docker.Boolean(source.Postgres, "postgres", $"SELECT to_regclass('{Table}') IS NOT NULL", ct).ConfigureAwait(false))
         {
             return null;
         }
 
         var saved = await source.Docker.Sql(source.Postgres, "postgres",
-            $"SELECT operation || ':' || archive_key || ':' || final::text || ':' || digest FROM {Table} WHERE database_name='{source.Database}'", ct).ConfigureAwait(false);
-        if (saved.Length == 0)
+            $"SELECT COALESCE((SELECT operation || ':' || archive_key || ':' || final::text || ':' || digest FROM {Table} WHERE database_name='{source.Database}'), 'absent')", ct).ConfigureAwait(false);
+        if (saved == "absent")
         {
             return null;
         }

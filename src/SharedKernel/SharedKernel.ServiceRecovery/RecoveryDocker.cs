@@ -86,7 +86,9 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
 
         var expected = await Run(ct, "image", "inspect", "--format", "{{.Id}}", matches[0]).ConfigureAwait(false);
         var actual = await Inspect(id, "{{.Image}}", ct).ConfigureAwait(false);
-        if (!string.Equals(expected.Split(':')[^1], actual.Split(':')[^1], StringComparison.Ordinal))
+        var digest = expected.StartsWith("sha256:", StringComparison.Ordinal) ? expected[7..] : expected;
+        var observed = actual.StartsWith("sha256:", StringComparison.Ordinal) ? actual[7..] : actual;
+        if (digest.Length != 64 || !digest.All(char.IsAsciiHexDigitLower) || digest != observed)
         {
             throw new RecoveryException("The deployed container uses a different image from the reviewed artifact.");
         }
@@ -100,6 +102,36 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
     /// <summary>Runs a native operation and returns its bounded output.</summary>
     internal Task<string> Sql(string id, string database, string statement, CancellationToken ct) => Run(ct, "exec", id, "sh", "-c",
         "export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec psql -X -qAt -v ON_ERROR_STOP=1 -w -U postgres --dbname=\"$1\" --command=\"$2\"", "recovery", database, statement);
+
+    /// <summary>Requires an explicit native PostgreSQL boolean observation.</summary>
+    internal async Task<bool> Boolean(string id, string database, string statement, CancellationToken ct) =>
+        ParseBoolean(await Sql(id, database, statement, ct).ConfigureAwait(false), "t", "f");
+
+    /// <summary>Refuses absent or unrecognized observations at recovery decision points.</summary>
+    /// <exception cref="RecoveryException">The observed response did not contain either expected complete value.</exception>
+    internal static bool ParseBoolean(string response, string yes, string no)
+    {
+        if (response != yes && response != no)
+        {
+            throw new RecoveryException("The native state observation was incomplete.");
+        }
+
+        return response == yes;
+    }
+
+    /// <summary>Requires a complete native table header even when no transaction helper exists.</summary>
+    /// <exception cref="RecoveryException">The daemon did not return valid helper identities.</exception>
+    internal async Task<string[]> Helpers(string label, CancellationToken ct)
+    {
+        var table = await Run(ct, "ps", "--all", "--no-trunc", "--filter", "label=" + label, "--format", "table {{.ID}}").ConfigureAwait(false);
+        var rows = table.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (rows.Length == 0 || rows[0] != "CONTAINER ID" || rows.Skip(1).Any(id => id.Length != 64 || !id.All(char.IsAsciiHexDigitLower)))
+        {
+            throw new RecoveryException("The native transaction helper observation was incomplete.");
+        }
+
+        return rows[1..];
+    }
 
     /// <summary>Authenticates to the selected container and computes the returned Git blob and content digest.</summary>
     /// <exception cref="ArgumentException">The supplied API credential or selection is invalid.</exception>

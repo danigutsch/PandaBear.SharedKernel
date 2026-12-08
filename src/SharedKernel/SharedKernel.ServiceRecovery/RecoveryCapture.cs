@@ -40,7 +40,7 @@ internal static class RecoveryCapture
             throw new IOException("The archive requires a new file path.");
         }
 
-        if (!await source.IsRunning(ct).ConfigureAwait(false) || await source.Protection(ct).ConfigureAwait(false) != "t")
+        if (!await source.IsRunning(ct).ConfigureAwait(false) || await source.Protection(ct).ConfigureAwait(false) != "t" || await RecoveryFence.Exists(source, ct).ConfigureAwait(false))
         {
             throw new RecoveryException("Backup requires the original running writer and an accessible database.");
         }
