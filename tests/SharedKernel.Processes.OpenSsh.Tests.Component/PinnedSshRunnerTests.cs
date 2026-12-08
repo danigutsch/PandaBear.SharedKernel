@@ -194,6 +194,31 @@ public sealed class PinnedSshRunnerTests
     }
 
     [Fact]
+    public async Task A_missing_login_identity_keeps_the_client_from_selecting_default_keys()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var root = new TemporaryDirectory();
+        var original = await SyntheticSsh.Target(root, token);
+        var literalPath = Path.Combine(root.Path, "test %h login");
+        File.Move(original.IdentityFile, literalPath);
+        var target = original with { IdentityFile = literalPath };
+        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
+        var opened = await PinnedSshRunner.Open(target, new ExecutableMap(name => Path.Combine(root.Path, name)), controller, false, token);
+        using var session = opened.ShouldBeSuccess();
+        File.Delete(literalPath);
+
+        // Act
+        var client = session.CreateCommand(new ProcessStartInfo("/bin/true"));
+
+        // Assert
+        var expected = literalPath.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "%%", StringComparison.Ordinal);
+        client.ArgumentList.ShouldContain("IdentityFile=\"" + expected + "\"");
+        client.ArgumentList.ShouldNotContain("-i");
+        client.ArgumentList.ShouldContain("IdentityAgent=none");
+    }
+
+    [Fact]
     public async Task Disposing_a_session_removes_the_snapshot_and_refuses_new_work()
     {
         // Arrange

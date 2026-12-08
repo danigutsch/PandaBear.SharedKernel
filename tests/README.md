@@ -52,6 +52,8 @@ never hold a client address. The partition limiter, its fallback and its telemet
 `SharedKernel.Inventory.Tool.Tests.Component` exercises the inventory command against site files.
 `SharedKernel.Installer.Tests.Unit` renders Debian and Ubuntu seed templates with synthetic commissioning identities and checks public NoCloud boot arguments.
 
+`SharedKernel.Processes.OpenSsh.Tests.Component` verifies dedicated identity and host-pin handling, SFTP destinations and Linux argument boundaries.
+
 ## Shared test services
 
 `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;

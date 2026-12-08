@@ -165,8 +165,11 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
         ProcessEnvironment.Remove(info, ["SSH_AUTH_SOCK", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE"]);
         info.ArgumentList.Add("-F");
         info.ArgumentList.Add("none");
-        info.ArgumentList.Add("-i");
-        info.ArgumentList.Add(target.IdentityFile.Replace("%", "%%", StringComparison.Ordinal));
+        // A missing -i file is discarded by OpenSSH, which would then try its default identities.
+        var identity = target.IdentityFile.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("\"", "\\\"", StringComparison.Ordinal).Replace("%", "%%", StringComparison.Ordinal);
+        info.ArgumentList.Add("-o");
+        info.ArgumentList.Add("IdentityFile=\"" + identity + "\"");
         foreach (var option in new[]
         {
             "BatchMode=yes", "PreferredAuthentications=publickey", "IdentitiesOnly=yes", "IdentityAgent=none",
