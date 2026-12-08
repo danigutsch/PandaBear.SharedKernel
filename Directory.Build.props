@@ -19,10 +19,9 @@
 		<NuGetAuditMode>all</NuGetAuditMode>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(IsAspireHost)' == 'true'">
-		<!-- Keep orchestration dependencies lock-file managed while CLI bundle delegation is preview. -->
-		<AspireUseCliBundle>false</AspireUseCliBundle>
-		<NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+	<PropertyGroup>
+		<!-- Aspire 17 C# AppHosts take DCP and the dashboard from the Aspire CLI bundle. DNX acquires the CLI version paired with Aspire.Hosting.AppHost. -->
+		<AspireCliInvocationMode Condition="'$(AspireCliInvocationMode)' == ''">DnxPinned</AspireCliInvocationMode>
 	</PropertyGroup>
 
 	<PropertyGroup>

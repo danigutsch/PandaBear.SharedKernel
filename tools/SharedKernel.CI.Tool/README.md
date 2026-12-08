@@ -176,7 +176,11 @@ the file and the JSON path of the problem.
     "thresholdPercent": 80,
     "include": ["src/*.cs", "src/*.razor"],
     "exclude": ["*/Migrations/*", "*/obj/*", "*.g.cs", "*.generated.cs"],
-    "symbolDirectories": ["src"]
+    "symbolDirectories": ["src"],
+    "ownership": {
+      "owners": [{ "tests": "Application.Tests", "covers": ["src/Domain/*"] }],
+      "nonOwners": ["*.Testing"]
+    }
   },
   "mutation": {
     "strykerVersion": "4.15.0",
@@ -219,6 +223,9 @@ the file and the JSON path of the problem.
 | `coverage.include` | Path patterns of the source files whose added lines count. At least one. |
 | `coverage.exclude` | Path patterns of included files whose added lines do not count, such as generated code. |
 | `coverage.symbolDirectories` | Directories whose `bin/Release` directories hold the portable PDBs that `coverage record-symbols` records. At least one. |
+| `coverage.ownership` | Optional. When present, even as `{}`, `coverage verify` counts a changed line as covered only when a test project that owns its source project hit it; see [coverage](#coverage). Without it, every report counts. |
+| `coverage.ownership.owners` | Optional entries `{ "tests": <test project name pattern>, "covers": [<source path patterns>] }` that add ownership to the name rule. |
+| `coverage.ownership.nonOwners` | Optional patterns for the names of test projects that own nothing, even by name or by an `owners` entry. |
 | `mutation.strykerVersion` | Optional section, required by `run-mutation-tests`. The exact `dotnet-stryker` package version, such as `4.15.0`: three numbers and an optional prerelease label. |
 | `mutation.configFiles` | The Stryker config files that `run-mutation-tests` runs, in order. At least one, none repeated. |
 
@@ -515,7 +522,17 @@ mode and `--report` are separate options.
    changed lines; a path that Git quotes fails the check;
 4. the Cobertura reports of each `--report`: a report file, or a directory searched recursively for
    `*.cobertura*.xml`, such as the `results` directory of `run --coverage`. A report with a document type declaration
-   is refused. A line is covered when any report hits it.
+   is refused. A line is covered when any report hits it, or, with `coverage.ownership`, when a report of an owning test
+   project hits it.
+
+With `coverage.ownership`, each report is attributed to the test project named by the directory two levels above it
+(the `<test project>/<target framework>/<report>` layout of `run --coverage`); a report elsewhere fails the check. A test
+project owns the source project (nearest `.csproj` above the file) that its name gives: `X.Tests` and `X.Tests.<Type>`,
+such as `X.Tests.Unit`, own `X`, so `X.Analyzers.Tests` owns `X.Analyzers`, and `X.GeneratorTests` owns
+`X.SourceGenerator`. `owners` adds files, and `nonOwners` removes a test project. Hits from other test projects never
+count; the changed lines that only they hit are listed as `incidentalOnly` in the evidence. A changed file that no owning
+test project reports fails the check unless the symbols show it without executable code. `coverage measure-staged` does
+not apply ownership: it counts every report.
 
 Only added lines of files that match `coverage.include` and no `coverage.exclude` count: each line that a report lists
 counts once, plus its conditions. A changed file that no report lists passes only when a recorded portable PDB names it
@@ -525,8 +542,9 @@ standard output gives the counts.
 
 Whether the check passes, fails, or is canceled, `--output` (default `TestResults/coverage-gate.json`) receives
 `passed`, `thresholdPercent`, `covered`, `total`, `revision`, `parents` (both parents of a pull request merge
-checkout), `base`, `configurationSha256` (the hash of `.config/sharedkernel-ci.json`), the `reports` read, and the
-`error` of a failed check. For a pull request merge checkout, pass the merge commit's first parent as `--base`.
+checkout), `base`, `configurationSha256` (the hash of `.config/sharedkernel-ci.json`), the `reports` read,
+`incidentalOnly` (only with `coverage.ownership`: the changed lines that only a non-owning test project hit, by `path`
+and `lines`), and the `error` of a failed check. For a pull request merge checkout, pass the merge commit's first parent as `--base`.
 
 To see which changed code is uncovered, add `--details`, `--details-output <file>`, or both:
 

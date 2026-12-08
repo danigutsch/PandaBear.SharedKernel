@@ -202,8 +202,10 @@ public sealed class ProcessSopsToolTests
         await noIdentity.ShouldThrow<ArgumentNullException>();
     }
 
-    [Fact]
-    public async Task Reading_recipients_from_a_file_that_never_finishes_is_an_error_not_a_hang()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reading_recipients_from_a_file_that_never_finishes_is_an_error_not_a_hang(bool directAge)
     {
         // Arrange
         using var directory = new TemporaryDirectory();
@@ -211,7 +213,10 @@ public sealed class ProcessSopsToolTests
         using var made = await new SystemToolRunner().Run(new ToolRequest("/usr/bin/mkfifo", [fifo]), TestContext.Current.CancellationToken);
 
         // Act
-        var result = await SopsFileReader.ReadRecipients(fifo, TestContext.Current.CancellationToken, TimeSpan.FromMilliseconds(300));
+        var timeout = TimeSpan.FromMilliseconds(300);
+        var result = directAge ? await SopsFileReader.ReadDirectAgeRecipients(fifo, TestContext.Current.CancellationToken, timeout) :
+            await SopsFileReader.ReadRecipients(fifo, TestContext.Current.CancellationToken, timeout);
+        using var releaseReader = File.OpenHandle(fifo, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
 
         // Assert
         made.ExitCode.ShouldBe(0);

@@ -17,22 +17,24 @@
         <None Include="template/Program.cs" Pack="true" PackagePath="templates/site/" />
     </ItemGroup>
 
-    <!-- The consuming SDK resolves native Aspire tools for its own platform. Pack the matching SDK and engine
+    <!-- The consuming AppHost uses the pinned Aspire CLI for native tools on its platform. Pack the matching AppHost and engine
          versions into the thin host at pack time. The owner supplies a site without editing the host. -->
     <PropertyGroup>
         <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackSiteHost</TargetsForTfmSpecificContentInPackage>
     </PropertyGroup>
     <Target Name="PackSiteHost">
         <ItemGroup>
-            <_AspireVersion Include="@(PackageVersion)" Condition="'%(PackageVersion.Identity)' == 'Aspire.Hosting'" />
+            <_AspireVersion Include="@(PackageVersion)" Condition="'%(PackageVersion.Identity)' == 'Aspire.Hosting.AppHost'" />
         </ItemGroup>
         <PropertyGroup>
-            <_SiteHostProject>&lt;Project Sdk="Aspire.AppHost.Sdk/@(_AspireVersion-&gt;'%(Version)')"&gt;
+            <_SiteHostProject>&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
     &lt;PropertyGroup&gt;
         &lt;TargetFramework&gt;$(RepositoryTargetFramework)&lt;/TargetFramework&gt;
         &lt;OutputType&gt;Exe&lt;/OutputType&gt;
+        &lt;AspireCliInvocationMode&gt;DnxPinned&lt;/AspireCliInvocationMode&gt;
     &lt;/PropertyGroup&gt;
     &lt;ItemGroup&gt;
+        &lt;PackageReference Include="Aspire.Hosting.AppHost" Version="@(_AspireVersion-&gt;'%(Version)')" /&gt;
         &lt;PackageReference Include="$(PackageId)" Version="[$(PackageVersion)]" /&gt;
     &lt;/ItemGroup&gt;
 &lt;/Project&gt;</_SiteHostProject>

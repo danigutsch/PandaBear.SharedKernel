@@ -111,7 +111,7 @@ non-interactive commands and to how they start a UI.
 - `dotnet ci select`, `run`, `local-check`, `openapi`, `coverage`, and `run-mutation-tests` read `.config/sharedkernel-ci.json`:
   the solution, the full-validation and documentation path patterns, the always-selected test projects, whether changed
   projects need covering tests, the test slices with their OpenAPI targets, Playwright browsers, and services, the OpenAPI
-  targets, the changed-code coverage threshold, source patterns, and symbol directories, and the `dotnet-stryker`
+  targets, the changed-code coverage threshold, source patterns, symbol directories, and test ownership, and the `dotnet-stryker`
   version and Stryker config files. The
   [CI tool README](../tools/SharedKernel.CI.Tool/README.md#configuration) describes the format and the selection rules.
 - `dotnet repo verify-links`, `verify-gherkin`, `dependency verify-license-exceptions`, `github sync-labels`, and

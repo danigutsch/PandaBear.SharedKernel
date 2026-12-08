@@ -56,7 +56,7 @@ public static class InventorySecretVerifier
                 return "The encrypted file path contains a symbolic link.";
             }
 
-            var metadata = await SopsFileReader.ReadRecipients(resolved, cancellationToken).ConfigureAwait(false);
+            var metadata = await SopsFileReader.ReadDirectAgeRecipients(resolved, cancellationToken).ConfigureAwait(false);
             if (!metadata.TryGetValue(out var recipients))
             {
                 return metadata.Status == ResultStatus.NotFound
