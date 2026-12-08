@@ -43,7 +43,7 @@ public sealed class InventorySecretVerifierTests
             stream.SetLength((16L * 1024 * 1024) + 1);
         }
 
-        var result = await SharedKernel.Secrets.SopsFileReader.ReadDirectAgeRecipients(path, TestContext.Current.CancellationToken);
+        var result = await Secrets.SopsFileReader.ReadDirectAgeRecipients(path, TestContext.Current.CancellationToken);
 
         result.IsFailure.ShouldBeTrue();
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldContain("16 MiB", StringComparison.Ordinal);
