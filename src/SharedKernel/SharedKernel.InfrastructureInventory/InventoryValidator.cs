@@ -20,7 +20,8 @@ public static class InventoryValidator
         var errors = new ValidationErrors();
         var networks = Index(inventory.Networks, static network => network.Id, "networks", errors);
         var roles = Index(inventory.Roles, static role => role.Id, "roles", errors);
-        _ = Index(inventory.Hosts, static host => host.Id, "hosts", errors);
+        var hosts = Index(inventory.Hosts, static host => host.Id, "hosts", errors);
+        ServiceValidation.Validate(inventory, hosts, errors);
         ValidateSecrets(inventory, errors);
         ValidateRoleDefinitions(inventory.Roles, errors);
         AnsibleAddressProjection.Validate(inventory, errors);

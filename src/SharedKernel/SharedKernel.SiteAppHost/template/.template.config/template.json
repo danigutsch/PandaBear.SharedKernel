@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "SharedKernel maintainers",
+  "classifications": ["Aspire", "Infrastructure"],
+  "identity": "PandaBear.SharedKernel.SiteAppHost",
+  "name": "YAML-driven site AppHost",
+  "shortName": "site-apphost",
+  "sources": [{ "source": "./", "target": "./", "rename": { "Site.AppHost.template": "Site.AppHost.csproj" } }],
+  "tags": { "language": "C#", "type": "project" }
+}

@@ -1,0 +1,32 @@
+schemaVersion: 1
+networks: [{id: bravo-net}]
+roles: []
+hosts:
+  - id: lab-jasper
+    roles: []
+    addresses: [{network: bravo-net, value: 198.51.100.72}]
+    hardwareFacts: {}
+recipientGroups:
+  - id: operators
+    shared: true
+    admins:
+      - age1s6ljywnmxkxndew9qztcjgfa3lsqfwe0rec66a9jjugzuxaagg3sgumkyf
+      - age1pz4srxz4yn6h4puyx9mgzk63pn4tuhyla67rrglluyqjnlhyz5sqx2vc4h
+    owners: []
+secrets:
+  - {path: passwords.sops.yaml, recipientGroup: operators}
+services:
+  - id: bravo-forge
+    type: forgejo
+    host: lab-jasper
+    storageRoot: /var/lib/bravo/repos
+    database: bravo-database
+    httpNetwork: bravo-net
+    httpPort: 7282
+  - id: bravo-database
+    type: postgres
+    host: lab-jasper
+    storageRoot: /var/lib/bravo/postgres
+    databaseName: bravo_repos
+    passwordParameter: bravo-db-password
+    passwordSecret: passwords.sops.yaml#bravo

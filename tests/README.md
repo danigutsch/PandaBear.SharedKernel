@@ -28,6 +28,8 @@ instance. It reads the stored Git blob after restart and again through a second 
 database dump and filesystem archive. The suite owns its containers because it stops the original instance and
 fences its database during the recovery. It requires the Docker or Podman CLI used by Aspire on the test host.
 
+`SharedKernel.SiteAppHost.Tests.Component` loads both synthetic lab site files and checks resource placement, HTTP ports, database credentials and storage mounts in Aspire's model.
+
 `SharedKernel.ContentRights.Tests.Unit` verifies licence declarations, attribution validation and conversion of
 reviewed image credits in process. The SEO and Blazor Site suites exercise their metadata and UI projections.
 

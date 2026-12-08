@@ -24,7 +24,6 @@
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.InfrastructureInventory.Sops/SharedKernel.InfrastructureInventory.Sops.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.InfrastructureInventory/SharedKernel.InfrastructureInventory.csproj" />
-        <ProjectReference Include="../../src/SharedKernel/SharedKernel.IO/SharedKernel.IO.csproj" />
     </ItemGroup>
 
     <ItemGroup>

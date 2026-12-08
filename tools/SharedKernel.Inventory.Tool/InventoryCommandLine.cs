@@ -1,9 +1,7 @@
 using System.CommandLine;
-using System.Text;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Sops;
 using SharedKernel.InfrastructureInventory.Yaml;
-using SharedKernel.IO;
 using ResultError = SharedKernel.Results.ResultError;
 
 namespace SharedKernel.Inventory.Tool;
@@ -11,9 +9,6 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Builds the read-only inventory command tree.</summary>
 internal static class InventoryCommandLine
 {
-    private const int MaxSiteBytes = 1024 * 1024;
-    private static readonly UTF8Encoding SiteEncoding = new(false, true);
-
     /// <summary>Creates commands that read the operator-supplied site file.</summary>
     internal static RootCommand Create()
     {
@@ -33,26 +28,7 @@ internal static class InventoryCommandLine
     private static async Task<int> Execute(ParseResult parsed, string path, string? network, CancellationToken token)
     {
         var error = parsed.InvocationConfiguration.Error;
-        string yaml;
-        try
-        {
-            var bytes = await BoundedReader.ReadFile(path, MaxSiteBytes, token).ConfigureAwait(false);
-            if (bytes is null)
-            {
-                await error.WriteLineAsync("The site file exceeds the 1 MiB limit.".AsMemory(), token).ConfigureAwait(false);
-                return 1;
-            }
-
-            var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-            yaml = SiteEncoding.GetString(bytes, offset, bytes.Length - offset);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            await error.WriteLineAsync("The site file cannot be read as UTF-8.".AsMemory(), token).ConfigureAwait(false);
-            return 1;
-        }
-
-        var inventory = InventoryYamlReader.Read(yaml);
+        var inventory = await InventoryYamlReader.ReadFile(path, token).ConfigureAwait(false);
         if (inventory.TryGetError(out var invalid))
         {
             return Report(error, invalid);

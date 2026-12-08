@@ -42,6 +42,7 @@
       {
         "paths": ["samples/homelab/*"],
         "tests": [
+          "tests/SharedKernel.SiteAppHost.Tests.Component/SharedKernel.SiteAppHost.Tests.Component.csproj",
           "tests/SharedKernel.InfrastructureInventory.Sops.Tests.Component/SharedKernel.InfrastructureInventory.Sops.Tests.Component.csproj",
           "tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj"
         ]

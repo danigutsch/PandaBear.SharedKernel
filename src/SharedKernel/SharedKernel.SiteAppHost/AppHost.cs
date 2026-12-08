@@ -1,0 +1,46 @@
+using Aspire.Hosting;
+using SharedKernel.InfrastructureInventory.Yaml;
+
+namespace SharedKernel.SiteAppHost;
+
+/// <summary>Runs or publishes the service declarations for a selected host in a versioned site.</summary>
+public static class AppHost
+{
+    /// <summary>Runs the AppHost using the normal Aspire arguments and the site and site-host configuration keys.</summary>
+    /// <param name="args">AppHost arguments.</param>
+    /// <returns>Zero on normal termination or one when the site cannot be used.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="args"/> is null.</exception>
+    public static async Task<int> Run(string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        var builder = DistributedApplication.CreateBuilder(args);
+        var path = builder.Configuration["site"];
+        var host = builder.Configuration["site-host"];
+        if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(host))
+        {
+            await Console.Error.WriteLineAsync("Supply --site and --site-host or set the corresponding AppHost configuration keys.").ConfigureAwait(false);
+            return 1;
+        }
+
+        var result = await InventoryYamlReader.ReadFile(path, CancellationToken.None).ConfigureAwait(false);
+        if (!result.IsSuccess)
+        {
+            await Console.Error.WriteLineAsync(result.ErrorDetails!.Detail).ConfigureAwait(false);
+            return 1;
+        }
+
+        var inventory = result.Value;
+        if (!inventory.Services.Any(service => service.Host == host))
+        {
+            await Console.Error.WriteLineAsync("The selected host has no declared services.").ConfigureAwait(false);
+            return 1;
+        }
+
+        var disposable = !string.Equals(builder.Configuration["disposable"], "false", StringComparison.OrdinalIgnoreCase);
+        SiteComposition.Add(builder, inventory, host, disposable && builder.ExecutionContext.IsRunMode);
+        var application = builder.Build();
+        await using var lifetime = application.ConfigureAwait(false);
+        await application.RunAsync().ConfigureAwait(false);
+        return 0;
+    }
+}

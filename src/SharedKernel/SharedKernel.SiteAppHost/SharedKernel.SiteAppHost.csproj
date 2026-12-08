@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.SiteAppHost</PackageId>
+        <Description>Compose a versioned homelab site from YAML in Aspire and publish reviewable Docker Compose artifacts.</Description>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>aspire;homelab;apphost;compose;templates</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.SiteAppHost.Tests.Component" />
+        <PackageReference Include="Aspire.Hosting.Docker" />
+        <ProjectReference Include="../SharedKernel.Aspire.Hosting.Forgejo/SharedKernel.Aspire.Hosting.Forgejo.csproj" />
+        <ProjectReference Include="../SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+        <None Include="template/.template.config/template.json" Pack="true" PackagePath="templates/site/.template.config/" />
+        <Compile Remove="template/Program.cs" />
+        <None Include="template/Program.cs" Pack="true" PackagePath="templates/site/" />
+    </ItemGroup>
+
+    <!-- The consuming SDK resolves native Aspire tools for its own platform. Pack the matching SDK and engine
+         versions into the thin host at pack time. The owner supplies a site without editing the host. -->
+    <PropertyGroup>
+        <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackSiteHost</TargetsForTfmSpecificContentInPackage>
+    </PropertyGroup>
+    <Target Name="PackSiteHost">
+        <ItemGroup>
+            <_AspireVersion Include="@(PackageVersion)" Condition="'%(PackageVersion.Identity)' == 'Aspire.Hosting'" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_SiteHostProject>&lt;Project Sdk="Aspire.AppHost.Sdk/@(_AspireVersion-&gt;'%(Version)')"&gt;
+    &lt;PropertyGroup&gt;
+        &lt;TargetFramework&gt;$(RepositoryTargetFramework)&lt;/TargetFramework&gt;
+        &lt;OutputType&gt;Exe&lt;/OutputType&gt;
+    &lt;/PropertyGroup&gt;
+    &lt;ItemGroup&gt;
+        &lt;PackageReference Include="$(PackageId)" Version="[$(PackageVersion)]" /&gt;
+    &lt;/ItemGroup&gt;
+&lt;/Project&gt;</_SiteHostProject>
+        </PropertyGroup>
+        <WriteLinesToFile File="$(IntermediateOutputPath)Site.AppHost.template" Lines="$(_SiteHostProject)" Overwrite="true" />
+        <ItemGroup>
+            <TfmSpecificPackageFile Include="$(IntermediateOutputPath)Site.AppHost.template" PackagePath="templates/site/" />
+        </ItemGroup>
+    </Target>
+</Project>

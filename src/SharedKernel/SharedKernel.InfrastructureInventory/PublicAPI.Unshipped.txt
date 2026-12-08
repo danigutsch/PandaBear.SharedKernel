@@ -116,3 +116,77 @@ SharedKernel.InfrastructureInventory.Inventory.RecipientGroups.init -> void
 SharedKernel.InfrastructureInventory.Inventory.AnsibleAddressVariables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.InfrastructureInventory.Inventory.AnsibleAddressVariables.init -> void
 SharedKernel.InfrastructureInventory.InventoryRecipientGroup.ExpectedRecipients(string! field = "recipientGroup") -> SharedKernel.Results.Result<SharedKernel.Secrets.AgeRecipientSet!>
+SharedKernel.InfrastructureInventory.ForgejoService
+SharedKernel.InfrastructureInventory.ForgejoService.Database.get -> string!
+SharedKernel.InfrastructureInventory.ForgejoService.Database.init -> void
+SharedKernel.InfrastructureInventory.ForgejoService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out string! Database, out string! HttpNetwork, out int HttpPort) -> void
+SharedKernel.InfrastructureInventory.ForgejoService.Equals(SharedKernel.InfrastructureInventory.ForgejoService? other) -> bool
+SharedKernel.InfrastructureInventory.ForgejoService.ForgejoService(string! Id, string! Host, string! StorageRoot, string! Database, string! HttpNetwork, int HttpPort) -> void
+SharedKernel.InfrastructureInventory.ForgejoService.HttpPort.get -> int
+SharedKernel.InfrastructureInventory.ForgejoService.HttpPort.init -> void
+SharedKernel.InfrastructureInventory.Inventory.Services.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryService!>!
+SharedKernel.InfrastructureInventory.Inventory.Services.init -> void
+SharedKernel.InfrastructureInventory.InventoryService
+SharedKernel.InfrastructureInventory.InventoryService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot) -> void
+SharedKernel.InfrastructureInventory.InventoryService.Host.get -> string!
+SharedKernel.InfrastructureInventory.InventoryService.Host.init -> void
+SharedKernel.InfrastructureInventory.InventoryService.Id.get -> string!
+SharedKernel.InfrastructureInventory.InventoryService.Id.init -> void
+SharedKernel.InfrastructureInventory.InventoryService.InventoryService(SharedKernel.InfrastructureInventory.InventoryService! original) -> void
+SharedKernel.InfrastructureInventory.InventoryService.InventoryService(string! Id, string! Host, string! StorageRoot) -> void
+SharedKernel.InfrastructureInventory.InventoryService.StorageRoot.get -> string!
+SharedKernel.InfrastructureInventory.InventoryService.StorageRoot.init -> void
+SharedKernel.InfrastructureInventory.PostgresService
+SharedKernel.InfrastructureInventory.PostgresService.DatabaseName.get -> string!
+SharedKernel.InfrastructureInventory.PostgresService.DatabaseName.init -> void
+SharedKernel.InfrastructureInventory.PostgresService.Equals(SharedKernel.InfrastructureInventory.PostgresService? other) -> bool
+SharedKernel.InfrastructureInventory.PostgresService.PasswordParameter.get -> string!
+SharedKernel.InfrastructureInventory.PostgresService.PasswordParameter.init -> void
+abstract SharedKernel.InfrastructureInventory.InventoryService.<Clone>$() -> SharedKernel.InfrastructureInventory.InventoryService!
+override SharedKernel.InfrastructureInventory.ForgejoService.<Clone>$() -> SharedKernel.InfrastructureInventory.ForgejoService!
+override SharedKernel.InfrastructureInventory.ForgejoService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.ForgejoService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.ForgejoService.ToString() -> string!
+override SharedKernel.InfrastructureInventory.InventoryService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.InventoryService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.InventoryService.ToString() -> string!
+override SharedKernel.InfrastructureInventory.PostgresService.<Clone>$() -> SharedKernel.InfrastructureInventory.PostgresService!
+override SharedKernel.InfrastructureInventory.PostgresService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.PostgresService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.PostgresService.ToString() -> string!
+override sealed SharedKernel.InfrastructureInventory.ForgejoService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+override sealed SharedKernel.InfrastructureInventory.PostgresService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+static SharedKernel.InfrastructureInventory.ForgejoService.operator !=(SharedKernel.InfrastructureInventory.ForgejoService? left, SharedKernel.InfrastructureInventory.ForgejoService? right) -> bool
+static SharedKernel.InfrastructureInventory.ForgejoService.operator ==(SharedKernel.InfrastructureInventory.ForgejoService? left, SharedKernel.InfrastructureInventory.ForgejoService? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryService.operator !=(SharedKernel.InfrastructureInventory.InventoryService? left, SharedKernel.InfrastructureInventory.InventoryService? right) -> bool
+static SharedKernel.InfrastructureInventory.InventoryService.operator ==(SharedKernel.InfrastructureInventory.InventoryService? left, SharedKernel.InfrastructureInventory.InventoryService? right) -> bool
+static SharedKernel.InfrastructureInventory.PostgresService.operator !=(SharedKernel.InfrastructureInventory.PostgresService? left, SharedKernel.InfrastructureInventory.PostgresService? right) -> bool
+static SharedKernel.InfrastructureInventory.PostgresService.operator ==(SharedKernel.InfrastructureInventory.PostgresService? left, SharedKernel.InfrastructureInventory.PostgresService? right) -> bool
+virtual SharedKernel.InfrastructureInventory.InventoryService.EqualityContract.get -> System.Type!
+virtual SharedKernel.InfrastructureInventory.InventoryService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+virtual SharedKernel.InfrastructureInventory.InventoryService.PrintMembers(System.Text.StringBuilder! builder) -> bool
+SharedKernel.InfrastructureInventory.ForgejoService.HttpNetwork.get -> string!
+SharedKernel.InfrastructureInventory.ForgejoService.HttpNetwork.init -> void
+SharedKernel.InfrastructureInventory.ForgejoService.Ssh.get -> SharedKernel.InfrastructureInventory.ServiceSshEndpoint?
+SharedKernel.InfrastructureInventory.ForgejoService.Ssh.init -> void
+SharedKernel.InfrastructureInventory.PostgresService.ComposePasswordVariable.get -> string!
+SharedKernel.InfrastructureInventory.PostgresService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out string! DatabaseName, out string! PasswordParameter, out string! PasswordSecret) -> void
+SharedKernel.InfrastructureInventory.PostgresService.PasswordSecret.get -> string!
+SharedKernel.InfrastructureInventory.PostgresService.PasswordSecret.init -> void
+SharedKernel.InfrastructureInventory.PostgresService.PostgresService(string! Id, string! Host, string! StorageRoot, string! DatabaseName, string! PasswordParameter, string! PasswordSecret) -> void
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.<Clone>$() -> SharedKernel.InfrastructureInventory.ServiceSshEndpoint!
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Deconstruct(out string! Network, out string! Host, out int Port) -> void
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Equals(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? other) -> bool
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Host.get -> string!
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Host.init -> void
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Network.get -> string!
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Network.init -> void
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Port.get -> int
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Port.init -> void
+SharedKernel.InfrastructureInventory.ServiceSshEndpoint.ServiceSshEndpoint(string! Network, string! Host, int Port) -> void
+override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.ToString() -> string!
+static SharedKernel.InfrastructureInventory.ServiceSshEndpoint.operator !=(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? left, SharedKernel.InfrastructureInventory.ServiceSshEndpoint? right) -> bool
+static SharedKernel.InfrastructureInventory.ServiceSshEndpoint.operator ==(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? left, SharedKernel.InfrastructureInventory.ServiceSshEndpoint? right) -> bool

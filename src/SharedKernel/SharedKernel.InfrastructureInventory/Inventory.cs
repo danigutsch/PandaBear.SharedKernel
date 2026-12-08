@@ -17,4 +17,7 @@ public sealed record Inventory(
 
     /// <summary>Gets Ansible host variable names and the network that supplies each address.</summary>
     public IReadOnlyDictionary<string, string> AnsibleAddressVariables { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>Gets the service instances and their host placements.</summary>
+    public IReadOnlyList<InventoryService> Services { get; init; } = [];
 }

@@ -1,0 +1,3 @@
+#nullable enable
+SharedKernel.SiteAppHost.AppHost
+static SharedKernel.SiteAppHost.AppHost.Run(string![]! args) -> System.Threading.Tasks.Task<int>!

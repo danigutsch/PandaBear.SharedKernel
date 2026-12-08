@@ -1,5 +1,7 @@
+using System.Text;
 using System.Text.Json.Nodes;
 using SharpYaml;
+using SharedKernel.IO;
 using SharedKernel.Results;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
@@ -8,6 +10,31 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 public static class InventoryYamlReader
 {
     private const int MaximumCharacters = 1_048_576;
+
+    private static readonly UTF8Encoding SiteEncoding = new(false, true);
+
+    /// <summary>Reads up to one MiB of UTF-8 site YAML and validates its declarations.</summary>
+    /// <param name="path">Path supplied by the site owner.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The inventory or a diagnostic that omits its contents.</returns>
+    public static async Task<Result<Inventory>> ReadFile(string path, CancellationToken ct)
+    {
+        try
+        {
+            var bytes = await BoundedReader.ReadFile(path, MaximumCharacters, ct).ConfigureAwait(false);
+            if (bytes is null)
+            {
+                return Result.Error<Inventory>("The site file exceeds the 1 MiB limit.");
+            }
+
+            var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
+            return Read(SiteEncoding.GetString(bytes, offset, bytes.Length - offset));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return Result.Error<Inventory>("The site file cannot be read as UTF-8.");
+        }
+    }
 
     /// <summary>Parses and validates one site document.</summary>
     /// <param name="yaml">The site document, up to 1,048,576 UTF-16 code units.</param>
