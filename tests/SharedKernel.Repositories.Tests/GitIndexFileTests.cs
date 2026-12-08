@@ -64,6 +64,27 @@ public sealed class GitIndexFileTests
         Func<Task> read = () => GitIndexFile.List(repository.RootPath, ["policy.txt"], ct);
 
         await read.ShouldThrow<InvalidDataException>();
+        using var error = new InvariantStringWriter();
+        var result = await PublicationGuard.Run(repository.RootPath, TextWriter.Null, error, ct);
+        result.ShouldBe(1);
+        error.ToString().Trim().ShouldBe("Publication guard failed: resolve unmerged paths before checking publication.");
+    }
+
+    [Fact]
+    public async Task Publication_guard_uses_the_staged_policy_after_the_working_copy_changes()
+    {
+        using var repository = new TemporaryGitRepository();
+        var ct = TestContext.Current.CancellationToken;
+        await repository.Initialize(ct);
+        const string policy = ".config/publication-guard.json";
+        await repository.Commit(policy, """{"version":1,"neverTrack":[":(top,glob)private/**"],"patterns":[],"allowlist":[]}""", "Stage policy", ct);
+        repository.WriteText(policy, "invalid working copy");
+        using var output = new InvariantStringWriter();
+
+        var result = await PublicationGuard.Run(repository.RootPath, output, TextWriter.Null, ct);
+
+        result.ShouldBe(0);
+        output.ToString().ShouldContain("Publication guard passed.", StringComparison.Ordinal);
     }
 
     [Fact]
