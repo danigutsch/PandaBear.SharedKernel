@@ -76,6 +76,7 @@
     {"path":"src/SharedKernel/SharedKernel.ImageProcessing/SharedKernel.ImageProcessing.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.InputNormalization/SharedKernel.InputNormalization.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.IntegrationTesting/SharedKernel.IntegrationTesting.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Installer/SharedKernel.Installer.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.LoadTesting.K6/SharedKernel.LoadTesting.K6.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.LoadTesting/SharedKernel.LoadTesting.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.MalwareScanning.ClamAv/SharedKernel.MalwareScanning.ClamAv.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
@@ -636,6 +637,13 @@
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.InputNormalization/SharedKernel.InputNormalization.csproj","type":"Unit","dependency":"in-process","capabilities":["ControlCharacters","NumericSanitizer"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Installer.Tests.Unit/SharedKernel.Installer.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Installer/SharedKernel.Installer.csproj","type":"Unit","dependency":"in-process","capabilities":["InstallerSeeds"],"lane":"library"}
       ]
     },
     {

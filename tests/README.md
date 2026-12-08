@@ -40,6 +40,8 @@ from two connections, window expiry, the outage translation, and the shared remo
 never hold a client address. The partition limiter, its fallback and its telemetry are tested in process in
 `SharedKernel.AspNetCore.RateLimiting.Tests`.
 
+`SharedKernel.Installer.Tests.Unit` renders Debian and Ubuntu seed templates with synthetic commissioning identities and checks public NoCloud boot arguments.
+
 ## Shared test services
 
 `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;

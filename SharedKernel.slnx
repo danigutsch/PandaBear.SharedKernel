@@ -305,4 +305,6 @@
   <Project Path="tests/SharedKernel.PageSections.Tests/SharedKernel.PageSections.Tests.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.PageSections.Blazor/SharedKernel.PageSections.Blazor.csproj" />
   <Project Path="tests/SharedKernel.PageSections.Blazor.Tests/SharedKernel.PageSections.Blazor.Tests.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Installer/SharedKernel.Installer.csproj" />
+  <Project Path="tests/SharedKernel.Installer.Tests.Unit/SharedKernel.Installer.Tests.Unit.csproj" />
 </Solution>

@@ -1,0 +1,153 @@
+using SharedKernel.Results;
+
+namespace SharedKernel.Installer.Tests;
+
+/// <summary>Exercises the public and per-installation projections using synthetic site templates.</summary>
+public sealed class InstallerSeedTests
+{
+    private const string Ubuntu = "serial: __DISK_SERIAL__\nhostname: __HOSTNAME__\nusername: __USERNAME__\npassword: __PASSWORD_HASH__\nkey: __TEMPORARY_UNLOCK__\nauthorized-keys:\n  - __SSH_PUBLIC_KEY__\n";
+    private const string Debian = "__STORAGE__\nd-i passwd/username string __ACCOUNT__\nd-i passwd/user-fullname string __FULL_NAME__\nd-i preseed/late_command string KEY=__PUBLIC_KEY__ sh /cdrom/bootstrap\n";
+    private const string Key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g";
+
+    [Fact]
+    public void Renders_ubuntu_with_quoted_scalars_only_after_disk_confirmation()
+    {
+        // Arrange
+        var host = new UbuntuHost("ssd-2", "site-b", "operator", Key);
+        var commissioning = new UbuntuCommissioning("ssd-2", "fixture : [#]", "fixture-hash");
+
+        // Act
+        var result = UbuntuAutoinstall.Render(Ubuntu, host, commissioning);
+
+        // Assert
+        result.Value.ShouldBe("serial: \"ssd-2\"\nhostname: \"site-b\"\nusername: \"operator\"\npassword: \"fixture-hash\"\nkey: \"fixture : [#]\"\nauthorized-keys:\n  - \"" + Key + "\"\n");
+    }
+
+    [Theory]
+    [InlineData("ssd-1", "ssd-2")]
+    [InlineData("ssd-*", "ssd-*")]
+    [InlineData("[01]", "[01]")]
+    [InlineData("", "")]
+    public void Rejects_ambiguous_or_unconfirmed_disk(string declared, string observed)
+    {
+        // Act
+        var result = UbuntuAutoinstall.Render(Ubuntu, new(declared, "site", "operator", Key), new(observed, "fixture", "fixture-hash"));
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public void Renders_preseed_with_storage_and_validated_key_blob()
+    {
+        // Act
+        var result = DebianPreseed.Render(Debian, "d-i partman-auto/method string regular\n", "guest", "Test User", Key + " test comment");
+
+        // Assert
+        result.Value.ShouldBe("d-i partman-auto/method string regular\nd-i passwd/username string guest\nd-i passwd/user-fullname string Test User\nd-i preseed/late_command string KEY=" + Key[12..] + " sh /cdrom/bootstrap\n");
+    }
+
+    [Theory]
+    [InlineData("root", "Test User", Key)]
+    [InlineData("guest", "Test User\nd-i other", Key)]
+    [InlineData("guest", "Test User", "ssh-ed25519 AAAAA")]
+    public void Rejects_unusable_preseed_identity(string account, string fullName, string key)
+    {
+        // Act
+        var result = DebianPreseed.Render(Debian, "storage", account, fullName, key);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public void Public_boot_argument_contains_only_the_public_locator()
+    {
+        // Act
+        var result = NoCloudSource.Render("https://example.invalid:8443/seed/");
+
+        // Assert
+        result.Value.ShouldBe("'ds=nocloud;s=https://example.invalid:8443/seed/'");
+    }
+
+    [Theory]
+    [InlineData("http://example.invalid/")]
+    [InlineData("https://token@example.invalid/")]
+    [InlineData("https://example.invalid/?access=token/")]
+    [InlineData("https://example.invalid/#fragment/")]
+    [InlineData("https://example.invalid/seed")]
+    public void Rejects_unsupported_or_sensitive_public_locators(string address)
+    {
+        // Act
+        var result = NoCloudSource.Render(address);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Theory]
+    [InlineData("__UNKNOWN__")]
+    [InlineData("__")]
+    [InlineData("quoted: '__HOSTNAME__'")]
+    [InlineData("value: before__HOSTNAME__")]
+    [InlineData("value: __HOSTNAME__ appended")]
+    public void Refuses_malformed_or_partial_scalar_insertions(string appended)
+    {
+        // Act
+        var result = UbuntuAutoinstall.Render(Ubuntu + appended, new("disk", "host", "user", Key), new("disk", "unlock", "hash"));
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public void Refuses_missing_template_fields_and_private_control_characters()
+    {
+        // Arrange
+        var host = new UbuntuHost("disk", "host", "user", Key);
+
+        // Act
+        var missing = UbuntuAutoinstall.Render("serial: __DISK_SERIAL__", host, new("disk", "unlock", "hash"));
+        var invalid = UbuntuAutoinstall.Render(Ubuntu, host, new("disk", "private\nmarker", "hash"));
+
+        // Assert
+        missing.ToResult().ValidationErrors().Keys.ShouldBe(["template"]);
+        invalid.ToResult().ValidationErrors()["TEMPORARY_UNLOCK"].ShouldBe(["Installer values must be nonempty and contain no control characters."]);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("d-i partman-auto/method string __UNKNOWN__")]
+    public void Rejects_incomplete_debian_storage(string storage)
+    {
+        // Act
+        var result = DebianPreseed.Render(Debian, storage, "guest", "Test User", Key);
+
+        // Assert
+        result.ToResult().ValidationErrors().Keys.ShouldBe(["storage"]);
+    }
+
+    [Fact]
+    public void Public_projection_cannot_accept_private_bootstrap_fields()
+    {
+        // Act
+        var incompleteDirectory = NoCloudSource.Render("https://example.invalid/dir/--flag='value'/");
+        var missing = NoCloudSource.Render("");
+
+        // Assert
+        incompleteDirectory.Status.ShouldBe(ResultStatus.Invalid);
+        missing.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public void Public_seed_documents_contain_only_native_interactive_settings()
+    {
+        // Act
+        var ubuntu = UbuntuAutoinstall.InteractiveSeed;
+        var debian = DebianPreseed.InteractiveSeed;
+
+        // Assert
+        ubuntu.ShouldBe("#cloud-config\nautoinstall:\n  version: 1\n  interactive-sections: [\"*\"]\n");
+        debian.ShouldBe("d-i auto-install/enable boolean false\nd-i debconf/priority select high\n");
+    }
+}

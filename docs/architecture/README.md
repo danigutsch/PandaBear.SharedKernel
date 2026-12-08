@@ -94,6 +94,8 @@ flowchart TB
     SharedKernel_Idempotency_EntityFrameworkCore[SharedKernel.Idempotency.EntityFrameworkCore] --> SharedKernel_EntityFrameworkCore[SharedKernel.EntityFrameworkCore]
     SharedKernel_Idempotency_EntityFrameworkCore[SharedKernel.Idempotency.EntityFrameworkCore] --> SharedKernel_Idempotency_Abstractions[SharedKernel.Idempotency.Abstractions]
     SharedKernel_Idempotency_EntityFrameworkCore[SharedKernel.Idempotency.EntityFrameworkCore] --> SharedKernel_PostgreSql[SharedKernel.PostgreSql]
+    SharedKernel_Installer[SharedKernel.Installer] --> SharedKernel_Encodings[SharedKernel.Encodings]
+    SharedKernel_Installer[SharedKernel.Installer] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_IntegrationTesting[SharedKernel.IntegrationTesting] --> SharedKernel_Testing_Xunit[SharedKernel.Testing.Xunit]
     SharedKernel_LoadTesting[SharedKernel.LoadTesting] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
     SharedKernel_LoadTesting[SharedKernel.LoadTesting] --> SharedKernel_IO[SharedKernel.IO]
