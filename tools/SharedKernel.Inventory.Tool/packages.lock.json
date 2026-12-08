@@ -29,6 +29,7 @@
       "PandaBear.SharedKernel.InfrastructureInventory": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
         }
@@ -43,6 +44,7 @@
       "PandaBear.SharedKernel.InfrastructureInventory.Yaml": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )",
           "SharpYaml": "[3.18.0, )"
         }
@@ -51,6 +53,9 @@
         "type": "Project"
       },
       "PandaBear.SharedKernel.IO": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.PostgreSql": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {

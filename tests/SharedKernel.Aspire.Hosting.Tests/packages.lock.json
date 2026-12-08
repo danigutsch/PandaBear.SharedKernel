@@ -582,6 +582,12 @@
           "Microsoft.Extensions.Diagnostics.HealthChecks": "[11.0.1, )"
         }
       },
+      "PandaBear.SharedKernel.Aspire.Hosting.Forgejo": {
+        "type": "Project",
+        "dependencies": {
+          "Aspire.Hosting.PostgreSQL": "[17.0.1, )"
+        }
+      },
       "PandaBear.SharedKernel.Aspire.Hosting.Grafana": {
         "type": "Project",
         "dependencies": {

@@ -1,5 +1,6 @@
 #nullable enable
 SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader
 static SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader.Read(string! yaml) -> SharedKernel.Results.Result<SharedKernel.InfrastructureInventory.Inventory!>
+static SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader.ReadFile(string! path, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.InfrastructureInventory.Inventory!>>!
 SharedKernel.InfrastructureInventory.Yaml.InventoryVariableRenderer
 static SharedKernel.InfrastructureInventory.Yaml.InventoryVariableRenderer.Render(SharedKernel.InfrastructureInventory.Inventory! inventory, string! destination) -> SharedKernel.Results.Result<string!>

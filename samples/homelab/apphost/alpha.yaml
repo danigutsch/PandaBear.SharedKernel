@@ -1,0 +1,34 @@
+schemaVersion: 1
+networks: [{id: alpha-net}]
+roles: []
+hosts:
+  - id: lab-beryl
+    roles: []
+    addresses: [{network: alpha-net, value: 192.0.2.61}]
+    hardwareFacts: {}
+recipientGroups:
+  - id: operators
+    shared: true
+    admins:
+      - age1s6ljywnmxkxndew9qztcjgfa3lsqfwe0rec66a9jjugzuxaagg3sgumkyf
+      - age1pz4srxz4yn6h4puyx9mgzk63pn4tuhyla67rrglluyqjnlhyz5sqx2vc4h
+    owners: []
+secrets:
+  - {path: passwords.sops.yaml, recipientGroup: operators}
+services:
+  - id: alpha-forge
+    type: forgejo
+    host: lab-beryl
+    storageRoot: /srv/alpha/repos
+    database: alpha-database
+    httpNetwork: alpha-net
+    httpPort: 6181
+    externalUrl: https://git.alpha.example/
+    ssh: {network: alpha-net, host: git.alpha.example, port: 6122}
+  - id: alpha-database
+    type: postgres
+    host: lab-beryl
+    storageRoot: /srv/alpha/postgres
+    databaseName: alpha_repos
+    passwordParameter: alpha-db-password
+    passwordSecret: passwords.sops.yaml#alpha

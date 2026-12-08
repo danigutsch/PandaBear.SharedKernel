@@ -13,8 +13,7 @@ The [production C# metrics policy](ci/code-metrics.md) describes the repository 
 ## Shared test services
 
 Every service that tests need runs once per test run, and every test assembly that needs it borrows that one instance;
-a service can consist of several containers. Today there are three: a PostgreSQL server, a Redis server, and Umami with a test
-website, which keeps its data in a database of its own on the PostgreSQL server. No kind of container gets a CI slice or a convention
+a service can consist of several containers. The host runs PostgreSQL, Redis, an Umami test website and a Forgejo recovery fixture. Umami and Forgejo use separate databases on the same PostgreSQL server. No kind of container gets a CI slice or a convention
 exception of its own.
 
 The preview workflow runs its prebuilt solution under the same service host, so the preview SDK validates every test project against one set of services.
@@ -25,6 +24,7 @@ Each service has a helper that its test assemblies reference, and the helper rea
 | --- | --- | --- | --- |
 | PostgreSQL server | `tests/SharedKernel.Npgsql.Testing` | `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING` | `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests`, `SharedKernel.EntityFrameworkCore.Tests` |
 | Redis server | `tests/SharedKernel.Redis.Testing` | `SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING` | `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` |
+| Forgejo repository recovery | `tests/SharedKernel.Aspire.Hosting.Forgejo.Testing` | `SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION` | `SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` |
 | Umami website | `tests/SharedKernel.Aspire.Hosting.Umami.Testing` | `SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING` | `SharedKernel.Aspire.Hosting.Umami.Tests` |
 
 The assemblies stay separate. Each fixture starts nothing until a test needs its service, and then:
@@ -39,18 +39,18 @@ The assemblies stay separate. Each fixture starts nothing until a test needs its
 - When it is absent or blank, as in a plain `dotnet test --solution SharedKernel.slnx -c Release --no-build
   --no-restore`, the assembly starts an instance of its own through Aspire on first use, once for the assembly, and stops
   it when its tests end. A test that needs no service starts no container, so a complete local run starts one instance per
-  assembly that needs one: up to three PostgreSQL servers, one Redis server, and one Umami with a PostgreSQL server of its own.
+  assembly that needs one, including an isolated database server for each standalone Umami or Forgejo fixture.
 
-CI shares one instance of each instead. `.config/sharedkernel-ci.json` lists the five projects in the `services` slice and
+CI shares one instance of each instead. `.config/sharedkernel-ci.json` lists the six projects in the `services` slice and
 gives it a `service`: the project `tests/SharedKernel.TestServices.Host`, which composes every service with its helper.
 `dotnet ci run --slice services` starts that host after the build. The tool looks up the selected projects in `service.projectVariables` and passes the union of their output names to the host.
-The host starts the required services. Umami shares its database on PostgreSQL and creates the website `site` through `AddWebsite`.
+The host starts the required services. Umami creates the website `site` through `AddWebsite`. The Forgejo fixture captures a private Git repository and restores it into a second Forgejo instance. Its test process reads the blob through the protected API using the temporary credential passed by the host.
 It writes the file that `SHAREDKERNEL_TESTING_SERVICES_READY_FILE` names, one `NAME=value` line for each variable that the
 selected projects request, and the tool hands each value to the test run alone through its variable. After the
 tests the tool closes the host's standard input, which makes the host remove its containers. The host's output is in
 `service-services.stdout.log` and `service-services.stderr.log` beside the other logs of the slice's evidence, and no value
 is in a log. The [CI tool README](../tools/SharedKernel.CI.Tool/README.md#services) describes the protocol. Parallel test
-modules stay enabled, so the five assemblies run at the same time against the one PostgreSQL server, the one Redis server and the one Umami.
+modules stay enabled, so the six assemblies can use the shared services concurrently.
 
 The PostgreSQL and Redis servers must start, or the host exits 1 without a ready file and the slice fails before its tests. Umami
 must not hold back the tests that need only PostgreSQL: when it does not start within five minutes, or its website cannot
@@ -66,8 +66,8 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run --slice servic
 ```
 
 `select` without `--base` selects every test project and writes the plan to `TestResults/selection`. `run` restores and
-builds the slice, runs the host, runs the five projects with the values, and stops the host. The evidence is in
-`TestResults/selection/execution-services`. A change under `tests/SharedKernel.TestServices.Host` selects the five projects
+builds the slice, runs the host, runs the six projects with the values, and stops the host. The evidence is in
+`TestResults/selection/execution-services`. A change under `tests/SharedKernel.TestServices.Host` selects the six projects
 through `selection.testPaths`, because only `SharedKernel.Npgsql.Tests` references the host. So does a change to
 `ServiceHost.cs` or `ServiceConfiguration.cs` of the CI tool, which also selects the tests of the tool, because only a run
 through the real tool and host proves the start, the hand-over, and the stop of the services.

@@ -193,6 +193,7 @@ public sealed class CiConfigurationConventionTests
         services.Projects.ShouldBe(
         [
             "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj",
+            "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
             "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj",
             "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
             "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj",
@@ -202,7 +203,7 @@ public sealed class CiConfigurationConventionTests
         service.Project.ShouldBe("tests/SharedKernel.TestServices.Host/SharedKernel.TestServices.Host.csproj");
         service.ReadyFileVariable.ShouldBe("SHAREDKERNEL_TESTING_SERVICES_READY_FILE", "The names are the contract between the CI tool, the host, and the test assemblies.");
         service.ValueVariables.ShouldBe(
-            ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"],
+            ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION"],
             "The names are the contract between the CI tool, the host, and the test assemblies.");
         service.ReadyTimeoutSeconds.ShouldBe(
             600,

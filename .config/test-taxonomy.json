@@ -19,9 +19,11 @@
     {"path":"src/SharedKernel/SharedKernel.Aspire.Analyzers/SharedKernel.Aspire.Analyzers.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.CodeFixes/SharedKernel.Aspire.CodeFixes.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.ClamAv/SharedKernel.Aspire.Hosting.ClamAv.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
+    {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Forgejo/SharedKernel.Aspire.Hosting.Forgejo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Grafana/SharedKernel.Aspire.Hosting.Grafana.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.K6/SharedKernel.Aspire.Hosting.K6.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/SharedKernel.Aspire.Hosting.SeaweedFs.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
+    {"path":"src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/SharedKernel.Aspire.Hosting.Sqlite.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Umami/SharedKernel.Aspire.Hosting.Umami.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting/SharedKernel.Aspire.Hosting.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -285,11 +287,25 @@
       ]
     },
     {
+      "path": "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Aspire.Hosting.Forgejo/SharedKernel.Aspire.Hosting.Forgejo.csproj","type":"Integration","dependency":"disposable-forgejo-and-postgresql","capabilities":["ForgejoRecovery"],"lane":"services"}
+      ]
+    },
+    {
       "path": "tests/SharedKernel.Aspire.Hosting.K6.Tests/SharedKernel.Aspire.Hosting.K6.Tests.csproj",
       "register": "tests/README.md",
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Aspire.Hosting.K6/SharedKernel.Aspire.Hosting.K6.csproj","type":"Component","dependency":"in-process-aspire-model","capabilities":["K6ScenarioResourceExtensions"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.SiteAppHost.Tests.Component/SharedKernel.SiteAppHost.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj","type":"Component","dependency":"in-process-aspire-model","capabilities":["SiteComposition"],"lane":"library"}
       ]
     },
     {
@@ -1207,6 +1223,7 @@
     }
   ],
   "supportProjects": [
+    "tests/SharedKernel.Aspire.Hosting.Forgejo.Testing/SharedKernel.Aspire.Hosting.Forgejo.Testing.csproj",
     "tests/SharedKernel.Aspire.Hosting.Umami.Testing/SharedKernel.Aspire.Hosting.Umami.Testing.csproj",
     "tests/SharedKernel.MalwareScanning.ClamAv.Testing/SharedKernel.MalwareScanning.ClamAv.Testing.csproj",
     "tests/SharedKernel.Messaging.Protobuf.TestContracts/SharedKernel.Messaging.Protobuf.TestContracts.csproj",

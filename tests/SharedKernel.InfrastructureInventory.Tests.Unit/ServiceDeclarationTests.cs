@@ -1,0 +1,103 @@
+using SharedKernel.Results;
+
+namespace SharedKernel.InfrastructureInventory.Tests;
+
+/// <summary>Exercises validation directly for each deployment setting and the dependencies between services.</summary>
+public sealed class ServiceDeclarationTests
+{
+    private static PostgresService Database => new("pg", "example-1", "/srv/pg", "repos", "db-password", "account.sops.yaml#password");
+    private static ForgejoService Forgejo => new("git", "example-1", "/srv/git", "pg", "example-net", 8080);
+
+    [Fact]
+    public void Accepts_a_colocated_database_and_independent_clone_endpoints()
+    {
+        var service = Forgejo with { ExternalUrl = new Uri("https://git.example.test/forge/"), Ssh = new("example-net", "git.example.test", 9022) };
+        var inventory = InventoryFixture.WithServices(service, Database);
+
+        InventoryValidator.Validate(inventory).Status.ShouldBe(ResultStatus.Ok);
+        Database.ComposePasswordVariable.ShouldBe("DB_PASSWORD");
+        service.Ssh.Host.ShouldBe("git.example.test");
+    }
+
+    [Fact]
+    public void Requires_unique_services_with_declared_hosts_and_dedicated_databases()
+    {
+        var invalid = InventoryFixture.WithServices(Database, Forgejo, Forgejo, Forgejo with { Host = "missing", Database = "absent" });
+
+        var fields = InventoryValidator.Validate(invalid).ValidationErrors().Keys;
+        fields.ShouldContain("services[2].id");
+        fields.ShouldContain("services[2].database");
+        fields.ShouldContain("services[3].host");
+    }
+
+    [Theory]
+    [InlineData("/srv/pg/child")]
+    [InlineData("/srv")]
+    [InlineData("/srv/pg")]
+    [InlineData("relative")]
+    [InlineData("/srv/../data")]
+    [InlineData("/srv//data")]
+    [InlineData("/srv/$project")]
+    public void Rejects_unsafe_or_overlapping_storage(string path)
+    {
+        var invalid = InventoryFixture.WithServices(Database, Forgejo with { StorageRoot = path });
+
+        InventoryValidator.Validate(invalid).ValidationErrors().Keys.ShouldContain("services[1].storageRoot");
+    }
+
+    [Theory]
+    [InlineData("-git")]
+    [InlineData("g--it")]
+    [InlineData("git-")]
+    [InlineData("gi_t")]
+    [InlineData("compose")]
+    [InlineData("")]
+    public void Rejects_unusable_resource_names(string name)
+    {
+        var invalid = InventoryFixture.WithServices(Database, Forgejo with { Id = name });
+
+        InventoryValidator.Validate(invalid).ValidationErrors().Keys.ShouldContain("services[1].id");
+    }
+
+    [Theory]
+    [InlineData("/git")]
+    [InlineData("ftp://git.example.test/")]
+    [InlineData("http://git.example.test:0/")]
+    [InlineData("https://git.example.test/?a=b")]
+    [InlineData("https://git.example.test/#fragment")]
+    [InlineData("https://git.example.test/$HOST")]
+    public void Rejects_unsafe_advertised_addresses(string candidate)
+    {
+        var invalid = InventoryFixture.WithServices(Database, Forgejo with { ExternalUrl = new Uri(candidate, UriKind.RelativeOrAbsolute) });
+
+        InventoryValidator.Validate(invalid).ValidationErrors().Keys.ShouldContain("services[1].externalUrl");
+    }
+
+    [Fact]
+    public void Rejects_invalid_database_names_parameters_and_credential_selectors()
+    {
+        var invalid = InventoryFixture.WithServices(Database with { DatabaseName = "unsafe-name", PasswordParameter = "pg-db", PasswordSecret = "other.sops.yaml#password" });
+
+        var fields = InventoryValidator.Validate(invalid).ValidationErrors().Keys;
+        fields.ShouldContain("services[0].databaseName");
+        fields.ShouldContain("services[0].passwordParameter");
+        fields.ShouldContain("services[0].passwordSecret");
+    }
+
+    [Fact]
+    public void Rejects_missing_networks_invalid_clone_hosts_and_port_conflicts()
+    {
+        var invalid = InventoryFixture.WithServices(Database, Forgejo with
+        {
+            HttpNetwork = "absent",
+            Ssh = new("example-net", "invalid/host", 8080),
+            ExternalUrl = new Uri("https://user:password@git.example.test/")
+        });
+
+        var fields = InventoryValidator.Validate(invalid).ValidationErrors().Keys;
+        fields.ShouldContain("services[1].httpNetwork");
+        fields.ShouldContain("services[1].ssh.host");
+        fields.ShouldContain("services[1].ssh.port");
+        fields.ShouldContain("services[1].externalUrl");
+    }
+}

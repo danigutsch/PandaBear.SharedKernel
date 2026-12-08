@@ -1,0 +1,140 @@
+using System.Globalization;
+using SharedKernel.PostgreSql;
+using SharedKernel.Results;
+using SharedKernel.Secrets;
+
+namespace SharedKernel.InfrastructureInventory;
+
+/// <summary>Checks placement, dependency order, storage isolation, secret parameter references and port ownership.</summary>
+internal static class ServiceValidation
+{
+    /// <summary>Validates service declarations before any platform provider reads them.</summary>
+    internal static void Validate(Inventory inventory, Dictionary<string, int> hosts, ValidationErrors errors)
+    {
+        var services = inventory.Services;
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "compose" };
+        var databaseConsumers = new HashSet<string>(StringComparer.Ordinal);
+        var listeners = new HashSet<(string Host, int Port)>();
+        for (var index = 0; index < services.Count; index++)
+        {
+            var service = services[index];
+            var field = string.Create(CultureInfo.InvariantCulture, $"services[{index}]");
+            if (!Name(service.Id) || !ids.Add(service.Id))
+            {
+                Report(errors, field + ".id", "Expected a unique lower-case resource name.");
+            }
+
+            if (!hosts.ContainsKey(service.Host))
+            {
+                Report(errors, field + ".host", "The service host is undeclared.");
+            }
+
+            ValidateStorage(services, index, field, errors);
+            switch (service)
+            {
+                case PostgresService postgres:
+                    ValidateDatabase(postgres, inventory.Secrets, field, ids, errors);
+                    break;
+                case ForgejoService forgejo:
+                    var host = hosts.TryGetValue(forgejo.Host, out var hostIndex) ? inventory.Hosts[hostIndex] : null;
+                    ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
+                    break;
+                default:
+                    Report(errors, field + ".type", "The service type has no supported provider.");
+                    break;
+            }
+        }
+    }
+
+    private static void ValidateForgejo(
+        ForgejoService service, InventoryHost? host, IReadOnlyList<InventoryService> services, HashSet<string> databaseConsumers,
+        HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
+    {
+        if (!services.OfType<PostgresService>().Any(db => db.Id == service.Database && db.Host == service.Host)
+            || !databaseConsumers.Add(service.Database))
+        {
+            Report(errors, field + ".database", "Expected a dedicated PostgreSQL service on the same host.");
+        }
+
+        if (service.ExternalUrl is { } externalUrl && !PublicHttpUrl(externalUrl))
+        {
+            Report(errors, field + ".externalUrl", "Expected a public HTTP or HTTPS base URL without credentials, query, fragment or substitutions.");
+        }
+
+        ValidateListener(service.HttpNetwork, service.HttpPort, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
+        if (service.Ssh is { } ssh)
+        {
+            if (Uri.CheckHostName(ssh.Host) == UriHostNameType.Unknown)
+            {
+                Report(errors, field + ".ssh.host", "Expected a DNS name or IP address.");
+            }
+
+            ValidateListener(ssh.Network, ssh.Port, host, listeners, field + ".ssh.network", field + ".ssh.port", errors);
+        }
+    }
+
+    private static bool PublicHttpUrl(Uri uri) => uri.IsAbsoluteUri
+        && uri.IsWellFormedOriginalString() && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+        && uri.Host.Length > 0 && uri.Port > 0 && uri.UserInfo.Length == 0
+        && !uri.OriginalString.Any(ch => ch is '$' or '?' or '#' || char.IsWhiteSpace(ch) || char.IsControl(ch));
+
+    private static void ValidateListener(
+        string network, int port, InventoryHost? host, HashSet<(string Host, int Port)> listeners,
+        string networkField, string portField, ValidationErrors errors)
+    {
+        if (host is not null && host.Addresses.Count(address => address.NetworkId == network) != 1)
+        {
+            Report(errors, networkField, "The host must have exactly one address on the endpoint network.");
+        }
+
+        if (port is < 1 or > 65535 || (host is not null && !listeners.Add((host.Id, port))))
+        {
+            Report(errors, portField, "Expected a unique TCP port on the service host.");
+        }
+    }
+
+    private static void ValidateDatabase(PostgresService service, IReadOnlyList<InventorySecret> secrets, string field, HashSet<string> ids, ValidationErrors errors)
+    {
+        if (!PostgreSqlIdentifier.IsUnquoted(service.DatabaseName))
+        {
+            Report(errors, field + ".databaseName", "Expected a PostgreSQL identifier.");
+        }
+
+        var reference = SecretRef.Create(service.PasswordSecret);
+        if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
+        {
+            Report(errors, field + ".passwordSecret", "Expected a selector in a declared encrypted file.");
+        }
+
+        if (!ids.Add(service.Id + "-db") || !Name(service.PasswordParameter) || !ids.Add(service.PasswordParameter))
+        {
+            Report(errors, field + ".passwordParameter", "Database resources and secret parameters require unique resource names.");
+        }
+    }
+
+    private static void ValidateStorage(IReadOnlyList<InventoryService> services, int index, string field, ValidationErrors errors)
+    {
+        var service = services[index];
+        var root = service.StorageRoot;
+        if (!root.StartsWith('/', StringComparison.Ordinal) || root.Split('/').Skip(1).Any(part =>
+                part is "" or "." or ".." || !part.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.')))
+        {
+            Report(errors, field + ".storageRoot", "Expected an absolute Linux directory with literal path segments.");
+            return;
+        }
+
+        if (services.Take(index).Any(other => other.Host == service.Host && (other.StorageRoot == root
+                || other.StorageRoot.StartsWith(root + "/", StringComparison.Ordinal)
+                || root.StartsWith(other.StorageRoot + "/", StringComparison.Ordinal))))
+        {
+            Report(errors, field + ".storageRoot", "Service storage directories on the same host must be disjoint.");
+        }
+    }
+
+    private static bool Name(string value) => value.Length is > 0 and <= 48
+        && value[0] is >= 'a' and <= 'z' && value[^1] != '-' && !value.Contains("--", StringComparison.Ordinal)
+        && value.All(ch => ch is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
+
+    private static void Report(ValidationErrors errors, string field, string message) =>
+        errors.Add(Result.Invalid(detail: message, field: field, message: message));
+}

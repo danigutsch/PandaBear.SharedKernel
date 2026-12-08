@@ -23,6 +23,12 @@ dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --
 Stage new files first so the Git index includes them. The [command reference](../tools/SharedKernel.RepoConfig.Tool/README.md#test-taxonomy)
 describes the schema and strict validation mode.
 
+`SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` creates a private Git repository through a disposable Forgejo
+instance. It reads the stored Git blob after restart and again through a second instance recovered from a logical
+database dump and filesystem archive. In CI the services slice owns both Forgejo instances and their databases on the shared PostgreSQL server. The test receives a private loopback endpoint after the writer is stopped and its database is fenced. Standalone runs own their disposable containers. Both use the Docker or Podman CLI selected by Aspire.
+
+`SharedKernel.SiteAppHost.Tests.Component` loads both synthetic lab site files and checks resource placement, HTTP ports, database credentials and storage mounts in Aspire's model.
+
 `SharedKernel.ContentRights.Tests.Unit` verifies licence declarations, attribution validation and conversion of
 reviewed image credits in process. The SEO and Blazor Site suites exercise their metadata and UI projections.
 

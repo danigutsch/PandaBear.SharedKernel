@@ -16,6 +16,7 @@ internal static class InventorySchema
 
         var groups = OptionalSequence(fields, "recipientGroups", ReadRecipientGroup);
         var secrets = OptionalSequence(fields, "secrets", ReadSecret);
+        var services = OptionalSequence(fields, "services", ReadService);
         var projectedAddresses = fields.Remove("ansibleAddressVariables", out var variables)
             ? TextMap(variables, "ansibleAddressVariables") : new Dictionary<string, string>(StringComparer.Ordinal);
         var documents = fields.Remove("variableDocuments", out var templates)
@@ -33,10 +34,57 @@ internal static class InventorySchema
         {
             RecipientGroups = groups,
             Secrets = secrets,
+            Services = services,
             VariableDocuments = documents,
             AnsibleAddressVariables = projectedAddresses
         };
     }
+
+    private static InventoryService ReadService(JsonNode? node)
+    {
+        if (node is not JsonObject service)
+        {
+            throw new FormatException("Expected a mapping for each service.");
+        }
+
+        string Field(string name) => Text(service[name], name);
+        var type = Field("type");
+        if (type == "postgres")
+        {
+            Fields(service, "PostgreSQL service", "id", "type", "host", "storageRoot", "databaseName", "passwordParameter", "passwordSecret");
+            return new PostgresService(Field("id"), Field("host"), Field("storageRoot"), Field("databaseName"), Field("passwordParameter"), Field("passwordSecret"));
+        }
+
+        if (type == "forgejo")
+        {
+            ServiceSshEndpoint? ssh = null;
+            if (service.Remove("ssh", out var sshField))
+            {
+                var endpoint = Fields(sshField, "ssh", "network", "host", "port");
+                ssh = new ServiceSshEndpoint(Text(endpoint["network"], "network"), Text(endpoint["host"], "host"), Port(endpoint, "port"));
+            }
+
+            Uri? externalUrl = null;
+            if (service.Remove("externalUrl", out var url) && !Uri.TryCreate(Text(url, "externalUrl"), UriKind.Absolute, out externalUrl))
+            {
+                throw new FormatException("Expected an absolute URL for externalUrl.");
+            }
+
+            Fields(service, "Forgejo service", "id", "type", "host", "storageRoot", "database", "httpNetwork", "httpPort");
+            return new ForgejoService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), Field("httpNetwork"), Port(service, "httpPort"))
+            {
+                ExternalUrl = externalUrl,
+                Ssh = ssh
+            };
+        }
+
+        throw new FormatException("Unsupported service type.");
+    }
+
+    private static int Port(JsonObject mapping, string field)
+        => int.TryParse(Text(mapping[field], field), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value)
+            ? value
+            : throw new FormatException($"Expected an integer for {field}.");
 
     private static InventoryNetwork ReadNetwork(JsonNode? node)
     {

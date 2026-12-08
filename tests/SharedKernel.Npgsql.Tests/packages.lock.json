@@ -721,6 +721,12 @@
           "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Aspire.Hosting.Forgejo": {
+        "type": "Project",
+        "dependencies": {
+          "Aspire.Hosting.PostgreSQL": "[17.0.1, )"
+        }
+      },
       "PandaBear.SharedKernel.Aspire.Hosting.Umami": {
         "type": "Project",
         "dependencies": {
@@ -797,6 +803,14 @@
           "xunit.v3.extensibility.core": "[4.0.0, )"
         }
       },
+      "sharedkernel.aspire.hosting.forgejo.testing": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Aspire.Hosting.Forgejo": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IntegrationTesting": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+        }
+      },
       "sharedkernel.aspire.hosting.umami.testing": {
         "type": "Project",
         "dependencies": {
@@ -820,6 +834,7 @@
           "Aspire.Hosting.AppHost": "[17.0.1, )",
           "PandaBear.SharedKernel.IntegrationTesting": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Npgsql.Testing": "[0.1.0-alpha.0, )",
+          "SharedKernel.Aspire.Hosting.Forgejo.Testing": "[0.1.0-alpha.0, )",
           "SharedKernel.Aspire.Hosting.Umami.Testing": "[0.1.0-alpha.0, )",
           "SharedKernel.Redis.Testing": "[0.1.0-alpha.0, )"
         }
