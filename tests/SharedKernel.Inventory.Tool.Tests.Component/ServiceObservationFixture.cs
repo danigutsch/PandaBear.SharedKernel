@@ -21,18 +21,18 @@ internal static class ServiceObservationFixture
 
             if (run.FileName == "/bin/sh")
             {
-                return new ProcessOutput(0, scenario switch { "new" => "-\n-", "initialized" => "-\nprevious", "cipher" => "digest\nold", _ => "digest\ncredentials" });
+                return new ProcessOutput(0, scenario switch { "invalid-state" => "partial", "new" => "-\n-", "initialized" => "-\nprevious", "cipher" => "digest\nold", _ => "digest\ncredentials" });
             }
 
             if (run.FileName == "/usr/bin/curl")
             {
-                return new ProcessOutput(0, scenario == "api" ? "{}" : """{"version":"17.0.1"}""");
+                return new ProcessOutput(0, scenario switch { "api" => "{}", "invalid-json" => "{", _ => """{"version":"17.0.1"}""" });
             }
 
             if (args[0] == "ps")
             {
                 var members = store + "|store\n" + forge + "|forge";
-                return new ProcessOutput(0, scenario switch { "new" or "initialized" => "", "moved" => members + "\ncccccccccccc|other", _ => members });
+                return new ProcessOutput(scenario == "list-failure" ? 1 : 0, scenario switch { "new" or "initialized" => "", "moved" => members + "\ncccccccccccc|other", "duplicate" => members + "\ncccccccccccc|forge", _ => members });
             }
 
             if (args[0] == "image")
@@ -60,6 +60,9 @@ internal static class ServiceObservationFixture
             return new ProcessOutput(0, scenario switch
             {
                 "mount" => runtime.Replace("/srv/test/forge/config", "/srv/other", StringComparison.Ordinal),
+                "invalid-runtime" => "[]",
+                "invalid-ports" => runtime.Replace("{\"3000/tcp\":[{\"HostIp\":\"2001:db8::b\",\"HostPort\":\"8181\"}]}", "[]", StringComparison.Ordinal),
+                "invalid-mount" => "{}\n{}",
                 "port" => runtime.Replace("8181", "7171", StringComparison.Ordinal),
                 _ => runtime
             });

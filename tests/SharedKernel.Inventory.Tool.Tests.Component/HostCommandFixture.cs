@@ -40,14 +40,24 @@ internal sealed class HostCommandFixture : IDisposable
         identity = new EnvironmentVariableScope(variable, key);
     }
 
+    /// <summary>Directory containing this isolated synthetic site.</summary>
+    internal string Root => directory.Path;
+
     /// <summary>Invokes the operator command and captures its diagnostics.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> Invoke(IProcessRunner controller, string verb, params string[] options)
+    internal Task<(int ExitCode, string Output, string Error)> Invoke(IProcessRunner controller, string verb, params string[] options) =>
+        InvokeGroup(controller, "host", verb, options);
+
+    /// <summary>Invokes a service CLI operation against the synthetic managed host.</summary>
+    internal Task<(int ExitCode, string Output, string Error)> InvokeServices(IProcessRunner controller, string verb, params string[] options) =>
+        InvokeGroup(controller, "services", verb, options);
+
+    private async Task<(int ExitCode, string Output, string Error)> InvokeGroup(IProcessRunner controller, string group, string verb, string[] options)
     {
         var executables = new ExecutableMap(name => Path.Combine(directory.Path, name));
-        var root = new RootCommand { HostCommandLine.Create(executables, controller) };
+        var root = new RootCommand { HostCommandLine.Create(executables, controller), ServiceCommandLine.Create(executables, controller) };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var result = await root.Parse(["host", verb, "--site", site, "--host", "guest", .. options]).InvokeAsync(
+        var result = await root.Parse([group, verb, "--site", site, "--host", "guest", .. options]).InvokeAsync(
             new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         return (result, output.ToString(), error.ToString());
     }

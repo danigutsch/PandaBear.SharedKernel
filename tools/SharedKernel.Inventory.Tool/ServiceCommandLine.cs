@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 using Result = SharedKernel.Results.Result;
 
 namespace SharedKernel.Inventory.Tool;
@@ -7,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceCommandLine
 {
     /// <summary>Creates the service deployment command group.</summary>
-    internal static Command Create()
+    internal static Command Create(IExecutableResolver? executables = null, IProcessRunner? controller = null)
     {
         var site = new Option<string>("--site") { Required = true, Description = "Versioned site YAML." };
         var host = new Option<string>("--host") { Required = true, Description = "Selected managed host." };
@@ -24,7 +25,7 @@ internal static class ServiceCommandLine
             {
                 try
                 {
-                    var opened = await ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), token).ConfigureAwait(false);
+                    var opened = await ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), token, executables, controller).ConfigureAwait(false);
                     if (opened.TryGetError(out var invalid))
                     {
                         return InventoryCommandLine.Report(parsed.InvocationConfiguration.Error, invalid);
