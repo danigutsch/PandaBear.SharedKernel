@@ -24,7 +24,8 @@ internal static class ServiceValidation
                 Report(errors, field + ".id", "Expected a unique lower-case resource name.");
             }
 
-            if (!hosts.ContainsKey(service.Host))
+            var host = hosts.TryGetValue(service.Host, out var hostIndex) ? inventory.Hosts[hostIndex] : null;
+            if (host is null)
             {
                 Report(errors, field + ".host", "The service host is undeclared.");
             }
@@ -36,13 +37,38 @@ internal static class ServiceValidation
                     ValidateDatabase(postgres, inventory.Secrets, field, ids, errors);
                     break;
                 case ForgejoService forgejo:
-                    var host = hosts.TryGetValue(forgejo.Host, out var hostIndex) ? inventory.Hosts[hostIndex] : null;
                     ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
+                    break;
+                case VictoriaMetricsService metrics:
+                    ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);
+                    break;
+                case VictoriaLogsService logs:
+                    ValidateTelemetry(logs.RetentionDays, logs.Http, host, listeners, field, errors);
+                    TelemetryValidation.ValidateLogs(logs, field, errors);
+                    ValidatePasswordReference(logs.Password.Secret, inventory.Secrets, field, errors);
+                    if (!Name(logs.Password.Parameter) || !ids.Add(logs.Password.Parameter))
+                    {
+                        Report(errors, field + ".passwordParameter", "The password parameter requires a unique resource name.");
+                    }
+
                     break;
                 default:
                     Report(errors, field + ".type", "The service type has no supported provider.");
                     break;
             }
+        }
+    }
+
+    private static void ValidateTelemetry(int days, ServiceHttpEndpoint? http, InventoryHost? host, HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
+    {
+        if (days < 1)
+        {
+            Report(errors, field + ".retentionDays", "The retention period must be at least one day.");
+        }
+
+        if (http is not null)
+        {
+            ValidateListener(http.Network, http.Port, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
         }
     }
 
@@ -100,15 +126,20 @@ internal static class ServiceValidation
             Report(errors, field + ".databaseName", "Expected a PostgreSQL identifier.");
         }
 
-        var reference = SecretRef.Create(service.PasswordSecret);
-        if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
-        {
-            Report(errors, field + ".passwordSecret", "Expected a selector in a declared encrypted file.");
-        }
+        ValidatePasswordReference(service.PasswordSecret, secrets, field, errors);
 
         if (!ids.Add(service.Id + "-db") || !Name(service.PasswordParameter) || !ids.Add(service.PasswordParameter))
         {
             Report(errors, field + ".passwordParameter", "Database resources and secret parameters require unique resource names.");
+        }
+    }
+
+    private static void ValidatePasswordReference(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
+    {
+        var reference = SecretRef.Create(value);
+        if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
+        {
+            Report(errors, field + ".passwordSecret", "Expected a selector in a declared encrypted file.");
         }
     }
 

@@ -60,3 +60,11 @@ After sign-in, read the owner account and a private repository through the prote
 curl --fail --user "$owner_login" "${external_url%/}/api/v1/user"
 curl --fail --user "$owner_login" "${external_url%/}/api/v1/repos/$owner_login/$repository"
 ```
+
+## Telemetry storage
+
+The `victoriametrics` and `victorialogs` service declarations select the single-node vendor images. Both retain data in the site’s `storageRoot` and use the declared retention period. Set `httpNetwork` and `httpPort` together to publish a listener on the selected host address. Omit them to keep the service on the Compose network. See the [synthetic telemetry site](../../../samples/homelab/apphost/telemetry.yaml).
+
+VictoriaMetrics accepts Prometheus and OpenTelemetry samples. Its container checks the native HTTP health endpoint. VictoriaLogs applies the byte limit and the journal stream fields declared by the site. Its secret Aspire parameter supplies HTTP basic authentication. Journald senders use `/insert/journald`, and readers query `/select/logsql/query`. Aspire checks `/health` over HTTP. The pinned VictoriaLogs image contains only the service executable, so its Compose deployment needs an HTTP probe from outside the container. [VictoriaLogs journald ingestion](https://docs.victoriametrics.com/victorialogs/data-ingestion/journald/)
+
+The AppHost configures both images through Aspire’s container API. The evaluated VictoriaLogs provider, `YMJake.Aspire.Hosting.VictoriaLogs` 0.1.0-alpha.1, published under Aspire 17.0.1. Its NuGet metadata supplied no licensing terms or source repository URL, and it generated a different data mount. The AppHost keeps the digest pins, native arguments, restart policy and site-owned bind mounts explicit. [Provider metadata](https://www.nuget.org/packages/YMJake.Aspire.Hosting.VictoriaLogs/0.1.0-alpha.1)
