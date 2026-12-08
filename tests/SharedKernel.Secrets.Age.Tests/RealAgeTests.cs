@@ -13,6 +13,41 @@ public sealed class RealAgeTests
     private const string AgeSkip = "age and age-keygen are not installed.";
 
     [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AgeAvailable), Skip = AgeSkip)]
+    public async Task Backup_files_roundtrip_without_overwriting_existing_data_or_publishing_on_failure()
+    {
+        using var directory = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        var (identity, recipient) = await RealTools.NewKey(directory.Path, "restore.key", ct);
+        var (wrong, _) = await RealTools.NewKey(directory.Path, "other.key", ct);
+        var recipients = AgeRecipientSet.Create([recipient]).ShouldBeSuccess();
+        var input = Path.Combine(directory.Path, "payload");
+        var encrypted = Path.Combine(directory.Path, "payload.age");
+        var restored = Path.Combine(directory.Path, "restored");
+        var bytes = new byte[5 * 1024 * 1024];
+        Random.Shared.NextBytes(bytes);
+        await File.WriteAllBytesAsync(input, bytes, ct);
+        var tool = RealTools.Age();
+
+        var captured = await tool.EncryptFile(recipients, input, encrypted, ct);
+        var denied = await tool.DecryptFile(wrong, encrypted, restored, ct);
+        var partial = File.Exists(restored);
+        var recovered = await tool.DecryptFile(identity, encrypted, restored, ct);
+        var duplicate = await tool.DecryptFile(identity, encrypted, restored, ct);
+
+        captured.ShouldBeSuccess();
+        denied.IsFailure.ShouldBeTrue();
+        partial.ShouldBeFalse();
+        recovered.ShouldBeSuccess();
+        duplicate.IsFailure.ShouldBeTrue();
+        var recoveredBytes = await File.ReadAllBytesAsync(restored, ct);
+        recoveredBytes.SequenceEqual(bytes).ShouldBeTrue();
+        if (!OperatingSystem.IsWindows())
+        {
+            File.GetUnixFileMode(restored).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+    }
+
+    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AgeAvailable), Skip = AgeSkip)]
     [UnsupportedOSPlatform("windows")]
     public async Task Keygen_writes_an_owner_only_identity_file_and_returns_only_the_recipient()
     {

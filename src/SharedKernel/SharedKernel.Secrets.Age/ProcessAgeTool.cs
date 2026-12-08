@@ -105,13 +105,7 @@ public sealed class ProcessAgeTool : IAgeTool
     public async Task<Result<string>> Encrypt(AgeRecipientSet recipients, ReadOnlyMemory<byte> plaintext, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(recipients);
-        List<string> arguments = ["--encrypt", "--armor"];
-        foreach (var recipient in recipients.Recipients)
-        {
-            arguments.Add("-r");
-            arguments.Add(recipient.Value);
-        }
-
+        var arguments = EncryptionArguments(recipients, armor: true);
         var completed = await _runner.RunToSuccess("age", new ToolRequest(_age, arguments, standardInput: plaintext), cancellationToken).ConfigureAwait(false);
         if (completed.IsFailure)
         {
@@ -134,6 +128,110 @@ public sealed class ProcessAgeTool : IAgeTool
         var completed = await _runner.RunToSuccess("age", new ToolRequest(_age, ["--decrypt", "-i", identity.Path], standardInput: ciphertext), cancellationToken).ConfigureAwait(false);
         // The output moves out of the result; the caller now owns and disposes the bytes.
         return completed.IsFailure ? Result.Error<SecretBytes>(completed.ErrorDetails?.Detail ?? "The program failed.") : Result.Ok(completed.Value.StandardOutput);
+    }
+
+    /// <summary>Encrypts a file to a new binary age file, streaming the payload in the native tool.</summary>
+    /// <param name="recipients">The complete set of public recipients.</param>
+    /// <param name="source">Absolute input file path.</param>
+    /// <param name="destination">Absolute output file path in an existing directory.</param>
+    /// <param name="ct">Cancels encryption and discards incomplete output.</param>
+    /// <returns>Success once the complete file has been published, or a redacted diagnostic.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="recipients"/> is null.</exception>
+    public Task<Result> EncryptFile(AgeRecipientSet recipients, string source, string destination, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(recipients);
+        return TransformFile(EncryptionArguments(recipients, armor: false), source, destination, ct);
+    }
+
+    /// <summary>Decrypts a file to a new owner-only file and publishes it after age verifies the ciphertext.</summary>
+    /// <param name="identity">Explicit age identity file.</param>
+    /// <param name="source">Absolute encrypted file path.</param>
+    /// <param name="destination">Absolute output file path in an existing directory.</param>
+    /// <param name="ct">Cancels decryption and discards incomplete output.</param>
+    /// <returns>Success once the complete file has been published, or a redacted diagnostic.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="identity"/> is null.</exception>
+    public Task<Result> DecryptFile(AgeIdentityRef identity, string source, string destination, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return TransformFile(["--decrypt", "-i", identity.Path], source, destination, ct);
+    }
+
+    private static List<string> EncryptionArguments(AgeRecipientSet recipients, bool armor)
+    {
+        List<string> arguments = ["--encrypt"];
+        if (armor)
+        {
+            arguments.Add("--armor");
+        }
+
+        foreach (var recipient in recipients.Recipients)
+        {
+            arguments.Add("-r");
+            arguments.Add(recipient.Value);
+        }
+
+        return arguments;
+    }
+
+    private async Task<Result> TransformFile(List<string> arguments, string source, string destination, CancellationToken ct)
+    {
+        if ((ToolRuns.CheckFileArgument(source) ?? ToolRuns.CheckFileArgument(destination)) is { } problem)
+        {
+            return Result.Error(problem);
+        }
+
+        var parent = Path.GetDirectoryName(destination);
+        if (string.IsNullOrEmpty(parent) || !Directory.Exists(parent))
+        {
+            return Result.Error("The destination directory must exist.");
+        }
+
+        if (File.Exists(destination) || Directory.Exists(destination))
+        {
+            return Result.Conflict("The destination already exists.");
+        }
+
+        var staging = Path.Combine(parent, ".age-" + Guid.NewGuid().ToString("N"));
+        var output = Path.Combine(staging, "output");
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Directory.CreateDirectory(staging);
+            }
+            else
+            {
+                Directory.CreateDirectory(staging, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+
+            arguments.AddRange(["--output", output, source]);
+            var result = await _runner.RunToSuccess("age", new ToolRequest(_age, arguments), ct).ConfigureAwait(false);
+            if (result.IsFailure)
+            {
+                return Result.Error("age could not transform the file.");
+            }
+
+            result.Value.Dispose();
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(output, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            }
+
+            ct.ThrowIfCancellationRequested();
+            File.Move(output, destination, overwrite: false);
+            return Result.Ok();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return Result.Error("The file could not be published.");
+        }
+        finally
+        {
+            if (Directory.Exists(staging))
+            {
+                Directory.Delete(staging, recursive: true);
+            }
+        }
     }
 
     private static string Require(IExecutableResolver executableResolver, string command) =>
