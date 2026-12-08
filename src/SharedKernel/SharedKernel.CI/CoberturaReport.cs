@@ -102,23 +102,7 @@ internal static partial class CoberturaReport
     private static void ReadInto(
         string root, string file, Func<string, bool> isIncluded, IReadOnlyDictionary<string, string>? hashes, Dictionary<string, Dictionary<int, LineCoverage>> result)
     {
-        XDocument document;
-        using (var stream = File.OpenRead(file))
-        {
-            if (hashes is not null)
-            {
-                if (Convert.ToHexStringLower(SHA256.HashData(stream)) != hashes[file])
-                {
-                    throw new InvalidDataException("The coverage report " + file + " does not match its evidence. Collect fresh coverage reports.");
-                }
-
-                stream.Position = 0;
-            }
-
-            using var reader = XmlReader.Create(stream, Settings);
-            document = XDocument.Load(reader);
-        }
-
+        var document = Load(file, hashes);
         if (document.Root?.Name != "coverage")
         {
             throw new InvalidDataException(file + " is not a Cobertura report: its root element is not coverage.");
@@ -148,31 +132,57 @@ internal static partial class CoberturaReport
 
             foreach (var line in entry.Elements("lines").Elements("line"))
             {
-                if (!int.TryParse(line.Attribute("number")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-                    || !long.TryParse(line.Attribute("hits")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var hits)
-                    || number == 0)
-                {
-                    throw new InvalidDataException(file + " has a line without a positive number or a nonnegative hit count.");
-                }
-
-                var branches = 0;
-                var coveredBranches = 0;
-                if (string.Equals(line.Attribute("branch")?.Value, "true", StringComparison.OrdinalIgnoreCase))
-                {
-                    var match = Condition().Match(line.Attribute("condition-coverage")?.Value ?? string.Empty);
-                    if (!match.Success
-                        || !int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out coveredBranches)
-                        || !int.TryParse(match.Groups[2].Value, CultureInfo.InvariantCulture, out branches)
-                        || coveredBranches > branches)
-                    {
-                        throw new InvalidDataException(file + " has malformed condition coverage on line " + number.ToString(CultureInfo.InvariantCulture) + ".");
-                    }
-                }
-
+                var (number, coverage) = ReadLine(file, line);
                 lines.TryGetValue(number, out var previous);
-                lines[number] = new LineCoverage(previous.Hit || hits > 0, Math.Max(previous.CoveredBranches, coveredBranches), Math.Max(previous.Branches, branches));
+                lines[number] = new LineCoverage(
+                    previous.Hit || coverage.Hit, Math.Max(previous.CoveredBranches, coverage.CoveredBranches), Math.Max(previous.Branches, coverage.Branches));
             }
         }
+    }
+
+    /// <summary>Loads the report, after checking it against its recorded hash when <paramref name="hashes"/> is supplied.</summary>
+    private static XDocument Load(string file, IReadOnlyDictionary<string, string>? hashes)
+    {
+        using var stream = File.OpenRead(file);
+        if (hashes is not null)
+        {
+            if (Convert.ToHexStringLower(SHA256.HashData(stream)) != hashes[file])
+            {
+                throw new InvalidDataException("The coverage report " + file + " does not match its evidence. Collect fresh coverage reports.");
+            }
+
+            stream.Position = 0;
+        }
+
+        using var reader = XmlReader.Create(stream, Settings);
+        return XDocument.Load(reader);
+    }
+
+    /// <summary>Returns the number of a <c>line</c> element of the report <paramref name="file"/> and the coverage it records.</summary>
+    private static (int Number, LineCoverage Coverage) ReadLine(string file, XElement line)
+    {
+        if (!int.TryParse(line.Attribute("number")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            || !long.TryParse(line.Attribute("hits")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var hits)
+            || number == 0)
+        {
+            throw new InvalidDataException(file + " has a line without a positive number or a nonnegative hit count.");
+        }
+
+        var branches = 0;
+        var coveredBranches = 0;
+        if (string.Equals(line.Attribute("branch")?.Value, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            var match = Condition().Match(line.Attribute("condition-coverage")?.Value ?? string.Empty);
+            if (!match.Success
+                || !int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out coveredBranches)
+                || !int.TryParse(match.Groups[2].Value, CultureInfo.InvariantCulture, out branches)
+                || coveredBranches > branches)
+            {
+                throw new InvalidDataException(file + " has malformed condition coverage on line " + number.ToString(CultureInfo.InvariantCulture) + ".");
+            }
+        }
+
+        return (number, new LineCoverage(hits > 0, coveredBranches, branches));
     }
 
     /// <summary>Returns <paramref name="filename"/> relative to <paramref name="root"/> with <c>/</c> separators, or <see langword="null"/> outside it.</summary>

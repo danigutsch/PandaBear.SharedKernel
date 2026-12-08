@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Security.Cryptography;
-using System.Text.Json;
 using SharedKernel.IO;
 
 namespace SharedKernel.CI;
@@ -56,8 +55,6 @@ internal static class CoverageGate
         string[] parents = [];
         string[] files = [];
         ChangedFileCoverage[]? measured = null;
-
-        // Stays null without coverage.ownership, so the evidence of a repository that does not opt in is unchanged.
         (string Path, int[] Lines)[]? incidental = null;
         string? failure = null;
         try
@@ -77,44 +74,26 @@ internal static class CoverageGate
             revision = (await run("git", ["rev-parse", "HEAD"], root, ct).ConfigureAwait(false)).Trim();
             parents = (await run("git", ["rev-parse", "HEAD^@"], root, ct).ConfigureAwait(false)).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-            // The diff covers committed changes, but sources and symbols are read from the working tree, so it must match HEAD.
-            var status = await run("git", StatusArguments, root, ct).ConfigureAwait(false);
-            var uncommitted = status.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
-            if (uncommitted > 0)
-            {
-                throw new InvalidOperationException(string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"The working tree has uncommitted changes to {uncommitted} tracked file(s) (see git status). coverage verify compares the changes committed since --base with source files and symbols read from the working tree, which must match HEAD: commit or stash the changes, rebuild, and record the symbols again."));
-            }
+            await RequireCommittedTree(root, run, ct).ConfigureAwait(false);
 
             // The symbols decide which uncovered files count as having no executable code, so they are checked first.
             var symbolFiles = await SymbolEvidence.Verify(root, coverage, Path.GetFullPath(symbols, root), revision, ct).ConfigureAwait(false);
             var patch = await run("git", [.. DiffArguments, baseRevision + "...HEAD", "--"], root, ct).ConfigureAwait(false);
             var changes = ChangedLines.Parse(patch, coverage.Includes);
             files = CoberturaReport.Find(root, reports);
-            Dictionary<string, Dictionary<int, LineCoverage>> report;
-            if (coverage.Ownership is { } ownership)
-            {
-                (report, incidental) = OwnedReport(root, files, coverage.Includes, ownership, changes);
-            }
-            else
-            {
-                report = CoberturaReport.Read(root, files, coverage.Includes);
-            }
-
+            var owned = OwnedCoverageReport.Read(root, files, coverage, changes);
+            incidental = owned.Incidental;
             var counted = new List<ChangedFileCoverage>();
             foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
             {
-                if (!report.TryGetValue(path, out var lines))
+                if (!owned.Files.TryGetValue(path, out var lines))
                 {
                     if (PortableSymbols.HasOnlyNonExecutableCode(root, path, symbolFiles))
                     {
                         continue;
                     }
 
-                    throw new InvalidDataException(coverage.Ownership is null
-                        ? "The changed source file " + path + " is in no coverage report, and the symbols do not show it without executable code."
-                        : "The changed source file " + path + " has no owning test project that reports it, and the symbols do not show it without executable code.");
+                    throw new InvalidDataException(OwnedCoverageReport.Unreported(coverage, path));
                 }
 
                 var file = ChangedFileCoverage.Measure(path, changedLines, lines);
@@ -148,8 +127,8 @@ internal static class CoverageGate
         finally
         {
             // The evidence is written whether the check passes, fails, or is canceled, so the job can upload it.
-            await Write(Path.GetFullPath(output, root), root, passed, threshold, covered, total, revision, parents, baseRevision, configurationHash, files, incidental, failure)
-                .ConfigureAwait(false);
+            var evidence = new CoverageGateEvidence(passed, threshold, covered, total, revision, parents, baseRevision, configurationHash, files, incidental, failure);
+            await evidence.Write(Path.GetFullPath(output, root), root).ConfigureAwait(false);
             if (detailsOutput is not null)
             {
                 await CoverageDetails.Write(Path.GetFullPath(detailsOutput, root), measured, failure).ConfigureAwait(false);
@@ -157,134 +136,17 @@ internal static class CoverageGate
         }
     }
 
-    /// <summary>
-    /// Merges, for each changed file, the lines of the test projects that own it, and lists the changed lines that only other
-    /// test projects hit.
-    /// </summary>
-    private static (Dictionary<string, Dictionary<int, LineCoverage>> Report, (string Path, int[] Lines)[] Incidental) OwnedReport(
-        string root,
-        string[] files,
-        Func<string, bool> isIncluded,
-        CoverageOwnership ownership,
-        Dictionary<string, HashSet<int>> changes)
+    /// <summary>Requires that no tracked file differs from <c>HEAD</c>: the diff covers committed changes, but sources and symbols are read from the working tree.</summary>
+    /// <exception cref="InvalidOperationException">A tracked file has an uncommitted change.</exception>
+    private static async Task RequireCommittedTree(string root, Func<string, string[], string, CancellationToken, Task<string>> run, CancellationToken ct)
     {
-        var byProject = CoberturaReport.ReadByTestProject(root, files, isIncluded);
-        var report = new Dictionary<string, Dictionary<int, LineCoverage>>(StringComparer.Ordinal);
-        var incidental = new List<(string Path, int[] Lines)>();
-        foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
+        var status = await run("git", StatusArguments, root, ct).ConfigureAwait(false);
+        var uncommitted = status.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
+        if (uncommitted > 0)
         {
-            var sourceProject = TestOwnership.SourceProject(root, path);
-            Dictionary<int, LineCoverage>? owned = null;
-            var others = new HashSet<int>();
-            foreach (var (testProject, reports) in byProject.OrderBy(static entry => entry.Key, StringComparer.Ordinal))
-            {
-                if (!reports.TryGetValue(path, out var lines))
-                {
-                    continue;
-                }
-
-                if (!TestOwnership.Owns(ownership, testProject, path, sourceProject))
-                {
-                    others.UnionWith(lines.Where(static line => line.Value.Hit).Select(static line => line.Key));
-                    continue;
-                }
-
-                owned ??= [];
-                foreach (var (number, line) in lines)
-                {
-                    owned.TryGetValue(number, out var previous);
-                    owned[number] = new LineCoverage(previous.Hit || line.Hit, Math.Max(previous.CoveredBranches, line.CoveredBranches), Math.Max(previous.Branches, line.Branches));
-                }
-            }
-
-            if (owned is not null)
-            {
-                report.Add(path, owned);
-            }
-
-            var onlyOthers = changedLines
-                .Where(number => others.Contains(number) && !(owned is not null && owned.TryGetValue(number, out var line) && line.Hit))
-                .Order()
-                .ToArray();
-            if (onlyOthers.Length > 0)
-            {
-                incidental.Add((path, onlyOthers));
-            }
+            throw new InvalidOperationException(string.Create(
+                CultureInfo.InvariantCulture,
+                $"The working tree has uncommitted changes to {uncommitted} tracked file(s) (see git status). coverage verify compares the changes committed since --base with source files and symbols read from the working tree, which must match HEAD: commit or stash the changes, rebuild, and record the symbols again."));
         }
-
-        return (report, [.. incidental]);
-    }
-
-    private static async Task Write(
-        string destination,
-        string root,
-        bool passed,
-        int threshold,
-        long covered,
-        long total,
-        string? revision,
-        string[] parents,
-        string baseRevision,
-        string? configurationHash,
-        string[] files,
-        (string Path, int[] Lines)[]? incidental,
-        string? failure)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true, NewLine = "\n" }))
-        {
-            writer.WriteStartObject();
-            writer.WriteBoolean("passed", passed);
-            writer.WriteNumber("thresholdPercent", threshold);
-            writer.WriteNumber("covered", covered);
-            writer.WriteNumber("total", total);
-            writer.WriteString("revision", revision);
-            writer.WriteStartArray("parents");
-            foreach (var parent in parents)
-            {
-                writer.WriteStringValue(parent);
-            }
-
-            writer.WriteEndArray();
-            writer.WriteString("base", baseRevision);
-            writer.WriteString("configurationSha256", configurationHash);
-            writer.WriteStartArray("reports");
-            foreach (var file in files)
-            {
-                writer.WriteStringValue(Path.GetRelativePath(root, file).Replace('\\', '/'));
-            }
-
-            writer.WriteEndArray();
-            if (incidental is not null)
-            {
-                writer.WriteStartArray("incidentalOnly");
-                foreach (var (path, lines) in incidental)
-                {
-                    writer.WriteStartObject();
-                    writer.WriteString("path", path);
-                    writer.WriteStartArray("lines");
-                    foreach (var line in lines)
-                    {
-                        writer.WriteNumberValue(line);
-                    }
-
-                    writer.WriteEndArray();
-                    writer.WriteEndObject();
-                }
-
-                writer.WriteEndArray();
-            }
-
-            if (failure is not null)
-            {
-                writer.WriteString("error", failure);
-            }
-
-            writer.WriteEndObject();
-        }
-
-        buffer.WriteByte((byte)'\n');
-        await File.WriteAllBytesAsync(destination, buffer.ToArray(), CancellationToken.None).ConfigureAwait(false);
     }
 }

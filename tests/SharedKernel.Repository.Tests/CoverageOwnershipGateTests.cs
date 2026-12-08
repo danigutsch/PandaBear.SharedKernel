@@ -132,4 +132,21 @@ public sealed class CoverageOwnershipGateTests
         result.Error.ShouldContain("coverage.xml", StringComparison.Ordinal);
         result.Error.ShouldContain("<test project>/<target framework>", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_report_outside_the_repository_fails_when_ownership_is_enabled()
+    {
+        // Arrange
+        using var scope = CoverageOwnershipScenarios.Scope();
+        using var outside = new RepositoryTestScope();
+        outside.WriteFile("Core.Tests/net10.0_linux-x64/coverage.cobertura.xml", CoverageTestScope.Report("src/Core.cs", [(1, true, null)]));
+        var report = Path.Combine(outside.Root, "Core.Tests", "net10.0_linux-x64", "coverage.cobertura.xml");
+
+        // Act
+        var result = await scope.RecordAndVerify(report);
+
+        // Assert
+        result.ExitCode.ShouldBe(2);
+        result.Error.ShouldContain(report + " is not in a <test project>/<target framework> directory", StringComparison.Ordinal);
+    }
 }

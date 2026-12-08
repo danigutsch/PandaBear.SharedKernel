@@ -145,7 +145,7 @@
         { "tests": "SharedKernel.ObjectStorage.S3.Tests", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
         { "tests": "SharedKernel.Observability.Tests", "covers": ["src/SharedKernel/SharedKernel.Observability.Npgsql/*"] },
         { "tests": "SharedKernel.RepoConfig.Tests", "covers": ["tools/SharedKernel.RepoConfig.Tool/*"] },
-        { "tests": "SharedKernel.Repository.Tests", "covers": ["tools/SharedKernel.CI.Tool/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
+        { "tests": "SharedKernel.Repository.Tests", "covers": ["src/SharedKernel/SharedKernel.CI/*", "tools/SharedKernel.CI.Tool/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
         { "tests": "SharedKernel.Results.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Results/*"] },
         { "tests": "SharedKernel.Style.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Roslyn/*"] },
         { "tests": "SharedKernel.Testing.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.CodeFixes/*"] },

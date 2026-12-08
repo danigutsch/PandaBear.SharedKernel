@@ -16,10 +16,12 @@ public sealed class TestOwnershipTests : IDisposable
         // Act
         var nested = TestOwnership.SourceProject(scope.Root, "src/Lib/Sub/File.cs");
         var loose = TestOwnership.SourceProject(scope.Root, "loose/File.cs");
+        var removed = TestOwnership.SourceProject(scope.Root, "src/Lib/Removed/File.cs");
 
         // Assert
         nested.ShouldBe("Lib");
         loose.ShouldBeNull();
+        removed.ShouldBe("Lib");
     }
 
     [Theory]
