@@ -12,4 +12,11 @@ internal static class InventoryFixture
     /// <summary>Creates a host on the synthetic network.</summary>
     public static InventoryHost Host(string id, string address) => new(
         id, ["worker"], [new InventoryAddress("example-net", address)], new Dictionary<string, string> { ["cpu"] = "example" });
+
+    /// <summary>Creates a site with a managed host.</summary>
+    internal static Inventory ManagedSite(HostManagement management)
+    {
+        var site = ValidInventory();
+        return site with { Hosts = [site.Hosts[0] with { Management = management }] };
+    }
 }

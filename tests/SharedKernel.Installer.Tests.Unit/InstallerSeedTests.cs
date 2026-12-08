@@ -55,12 +55,12 @@ public sealed class InstallerSeedTests
     public async Task Native_guard_requires_one_matching_whole_disk_and_a_complete_enumeration(int matches, bool interrupted, int expected)
     {
         const string record = "E: SUBSYSTEM=block\nE: DEVTYPE=disk\nE: ID_SERIAL=target\nE: ID_SERIAL_SHORT=target\n\n";
-        using var directory = new SharedKernel.Testing.TemporaryDirectory();
+        using var directory = new Testing.TemporaryDirectory();
         var records = string.Concat(Enumerable.Repeat(record, matches)) + record.Replace("DEVTYPE=disk", "DEVTYPE=partition", StringComparison.Ordinal)
             + record.Replace("ID_SERIAL=target", "ID_SERIAL=target2", StringComparison.Ordinal).Replace("ID_SERIAL_SHORT=target", "ID_SERIAL_SHORT=target2", StringComparison.Ordinal);
         await File.WriteAllTextAsync(Path.Combine(directory.Path, "records"), records, TestContext.Current.CancellationToken);
-        SharedKernel.Testing.FakeExecutable.WriteScript(Path.Combine(directory.Path, "udevadm"), "if [ \"$1\" = settle ]; then exit 0; fi\ncat records\nexit " + (interrupted ? "1" : "0"));
-        SharedKernel.Testing.FakeExecutable.WriteScript(Path.Combine(directory.Path, "mktemp"), "printf '%s\\n' \"$PWD/snapshot\"");
+        Testing.FakeExecutable.WriteScript(Path.Combine(directory.Path, "udevadm"), "if [ \"$1\" = settle ]; then exit 0; fi\ncat records\nexit " + (interrupted ? "1" : "0"));
+        Testing.FakeExecutable.WriteScript(Path.Combine(directory.Path, "mktemp"), "printf '%s\\n' \"$PWD/snapshot\"");
         var seed = UbuntuAutoinstall.Render(Ubuntu, new("target", "host", "guest", Key), new("target", "unlock", "hash"));
         var entry = seed.Value.Split('\n').First(static line => line.TrimStart().StartsWith("- [", StringComparison.Ordinal));
         using var arguments = System.Text.Json.JsonDocument.Parse(entry[(entry.IndexOf('[', StringComparison.Ordinal))..]);
@@ -72,7 +72,7 @@ public sealed class InstallerSeedTests
             start.ArgumentList.Add(argument);
         }
 
-        var result = await new SharedKernel.Processes.SystemProcessRunner().Run(start, null, TestContext.Current.CancellationToken);
+        var result = await new Processes.SystemProcessRunner().Run(start, null, TestContext.Current.CancellationToken);
 
         result.ExitCode.ShouldBe(expected);
         File.Exists(Path.Combine(directory.Path, "snapshot")).ShouldBeFalse();
