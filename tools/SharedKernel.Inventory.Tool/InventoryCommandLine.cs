@@ -1,5 +1,4 @@
 using System.CommandLine;
-using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Sops;
 using SharedKernel.InfrastructureInventory.Yaml;
 using ResultError = SharedKernel.Results.ResultError;
@@ -14,18 +13,21 @@ internal static class InventoryCommandLine
     {
         var site = new Option<string>("--site") { Required = true, Description = "Path to a versioned site YAML file." };
         var connection = new Option<string>("--connection-network") { Description = "Use addresses on this network for Ansible connections." };
+        var document = new Option<string>("--document") { Description = "Render the named private group_vars or .chezmoidata document." };
         var validate = new Command("validate", "Check the site schema, references and hardware requirements.") { site };
         var checkSecrets = new Command("check-secrets", "Check the declared encrypted files and their complete recipient sets.") { site };
-        var render = new Command("render", "Write an Ansible inventory to standard output.") { site, connection };
-        validate.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, token));
-        checkSecrets.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, token));
-        render.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), parsed.GetValue(connection), token));
-        var root = new RootCommand("Validate and render infrastructure inventories.") { validate, render, checkSecrets, HostCommandLine.Create() };
+        var list = new Command("list-documents", "List declared native variable documents in ordinal order.") { site };
+        var render = new Command("render", "Write the Ansible host inventory or a declared variable document to standard output.") { site, connection, document };
+        list.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, null, token));
+        validate.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, null, token));
+        checkSecrets.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, null, token));
+        render.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), parsed.GetValue(connection), parsed.GetValue(document), token));
+        var root = new RootCommand("Validate and render infrastructure inventories.") { validate, render, checkSecrets, list, HostCommandLine.Create() };
         root.Directives.Add(new DiagramDirective());
         return root;
     }
 
-    private static async Task<int> Execute(ParseResult parsed, string path, string? network, CancellationToken token)
+    private static async Task<int> Execute(ParseResult parsed, string path, string? network, string? document, CancellationToken token)
     {
         var error = parsed.InvocationConfiguration.Error;
         var inventory = await InventoryYamlReader.ReadFile(path, token).ConfigureAwait(false);
@@ -41,21 +43,15 @@ internal static class InventoryCommandLine
             return result.TryGetError(out var invalidFiles) ? Report(error, invalidFiles) : 0;
         }
 
-        if (parsed.CommandResult.Command.Name == "render")
+        return parsed.CommandResult.Command.Name switch
         {
-            var artifact = AnsibleInventoryRenderer.Render(inventory.Value, network);
-            if (artifact.TryGetError(out var projectionError))
-            {
-                return Report(error, projectionError);
-            }
-
-            await parsed.InvocationConfiguration.Output.WriteAsync(artifact.Value.AsMemory(), token).ConfigureAwait(false);
-        }
-
-        return 0;
+            "list-documents" => await InventoryProjectionCommands.List(parsed.InvocationConfiguration.Output, inventory.Value, token).ConfigureAwait(false),
+            "render" => await InventoryProjectionCommands.Render(parsed.InvocationConfiguration, inventory.Value, network, document, token).ConfigureAwait(false),
+            _ => 0
+        };
     }
 
-    /// <summary>Writes field diagnostics and returns the CLI error code.</summary>
+    /// <summary>Writes validation diagnostics and returns the CLI failure code.</summary>
     internal static int Report(TextWriter writer, ResultError error)
     {
         if (error.ValidationErrors is { Count: > 0 } fields)

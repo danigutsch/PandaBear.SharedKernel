@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace SharedKernel.Aspire.Hosting.Forgejo.Tests;
+namespace SharedKernel.Aspire.Hosting.Forgejo.Testing;
 
 /// <summary>Verifies the stored Git blob through the running Forgejo API.</summary>
 internal static class ForgejoRepository
@@ -10,10 +10,14 @@ internal static class ForgejoRepository
     internal static async Task<string> ReadBlob(HttpClient client, CancellationToken ct)
     {
         using var result = JsonDocument.Parse(await client.GetStringAsync(new Uri("/api/v1/repos/example-owner/backup-check/contents/README.md", UriKind.Relative), ct));
-        var blob = result.RootElement.GetProperty("sha").GetString().ShouldNotBeNull();
-        blob.ShouldMatch("^[0-9a-f]{40,64}$");
-        var content = Convert.FromBase64String(result.RootElement.GetProperty("content").GetString().ShouldNotBeNull());
-        Encoding.UTF8.GetString(content).ShouldContain("backup-check", StringComparison.Ordinal);
+        var blob = result.RootElement.GetProperty("sha").GetString();
+        var encoded = result.RootElement.GetProperty("content").GetString();
+        if (blob is not { Length: 40 or 64 } || !blob.All(char.IsAsciiHexDigitLower) || encoded is null
+            || !Encoding.UTF8.GetString(Convert.FromBase64String(encoded)).Contains("backup-check", StringComparison.Ordinal))
+        {
+            throw new InvalidDataException("The private repository did not return the expected Git blob.");
+        }
+
         return blob;
     }
 

@@ -22,3 +22,10 @@ recipientGroups:
 secrets:
   - path: shared.sops.yaml
     recipientGroup: operators
+variableDocuments:
+  group_vars/forge/service.yaml: |
+    forge_hosts: !site/members forge
+    listen_address: !site/address [lab-node, management]
+  .chezmoidata/service.yaml: |
+    forgeHost: !site/address [lab-node, management]
+    architecture: !site/fact [lab-node, architecture]

@@ -128,6 +128,7 @@
   <Project Path="tests/SharedKernel.AspNetCore.WebAnalytics.Tests/SharedKernel.AspNetCore.WebAnalytics.Tests.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Analyzers.Tests/SharedKernel.Aspire.Analyzers.Tests.csproj" />
   <Project Path="tests/SharedKernel.Aspire.CodeFixes.Tests/SharedKernel.Aspire.CodeFixes.Tests.csproj" />
+  <Project Path="tests/SharedKernel.Aspire.Hosting.Forgejo.Testing/SharedKernel.Aspire.Hosting.Forgejo.Testing.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Hosting.K6.Tests/SharedKernel.Aspire.Hosting.K6.Tests.csproj" />
   <Project Path="tests/SharedKernel.Aspire.Hosting.Tests/SharedKernel.Aspire.Hosting.Tests.csproj" />
