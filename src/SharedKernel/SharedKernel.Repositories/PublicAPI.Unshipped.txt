@@ -500,3 +500,14 @@ static SharedKernel.Repositories.RepositorySeedDrift.RunWithSources(string! root
 static SharedKernel.Repositories.RepositorySeedDrift.Run(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, string? toolManifestSource, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.RepositoryPolicySources.Forge.get -> SharedKernel.Repositories.ForgeKind?
 SharedKernel.Repositories.RepositoryPolicySources.Forge.init -> void
+SharedKernel.Repositories.GitIndexFile
+SharedKernel.Repositories.GitIndexFile.<Clone>$() -> SharedKernel.Repositories.GitIndexFile!
+SharedKernel.Repositories.GitIndexFile.Equals(SharedKernel.Repositories.GitIndexFile? other) -> bool
+SharedKernel.Repositories.GitIndexFile.Path.get -> string!
+SharedKernel.Repositories.GitIndexFile.Read(int maximumBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.ReadOnlyMemory<byte>>!
+override SharedKernel.Repositories.GitIndexFile.Equals(object? obj) -> bool
+override SharedKernel.Repositories.GitIndexFile.GetHashCode() -> int
+override SharedKernel.Repositories.GitIndexFile.ToString() -> string!
+static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collections.Generic.IReadOnlyList<string!>! pathspecs, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitIndexFile!>!>!
+static SharedKernel.Repositories.GitIndexFile.operator !=(SharedKernel.Repositories.GitIndexFile? left, SharedKernel.Repositories.GitIndexFile? right) -> bool
+static SharedKernel.Repositories.GitIndexFile.operator ==(SharedKernel.Repositories.GitIndexFile? left, SharedKernel.Repositories.GitIndexFile? right) -> bool

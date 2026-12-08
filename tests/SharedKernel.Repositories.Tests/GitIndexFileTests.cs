@@ -1,0 +1,85 @@
+namespace SharedKernel.Repositories.Tests;
+
+/// <summary>Exercises the staged file contract in disposable Git repositories.</summary>
+public sealed class GitIndexFileTests
+{
+    [Theory]
+    [InlineData("120000", "HEAD:policy.txt")]
+    [InlineData("160000", "HEAD")]
+    public async Task A_staged_link_is_refused_when_regular_files_are_required(string mode, string source)
+    {
+        using var repository = new TemporaryGitRepository();
+        var ct = TestContext.Current.CancellationToken;
+        await repository.Initialize(ct);
+        await repository.Commit("policy.txt", "committed", "Initial file", ct);
+        var blob = (await repository.RunGit(["rev-parse", source], ct)).Trim();
+        await repository.RunGit(["update-index", "--add", "--cacheinfo", $"{mode},{blob},link"], ct);
+
+        Func<Task> read = () => GitIndexFile.List(repository.RootPath, ["link"], ct);
+
+        await read.ShouldThrow<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task Blob_bytes_survive_a_changed_index_and_working_tree_and_respect_the_size_bound()
+    {
+        using var repository = new TemporaryGitRepository();
+        var ct = TestContext.Current.CancellationToken;
+        await repository.Initialize(ct);
+        await repository.Commit("policy.txt", "committed", "Initial file", ct);
+        var path = Path.Join(repository.RootPath, "policy.txt");
+        byte[] binary = [0, 0xFF, 0x42, 0x0A];
+        await File.WriteAllBytesAsync(path, binary, ct);
+        await repository.RunGit(["add", "--", "policy.txt"], ct);
+        var files = await GitIndexFile.List(repository.RootPath, ["policy.txt"], ct);
+        var file = files.ShouldHaveSingleItem();
+        var stagedId = (await repository.RunGit(["rev-parse", ":policy.txt"], ct)).Trim();
+        await File.WriteAllTextAsync(path, "replacement", ct);
+        await repository.RunGit(["add", "--", "policy.txt"], ct);
+        var replacement = (await repository.RunGit(["rev-parse", ":policy.txt"], ct)).Trim();
+        await repository.RunGit(["replace", stagedId, replacement], ct);
+        await File.WriteAllTextAsync(path, "unstaged", ct);
+
+        file.Path.ShouldBe("policy.txt");
+        var bytes = await file.Read(binary.Length, ct);
+        bytes.ToArray().ShouldBe(binary);
+        Func<Task> tooLarge = () => file.Read(binary.Length - 1, ct);
+        await tooLarge.ShouldThrow<InvalidDataException>();
+    }
+
+    [Fact]
+    public async Task An_unmerged_selection_is_refused_before_any_file_is_returned()
+    {
+        using var repository = new TemporaryGitRepository();
+        var ct = TestContext.Current.CancellationToken;
+        await repository.Initialize(ct);
+        await repository.Commit("policy.txt", "base", "Base", ct);
+        await repository.RunGit(["checkout", "-b", "side"], ct);
+        await repository.Commit("policy.txt", "side", "Side", ct);
+        await repository.RunGit(["checkout", "-"], ct);
+        await repository.Commit("policy.txt", "main", "Main", ct);
+        var merge = await repository.TryRunGit(["merge", "side"], ct);
+        merge.ExitCode.ShouldNotBe(0);
+
+        Func<Task> read = () => GitIndexFile.List(repository.RootPath, ["policy.txt"], ct);
+
+        await read.ShouldThrow<InvalidDataException>();
+    }
+
+    [Fact]
+    public async Task A_regular_index_mode_requires_an_actual_blob_object()
+    {
+        using var repository = new TemporaryGitRepository();
+        var ct = TestContext.Current.CancellationToken;
+        await repository.Initialize(ct);
+        await repository.Commit("file.txt", "base", "Base", ct);
+        var commit = (await repository.RunGit(["rev-parse", "HEAD"], ct)).Trim();
+        await repository.RunGit(["update-index", "--add", "--cacheinfo", $"100644,{commit},nonblob"], ct);
+        var files = await GitIndexFile.List(repository.RootPath, ["nonblob"], ct);
+        var file = files.ShouldHaveSingleItem();
+
+        Func<Task> read = () => file.Read(4096, ct);
+
+        await read.ShouldThrow<InvalidDataException>();
+    }
+}
