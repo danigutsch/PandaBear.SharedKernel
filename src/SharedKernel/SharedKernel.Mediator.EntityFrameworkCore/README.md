@@ -29,7 +29,7 @@ public sealed class TransactionBehavior<TRequest, TResponse>(DbContext dbContext
   accepts the existing `SharedKernel.Mediator.EntityFrameworkCore.ITransactionLockDeclaration` and combines the
   lists when a command implements both. After beginning the transaction, it acquires the names at tier 0 through
   one new `PostgreSqlOrderedTransactionLocks` per attempt.
-- **Hooks.** `IAfterRollback<TRequest, TResponse>` runs once after the last attempt when the result was not successful (not for exceptions); `IAfterCommit<TRequest, TResponse>` runs once after a commit. Both resolve from a fresh scope outside the transaction. A hook failure is logged and never changes the response. Put records that must outlive a rollback, such as rejection audits, in an after-rollback hook.
+- **Hooks.** `IAfterRollback<TRequest, TResponse>` runs once after the last attempt when the result was not successful (not for exceptions); `IAfterCommit<TRequest, TResponse>` runs once after a commit. Both resolve from a fresh scope outside the transaction. A hook failure is logged and never changes the response; the log entry holds four type names (request, hook kind, hook and exception) and never the command, the response, the exception message or the exception itself. Put records that must outlive a rollback, such as rejection audits, in an after-rollback hook.
 - **Joining.** When a transaction is already active, the behavior joins it, takes no locks and runs no hooks. It throws `InvalidOperationException` if that transaction runs at repeatable read, serializable or snapshot isolation, because checks that read state after taking locks need a fresh snapshot per statement.
 - **Non-relational providers** run the handler directly.
 
