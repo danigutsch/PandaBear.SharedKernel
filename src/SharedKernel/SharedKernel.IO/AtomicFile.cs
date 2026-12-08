@@ -126,7 +126,7 @@ public static class AtomicFile
                 else if (!OperatingSystem.IsWindows())
                 {
                     // Unix File.Move can race between its existence check and rename.
-                    File.CreateHardLink(destination, temporary);
+                    UnixHardLink.Create(destination, temporary);
                     return true;
                 }
                 else
