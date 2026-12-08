@@ -10,6 +10,7 @@ public sealed class SharedTestServicesTests
     [InlineData(PostgreSqlTestServer.ConnectionStringVariable, "postgres")]
     [InlineData(RedisTestServer.ConnectionStringVariable, "redis")]
     [InlineData("SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "postgres,umami")]
+    [InlineData("SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION", "original,postgres,recovered")]
     public void Narrow_selections_compose_only_the_required_containers(string variable, string expected)
     {
         // Arrange
@@ -39,7 +40,7 @@ public sealed class SharedTestServicesTests
         umami.Database.Parent.ShouldBeSameAs(server, "Umami keeps its data on the shared server instead of starting a second one");
         builder.Resources.OfType<RedisResource>().ShouldHaveSingleItem("every test that needs Redis borrows this one server").Name.ShouldBe(RedisTestServer.ResourceName);
         builder.Resources.OfType<ContainerResource>().Select(static container => container.Name).Order(StringComparer.Ordinal).ToArray()
-            .ShouldBe([PostgreSqlTestServer.ResourceName, RedisTestServer.ResourceName, "umami"], "the host starts exactly one container per service");
+            .ShouldBe(["original", PostgreSqlTestServer.ResourceName, "recovered", RedisTestServer.ResourceName, "umami"], "the host starts exactly one container per service");
         builder.Resources.OfType<UmamiWebsiteResource>().ShouldHaveSingleItem().Umami.ShouldBeSameAs(umami);
     }
 
@@ -50,13 +51,14 @@ public sealed class SharedTestServicesTests
         var variables = SharedTestServices.Variables;
 
         // Assert
-        variables.ShouldBe(["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"]);
+        variables.ShouldBe(["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION"]);
     }
 
     [Theory]
     [InlineData(PostgreSqlTestServer.ConnectionStringVariable, "postgres")]
     [InlineData(RedisTestServer.ConnectionStringVariable, "redis")]
     [InlineData("SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "postgres,umami")]
+    [InlineData("SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION", "original,postgres,recovered")]
     [InlineData("SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING,SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING,SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "postgres,redis,umami")]
     public async Task The_start_record_names_the_containers_of_the_selection_and_the_variables_but_no_value(string variables, string containers)
     {

@@ -38,3 +38,5 @@ The preview workflow invokes the built host with `--dotnet-test` followed by the
 
 - [tests/README.md](../README.md)
 - [docs/development.md, Shared test services](../../docs/development.md#shared-test-services)
+
+When the Forgejo recovery suite is selected, the host adds two databases on the same PostgreSQL server, a source Forgejo and a recovery target. It stops the writer, fences only the source database, and restores the snapshot into fresh storage. The test receives a loopback recovery endpoint and an ephemeral login through the private ready file and verifies the Git blob independently. The host owns the volumes until the suite exits.

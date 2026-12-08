@@ -1,12 +1,12 @@
 using System.Diagnostics;
 using SharedKernel.Processes;
 
-namespace SharedKernel.Aspire.Hosting.Forgejo.Tests;
+namespace SharedKernel.Aspire.Hosting.Forgejo.Testing;
 
 /// <summary>Runs backup and lifecycle commands against the containers and volumes owned by one test.</summary>
 internal sealed class ForgejoRuntime : IAsyncDisposable
 {
-    private readonly string _executable = new PathExecutableResolver(Environment.GetEnvironmentVariable("PATH"), OperatingSystem.IsWindows()).Resolve(Environment.GetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME") ?? "docker");
+    private static string Executable => new PathExecutableResolver(Environment.GetEnvironmentVariable("PATH"), OperatingSystem.IsWindows()).Resolve(Environment.GetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME") ?? "docker");
     private readonly SystemProcessRunner _runner = new();
 
     private readonly List<string> _volumes = [];
@@ -34,7 +34,7 @@ internal sealed class ForgejoRuntime : IAsyncDisposable
     /// <summary>Runs a runtime command and keeps diagnostics and credentials out of the test output.</summary>
     internal async Task<string> Run(CancellationToken ct, params string[] arguments)
     {
-        var start = new ProcessStartInfo(_executable) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        var start = new ProcessStartInfo(Executable) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in arguments)
         {
             start.ArgumentList.Add(argument);

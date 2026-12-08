@@ -285,7 +285,7 @@
       "path": "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Aspire.Hosting.Forgejo/SharedKernel.Aspire.Hosting.Forgejo.csproj","type":"Integration","dependency":"disposable-forgejo-and-postgresql","capabilities":["ForgejoRecovery"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Aspire.Hosting.Forgejo/SharedKernel.Aspire.Hosting.Forgejo.csproj","type":"Integration","dependency":"disposable-forgejo-and-postgresql","capabilities":["ForgejoRecovery"],"lane":"services"}
       ]
     },
     {
@@ -1183,6 +1183,7 @@
     }
   ],
   "supportProjects": [
+    "tests/SharedKernel.Aspire.Hosting.Forgejo.Testing/SharedKernel.Aspire.Hosting.Forgejo.Testing.csproj",
     "tests/SharedKernel.Aspire.Hosting.Umami.Testing/SharedKernel.Aspire.Hosting.Umami.Testing.csproj",
     "tests/SharedKernel.MalwareScanning.ClamAv.Testing/SharedKernel.MalwareScanning.ClamAv.Testing.csproj",
     "tests/SharedKernel.Messaging.Protobuf.TestContracts/SharedKernel.Messaging.Protobuf.TestContracts.csproj",
