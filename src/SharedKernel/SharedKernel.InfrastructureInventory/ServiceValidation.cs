@@ -72,6 +72,10 @@ internal static class ServiceValidation
         }
 
         ValidateSecret(policy.TokenSecret, inventory.Secrets, field + ".tokenSecret", errors);
+        if (inventory.Services.OfType<PostgresService>().Any(database => database.PasswordSecret == policy.TokenSecret))
+        {
+            Report(errors, field + ".tokenSecret", "The private API readback requires a credential separate from database passwords.");
+        }
     }
 
     private static void ValidateForgejo(

@@ -39,6 +39,7 @@ public sealed class InventoryServiceTests
     [InlineData("users", "owner/../project", "docs/README.md", "example.sops.yaml#token", false)]
     [InlineData("users", "owner/project", "../config", "example.sops.yaml#token", false)]
     [InlineData("users", "owner/project", "README.md", "other.sops.yaml#token", false)]
+    [InlineData("users", "owner/project", "README.md", "example.sops.yaml#password", false)]
     public void Checks_archive_custody_and_private_readback_references(string group, string repository, string path, string token, bool valid)
     {
         var policy = $"backup: {{recipientGroup: {group}, repository: {repository}, path: {path}, tokenSecret: {token}}}";
