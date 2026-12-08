@@ -108,6 +108,7 @@
     {"path":"src/SharedKernel/SharedKernel.PageSections/SharedKernel.PageSections.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.PlaywrightMcp/SharedKernel.PlaywrightMcp.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.PostgreSql/SharedKernel.PostgreSql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Processes.OpenSsh/SharedKernel.Processes.OpenSsh.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Repositories.Forgejo/SharedKernel.Repositories.Forgejo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Repositories.GitHub/SharedKernel.Repositories.GitHub.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -639,6 +640,13 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.InfrastructureInventory.Sops/SharedKernel.InfrastructureInventory.Sops.csproj","type":"Component","dependency":"filesystem","capabilities":["InventorySecretVerifier"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Processes.OpenSsh.Tests.Component/SharedKernel.Processes.OpenSsh.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Processes.OpenSsh/SharedKernel.Processes.OpenSsh.csproj","type":"Component","dependency":"filesystem","capabilities":["PinnedOpenSsh"],"lane":"library"}
       ]
     },
     {
