@@ -140,7 +140,7 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         var k6 = builder.AddK6Scenario("smoke", DirectoryPath, "scenarios/smoke.js", Path.Combine(DirectoryPath, "results"));
 
         // Assert
-        var (arguments, _) = await K6ResourceInspector.Evaluate(k6.Resource);
+        var arguments = await K6ResourceInspector.UnresolvedArguments(k6.Resource, TestContext.Current.CancellationToken);
         arguments[0].ShouldBe("run");
         arguments.ShouldContain("/scripts/scenarios/smoke.js");
         arguments.ShouldNotContain("--vus");
@@ -157,7 +157,7 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         var k6 = builder.AddK6Scenario("smoke", DirectoryPath, "scenarios/smoke.js", Path.Combine(DirectoryPath, "results"));
 
         // Assert
-        var (arguments, _) = await K6ResourceInspector.Evaluate(k6.Resource);
+        var arguments = await K6ResourceInspector.UnresolvedArguments(k6.Resource, TestContext.Current.CancellationToken);
         arguments.ShouldContain("--log-output=file=/results/k6.log");
         arguments.ShouldContain("--console-output=/results/k6-console.log");
         arguments.ShouldContain("/scripts/scenarios/smoke.js");

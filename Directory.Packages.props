@@ -8,40 +8,42 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Aspire packages -->
-    <PackageVersion Include="Aspire.Hosting" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Npgsql" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
-    <PackageVersion Include="Aspire.StackExchange.Redis.OutputCaching" Version="13.6.5" />
-    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.k6" Version="13.6.1" />
-    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector" Version="13.6.1" />
+    <PackageVersion Include="Aspire.Hosting" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Npgsql" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Aspire.StackExchange.Redis.OutputCaching" Version="17.0.1" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.k6" Version="17.0.0" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector" Version="17.0.0" />
     <!-- ASP.NET Core and web packages -->
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
     <!-- Direct dependency of SharedKernel.OpenApi within the Microsoft.AspNetCore.OpenApi version range. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="3.11.1" />
     <!-- Data and storage packages -->
     <PackageVersion Include="AWSSDK.S3" Version="4.0.104.12" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageVersion>
-    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Postgres" Version="1.2.2" />
-    <PackageVersion Include="Npgsql" Version="10.0.3" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
-    <!-- The version that Aspire 13.6.5's Redis integrations require, so a host that also uses them resolves one client. Upstream 3.x is a major line that Aspire 13.6.5 does not use yet. -->
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <!-- The version that Aspire 17.0.1's Redis integrations require, so a host that also uses them resolves one client. Upstream 3.x is a major line that Aspire 17.0.1 does not use yet. -->
     <PackageVersion Include="StackExchange.Redis" Version="2.13.17" />
     <!-- Messaging packages -->
     <PackageVersion Include="CloudNative.CloudEvents" Version="2.9.0" />
@@ -50,12 +52,12 @@
     <!-- Microsoft.Extensions packages -->
     <PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Telemetry" Version="11.0.1" />
     <!-- OpenTelemetry packages -->
@@ -82,33 +84,33 @@
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
-    <PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
+    <PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <PackageVersion Include="SharpYaml" Version="3.18.0" />
-    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
     <!-- Exact version: Terminal.Gui minor versions contain breaking changes, so an upgrade follows its release notes. -->
-    <PackageVersion Include="Terminal.Gui" Version="[2.5.0]" />
+    <PackageVersion Include="Terminal.Gui" Version="[2.6.0]" />
     <PackageVersion Include="Terminal.Gui.Editor" Version="[2.5.7]" />
     <!-- Test packages -->
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
-    <PackageVersion Include="Grpc.Tools" Version="2.85.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+    <PackageVersion Include="Grpc.Tools" Version="2.86.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.65.1" />
+    <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.65.2" />
     <PackageVersion Include="Reqnroll.xunit.v3" Version="3.3.4" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.4" />
-    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
-    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
     <!-- Transitive security pins -->
-    <!-- StreamJsonRpc 2.25.29 resolves vulnerable MessagePack 2.5.302 (GHSA-qhrr-8q5h-9q3h). Aspire.Hosting 13.6.5 requires MessagePack 2.5.307 and this pin matches it. Remove this transitive pin when StreamJsonRpc resolves MessagePack 2.5.303 or a later patched version. -->
+    <!-- StreamJsonRpc 2.25.29 resolves vulnerable MessagePack 2.5.302 (GHSA-qhrr-8q5h-9q3h). Aspire.Hosting 17.0.1 requires MessagePack 2.5.307 and this pin matches it. Remove this transitive pin when StreamJsonRpc resolves MessagePack 2.5.303 or a later patched version. -->
     <PackageVersion Include="MessagePack" Version="2.5.307" />
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
-    <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.0" />
-    <!-- Transitive pins. Aspire 13.6.5, Microsoft.Extensions.Http.Diagnostics 10.11.0, and StackExchange.Redis 2.13.17 request older, vulnerable versions of these packages. The EF Core health check stays on the EF Core 10 line with the rest of the EF family. Remove a pin when every package that requests it requires a patched version. -->
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
-    <PackageVersion Include="System.IO.Hashing" Version="11.0.0" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
+    <!-- Transitive pins. Aspire 17.0.1's hosting packages, Aspire.Npgsql.EntityFrameworkCore.PostgreSQL 17.0.1, AspNetCore.HealthChecks.Uris 9.0.0, Grpc.Net.ClientFactory 2.83.0, and StackExchange.Redis 2.13.17 request older, vulnerable versions of these packages. The EF Core health check follows the EF Core version of the rest of the EF family. Remove a pin when every package that requests it requires a patched version. -->
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
+    <PackageVersion Include="System.IO.Hashing" Version="11.0.1" />
   </ItemGroup>
 </Project>

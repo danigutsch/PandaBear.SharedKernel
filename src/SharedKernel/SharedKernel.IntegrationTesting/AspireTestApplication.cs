@@ -24,7 +24,6 @@ namespace SharedKernel.IntegrationTesting;
 public sealed class AspireTestApplication : IAsyncDisposable
 {
     private const string DcpResourceNameSuffixArgument = "--DcpPublisher:ResourceNameSuffix=";
-    private const string ReloadConfigOnChangeVariable = "DOTNET_hostBuilder__reloadConfigOnChange";
     private static int _dcpResourceNameSuffixSequence;
     private static readonly TimeSpan DefaultResourceTeardownTimeout = TimeSpan.FromMinutes(2);
 
@@ -660,10 +659,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
             // Every .NET host watches its appsettings files for changes, one inotify instance per file and host; parallel test runs then
             // exhaust the per-user limit (IOException "The configured user limit (128) on the number of inotify instances has been
             // reached"). Tests never reload configuration, so the documented host setting turns the watchers off.
-            foreach (var project in beforeStart.Model.Resources.OfType<ProjectResource>())
-            {
-                builder.CreateResourceBuilder(project).WithEnvironment(ReloadConfigOnChangeVariable, "false");
-            }
+            ConfigurationWatchers.TurnOff(builder, beforeStart.Model);
 
             return Task.CompletedTask;
         });

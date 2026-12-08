@@ -54,7 +54,7 @@ internal static class RedisTestServer
 
     /// <summary>Composes the server on <paramref name="builder"/>, starts it and waits until it is healthy.</summary>
     /// <param name="builder">
-    /// A testing builder that was created from an assembly that uses the Aspire AppHost SDK, on the synchronous call path of this call,
+    /// A testing builder that was created from an assembly that references Aspire.Hosting.AppHost, on the synchronous call path of this call,
     /// because Aspire finds its DCP metadata by walking the call stack.
     /// </param>
     /// <param name="ct">Cancels the start; a timeout of its own bounds the startup.</param>

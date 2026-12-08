@@ -4,7 +4,7 @@
 Install the SDK pinned in `global.json`. Provider integration tests require a working container runtime; NativeAOT checks also require the platform
 native build toolchain.
 
-Analyzer and source-generator packages retain the Roslyn 5.12 compiler API baseline, the compiler of .NET SDK 11.0.100, which every consumer
+Analyzer and source-generator packages retain the Roslyn 5.12 compiler API baseline, the compiler of .NET SDK 11.0.101, which every consumer
 needs to target .NET 11, so consumers do not have to move to a newer SDK than the one their target framework requires. The repository SDK and runtime dependencies can advance independently of that compiler compatibility floor.
 
 ```sh

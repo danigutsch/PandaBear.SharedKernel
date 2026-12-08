@@ -76,8 +76,15 @@ A new shared service follows the same pattern: a helper with a borrow-or-start f
 service composed in the host, and its variable and test projects added to the `services` slice. The conventions in
 `CiConfigurationConventionTests` keep that true: every variable that a slice service hands over is read by a helper, every
 test project that references a helper runs in the slice whose service hands over its variable, and every hosted test
-project (one built with the Aspire AppHost SDK) runs in a slice with a service and borrows from it, so CI never starts a
+project (one that references `Aspire.Hosting.AppHost`) runs in a slice with a service and borrows from it, so CI never starts a
 second instance of a shared service.
+
+The hosted test projects and the service host use the standard .NET SDK with the `Aspire.Hosting.AppHost` package; Aspire 17
+made `Aspire.AppHost.Sdk` obsolete. An Aspire 17 C# AppHost takes DCP and the dashboard from the Aspire CLI bundle instead of
+NuGet packages, so no lock file records them. `AspireCliInvocationMode` is `DnxPinned` in `Directory.Build.props`: when
+`~/.aspire` holds no bundle, the first build runs the Aspire CLI version paired with the package through `dnx` to install it,
+which downloads the `Aspire.Cli` package from the configured NuGet source. The build accepts a bundle that an older CLI
+installed, so after an Aspire upgrade refresh it with `dnx --yes aspire.cli@<version> -- setup --install-path ~/.aspire`.
 
 ## JavaScript tooling
 
@@ -91,7 +98,7 @@ These commands and workload requirements follow the [official NativeAOT prerequi
 
 ## Status evidence
 
-The repository-wide build badge links to the [main validation workflow](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml); it reports repository validation rather than per-package coverage or publication. Coverage is collected locally with `coverlet.MTP`; no hosted coverage service is configured. The `coverage-gate` job of the main validation workflow enforces 90% coverage of the changed executable lines and conditions of a pull request. Registry publication is deferred, so no version/publication badge may claim a public package exists. Add badges only when intended readers can access their actual evidence without credentials in URLs.
+The repository-wide build badge links to the [main validation workflow](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml); it reports repository validation rather than per-package coverage or publication. Coverage is collected locally with `coverlet.MTP`; no hosted coverage service is configured. The `coverage-gate` job of the main validation workflow enforces 90% coverage of the changed executable lines and conditions of a pull request. Only test projects that own a source project count towards it: `X.Tests` and `X.Tests.<Type>` own `X` by name, and `coverage.ownership` in `.config/sharedkernel-ci.json` adds the exceptions, so a test project that merely passes through a library, for example by reusing a shared host, does not cover it. `SharedKernel.Repository.Tests` is an explicit owner of `src/SharedKernel/SharedKernel.CI` as well as of the CI tool, because the end-to-end scenarios of the engine, including those of the coverage gate itself, run through the tool's command line there. Registry publication is deferred, so no version/publication badge may claim a public package exists. Add badges only when intended readers can access their actual evidence without credentials in URLs.
 
 ## Engineering review guidance
 
