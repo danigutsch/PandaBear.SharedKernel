@@ -78,6 +78,15 @@ public sealed class AptBootstrapTests
     }
 
     [Theory]
+    [InlineData("dpkg")]
+    [InlineData("mktemp")]
+    [InlineData("malformed-tmp")]
+    [InlineData("stat")]
+    [InlineData("cp")]
+    [InlineData("replaced-link")]
+    [InlineData("mkdir")]
+    [InlineData("touch")]
+    [InlineData("rm")]
     [InlineData("architecture")]
     [InlineData("symlink")]
     [InlineData("digest")]
@@ -89,18 +98,24 @@ public sealed class AptBootstrapTests
         const string scratch = "/var/tmp/apt-bootstrap.0123456789";
         var checksum = new string('a', 64);
         var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + checksum).Value;
-        var archive = new AptArchive("engine.deb", PackageFactory.Name("docker.io"), "amd64", pin);
+        const string filename = "docker.io_2%3a1.2~rc+site-1:amd64.deb";
+        var archive = new AptArchive(filename, PackageFactory.Name("docker.io"), "amd64", pin);
         var bundle = new AptBundle("/var/tmp/upload", [archive]);
         var readback = failure == "readback" ? "" : "docker.io\t1.2\tii \n";
         var observer = ScriptedProcessRunner.InOrder(new ProcessOutput(0, ""), new ProcessOutput(0, readback));
         var privileged = new ScriptedProcessRunner((start, _, _) =>
         {
+            if (start.FileName == "/usr/bin/" + failure)
+            {
+                return Task.FromResult(new ProcessOutput(1, ""));
+            }
+
             var output = start.FileName switch
             {
                 "/usr/bin/dpkg" => failure == "architecture" ? "arm64\n" : "amd64\n",
-                "/usr/bin/mktemp" => scratch + "\n",
-                "/usr/bin/stat" => failure == "symlink" ? "a1ff\n" : "81a4\n",
-                "/usr/bin/sha256sum" => (failure == "digest" ? new string('b', 64) : checksum) + "  " + scratch + "/engine.deb\n",
+                "/usr/bin/mktemp" => (failure == "malformed-tmp" ? "/var/tmp/unrelated" : scratch) + "\n",
+                "/usr/bin/stat" => failure == "symlink" || failure == "replaced-link" && start.ArgumentList[^1] == scratch + "/" + filename ? "a1ff\n" : "81a4\n",
+                "/usr/bin/sha256sum" => (failure == "digest" ? new string('b', 64) : checksum) + "  " + scratch + "/" + filename + "\n",
                 "/usr/bin/dpkg-deb" => (failure == "metadata" ? "other" : "docker.io") + "\t1.2\tamd64",
                 "/usr/bin/cp" or "/usr/bin/env" or "/usr/bin/rm" or "/usr/bin/mkdir" or "/usr/bin/touch" => "",
                 _ => throw new InvalidOperationException("Unexpected tool."),
@@ -112,12 +127,12 @@ public sealed class AptBootstrapTests
 
         result.IsSuccess.ShouldBe(string.IsNullOrEmpty(failure));
         var install = privileged.Runs.SingleOrDefault(static r => r.FileName == "/usr/bin/env");
-        if (failure is "" or "readback")
+        if (failure is "" or "readback" or "rm")
         {
             install.ShouldNotBeNull().Arguments.ShouldContain("--with-source");
             install.Arguments.ShouldContain("Dir::Etc::sourceparts=" + scratch + "/sources");
             install.Arguments.ShouldContain("Dir::State::lists=" + scratch + "/sources");
-            install.Arguments.ShouldContain(scratch + "/engine.deb");
+            install.Arguments.ShouldContain(scratch + "/" + filename);
         }
         else
         {
@@ -137,6 +152,57 @@ public sealed class AptBootstrapTests
         var service = new AptBootstrap(ScriptedProcessRunner.Returning(new ProcessOutput(0, "")), elevated);
 
         var result = await service.Apply(Desired, bundle, TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        elevated.Runs.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("lib32c++-dev", "2:3.0~rc1+dfsg-1", true)]
+    [InlineData("lib_thing", "1.0", false)]
+    [InlineData("x", "1.0", false)]
+    [InlineData("lib32c++-dev", "latest", false)]
+    [InlineData("lib32c++-dev", "1/*", false)]
+    public async Task Debian_version_and_name_syntax_is_checked_before_query(string name, string version, bool valid)
+    {
+        var runner = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
+        var service = new AptBootstrap(runner, runner);
+        var declaration = PackageSet.Create([PackageFactory.Require(name, version)]).Value;
+
+        var result = await service.Plan(declaration, TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBe(valid);
+        runner.Runs.Count.ShouldBe(valid ? 1 : 0);
+    }
+
+    [Theory]
+    [InlineData("missing-metadata")]
+    [InlineData("no-candidate")]
+    [InlineData("wrong-pin")]
+    [InlineData("missing-installed-state")]
+    public async Task An_unreadable_or_ambiguous_pinned_package_cannot_be_applied(string reason)
+    {
+        var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + new string('a', 64)).Value;
+        var desired = PackageSet.Create([PackageRequirement.Pinned(PackageFactory.Name("docker.io"), pin)]).Value;
+        var observer = ScriptedProcessRunner.Returning(new ProcessOutput(reason == "missing-installed-state" ? 1 : 0, ""));
+        var candidate = reason == "no-candidate" ? "" : "Package: docker.io\nVersion: 1.2\nSHA256: " + new string('b', 64);
+        var elevated = ScriptedProcessRunner.InOrder(new ProcessOutput(0, ""), new ProcessOutput(reason == "missing-metadata" ? 1 : 0, candidate));
+
+        var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        elevated.Runs.ShouldNotContain(static r => r.FileName == "/usr/bin/env");
+    }
+
+    [Fact]
+    public async Task A_reviewed_bundle_for_another_version_cannot_install_or_create_a_temporary_directory()
+    {
+        var pin = PackagePin.Create(PackageFactory.Version("1.1"), "sha256:" + new string('a', 64)).Value;
+        var bundle = new AptBundle("/var/tmp/upload", [new AptArchive("engine.deb", PackageFactory.Name("docker.io"), "all", pin)]);
+        var elevated = ScriptedProcessRunner.Returning(new ProcessOutput(1, ""));
+        var observer = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
+
+        var result = await new AptBootstrap(observer, elevated).Apply(Desired, bundle, TestContext.Current.CancellationToken);
 
         result.IsFailure.ShouldBeTrue();
         elevated.Runs.ShouldBeEmpty();
