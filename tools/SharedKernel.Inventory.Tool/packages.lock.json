@@ -29,6 +29,7 @@
       "PandaBear.SharedKernel.InfrastructureInventory": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
@@ -55,11 +56,28 @@
       "PandaBear.SharedKernel.IO": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Packages": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.PostgreSql": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"
+      },
+      "PandaBear.SharedKernel.Processes.OpenSsh": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"
@@ -74,6 +92,13 @@
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Secrets.Sops": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
         }
       },
       "SharpYaml": {

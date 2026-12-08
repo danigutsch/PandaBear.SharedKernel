@@ -19,7 +19,8 @@ public sealed class AptPackageReader : IPackageReader
     {
         ArgumentNullException.ThrowIfNull(runner);
         _runner = runner;
-        _dpkgQuery = PackageReaderSupport.RequireAbsolute(dpkgQueryPath, nameof(dpkgQueryPath));
+        ArgumentNullException.ThrowIfNull(dpkgQueryPath);
+        _dpkgQuery = dpkgQueryPath.Length > 0 && dpkgQueryPath[0] == '/' ? dpkgQueryPath : PackageReaderSupport.RequireAbsolute(dpkgQueryPath, nameof(dpkgQueryPath));
     }
 
     /// <inheritdoc />

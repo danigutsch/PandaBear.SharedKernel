@@ -192,5 +192,45 @@ override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.GetHashCode() -
 override SharedKernel.InfrastructureInventory.ServiceSshEndpoint.ToString() -> string!
 static SharedKernel.InfrastructureInventory.ServiceSshEndpoint.operator !=(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? left, SharedKernel.InfrastructureInventory.ServiceSshEndpoint? right) -> bool
 static SharedKernel.InfrastructureInventory.ServiceSshEndpoint.operator ==(SharedKernel.InfrastructureInventory.ServiceSshEndpoint? left, SharedKernel.InfrastructureInventory.ServiceSshEndpoint? right) -> bool
+SharedKernel.InfrastructureInventory.HostManagement
+SharedKernel.InfrastructureInventory.HostManagement.<Clone>$() -> SharedKernel.InfrastructureInventory.HostManagement!
+SharedKernel.InfrastructureInventory.HostManagement.Deconstruct(out SharedKernel.InfrastructureInventory.ManagementSsh! Ssh, out string! Project, out string! StagingRoot, out string! StateRoot) -> void
+SharedKernel.InfrastructureInventory.HostManagement.Equals(SharedKernel.InfrastructureInventory.HostManagement? other) -> bool
+SharedKernel.InfrastructureInventory.HostManagement.HostManagement(SharedKernel.InfrastructureInventory.ManagementSsh! Ssh, string! Project, string! StagingRoot, string! StateRoot) -> void
+SharedKernel.InfrastructureInventory.HostManagement.Project.get -> string!
+SharedKernel.InfrastructureInventory.HostManagement.Project.init -> void
+SharedKernel.InfrastructureInventory.HostManagement.Ssh.get -> SharedKernel.InfrastructureInventory.ManagementSsh!
+SharedKernel.InfrastructureInventory.HostManagement.Ssh.init -> void
+SharedKernel.InfrastructureInventory.HostManagement.StagingRoot.get -> string!
+SharedKernel.InfrastructureInventory.HostManagement.StagingRoot.init -> void
+SharedKernel.InfrastructureInventory.HostManagement.StateRoot.get -> string!
+SharedKernel.InfrastructureInventory.HostManagement.StateRoot.init -> void
+SharedKernel.InfrastructureInventory.InventoryHost.Management.get -> SharedKernel.InfrastructureInventory.HostManagement?
+SharedKernel.InfrastructureInventory.InventoryHost.Management.init -> void
+SharedKernel.InfrastructureInventory.ManagementSsh
+SharedKernel.InfrastructureInventory.ManagementSsh.<Clone>$() -> SharedKernel.InfrastructureInventory.ManagementSsh!
+SharedKernel.InfrastructureInventory.ManagementSsh.Deconstruct(out string! Network, out int Port, out string! User, out string! KnownHostsFile, out string! IdentityEnvironment) -> void
+SharedKernel.InfrastructureInventory.ManagementSsh.Equals(SharedKernel.InfrastructureInventory.ManagementSsh? other) -> bool
+SharedKernel.InfrastructureInventory.ManagementSsh.IdentityEnvironment.get -> string!
+SharedKernel.InfrastructureInventory.ManagementSsh.IdentityEnvironment.init -> void
+SharedKernel.InfrastructureInventory.ManagementSsh.KnownHostsFile.get -> string!
+SharedKernel.InfrastructureInventory.ManagementSsh.KnownHostsFile.init -> void
+SharedKernel.InfrastructureInventory.ManagementSsh.ManagementSsh(string! Network, int Port, string! User, string! KnownHostsFile, string! IdentityEnvironment) -> void
+SharedKernel.InfrastructureInventory.ManagementSsh.Network.get -> string!
+SharedKernel.InfrastructureInventory.ManagementSsh.Network.init -> void
+SharedKernel.InfrastructureInventory.ManagementSsh.Port.get -> int
+SharedKernel.InfrastructureInventory.ManagementSsh.Port.init -> void
+SharedKernel.InfrastructureInventory.ManagementSsh.User.get -> string!
+SharedKernel.InfrastructureInventory.ManagementSsh.User.init -> void
+override SharedKernel.InfrastructureInventory.HostManagement.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.HostManagement.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.HostManagement.ToString() -> string!
+override SharedKernel.InfrastructureInventory.ManagementSsh.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.ManagementSsh.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.ManagementSsh.ToString() -> string!
+static SharedKernel.InfrastructureInventory.HostManagement.operator !=(SharedKernel.InfrastructureInventory.HostManagement? left, SharedKernel.InfrastructureInventory.HostManagement? right) -> bool
+static SharedKernel.InfrastructureInventory.HostManagement.operator ==(SharedKernel.InfrastructureInventory.HostManagement? left, SharedKernel.InfrastructureInventory.HostManagement? right) -> bool
+static SharedKernel.InfrastructureInventory.ManagementSsh.operator !=(SharedKernel.InfrastructureInventory.ManagementSsh? left, SharedKernel.InfrastructureInventory.ManagementSsh? right) -> bool
+static SharedKernel.InfrastructureInventory.ManagementSsh.operator ==(SharedKernel.InfrastructureInventory.ManagementSsh? left, SharedKernel.InfrastructureInventory.ManagementSsh? right) -> bool
 SharedKernel.InfrastructureInventory.Inventory.VariableDocuments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.InfrastructureInventory.Inventory.VariableDocuments.init -> void

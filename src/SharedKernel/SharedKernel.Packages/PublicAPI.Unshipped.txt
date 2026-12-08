@@ -238,3 +238,29 @@ static SharedKernel.Packages.PackageRequirement.Pinned(SharedKernel.Packages.Pac
 static SharedKernel.Packages.PackageSet.Create(System.Collections.Generic.IEnumerable<SharedKernel.Packages.PackageRequirement!>! requirements, string! field = "packages") -> SharedKernel.Results.Result<SharedKernel.Packages.PackageSet!>
 static SharedKernel.Packages.PackageSet.Empty.get -> SharedKernel.Packages.PackageSet!
 static SharedKernel.Packages.UpdatePolicy.Decide(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.UpdateCandidate! candidate, System.Collections.Generic.IEnumerable<SharedKernel.Packages.Advisory!>! advisories, SharedKernel.Packages.MinimumReleaseAge! minimumAge, System.DateTimeOffset now, SharedKernel.Packages.PackagePin? pin = null) -> SharedKernel.Packages.UpdateDecision!
+SharedKernel.Packages.AptArchive
+SharedKernel.Packages.AptArchive.<Clone>$() -> SharedKernel.Packages.AptArchive!
+SharedKernel.Packages.AptArchive.AptArchive(string! FileName, SharedKernel.Packages.PackageName! Name, string! Architecture, SharedKernel.Packages.PackagePin! Pin) -> void
+SharedKernel.Packages.AptArchive.Architecture.get -> string!
+SharedKernel.Packages.AptArchive.Architecture.init -> void
+SharedKernel.Packages.AptArchive.Deconstruct(out string! FileName, out SharedKernel.Packages.PackageName! Name, out string! Architecture, out SharedKernel.Packages.PackagePin! Pin) -> void
+SharedKernel.Packages.AptArchive.Equals(SharedKernel.Packages.AptArchive? other) -> bool
+SharedKernel.Packages.AptArchive.FileName.get -> string!
+SharedKernel.Packages.AptArchive.FileName.init -> void
+SharedKernel.Packages.AptArchive.Name.get -> SharedKernel.Packages.PackageName!
+SharedKernel.Packages.AptArchive.Name.init -> void
+SharedKernel.Packages.AptArchive.Pin.get -> SharedKernel.Packages.PackagePin!
+SharedKernel.Packages.AptArchive.Pin.init -> void
+SharedKernel.Packages.AptBootstrap
+SharedKernel.Packages.AptBootstrap.Apply(SharedKernel.Packages.PackageSet! desired, SharedKernel.Packages.AptBundle? bundle = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Packages.AptBootstrap.AptBootstrap(SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Packages.AptBootstrap.Plan(SharedKernel.Packages.PackageSet! desired, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageChange!>!>>!
+SharedKernel.Packages.AptBundle
+SharedKernel.Packages.AptBundle.AptBundle(string! directory, System.Collections.Generic.IEnumerable<SharedKernel.Packages.AptArchive!>! archives) -> void
+SharedKernel.Packages.AptBundle.Archives.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.AptArchive!>!
+SharedKernel.Packages.AptBundle.Directory.get -> string!
+override SharedKernel.Packages.AptArchive.Equals(object? obj) -> bool
+override SharedKernel.Packages.AptArchive.GetHashCode() -> int
+override SharedKernel.Packages.AptArchive.ToString() -> string!
+static SharedKernel.Packages.AptArchive.operator !=(SharedKernel.Packages.AptArchive? left, SharedKernel.Packages.AptArchive? right) -> bool
+static SharedKernel.Packages.AptArchive.operator ==(SharedKernel.Packages.AptArchive? left, SharedKernel.Packages.AptArchive? right) -> bool
