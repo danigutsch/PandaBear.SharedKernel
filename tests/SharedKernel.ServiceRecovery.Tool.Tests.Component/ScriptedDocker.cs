@@ -1,0 +1,51 @@
+using System.Text;
+using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.Secrets;
+
+namespace SharedKernel.ServiceRecovery.Tests;
+
+/// <summary>Provides independently scripted native responses and captures credential-safe argument boundaries.</summary>
+internal sealed class ScriptedDocker(string directory, params string[] responses) : IToolRunner
+{
+    private readonly Queue<string> _responses = new(responses);
+
+    /// <summary>Gets the native requests in the order issued.</summary>
+    internal List<ToolRequest> Requests { get; } = [];
+
+    /// <summary>Gets copied standard input while the caller owns the original buffer.</summary>
+    internal List<string> Inputs { get; } = [];
+
+    /// <summary>Opens a synthetic, fully declared Forgejo service and PostgreSQL instance.</summary>
+    internal RecoveryInstance Instance()
+    {
+        var site = InventoryYamlReader.Read("""
+            schemaVersion: 1
+            networks: [{id: local}]
+            roles: []
+            hosts: [{id: host-a, roles: [], addresses: [{network: local, value: 192.0.2.11}], hardwareFacts: {}}]
+            recipientGroups: [{id: holder, shared: false, admins: [], owners: [age1pz4srxz4yn6h4puyx9mgzk63pn4tuhyla67rrglluyqjnlhyz5sqx2vc4h]}]
+            secrets: [{path: example.sops.yaml, recipientGroup: holder}]
+            services:
+              - {id: database, type: postgres, host: host-a, storageRoot: /mnt/db, databaseName: repos, passwordParameter: db-access, passwordSecret: example.sops.yaml#password}
+              - {id: forge, type: forgejo, host: host-a, storageRoot: /mnt/forge, database: database, httpNetwork: local, httpPort: 8041, backup: {recipientGroup: holder, repository: owner/project, path: notes/readme, tokenSecret: example.sops.yaml#readOnly}}
+            """).ShouldBeSuccess();
+        var compose = Path.Join(directory, "compose.yaml");
+        File.WriteAllText(compose, "services: {}");
+        var selected = RecoveryDeployment.Select(site, "host-a", "forge", "site-a", compose, "trusted");
+        var docker = new RecoveryDocker(selected, this, Path.Join(directory, "docker"));
+        return new(selected, docker, "abcdef000000", "abcdef111111", "abcdef222222", "123");
+    }
+
+    /// <inheritdoc />
+    public Task<ToolResult> Run(ToolRequest request, CancellationToken cancellationToken)
+    {
+        Requests.Add(request);
+        Inputs.Add(Encoding.UTF8.GetString(request.StandardInput.Span));
+        var text = _responses.Dequeue();
+        var exit = text == "native failure" ? 1 : 0;
+        return Task.FromResult(new ToolResult(exit, SecretBytes.CopyOf(Encoding.UTF8.GetBytes(text)), "private-value-omitted"));
+    }
+
+    /// <inheritdoc />
+    public Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken) => throw new InvalidOperationException();
+}

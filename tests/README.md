@@ -51,6 +51,8 @@ never hold a client address. The partition limiter, its fallback and its telemet
 `SharedKernel.InfrastructureInventory.Yaml.Tests.Unit` reads synthetic site documents through the versioned YAML schema.
 `SharedKernel.Inventory.Tool.Tests.Component` exercises the inventory command against site files.
 
+`SharedKernel.ServiceRecovery.Tool.Tests.Component` exercises the recovery commands and site selection before a native operation.
+
 ## Shared test services
 
 `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;

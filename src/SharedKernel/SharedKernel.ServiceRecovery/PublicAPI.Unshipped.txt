@@ -1,0 +1,12 @@
+#nullable enable
+SharedKernel.ServiceRecovery.RecoveryDeployment
+SharedKernel.ServiceRecovery.RecoveryEngine
+SharedKernel.ServiceRecovery.RecoveryEngine.Backup(SharedKernel.ServiceRecovery.RecoveryDeployment! deployment, string! archive, string! token, bool fence, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.ServiceRecovery.RecoveryEngine.RecoveryEngine(SharedKernel.Secrets.IToolRunner! runner, SharedKernel.Processes.IExecutableResolver! programs) -> void
+SharedKernel.ServiceRecovery.RecoveryEngine.Restore(SharedKernel.ServiceRecovery.RecoveryDeployment! source, SharedKernel.ServiceRecovery.RecoveryDeployment! target, string! archive, SharedKernel.Secrets.AgeIdentityRef! identity, string! token, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.ServiceRecovery.RecoveryEngine.Verify(SharedKernel.ServiceRecovery.RecoveryDeployment! deployment, string! archive, SharedKernel.Secrets.AgeIdentityRef! identity, string! token, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.ServiceRecovery.RecoveryDeployment.Select(SharedKernel.InfrastructureInventory.Inventory! inventory, string! host, string! service, string! project, string! composeFile, string? context = null) -> SharedKernel.ServiceRecovery.RecoveryDeployment!
+SharedKernel.ServiceRecovery.RecoveryException
+SharedKernel.ServiceRecovery.RecoveryException.RecoveryException() -> void
+SharedKernel.ServiceRecovery.RecoveryException.RecoveryException(string! message) -> void
+SharedKernel.ServiceRecovery.RecoveryException.RecoveryException(string! message, System.Exception! innerException) -> void
