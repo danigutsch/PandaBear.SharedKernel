@@ -65,19 +65,18 @@ STS releases are supported for 24 months since .NET 9, so .NET 10 and .NET 11 en
 A package keeps an older major version when that version works on the repository's framework and nothing requires the
 newer one:
 
-- ASP.NET Core, `Microsoft.Extensions.*`, and `System.Security.*` use 11.0.0, and
+- ASP.NET Core, `Microsoft.Extensions.*`, and `System.Security.*` use 11.0.1, and
   `Microsoft.OpenApi` 3.11.1 satisfies the `Microsoft.AspNetCore.OpenApi` 11 dependency range.
-- The EF family stays on 10.x until `Npgsql.EntityFrameworkCore.PostgreSQL` 11.0.0 is stable: every package whose 11.x
-  requires EF Core 11, and `Microsoft.Data.Sqlite.Core`, which the EF Core Sqlite provider is built against.
-  - Npgsql's 10.0.3 provider requires EF Core `[10.0.4, 11.0.0)`, and `11.0.0-rc.3` requires exactly EF Core
-    `11.0.0-rc.3.26522.148` (nuspecs checked 2026-11-15).
-  - EF Core 10 targets .NET 10, works from `net11.0`, and is supported until 2028-11-10.
-  - EF Core 11 is not binary compatible with code built against EF Core 10, so applications move to EF Core 11 together
-    with these packages.
+- Npgsql and its EF Core provider use 11.0.0, and the EF family uses 11.0.1. The
+  [PostgreSQL provider](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0) targets `net11.0`
+  and requires EF Core `[11.0.0, 12.0.0)` (nuspec checked 2026-12-08), so the EF packages, `Microsoft.Data.Sqlite.Core`,
+  the Data Protection EF provider, and the EF health check advance together.
+  - EF Core 11 is not binary compatible with code built against EF Core 10, so an application must use EF Core 11 and
+    Npgsql 11 to adopt these SharedKernel packages.
 - `Microsoft.NETCore.App` 11 contains the `Microsoft.Extensions.*.Abstractions` packages for caching, configuration,
   dependency injection, diagnostics, file providers, hosting, and logging, plus `Options` and `Primitives`. No project
   references them, so they are not dependencies of the packages.
-- Analyzers and generators build against Roslyn 5.12.0, the compiler of SDK 11.0.100, and the code-fix runner against
+- Analyzers and generators build against Roslyn 5.12.0, the compiler of SDK 11.0.101, and the code-fix runner against
   MSBuild 18.12.2.
 
 ## Repositories that build several frameworks
@@ -126,8 +125,7 @@ A repository that builds several frameworks needs these patterns (*verified loca
   `int.MaxValue`. Ours is removed: an unqualified name would be ambiguous (CS0104) for code that imports `SharedKernel.IO`,
   because `System.IO` is an implicit using. It was the only public type of this repository that .NET 11 or ASP.NET
   Core 11 adds under the same name (*verified locally* by diffing the 10.0.15 and 11.0.0 reference packs).
-- EF Core 11 lists `IIndex.Properties` as `IPropertyBase`; `UniqueRuleResolver` handles both that and EF Core 10's
-  `IProperty`.
+- EF Core 11 lists `IIndex.Properties` as `IPropertyBase`.
 - ASP.NET Core 11 makes `EditContext.Validate()` obsolete in favor of `ValidateAsync`, which must run on the renderer's
   dispatcher, as Blazor event handlers do.
 - `Microsoft.AspNetCore.OpenApi` 11 requires `Microsoft.OpenApi` 3.x, whose content maps hold `IOpenApiMediaType`.

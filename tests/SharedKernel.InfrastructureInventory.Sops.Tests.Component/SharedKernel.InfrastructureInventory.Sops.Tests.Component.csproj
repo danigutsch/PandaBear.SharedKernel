@@ -21,6 +21,7 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.InfrastructureInventory.Sops\SharedKernel.InfrastructureInventory.Sops.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+        <None Update="Fixtures/shared-quorum.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/shared.sops.yaml" Link="Fixtures/shared.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 

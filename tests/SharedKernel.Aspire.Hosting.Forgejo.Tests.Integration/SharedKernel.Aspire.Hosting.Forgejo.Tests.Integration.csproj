@@ -1,7 +1,9 @@
-<Project Sdk="Aspire.AppHost.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
+        <!-- The test runner launches its AppHost in process. -->
+        <ASPIRE_SUPPRESS_CLI_RUN_HOOK>true</ASPIRE_SUPPRESS_CLI_RUN_HOOK>
         <RootNamespace>SharedKernel.Aspire.Hosting.Forgejo.Tests</RootNamespace>
     </PropertyGroup>
 
@@ -16,6 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.AppHost" />
         <PackageReference Include="Aspire.Hosting.Testing" />
         <PackageReference Include="coverlet.MTP">
             <PrivateAssets>all</PrivateAssets>

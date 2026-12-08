@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using SharedKernel.Results;
-using SharedKernel.Encodings;
 
 namespace SharedKernel.Installer;
 
@@ -29,9 +28,7 @@ public static partial class DebianPreseed
             return SeedTemplate.Invalid("fullName", "Supply a name containing letters, digits, spaces, periods or hyphens.");
         }
 
-        var parts = sshPublicKey?.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
-        if (parts is not { Length: >= 2 } || parts[0] != "ssh-ed25519" || sshPublicKey!.Any(char.IsControl)
-            || !IsEd25519Key(parts[1]))
+        if (!InstallerKey.TryRead(sshPublicKey, out var keyBlob))
         {
             return SeedTemplate.Invalid("sshPublicKey", "Supply a valid Ed25519 public key.");
         }
@@ -46,17 +43,8 @@ public static partial class DebianPreseed
             ["STORAGE"] = storage.TrimEnd(),
             ["ACCOUNT"] = account,
             ["FULL_NAME"] = fullName,
-            ["PUBLIC_KEY"] = parts[1]
+            ["PUBLIC_KEY"] = keyBlob
         }, yaml: false);
-    }
-
-    private static bool IsEd25519Key(string encoded)
-    {
-        Span<byte> blob = stackalloc byte[51];
-        return Convert.TryFromBase64String(encoded, blob, out var length)
-            && length == blob.Length
-            && SshKeyBlob.IsExactly("ssh-ed25519", blob)
-            && string.Equals(Convert.ToBase64String(blob), encoded, StringComparison.Ordinal);
     }
 
     [GeneratedRegex("^[a-z_][a-z0-9_-]{0,30}\\z", RegexOptions.CultureInvariant)]

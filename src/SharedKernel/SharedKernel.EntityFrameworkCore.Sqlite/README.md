@@ -84,7 +84,7 @@ Limits:
 - The function runs once per row and no index can serve it, so every search scans the table. That is fine for thousands of rows.
   For large tables use an [FTS5](https://sqlite.org/fts5.html) table with the `trigram` tokenizer and `remove_diacritics 1`
   (SQLite 3.45 and later), which is indexed and finds case- and accent-insensitive substrings of three or more characters. The
-  SQLite that `Microsoft.EntityFrameworkCore.Sqlite` 10.0.15 brings (`SQLitePCLRaw.bundle_e_sqlite3` 2.1.13) is 3.53.3, and a test
+  SQLite that `Microsoft.EntityFrameworkCore.Sqlite` 11.0.1 brings (`SQLitePCLRaw.bundle_e_sqlite3` 3.0.5) is 3.53.4, and a test
   of this package checks that it supports that tokenizer.
 
 ## Package identity and availability

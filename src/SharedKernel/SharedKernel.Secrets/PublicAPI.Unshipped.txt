@@ -239,6 +239,7 @@ static SharedKernel.Secrets.SopsEditSession.operator !=(SharedKernel.Secrets.Sop
 static SharedKernel.Secrets.SopsEditSession.operator ==(SharedKernel.Secrets.SopsEditSession? left, SharedKernel.Secrets.SopsEditSession? right) -> bool
 SharedKernel.Secrets.SopsFileReader
 static SharedKernel.Secrets.SopsFileReader.ReadRecipients(string! absoluteFile, System.Threading.CancellationToken cancellationToken, System.TimeSpan? readTimeout = null) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>>!
+static SharedKernel.Secrets.SopsFileReader.ReadDirectAgeRecipients(string! absoluteFile, System.Threading.CancellationToken cancellationToken, System.TimeSpan? readTimeout = null) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>>!
 SharedKernel.Secrets.SopsFileRecipients
 SharedKernel.Secrets.SopsFileRecipients.Age.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Secrets.AgeRecipient!>!
 SharedKernel.Secrets.SopsFileRecipients.Concerns.get -> System.Collections.Generic.IReadOnlyList<string!>!

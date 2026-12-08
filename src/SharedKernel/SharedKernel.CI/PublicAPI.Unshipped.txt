@@ -69,14 +69,34 @@ SharedKernel.CI.CiMachine.ProcessRunner.get -> SharedKernel.Processes.IProcessRu
 SharedKernel.CI.CiMachine.StartService.get -> System.Func<System.Diagnostics.ProcessStartInfo!, System.Diagnostics.Process!>!
 SharedKernel.CI.CiMachine.StartService.init -> void
 SharedKernel.CI.CiMachine.TimeProvider.get -> System.TimeProvider!
+SharedKernel.CI.CoverageConfiguration.Ownership.get -> SharedKernel.CI.CoverageOwnership?
+SharedKernel.CI.CoverageConfiguration.Ownership.init -> void
+SharedKernel.CI.CoverageOwner
+SharedKernel.CI.CoverageOwner.<Clone>$() -> SharedKernel.CI.CoverageOwner!
+SharedKernel.CI.CoverageOwner.CoverageOwner(string! Tests, System.Collections.Generic.IReadOnlyList<string!>! Covers) -> void
+SharedKernel.CI.CoverageOwner.Covers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.CI.CoverageOwner.Covers.init -> void
+SharedKernel.CI.CoverageOwner.Deconstruct(out string! Tests, out System.Collections.Generic.IReadOnlyList<string!>! Covers) -> void
+SharedKernel.CI.CoverageOwner.Equals(SharedKernel.CI.CoverageOwner? other) -> bool
+SharedKernel.CI.CoverageOwner.Tests.get -> string!
+SharedKernel.CI.CoverageOwner.Tests.init -> void
+SharedKernel.CI.CoverageOwnership
+SharedKernel.CI.CoverageOwnership.<Clone>$() -> SharedKernel.CI.CoverageOwnership!
+SharedKernel.CI.CoverageOwnership.CoverageOwnership(System.Collections.Generic.IReadOnlyList<SharedKernel.CI.CoverageOwner!>? Owners = null, System.Collections.Generic.IReadOnlyList<string!>? NonOwners = null) -> void
+SharedKernel.CI.CoverageOwnership.Deconstruct(out System.Collections.Generic.IReadOnlyList<SharedKernel.CI.CoverageOwner!>? Owners, out System.Collections.Generic.IReadOnlyList<string!>? NonOwners) -> void
+SharedKernel.CI.CoverageOwnership.Equals(SharedKernel.CI.CoverageOwnership? other) -> bool
+SharedKernel.CI.CoverageOwnership.NonOwners.get -> System.Collections.Generic.IReadOnlyList<string!>?
+SharedKernel.CI.CoverageOwnership.NonOwners.init -> void
+SharedKernel.CI.CoverageOwnership.Owners.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.CI.CoverageOwner!>?
+SharedKernel.CI.CoverageOwnership.Owners.init -> void
 SharedKernel.CI.FormatVerifier
 SharedKernel.CI.FormatVerifier.FormatVerifier(SharedKernel.CI.CiMachine! machine) -> void
 SharedKernel.CI.FormatVerifier.Run(string! root, string! selectionDirectory, string? reportDirectory, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CommitMessageVerifier
 SharedKernel.CI.CoverageConfiguration
 SharedKernel.CI.CoverageConfiguration.<Clone>$() -> SharedKernel.CI.CoverageConfiguration!
-SharedKernel.CI.CoverageConfiguration.CoverageConfiguration(int ThresholdPercent, System.Collections.Generic.IReadOnlyList<string!>! Include, System.Collections.Generic.IReadOnlyList<string!>! Exclude, System.Collections.Generic.IReadOnlyList<string!>! SymbolDirectories) -> void
-SharedKernel.CI.CoverageConfiguration.Deconstruct(out int ThresholdPercent, out System.Collections.Generic.IReadOnlyList<string!>! Include, out System.Collections.Generic.IReadOnlyList<string!>! Exclude, out System.Collections.Generic.IReadOnlyList<string!>! SymbolDirectories) -> void
+SharedKernel.CI.CoverageConfiguration.CoverageConfiguration(int ThresholdPercent, System.Collections.Generic.IReadOnlyList<string!>! Include, System.Collections.Generic.IReadOnlyList<string!>! Exclude, System.Collections.Generic.IReadOnlyList<string!>! SymbolDirectories, SharedKernel.CI.CoverageOwnership? Ownership = null) -> void
+SharedKernel.CI.CoverageConfiguration.Deconstruct(out int ThresholdPercent, out System.Collections.Generic.IReadOnlyList<string!>! Include, out System.Collections.Generic.IReadOnlyList<string!>! Exclude, out System.Collections.Generic.IReadOnlyList<string!>! SymbolDirectories, out SharedKernel.CI.CoverageOwnership? Ownership) -> void
 SharedKernel.CI.CoverageConfiguration.Equals(SharedKernel.CI.CoverageConfiguration? other) -> bool
 SharedKernel.CI.CoverageConfiguration.Exclude.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.CI.CoverageConfiguration.Exclude.init -> void
@@ -357,6 +377,12 @@ override SharedKernel.CI.CiConfiguration.ToString() -> string!
 override SharedKernel.CI.CoverageConfiguration.Equals(object? obj) -> bool
 override SharedKernel.CI.CoverageConfiguration.GetHashCode() -> int
 override SharedKernel.CI.CoverageConfiguration.ToString() -> string!
+override SharedKernel.CI.CoverageOwner.Equals(object? obj) -> bool
+override SharedKernel.CI.CoverageOwner.GetHashCode() -> int
+override SharedKernel.CI.CoverageOwner.ToString() -> string!
+override SharedKernel.CI.CoverageOwnership.Equals(object? obj) -> bool
+override SharedKernel.CI.CoverageOwnership.GetHashCode() -> int
+override SharedKernel.CI.CoverageOwnership.ToString() -> string!
 override SharedKernel.CI.LocalCheckOptions.Equals(object? obj) -> bool
 override SharedKernel.CI.LocalCheckOptions.GetHashCode() -> int
 override SharedKernel.CI.LocalCheckOptions.ToString() -> string!
@@ -418,6 +444,10 @@ static SharedKernel.CI.CommitMessageVerifier.VerifyEvent(string! eventPath, Syst
 static SharedKernel.CI.CommitMessageVerifier.VerifyFile(string! messagePath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.CoverageConfiguration.operator !=(SharedKernel.CI.CoverageConfiguration? left, SharedKernel.CI.CoverageConfiguration? right) -> bool
 static SharedKernel.CI.CoverageConfiguration.operator ==(SharedKernel.CI.CoverageConfiguration? left, SharedKernel.CI.CoverageConfiguration? right) -> bool
+static SharedKernel.CI.CoverageOwner.operator !=(SharedKernel.CI.CoverageOwner? left, SharedKernel.CI.CoverageOwner? right) -> bool
+static SharedKernel.CI.CoverageOwner.operator ==(SharedKernel.CI.CoverageOwner? left, SharedKernel.CI.CoverageOwner? right) -> bool
+static SharedKernel.CI.CoverageOwnership.operator !=(SharedKernel.CI.CoverageOwnership? left, SharedKernel.CI.CoverageOwnership? right) -> bool
+static SharedKernel.CI.CoverageOwnership.operator ==(SharedKernel.CI.CoverageOwnership? left, SharedKernel.CI.CoverageOwnership? right) -> bool
 static SharedKernel.CI.LocalCheckOptions.operator !=(SharedKernel.CI.LocalCheckOptions? left, SharedKernel.CI.LocalCheckOptions? right) -> bool
 static SharedKernel.CI.LocalCheckOptions.operator ==(SharedKernel.CI.LocalCheckOptions? left, SharedKernel.CI.LocalCheckOptions? right) -> bool
 static SharedKernel.CI.MutationConfiguration.operator !=(SharedKernel.CI.MutationConfiguration? left, SharedKernel.CI.MutationConfiguration? right) -> bool

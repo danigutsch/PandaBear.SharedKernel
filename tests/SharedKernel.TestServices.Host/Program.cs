@@ -63,7 +63,7 @@ internal static class Program
     }
 
     // Aspire locates generated DCP metadata by walking the synchronous builder-creation stack, so the builder is created
-    // here, in an assembly that uses the Aspire AppHost SDK, before the first await.
+    // here, in an assembly that references Aspire.Hosting.AppHost, before the first await.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static IDistributedApplicationTestingBuilder CreateBuilder() => AspireTestApplication.CreateBuilder();
 }

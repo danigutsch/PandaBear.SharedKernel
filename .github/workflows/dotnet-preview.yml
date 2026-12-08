@@ -46,7 +46,7 @@ jobs:
           NEXT_MAJOR: ${{ steps.next.outputs.major }}
         run: |
           # global.json pins the current SDK with rollForward disabled. Let it select the newest installed SDK, the preview,
-          # and keep its Aspire AppHost SDK pin and its Microsoft.Testing.Platform runner.
+          # and keep its Microsoft.Testing.Platform runner.
           jq '.sdk = {"rollForward": "latestMajor", "allowPrerelease": true}' global.json > global.json.preview
           mv global.json.preview global.json
           dotnet --version

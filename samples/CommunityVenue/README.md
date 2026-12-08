@@ -18,7 +18,7 @@ preview.
 
 ## Run an isolated packed consumer
 
-Use .NET SDK 11.0.100 and a local SharedKernel candidate directory containing its unchanged `candidate.json` and
+Use .NET SDK 11.0.101 and a local SharedKernel candidate directory containing its unchanged `candidate.json` and
 `.nupkg` files. The sample targets the same framework as the libraries at its introduction. Start from a copy outside
 the library repository so its build cannot import repository props or reference library source. The template generates
 a lock for the selected candidate in that copy.

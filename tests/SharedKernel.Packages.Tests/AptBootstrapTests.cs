@@ -4,6 +4,97 @@ namespace SharedKernel.Packages.Tests;
 [Trait(TestTraitNames.CapabilityName, "Packages")]
 public sealed class AptBootstrapTests
 {
+    [Theory]
+    [InlineData("libc6", "libc6:i386", true)]
+    [InlineData("libc6", "libc6:amd64", false)]
+    [InlineData("libc6:amd64", "libc6:amd64", false)]
+    [InlineData("libc6:amd64", "libc6", false)]
+    public async Task Native_architecture_alone_satisfies_a_native_requirement(string desired, string installed, bool missing)
+    {
+        var runner = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.FileName == "/usr/bin/dpkg" ? "amd64\n" : installed + "\t1.2\tii \n"));
+        var declaration = PackageSet.Create([PackageFactory.Require(desired)]).Value;
+
+        var result = await new AptBootstrap(runner, runner).Plan(declaration, TestContext.Current.CancellationToken);
+
+        var changes = result.ShouldBeSuccess();
+        changes.Count.ShouldBe(missing ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task A_foreign_architecture_request_is_refused_before_any_privileged_process()
+    {
+        var observer = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.FileName == "/usr/bin/dpkg" ? "amd64\n" : "libc6:i386\t1.2\tii \n"));
+        var elevated = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
+        var declaration = PackageSet.Create([PackageFactory.Require("libc6:i386")]).Value;
+
+        var result = await new AptBootstrap(observer, elevated).Apply(declaration, cancellationToken: TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        result.ErrorDetails!.Detail.ShouldContain("native architecture", StringComparison.Ordinal);
+        elevated.Runs.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Online_pins_never_install_a_named_repository_candidate_after_only_inspecting_metadata()
+    {
+        var digest = new string('a', 64);
+        var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + digest).Value;
+        var desired = PackageSet.Create([PackageRequirement.Pinned(PackageFactory.Name("engine"), pin)]).Value;
+        var observer = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
+        var elevated = ScriptedProcessRunner.Answering(run => run.FileName switch
+        {
+            "/usr/bin/apt-cache" => new ProcessOutput(0, "Package: engine\nVersion: 1.2\nSHA256: " + digest),
+            "/usr/bin/mktemp" => new ProcessOutput(1, ""),
+            _ => new ProcessOutput(0, ""),
+        });
+
+        var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        elevated.Runs.ShouldNotContain(static r => r.Arguments.Contains("install") && !r.Arguments.Contains("--download-only"));
+    }
+
+    [Theory]
+    [InlineData("ok")]
+    [InlineData("changed-archive")]
+    [InlineData("missing-root")]
+    [InlineData("foreign-dependency")]
+    public async Task Pinned_online_install_uses_the_verified_files_and_an_empty_install_cache(string scenario)
+    {
+        const string directory = "/var/tmp/apt-bootstrap.0123456789";
+        var digest = new string('a', 64);
+        var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + digest).Value;
+        var desired = PackageSet.Create([PackageRequirement.Pinned(PackageFactory.Name("engine"), pin)]).Value;
+        var observer = ScriptedProcessRunner.InOrder(new ProcessOutput(0, ""), new ProcessOutput(0, "engine\t1.2\tii \n"));
+        var elevated = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.FileName switch
+        {
+            "/usr/bin/apt-cache" => "Package: engine\nVersion: 1.2\nSHA256: " + digest,
+            "/usr/bin/mktemp" => directory,
+            "/usr/bin/find" => scenario == "missing-root" ? "dependency.deb\n" : "engine.deb\ndependency.deb\n",
+            "/usr/bin/dpkg" => "amd64\n",
+            "/usr/bin/dpkg-deb" => run.Arguments[^1].EndsWith("/engine.deb", StringComparison.Ordinal) ? "engine\t1.2\tamd64" : "dependency\t2.0\t" + (scenario == "foreign-dependency" ? "i386" : "all"),
+            "/usr/bin/sha256sum" => (scenario == "changed-archive" ? new string('b', 64) : digest) + "  " + directory + "/engine.deb\n",
+            _ => "",
+        }));
+
+        var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
+
+        var installs = elevated.Runs.Where(static run => run.Arguments.Contains("install") && !run.Arguments.Contains("--download-only")).ToArray();
+        if (scenario == "ok")
+        {
+            result.IsSuccess.ShouldBeTrue();
+            installs.Length.ShouldBe(1);
+            installs[0].Arguments.ShouldContain(directory + "/engine.deb");
+            installs[0].Arguments.ShouldContain(directory + "/dependency.deb");
+            installs[0].Arguments.ShouldContain("Dir::Cache::archives=" + directory + "/install-cache");
+        }
+        else
+        {
+            result.IsFailure.ShouldBeTrue();
+            installs.ShouldBeEmpty();
+        }
+    }
+
     private static readonly PackageSet Desired = PackageSet.Create([PackageFactory.Require("docker.io", "1.2")]).Value;
 
     [Fact]
@@ -36,7 +127,7 @@ public sealed class AptBootstrapTests
     [Theory]
     [InlineData("repo/package")]
     [InlineData("@scope")]
-    [InlineData("git:amd64")]
+    [InlineData("git:amd64:other")]
     [InlineData("UPPER")]
     public async Task Apt_rejects_manager_specific_selector_syntax_before_observation(string name)
     {

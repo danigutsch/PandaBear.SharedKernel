@@ -32,6 +32,29 @@ public sealed class CiConfigurationFileTests : IDisposable
     }
 
     [Fact]
+    public async Task Coverage_ownership_is_optional_and_reads_owners_and_non_owners()
+    {
+        // Arrange
+        const string Policy = "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"exclude\": [], \"symbolDirectories\": [\"src\"]";
+        scope.WriteFile(".config/sharedkernel-ci.json", RepositoryTestScope.DefaultConfiguration.Replace("\"version\": 1,", Policy + " },", StringComparison.Ordinal));
+        var without = await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
+        scope.WriteFile(".config/sharedkernel-ci.json", RepositoryTestScope.DefaultConfiguration.Replace(
+            "\"version\": 1,",
+            Policy + ", \"ownership\": { \"owners\": [{ \"tests\": \"A.Tests\", \"covers\": [\"src/B/*\"] }], \"nonOwners\": [\"*.Testing\"] } },",
+            StringComparison.Ordinal));
+
+        // Act
+        var with = await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
+
+        // Assert
+        without.Coverage.ShouldNotBeNull().Ownership.ShouldBeNull();
+        var ownership = with.Coverage.ShouldNotBeNull().Ownership.ShouldNotBeNull();
+        ownership.Owners.ShouldNotBeNull().ShouldHaveSingleItem().Tests.ShouldBe("A.Tests");
+        ownership.Owners[0].Covers.ShouldBe(["src/B/*"]);
+        ownership.NonOwners.ShouldBe(["*.Testing"]);
+    }
+
+    [Fact]
     public async Task The_configuration_is_read_with_its_optional_OpenApi_and_slice_settings()
     {
         // Arrange
@@ -215,6 +238,11 @@ public sealed class CiConfigurationFileTests : IDisposable
     [InlineData("\"version\": 1,", "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"exclude\": [], \"symbolDirectories\": [] },", ": $.coverage.symbolDirectories must name at least one directory.")]
     [InlineData("\"version\": 1,", "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"exclude\": [], \"symbolDirectories\": [\"../src\"] },", ": $.coverage.symbolDirectories[0] must be a repository-relative directory")]
     [InlineData("\"version\": 1,", "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"symbolDirectories\": [\"src\"] },", " is not valid at $.coverage")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"exclude\": [], \"symbolDirectories\": [\"src\"], \"ownership\": { \"owners\": [null] } },", ": $.coverage.ownership.owners[0] must be an object.")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"exclude\": [], \"symbolDirectories\": [\"src\"], \"ownership\": { \"owners\": [{ \"tests\": \"\", \"covers\": [\"src/*\"] }] } },", ": $.coverage.ownership.owners[0].tests must name a test project.")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"exclude\": [], \"symbolDirectories\": [\"src\"], \"ownership\": { \"owners\": [{ \"tests\": \"A.Tests\", \"covers\": [] }] } },", ": $.coverage.ownership.owners[0].covers must name at least one pattern.")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"exclude\": [], \"symbolDirectories\": [\"src\"], \"ownership\": { \"owners\": [{ \"tests\": \"A.Tests\", \"covers\": [\"src\\\\*\"] }] } },", ": $.coverage.ownership.owners[0].covers[0] must be a non-empty value with '/' separators.")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"coverage\": { \"thresholdPercent\": 80, \"include\": [\"src/*\"], \"exclude\": [], \"symbolDirectories\": [\"src\"], \"ownership\": { \"nonOwners\": [\"a\\\\b\"] } },", ": $.coverage.ownership.nonOwners[0] must be a non-empty value with '/' separators.")]
     [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15\", \"configFiles\": [\"tests/A/stryker.json\"] },", ": $.mutation.strykerVersion must be an exact NuGet version, such as 4.15.0.")]
     [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"[4.15.0,)\", \"configFiles\": [\"tests/A/stryker.json\"] },", ": $.mutation.strykerVersion must be an exact NuGet version, such as 4.15.0.")]
     [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [] },", ": $.mutation.configFiles must name at least one Stryker config file.")]

@@ -85,7 +85,7 @@ internal static class UmamiTestWebsite
 
     /// <summary>Composes Umami with a PostgreSQL server of its own on <paramref name="builder"/>, starts it, and waits until the website is set up.</summary>
     /// <param name="builder">
-    /// A testing builder that was created from an assembly that uses the Aspire AppHost SDK, on the synchronous call path of this call,
+    /// A testing builder that was created from an assembly that references Aspire.Hosting.AppHost, on the synchronous call path of this call,
     /// because Aspire finds its DCP metadata by walking the call stack.
     /// </param>
     /// <param name="ct">Cancels the start; <see cref="StartupTimeout"/> bounds it.</param>

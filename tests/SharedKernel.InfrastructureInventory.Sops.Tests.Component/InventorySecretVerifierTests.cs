@@ -22,6 +22,34 @@ public sealed class InventorySecretVerifierTests
     }
 
     [Fact]
+    public async Task Rejects_two_admin_shares_when_neither_admin_can_recover_the_file_independently()
+    {
+        // SOPS produced this fixture with a threshold of two and one existing test admin in each key group.
+        using var root = new TemporaryDirectory();
+        File.Copy(Path.Join(AppContext.BaseDirectory, "Fixtures", "shared-quorum.sops.yaml"), Path.Join(root.Path, FileName));
+
+        var result = await InventorySecretVerifier.Verify(Site(First, Second), root.Path, TestContext.Current.CancellationToken);
+
+        result.ValidationErrors().Keys.ShouldBe(["secrets[0].path"]);
+    }
+
+    [Fact]
+    public async Task Direct_recipient_file_reads_keep_the_ciphertext_size_limit()
+    {
+        using var root = new TemporaryDirectory();
+        var path = Path.Join(root.Path, FileName);
+        using (var stream = File.Create(path))
+        {
+            stream.SetLength((16L * 1024 * 1024) + 1);
+        }
+
+        var result = await Secrets.SopsFileReader.ReadDirectAgeRecipients(path, TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldContain("16 MiB", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Rejects_a_different_recipient_set_even_with_the_same_admin_count()
     {
         // Act

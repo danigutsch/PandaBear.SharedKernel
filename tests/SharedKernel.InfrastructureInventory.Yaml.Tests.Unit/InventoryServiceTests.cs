@@ -34,6 +34,26 @@ public sealed class InventoryServiceTests
     }
 
     [Theory]
+    [InlineData("https://git.example.test/", true)]
+    [InlineData("http://git.example.test:8080/forge", true)]
+    [InlineData("/forge", false)]
+    [InlineData("file:///tmp/forge", false)]
+    [InlineData("https://user:credential@git.example.test/", false)]
+    [InlineData("https://git.example.test/?credential=secret", false)]
+    [InlineData("https://git.example.test/#fragment", false)]
+    [InlineData("https://git.example.test/$SECRETVAR/", false)]
+    public void Validates_advertised_HTTP_addresses(string candidate, bool accepted)
+    {
+        var site = Site.Replace("httpPort: 8041}", $"httpPort: 8041, externalUrl: '{candidate}'" + "}", StringComparison.Ordinal);
+        var result = InventoryYamlReader.Read(site);
+        result.IsSuccess.ShouldBe(accepted);
+        if (!accepted)
+        {
+            result.ErrorDetails!.Detail.ShouldNotContain(candidate, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
     [InlineData("example.sops.yaml#password", "missing.sops.yaml#password")]
     [InlineData("example.sops.yaml#password", "literal-value")]
     [InlineData("httpPort: 8041}", "httpPort: 8041, ssh: {network: lab, host: example.test, port: 8041}}")]

@@ -8,7 +8,7 @@ reconcile a declaration through execution ports it supplies. Targets .NET 11.
 For an Ubuntu host, construct `AptBootstrap` with a read-only process runner and an approved privileged runner for the
 same target. `Plan` accepts a `PackageSet` and reads the guest's dpkg database. `Apply` refreshes the configured apt
 sources, resolves exact package identities, installs the missing requirements together and reads the database again.
-When applying a checksum pin, the selected repository metadata must carry the same checksum.
+A native requirement accepts the bare name or the guest’s native architecture qualifier. The read-only dpkg reader retains foreign architecture names. Applying a checksum pin downloads the repository-authenticated dependency closure into a private directory, checks the declared digest against the actual archive, and installs from those files with isolated sources and caches.
 
 For a disconnected target, stage the binary packages and pass an `AptBundle` to `Apply`. The caller obtains the
 package names, versions, architectures and checksums from an authenticated source. The provider verifies a private
