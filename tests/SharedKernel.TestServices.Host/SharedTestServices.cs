@@ -60,7 +60,7 @@ internal static class SharedTestServices
     /// so the tests that borrow PostgreSQL still run and only the tests that borrow Umami fail.
     /// </summary>
     /// <param name="builder">
-    /// A testing builder that was created from an assembly that uses the Aspire AppHost SDK, on the synchronous call path of this call,
+    /// A testing builder that was created from an assembly that references Aspire.Hosting.AppHost, on the synchronous call path of this call,
     /// because Aspire finds its DCP metadata by walking the call stack.
     /// </param>
     /// <param name="variables">The selected output variables to hand to the test process.</param>

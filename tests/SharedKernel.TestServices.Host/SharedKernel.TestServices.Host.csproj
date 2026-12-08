@@ -1,9 +1,15 @@
-<Project Sdk="Aspire.AppHost.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
+        <!-- The CI runner owns this executable and its standard-input shutdown protocol. -->
+        <ASPIRE_SUPPRESS_CLI_RUN_HOOK>true</ASPIRE_SUPPRESS_CLI_RUN_HOOK>
         <IsPackable>false</IsPackable>
     </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.AppHost" />
+    </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="../SharedKernel.Aspire.Hosting.Umami.Testing/SharedKernel.Aspire.Hosting.Umami.Testing.csproj" IsAspireProjectResource="false" />

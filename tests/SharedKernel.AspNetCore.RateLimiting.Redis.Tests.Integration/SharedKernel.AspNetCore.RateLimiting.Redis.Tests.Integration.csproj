@@ -1,7 +1,9 @@
-<Project Sdk="Aspire.AppHost.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
+        <!-- The test runner starts this executable, which creates its own AppHost in process. -->
+        <ASPIRE_SUPPRESS_CLI_RUN_HOOK>true</ASPIRE_SUPPRESS_CLI_RUN_HOOK>
         <RootNamespace>SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration</RootNamespace>
     </PropertyGroup>
 
@@ -18,6 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.AppHost" />
         <PackageReference Include="Aspire.Hosting.Testing" />
         <PackageReference Include="StackExchange.Redis" />
         <PackageReference Include="coverlet.MTP">

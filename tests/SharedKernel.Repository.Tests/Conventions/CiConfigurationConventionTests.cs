@@ -133,7 +133,9 @@ public sealed class CiConfigurationConventionTests
 
         // Act
         var hosted = graph.Tests
-            .Where(project => XDocument.Load(Path.Combine(root, project)).Root?.Attribute("Sdk")?.Value.StartsWith("Aspire.AppHost.Sdk", StringComparison.Ordinal) == true)
+            .Where(project => XDocument.Load(Path.Combine(root, project))
+                .Descendants("PackageReference")
+                .Any(reference => (string?)reference.Attribute("Include") == "Aspire.Hosting.AppHost"))
             .Order(StringComparer.Ordinal)
             .ToArray();
         var unserved = hosted

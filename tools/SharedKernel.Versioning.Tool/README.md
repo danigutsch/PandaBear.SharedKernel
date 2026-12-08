@@ -302,11 +302,11 @@ every case.
 Stage each exact candidate manifest beside its archives in a separate directory. Specify the baseline explicitly and
 use a new output file. The comparison verifies each file named by both manifests and rejects unlisted archives, then
 runs Microsoft ApiCompat package validation against the same verified bytes. It pairs packages by NuGet ID. Install
-the tested [Microsoft ApiCompat release](https://www.nuget.org/packages/Microsoft.DotNet.ApiCompat.Tool/11.0.100)
+the tested [Microsoft ApiCompat release](https://www.nuget.org/packages/Microsoft.DotNet.ApiCompat.Tool/11.0.101)
 into a dedicated local tool directory.
 
 ```sh
-dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 11.0.100 --tool-path .local/api-compat
+dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 11.0.101 --tool-path .local/api-compat
 dotnet release compare-candidates --baseline prior/candidate.json --candidate current/candidate.json --apicompat .local/api-compat/apicompat --output current/api-comparison.json
 ```
 
