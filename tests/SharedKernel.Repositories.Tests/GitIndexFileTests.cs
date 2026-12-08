@@ -82,4 +82,25 @@ public sealed class GitIndexFileTests
 
         await read.ShouldThrow<InvalidDataException>();
     }
+
+    [Fact]
+    public async Task A_partial_commit_checks_the_index_selected_by_its_hook()
+    {
+        using var repository = new TemporaryGitRepository();
+        var ct = TestContext.Current.CancellationToken;
+        await repository.Initialize(ct);
+        await repository.Commit("policy.txt", "default", "Base", ct);
+        var path = Path.Join(repository.RootPath, "policy.txt");
+        await File.WriteAllTextAsync(path, "partial", ct);
+        await repository.RunGit(["add", "--", "policy.txt"], ct);
+        var alternate = Path.Join(repository.RootPath, ".git", "partial-index");
+        File.Copy(Path.Join(repository.RootPath, ".git", "index"), alternate);
+        await repository.RunGit(["reset", "HEAD", "--", "policy.txt"], ct);
+        await File.WriteAllTextAsync(path, "unstaged", ct);
+
+        var files = await GitIndexFile.List(repository.RootPath, ["policy.txt"], ".git/partial-index", ct);
+        var bytes = await files.ShouldHaveSingleItem().Read(64, ct);
+
+        System.Text.Encoding.UTF8.GetString(bytes.Span).ShouldBe("partial");
+    }
 }

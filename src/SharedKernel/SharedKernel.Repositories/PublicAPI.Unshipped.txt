@@ -509,5 +509,6 @@ override SharedKernel.Repositories.GitIndexFile.Equals(object? obj) -> bool
 override SharedKernel.Repositories.GitIndexFile.GetHashCode() -> int
 override SharedKernel.Repositories.GitIndexFile.ToString() -> string!
 static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collections.Generic.IReadOnlyList<string!>! pathspecs, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitIndexFile!>!>!
+static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collections.Generic.IReadOnlyList<string!>! pathspecs, string? indexFile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitIndexFile!>!>!
 static SharedKernel.Repositories.GitIndexFile.operator !=(SharedKernel.Repositories.GitIndexFile? left, SharedKernel.Repositories.GitIndexFile? right) -> bool
 static SharedKernel.Repositories.GitIndexFile.operator ==(SharedKernel.Repositories.GitIndexFile? left, SharedKernel.Repositories.GitIndexFile? right) -> bool

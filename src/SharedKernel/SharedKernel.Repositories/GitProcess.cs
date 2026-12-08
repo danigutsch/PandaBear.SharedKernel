@@ -22,11 +22,16 @@ internal sealed class GitProcess(IExecutableResolver resolver, TimeSpan timeout)
 
     /// <summary>Runs a local object-store command with replacement objects and lazy fetches disabled.</summary>
     internal static Task<CapturedProcessOutput> RunLocal(string root, IReadOnlyList<string> arguments, int maxOutputBytes,
-        CancellationToken ct, ReadOnlyMemory<byte> input = default)
+        CancellationToken ct, ReadOnlyMemory<byte> input = default, string? indexFile = null)
     {
         var start = Default.CreateStartInfo(root, ["--no-replace-objects", .. arguments]);
         start.Environment["GIT_NO_LAZY_FETCH"] = "1";
         start.Environment["LC_ALL"] = "C";
+        if (indexFile is not null)
+        {
+            start.Environment["GIT_INDEX_FILE"] = indexFile;
+        }
+
         return Default.Run(start, maxOutputBytes, input, ct);
     }
 
