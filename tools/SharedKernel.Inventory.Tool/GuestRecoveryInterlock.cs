@@ -1,3 +1,6 @@
+using SharedKernel.InfrastructureInventory;
+using SharedKernel.Processes;
+
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Cooperates with the recovery provider's daemon leases and durable PostgreSQL writer fences.</summary>
@@ -19,7 +22,7 @@ internal static class GuestRecoveryInterlock
         """;
 
     /// <summary>Checks an existing database without changing the guest.</summary>
-    internal const string Probe = Database + "\ndocker=/usr/bin/docker; database_clear \"$1\" \"$2\"";
+    private const string Probe = Database + "\ndocker=/usr/bin/docker; database_clear \"$1\" \"$2\"";
 
     // FD 4 is held by the native transaction, including any running Compose child. Closing it releases every
     // daemon lease, even when SSH disconnects. The lease containers only inherit the reading end of this pipe.
@@ -68,4 +71,23 @@ internal static class GuestRecoveryInterlock
           done
         }
         """;
+
+    /// <summary>Returns the first existing database that cannot be independently established as writable.</summary>
+    internal static async Task<string?> BlockedDatabase(IEnumerable<PostgresService> databases, IReadOnlyDictionary<string, string> members,
+        IProcessRunner observer, CancellationToken token)
+    {
+        foreach (var database in databases)
+        {
+            if (members.TryGetValue(database.Id, out var container))
+            {
+                var allowed = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", Probe, "recovery-status", container, database.DatabaseName], token).ConfigureAwait(false);
+                if (allowed.IsFailure)
+                {
+                    return database.Id;
+                }
+            }
+        }
+
+        return null;
+    }
 }

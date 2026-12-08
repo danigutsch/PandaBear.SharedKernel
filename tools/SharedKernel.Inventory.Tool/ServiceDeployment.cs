@@ -35,20 +35,10 @@ internal static class ServiceDeployment
         }
 
         var databases = services.OfType<PostgresService>().ToArray();
-        if (!state.Value.ExtraMembers)
+        if (!state.Value.ExtraMembers && await GuestRecoveryInterlock.BlockedDatabase(databases, state.Value.Containers, guest.Observer, token).ConfigureAwait(false) is { } blocked)
         {
-            foreach (var database in databases)
-            {
-                if (state.Value.Containers.TryGetValue(database.Id, out var container))
-                {
-                    var allowed = await ServiceGuest.Read(guest.Observer, "/bin/sh", ["-eu", "-c", GuestRecoveryInterlock.Probe, "recovery-status", container, database.DatabaseName], token).ConfigureAwait(false);
-                    if (allowed.IsFailure)
-                    {
-                        await report.WriteLineAsync(("resolve recovery or database availability before reconciling " + database.Id).AsMemory(), token).ConfigureAwait(false);
-                        return verb == "plan" ? Result.Ok() : Result.Error("The existing database is unavailable, fenced or has unfinished recovery. Service reconciliation requires a writable deployment.");
-                    }
-                }
-            }
+            await report.WriteLineAsync(("resolve recovery or database availability before reconciling " + blocked).AsMemory(), token).ConfigureAwait(false);
+            return verb == "plan" ? Result.Ok() : Result.Error("The existing database is unavailable, fenced or has unfinished recovery. Service reconciliation requires a writable deployment.");
         }
 
         foreach (var difference in state.Value.Changes)
