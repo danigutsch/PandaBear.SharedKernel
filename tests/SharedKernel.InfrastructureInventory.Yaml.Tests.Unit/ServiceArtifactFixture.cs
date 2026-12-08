@@ -15,6 +15,12 @@ internal static class ServiceArtifactFixture
               POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
               POSTGRES_DB: repos
               POSTGRES_PASSWORD: ${DB_PASS}
+            healthcheck:
+              test: [CMD, pg_isready, -U, postgres, -d, repos]
+              interval: 10s
+              timeout: 5s
+              retries: 10
+              start_period: 20s
             volumes: [{type: bind, target: /var/lib/postgresql, source: /srv/test/database, read_only: false}]
             networks: [aspire]
           forge:
@@ -33,6 +39,12 @@ internal static class ServiceArtifactFixture
             volumes:
               - {type: bind, target: /etc/gitea, source: /srv/test/forge/config, read_only: false}
               - {type: bind, target: /var/lib/gitea, source: /srv/test/forge/data, read_only: false}
+            healthcheck:
+              test: [CMD, curl, -fsS, -o, /dev/null, 'http://localhost:3000/api/healthz']
+              interval: 10s
+              timeout: 5s
+              retries: 10
+              start_period: 20s
             depends_on: {store: {condition: service_healthy}}
             ports: ['[2001:db8::b]:8181:3000']
             networks: [aspire]

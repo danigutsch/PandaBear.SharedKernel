@@ -14,6 +14,17 @@ public sealed class InventoryComposeInspectorTests
     }
 
     [Theory]
+    [InlineData("pg_isready", "echo")]
+    [InlineData("http://localhost:3000/api/healthz", "http://localhost:3000/missing")]
+    [InlineData("FORGEJO__security__INSTALL_LOCK: true", "EXTRA_SETTING: 1\n      FORGEJO__security__INSTALL_LOCK: true")]
+    public void Requires_the_provider_readiness_command_and_declared_environment(string original, string replacement)
+    {
+        var changed = Compose.Replace(original, replacement, StringComparison.Ordinal);
+
+        InventoryComposeInspector.Images(ServiceArtifactFixture.Site(), "host", changed).IsFailure.ShouldBeTrue();
+    }
+
+    [Theory]
     [InlineData("/srv/test/forge/config", "/srv/other-site/forge/config")]
     [InlineData("db8::b", "db8::c")]
     [InlineData("8181:3000", "8182:3000")]

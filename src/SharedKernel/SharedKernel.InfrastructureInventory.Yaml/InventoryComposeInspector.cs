@@ -68,7 +68,8 @@ public static class InventoryComposeInspector
     {
         if (service is PostgresService database)
         {
-            return repository == "docker.io/library/postgres" && content["ports"] is null && (string?)environment["POSTGRES_DB"] == database.DatabaseName
+            return repository == "docker.io/library/postgres" && content["ports"] is null && environment.Count == 5
+                && ProviderHealth.Matches(content, ["CMD", "pg_isready", "-U", "postgres", "-d", database.DatabaseName]) && (string?)environment["POSTGRES_DB"] == database.DatabaseName
                 && (string?)environment["POSTGRES_USER"] == "postgres" && (string?)environment["POSTGRES_HOST_AUTH_METHOD"] == "scram-sha-256"
                 && (string?)environment["POSTGRES_INITDB_ARGS"] == "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
                 && (string?)environment["POSTGRES_PASSWORD"] == "${" + database.ComposePasswordVariable + "}"
@@ -93,7 +94,9 @@ public static class InventoryComposeInspector
             }
         }
 
-        return (string?)environment["FORGEJO__server__ROOT_URL"] == external
+        return environment.Count == (forge.Ssh is null ? 9 : 12)
+            && ProviderHealth.Matches(content, ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3000/api/healthz"])
+            && (string?)environment["FORGEJO__server__ROOT_URL"] == external
             && (string?)environment["FORGEJO__server__DISABLE_SSH"] == (forge.Ssh is null ? "true" : "false")
             && (string?)environment["FORGEJO__security__INSTALL_LOCK"] == "true" && (string?)environment["FORGEJO__service__DISABLE_REGISTRATION"] == "true"
             && (string?)environment["FORGEJO__database__DB_TYPE"] == "postgres" && (string?)environment["FORGEJO__database__USER"] == "postgres"
