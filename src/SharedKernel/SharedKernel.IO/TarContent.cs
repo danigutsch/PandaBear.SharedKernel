@@ -9,9 +9,6 @@ namespace SharedKernel.IO;
 /// </summary>
 public static class TarContent
 {
-    private const UnixFileMode PlainFile = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
-    private const UnixFileMode ExecutableFile = PlainFile | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
-
     /// <summary>
     /// Copies the one regular file named <paramref name="member"/> to <paramref name="destination"/>. The other entries are
     /// read past without being stored, so only the member counts toward <paramref name="maxBytes"/>.
@@ -148,79 +145,20 @@ public static class TarContent
         }
 
         Directory.CreateDirectory(root);
-        var links = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        var entries = 0;
-        var bytes = 0L;
+        var tree = new TarExtractionTree(root, options);
         var reader = new TarReader(archive, leaveOpen: true);
         await using (reader.ConfigureAwait(false))
         {
             while (await Next(reader, ct).ConfigureAwait(false) is { } entry)
             {
-                if (entry.EntryType is TarEntryType.GlobalExtendedAttributes)
+                if (entry.EntryType is not TarEntryType.GlobalExtendedAttributes)
                 {
-                    continue;
-                }
-
-                if (++entries > options.MaxEntries)
-                {
-                    throw new InvalidDataException($"The archive holds more than {options.MaxEntries} entries.");
-                }
-
-                var isDirectory = entry.EntryType is TarEntryType.Directory;
-                var name = isDirectory && entry.Name.Length != 0 && entry.Name[^1] == '/' ? entry.Name[..^1] : entry.Name;
-                var segments = name.Split('/');
-                if (!segments.All(IsPlainName) || (options.Root is { } top && !string.Equals(segments[0], top, StringComparison.Ordinal)))
-                {
-                    throw new InvalidDataException($"Archive entry '{entry.Name}' has an unsafe path.");
-                }
-
-                if (segments.Length <= options.StripComponents)
-                {
-                    continue;
-                }
-
-                segments = segments[options.StripComponents..];
-                if (Enumerable.Range(1, segments.Length - 1).Any(length => links.ContainsKey(string.Join('/', segments[..length]))))
-                {
-                    throw new InvalidDataException($"Archive entry '{entry.Name}' is below a link.");
-                }
-
-                var path = Path.Combine([root, .. segments]);
-                if (isDirectory)
-                {
-                    Directory.CreateDirectory(path);
-                }
-                else if (IsRegularFile(entry))
-                {
-                    bytes += entry.Length;
-                    if (bytes > options.MaxBytes)
-                    {
-                        throw new InvalidDataException($"The archive expands to more than {options.MaxBytes} bytes.");
-                    }
-
-                    await WriteFile(entry, path, ct).ConfigureAwait(false);
-                }
-                else if (entry.EntryType is TarEntryType.SymbolicLink && options.SymbolicLinks)
-                {
-                    links.Add(string.Join('/', segments), Crossed(entry, segments));
-                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                    CreateLink(entry, path);
-                }
-                else
-                {
-                    throw new InvalidDataException($"Archive entry '{entry.Name}' is not a regular file or a directory.");
+                    await tree.Write(entry, ct).ConfigureAwait(false);
                 }
             }
         }
 
-        // A link is checked against every other link only now, because a later entry can turn a path it crosses into one.
-        foreach (var (link, crossed) in links)
-        {
-            if (crossed.Any(links.ContainsKey))
-            {
-                throw new InvalidDataException($"Archive link '{link}' passes through another link.");
-            }
-        }
+        tree.ValidateLinks();
     }
 
     private static async ValueTask<TarEntry?> Next(TarReader reader, CancellationToken ct)
@@ -235,87 +173,7 @@ public static class TarContent
         }
     }
 
-    private static async Task WriteFile(TarEntry entry, string path, CancellationToken ct)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        FileStream file;
-        try
-        {
-            file = new FileStream(path, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Options = FileOptions.Asynchronous });
-        }
-        catch (IOException) when (File.Exists(path) || Directory.Exists(path))
-        {
-            throw new InvalidDataException($"Archive entry '{entry.Name}' repeats a path.");
-        }
-
-        await using (file.ConfigureAwait(false))
-        {
-            if (entry.DataStream is { } data)
-            {
-                await data.CopyToAsync(file, ct).ConfigureAwait(false);
-            }
-
-            if (!OperatingSystem.IsWindows())
-            {
-                File.SetUnixFileMode(file.SafeFileHandle, (entry.Mode & UnixFileMode.UserExecute) != 0 ? ExecutableFile : PlainFile);
-            }
-        }
-    }
-
-    private static void CreateLink(TarEntry entry, string path)
-    {
-        try
-        {
-            File.CreateSymbolicLink(path, entry.LinkName);
-        }
-        catch (IOException) when (File.Exists(path) || Directory.Exists(path))
-        {
-            throw new InvalidDataException($"Archive entry '{entry.Name}' repeats a path.");
-        }
-    }
-
-    // Walks the target from the directory of the link and returns every path it crosses before the last one, relative to
-    // the extraction root. A crossed path that is itself a link would move the rest of the walk somewhere this check cannot see.
-    private static List<string> Crossed(TarEntry entry, string[] link)
-    {
-        List<string> resolved = [.. link[..^1]];
-        List<string> crossed = [];
-        var target = entry.LinkName.Split('/');
-        for (var index = 0; index < target.Length; index++)
-        {
-            var segment = target[index];
-            if (segment == "..")
-            {
-                if (resolved.Count == 0)
-                {
-                    throw new InvalidDataException($"Archive link '{entry.Name}' leaves the extraction directory.");
-                }
-
-                resolved.RemoveAt(resolved.Count - 1);
-            }
-            else if (IsPlainName(segment))
-            {
-                resolved.Add(segment);
-                if (index < target.Length - 1)
-                {
-                    crossed.Add(string.Join('/', resolved));
-                }
-            }
-            else
-            {
-                // An absolute target starts with an empty segment; a self reference could name the root through a link.
-                throw new InvalidDataException($"Archive link '{entry.Name}' has an unsafe target.");
-            }
-        }
-
-        return crossed;
-    }
-
-    private static bool IsRegularFile(TarEntry entry) =>
+    /// <summary>Whether the entry is a tar regular file whose bytes may be copied.</summary>
+    internal static bool IsRegularFile(TarEntry entry) =>
         entry.EntryType is TarEntryType.RegularFile or TarEntryType.V7RegularFile or TarEntryType.ContiguousFile;
-
-    private static bool IsPlainName(string segment) =>
-        segment.Length > 0
-        && segment is not ("." or "..")
-        && !segment.Any(static character => character is '\\' or ':' || char.IsControl(character));
 }
