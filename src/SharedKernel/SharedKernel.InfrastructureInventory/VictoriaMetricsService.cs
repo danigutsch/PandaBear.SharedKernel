@@ -8,6 +8,9 @@ namespace SharedKernel.InfrastructureInventory;
 public sealed record VictoriaMetricsService(string Id, string Host, string StorageRoot, int RetentionDays)
     : InventoryService(Id, Host, StorageRoot)
 {
+    /// <summary>Gets the optional checked scrape configuration and discovery files.</summary>
+    public MetricsScrapeConfiguration? Scrape { get; init; }
+
     /// <summary>Gets the optional host listener. Without a listener the service is available within the Compose network.</summary>
     public ServiceHttpEndpoint? Http { get; init; }
 }

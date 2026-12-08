@@ -15,6 +15,24 @@ public sealed class TelemetrySiteTests
             .ShouldBe([("timeseries", "lab-opal", "/srv/opal/metrics"), ("journal", "lab-opal", "/srv/opal/logs")]);
     }
 
+    [Fact]
+    public async Task Accepts_reviewed_scrape_configuration_and_separate_credentials()
+    {
+        var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+        var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        var scrape = """
+                scrape:
+                  config: {path: monitoring/scrape.yml, sha256: HEX}
+                  targets: [{path: monitoring/targets/apps.yml, sha256: HEX}]
+                  credentials: [{variable: EXPORTER_TOKEN, parameter: probe-token, secret: telemetry.sops.yaml#probe}]
+                httpNetwork: transport
+            """.Replace("HEX", new string('a', 64), StringComparison.Ordinal);
+
+        var result = InventoryYamlReader.Read(yaml.Replace("    httpNetwork: transport", scrape, StringComparison.Ordinal));
+
+        result.IsSuccess.ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData("retentionDays: 180", "retentionDays: 180.5")]
     [InlineData("httpNetwork: transport", "httpNetwork: missing")]

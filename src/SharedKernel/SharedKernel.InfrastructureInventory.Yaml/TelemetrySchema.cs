@@ -27,8 +27,9 @@ internal static class TelemetrySchema
 
         if (type == "victoriametrics")
         {
+            var scrape = service.Remove("scrape", out var declaration) ? ReadScrape(declaration) : null;
             Fields(service, "VictoriaMetrics service", "id", "type", "host", "storageRoot", "retentionDays");
-            return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays")) { Http = http };
+            return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays")) { Http = http, Scrape = scrape };
         }
 
         Fields(service, "VictoriaLogs service", "id", "type", "host", "storageRoot", "retentionDays", "maxDiskBytes", "username", "passwordParameter", "passwordSecret", "journalStreamFields");
@@ -43,5 +44,21 @@ internal static class TelemetrySchema
             Http = http,
             JournalStreamFields = Sequence(service, "journalStreamFields", item => Text(item, "journal stream field"))
         };
+    }
+
+    private static MetricsScrapeConfiguration ReadScrape(JsonNode? node)
+    {
+        var scrape = Fields(node, "scrape", "config", "targets", "credentials");
+        return new MetricsScrapeConfiguration(ReadFile(scrape["config"]), Sequence(scrape, "targets", ReadFile), Sequence(scrape, "credentials", item =>
+        {
+            var fields = Fields(item, "scrape credential", "variable", "parameter", "secret");
+            return new MetricsScrapeCredential(Text(fields["variable"], "variable"), new ServicePassword(Text(fields["parameter"], "parameter"), Text(fields["secret"], "secret")));
+        }));
+    }
+
+    private static MetricsScrapeFile ReadFile(JsonNode? node)
+    {
+        var fields = Fields(node, "scrape file", "path", "sha256");
+        return new MetricsScrapeFile(Text(fields["path"], "path"), Text(fields["sha256"], "sha256"));
     }
 }

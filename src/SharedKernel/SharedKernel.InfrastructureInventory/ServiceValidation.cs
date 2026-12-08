@@ -41,15 +41,19 @@ internal static class ServiceValidation
                     break;
                 case VictoriaMetricsService metrics:
                     ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);
+                    if (metrics.Scrape is { } scrape)
+                    {
+                        MetricsScrapeValidation.Validate(scrape, field + ".scrape", errors);
+                        foreach (var credential in scrape.Credentials)
+                        {
+                            ValidatePassword(credential.Password, inventory.Secrets, ids, field + ".scrape.credentials", errors);
+                        }
+                    }
                     break;
                 case VictoriaLogsService logs:
                     ValidateTelemetry(logs.RetentionDays, logs.Http, host, listeners, field, errors);
                     TelemetryValidation.ValidateLogs(logs, field, errors);
-                    ValidatePasswordReference(logs.Password.Secret, inventory.Secrets, field, errors);
-                    if (!Name(logs.Password.Parameter) || !ids.Add(logs.Password.Parameter))
-                    {
-                        Report(errors, field + ".passwordParameter", "The password parameter requires a unique resource name.");
-                    }
+                    ValidatePassword(logs.Password, inventory.Secrets, ids, field, errors);
 
                     break;
                 default:
@@ -131,6 +135,15 @@ internal static class ServiceValidation
         if (!ids.Add(service.Id + "-db") || !Name(service.PasswordParameter) || !ids.Add(service.PasswordParameter))
         {
             Report(errors, field + ".passwordParameter", "Database resources and secret parameters require unique resource names.");
+        }
+    }
+
+    private static void ValidatePassword(ServicePassword binding, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
+    {
+        ValidatePasswordReference(binding.Secret, secrets, field, errors);
+        if (!Name(binding.Parameter) || !ids.Add(binding.Parameter))
+        {
+            Report(errors, field + ".passwordParameter", "The password parameter requires a unique resource name.");
         }
     }
 

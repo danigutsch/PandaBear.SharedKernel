@@ -39,6 +39,24 @@ public sealed class TelemetryDeclarationTests
         errors.ShouldContain("services[1].maxDiskBytes");
     }
 
+    [Fact]
+    public void Requires_reviewed_files_distinct_destination_names_and_declared_scrape_credentials()
+    {
+        var hash = new string('b', 64);
+        var binding = new MetricsScrapeCredential("BAD$NAME", new ServicePassword("metrics", "missing.sops.yaml#token"));
+        var scrape = new MetricsScrapeConfiguration(new MetricsScrapeFile("../outside", hash),
+            [new("one/targets.yml", hash), new("two/targets.yml", hash)], [binding]);
+        var invalid = InventoryFixture.WithServices(Metrics with { Scrape = scrape });
+
+        var fields = InventoryValidator.Validate(invalid).ValidationErrors().Keys;
+
+        fields.ShouldContain("services[0].scrape.config");
+        fields.ShouldContain("services[0].scrape.targets");
+        fields.ShouldContain("services[0].scrape.credentials");
+        fields.ShouldContain("services[0].scrape.credentials.passwordParameter");
+        fields.ShouldContain("services[0].scrape.credentials.passwordSecret");
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("operator:pass")]

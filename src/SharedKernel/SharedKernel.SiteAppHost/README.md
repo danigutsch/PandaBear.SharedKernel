@@ -65,6 +65,26 @@ curl --fail --user "$owner_login" "${external_url%/}/api/v1/repos/$owner_login/$
 
 The `victoriametrics` and `victorialogs` service declarations select the single-node vendor images. Both retain data in the site’s `storageRoot` and use the declared retention period. Set `httpNetwork` and `httpPort` together to publish a listener on the selected host address. Omit them to keep the service on the Compose network. See the [synthetic telemetry site](../../../samples/homelab/apphost/telemetry.yaml).
 
-VictoriaMetrics accepts Prometheus and OpenTelemetry samples. Its container checks the native HTTP health endpoint. VictoriaLogs applies the byte limit and the journal stream fields declared by the site. Its secret Aspire parameter supplies HTTP basic authentication. Journald senders use `/insert/journald`, and readers query `/select/logsql/query`. Aspire checks `/health` over HTTP. The pinned VictoriaLogs image contains only the service executable, so its Compose deployment needs an HTTP probe from outside the container. [VictoriaLogs journald ingestion](https://docs.victoriametrics.com/victorialogs/data-ingestion/journald/)
+VictoriaMetrics accepts Prometheus and OpenTelemetry samples. Its container checks the native HTTP health endpoint. VictoriaLogs applies the byte limit and the journal stream fields declared by the site. Its secret Aspire parameter supplies HTTP basic authentication. Configure `systemd-journal-upload` with the base URL `/insert/journald`. A raw HTTP client posts journal export data to `/insert/journald/upload`. Readers query `/select/logsql/query`. Aspire checks `/health` over HTTP. The pinned VictoriaLogs image contains only the service executable, so its Compose deployment needs an HTTP probe from outside the container. [VictoriaLogs journald ingestion](https://docs.victoriametrics.com/victorialogs/data-ingestion/journald/)
 
 The AppHost configures both images through Aspire’s container API. The evaluated VictoriaLogs provider, `YMJake.Aspire.Hosting.VictoriaLogs` 0.1.0-alpha.1, published under Aspire 17.0.1. Its NuGet metadata supplied no licensing terms or source repository URL, and it generated a different data mount. The AppHost keeps the digest pins, native arguments, restart policy and site-owned bind mounts explicit. [Provider metadata](https://www.nuget.org/packages/YMJake.Aspire.Hosting.VictoriaLogs/0.1.0-alpha.1)
+
+### Prometheus scraping
+
+An optional `scrape` mapping on a VictoriaMetrics service declares a native Prometheus configuration, its file-discovery inputs and its credential selectors. Paths are relative to the site YAML. Each file carries its own SHA-256 digest. The publisher verifies the same bytes it renders, embeds the checked native inputs as Compose configs, and mounts them at `/etc/prometheus/scrape.yml` and `/etc/victoriametrics/targets/<filename>`. The site’s authentication substitutions resolve through secret Aspire parameters.
+
+```yaml
+scrape:
+  config:
+    path: monitoring/scrape.yml
+    sha256: <SHA-256 of scrape.yml>
+  targets:
+    - path: monitoring/targets/applications.yml
+      sha256: <SHA-256 of applications.yml>
+  credentials:
+    - variable: EXPORTER_TOKEN
+      parameter: exporter-token
+      secret: monitoring.sops.yaml#token
+```
+
+In this example the native scrape configuration uses `%{EXPORTER_TOKEN}` in its authorization credentials. VictoriaMetrics rereads its main configuration every minute and file-discovery targets every 15 seconds. Change the site’s digest and republish to deploy revised files.

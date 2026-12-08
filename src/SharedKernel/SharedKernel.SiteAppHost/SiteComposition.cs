@@ -10,7 +10,8 @@ namespace SharedKernel.SiteAppHost;
 internal static class SiteComposition
 {
     /// <summary>Projects the validated site services for one host into the AppHost.</summary>
-    internal static void Add(IDistributedApplicationBuilder builder, Inventory inventory, string host, bool disposable)
+    internal static void Add(IDistributedApplicationBuilder builder, Inventory inventory, string host, bool disposable,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? scrapeFiles = null)
     {
         var environment = builder.AddDockerComposeEnvironment("compose");
         environment.Resource.DashboardEnabled = false;
@@ -19,7 +20,11 @@ internal static class SiteComposition
         var addresses = inventory.Hosts.Single(item => item.Id == host).Addresses;
         foreach (var service in services.OfType<VictoriaMetricsService>())
         {
-            TelemetryComposition.AddMetrics(builder, service, addresses, disposable);
+            var metrics = TelemetryComposition.AddMetrics(builder, service, addresses, disposable);
+            if (service.Scrape is { } scrape)
+            {
+                MetricsScraping.Configure(metrics, environment, scrape, scrapeFiles![service.Id]);
+            }
         }
 
         foreach (var service in services.OfType<VictoriaLogsService>())

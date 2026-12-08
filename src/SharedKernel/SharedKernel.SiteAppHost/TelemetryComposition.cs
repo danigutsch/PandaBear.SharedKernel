@@ -10,14 +10,14 @@ namespace SharedKernel.SiteAppHost;
 internal static class TelemetryComposition
 {
     /// <summary>Adds a VictoriaMetrics node that accepts Prometheus and OpenTelemetry samples.</summary>
-    internal static void AddMetrics(IDistributedApplicationBuilder builder, VictoriaMetricsService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
+    internal static IResourceBuilder<ContainerResource> AddMetrics(IDistributedApplicationBuilder builder, VictoriaMetricsService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
         const string data = "/victoria-metrics-data";
         var metrics = builder.AddContainer(service.Id, "victoriametrics/victoria-metrics", "v1.155.0")
             .WithImageRegistry("docker.io")
             .WithImageSHA256("f60dc268b54ecf87f6e09d740c2b732838aa9193090cc741417c9f6386a130df")
             .WithArgs("-storageDataPath=" + data, Days(service.RetentionDays), "-opentelemetry.usePrometheusNaming");
-        Configure(metrics, service, service.Http, addresses, data, 8428, disposable)
+        return Configure(metrics, service, service.Http, addresses, data, 8428, disposable)
             .PublishAsDockerComposeService((_, container) => container.Healthcheck = new Healthcheck
             {
                 Test = ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8428/health"],
