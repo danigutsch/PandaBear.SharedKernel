@@ -370,6 +370,42 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         failure.State.ShouldContain(new KeyValuePair<string, object?>("ErrorType", typeof(InvalidOperationException).FullName));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Hook_failure_log_holds_type_names_without_command_or_exception_data(bool commit)
+    {
+        // Arrange
+        const string actor = "synthetic-actor-identifier";
+        const string details = "synthetic-payment-data";
+        const string failure = "synthetic-provider-message";
+        var request = NoLocks with { ActorId = actor, PaymentDetails = details };
+        await using var scenario = new ResultTransactionTestScenario(DataSource);
+        scenario.Hooks.Throw = true;
+        scenario.Hooks.FailureMessage = failure;
+        var (behavior, _, scope) = scenario.CreateBehavior();
+        using var scopeLease = scope;
+        var response = commit ? Result.Ok() : Result.NotFound("synthetic-failure-result");
+
+        // Act
+        var outcome = await behavior.Handle(request, () => ValueTask.FromResult(response), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.ShouldBe(response);
+        var log = scenario.Logger.Records.ShouldHaveSingleItem(record => record.Level == LogLevel.Error);
+        log.Exception.ShouldBeNull();
+        log.Message.ShouldNotContain(actor, StringComparison.Ordinal);
+        log.Message.ShouldNotContain(details, StringComparison.Ordinal);
+        log.Message.ShouldNotContain(failure, StringComparison.Ordinal);
+        log.State.Where(entry => entry.Key != "{OriginalFormat}").ShouldBe(
+        [
+            new("RequestName", nameof(ResultTransactionTestCommand)),
+            new("HookKind", commit ? "IAfterCommit" : "IAfterRollback"),
+            new("HookType", nameof(ResultTransactionTestHooks)),
+            new("ErrorType", typeof(InvalidOperationException).FullName),
+        ]);
+    }
+
     [Fact]
     public async Task Keeps_the_failed_result_when_the_after_rollback_hook_fails_and_logs_it()
     {
