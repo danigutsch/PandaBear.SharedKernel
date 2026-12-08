@@ -43,4 +43,21 @@ public sealed class ForgejoResourceTests
         ssh.Port.ShouldBe(4022);
         ssh.TargetPort.ShouldBe(2222);
     }
+
+    [Fact]
+    public void Refuses_overlapping_volumes_and_invalid_ssh_endpoints()
+    {
+        var builder = DistributedApplication.CreateBuilder([]);
+        var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
+
+        Action sameVolume = () => forgejo.WithDataVolumes("storage", "storage");
+        Action invalidHost = () => forgejo.WithSshEndpoint("invalid/host", 2222);
+        Action lowPort = () => forgejo.WithSshEndpoint("git.example.test", 0);
+        Action highPort = () => forgejo.WithSshEndpoint("git.example.test", 65536);
+
+        sameVolume.ShouldThrow<ArgumentException>().ParamName.ShouldBe("configVolume");
+        invalidHost.ShouldThrow<ArgumentException>().ParamName.ShouldBe("host");
+        lowPort.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("port");
+        highPort.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("port");
+    }
 }

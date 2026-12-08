@@ -99,20 +99,22 @@ public static class SopsMetadataReader
         JsonElement? sops = null;
         foreach (var property in root.EnumerateObject())
         {
-            if (string.Equals(property.Name, "sops", StringComparison.OrdinalIgnoreCase) && !property.NameEquals("sops"))
+            if (!string.Equals(property.Name, "sops", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!property.NameEquals("sops"))
             {
                 return Failure("A top-level property reads as 'sops' without being spelled that way.");
             }
 
-            if (property.NameEquals("sops"))
+            if (sops is not null)
             {
-                if (sops is not null)
-                {
-                    return Failure("The file has more than one 'sops' block.");
-                }
-
-                sops = property.Value;
+                return Failure("The file has more than one 'sops' block.");
             }
+
+            sops = property.Value;
         }
 
         if (sops is not { ValueKind: JsonValueKind.Object } block)

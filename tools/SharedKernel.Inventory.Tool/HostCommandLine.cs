@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Diagnostics;
+using SharedKernel.Processes;
 using Result = SharedKernel.Results.Result;
 
 namespace SharedKernel.Inventory.Tool;
@@ -8,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class HostCommandLine
 {
     /// <summary>Creates the commands for the controller's SSH entry point.</summary>
-    internal static Command Create()
+    internal static Command Create(IExecutableResolver? executables = null, IProcessRunner? controller = null)
     {
         var site = new Option<string>("--site") { Required = true, Description = "Versioned site YAML file." };
         var host = new Option<string>("--host") { Required = true, Description = "Host with an independently pinned management endpoint." };
@@ -20,16 +21,16 @@ internal static class HostCommandLine
         var root = new Command("host", "Provision an Ubuntu service host over pinned SSH.") { plan, apply, verify };
         foreach (var command in root.Subcommands)
         {
-            command.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(host),
+            command.SetAction((parsed, token) => Execute(parsed, ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), token, executables, controller),
                 command == apply ? parsed.GetValue(aptLock) : null, command == apply ? parsed.GetValue(aptDirectory) : null, token));
         }
 
         return root;
     }
 
-    private static async Task<int> Execute(ParseResult parsed, string site, string selector, string? aptLock, string? aptDirectory, CancellationToken token)
+    private static async Task<int> Execute(ParseResult parsed, Task<Results.Result<ManagedHost>> session, string? aptLock, string? aptDirectory, CancellationToken token)
     {
-        var opened = await ManagedHost.Open(site, selector, token).ConfigureAwait(false);
+        var opened = await session.ConfigureAwait(false);
         if (opened.TryGetError(out var invalid))
         {
             return InventoryCommandLine.Report(parsed.InvocationConfiguration.Error, invalid);

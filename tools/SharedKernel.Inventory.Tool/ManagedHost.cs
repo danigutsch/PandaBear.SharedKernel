@@ -36,7 +36,8 @@ internal sealed class ManagedHost : IDisposable
     internal IProcessRunner Administrative { get; }
 
     /// <summary>Validates the site and resolves public trust and login references before any guest process starts.</summary>
-    internal static async Task<Result<ManagedHost>> Open(string sitePath, string selector, CancellationToken token)
+    internal static async Task<Result<ManagedHost>> Open(
+        string sitePath, string selector, CancellationToken token, IExecutableResolver? executables = null, IProcessRunner? controller = null)
     {
         var site = await InventoryYamlReader.ReadFile(sitePath, token).ConfigureAwait(false);
         if (site.TryGetError(out var invalid))
@@ -70,7 +71,8 @@ internal sealed class ManagedHost : IDisposable
 
         var address = host.Addresses.First(address => address.NetworkId == access.Network);
         var target = new SshTarget(IPAddress.Parse(address.Value), access.Port, access.User, pin, identity);
-        var opened = await PinnedSshRunner.Open(target, PathExecutableResolver.Default, new BoundedProcessRunner(TimeSpan.FromMinutes(15)), false, token).ConfigureAwait(false);
+        var opened = await PinnedSshRunner.Open(target, executables ?? PathExecutableResolver.Default,
+            controller ?? new BoundedProcessRunner(TimeSpan.FromMinutes(15)), false, token).ConfigureAwait(false);
         return opened.TryGetError(out var error) ? Result<ManagedHost>.FromError(error) : Result.Ok(new ManagedHost(site.Value, host, root, opened.Value));
     }
 

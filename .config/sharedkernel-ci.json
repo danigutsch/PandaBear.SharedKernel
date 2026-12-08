@@ -140,7 +140,7 @@
       "owners": [
         { "tests": "SharedKernel.AspNetCore.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/*"] },
         { "tests": "SharedKernel.AspNetCore.Tests", "covers": ["src/SharedKernel/SharedKernel.HttpCaching.AspNetCore/*"] },
-        { "tests": "SharedKernel.Aspire.Hosting.Tests", "covers": ["src/SharedKernel/SharedKernel.Aspire.Hosting.ClamAv/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Grafana/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/*"] },
+        { "tests": "SharedKernel.Aspire.Hosting.Tests", "covers": ["src/SharedKernel/SharedKernel.Aspire.Hosting.ClamAv/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Forgejo/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Grafana/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/*"] },
         { "tests": "SharedKernel.AuditTrail.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.AuditTrail/*"] },
         { "tests": "SharedKernel.DocumentRendering.Tests", "covers": ["src/SharedKernel/SharedKernel.DocumentRendering.Pdf/*", "src/SharedKernel/SharedKernel.DocumentRendering.Pdf.Chromium/*"] },
         { "tests": "SharedKernel.Documentation.Tests", "covers": ["tools/SharedKernel.Documentation.Tool/*"] },

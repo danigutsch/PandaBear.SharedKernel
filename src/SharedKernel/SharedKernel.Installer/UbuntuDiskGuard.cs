@@ -67,49 +67,14 @@ internal static class UbuntuDiskGuard
         HashSet<string> keys = new(StringComparer.Ordinal);
         while (!reader.Accept<MappingEnd>())
         {
-            var key = reader.Expect<Scalar>();
-            if (!keys.Add(key.Value) || key.Value == "<<" || key.Tag is not null || key.Anchor is not null)
-            {
-                throw new FormatException();
-            }
-
-            if (root && key.Value == "autoinstall")
+            var key = ReadKey(reader, keys);
+            if (root && key == "autoinstall")
             {
                 nested = Position(reader, text, root: false);
             }
-            else if (key.Value == "early-commands")
+            else if (key == "early-commands")
             {
-                var sequence = (reader.Parser.Current as SequenceStart) ?? throw new FormatException();
-                var index = sequence.Start.Index;
-                if (sequence.Tag is not null || sequence.Anchor is not null)
-                {
-                    throw new FormatException();
-                }
-
-                if (text[index] == '[')
-                {
-                    reader.Expect<SequenceStart>();
-                    var empty = reader.Accept<SequenceEnd>();
-                    while (!reader.Accept<SequenceEnd>())
-                    {
-                        reader.Skip();
-                    }
-
-                    reader.Expect<SequenceEnd>();
-                    insert = (index + 1, "", empty ? "" : ", ");
-                }
-                else
-                {
-                    var line = LineStart(text, index);
-                    var spaces = text[line..index];
-                    if (text[index] != '-' || spaces.Any(static c => c != ' '))
-                    {
-                        throw new FormatException();
-                    }
-
-                    insert = (line, spaces + "- ", "\n");
-                    reader.Skip();
-                }
+                insert = SequencePosition(reader, text);
             }
             else
             {
@@ -124,6 +89,49 @@ internal static class UbuntuDiskGuard
         }
 
         return nested ?? insert;
+    }
+
+    private static string ReadKey(EventReader reader, HashSet<string> keys)
+    {
+        var key = reader.Expect<Scalar>();
+        if (!keys.Add(key.Value) || key.Value == "<<" || key.Tag is not null || key.Anchor is not null)
+        {
+            throw new FormatException();
+        }
+
+        return key.Value;
+    }
+
+    private static (int Offset, string Prefix, string Suffix) SequencePosition(EventReader reader, string text)
+    {
+        if (reader.Parser.Current is not SequenceStart { Tag: null, Anchor: null } sequence)
+        {
+            throw new FormatException();
+        }
+
+        var index = sequence.Start.Index;
+        if (text[index] == '[')
+        {
+            reader.Expect<SequenceStart>();
+            var empty = reader.Accept<SequenceEnd>();
+            while (!reader.Accept<SequenceEnd>())
+            {
+                reader.Skip();
+            }
+
+            reader.Expect<SequenceEnd>();
+            return (index + 1, "", empty ? "" : ", ");
+        }
+
+        var line = LineStart(text, index);
+        var spaces = text[line..index];
+        if (text[index] != '-' || spaces.Any(static c => c != ' '))
+        {
+            throw new FormatException();
+        }
+
+        reader.Skip();
+        return (line, spaces + "- ", "\n");
     }
 
     private static int LineStart(string text, int index) => text.AsSpan(0, index).LastIndexOf('\n') + 1;
