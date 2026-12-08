@@ -34,6 +34,10 @@ public sealed class VariableDocumentTests
     [InlineData("x: !site/address [lab, lan, extra]")]
     [InlineData("x: !site/address\n  - lab\n  - lan\ny: true")]
     [InlineData("x: !unsupported marker")]
+    [InlineData("x: &first value\ny: &first duplicate")]
+    [InlineData("x: &ref !site/address [lab, lan]")]
+    [InlineData("{'': value}")]
+    [InlineData("[one, two]")]
     [InlineData("x: &loop [*loop]")]
     [InlineData("x: *undefined")]
     [InlineData("x: true\nx: false")]
@@ -92,5 +96,49 @@ public sealed class VariableDocumentTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public void Refuses_an_oversized_input_before_parsing()
+    {
+        // Arrange
+        var site = VariableSite.WithTemplate(new string('x', 1_048_577));
+
+        // Act
+        var result = InventoryVariableRenderer.Render(site, VariableSite.File);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ErrorDetails!.Detail.ShouldContain("exceeds the size limit", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Escaping_a_native_value_cannot_exceed_the_rendered_size_limit()
+    {
+        // Arrange
+        var site = VariableSite.WithTemplate("value: !site/fact [lab, board]");
+        var facts = new Dictionary<string, string> { ["board"] = new string('\n', 200_000) };
+        site = site with { Hosts = [site.Hosts[0] with { HardwareFacts = facts }] };
+
+        // Act
+        var result = InventoryVariableRenderer.Render(site, VariableSite.File);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ErrorDetails!.Detail.ShouldContain("rendered variable document", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Emits_all_role_members_in_ordinal_order_and_empty_roles_as_a_sequence()
+    {
+        // Arrange
+        var site = VariableSite.WithTemplate("members: !site/members worker\nothers: !site/members spare");
+        site = site with { Hosts = [site.Hosts[0], site.Hosts[0] with { Id = "alpha" }], Roles = [.. site.Roles, new InventoryRole("spare", [])] };
+
+        // Act
+        var output = InventoryVariableRenderer.Render(site, VariableSite.File).ShouldBeSuccess();
+
+        // Assert
+        output.ShouldBe("members: [\"alpha\",\"lab\"]\nothers: []\n");
     }
 }

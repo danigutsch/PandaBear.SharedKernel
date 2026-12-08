@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Text;
-using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Sops;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.IO;
@@ -61,16 +60,6 @@ internal static class InventoryCommandLine
             return Report(error, invalid);
         }
 
-        if (parsed.CommandResult.Command.Name == "list-documents")
-        {
-            foreach (var destination in inventory.Value.VariableDocuments.Keys.Order(StringComparer.Ordinal))
-            {
-                await parsed.InvocationConfiguration.Output.WriteLineAsync(destination.AsMemory(), token).ConfigureAwait(false);
-            }
-
-            return 0;
-        }
-
         if (parsed.CommandResult.Command.Name == "check-secrets")
         {
             var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
@@ -78,29 +67,16 @@ internal static class InventoryCommandLine
             return result.TryGetError(out var invalidFiles) ? Report(error, invalidFiles) : 0;
         }
 
-        if (parsed.CommandResult.Command.Name == "render")
+        return parsed.CommandResult.Command.Name switch
         {
-            if (document is not null && network is not null)
-            {
-                await error.WriteLineAsync("Use --connection-network only for a host inventory.".AsMemory(), token).ConfigureAwait(false);
-                return 1;
-            }
-
-            var artifact = document is null
-                ? AnsibleInventoryRenderer.Render(inventory.Value, network)
-                : InventoryVariableRenderer.Render(inventory.Value, document);
-            if (artifact.TryGetError(out var projectionError))
-            {
-                return Report(error, projectionError);
-            }
-
-            await parsed.InvocationConfiguration.Output.WriteAsync(artifact.Value.AsMemory(), token).ConfigureAwait(false);
-        }
-
-        return 0;
+            "list-documents" => await InventoryProjectionCommands.List(parsed.InvocationConfiguration.Output, inventory.Value, token).ConfigureAwait(false),
+            "render" => await InventoryProjectionCommands.Render(parsed.InvocationConfiguration, inventory.Value, network, document, token).ConfigureAwait(false),
+            _ => 0
+        };
     }
 
-    private static int Report(TextWriter writer, ResultError error)
+    /// <summary>Writes validation diagnostics and returns the CLI failure code.</summary>
+    internal static int Report(TextWriter writer, ResultError error)
     {
         if (error.ValidationErrors is { Count: > 0 } fields)
         {

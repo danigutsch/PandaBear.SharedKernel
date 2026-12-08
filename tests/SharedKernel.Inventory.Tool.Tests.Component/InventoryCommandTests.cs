@@ -84,6 +84,28 @@ public sealed class InventoryCommandTests
     }
 
     [Theory]
+    [InlineData("group_vars/forge/service.yaml", "management", "only for a host inventory")]
+    [InlineData("group_vars/all/missing.yaml", null, "Select a declared")]
+    public async Task Reports_variable_document_selection_errors_without_output(string document, string? network, string detail)
+    {
+        // Arrange
+        var site = Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "samples", "homelab", "site.yaml");
+        string[] args = ["render", "--site", site, "--document", document];
+        if (network is not null)
+        {
+            args = [.. args, "--connection-network", network];
+        }
+
+        // Act
+        var result = await Invoke(args);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldBe(string.Empty);
+        result.Error.ShouldContain(detail, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("schemaVersion: unexpected-private-marker")]
     [InlineData("schemaVersion: 999")]
     public async Task Invalid_input_emits_a_diagnostic_and_no_inventory(string content)
