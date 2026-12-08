@@ -512,3 +512,12 @@ static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collecti
 static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collections.Generic.IReadOnlyList<string!>! pathspecs, string? indexFile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitIndexFile!>!>!
 static SharedKernel.Repositories.GitIndexFile.operator !=(SharedKernel.Repositories.GitIndexFile? left, SharedKernel.Repositories.GitIndexFile? right) -> bool
 static SharedKernel.Repositories.GitIndexFile.operator ==(SharedKernel.Repositories.GitIndexFile? left, SharedKernel.Repositories.GitIndexFile? right) -> bool
+SharedKernel.Repositories.GitHistorySnapshot
+SharedKernel.Repositories.GitHistorySnapshot.CommitCount.get -> long
+SharedKernel.Repositories.GitHistorySnapshot.DirectoryPath.get -> string!
+SharedKernel.Repositories.GitHistorySnapshot.Dispose() -> void
+SharedKernel.Repositories.GitHistorySnapshot.Revision.get -> string!
+SharedKernel.Repositories.GitHistorySnapshot.UsedFullHistoryFallback.get -> bool
+static SharedKernel.Repositories.GitHistorySnapshot.OpenAll(string! repository, string! gitExecutable, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
+static SharedKernel.Repositories.GitHistorySnapshot.OpenRange(string! repository, string! gitExecutable, string! basis, string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
+static SharedKernel.Repositories.GitHistorySnapshot.OpenPush(string! repository, string! gitExecutable, string! before, string! after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
