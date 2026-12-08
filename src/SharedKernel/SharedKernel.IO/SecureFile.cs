@@ -95,7 +95,7 @@ public static class SecureFile
             ct.ThrowIfCancellationRequested();
             if (!overwrite && !OperatingSystem.IsWindows())
             {
-                File.CreateHardLink(fullPath, temporaryPath);
+                UnixHardLink.Create(fullPath, temporaryPath);
             }
             else
             {

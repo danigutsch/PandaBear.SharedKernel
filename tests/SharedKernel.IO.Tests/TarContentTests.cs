@@ -24,6 +24,26 @@ public sealed class TarContentTests : IDisposable
         Encoding.UTF8.GetString(copied).ShouldBe("binary");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Single_file_archive_rejects_an_unexpected_entry_before_or_after_the_member(bool extraFirst)
+    {
+        // Arrange
+        var expected = new TarEntrySpec("tool", "binary");
+        var extra = new TarEntrySpec("readme", "unrequested");
+
+        // Act
+        Func<Task> read = async () =>
+        {
+            using var archive = TarFixture.Create(extraFirst ? [extra, expected] : [expected, extra]);
+            await TarContent.ReadSingleFile(archive, "tool", 6, TestContext.Current.CancellationToken);
+        };
+
+        // Assert
+        await read.ShouldThrow<InvalidDataException>();
+    }
+
     [Fact]
     public async Task Member_over_the_limit_is_rejected_before_anything_is_written()
     {

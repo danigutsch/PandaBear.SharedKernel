@@ -71,6 +71,49 @@ public static class TarContent
         }
     }
 
+    /// <summary>Reads the sole regular file of an uncompressed tar archive.</summary>
+    /// <param name="archive">The uncompressed archive, positioned at its start. It stays open.</param>
+    /// <param name="member">The exact file name expected in the archive.</param>
+    /// <param name="maxBytes">The largest accepted file, in bytes.</param>
+    /// <param name="ct">Cancels the read.</param>
+    /// <returns>The file bytes after the entire entry list has been checked.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="archive"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="member"/> is null or empty.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is negative.</exception>
+    /// <exception cref="InvalidDataException">The archive does not contain exactly the named regular file within the limit.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<byte[]> ReadSingleFile(Stream archive, string member, int maxBytes, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        ArgumentException.ThrowIfNullOrEmpty(member);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
+
+        var reader = new TarReader(archive, leaveOpen: true);
+        await using (reader.ConfigureAwait(false))
+        {
+            var entry = await Next(reader, ct).ConfigureAwait(false);
+            if (entry is null || !string.Equals(entry.Name, member, StringComparison.Ordinal) || !IsRegularFile(entry))
+            {
+                throw new InvalidDataException($"Expected a single regular file named {member}.");
+            }
+
+            if (entry.Length > maxBytes)
+            {
+                throw new InvalidDataException($"Archive entry {member} is larger than {maxBytes} bytes.");
+            }
+
+            var bytes = entry.DataStream is { } data
+                ? await BoundedReader.ReadToEnd(data, maxBytes, ct).ConfigureAwait(false)
+                : Array.Empty<byte>();
+            if (bytes is null || bytes.LongLength != entry.Length || await Next(reader, ct).ConfigureAwait(false) is not null)
+            {
+                throw new InvalidDataException($"Expected a single complete file named {member}.");
+            }
+
+            return bytes;
+        }
+    }
+
     /// <summary>
     /// Extracts the files and directories of <paramref name="archive"/> into <paramref name="directory"/>, which must be
     /// absent or empty. Every entry path is made of plain names, so no entry is written outside the directory. A file
@@ -124,7 +167,7 @@ public static class TarContent
                 }
 
                 var isDirectory = entry.EntryType is TarEntryType.Directory;
-                var name = isDirectory && entry.Name.EndsWith('/', StringComparison.Ordinal) ? entry.Name[..^1] : entry.Name;
+                var name = isDirectory && entry.Name.Length != 0 && entry.Name[^1] == '/' ? entry.Name[..^1] : entry.Name;
                 var segments = name.Split('/');
                 if (!segments.All(IsPlainName) || (options.Root is { } top && !string.Equals(segments[0], top, StringComparison.Ordinal)))
                 {
