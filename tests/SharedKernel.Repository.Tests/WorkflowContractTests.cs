@@ -606,7 +606,7 @@ public sealed class WorkflowContractTests
         workflow.ShouldContain("dotnet-quality: preview", StringComparison.Ordinal);
         workflow.ShouldContain("--dotnet-test --solution SharedKernel.slnx -c Release --no-build --no-restore", StringComparison.Ordinal,
             "All preview test assemblies must borrow the same running services for the full solution invocation.");
-        workflow.ShouldNotContain("rm global.json", StringComparison.Ordinal, "global.json also pins the Aspire AppHost SDK and selects the Microsoft.Testing.Platform runner.");
+        workflow.ShouldNotContain("rm global.json", StringComparison.Ordinal, "global.json selects the Microsoft.Testing.Platform runner.");
         workflow.ShouldContain("\"allowPrerelease\": true", StringComparison.Ordinal);
         uses.ShouldNotBeEmpty();
         uses.Where(use => !Regex.IsMatch(use, "@[0-9a-f]{40}$", RegexOptions.CultureInvariant) || !pins.Contains(use.Split('@')[0], StringComparison.Ordinal))

@@ -1,5 +1,7 @@
 using SharedKernel.IntegrationTesting;
 
+#pragma warning disable CS0618 // Consumers that still call the obsolete AddProject keep the isolation.
+
 namespace SharedKernel.Npgsql.Tests;
 
 /// <summary>
@@ -112,16 +114,20 @@ public sealed class AspireTestApplicationIsolationTests
         create.ShouldThrow<ArgumentException>().ParamName.ShouldBe("configuration");
     }
 
-    [Fact]
-    public async Task Started_projects_do_not_watch_their_configuration_files()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Started_projects_do_not_watch_their_configuration_files(bool legacyProject)
     {
         // Arrange
         var builder = AspireTestApplication.CreateBuilder();
-        var web = builder.AddProject("web", RepositoryProjects.TestApp).WithExplicitStart();
+        IResourceWithEnvironment web = legacyProject
+            ? builder.AddProject("web", RepositoryProjects.TestApp).WithExplicitStart().Resource
+            : builder.AddDotnetProject("web", RepositoryProjects.TestApp).WithExplicitStart().Resource;
 
         // Act
         await using var app = await AspireTestApplication.Start(builder, [], null, TestContext.Current.CancellationToken);
-        var environment = await AppHostModel.EvaluateEnvironment(web.Resource, TestContext.Current.CancellationToken);
+        var environment = await AppHostModel.EvaluateEnvironment(web, TestContext.Current.CancellationToken);
 
         // Assert
         environment["DOTNET_hostBuilder__reloadConfigOnChange"].ShouldBe("false", "one file watcher per configuration file and host exhausts the inotify limit in parallel runs");

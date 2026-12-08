@@ -527,7 +527,7 @@ jobs:
       - name: Install the pinned ApiCompat tool
         shell: bash
         run: |
-          dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 11.0.100 \
+          dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 11.0.101 \
             --tool-path "${RUNNER_TEMP}/published-api-comparison/apicompat"
       - name: Compare the published candidates
         id: compare

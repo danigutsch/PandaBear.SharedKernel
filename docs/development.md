@@ -76,8 +76,15 @@ A new shared service follows the same pattern: a helper with a borrow-or-start f
 service composed in the host, and its variable and test projects added to the `services` slice. The conventions in
 `CiConfigurationConventionTests` keep that true: every variable that a slice service hands over is read by a helper, every
 test project that references a helper runs in the slice whose service hands over its variable, and every hosted test
-project (one built with the Aspire AppHost SDK) runs in a slice with a service and borrows from it, so CI never starts a
+project (one that references `Aspire.Hosting.AppHost`) runs in a slice with a service and borrows from it, so CI never starts a
 second instance of a shared service.
+
+The hosted test projects and the service host use the standard .NET SDK with the `Aspire.Hosting.AppHost` package; Aspire 17
+made `Aspire.AppHost.Sdk` obsolete. An Aspire 17 C# AppHost takes DCP and the dashboard from the Aspire CLI bundle instead of
+NuGet packages, so no lock file records them. `AspireCliInvocationMode` is `DnxPinned` in `Directory.Build.props`: when
+`~/.aspire` holds no bundle, the first build runs the Aspire CLI version paired with the package through `dnx` to install it,
+which downloads the `Aspire.Cli` package from the configured NuGet source. The build accepts a bundle that an older CLI
+installed, so after an Aspire upgrade refresh it with `dnx --yes aspire.cli@<version> -- setup --install-path ~/.aspire`.
 
 ## JavaScript tooling
 

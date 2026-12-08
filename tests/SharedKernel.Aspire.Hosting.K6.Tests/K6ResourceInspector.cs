@@ -1,25 +1,28 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace SharedKernel.Aspire.Hosting.K6.Tests;
 
-/// <summary>Reads the effective command-line arguments and environment of a K6 resource in tests.</summary>
+/// <summary>Reads a K6 resource's command-line arguments and environment in tests.</summary>
 internal static class K6ResourceInspector
 {
-    /// <summary>Resolves the resource's argument and environment-variable callbacks in a run-mode execution context.</summary>
+    /// <summary>
+    /// Collects the command-line arguments without resolving them: the k6 integration of the Aspire 17 toolkit adds an argument
+    /// that refers to an endpoint, and resolving it waits for an orchestrator that a model test does not start.
+    /// </summary>
     /// <param name="resource">The resource to evaluate.</param>
-    /// <returns>The resolved command-line arguments and environment variables.</returns>
-    internal static async Task<(string[] Arguments, Dictionary<string, string> Environment)> Evaluate(IResource resource)
+    /// <param name="ct">The test cancellation token.</param>
+    /// <returns>The literal arguments and the unresolved argument values, in order.</returns>
+    internal static async Task<IReadOnlyList<object>> UnresolvedArguments(IResource resource, CancellationToken ct)
     {
-        var configuration = await ExecutionConfigurationBuilder.Create(resource)
-            .WithArgumentsConfig()
-            .WithEnvironmentVariablesConfig()
-            .BuildAsync(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), NullLogger.Instance);
+        var arguments = new List<object>();
+        var context = new CommandLineArgsCallbackContext(arguments, resource, ct);
+        foreach (var annotation in resource.Annotations.OfType<CommandLineArgsCallbackAnnotation>())
+        {
+            await annotation.Callback(context);
+        }
 
-        return (
-            [.. configuration.Arguments.Select(static argument => argument.Value)],
-            configuration.EnvironmentVariables.ToDictionary(static pair => pair.Key, static pair => pair.Value));
+        return arguments;
     }
 
     /// <summary>Collects the environment values without resolving endpoints, which need a running orchestrator.</summary>

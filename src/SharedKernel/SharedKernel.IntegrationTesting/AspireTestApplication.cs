@@ -660,7 +660,8 @@ public sealed class AspireTestApplication : IAsyncDisposable
             // Every .NET host watches its appsettings files for changes, one inotify instance per file and host; parallel test runs then
             // exhaust the per-user limit (IOException "The configured user limit (128) on the number of inotify instances has been
             // reached"). Tests never reload configuration, so the documented host setting turns the watchers off.
-            foreach (var project in beforeStart.Model.Resources.OfType<ProjectResource>())
+            foreach (var project in beforeStart.Model.Resources.OfType<IResourceWithEnvironment>()
+                         .Where(static resource => resource is IDotnetProgramResource))
             {
                 builder.CreateResourceBuilder(project).WithEnvironment(ReloadConfigOnChangeVariable, "false");
             }
