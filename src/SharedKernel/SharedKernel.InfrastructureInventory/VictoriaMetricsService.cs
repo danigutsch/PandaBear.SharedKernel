@@ -1,0 +1,16 @@
+namespace SharedKernel.InfrastructureInventory;
+
+/// <summary>Places a single-node VictoriaMetrics time series database on a site host.</summary>
+/// <param name="Id">The resource identifier.</param>
+/// <param name="Host">The selected site host.</param>
+/// <param name="StorageRoot">The persistent metrics directory.</param>
+/// <param name="RetentionDays">The number of days to retain samples.</param>
+public sealed record VictoriaMetricsService(string Id, string Host, string StorageRoot, int RetentionDays)
+    : InventoryService(Id, Host, StorageRoot)
+{
+    /// <summary>Gets the optional checked scrape configuration and discovery files.</summary>
+    public MetricsScrapeConfiguration? Scrape { get; init; }
+
+    /// <summary>Gets the optional host listener. Without a listener the service is available within the Compose network.</summary>
+    public ServiceHttpEndpoint? Http { get; init; }
+}

@@ -1,0 +1,52 @@
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+
+/// <summary>Reads telemetry service placement, storage and secret references from a synthetic site.</summary>
+public sealed class TelemetrySiteTests
+{
+    [Fact]
+    public async Task Reads_metrics_and_journal_storage_from_the_site()
+    {
+        var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+
+        var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
+        var site = result.ShouldBeSuccess();
+        site.Services.Select(service => (service.Id, service.Host, service.StorageRoot)).ToArray()
+            .ShouldBe([("timeseries", "lab-opal", "/srv/opal/metrics"), ("journal", "lab-opal", "/srv/opal/logs")]);
+    }
+
+    [Fact]
+    public async Task Accepts_reviewed_scrape_configuration_and_separate_credentials()
+    {
+        var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+        var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        var scrape = """
+                scrape:
+                  config: {path: monitoring/scrape.yml, sha256: HEX}
+                  targets: [{path: monitoring/targets/apps.yml, sha256: HEX}]
+                  credentials: [{variable: EXPORTER_TOKEN, parameter: probe-token, secret: telemetry.sops.yaml#probe}]
+                httpNetwork: transport
+            """.Replace("HEX", new string('a', 64), StringComparison.Ordinal);
+
+        var result = InventoryYamlReader.Read(yaml.Replace("    httpNetwork: transport", scrape, StringComparison.Ordinal));
+
+        result.IsSuccess.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("retentionDays: 180", "retentionDays: 180.5")]
+    [InlineData("httpNetwork: transport", "httpNetwork: missing")]
+    [InlineData("httpNetwork: transport", "otherNetwork: transport")]
+    [InlineData("maxDiskBytes: 3000000000", "maxDiskBytes: 9223372036854775808")]
+    [InlineData("passwordParameter: journal-password", "plaintextPassword: literal")]
+    [InlineData("journalStreamFields: [SYSLOG_IDENTIFIER, _SYSTEMD_UNIT]", "journalStreamFields: SYSLOG_IDENTIFIER")]
+    public async Task Rejects_incomplete_native_settings_and_unknown_fields(string existing, string replacement)
+    {
+        var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+        var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+
+        var result = InventoryYamlReader.Read(yaml.Replace(existing, replacement, StringComparison.Ordinal));
+
+        result.IsFailure.ShouldBeTrue();
+    }
+}

@@ -1,0 +1,32 @@
+schemaVersion: 1
+networks: [{id: transport}]
+roles: []
+hosts:
+  - id: lab-opal
+    roles: []
+    addresses: [{network: transport, value: 192.0.2.83}]
+    hardwareFacts: {}
+recipientGroups:
+  - id: operators
+    shared: false
+    admins: []
+    owners: [age1pz4srxz4yn6h4puyx9mgzk63pn4tuhyla67rrglluyqjnlhyz5sqx2vc4h]
+secrets: [{path: telemetry.sops.yaml, recipientGroup: operators}]
+services:
+  - id: timeseries
+    type: victoriametrics
+    host: lab-opal
+    storageRoot: /srv/opal/metrics
+    retentionDays: 180
+    httpNetwork: transport
+    httpPort: 8431
+  - id: journal
+    type: victorialogs
+    host: lab-opal
+    storageRoot: /srv/opal/logs
+    retentionDays: 30
+    maxDiskBytes: 3000000000
+    username: log-writer
+    passwordParameter: journal-password
+    passwordSecret: telemetry.sops.yaml#journal
+    journalStreamFields: [SYSLOG_IDENTIFIER, _SYSTEMD_UNIT]

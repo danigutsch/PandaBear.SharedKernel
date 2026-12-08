@@ -6,3 +6,5 @@ SharedKernel.InfrastructureInventory.Yaml.InventoryVariableRenderer
 static SharedKernel.InfrastructureInventory.Yaml.InventoryVariableRenderer.Render(SharedKernel.InfrastructureInventory.Inventory! inventory, string! destination) -> SharedKernel.Results.Result<string!>
 SharedKernel.InfrastructureInventory.Yaml.InventoryComposeInspector
 static SharedKernel.InfrastructureInventory.Yaml.InventoryComposeInspector.Images(SharedKernel.InfrastructureInventory.Inventory! inventory, string! hostId, string! yaml) -> SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>
+SharedKernel.InfrastructureInventory.Yaml.MetricsScrapeFiles
+static SharedKernel.InfrastructureInventory.Yaml.MetricsScrapeFiles.Read(string! siteRoot, SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration! scrape, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>>!

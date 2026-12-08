@@ -25,7 +25,8 @@ internal static class ServiceValidation
                 Report(errors, field + ".id", "Expected a unique lower-case resource name.");
             }
 
-            if (!hosts.ContainsKey(service.Host))
+            var host = hosts.TryGetValue(service.Host, out var hostIndex) ? inventory.Hosts[hostIndex] : null;
+            if (host is null)
             {
                 Report(errors, field + ".host", "The service host is undeclared.");
             }
@@ -37,14 +38,43 @@ internal static class ServiceValidation
                     ValidateDatabase(postgres, inventory.Secrets, field, ids, errors);
                     break;
                 case ForgejoService forgejo:
-                    var host = hosts.TryGetValue(forgejo.Host, out var hostIndex) ? inventory.Hosts[hostIndex] : null;
                     ValidateBackup(forgejo.Backup, inventory, field + ".backup", errors);
                     ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
+                    break;
+                case VictoriaMetricsService metrics:
+                    ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);
+                    if (metrics.Scrape is { } scrape)
+                    {
+                        MetricsScrapeValidation.Validate(scrape, field + ".scrape", errors);
+                        foreach (var credential in scrape.Credentials)
+                        {
+                            ValidatePassword(credential.Password, inventory.Secrets, ids, field + ".scrape.credentials", errors);
+                        }
+                    }
+                    break;
+                case VictoriaLogsService logs:
+                    ValidateTelemetry(logs.RetentionDays, logs.Http, host, listeners, field, errors);
+                    TelemetryValidation.ValidateLogs(logs, field, errors);
+                    ValidatePassword(logs.Password, inventory.Secrets, ids, field, errors);
+
                     break;
                 default:
                     Report(errors, field + ".type", "The service type has no supported provider.");
                     break;
             }
+        }
+    }
+
+    private static void ValidateTelemetry(int days, ServiceHttpEndpoint? http, InventoryHost? host, HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
+    {
+        if (days < 1)
+        {
+            Report(errors, field + ".retentionDays", "The retention period must be at least one day.");
+        }
+
+        if (http is not null)
+        {
+            ValidateListener(http.Network, http.Port, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
         }
     }
 
@@ -137,6 +167,15 @@ internal static class ServiceValidation
         if (!ids.Add(service.Id + "-db") || !Name(service.PasswordParameter) || !ids.Add(service.PasswordParameter))
         {
             Report(errors, field + ".passwordParameter", "Database resources and secret parameters require unique resource names.");
+        }
+    }
+
+    private static void ValidatePassword(ServicePassword binding, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
+    {
+        ValidateSecret(binding.Secret, secrets, field + ".passwordSecret", errors);
+        if (!Name(binding.Parameter) || !ids.Add(binding.Parameter))
+        {
+            Report(errors, field + ".passwordParameter", "The password parameter requires a unique resource name.");
         }
     }
 

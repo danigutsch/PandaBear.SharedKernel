@@ -1,0 +1,56 @@
+using System.Security.Cryptography;
+using System.Text;
+using SharedKernel.Testing;
+
+namespace SharedKernel.SiteAppHost.Tests;
+
+/// <summary>Exercises the installed publisher's native scrape configuration and its reviewed site-relative inputs.</summary>
+public sealed class TelemetryScrapeTests
+{
+    private const string Config = """
+        scrape_configs:
+          - job_name: journal
+            basic_auth:
+              username: log-writer
+              password: '%{EXPORTER_TOKEN}'
+            file_sd_configs:
+              - files: [/etc/victoriametrics/targets/*.yml]
+        """;
+    private const string Targets = "- targets: [journal:9428]\n";
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Publishes_only_verified_site_files_and_native_credential_references(bool changeTarget)
+    {
+        using var root = new TemporaryDirectory();
+        var token = TestContext.Current.CancellationToken;
+        var site = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), token);
+        var configHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Config)));
+        var targetHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Targets)));
+        var declaration = $$"""
+                scrape:
+                  config: {path: scrape.yml, sha256: {{configHash}}}
+                  targets: [{path: sources.yml, sha256: {{targetHash}}}]
+                  credentials: [{variable: EXPORTER_TOKEN, parameter: probe-token, secret: telemetry.sops.yaml#journal}]
+                httpNetwork: transport
+            """;
+        var file = Path.Join(root.Path, "site.yaml");
+        var output = Path.Join(root.Path, "generated");
+        await File.WriteAllTextAsync(file, site.Replace("    httpNetwork: transport", declaration, StringComparison.Ordinal), token);
+        await File.WriteAllTextAsync(Path.Join(root.Path, "scrape.yml"), Config, token);
+        await File.WriteAllTextAsync(Path.Join(root.Path, "sources.yml"), changeTarget ? "[]\n" : Targets, token);
+
+        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output, "--site", file, "--site-host", "lab-opal"]);
+
+        exit.ShouldBe(changeTarget ? 1 : 0);
+        if (!changeTarget)
+        {
+            var yaml = await File.ReadAllTextAsync(Path.Join(output, "docker-compose.yaml"), token);
+            yaml.ShouldContain("/etc/prometheus/scrape.yml", StringComparison.Ordinal);
+            yaml.ShouldContain("/etc/victoriametrics/targets/sources.yml", StringComparison.Ordinal);
+            yaml.ShouldContain("job_name: journal", StringComparison.Ordinal);
+            yaml.ShouldContain("${PROBE_TOKEN}", StringComparison.Ordinal);
+        }
+    }
+}

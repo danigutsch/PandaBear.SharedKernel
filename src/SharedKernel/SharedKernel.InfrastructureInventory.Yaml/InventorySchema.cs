@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static SharedKernel.InfrastructureInventory.Yaml.SchemaFields;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
 
@@ -69,7 +70,7 @@ internal static class InventorySchema
             if (service.Remove("ssh", out var sshField))
             {
                 var endpoint = Fields(sshField, "ssh", "network", "host", "port");
-                ssh = new ServiceSshEndpoint(Text(endpoint["network"], "network"), Text(endpoint["host"], "host"), Port(endpoint, "port"));
+                ssh = new ServiceSshEndpoint(Text(endpoint["network"], "network"), Text(endpoint["host"], "host"), Integer(endpoint, "port"));
             }
 
             Uri? externalUrl = null;
@@ -79,7 +80,7 @@ internal static class InventorySchema
             }
 
             Fields(service, "Forgejo service", "id", "type", "host", "storageRoot", "database", "httpNetwork", "httpPort");
-            return new ForgejoService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), Field("httpNetwork"), Port(service, "httpPort"))
+            return new ForgejoService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), Field("httpNetwork"), Integer(service, "httpPort"))
             {
                 Backup = backup,
                 ExternalUrl = externalUrl,
@@ -87,13 +88,8 @@ internal static class InventorySchema
             };
         }
 
-        throw new FormatException("Unsupported service type.");
+        return TelemetrySchema.Read(type, service);
     }
-
-    private static int Port(JsonObject mapping, string field)
-        => int.TryParse(Text(mapping[field], field), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value)
-            ? value
-            : throw new FormatException($"Expected an integer for {field}.");
 
     private static InventoryNetwork ReadNetwork(JsonNode? node)
     {
@@ -114,7 +110,7 @@ internal static class InventorySchema
         {
             var fields = Fields(access, "management", "network", "port", "user", "knownHostsFile", "identityEnvironment", "project", "stagingRoot", "stateRoot");
             string Field(string key) => Text(fields[key], key);
-            var ssh = new ManagementSsh(Field("network"), Port(fields, "port"), Field("user"), Field("knownHostsFile"), Field("identityEnvironment"));
+            var ssh = new ManagementSsh(Field("network"), Integer(fields, "port"), Field("user"), Field("knownHostsFile"), Field("identityEnvironment"));
             management = new HostManagement(ssh, Field("project"), Field("stagingRoot"), Field("stateRoot"));
         }
 
@@ -171,36 +167,4 @@ internal static class InventorySchema
         return items;
     }
 
-    private static JsonObject Fields(JsonNode? node, string location, params ReadOnlySpan<string> names)
-    {
-        if (node is not JsonObject mapping)
-        {
-            throw new FormatException($"Expected a mapping for {location}.");
-        }
-
-        foreach (var name in names)
-        {
-            if (!mapping.ContainsKey(name))
-            {
-                throw new FormatException($"The {location} mapping requires the {name} field.");
-            }
-        }
-
-        if (mapping.Count != names.Length)
-        {
-            throw new FormatException($"Unknown field in the {location} mapping.");
-        }
-
-        return mapping;
-    }
-
-    private static T[] Sequence<T>(JsonObject mapping, string name, Func<JsonNode?, T> read)
-        => mapping[name] is JsonArray values
-            ? values.Select(read).ToArray()
-            : throw new FormatException($"Expected a sequence for {name}.");
-
-    private static string Text(JsonNode? node, string field)
-        => node is JsonValue scalar && scalar.TryGetValue<string>(out var value)
-            ? value
-            : throw new FormatException($"Expected scalar text for {field}.");
 }

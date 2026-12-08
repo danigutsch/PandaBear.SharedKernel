@@ -1,4 +1,29 @@
 #nullable enable
+override sealed SharedKernel.InfrastructureInventory.VictoriaLogsService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+override sealed SharedKernel.InfrastructureInventory.VictoriaMetricsService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+override SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.ToString() -> string!
+override SharedKernel.InfrastructureInventory.MetricsScrapeCredential.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.MetricsScrapeCredential.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.MetricsScrapeCredential.ToString() -> string!
+override SharedKernel.InfrastructureInventory.MetricsScrapeFile.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.MetricsScrapeFile.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.MetricsScrapeFile.ToString() -> string!
+override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.ToString() -> string!
+override SharedKernel.InfrastructureInventory.ServicePassword.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.ServicePassword.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.ServicePassword.ToString() -> string!
+override SharedKernel.InfrastructureInventory.VictoriaLogsService.<Clone>$() -> SharedKernel.InfrastructureInventory.VictoriaLogsService!
+override SharedKernel.InfrastructureInventory.VictoriaLogsService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.VictoriaLogsService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.VictoriaLogsService.ToString() -> string!
+override SharedKernel.InfrastructureInventory.VictoriaMetricsService.<Clone>$() -> SharedKernel.InfrastructureInventory.VictoriaMetricsService!
+override SharedKernel.InfrastructureInventory.VictoriaMetricsService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.VictoriaMetricsService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.VictoriaMetricsService.ToString() -> string!
 SharedKernel.InfrastructureInventory.Inventory
 SharedKernel.InfrastructureInventory.Inventory.<Clone>$() -> SharedKernel.InfrastructureInventory.Inventory!
 SharedKernel.InfrastructureInventory.Inventory.Deconstruct(out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryHost!>! Hosts, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryNetwork!>! Networks, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryRole!>! Roles) -> void
@@ -64,6 +89,80 @@ override SharedKernel.InfrastructureInventory.InventoryNetwork.ToString() -> str
 override SharedKernel.InfrastructureInventory.InventoryRole.Equals(object? obj) -> bool
 override SharedKernel.InfrastructureInventory.InventoryRole.GetHashCode() -> int
 override SharedKernel.InfrastructureInventory.InventoryRole.ToString() -> string!
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.<Clone>$() -> SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration!
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Config.get -> SharedKernel.InfrastructureInventory.MetricsScrapeFile!
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Config.init -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricsScrapeCredential!>!
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Credentials.init -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Deconstruct(out SharedKernel.InfrastructureInventory.MetricsScrapeFile! Config, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricsScrapeFile!>! Targets, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricsScrapeCredential!>! Credentials) -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Equals(SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration? other) -> bool
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.MetricsScrapeConfiguration(SharedKernel.InfrastructureInventory.MetricsScrapeFile! Config, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricsScrapeFile!>! Targets, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricsScrapeCredential!>! Credentials) -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Targets.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricsScrapeFile!>!
+SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Targets.init -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential.<Clone>$() -> SharedKernel.InfrastructureInventory.MetricsScrapeCredential!
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential.Deconstruct(out string! Variable, out SharedKernel.InfrastructureInventory.ServicePassword! Password) -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential.Equals(SharedKernel.InfrastructureInventory.MetricsScrapeCredential? other) -> bool
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential.MetricsScrapeCredential(string! Variable, SharedKernel.InfrastructureInventory.ServicePassword! Password) -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential.Password.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential.Password.init -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential.Variable.get -> string!
+SharedKernel.InfrastructureInventory.MetricsScrapeCredential.Variable.init -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeFile
+SharedKernel.InfrastructureInventory.MetricsScrapeFile.<Clone>$() -> SharedKernel.InfrastructureInventory.MetricsScrapeFile!
+SharedKernel.InfrastructureInventory.MetricsScrapeFile.Deconstruct(out string! Path, out string! Sha256) -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeFile.Equals(SharedKernel.InfrastructureInventory.MetricsScrapeFile? other) -> bool
+SharedKernel.InfrastructureInventory.MetricsScrapeFile.MetricsScrapeFile(string! Path, string! Sha256) -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeFile.Path.get -> string!
+SharedKernel.InfrastructureInventory.MetricsScrapeFile.Path.init -> void
+SharedKernel.InfrastructureInventory.MetricsScrapeFile.Sha256.get -> string!
+SharedKernel.InfrastructureInventory.MetricsScrapeFile.Sha256.init -> void
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.<Clone>$() -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint!
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Deconstruct(out string! Network, out int Port) -> void
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Equals(SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? other) -> bool
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Network.get -> string!
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Network.init -> void
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Port.get -> int
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Port.init -> void
+SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.ServiceHttpEndpoint(string! Network, int Port) -> void
+SharedKernel.InfrastructureInventory.ServicePassword
+SharedKernel.InfrastructureInventory.ServicePassword.<Clone>$() -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.ServicePassword.ComposeVariable.get -> string!
+SharedKernel.InfrastructureInventory.ServicePassword.Deconstruct(out string! Parameter, out string! Secret) -> void
+SharedKernel.InfrastructureInventory.ServicePassword.Equals(SharedKernel.InfrastructureInventory.ServicePassword? other) -> bool
+SharedKernel.InfrastructureInventory.ServicePassword.Parameter.get -> string!
+SharedKernel.InfrastructureInventory.ServicePassword.Parameter.init -> void
+SharedKernel.InfrastructureInventory.ServicePassword.Secret.get -> string!
+SharedKernel.InfrastructureInventory.ServicePassword.Secret.init -> void
+SharedKernel.InfrastructureInventory.ServicePassword.ServicePassword(string! Parameter, string! Secret) -> void
+SharedKernel.InfrastructureInventory.VictoriaLogsService
+SharedKernel.InfrastructureInventory.VictoriaLogsService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out int RetentionDays, out long MaxDiskBytes, out string! Username, out SharedKernel.InfrastructureInventory.ServicePassword! Password) -> void
+SharedKernel.InfrastructureInventory.VictoriaLogsService.Equals(SharedKernel.InfrastructureInventory.VictoriaLogsService? other) -> bool
+SharedKernel.InfrastructureInventory.VictoriaLogsService.Http.get -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint?
+SharedKernel.InfrastructureInventory.VictoriaLogsService.Http.init -> void
+SharedKernel.InfrastructureInventory.VictoriaLogsService.JournalStreamFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.VictoriaLogsService.JournalStreamFields.init -> void
+SharedKernel.InfrastructureInventory.VictoriaLogsService.MaxDiskBytes.get -> long
+SharedKernel.InfrastructureInventory.VictoriaLogsService.MaxDiskBytes.init -> void
+SharedKernel.InfrastructureInventory.VictoriaLogsService.Password.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.VictoriaLogsService.Password.init -> void
+SharedKernel.InfrastructureInventory.VictoriaLogsService.RetentionDays.get -> int
+SharedKernel.InfrastructureInventory.VictoriaLogsService.RetentionDays.init -> void
+SharedKernel.InfrastructureInventory.VictoriaLogsService.Username.get -> string!
+SharedKernel.InfrastructureInventory.VictoriaLogsService.Username.init -> void
+SharedKernel.InfrastructureInventory.VictoriaLogsService.VictoriaLogsService(string! Id, string! Host, string! StorageRoot, int RetentionDays, long MaxDiskBytes, string! Username, SharedKernel.InfrastructureInventory.ServicePassword! Password) -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out int RetentionDays) -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Equals(SharedKernel.InfrastructureInventory.VictoriaMetricsService? other) -> bool
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Http.get -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint?
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Http.init -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.RetentionDays.get -> int
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.RetentionDays.init -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Scrape.get -> SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration?
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Scrape.init -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.VictoriaMetricsService(string! Id, string! Host, string! StorageRoot, int RetentionDays) -> void
 static SharedKernel.InfrastructureInventory.Inventory.operator !=(SharedKernel.InfrastructureInventory.Inventory? left, SharedKernel.InfrastructureInventory.Inventory? right) -> bool
 static SharedKernel.InfrastructureInventory.Inventory.operator ==(SharedKernel.InfrastructureInventory.Inventory? left, SharedKernel.InfrastructureInventory.Inventory? right) -> bool
 static SharedKernel.InfrastructureInventory.InventoryAddress.operator !=(SharedKernel.InfrastructureInventory.InventoryAddress? left, SharedKernel.InfrastructureInventory.InventoryAddress? right) -> bool
@@ -162,8 +261,22 @@ static SharedKernel.InfrastructureInventory.ForgejoService.operator !=(SharedKer
 static SharedKernel.InfrastructureInventory.ForgejoService.operator ==(SharedKernel.InfrastructureInventory.ForgejoService? left, SharedKernel.InfrastructureInventory.ForgejoService? right) -> bool
 static SharedKernel.InfrastructureInventory.InventoryService.operator !=(SharedKernel.InfrastructureInventory.InventoryService? left, SharedKernel.InfrastructureInventory.InventoryService? right) -> bool
 static SharedKernel.InfrastructureInventory.InventoryService.operator ==(SharedKernel.InfrastructureInventory.InventoryService? left, SharedKernel.InfrastructureInventory.InventoryService? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.operator !=(SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration? left, SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.operator ==(SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration? left, SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricsScrapeCredential.operator !=(SharedKernel.InfrastructureInventory.MetricsScrapeCredential? left, SharedKernel.InfrastructureInventory.MetricsScrapeCredential? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricsScrapeCredential.operator ==(SharedKernel.InfrastructureInventory.MetricsScrapeCredential? left, SharedKernel.InfrastructureInventory.MetricsScrapeCredential? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricsScrapeFile.operator !=(SharedKernel.InfrastructureInventory.MetricsScrapeFile? left, SharedKernel.InfrastructureInventory.MetricsScrapeFile? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricsScrapeFile.operator ==(SharedKernel.InfrastructureInventory.MetricsScrapeFile? left, SharedKernel.InfrastructureInventory.MetricsScrapeFile? right) -> bool
 static SharedKernel.InfrastructureInventory.PostgresService.operator !=(SharedKernel.InfrastructureInventory.PostgresService? left, SharedKernel.InfrastructureInventory.PostgresService? right) -> bool
 static SharedKernel.InfrastructureInventory.PostgresService.operator ==(SharedKernel.InfrastructureInventory.PostgresService? left, SharedKernel.InfrastructureInventory.PostgresService? right) -> bool
+static SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.operator !=(SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? left, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? right) -> bool
+static SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.operator ==(SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? left, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? right) -> bool
+static SharedKernel.InfrastructureInventory.ServicePassword.operator !=(SharedKernel.InfrastructureInventory.ServicePassword? left, SharedKernel.InfrastructureInventory.ServicePassword? right) -> bool
+static SharedKernel.InfrastructureInventory.ServicePassword.operator ==(SharedKernel.InfrastructureInventory.ServicePassword? left, SharedKernel.InfrastructureInventory.ServicePassword? right) -> bool
+static SharedKernel.InfrastructureInventory.VictoriaLogsService.operator !=(SharedKernel.InfrastructureInventory.VictoriaLogsService? left, SharedKernel.InfrastructureInventory.VictoriaLogsService? right) -> bool
+static SharedKernel.InfrastructureInventory.VictoriaLogsService.operator ==(SharedKernel.InfrastructureInventory.VictoriaLogsService? left, SharedKernel.InfrastructureInventory.VictoriaLogsService? right) -> bool
+static SharedKernel.InfrastructureInventory.VictoriaMetricsService.operator !=(SharedKernel.InfrastructureInventory.VictoriaMetricsService? left, SharedKernel.InfrastructureInventory.VictoriaMetricsService? right) -> bool
+static SharedKernel.InfrastructureInventory.VictoriaMetricsService.operator ==(SharedKernel.InfrastructureInventory.VictoriaMetricsService? left, SharedKernel.InfrastructureInventory.VictoriaMetricsService? right) -> bool
 virtual SharedKernel.InfrastructureInventory.InventoryService.EqualityContract.get -> System.Type!
 virtual SharedKernel.InfrastructureInventory.InventoryService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 virtual SharedKernel.InfrastructureInventory.InventoryService.PrintMembers(System.Text.StringBuilder! builder) -> bool
