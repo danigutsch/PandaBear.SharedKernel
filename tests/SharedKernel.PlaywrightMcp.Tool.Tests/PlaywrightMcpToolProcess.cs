@@ -18,18 +18,20 @@ internal sealed class PlaywrightMcpToolProcess : IAsyncDisposable
     ];
 
     private readonly Process _process;
+    private readonly FakeDockerEngine _engine;
     private readonly Task<string> _standardOutput;
     private readonly Task<string> _standardError;
 
-    private PlaywrightMcpToolProcess(Process process)
+    private PlaywrightMcpToolProcess(Process process, FakeDockerEngine engine)
     {
         _process = process;
+        _engine = engine;
         _standardOutput = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         _standardError = process.StandardError.ReadToEndAsync(CancellationToken.None);
     }
 
-    /// <summary>Starts the tool with <c>serve</c>, the given <c>PATH</c>, and the engine and host variables removed.</summary>
-    public static PlaywrightMcpToolProcess StartServer(string path)
+    /// <summary>Starts the tool with <c>serve</c>, the fake engine as its <c>PATH</c>, and the engine and host variables removed.</summary>
+    public static PlaywrightMcpToolProcess StartServer(FakeDockerEngine engine)
     {
         var fileName = OperatingSystem.IsWindows()
             ? "SharedKernel.PlaywrightMcp.Tool.exe"
@@ -42,7 +44,7 @@ internal sealed class PlaywrightMcpToolProcess : IAsyncDisposable
             UseShellExecute = false
         };
         startInfo.ArgumentList.Add("serve");
-        startInfo.Environment["PATH"] = path;
+        startInfo.Environment["PATH"] = engine.DirectoryPath;
         foreach (var variable in IsolatedVariables)
         {
             startInfo.Environment.Remove(variable);
@@ -55,7 +57,7 @@ internal sealed class PlaywrightMcpToolProcess : IAsyncDisposable
             throw new InvalidOperationException("The Playwright MCP tool did not start.");
         }
 
-        return new PlaywrightMcpToolProcess(process);
+        return new PlaywrightMcpToolProcess(process, engine);
     }
 
     /// <summary>Sends SIGTERM to the tool process and fails if the signal could not be sent.</summary>
@@ -75,11 +77,22 @@ internal sealed class PlaywrightMcpToolProcess : IAsyncDisposable
         }
     }
 
-    /// <summary>Waits for the tool to exit and returns its exit code and captured output.</summary>
+    /// <summary>Kills the tool process alone, so that it cannot stop the runtime it started.</summary>
+    public void KillWithoutDescendants()
+    {
+        _process.Kill();
+    }
+
+    /// <summary>
+    /// Waits for the tool to exit and returns its exit code and captured output. A runtime that outlived the tool is
+    /// stopped first, because it holds the captured streams open; <paramref name="ct"/> bounds the whole wait.
+    /// </summary>
     public async Task<ProcessOutput> WaitForExit(CancellationToken ct)
     {
         await _process.WaitForExitAsync(ct);
-        return new ProcessOutput(_process.ExitCode, await _standardOutput, await _standardError);
+        _engine.StopRuntime();
+        var output = await Task.WhenAll(_standardOutput, _standardError).WaitAsync(ct);
+        return new ProcessOutput(_process.ExitCode, output[0], output[1]);
     }
 
     /// <summary>Kills the process tree if still running and releases the process.</summary>
