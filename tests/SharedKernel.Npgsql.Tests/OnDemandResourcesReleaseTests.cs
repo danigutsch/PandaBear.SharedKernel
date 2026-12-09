@@ -114,6 +114,31 @@ public sealed class OnDemandResourcesReleaseTests
     }
 
     [Fact]
+    public async Task A_start_that_faults_during_release_reports_its_own_disposed_exception()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var start = new ControlledStart<string>();
+        var failure = new ObjectDisposedException("start dependency");
+        await using var resources = new OnDemandResources<string>((_, token) => start.Start(token));
+        var pending = resources.Get("stack", ct);
+        var release = resources.Release("stack").AsTask();
+        await start.TokenCancelled;
+
+        // Act
+        start.Fail(failure);
+        Func<Task> demand = () => pending;
+        Func<Task> stop = () => release;
+        var demandFailure = await demand.ShouldThrow<ObjectDisposedException>();
+        var releaseFailure = await stop.ShouldThrow<ObjectDisposedException>();
+
+        // Assert
+        demandFailure.ShouldBeSameAs(failure);
+        releaseFailure.ShouldBeSameAs(failure);
+        start.Calls.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task A_demand_during_a_release_starts_the_key_again_only_after_the_previous_value_is_disposed()
     {
         // Arrange
