@@ -5,14 +5,16 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
-const string project = "tests/SharedKernel.Secrets.Tool.Tests/SharedKernel.Secrets.Tool.Tests.csproj";
+const string secretsProject = "tests/SharedKernel.Secrets.Tool.Tests/SharedKernel.Secrets.Tool.Tests.csproj";
 const string package = "age_1.2.1-1build1_amd64.deb";
 const string sha256 = "b6994be61dd9880456c36c13da5392ee4ab406763152cd86e33e430676aa8fb9";
 
-using var selection = File.OpenRead(args.Single());
+var requestedSlice = args.Length == 2 ? args[1] : "library";
+var project = requestedSlice == "services" ? "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj" : secretsProject;
+using var selection = File.OpenRead(args[0]);
 using var plan = JsonDocument.Parse(selection);
-var library = plan.RootElement.GetProperty("slices").EnumerateArray().Single(slice => slice.GetProperty("name").GetString() == "library");
-if (!library.GetProperty("tests").EnumerateArray().Any(test => test.GetProperty("project").GetString() == project))
+var selected = plan.RootElement.GetProperty("slices").EnumerateArray().Single(slice => slice.GetProperty("name").GetString() == requestedSlice);
+if (!selected.GetProperty("tests").EnumerateArray().Any(test => test.GetProperty("project").GetString() == project))
 {
     return 0;
 }
