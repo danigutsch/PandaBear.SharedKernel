@@ -8,6 +8,10 @@ internal static class GuestRecoveryInterlock
 {
     // PostgreSQL quotes the database name as data. The only dynamic table names come from a fixed regclass list.
     private const string Database = """
+        standby_running() (
+          observed=$("$docker" exec "$1" sh -ec 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -X -qwAt -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT system_identifier FROM pg_control_system() WHERE pg_is_in_recovery()"') || return 1
+          [ "$observed" = "$2" ]
+        )
         database_clear() (
           result=$("$docker" exec -i "$1" sh -ec 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -X -qwAt -v ON_ERROR_STOP=1 -v name="$1" -U postgres -d postgres' recovery-status "$2" <<'SQL'
         SELECT 'allowed' FROM pg_database WHERE datname = :'name' AND datallowconn;
@@ -56,8 +60,18 @@ internal static class GuestRecoveryInterlock
         reserve_databases() {
           while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do
             id=$1; kind=$2; data=$3; database=$4; shift 4
-            [ "$kind" = postgres ] || continue
+            case "$kind" in postgres|standby:*) ;; *) continue ;; esac
             container=$("$docker" ps -aq --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=$id") || return 1
+            case "$kind" in
+              standby:*)
+                expected=${kind#standby:}
+                take_lease "service-recovery-$expected" || return 75
+                standby_storage "$data" "$expected" || return 75
+                if [ -n "$container" ]; then
+                  standby_running "$container" "$expected" && database_clear "$container" "$database" || return 75
+                fi
+                continue ;;
+            esac
             if [ -z "$container" ]; then
               [ "$active" = - ] || [ ! -e "$state/layout.$id" ] || return 75
               [ ! -e "$data" ] || is_empty "$data" || return 75
@@ -74,12 +88,22 @@ internal static class GuestRecoveryInterlock
 
     /// <summary>Returns the first existing database that cannot be independently established as writable.</summary>
     internal static async Task<string?> BlockedDatabase(IEnumerable<PostgresService> databases, IReadOnlyDictionary<string, string> members,
-        IProcessRunner observer, CancellationToken token)
+        IProcessRunner observer, CancellationToken token, IReadOnlyDictionary<string, string>? replicas = null)
     {
         foreach (var database in databases)
         {
             if (members.TryGetValue(database.Id, out var container))
             {
+                if (replicas is not null && replicas.TryGetValue(database.Id, out var expected))
+                {
+                    var checkedReplica = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c",
+                        Database + "\ndocker=/usr/bin/docker; standby_running \"$1\" \"$2\"", "replica-status", container, expected], token).ConfigureAwait(false);
+                    if (checkedReplica.IsFailure)
+                    {
+                        return database.Id;
+                    }
+                }
+
                 var allowed = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", Probe, "recovery-status", container, database.DatabaseName], token).ConfigureAwait(false);
                 if (allowed.IsFailure)
                 {

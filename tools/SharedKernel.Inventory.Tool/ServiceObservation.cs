@@ -55,25 +55,26 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
             changes.Add(services.Any(service => service is PostgresService) ? "verify changed database credentials before apply" : "apply changed service credentials");
         }
 
-        var extra = containers.Keys.Except(inputs.Images.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        var active = ServiceMember.Active(services).ToArray();
+        var extra = containers.Keys.Except(active.Select(member => member.Name), StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         changes.AddRange(extra.Select(static name => "review removal or relocation of service " + name));
 
-        foreach (var service in services)
+        foreach (var member in active)
         {
-            if (!containers.TryGetValue(service.Id, out var container))
+            if (!containers.TryGetValue(member.Name, out var container))
             {
-                changes.Add("start service " + service.Id);
+                changes.Add("start service " + member.Name);
                 continue;
             }
 
-            if (!await MatchesContainer(observer, host, service, container, inputs.Images[service.Id], token).ConfigureAwait(false))
+            if (!await MatchesContainer(observer, host, member, container, inputs.Images[member.Name], token).ConfigureAwait(false))
             {
-                changes.Add("reconcile service " + service.Id);
-                recreate.Add(service.Id);
+                changes.Add("reconcile service " + member.Name);
+                recreate.Add(member.Name);
                 continue;
             }
 
-            var difference = await Readiness(observer, host, service, container, token).ConfigureAwait(false);
+            var difference = await Readiness(observer, host, member.Owner, container, token).ConfigureAwait(false);
             if (difference is not null)
             {
                 changes.Add(difference);
@@ -104,7 +105,7 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
         return Result.Ok<IReadOnlyDictionary<string, string>>(containers);
     }
 
-    private static async Task<bool> MatchesContainer(IProcessRunner observer, InventoryHost host, InventoryService service, string container, string expected, CancellationToken token)
+    private static async Task<bool> MatchesContainer(IProcessRunner observer, InventoryHost host, ServiceMember member, string container, string expected, CancellationToken token)
     {
         var properties = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.Image}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{.HostConfig.RestartPolicy.Name}}", container], token).ConfigureAwait(false);
         var image = await ServiceGuest.Read(observer, "/usr/bin/docker", ["image", "inspect", "--format", "{{.Id}}", expected], token).ConfigureAwait(false);
@@ -114,8 +115,8 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
             return false;
         }
 
-        var expectedHealth = service is VictoriaLogsService ? string.Empty : "healthy";
-        return health == expectedHealth && await ServiceRuntime.Matches(observer, host, service, container, token).ConfigureAwait(false);
+        var expectedHealth = member.Owner is VictoriaLogsService ? string.Empty : "healthy";
+        return health == expectedHealth && await ServiceRuntime.Matches(observer, host, member.Owner, container, token, member.Name).ConfigureAwait(false);
     }
 
     private static async Task<string?> Readiness(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)

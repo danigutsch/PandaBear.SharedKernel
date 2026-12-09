@@ -41,7 +41,7 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
         }
 
         var databases = services.OfType<PostgresService>().ToArray();
-        if (!state.Value.ExtraMembers && await GuestRecoveryInterlock.BlockedDatabase(databases, state.Value.Containers, guest.Observer, token).ConfigureAwait(false) is { } blocked)
+        if (!state.Value.ExtraMembers && await GuestRecoveryInterlock.BlockedDatabase(databases, state.Value.Containers, guest.Observer, token, ServiceMember.Replicas(services)).ConfigureAwait(false) is { } blocked)
         {
             await report.WriteLineAsync(("resolve recovery or database availability before reconciling " + blocked).AsMemory(), token).ConfigureAwait(false);
             return verb == "plan" ? Result.Ok() : Result.Error("The existing database is unavailable, fenced or has unfinished recovery. Service reconciliation requires a writable deployment.");
@@ -100,7 +100,9 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
     {
         if (state.Credentials != inputs.Credentials)
         {
-            var authentication = await AuthenticateExisting(guest.Observer, guest, passwords, databases, state.Containers, token).ConfigureAwait(false);
+            var replicas = ServiceMember.Replicas(services);
+            var active = databases.Where(db => state.Containers.ContainsKey(db.Id) || !replicas.ContainsKey(db.Id)).ToArray();
+            var authentication = await AuthenticateExisting(guest.Observer, guest, passwords, active, state.Containers, token).ConfigureAwait(false);
             if (authentication.IsFailure)
             {
                 return authentication;
@@ -112,7 +114,7 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
         var helper = databases.Length == 0 ? "-" : inputs.Images[databases[0].Id];
         var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, selectedHost.Id, management.Project, GuestServiceFiles.Apply,
             state.Digest, state.Credentials, inputs.Digest, inputs.Credentials, inputs.Compose.Length.ToString(CultureInfo.InvariantCulture),
-            state.Digest == inputs.Digest ? string.Join(' ', state.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), helper, .. ServiceGuest.Layout(services), "--assets", .. assets.Arguments]);
+            state.Digest == inputs.Digest ? string.Join(' ', state.Recreate) : string.Empty, string.Join(' ', ServiceMember.Active(services).Select(static member => member.Name)), helper, .. ServiceGuest.Layout(services), "--assets", .. assets.Arguments]);
         var framed = passwords.Frame(inputs.Compose, assets.Contents);
         try
         {
@@ -131,6 +133,22 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
         if (after.IsFailure || after.Value.Changes.Count != 0)
         {
             return after.IsFailure ? after.ToResult() : Result.Error("Independent Docker and application readback did not converge.");
+        }
+
+        var standby = ServiceMember.Replicas(services);
+        if (standby.Count > 0)
+        {
+            var replicas = databases.Where(db => standby.ContainsKey(db.Id)).ToArray();
+            if (await GuestRecoveryInterlock.BlockedDatabase(replicas, after.Value.Containers, guest.Observer, token, standby).ConfigureAwait(false) is not null)
+            {
+                return Result.Error("A declared PostgreSQL replica failed its recovery-role or system identifier readback.");
+            }
+
+            var verified = await AuthenticateExisting(guest.Observer, guest, passwords, replicas, after.Value.Containers, token).ConfigureAwait(false);
+            if (verified.IsFailure)
+            {
+                return verified;
+            }
         }
 
         return await VerifyCredentials(after.Value, passwords, token).ConfigureAwait(false);

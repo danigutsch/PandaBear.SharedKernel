@@ -24,13 +24,20 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
     }
 
     /// <summary>Determines the native layout expected for each declared service.</summary>
-    internal static string[] Layout(IEnumerable<InventoryService> services) =>
-        [.. services.SelectMany(static service => new[] { service.Id, Kind(service), service.StorageRoot, service is PostgresService db ? db.DatabaseName : "-" })];
+    internal static string[] Layout(IEnumerable<InventoryService> services)
+    {
+        var declarations = services.ToArray();
+        var replicas = ServiceMember.Replicas(declarations);
+        return [.. declarations.Where(service => service is not AuthentikService { StandbySystemIdentifier: not null })
+            .SelectMany(service => new[] { service.Id, replicas.TryGetValue(service.Id, out var system) ? "standby:" + system : Kind(service),
+                service.StorageRoot, service is PostgresService db ? db.DatabaseName : "-" })];
+    }
 
     private static string Kind(InventoryService service) => service switch
     {
         PostgresService => "postgres",
         ForgejoService => "forgejo",
+        AuthentikService => "authentik",
         VictoriaMetricsService => "victoria-metrics",
         VictoriaLogsService => "victoria-logs",
         RestServerService => "rest-server",

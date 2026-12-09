@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class GuestServiceFiles
 {
     /// <summary>Defines the root ownership, safe directory traversal and Compose project checks shared by guest transactions.</summary>
-    internal const string Files = """
+    internal const string Files = GuestStandbyFiles.Inspect + "\n" + """
         set -efu
         umask 077
         trusted_tree() (
@@ -63,17 +63,37 @@ internal static class GuestServiceFiles
           trusted_tree "${data%/*}" no || return 1
           [ ! -L "$data" ] && { [ ! -e "$data" ] || [ -d "$data" ]; } || return 1
           layout=$(read_marker "$state/layout.$id") || return 1
+          case "$kind" in
+            standby:*)
+              standby_storage "$data" "${kind#standby:}" || return 1
+              [ "$layout" = - ] || [ "$layout" = "$kind:$data" ] || return 1
+              return 0 ;;
+          esac
           if [ "$layout" = - ]; then
             if [ -e "$data" ]; then trusted_tree "$data" no && is_empty "$data" || return 1; fi
           else
             [ "$layout" = "$kind:$data" ] && [ -d "$data" ] || return 1
-            if [ "$kind" = forgejo ]; then
-              trusted_tree "$data" no || return 1
-              for child in data config; do
-                path=$data/$child
-                [ ! -L "$path" ] && { [ ! -e "$path" ] || { [ -d "$path" ] && [ "$(stat -c '%u:%g' -- "$path")" = '1000:1000' ]; }; } || return 1
-              done
-            fi
+            case "$kind" in
+              forgejo|authentik)
+                trusted_tree "$data" no || return 1
+                children="data config"
+                [ "$kind" != authentik ] || children="data templates certs"
+                for child in $children; do
+                  path=$data/$child
+                  [ ! -L "$path" ] || return 1
+                  [ -e "$path" ] || continue
+                  [ -d "$path" ] || return 1
+                  if [ "$child" = certs ]; then
+                    trusted_tree "$path" no || return 1
+                  else
+                    [ "$(stat -c '%u:%g' -- "$path")" = '1000:1000' ] || return 1
+                    if [ "$kind" = authentik ]; then
+                      mode=$(stat -c %a -- "$path")
+                      [ "$((0$mode & 0700))" = 448 ] && [ "$((0$mode & 022))" = 0 ] || return 1
+                    fi
+                  fi
+                done ;;
+            esac
           fi
         )
         write_marker() (
@@ -151,11 +171,17 @@ internal static class GuestServiceFiles
           trusted_tree "${data%/*}" yes
           if [ ! -d "$data" ]; then mkdir -m 0755 -- "$data"; fi
           if [ ! -e "$state/layout.$id" ]; then write_marker "$state/layout.$id" "$kind:$data"; fi
-          if [ "$kind" = forgejo ]; then
-            for child in data config; do
-              if [ ! -d "$data/$child" ]; then install -d -m 0750 -o 1000 -g 1000 -- "$data/$child"; fi
-            done
-          fi
+          case "$kind" in
+            forgejo|authentik)
+              children="data config"
+              if [ "$kind" = authentik ]; then
+                children="data templates"
+                if [ ! -d "$data/certs" ]; then install -d -m 0755 -- "$data/certs"; fi
+              fi
+              for child in $children; do
+                if [ ! -d "$data/$child" ]; then install -d -m 0750 -o 1000 -g 1000 -- "$data/$child"; fi
+              done ;;
+          esac
         done
         if [ "$#" -gt 0 ]; then shift; install_assets "$@"; fi
         write_marker "$state/credentials" "$credentials"
