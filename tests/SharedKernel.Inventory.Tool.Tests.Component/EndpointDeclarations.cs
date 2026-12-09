@@ -35,4 +35,8 @@ internal static class EndpointDeclarations
               items:
             {items}
             """;
+
+    /// <summary>Declares one link of <c>app.example.test</c> at a loopback port, pinned to <c>127.0.0.1</c> and validated against <c>pki/ca.pem</c>.</summary>
+    internal static string PinnedLink(int port)
+        => Links($"    - url: https://app.example.test:{port}/alive\n      address: 127.0.0.1\n      status: 200\n      marker: ready", "\n  trust: pki/ca.pem");
 }

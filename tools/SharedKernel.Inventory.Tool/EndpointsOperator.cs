@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Net.Security;
 using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
@@ -80,13 +79,8 @@ internal sealed class EndpointsOperator(Func<HttpMessageHandler>? openTransport 
     private async Task Links(EndpointsSite site, EndpointLinkSection section, double seconds, SmokeReport report, CancellationToken ct)
     {
         using var trust = EndpointTrust.Open(section.Trust is null ? null : await EndpointFiles.Read(site.Directory, section.Trust, ct).ConfigureAwait(false));
-        using var handler = (openTransport ?? (() => Transport(trust, section.Trust is not null)))();
+        using var handler = (openTransport ?? (() => EndpointLinkTransport.Open(trust, section.Trust is not null, section.Pins)))();
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         await new EndpointLinkCheck(section, new SmokeClient(http, TimeSpan.FromSeconds(seconds), "inventory-endpoints-links"), report).Run(ct).ConfigureAwait(false);
     }
-
-    private static HttpMessageHandler Transport(EndpointTrust trust, bool declared)
-        => declared
-            ? new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, SslOptions = new SslClientAuthenticationOptions { CertificateChainPolicy = trust.Policy(ignoreTime: false) } }
-            : DnsRecordOperator.Transport();
 }
