@@ -296,6 +296,38 @@ public sealed class FileTreePublicationTests : IDisposable
     }
 
     [Fact]
+    public void Competing_marker_reservations_retain_the_identity_committed_by_the_first_writer()
+    {
+        var path = Path.Join(_directory.Path, "reservation");
+        DirectoryPublicationLease.ReserveMarker(path, "first-");
+        var first = File.ReadAllText(path);
+        first.ShouldStartWith("first-", StringComparison.Ordinal);
+
+        DirectoryPublicationLease.ReserveMarker(path, "second-");
+        File.ReadAllText(path).ShouldBe(first);
+    }
+
+    [Fact]
+    public async Task A_directory_in_the_lease_slot_preserves_its_contents_and_blocks_publication()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var target = Path.Join(_directory.Path, "artifact");
+        await FileTree.CreateIfAbsent(target, (_, _) => Task.CompletedTask, ct);
+        Directory.Delete(target);
+        var lease = Directory.GetFiles(_directory.Path).ShouldHaveSingleItem();
+        File.Delete(lease);
+        Directory.CreateDirectory(lease);
+        var evidence = Path.Join(lease, "existing");
+        await File.WriteAllTextAsync(evidence, "operator", ct);
+
+        Func<Task> publish = () => FileTree.CreateIfAbsent(target, (_, _) => throw new InvalidOperationException(), ct);
+        await publish.ShouldThrow<IOException>();
+        var retained = await File.ReadAllTextAsync(evidence, ct);
+        retained.ShouldBe("operator");
+        Directory.Exists(target).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Invalid_lease_modes_links_and_tokens_preserve_the_operator_entry()
     {
         if (OperatingSystem.IsWindows())

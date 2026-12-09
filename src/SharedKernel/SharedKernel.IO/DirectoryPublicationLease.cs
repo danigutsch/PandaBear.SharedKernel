@@ -18,14 +18,7 @@ internal sealed class DirectoryPublicationLease(FileStream lease, string stage) 
         var file = new FileInfo(Path.Join(parent, ".directory-publication-" + key + ".lease"));
         if (!file.Exists && file.LinkTarget is null)
         {
-            try
-            {
-                SecureFile.WriteAllText(file.FullName, marker + Guid.NewGuid().ToString("N"), overwrite: false);
-            }
-            catch (IOException) when (File.Exists(file.FullName))
-            {
-                // A competing initializer may have committed the marker. Verify its contents before use.
-            }
+            ReserveMarker(file.FullName, marker);
             file.Refresh();
         }
 
@@ -52,6 +45,19 @@ internal sealed class DirectoryPublicationLease(FileStream lease, string stage) 
         {
             handle.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>Reserves one generation without replacing the marker committed by another initializer.</summary>
+    internal static void ReserveMarker(string path, string marker)
+    {
+        try
+        {
+            SecureFile.WriteAllText(path, marker + Guid.NewGuid().ToString("N"), overwrite: false);
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            // Open validates the winning marker before reclaiming anything it names.
         }
     }
 

@@ -159,6 +159,12 @@
     ],
     "ownership": {
       "owners": [
+        { "tests": "SharedKernel.Inventory.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.InfrastructureInventory/SyncthingDeviceId.cs",
+          "src/SharedKernel/SharedKernel.ServiceRecovery/Ed25519RestoreKey.cs",
+          "src/SharedKernel/SharedKernel.ServiceRecovery/RestoredSyncthingConfig.cs",
+          "src/SharedKernel/SharedKernel.ServiceRecovery/SyncthingRestore.cs"
+        ] },
         { "tests": "SharedKernel.ServiceRecovery.Tests.Integration", "covers": ["src/SharedKernel/SharedKernel.ServiceRecovery/*", "tools/SharedKernel.ServiceRecovery.Tool/*"] },
         { "tests": "SharedKernel.ServiceRecovery.Tool.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.ServiceRecovery/*"] },
         { "tests": "SharedKernel.AspNetCore.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/*"] },
