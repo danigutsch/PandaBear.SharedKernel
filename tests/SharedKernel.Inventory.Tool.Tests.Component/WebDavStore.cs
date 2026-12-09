@@ -21,7 +21,7 @@ internal sealed class WebDavStore(string mutation = "", CancellationTokenSource?
 
     /// <summary>Invokes the CLI with the fixture transport while keeping credential references separate from arguments.</summary>
     internal async Task<(int Exit, string Output, string Error)> Run(string[]? accounts = null, string collection = "https://store.example/dav/",
-        int timeout = 5, CancellationToken? token = null)
+        double timeout = 5, CancellationToken? token = null)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
@@ -129,6 +129,7 @@ internal sealed class WebDavStore(string mutation = "", CancellationTokenSource?
                 "stale" => Reply(200, Written[0]),
                 "oversize" => Reply(200, [.. stored, 32]),
                 "empty" => Reply(200),
+                "missing-move" => Reply(404),
                 "lost-get" => throw new HttpRequestException("private"),
                 "body-error" => Reply(200, new StreamContent(new ThrowingReadStream([120], new IOException("partial response")))),
                 "deadline" => throw new TaskCanceledException("request deadline"),

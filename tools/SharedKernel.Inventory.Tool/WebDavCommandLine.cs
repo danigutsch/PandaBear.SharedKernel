@@ -13,22 +13,22 @@ internal static class WebDavCommandLine
     {
         var collection = new Option<string>("--collection") { Required = true, Description = "Absolute HTTPS WebDAV collection ending in a slash." };
         var accounts = new Option<string[]>("--account") { Required = true, Description = "User and token environment reference as USER=VARIABLE. Repeat for each account." };
-        var timeout = new Option<int>("--timeout") { DefaultValueFactory = _ => 15, Description = "Deadline per request in seconds, including the response body." };
+        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 15, Description = "Deadline per request in seconds, including the response body." };
         var verify = new Command("verify", "Check the anonymous challenge and verify a staged write, MOVE, byte readback and cleanup for every account.") { collection, accounts, timeout };
         verify.SetAction((p, ct) => Run(p.InvocationConfiguration, p.GetRequiredValue(collection), p.GetRequiredValue(accounts), p.GetValue(timeout),
             openTransport, readSecret ?? Environment.GetEnvironmentVariable, ct));
         return new Command("webdav", "Verify a declared WebDAV collection.") { verify };
     }
 
-    private static async Task<int> Run(InvocationConfiguration io, string endpoint, string[] accounts, int seconds,
+    private static async Task<int> Run(InvocationConfiguration io, string endpoint, string[] accounts, double seconds,
         Func<HttpMessageHandler>? openTransport, Func<string, string?> readSecret, CancellationToken ct)
     {
         var users = Accounts(accounts);
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var collection) || collection.Scheme != Uri.UriSchemeHttps
             || collection.UserInfo.Length != 0 || collection.Query.Length != 0 || collection.Fragment.Length != 0 || !collection.AbsolutePath.EndsWith('/', StringComparison.Ordinal)
-            || users is null || seconds is < 1 or > 3600)
+            || users is null || !double.IsFinite(seconds) || seconds <= 0 || seconds > (uint.MaxValue - 1L) / 1000d)
         {
-            await io.Error.WriteLineAsync("Supply an HTTPS collection ending in a slash, distinct USER=VARIABLE references and a timeout from 1 to 3600 seconds.".AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync("Supply an HTTPS collection ending in a slash, distinct USER=VARIABLE references and a positive, finite per-request timeout within the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 

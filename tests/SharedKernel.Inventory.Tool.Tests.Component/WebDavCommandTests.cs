@@ -44,6 +44,7 @@ public sealed class WebDavCommandTests
     [InlineData("stale", "exact bytes", 0)]
     [InlineData("oversize", "exact bytes", 0)]
     [InlineData("empty", "exact bytes", 0)]
+    [InlineData("missing-move", "exact bytes", 0)]
     [InlineData("lost-get", "interrupted", 0)]
     [InlineData("body-error", "interrupted", 0)]
     [InlineData("deadline", "interrupted", 0)]
@@ -103,6 +104,29 @@ public sealed class WebDavCommandTests
         var (exit, _, _) = await store.Run(["--account", "test=REFERENCE", "--account", reference]);
         exit.ShouldBe(1);
         store.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0.75, 0)]
+    [InlineData(3601, 0)]
+    [InlineData(0, 1)]
+    [InlineData(-1, 1)]
+    [InlineData(double.NaN, 1)]
+    [InlineData(double.PositiveInfinity, 1)]
+    [InlineData(uint.MaxValue, 1)]
+    public async Task Finite_fractional_deadlines_match_the_operator_contract(double seconds, int expected)
+    {
+        using var store = new WebDavStore();
+        var (exit, _, _) = await store.Run(timeout: seconds);
+        exit.ShouldBe(expected);
+        if (expected == 0)
+        {
+            store.Requests.ShouldNotBeEmpty();
+        }
+        else
+        {
+            store.Requests.ShouldBeEmpty();
+        }
     }
 
     [Fact]
