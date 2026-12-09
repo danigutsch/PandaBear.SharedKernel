@@ -444,6 +444,42 @@ Access:
 - A key that another account already holds is not detected in advance. Forgejo refuses to add it, `apply` prints `FAIL`, exits 1 and stops, and nothing is moved or removed.
 - Keys are validated before any request: one line, a type starting `ssh-`, `ecdsa-` or `sk-`, a base64 body, and an optional comment word of at most 128 characters. A person or key body may be declared only once.
 
+### Actions runners of a Forgejo instance
+
+`inventory forgejo runners mint|queue|verify --site forgejo.yml` operates the Actions runners of the instance. It reads the same declaration and token as the other `forgejo` commands; `mint` and `verify` need an optional `runners` section, which a declaration without one does not have, so existing declarations stay valid. `queue` needs no section.
+
+```yaml
+runners:
+  refuseOnHosts:                      # optional: host names (first label) that mint refuses to run on
+    - runner-host
+  registrations:
+    - owner: acme                     # organization or user that the registration grants
+      name: ci                        # runner row name
+      kind: organization              # organization (default) or user
+      labels:                         # exact set the runner must offer; needed by verify
+        - docker
+      serves:                         # repositories that must see the runner; needed for kind: user
+        - acme/widgets
+```
+
+Mint:
+
+- `mint --site f.yml --owner acme --name ci --output ci.token` is not idempotent. It deletes every earlier runner row of that owner and name, registers a new one and writes the registration token to `--output`. The output must be a new file in an existing directory; it is created owner-only, never replaced, and checked before any request. The token is never printed, never put in a URL and never kept anywhere else. The uuid, which identifies the registration, is printed so that it can be recorded with the runner's own configuration.
+- Re-registering disconnects the daemon, so `mint` refuses (exit 1, before any request) on a host named under `refuseOnHosts` and when `CI`, `GITEA_ACTIONS` or `GITHUB_ACTIONS` is set: that process would be the job that the daemon is running.
+- A user registration cannot be minted by an administrator, because the call registers whoever is authenticated. The tool creates a token named `runner-register` for that user with the single scope `write:user`, registers with it, and deletes it again whether or not the mint worked. A token that cannot be deleted is named and fails the run.
+- The earlier row is deleted first, so a registration that then fails leaves no runner under that name; the failure says so. Run the mint again.
+
+Queue:
+
+- `queue --site f.yml [--refuse-if-busy]` lists the jobs that the instance reports as waiting or running anywhere, not only for one owner, because work arrives through every registration. An empty list prints `OK` and exits 0. Without the flag a queue is news and the exit code is 0; with it, any job prints `REFUSING` and exits 1, so a script stops before it stops a runner.
+- An answer that cannot be read (HTTP error, wrong token, a shape that is not a list of jobs) exits 1 in both modes and is never read as idle. Forgejo answers JSON `null` for an empty queue; that, and only that, means idle.
+
+Verify:
+
+- `verify --site f.yml` only reads. For each registration it requires exactly one runner row of that name, the exact declared label set (a missing label queues jobs forever; an extra one is work nobody reviewed), and that every `serves` repository lists the runner as visible. It also fails when a repository with Actions enabled appears under no registration's `serves`, because its jobs compete for the same slots.
+- The status that Forgejo reports (`idle`, `active`, `offline`) is printed and never decides the exit code. Forgejo calls a runner offline after one minute without a runner call, and a busy runner whose job prints nothing for a minute reads offline. Whether jobs are actually claimed is a question for a canary job, not for this field.
+- A `kind: user` registration cannot be listed by an administrator, so it is read through the runners that its first `serves` repository lists as visible.
+
 ### Sign-in smoke check for Forgejo
 
 `inventory forgejo smoke --site forgejo-smoke.yml [--timeout 10]` proves from outside that people can sign in. It needs no API token and makes no change:

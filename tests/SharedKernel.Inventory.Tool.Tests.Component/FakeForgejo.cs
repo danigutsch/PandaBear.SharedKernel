@@ -33,6 +33,9 @@ internal sealed class FakeForgejo
     /// <summary>Gets or sets the organizations that the instance lists.</summary>
     internal List<string> Organizations { get; set; }
 
+    /// <summary>Gets the Actions runner endpoints of the instance.</summary>
+    internal FakeForgejoRunners Runners { get; } = new();
+
     /// <summary>Gets or sets the logins that exist on the instance.</summary>
     internal List<string> Accounts { get; set; }
 
@@ -134,7 +137,7 @@ internal sealed class FakeForgejo
         var body = request.Content?.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
         var method = request.Method.Method;
         Requests.Add((method, request.RequestUri.PathAndQuery, body, request.Headers.Authorization?.ToString()));
-        if (request.Headers.Authorization?.ToString() != "token " + Token)
+        if (request.Headers.Authorization?.ToString() != "token " + Token && !Runners.IssuedSecrets.Any(secret => request.Headers.Authorization?.ToString() == "token " + secret))
         {
             return Reply(HttpStatusCode.Unauthorized, "{}");
         }
@@ -159,6 +162,11 @@ internal sealed class FakeForgejo
         if (Override is not null)
         {
             return Reply(HttpStatusCode.OK, Override);
+        }
+
+        if (FakeForgejoRunners.Owns(path.Split('/')))
+        {
+            return Runners.Handle(method, path.Split('/'), request.RequestUri.Query, body, request.Headers.Authorization?.ToString());
         }
 
         var segments = path.Split('/');
