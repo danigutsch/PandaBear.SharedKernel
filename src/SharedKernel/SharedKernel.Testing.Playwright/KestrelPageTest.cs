@@ -89,5 +89,5 @@ public abstract class KestrelPageTest<TEntryPoint> : PageTest
     /// <summary>Opens a page of the application and waits until it is interactive.</summary>
     /// <param name="relativePath">The path to open, for example <c>customers/new</c>.</param>
     /// <returns>A task that completes when the page is interactive.</returns>
-    protected Task NavigateTo(string relativePath) => Page.GotoInteractive(new Uri(BaseUri, relativePath));
+    protected async Task NavigateTo(string relativePath) => await Page.GotoInteractive(new Uri(BaseUri, relativePath)).ConfigureAwait(false);
 }

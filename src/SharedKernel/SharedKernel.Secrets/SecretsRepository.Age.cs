@@ -10,6 +10,6 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the read and decryption.</param>
     /// <returns>A disposable session holding the plaintext and the encrypted version that was opened.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public Task<Result<AgeEditSession>> OpenAgeDocument(string file, AgeIdentityRef identity, CancellationToken cancellationToken) =>
-        AgeEditSession.Open(_root, _programs, file, identity, cancellationToken);
+    public async Task<Result<AgeEditSession>> OpenAgeDocument(string file, AgeIdentityRef identity, CancellationToken cancellationToken) =>
+        await AgeEditSession.Open(_root, _programs, file, identity, cancellationToken).ConfigureAwait(false);
 }

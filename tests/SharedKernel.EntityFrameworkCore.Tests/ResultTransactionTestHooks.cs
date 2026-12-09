@@ -20,11 +20,11 @@ internal sealed class ResultTransactionTestHooks
     /// <summary>Gets or sets the message of the exception the hooks throw, which the exception also carries as an inner exception.</summary>
     public string FailureMessage { get; set; } = "hook failed";
 
-    ValueTask IAfterCommit<ResultTransactionTestCommand, Result>.Handle(ResultTransactionTestCommand request, Result response, CancellationToken ct) =>
-        Record("commit");
+    async ValueTask IAfterCommit<ResultTransactionTestCommand, Result>.Handle(ResultTransactionTestCommand request, Result response, CancellationToken ct) =>
+        await Record("commit");
 
-    ValueTask IAfterRollback<ResultTransactionTestCommand, Result>.Handle(ResultTransactionTestCommand request, Result response, CancellationToken ct) =>
-        Record("rollback");
+    async ValueTask IAfterRollback<ResultTransactionTestCommand, Result>.Handle(ResultTransactionTestCommand request, Result response, CancellationToken ct) =>
+        await Record("rollback");
 
     private ValueTask Record(string name)
     {

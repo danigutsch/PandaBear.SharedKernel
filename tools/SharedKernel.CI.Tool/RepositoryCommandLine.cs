@@ -97,10 +97,10 @@ internal static partial class RepositoryCommandLine
         };
         command.SetAction((parseResult, ct) => Execute(
             parseResult,
-            (output, error) =>
+            async (output, error) =>
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
-                return new TestSelector(machine).Select(
+                await new TestSelector(machine).Select(
                     root,
                     Path.GetFullPath(parseResult.GetRequiredValue(selectionOption), root),
                     parseResult.GetValue(baseOption),
@@ -108,7 +108,7 @@ internal static partial class RepositoryCommandLine
                     parseResult.GetValue(githubOutputOption) is { } githubOutput ? new GitHubActionsOutputs(Path.GetFullPath(githubOutput, root)) : null,
                     output,
                     error,
-                    ct);
+                    ct).ConfigureAwait(false);
             },
             ct));
         return command;
@@ -127,11 +127,11 @@ internal static partial class RepositoryCommandLine
         };
         command.SetAction((parseResult, ct) => Execute(
             parseResult,
-            (output, _) =>
+            async (output, _) =>
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
                 var selection = Path.GetFullPath(parseResult.GetRequiredValue(selectionOption), root);
-                return new FormatVerifier(machine).Run(root, selection, parseResult.GetValue(reportOption), output, ct);
+                await new FormatVerifier(machine).Run(root, selection, parseResult.GetValue(reportOption), output, ct).ConfigureAwait(false);
             },
             ct));
         return command;
@@ -218,10 +218,10 @@ internal static partial class RepositoryCommandLine
         });
         command.SetAction((parseResult, ct) => Execute(
             parseResult,
-            (output, error) =>
+            async (output, error) =>
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
-                return new SliceRunner(machine).Run(
+                await new SliceRunner(machine).Run(
                     root,
                     Path.GetFullPath(parseResult.GetRequiredValue(selectionOption), root),
                     new SliceRunOptions(
@@ -237,7 +237,7 @@ internal static partial class RepositoryCommandLine
                     parseResult.GetValue(summaryOption) is { } summary ? new GitHubActionsStepSummary(Path.GetFullPath(summary, root)) : null,
                     output,
                     error,
-                    ct);
+                    ct).ConfigureAwait(false);
             },
             ct));
         return command;
@@ -284,10 +284,10 @@ internal static partial class RepositoryCommandLine
         };
         command.SetAction((parseResult, ct) => Execute(
             parseResult,
-            (output, error) =>
+            async (output, error) =>
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
-                return new LocalCheckRunner(machine).Run(
+                await new LocalCheckRunner(machine).Run(
                     root,
                     Path.GetFullPath(parseResult.GetRequiredValue(selectionOption), root),
                     new LocalCheckOptions(
@@ -298,7 +298,7 @@ internal static partial class RepositoryCommandLine
                         TimeSpan.FromMinutes(parseResult.GetValue(timeoutOption))),
                     output,
                     error,
-                    ct);
+                    ct).ConfigureAwait(false);
             },
             ct));
         return command;
@@ -522,14 +522,14 @@ internal static partial class RepositoryCommandLine
         });
         command.SetAction((parseResult, ct) => Execute(
             parseResult,
-            (output, _) =>
+            async (output, _) =>
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
                 var verifier = new CoverageVerifier(machine);
                 var baseRevision = parseResult.GetValue(baseOption);
-                return parseResult.GetValue(evidenceOption) is { Length: > 0 } evidence
+                await (parseResult.GetValue(evidenceOption) is { Length: > 0 } evidence
                     ? verifier.MeasureStagedWithEvidence(root, evidence, baseRevision, output, ct)
-                    : verifier.MeasureStaged(root, parseResult.GetRequiredValue(reportOption), baseRevision, output, ct);
+                    : verifier.MeasureStaged(root, parseResult.GetRequiredValue(reportOption), baseRevision, output, ct)).ConfigureAwait(false);
             },
             ct));
         return command;

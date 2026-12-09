@@ -17,10 +17,10 @@ public static class WarningReports
     /// <param name="ct">Cancels reading and writing.</param>
     /// <exception cref="InvalidOperationException">The log reports a blocking advisory or an audit that could not run, or an exception expired.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static Task VerifyRestore(string logPath, IStepSummary? summary, string? reportPath, string? exceptionsPath, CancellationToken ct)
+    public static async Task VerifyRestore(string logPath, IStepSummary? summary, string? reportPath, string? exceptionsPath, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(logPath);
-        return RestoreWarningVerification.Verify(logPath, summary, reportPath, exceptionsPath, ct);
+        await RestoreWarningVerification.Verify(logPath, summary, reportPath, exceptionsPath, ct).ConfigureAwait(false);
     }
 
     /// <summary>Writes the warning report of a step without a log to classify, such as a linter or a test run.</summary>
@@ -31,12 +31,12 @@ public static class WarningReports
     /// <param name="ct">Cancels writing.</param>
     /// <exception cref="InvalidDataException">The tool name is unsafe, or the step did not run or has an unknown outcome.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static Task Write(string tool, string outcome, int advisory, string reportPath, CancellationToken ct)
+    public static async Task Write(string tool, string outcome, int advisory, string reportPath, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(tool);
         ArgumentNullException.ThrowIfNull(outcome);
         ArgumentNullException.ThrowIfNull(reportPath);
-        return WarningProducer.Write(tool, outcome, advisory, reportPath, ct);
+        await WarningProducer.Write(tool, outcome, advisory, reportPath, ct).ConfigureAwait(false);
     }
 
     /// <summary>Renders the reports as one table with the blocking findings.</summary>
@@ -46,10 +46,10 @@ public static class WarningReports
     /// <param name="ct">Cancels reading and writing.</param>
     /// <exception cref="InvalidDataException">A report is not valid, or two reports name the same tool.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static Task Summarize(IReadOnlyList<string> reportPaths, IStepSummary? summary, TextWriter output, CancellationToken ct)
+    public static async Task Summarize(IReadOnlyList<string> reportPaths, IStepSummary? summary, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(reportPaths);
         ArgumentNullException.ThrowIfNull(output);
-        return WarningSummary.Write(reportPaths, summary, output, ct);
+        await WarningSummary.Write(reportPaths, summary, output, ct).ConfigureAwait(false);
     }
 }

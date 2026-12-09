@@ -21,6 +21,17 @@ internal static class SuccessResponses
             Content = new StringContent(body, Encoding.UTF8, mediaType)
         };
 
+    /// <summary>Creates a 201 response with a JSON body and a relative <c>Location</c> header.</summary>
+    /// <param name="body">The JSON body text.</param>
+    /// <param name="location">The relative location of the created resource.</param>
+    /// <returns>The response, which the caller disposes.</returns>
+    public static HttpResponseMessage CreatedJson(string body, string location)
+    {
+        var response = Text(HttpStatusCode.Created, body);
+        response.Headers.Location = new Uri(location, UriKind.Relative);
+        return response;
+    }
+
     /// <summary>Creates a response with a binary body and a content type.</summary>
     /// <param name="status">The status code.</param>
     /// <param name="body">The body bytes.</param>

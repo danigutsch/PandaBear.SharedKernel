@@ -116,14 +116,14 @@ public sealed class BlockingReadStream : Stream
     }
 
     /// <inheritdoc />
-    public override Task<int> ReadAsync(
+    public override async Task<int> ReadAsync(
         byte[] buffer,
         int offset,
         int count,
         CancellationToken cancellationToken)
     {
         ValidateBufferArguments(buffer, offset, count);
-        return ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+        return await ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask().ConfigureAwait(false);
     }
 
     /// <inheritdoc />

@@ -103,12 +103,12 @@ public sealed class RoadmapGitRepository
         return result.StandardOutput.ToArray();
     }
 
-    private Task<RoadmapGitCommandResult> RunOffline(string rootPath, string[] arguments, CancellationToken cancellationToken)
+    private async Task<RoadmapGitCommandResult> RunOffline(string rootPath, string[] arguments, CancellationToken cancellationToken)
     {
         var startInfo = CreateStartInfo(rootPath, arguments);
         startInfo.Environment["GIT_NO_LAZY_FETCH"] = "1";
         startInfo.Environment["GIT_NO_REPLACE_OBJECTS"] = "1";
-        return Run(startInfo, cancellationToken);
+        return await Run(startInfo, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<RoadmapGitCommandResult> Run(

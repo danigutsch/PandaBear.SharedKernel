@@ -39,5 +39,5 @@ internal sealed class PickerHost : IAsyncDisposable
     public Uri Page(int chosen) => new(BaseUri, "?chosen=" + chosen.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _app.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _app.DisposeAsync();
 }

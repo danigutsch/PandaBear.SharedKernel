@@ -98,13 +98,13 @@ internal static class CandidateCommands
         };
         command.SetAction((parseResult, ct) => RepositoryCommandLine.Execute(
             parseResult,
-            (output, _) =>
+            async (output, _) =>
             {
                 var candidate = Path.GetFullPath(parseResult.GetRequiredValue(candidateOption), workingDirectory);
                 var archive = parseResult.GetValue(outputOption) is { } path
                     ? Path.GetFullPath(path, workingDirectory)
                     : Path.Combine(candidate, CandidateArchive.FileName);
-                return CandidateArchive.Pack(candidate, archive, output, ct);
+                await CandidateArchive.Pack(candidate, archive, output, ct).ConfigureAwait(false);
             },
             ct));
         return command;

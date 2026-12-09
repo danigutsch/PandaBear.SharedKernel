@@ -1101,8 +1101,8 @@ public static class ShouldAssertionExtensions
     /// <typeparam name="T">The expected exception type.</typeparam>
     /// <param name="action">The async action.</param>
     /// <returns>The thrown exception.</returns>
-    public static Task<T> ShouldThrow<T>(this Func<Task> action)
-        where T : Exception => Xunit.Assert.ThrowsAsync<T>(action);
+    public static async Task<T> ShouldThrow<T>(this Func<Task> action)
+        where T : Exception => await Xunit.Assert.ThrowsAsync<T>(action).ConfigureAwait(false);
 
     /// <summary>
     /// Verifies that an async action throws the expected exception.
@@ -1112,9 +1112,9 @@ public static class ShouldAssertionExtensions
     /// <param name="userMessage">Why the test expects the assertion to hold; the failure message starts with it.</param>
     /// <returns>The thrown exception.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="userMessage"/> is null.</exception>
-    public static Task<T> ShouldThrow<T>(this Func<Task> action, string userMessage)
+    public static async Task<T> ShouldThrow<T>(this Func<Task> action, string userMessage)
         where T : Exception =>
-        WithUserMessage(userMessage, () => action.ShouldThrow<T>());
+        await WithUserMessage(userMessage, () => action.ShouldThrow<T>()).ConfigureAwait(false);
 
     /// <summary>
     /// Verifies that an async action throws an exception assignable to the expected type.
@@ -1122,8 +1122,8 @@ public static class ShouldAssertionExtensions
     /// <typeparam name="T">The expected exception type.</typeparam>
     /// <param name="action">The async action.</param>
     /// <returns>The thrown exception.</returns>
-    public static Task<T> ShouldThrowAssignableTo<T>(this Func<Task> action)
-        where T : Exception => Xunit.Assert.ThrowsAnyAsync<T>(action);
+    public static async Task<T> ShouldThrowAssignableTo<T>(this Func<Task> action)
+        where T : Exception => await Xunit.Assert.ThrowsAnyAsync<T>(action).ConfigureAwait(false);
 
     /// <summary>
     /// Verifies that an async action throws an exception assignable to the expected type.
@@ -1133,9 +1133,9 @@ public static class ShouldAssertionExtensions
     /// <param name="userMessage">Why the test expects the assertion to hold; the failure message starts with it.</param>
     /// <returns>The thrown exception.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="userMessage"/> is null.</exception>
-    public static Task<T> ShouldThrowAssignableTo<T>(this Func<Task> action, string userMessage)
+    public static async Task<T> ShouldThrowAssignableTo<T>(this Func<Task> action, string userMessage)
         where T : Exception =>
-        WithUserMessage(userMessage, () => action.ShouldThrowAssignableTo<T>());
+        await WithUserMessage(userMessage, () => action.ShouldThrowAssignableTo<T>()).ConfigureAwait(false);
 
     /// <summary>
     /// Verifies that a reflection invocation throws an inner exception of the expected type.

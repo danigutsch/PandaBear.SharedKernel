@@ -41,7 +41,7 @@ public abstract class RedisTestServerFixture : IAsyncLifetime
     /// <summary>Gets the connection string of the server, resolving the server on first use.</summary>
     /// <param name="ct">Abandons only this caller's wait.</param>
     /// <returns>The connection string; it carries the server's password.</returns>
-    internal Task<string> GetConnectionString(CancellationToken ct) => _source.GetConnectionString(ct);
+    internal async Task<string> GetConnectionString(CancellationToken ct) => await _source.GetConnectionString(ct);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

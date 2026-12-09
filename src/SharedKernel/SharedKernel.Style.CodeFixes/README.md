@@ -28,12 +28,16 @@ This Roslyn component provides focused, safe code fixes for the diagnostics in
 - `SKSTYLE009` can convert a private command method that only returns `Result.Ok()` to `void`, `Task`,
   or `ValueTask` when all direct callers and result-composition callbacks can preserve the successful
   result.
+- `SKSTYLE021` adds `async` and awaits every task the function returns, rewrites completed tasks returned beside them
+  (`Task.CompletedTask`, `Task.FromResult(value)`), and appends `.ConfigureAwait(false)` where `CA2007` is reported for
+  the file. It is not offered when a returned task can be `null`.
+
 `SKSTYLE011` deliberately offers no code fix: a safe bound, unit, rejection policy, and ownership
 cannot be inferred from a whole-read invocation. Async conversion does not bound allocations;
 truncating input or choosing an arbitrary limit changes behavior. Regression tests protect the
 absence of individual and bulk actions. See the analyzer README's IO policy for manual remediation.
 
-Fix All is available for `SKSTYLE001` and `SKSTYLE019`.
+Fix All is available for `SKSTYLE001`, `SKSTYLE019`, and `SKSTYLE021`.
 
 ## Suppression policy
 

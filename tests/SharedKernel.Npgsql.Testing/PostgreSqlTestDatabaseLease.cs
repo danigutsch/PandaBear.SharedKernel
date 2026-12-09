@@ -36,11 +36,11 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
     public NpgsqlDataSource DataSource { get; }
 
     /// <summary>Creates the named database with Npgsql's default pool settings; see the overload with pool options.</summary>
-    internal static Task<PostgreSqlTestDatabaseLease> Create(
+    internal static async Task<PostgreSqlTestDatabaseLease> Create(
         string serverConnectionString,
         string databaseName,
         Action<string> onDropped,
-        CancellationToken ct) => Create(serverConnectionString, databaseName, pool: null, onDropped, ct);
+        CancellationToken ct) => await Create(serverConnectionString, databaseName, pool: null, onDropped, ct);
 
     /// <summary>
     /// Creates the named database on the server and opens a data source for it, dropping the database again if any later step fails. The

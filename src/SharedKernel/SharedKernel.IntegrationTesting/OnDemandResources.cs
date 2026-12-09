@@ -28,7 +28,7 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="key"/> is blank.</exception>
     /// <exception cref="ObjectDisposedException">The set was disposed.</exception>
-    public Task<T> Get(string key, CancellationToken ct)
+    public async Task<T> Get(string key, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         while (true)
@@ -45,7 +45,7 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
                 continue;
             }
 
-            return value.IsCompletedSuccessfully ? value : AfterRelease(key, resource, value, ct);
+            return await (value.IsCompletedSuccessfully ? value : AfterRelease(key, resource, value, ct)).ConfigureAwait(false);
         }
     }
 

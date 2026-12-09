@@ -44,7 +44,7 @@ internal static class SettingsToolHarness
     }
 
     /// <summary>Runs the <c>settings</c> command line with <paramref name="arguments"/> against <paramref name="root"/>.</summary>
-    public static Task<(int ExitCode, string Output, string Error)> Run(string root, params string[] arguments) => Run(root, null, arguments);
+    public static async Task<(int ExitCode, string Output, string Error)> Run(string root, params string[] arguments) => await Run(root, null, arguments);
 
     /// <summary>Reads the string list at <paramref name="path"/> in the settings file.</summary>
     public static string[] List(string root, string target, params string[] path)

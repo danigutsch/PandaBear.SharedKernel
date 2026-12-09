@@ -6,20 +6,20 @@ namespace SharedKernel.RepoConfig.Tests;
 internal static class NewTestOperations
 {
     /// <summary>Runs <c>new --root &lt;workspace&gt;</c> with <paramref name="options"/>.</summary>
-    public static Task<(int ExitCode, string Output, string Error)> Run(TemporaryRepoConfigWorkspace workspace, params string[] options) =>
-        RunAt(workspace.RootPath, options);
+    public static async Task<(int ExitCode, string Output, string Error)> Run(TemporaryRepoConfigWorkspace workspace, params string[] options) =>
+        await RunAt(workspace.RootPath, options);
 
     /// <summary>Runs <c>new --root &lt;root&gt;</c> with <paramref name="options"/>.</summary>
-    public static Task<(int ExitCode, string Output, string Error)> RunAt(string root, params string[] options) =>
-        RunCommand("new", root, options);
+    public static async Task<(int ExitCode, string Output, string Error)> RunAt(string root, params string[] options) =>
+        await RunCommand("new", root, options);
 
     /// <summary>Runs <c>seed-drift</c> against the workspace.</summary>
-    public static Task<(int ExitCode, string Output, string Error)> SeedDrift(TemporaryRepoConfigWorkspace workspace, params string[] options) =>
-        RunCommand("seed-drift", workspace.RootPath, options);
+    public static async Task<(int ExitCode, string Output, string Error)> SeedDrift(TemporaryRepoConfigWorkspace workspace, params string[] options) =>
+        await RunCommand("seed-drift", workspace.RootPath, options);
 
     /// <summary>Runs the tracked-check lanes against the workspace.</summary>
-    public static Task<(int ExitCode, string Output, string Error)> CheckTracked(TemporaryRepoConfigWorkspace workspace, params string[] options) =>
-        RunCommand("check-tracked", workspace.RootPath, options);
+    public static async Task<(int ExitCode, string Output, string Error)> CheckTracked(TemporaryRepoConfigWorkspace workspace, params string[] options) =>
+        await RunCommand("check-tracked", workspace.RootPath, options);
 
     private static async Task<(int ExitCode, string Output, string Error)> RunCommand(string command, string root, string[] options)
     {

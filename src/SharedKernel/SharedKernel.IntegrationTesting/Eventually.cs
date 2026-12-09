@@ -17,8 +17,8 @@ public static class Eventually
     /// <param name="ct">The caller's token; its cancellation is not reported as a timeout.</param>
     /// <returns>A task that completes when the assertion passed.</returns>
     /// <exception cref="TimeoutException">The assertion did not pass in time; the last failure is the inner exception.</exception>
-    public static Task Succeeds(Func<CancellationToken, Task> assertion, TimeSpan timeout, CancellationToken ct) =>
-        Succeeds(assertion, timeout, DefaultInterval, ct);
+    public static async Task Succeeds(Func<CancellationToken, Task> assertion, TimeSpan timeout, CancellationToken ct) =>
+        await Succeeds(assertion, timeout, DefaultInterval, ct).ConfigureAwait(false);
 
     /// <summary>Runs the assertion until it does not throw.</summary>
     /// <param name="assertion">The assertion; it receives a token cancelled at the deadline.</param>
@@ -82,9 +82,9 @@ public static class Eventually
     /// <param name="ct">The caller's token; its cancellation is not reported as a timeout.</param>
     /// <returns>The first value the probe returned.</returns>
     /// <exception cref="TimeoutException">The probe returned no value in time.</exception>
-    public static Task<T> Until<T>(Func<CancellationToken, Task<T?>> probe, TimeSpan timeout, CancellationToken ct)
+    public static async Task<T> Until<T>(Func<CancellationToken, Task<T?>> probe, TimeSpan timeout, CancellationToken ct)
         where T : class =>
-        Until(probe, timeout, DefaultInterval, ct);
+        await Until(probe, timeout, DefaultInterval, ct).ConfigureAwait(false);
 
     /// <summary>Runs the probe until it returns a value.</summary>
     /// <typeparam name="T">The value type.</typeparam>

@@ -30,7 +30,7 @@ public sealed class PlaywrightInstaller
     /// <exception cref="InvalidOperationException">The build output has no <c>playwright.ps1</c>, or a process failed.</exception>
     /// <exception cref="TimeoutException">The installation did not finish in time; its process is stopped first.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<string> Install(
+    public async Task<string> Install(
         string root,
         string project,
         IEnumerable<string> browsers,
@@ -44,7 +44,7 @@ public sealed class PlaywrightInstaller
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(browsers);
         ArgumentNullException.ThrowIfNull(progress);
-        return PlaywrightInstallation.Run(
+        return await PlaywrightInstallation.Run(
             root,
             project,
             browsers,
@@ -53,6 +53,6 @@ public sealed class PlaywrightInstaller
             _machine.Run,
             ct,
             onlyShell: onlyShell,
-            runInstaller: (fileName, arguments, directory, token) => _machine.RunStreaming(fileName, arguments, directory, progress, token));
+            runInstaller: (fileName, arguments, directory, token) => _machine.RunStreaming(fileName, arguments, directory, progress, token)).ConfigureAwait(false);
     }
 }

@@ -50,8 +50,8 @@ public sealed class CandidateStager
     /// <exception cref="InvalidDataException">A package or the release manifest does not match the pin.</exception>
     /// <exception cref="HttpRequestException">A download failed.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task Stage(CandidateStagingRequest request, IReleaseAssets? release, TextWriter output, CancellationToken ct) =>
-        Stage(request, release, output, output, ct);
+    public async Task Stage(CandidateStagingRequest request, IReleaseAssets? release, TextWriter output, CancellationToken ct) =>
+        await Stage(request, release, output, output, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Validates the pin, checks the SDK lockstep and the library checkout, then stages every missing package and writes the
@@ -74,7 +74,7 @@ public sealed class CandidateStager
     /// <exception cref="InvalidDataException">A package, the release manifest, or the release archive does not match the pin.</exception>
     /// <exception cref="HttpRequestException">A download failed.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task Stage(CandidateStagingRequest request, IReleaseAssets? release, TextWriter output, TextWriter error, CancellationToken ct)
+    public async Task Stage(CandidateStagingRequest request, IReleaseAssets? release, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(output);
@@ -85,6 +85,6 @@ public sealed class CandidateStager
         }
 
         var services = new CandidateStagingServices(_machine.RunGit, _createHttpHandler, DownloadTimeProvider ?? _machine.TimeProvider, Limits, _userAgent);
-        return CandidateStaging.Run(request, release, services, output, error, ct);
+        await CandidateStaging.Run(request, release, services, output, error, ct).ConfigureAwait(false);
     }
 }

@@ -4,7 +4,7 @@ namespace SharedKernel.Repository.Tests;
 internal static class GitCheckout
 {
     /// <summary>Initializes an empty Git work tree in <paramref name="directory"/>.</summary>
-    public static Task Init(string directory, CancellationToken ct) => RealProcess.Run("git", ["init", "--quiet"], directory, ct);
+    public static async Task Init(string directory, CancellationToken ct) => await RealProcess.Run("git", ["init", "--quiet"], directory, ct);
 
     /// <summary>Runs Git and <c>dotnet format</c> for real and answers every other request with <paramref name="fake"/>.</summary>
     public static Func<string, string[], string, CancellationToken, Task<string>> RealGitAndFormat(ProcessLog fake) =>

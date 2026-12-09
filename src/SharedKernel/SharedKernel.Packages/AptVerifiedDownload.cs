@@ -7,8 +7,8 @@ namespace SharedKernel.Packages;
 internal static class AptVerifiedDownload
 {
     /// <summary>Downloads the authenticated dependency closure, verifies the declared pins, then installs the private snapshot.</summary>
-    internal static Task<Result> Run(IProcessRunner runner, PackageRequirement[] changes, IReadOnlyList<string> selectors, CancellationToken token)
-        => AptPrivateDirectory.Run(runner, (directory, ct) => Download(runner, changes, selectors, directory, ct), token);
+    internal static async Task<Result> Run(IProcessRunner runner, PackageRequirement[] changes, IReadOnlyList<string> selectors, CancellationToken token)
+        => await AptPrivateDirectory.Run(runner, (directory, ct) => Download(runner, changes, selectors, directory, ct), token).ConfigureAwait(false);
 
     private static async Task<Result> Download(IProcessRunner runner, PackageRequirement[] changes, IReadOnlyList<string> selectors, string directory, CancellationToken token)
     {

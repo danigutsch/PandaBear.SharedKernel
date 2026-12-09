@@ -48,8 +48,8 @@ internal sealed class HoldTransaction : IAsyncDisposable
         _ = await dbContext.Database.SqlQuery<int>($"SELECT 1 AS \"Value\"").ToListAsync(ct);
 
     /// <summary>Reads restraining IDs for an advisory query against the caller's document scope.</summary>
-    public Task<List<Guid>> ReadRestrainingHoldIds(DispositionScope scope, DateTimeOffset at, CancellationToken ct) =>
-        dbContext.Set<Hold>().AsNoTracking()
+    public async Task<List<Guid>> ReadRestrainingHoldIds(DispositionScope scope, DateTimeOffset at, CancellationToken ct) =>
+        await dbContext.Set<Hold>().AsNoTracking()
             .Where(hold => hold.Scope == scope)
             .WhereRestrainingAt(at)
             .Select(hold => hold.Id)

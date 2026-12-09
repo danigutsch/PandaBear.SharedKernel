@@ -147,14 +147,14 @@ public sealed class ConcurrencyHeadersTests
     }
 
     [Fact]
-    public void An_update_requires_a_request_and_an_operation()
+    public async Task An_update_requires_a_request_and_an_operation()
     {
         // Arrange
         var request = ConcurrencyTestSupport.RequestWithIfMatch("\"5\"");
 
         // Act
-        var noRequest = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<object?>)(() => ConcurrencyHeaders.Update(null!, _ => ValueTask.FromResult(Result.Ok()))));
-        var noOperation = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<object?>)(() => ConcurrencyHeaders.Update(request, null!)));
+        var noRequest = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => ConcurrencyHeaders.Update(null!, _ => ValueTask.FromResult(Result.Ok()))));
+        var noOperation = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => ConcurrencyHeaders.Update(request, null!)));
 
         // Assert
         noRequest.ParamName.ShouldBe("request");

@@ -75,7 +75,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
     /// <exception cref="InvalidOperationException">
     /// Thrown when the start delegate calls this method on the same instance from its synchronous part.
     /// </exception>
-    public Task<T> Get(CancellationToken ct)
+    public async Task<T> Get(CancellationToken ct)
     {
         // Lock is recursive and nothing is published until the delegate returns, so a nested call would start again, forever.
         if (_gate.IsHeldByCurrentThread)
@@ -96,7 +96,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
             started = _started ??= Begin(_start, _startCancellation.Token);
         }
 
-        return Wait(started, ct);
+        return await Wait(started, ct).ConfigureAwait(false);
     }
 
     /// <summary>

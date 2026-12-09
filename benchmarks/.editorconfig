@@ -3,7 +3,11 @@
 # discovery and lifecycle behavior. Owner: benchmark maintainers. Remove CA1822 when benchmark
 # methods can be made static without changing benchmark scenario shape or lifecycle semantics.
 # Benchmark return values are measured outputs, not domain validation contracts.
+# Benchmarks and their workloads return the measured ValueTask or Task directly, so a result does not include an added
+# async state machine and stays comparable with the recorded baselines. Owner: benchmark maintainers. Remove SKSTYLE021
+# when the baselines are re-recorded with awaited returns.
 [*.cs]
 dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1822.severity = none
 dotnet_diagnostic.SKSTYLE009.severity = none
+dotnet_diagnostic.SKSTYLE021.severity = none

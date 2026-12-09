@@ -47,8 +47,8 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
 
     /// <inheritdoc />
     /// <remarks>Guest paths use POSIX syntax. Arguments come from ArgumentList. The guest uses the invariant locale and does not inherit the controller environment.</remarks>
-    public Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken) =>
-        controller.Run(CreateCommand(startInfo), forward, cancellationToken);
+    public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken) =>
+        await controller.Run(CreateCommand(startInfo), forward, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Builds a pinned client invocation for a caller that needs bounded binary input or output.</summary>
     /// <remarks>Keep this transport open until the client exits. Pass sensitive input through the redirected standard input.</remarks>
@@ -72,7 +72,7 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
     /// <param name="cancellationToken">Cancels the transfer.</param>
     /// <returns>The client exit code and its captured diagnostics.</returns>
     /// <exception cref="ArgumentException">A path is not a suitable absolute file path.</exception>
-    public Task<ProcessOutput> Upload(string localFile, string guestFile, CancellationToken cancellationToken)
+    public async Task<ProcessOutput> Upload(string localFile, string guestFile, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(localFile);
         ArgumentException.ThrowIfNullOrWhiteSpace(guestFile);
@@ -90,7 +90,7 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
         client.ArgumentList.Add(localFile);
         var address = target.Address.AddressFamily == AddressFamily.InterNetworkV6 ? $"[{target.Address}]" : target.Address.ToString();
         client.ArgumentList.Add(address + ":" + guestFile);
-        return controller.Run(client, null, cancellationToken);
+        return await controller.Run(client, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

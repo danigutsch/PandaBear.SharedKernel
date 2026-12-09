@@ -39,8 +39,8 @@ internal sealed class GitBase
 
     /// <summary>Checks the revision's spelling, finds git, and confirms that the revision names a commit.</summary>
     /// <exception cref="InvalidOperationException">The revision is not a plain revision name, git is missing, or the revision is not a commit.</exception>
-    public static Task<GitBase> Open(SecretsPrograms programs, string root, string revision, CancellationToken cancellationToken) =>
-        Open(programs, root, revision, GitStartInfo.Timeout, cancellationToken);
+    public static async Task<GitBase> Open(SecretsPrograms programs, string root, string revision, CancellationToken cancellationToken) =>
+        await Open(programs, root, revision, GitStartInfo.Timeout, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Opens the base revision as <see cref="Open(SecretsPrograms, string, string, CancellationToken)"/> does, ending each git call after <paramref name="timeout"/>.</summary>
     /// <exception cref="InvalidOperationException">The revision is not a plain revision name, git is missing, git does not finish in time, or the revision is not a commit.</exception>

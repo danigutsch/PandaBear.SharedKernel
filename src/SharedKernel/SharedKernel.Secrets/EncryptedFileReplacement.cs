@@ -18,8 +18,8 @@ internal static class EncryptedFileReplacement
     /// <summary>Writes <paramref name="document"/> in place of <paramref name="destination"/> when it still holds <paramref name="expected"/>.</summary>
     /// <exception cref="InvalidOperationException">The file changed since it was read.</exception>
     /// <exception cref="IOException">The new version could not be written, swapped in, or flushed to disk.</exception>
-    public static Task Replace(string destination, byte[] expected, string document, TimeSpan readTimeout, CancellationToken cancellationToken) =>
-        Replace(destination, expected, document, readTimeout, beforeSwap: null, cancellationToken);
+    public static async Task Replace(string destination, byte[] expected, string document, TimeSpan readTimeout, CancellationToken cancellationToken) =>
+        await Replace(destination, expected, document, readTimeout, beforeSwap: null, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Replaces the file like the other overload, and calls <paramref name="beforeSwap"/> just before the new version takes its place.</summary>
     /// <exception cref="InvalidOperationException">The file changed since it was read.</exception>

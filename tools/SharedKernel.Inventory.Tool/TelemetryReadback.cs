@@ -36,11 +36,11 @@ internal static class TelemetryReadback
         return result.IsSuccess && (metrics ? PrometheusSample(result.Value) : result.Value == "401")
             && (pid is null || pid == await ProcessId(observer, container, token).ConfigureAwait(false));
 
-        Task<Result<string>> Get(string path, string[] flags)
+        async Task<Result<string>> Get(string path, string[] flags)
         {
             string[] args = ["--noproxy", "*", "--silent", "--max-time", "10", .. flags, new Uri(url, path).AbsoluteUri];
-            return pid is null ? ServiceGuest.Read(observer, "/usr/bin/curl", args, token)
-                : ServiceGuest.Read(observer, "/usr/bin/nsenter", ["--target", pid, "--net", "--", "/usr/bin/curl", .. args], token);
+            return await (pid is null ? ServiceGuest.Read(observer, "/usr/bin/curl", args, token)
+                : ServiceGuest.Read(observer, "/usr/bin/nsenter", ["--target", pid, "--net", "--", "/usr/bin/curl", .. args], token)).ConfigureAwait(false);
         }
     }
 

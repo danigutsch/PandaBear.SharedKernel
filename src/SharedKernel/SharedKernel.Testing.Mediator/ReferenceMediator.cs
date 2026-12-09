@@ -29,7 +29,7 @@ public sealed class ReferenceMediator : IMediator
     }
 
     /// <inheritdoc />
-    public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken ct)
+    public async ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -39,7 +39,7 @@ public sealed class ReferenceMediator : IMediator
                 $"Reference request dispatch is not available for request type '{request.GetType().FullName}'.");
         }
 
-        return route.Invoke(request, ct);
+        return await route.Invoke(request, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -65,17 +65,17 @@ public sealed class ReferenceMediator : IMediator
     }
 
     /// <inheritdoc />
-    public ValueTask Publish<TNotification>(TNotification notification, CancellationToken ct)
+    public async ValueTask Publish<TNotification>(TNotification notification, CancellationToken ct)
         where TNotification : INotification
     {
         ArgumentNullException.ThrowIfNull(notification);
 
         if (!notificationRoutes.TryGetValue(notification.GetType(), out var route))
         {
-            return ValueTask.CompletedTask;
+            return;
         }
 
-        return route.Publish(notification, ct);
+        await route.Publish(notification, ct).ConfigureAwait(false);
     }
 
     /// <summary>Returns the boxed handler result as <typeparamref name="TResponse" />, or throws when its runtime type does not match.</summary>
@@ -109,15 +109,15 @@ public sealed class ReferenceMediator : IMediator
     {
         /// <summary>Dispatches the request through the pipelines to its handler, and throws when there is not exactly one handler.</summary>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
-        public ValueTask<TResponse> Invoke<TResponse>(IRequest<TResponse> request, CancellationToken ct)
+        public async ValueTask<TResponse> Invoke<TResponse>(IRequest<TResponse> request, CancellationToken ct)
         {
             ArgumentNullException.ThrowIfNull(request);
 
             return registrations.Count switch
             {
-                0 => ThrowNoHandler(request),
-                1 => InvokeCore(request, ct),
-                _ => ThrowAmbiguousHandlers(request, registrations.Count),
+                0 => await ThrowNoHandler(request).ConfigureAwait(false),
+                1 => await InvokeCore(request, ct).ConfigureAwait(false),
+                _ => await ThrowAmbiguousHandlers(request, registrations.Count).ConfigureAwait(false),
             };
         }
 

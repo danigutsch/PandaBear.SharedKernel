@@ -74,10 +74,10 @@ public sealed class StreamFormFile : IFormFile
     }
 
     /// <inheritdoc />
-    public Task CopyToAsync(Stream target, CancellationToken cancellationToken = default)
+    public async Task CopyToAsync(Stream target, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        return _content.CopyToAsync(target, cancellationToken);
+        await _content.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
     }
 }

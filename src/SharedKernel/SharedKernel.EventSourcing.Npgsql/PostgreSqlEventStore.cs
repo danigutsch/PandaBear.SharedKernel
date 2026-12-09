@@ -92,17 +92,17 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
     /// Creates or upgrades the provider schema and tables.
     /// </summary>
     /// <param name="ct">The cancellation token.</param>
-    public ValueTask Initialize(CancellationToken ct) => PostgreSqlEventSourcingSchema.Initialize(dataSource, options, ct);
+    public async ValueTask Initialize(CancellationToken ct) => await PostgreSqlEventSourcingSchema.Initialize(dataSource, options, ct);
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
+    public async ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
         StreamId streamId,
         ExpectedStreamRevision expectedRevision,
         IReadOnlyCollection<object> events,
-        CancellationToken ct) => AppendEvents(streamId, expectedRevision, events, causationEventId: null, ct);
+        CancellationToken ct) => await AppendEvents(streamId, expectedRevision, events, causationEventId: null, ct);
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
+    public async ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
         StreamId streamId,
         ExpectedStreamRevision expectedRevision,
         IReadOnlyCollection<object> events,
@@ -114,7 +114,7 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
             throw new ArgumentException("The causation event identifier must be nonempty.", nameof(causationEventId));
         }
 
-        return AppendEvents(streamId, expectedRevision, events, causationEventId, ct);
+        return await AppendEvents(streamId, expectedRevision, events, causationEventId, ct);
     }
 
     private async ValueTask<IReadOnlyCollection<EventEnvelope>> AppendEvents(

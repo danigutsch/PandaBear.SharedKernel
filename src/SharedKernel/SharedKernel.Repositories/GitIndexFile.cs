@@ -31,8 +31,8 @@ public sealed record GitIndexFile
     /// <exception cref="ArgumentNullException"><paramref name="root"/> or <paramref name="pathspecs"/> is null.</exception>
     /// <exception cref="InvalidDataException">The selected index contains a malformed or unmerged entry.</exception>
     /// <exception cref="InvalidOperationException">Git fails or the selection includes a symbolic link or submodule.</exception>
-    public static Task<IReadOnlyList<GitIndexFile>> List(string root, IReadOnlyList<string> pathspecs, CancellationToken cancellationToken) =>
-        List(root, pathspecs, indexFile: null, cancellationToken);
+    public static async Task<IReadOnlyList<GitIndexFile>> List(string root, IReadOnlyList<string> pathspecs, CancellationToken cancellationToken) =>
+        await List(root, pathspecs, indexFile: null, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Snapshots regular files from an explicitly selected index, including a partial-commit hook's temporary index.</summary>
     /// <param name="root">The repository working directory.</param>

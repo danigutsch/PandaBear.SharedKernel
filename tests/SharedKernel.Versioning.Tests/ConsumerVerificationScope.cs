@@ -165,12 +165,12 @@ internal sealed partial class ConsumerVerificationScope : IDisposable
     /// <summary>
     /// Runs the verify-consumer command for the candidate and repository with the given options and command.
     /// </summary>
-    public Task<CommandLineInvocation> Verify(string[] command, CancellationToken ct, params string[] options) =>
-        VersioningCommandLineRunner.Invoke(["verify-consumer", "--candidate", Manifest, "--repo-root", Root, .. options, "--", .. command], ct);
+    public async Task<CommandLineInvocation> Verify(string[] command, CancellationToken ct, params string[] options) =>
+        await VersioningCommandLineRunner.Invoke(["verify-consumer", "--candidate", Manifest, "--repo-root", Root, .. options, "--", .. command], ct);
 
     /// <summary>Runs the verifier with an explicitly named consumer recipe.</summary>
-    public Task<CommandLineInvocation> VerifyRecipe(string recipe, CancellationToken ct, params string[] options) =>
-        VersioningCommandLineRunner.Invoke(["verify-consumer", "--candidate", Manifest, "--repo-root", Root, "--recipe", recipe, .. options], ct);
+    public async Task<CommandLineInvocation> VerifyRecipe(string recipe, CancellationToken ct, params string[] options) =>
+        await VersioningCommandLineRunner.Invoke(["verify-consumer", "--candidate", Manifest, "--repo-root", Root, "--recipe", recipe, .. options], ct);
 
     /// <summary>
     /// Deletes the consumer repository and the candidate directory.

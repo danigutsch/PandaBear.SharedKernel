@@ -89,7 +89,7 @@ internal sealed class K6TestRepository : IDisposable
         Directory.Exists(ResultsDirectory) ? Directory.GetDirectories(ResultsDirectory) : [];
 
     /// <summary>Parses and runs a command line against this repository and returns its exit code.</summary>
-    public Task<int> Invoke(string[] args, CancellationToken ct)
+    public async Task<int> Invoke(string[] args, CancellationToken ct)
     {
         var configuration = new InvocationConfiguration
         {
@@ -98,7 +98,7 @@ internal sealed class K6TestRepository : IDisposable
             // Signal handlers are process-wide, so the test host registers none.
             ProcessTerminationTimeout = null,
         };
-        return Create().Parse(args).InvokeAsync(configuration, ct);
+        return await Create().Parse(args).InvokeAsync(configuration, ct);
     }
 
     /// <summary>Creates the root command wired to this repository's root, environment, and executables.</summary>

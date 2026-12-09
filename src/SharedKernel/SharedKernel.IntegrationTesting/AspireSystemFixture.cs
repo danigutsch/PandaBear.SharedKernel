@@ -34,7 +34,7 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     /// <summary>Gets the application of the default profile, starting it on the first demand.</summary>
     /// <param name="ct">The caller's token; cancelling it abandons only this wait.</param>
     /// <returns>The started application.</returns>
-    public Task<AspireTestApplication> Application(CancellationToken ct) => Application(DefaultProfile, ct);
+    public async Task<AspireTestApplication> Application(CancellationToken ct) => await Application(DefaultProfile, ct).ConfigureAwait(false);
 
     /// <summary>Gets the application of a profile, starting it on the first demand; every later caller shares it until it is stopped.</summary>
     /// <param name="profile">The profile, which names its own application and folder.</param>
@@ -42,7 +42,7 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     /// <returns>The started application.</returns>
     /// <exception cref="ArgumentException"><paramref name="profile"/> is blank.</exception>
     /// <exception cref="ObjectDisposedException">The fixture was disposed.</exception>
-    public Task<AspireTestApplication> Application(string profile, CancellationToken ct) => ApplicationOf(_applications.Get(profile, ct));
+    public async Task<AspireTestApplication> Application(string profile, CancellationToken ct) => await ApplicationOf(_applications.Get(profile, ct)).ConfigureAwait(false);
 
     /// <summary>
     /// Stops the application of one profile and removes its folder; the other profiles keep running. The next demand of the profile starts
@@ -58,7 +58,7 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     /// that asks for the profile while it stops gets the stopping application or the next one. After the fixture is disposed it does nothing.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="profile"/> is blank.</exception>
-    public ValueTask Stop(string profile) => _applications.Release(profile);
+    public async ValueTask Stop(string profile) => await _applications.Release(profile).ConfigureAwait(false);
 
     /// <summary>Stops every started application, then removes the workspace.</summary>
     /// <returns>A task that completes when everything is cleaned up.</returns>

@@ -16,7 +16,7 @@ internal sealed class ProtobufEventEnvelopePublisher(
     IEventEnvelopePublisher? inner) : IEventEnvelopePublisher
 {
     /// <inheritdoc />
-    public ValueTask Publish(EventEnvelope envelope, CancellationToken ct)
+    public async ValueTask Publish(EventEnvelope envelope, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(envelope);
         ct.ThrowIfCancellationRequested();
@@ -29,7 +29,8 @@ internal sealed class ProtobufEventEnvelopePublisher(
             var generated = generatedConsumers.Any(candidate => string.Equals(candidate.EventType, envelope.EventType, StringComparison.Ordinal));
             if (registration is not null && !generated)
             {
-                return registration.Handle(scopeFactory, envelope, ct);
+                await registration.Handle(scopeFactory, envelope, ct).ConfigureAwait(false);
+                return;
             }
 
             if (inner is null)
@@ -42,7 +43,8 @@ internal sealed class ProtobufEventEnvelopePublisher(
 
         if (inner is not null)
         {
-            return inner.Publish(envelope, ct);
+            await inner.Publish(envelope, ct).ConfigureAwait(false);
+            return;
         }
 
         throw new NotSupportedException(

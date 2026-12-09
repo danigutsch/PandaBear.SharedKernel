@@ -159,14 +159,14 @@ public static class HttpOutcomeMapper
     /// <param name="validationProblemJson">The source-generated validation problem JSON metadata.</param>
     /// <param name="ct">The token used while sending the request and reading its response body.</param>
     /// <returns>The materialized HTTP outcome.</returns>
-    public static Task<HttpOutcome<TValue>> Send<TValue>(
+    public static async Task<HttpOutcome<TValue>> Send<TValue>(
         HttpClient httpClient,
         HttpRequestMessage request,
         HttpStatusCode successStatusCode,
         JsonTypeInfo<TValue> valueJson,
         JsonTypeInfo<ContractValidationProblemDto> validationProblemJson,
         CancellationToken ct) =>
-        SendCore(httpClient, request, successStatusCode, valueJson, validationProblemJson, validateValue: null, ct);
+        await SendCore(httpClient, request, successStatusCode, valueJson, validationProblemJson, validateValue: null, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Sends an HTTP request and validates a materialized success value before recording the outcome.
@@ -192,7 +192,7 @@ public static class HttpOutcomeMapper
     /// <returns>
     /// The materialized HTTP outcome. A rejected value produces a malformed-body outcome with the original status.
     /// </returns>
-    public static Task<HttpOutcome<TValue>> Send<TValue>(
+    public static async Task<HttpOutcome<TValue>> Send<TValue>(
         HttpClient httpClient,
         HttpRequestMessage request,
         HttpStatusCode successStatusCode,
@@ -202,7 +202,7 @@ public static class HttpOutcomeMapper
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(validateValue);
-        return SendCore(httpClient, request, successStatusCode, valueJson, validationProblemJson, validateValue, ct);
+        return await SendCore(httpClient, request, successStatusCode, valueJson, validationProblemJson, validateValue, ct).ConfigureAwait(false);
     }
 
     private static async Task<HttpOutcome<TValue>> SendCore<TValue>(

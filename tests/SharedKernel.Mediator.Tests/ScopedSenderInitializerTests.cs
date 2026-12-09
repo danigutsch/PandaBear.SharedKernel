@@ -108,10 +108,10 @@ public sealed class ScopedSenderInitializerTests
         var sender = new ScopedSender(
             provider.GetRequiredService<IServiceScopeFactory>(),
             callerScope.ServiceProvider,
-            (caller, operation) =>
+            async (caller, operation) =>
             {
                 operation.GetRequiredService<ScopeMarker>().Value = "operation";
-                return recorder.Record(caller, operation);
+                await recorder.Record(caller, operation);
             });
 
         // Act

@@ -175,14 +175,14 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <exception cref="IOException">A stream transfer failed.</exception>
     /// <exception cref="TimeoutException">The process runs longer than the time limit.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the run.</exception>
-    public Task<int> RunToStreams(
+    public async Task<int> RunToStreams(
         ProcessStartInfo startInfo,
         Stream output,
         long maxOutputBytes,
         Stream error,
         long maxErrorBytes,
         CancellationToken cancellationToken) =>
-        RunBytes(startInfo, null, output, maxOutputBytes, error, maxErrorBytes, cancellationToken);
+        await RunBytes(startInfo, null, output, maxOutputBytes, error, maxErrorBytes, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Writes and closes the child's standard input while transferring its two output streams under independent byte limits.</summary>
     /// <param name="startInfo">The direct child process to start, with an absolute executable path.</param>
@@ -200,7 +200,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <exception cref="IOException">A stream transfer failed.</exception>
     /// <exception cref="TimeoutException">The process exceeded its time limit.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the run.</exception>
-    public Task<int> RunToStreams(
+    public async Task<int> RunToStreams(
         ProcessStartInfo startInfo,
         ReadOnlyMemory<byte> standardInput,
         Stream output,
@@ -208,7 +208,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
         Stream error,
         long maxErrorBytes,
         CancellationToken cancellationToken) =>
-        RunBytes(startInfo, standardInput, output, maxOutputBytes, error, maxErrorBytes, cancellationToken);
+        await RunBytes(startInfo, standardInput, output, maxOutputBytes, error, maxErrorBytes, cancellationToken).ConfigureAwait(false);
 
     private async Task<int> RunBytes(
         ProcessStartInfo startInfo,

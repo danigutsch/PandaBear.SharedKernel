@@ -48,8 +48,8 @@ public sealed class ChromiumDocumentRenderer
     /// <exception cref="IOException">The private normalization files could not be written or cleaned up.</exception>
     /// <exception cref="TimeoutException">The rendering or cleanup deadline elapsed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    public Task<ReadOnlyMemory<byte>> Render(DocumentRenderRequest request, DateTimeOffset documentDate, CancellationToken ct) =>
-        Render(request, documentDate, includePageNumbers: false, ct);
+    public async Task<ReadOnlyMemory<byte>> Render(DocumentRenderRequest request, DateTimeOffset documentDate, CancellationToken ct) =>
+        await Render(request, documentDate, includePageNumbers: false, ct).ConfigureAwait(false);
 
     /// <summary>Renders a structured PDF with optional centered page numbers marked as pagination artifacts.</summary>
     /// <param name="request">The trusted structured input, with any logo embedded as a bounded raster data URI.</param>
@@ -195,7 +195,7 @@ public sealed class ChromiumDocumentRenderer
         }
     }
 
-    private static Task CloseContext(IBrowserContext context) => context.CloseAsync().WaitAsync(CleanupTimeout);
+    private static async Task CloseContext(IBrowserContext context) => await context.CloseAsync().WaitAsync(CleanupTimeout).ConfigureAwait(false);
 
     private static void RequireOffline(int attemptedRequest)
     {

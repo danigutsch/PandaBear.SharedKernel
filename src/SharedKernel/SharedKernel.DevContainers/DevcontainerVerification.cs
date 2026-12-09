@@ -131,8 +131,8 @@ public static partial class DevcontainerVerification
     }
 
     // A linked worktree's .git file points into the main repository, which the container needs for Git to work.
-    private static Task<string?> FindGitCommonDirectory(string root, CancellationToken ct) =>
-        FindGitCommonDirectory(root, PathExecutableResolver.Default, GitStartInfo.Timeout, ct);
+    private static async Task<string?> FindGitCommonDirectory(string root, CancellationToken ct) =>
+        await FindGitCommonDirectory(root, PathExecutableResolver.Default, GitStartInfo.Timeout, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Returns the common Git directory of the linked worktree at <paramref name="root"/>, or <see langword="null"/> when
@@ -154,7 +154,7 @@ public static partial class DevcontainerVerification
         return result.ExitCode == 0 && commonDirectory.Length > 0 ? Path.GetFullPath(commonDirectory, root) : null;
     }
 
-    private static Task<int> RunCli(
+    private static async Task<int> RunCli(
         DevcontainerCli cli,
         string root,
         IEnumerable<string> arguments,
@@ -177,11 +177,11 @@ public static partial class DevcontainerVerification
             startInfo.ArgumentList.Add(argument);
         }
 
-        return DevcontainerProcess.Run(startInfo, output, output, logPath, capturedOutput, ct);
+        return await DevcontainerProcess.Run(startInfo, output, output, logPath, capturedOutput, ct).ConfigureAwait(false);
     }
 
-    private static Task WriteMetadata(DevcontainerVerificationOptions options, DevcontainerCli cli, string containerId, CancellationToken ct) =>
-        File.WriteAllTextAsync(
+    private static async Task WriteMetadata(DevcontainerVerificationOptions options, DevcontainerCli cli, string containerId, CancellationToken ct) =>
+        await File.WriteAllTextAsync(
             Path.Combine(options.LogDirectory, "metadata.txt"),
             $"""
             workspace_folder={options.Root}
@@ -190,7 +190,7 @@ public static partial class DevcontainerVerification
             container_id={containerId}
 
             """.ReplaceLineEndings("\n"),
-            ct);
+            ct).ConfigureAwait(false);
 
     // Cleanup also runs after cancellation, so it has its own deadline. A failed removal is reported, not raised.
     private static async Task RemoveContainer(string docker, string containerId, bool keepContainer, TextWriter output)
@@ -225,8 +225,8 @@ public static partial class DevcontainerVerification
         await output.WriteLineAsync($"Could not remove devcontainer '{escapedId}'; remove it with docker rm -f.").ConfigureAwait(false);
     }
 
-    private static Task WriteStep(TextWriter output, string message) =>
-        output.WriteLineAsync($"{Environment.NewLine}==> {message}");
+    private static async Task WriteStep(TextWriter output, string message) =>
+        await output.WriteLineAsync($"{Environment.NewLine}==> {message}").ConfigureAwait(false);
 
     private static string? LastContainerId(string text)
     {

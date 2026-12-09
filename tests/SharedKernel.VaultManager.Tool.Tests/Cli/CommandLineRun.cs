@@ -11,8 +11,8 @@ namespace SharedKernel.VaultManager.Tool.Tests.Cli;
 internal sealed record CommandLineRun(int ExitCode, string Output, string Error)
 {
     /// <summary>Parses and invokes a command line on the real <c>vault</c> command tree with every output captured.</summary>
-    public static Task<CommandLineRun> Invoke(VaultCommandEnvironment environment, IReadOnlyList<string> args, CancellationToken ct) =>
-        Invoke(VaultCommandLine.Create(environment), args, ct);
+    public static async Task<CommandLineRun> Invoke(VaultCommandEnvironment environment, IReadOnlyList<string> args, CancellationToken ct) =>
+        await Invoke(VaultCommandLine.Create(environment), args, ct);
 
     /// <summary>Parses and invokes a command line on a command tree with every output captured.</summary>
     public static async Task<CommandLineRun> Invoke(RootCommand command, IReadOnlyList<string> args, CancellationToken ct)

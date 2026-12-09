@@ -17,12 +17,12 @@ internal sealed class HttpOutcomeMapperTestHandler(
     /// <summary>Gets the scheme of the <c>Authorization</c> header of the last request, or <see langword="null" /> when it had none.</summary>
     public string? ObservedAuthorizationScheme { get; private set; }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         ObservedCancellationToken = cancellationToken;
         ObservedMethod = request.Method;
         ObservedRequestUri = request.RequestUri;
         ObservedAuthorizationScheme = request.Headers.Authorization?.Scheme;
-        return send(request, cancellationToken);
+        return await send(request, cancellationToken);
     }
 }

@@ -22,14 +22,14 @@ internal static class VersioningCommandLineRunner
     /// <summary>
     /// Invokes the command line with empty input and the system clock.
     /// </summary>
-    public static Task<CommandLineInvocation> Invoke(string[] args, CancellationToken ct) =>
-        Invoke(args, string.Empty, TimeProvider.System, ct);
+    public static async Task<CommandLineInvocation> Invoke(string[] args, CancellationToken ct) =>
+        await Invoke(args, string.Empty, TimeProvider.System, ct);
 
     /// <summary>
     /// Invokes the command line with the given standard input text and the system clock.
     /// </summary>
-    public static Task<CommandLineInvocation> Invoke(string[] args, string input, CancellationToken ct) =>
-        Invoke(args, input, TimeProvider.System, ct);
+    public static async Task<CommandLineInvocation> Invoke(string[] args, string input, CancellationToken ct) =>
+        await Invoke(args, input, TimeProvider.System, ct);
 
     /// <summary>
     /// Invokes the command line with the given standard input text and time provider.
@@ -43,14 +43,14 @@ internal static class VersioningCommandLineRunner
     /// <summary>
     /// Invokes the command line with the given input reader and the system clock.
     /// </summary>
-    public static Task<CommandLineInvocation> Invoke(string[] args, TextReader input, CancellationToken ct) =>
-        Invoke(args, input, TimeProvider.System, ct);
+    public static async Task<CommandLineInvocation> Invoke(string[] args, TextReader input, CancellationToken ct) =>
+        await Invoke(args, input, TimeProvider.System, ct);
 
     /// <summary>
     /// Invokes the command line in process with unwrapped help, capturing exit code, output, and error.
     /// </summary>
-    public static Task<CommandLineInvocation> Invoke(string[] args, TextReader input, TimeProvider timeProvider, CancellationToken ct) =>
-        Invoke(VersioningCommandLine.Create(input, timeProvider), args, ct);
+    public static async Task<CommandLineInvocation> Invoke(string[] args, TextReader input, TimeProvider timeProvider, CancellationToken ct) =>
+        await Invoke(VersioningCommandLine.Create(input, timeProvider), args, ct);
 
     /// <summary>Invokes a command tree built with the test's process runner.</summary>
     internal static async Task<CommandLineInvocation> Invoke(RootCommand command, string[] args, CancellationToken ct)

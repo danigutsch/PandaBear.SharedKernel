@@ -17,7 +17,7 @@ public static class RepositoryScaffold
     /// existing file or Git setting, writes nothing and returns 1, in a preview too.
     /// </summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="featureIds"/>, <paramref name="output"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         string rootPath,
         string? name,
         string defaultBranch,
@@ -28,12 +28,12 @@ public static class RepositoryScaffold
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken) =>
-        Run(rootPath, name, defaultBranch, language, sdkVersion, featureIds, null, force, output, error, cancellationToken);
+        await Run(rootPath, name, defaultBranch, language, sdkVersion, featureIds, null, force, output, error, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Previews or creates a repository, including any explicitly supplied write-once policy files.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="featureIds"/>, <paramref name="output"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">A policy source is missing, invalid, too large, or references a missing value.</exception>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         string rootPath,
         string? name,
         string defaultBranch,
@@ -45,7 +45,7 @@ public static class RepositoryScaffold
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken) =>
-        Run(rootPath, name, defaultBranch, language, sdkVersion, featureIds, policySources, null, force, output, error, cancellationToken);
+        await Run(rootPath, name, defaultBranch, language, sdkVersion, featureIds, policySources, null, force, output, error, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Previews or creates a repository, including optional policy files and a digest-pinned Dev Container.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="featureIds"/>, <paramref name="output"/> or <paramref name="error"/> is <see langword="null"/>.</exception>

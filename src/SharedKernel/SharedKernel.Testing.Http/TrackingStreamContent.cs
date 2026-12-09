@@ -14,9 +14,9 @@ public sealed class TrackingStreamContent(Stream source) : HttpContent
     public int SerializationCount => Volatile.Read(ref _serializationCount);
 
     /// <inheritdoc />
-    protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+    protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
     {
-        return SerializeToStreamAsync(stream, context, CancellationToken.None);
+        await SerializeToStreamAsync(stream, context, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

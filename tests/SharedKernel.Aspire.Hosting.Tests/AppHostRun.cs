@@ -31,5 +31,5 @@ internal sealed class AppHostRun : IAsyncDisposable
     public void Stop() => ((ApplicationLifetime)provider.GetRequiredService<IHostApplicationLifetime>()).NotifyStopped();
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => provider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await provider.DisposeAsync();
 }

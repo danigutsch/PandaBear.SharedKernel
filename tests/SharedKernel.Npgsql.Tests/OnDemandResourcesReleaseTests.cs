@@ -160,10 +160,10 @@ public sealed class OnDemandResourcesReleaseTests
             _ = await resources.Get("racing", ct);
             using var gate = new Barrier(2);
             var demand = Task.Run(
-                () =>
+                async () =>
                 {
                     gate.SignalAndWait(ct);
-                    return resources.Get("racing", ct);
+                    return await resources.Get("racing", ct);
                 },
                 ct);
             var release = Task.Run(

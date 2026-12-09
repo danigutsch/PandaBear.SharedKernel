@@ -114,7 +114,7 @@ public static class RepositoryBaseline
         return 0;
     }
 
-    private static Task Report(TextWriter output, bool force, BaselineStatus status, string path, CancellationToken cancellationToken)
+    private static async Task Report(TextWriter output, bool force, BaselineStatus status, string path, CancellationToken cancellationToken)
     {
         var (verb, previewVerb) = status switch
         {
@@ -122,7 +122,7 @@ public static class RepositoryBaseline
             BaselineStatus.Outdated => ("Updated", "update"),
             _ => ("Overwrote", "overwrite"),
         };
-        return output.WriteLineAsync((force ? $"{verb} {path}." : $"preview: would {previewVerb} {path}.").AsMemory(), cancellationToken);
+        await output.WriteLineAsync((force ? $"{verb} {path}." : $"preview: would {previewVerb} {path}.").AsMemory(), cancellationToken).ConfigureAwait(false);
     }
 
     private static string? Normalize(string? text) => text?.Replace("\r\n", "\n", StringComparison.Ordinal);

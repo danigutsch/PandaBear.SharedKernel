@@ -82,6 +82,6 @@ internal static class PackagesCommandLine
     }
 
     /// <summary>Prints <paramref name="detail"/> for <paramref name="manager"/> with its control characters escaped.</summary>
-    internal static Task WriteError(TextWriter error, PackageManagerKind manager, string detail, CancellationToken cancellationToken) =>
-        error.WriteLineAsync($"{PackageManagers.Id(manager)}: {ControlCharacters.Escape(detail)}".AsMemory(), cancellationToken);
+    internal static async Task WriteError(TextWriter error, PackageManagerKind manager, string detail, CancellationToken cancellationToken) =>
+        await error.WriteLineAsync($"{PackageManagers.Id(manager)}: {ControlCharacters.Escape(detail)}".AsMemory(), cancellationToken).ConfigureAwait(false);
 }

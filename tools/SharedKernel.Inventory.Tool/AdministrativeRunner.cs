@@ -7,8 +7,8 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class AdministrativeRunner(IProcessRunner guest) : IProcessRunner
 {
     /// <inheritdoc />
-    public Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken) =>
-        guest.Run(Elevate(startInfo), forward, cancellationToken);
+    public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken) =>
+        await guest.Run(Elevate(startInfo), forward, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Builds a sudo invocation without interpreting arguments as shell code.</summary>
     internal static ProcessStartInfo Elevate(ProcessStartInfo command)

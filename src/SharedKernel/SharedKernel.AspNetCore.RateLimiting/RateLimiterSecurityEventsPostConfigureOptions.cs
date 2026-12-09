@@ -14,7 +14,7 @@ internal sealed class RateLimiterSecurityEventsPostConfigureOptions : IPostConfi
         ArgumentNullException.ThrowIfNull(options);
 
         var inner = options.OnRejected;
-        options.OnRejected = (context, cancellationToken) =>
+        options.OnRejected = async (context, cancellationToken) =>
         {
             TelemetryGuard.Run(() =>
             {
@@ -23,7 +23,10 @@ internal sealed class RateLimiterSecurityEventsPostConfigureOptions : IPostConfi
                 context.HttpContext.RequestServices.GetService<SecurityEventReporter>()
                     ?.ReportRateLimitRejection(context.HttpContext, policy);
             });
-            return inner is null ? ValueTask.CompletedTask : inner(context, cancellationToken);
+            if (inner is not null)
+            {
+                await inner(context, cancellationToken).ConfigureAwait(false);
+            }
         };
     }
 }

@@ -22,8 +22,8 @@ public static class TextEncodingVerifier
     /// gets 30 seconds for each blob.
     /// </summary>
     /// <exception cref="ArgumentException">Thrown when <paramref name="rootPath"/> is <see langword="null"/>, empty, or white-space.</exception>
-    public static Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken) =>
-        Verify(GitProcess.Default, rootPath, cancellationToken);
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken) =>
+        await Verify(GitProcess.Default, rootPath, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Returns the encoding issues found in the repository at <paramref name="rootPath"/>, running git through <paramref name="git"/>.</summary>
     /// <exception cref="ArgumentException">Thrown when <paramref name="rootPath"/> is <see langword="null"/>, empty, or white-space.</exception>

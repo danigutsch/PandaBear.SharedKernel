@@ -150,4 +150,26 @@ public sealed class GatedChunkReadStreamTests
         nullContent.ShouldThrow<ArgumentNullException>();
         zeroChunk.ShouldThrow<ArgumentOutOfRangeException>();
     }
+
+    [Fact]
+    public static async Task Gated_chunk_read_stream_gates_a_read_into_an_array_segment()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var stream = new GatedChunkReadStream([1, 2, 3], chunkSize: 2);
+        var buffer = new byte[4];
+
+        // Act
+        var read = stream.ReadAsync(buffer, 1, 3, ct);
+        await stream.WaitForPendingRead(ct).WaitAsync(FailureGuard, ct);
+        var completedBeforeRelease = read.IsCompleted;
+        stream.ReleaseRead();
+        var count = await read.WaitAsync(FailureGuard, ct);
+
+        // Assert
+        completedBeforeRelease.ShouldBeFalse();
+        count.ShouldBe(2);
+        buffer.ShouldBe(new byte[] { 0, 1, 2, 0 });
+        stream.LargestRequestedRead.ShouldBe(3);
+    }
 }

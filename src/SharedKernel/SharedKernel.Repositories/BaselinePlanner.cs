@@ -72,10 +72,10 @@ internal static partial class BaselinePlanner
         }
     }
 
-    private static Task<string> ReadSource(string root, BaselineFileConfiguration file, CancellationToken cancellationToken)
+    private static async Task<string> ReadSource(string root, BaselineFileConfiguration file, CancellationToken cancellationToken)
     {
         var source = file.Source!;
-        return ReadSourceText(Resolve(root, source, file.Path), file.Path, source, cancellationToken);
+        return await ReadSourceText(Resolve(root, source, file.Path), file.Path, source, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Reads a bounded UTF-8 source and identifies its destination in validation errors.</summary>

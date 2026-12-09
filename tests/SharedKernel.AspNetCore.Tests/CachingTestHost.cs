@@ -14,18 +14,18 @@ internal static class CachingTestHost
     /// <summary>Starts a host with the middleware.</summary>
     /// <param name="maxAge">The default lifetime.</param>
     /// <returns>The host.</returns>
-    internal static Task<PipelineTestHost> Start(TimeSpan maxAge) =>
-        PipelineTestHost.Start(app =>
+    internal static async Task<PipelineTestHost> Start(TimeSpan maxAge) =>
+        await PipelineTestHost.Start(app =>
         {
             app.UseDefaultPublicCaching(maxAge);
-            app.Use((context, next) =>
+            app.Use(async (context, next) =>
             {
                 if (context.Request.Headers.ContainsKey(SignedInHeader))
                 {
                     context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "editor")], "Test"));
                 }
 
-                return next(context);
+                await next(context);
             });
             app.MapMethods("/page", [HttpMethods.Get, HttpMethods.Head, HttpMethods.Post], () => "page");
             app.MapGet("/created", () => TypedResults.Created("/page", "page"));

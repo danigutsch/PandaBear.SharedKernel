@@ -44,12 +44,12 @@ internal sealed class HostCommandFixture : IDisposable
     internal string Root => directory.Path;
 
     /// <summary>Invokes the operator command and captures its diagnostics.</summary>
-    internal Task<(int ExitCode, string Output, string Error)> Invoke(IProcessRunner controller, string verb, params string[] options) =>
-        InvokeGroup(controller, "host", verb, options);
+    internal async Task<(int ExitCode, string Output, string Error)> Invoke(IProcessRunner controller, string verb, params string[] options) =>
+        await InvokeGroup(controller, "host", verb, options);
 
     /// <summary>Invokes a service CLI operation against the synthetic managed host.</summary>
-    internal Task<(int ExitCode, string Output, string Error)> InvokeServices(IProcessRunner controller, string verb, params string[] options) =>
-        InvokeGroup(controller, "services", verb, options);
+    internal async Task<(int ExitCode, string Output, string Error)> InvokeServices(IProcessRunner controller, string verb, params string[] options) =>
+        await InvokeGroup(controller, "services", verb, options);
 
     private async Task<(int ExitCode, string Output, string Error)> InvokeGroup(IProcessRunner controller, string group, string verb, string[] options)
     {

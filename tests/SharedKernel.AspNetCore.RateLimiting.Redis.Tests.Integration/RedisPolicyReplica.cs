@@ -46,7 +46,7 @@ internal sealed class RedisPolicyReplica : IAsyncDisposable
     /// <summary>Starts the replica's host, as an application does before it serves requests.</summary>
     /// <param name="ct">Cancels the start.</param>
     /// <returns>A task that completes when the host started.</returns>
-    public Task Start(CancellationToken ct) => _host.Start(ct);
+    public async Task Start(CancellationToken ct) => await _host.Start(ct);
 
     /// <summary>Sends a request from the given client address to the rate-limited endpoint.</summary>
     /// <param name="clientAddress">The client address.</param>
@@ -61,5 +61,5 @@ internal sealed class RedisPolicyReplica : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _host.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 }

@@ -13,8 +13,8 @@ public sealed class NoteDbContext(DbContextOptions<NoteDbContext> options) : DbC
     public DbSet<NoteRevision> Revisions => Set<NoteRevision>();
 
     /// <inheritdoc />
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
-        this.SaveChangesIncrementingRevision<NoteRevision>(
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
+        await this.SaveChangesIncrementingRevision<NoteRevision>(
             revision => revision.Value,
             ct => base.SaveChangesAsync(acceptAllChangesOnSuccess, ct),
             cancellationToken);

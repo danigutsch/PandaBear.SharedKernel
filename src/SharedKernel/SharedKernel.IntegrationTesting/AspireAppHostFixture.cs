@@ -16,15 +16,15 @@ public abstract class AspireAppHostFixture<TAppHost> : AspireSystemFixture
     protected abstract AppHostLaunch Launch(string profile, string folder);
 
     /// <inheritdoc />
-    protected sealed override Task<AspireTestApplication> Start(string profile, string folder, CancellationToken ct)
+    protected sealed override async Task<AspireTestApplication> Start(string profile, string folder, CancellationToken ct)
     {
         var launch = Launch(profile, folder);
-        return AspireTestApplication.Start<TAppHost>(
+        return await AspireTestApplication.Start<TAppHost>(
             launch.HealthyResources,
             launch.StartupTimeout,
             [.. launch.Arguments],
             launch.Configuration,
             launch.BuildGate,
-            ct);
+            ct).ConfigureAwait(false);
     }
 }

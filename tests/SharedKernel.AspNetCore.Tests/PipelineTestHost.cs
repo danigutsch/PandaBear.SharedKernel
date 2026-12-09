@@ -21,7 +21,7 @@ internal sealed class PipelineTestHost : IAsyncDisposable
     /// <summary>Builds and starts a host.</summary>
     /// <param name="configure">Adds the middleware and endpoints under test.</param>
     /// <returns>The started host.</returns>
-    internal static Task<PipelineTestHost> Start(Action<WebApplication> configure) => Start(static _ => { }, configure);
+    internal static async Task<PipelineTestHost> Start(Action<WebApplication> configure) => await Start(static _ => { }, configure);
 
     /// <summary>Builds and starts a host with services.</summary>
     /// <param name="services">Adds the services under test.</param>

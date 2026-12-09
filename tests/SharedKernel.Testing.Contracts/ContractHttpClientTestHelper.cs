@@ -71,10 +71,10 @@ public sealed class ContractHttpClientTestHelper : HttpClient
 
     private sealed class AsyncResponseHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responseFactory) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return responseFactory(request, cancellationToken);
+            return await responseFactory(request, cancellationToken);
         }
     }
 }

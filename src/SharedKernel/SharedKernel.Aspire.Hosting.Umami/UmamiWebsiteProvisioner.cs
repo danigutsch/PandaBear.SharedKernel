@@ -91,12 +91,12 @@ internal sealed class UmamiWebsiteProvisioner(ResourceNotificationService notifi
         }
     }
 
-    private Task Publish(UmamiWebsiteResource website, string state) =>
-        notifications.PublishUpdateAsync(website, snapshot => snapshot with
+    private async Task Publish(UmamiWebsiteResource website, string state) =>
+        await notifications.PublishUpdateAsync(website, snapshot => snapshot with
         {
             State = state,
             Properties = WithWebsite(snapshot.Properties, website),
-        });
+        }).ConfigureAwait(false);
 
     private static ImmutableArray<ResourcePropertySnapshot> WithWebsite(ImmutableArray<ResourcePropertySnapshot> properties, UmamiWebsiteResource website) =>
     [

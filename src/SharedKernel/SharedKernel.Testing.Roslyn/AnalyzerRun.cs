@@ -14,12 +14,12 @@ public static class AnalyzerRun
     /// <param name="cancellationToken">Cancels the analysis.</param>
     /// <returns>The diagnostics the analyzer reported, without the compiler's own.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="compilation"/> or <paramref name="analyzer"/> is <see langword="null"/>.</exception>
-    public static Task<ImmutableArray<Diagnostic>> GetDiagnostics(
+    public static async Task<ImmutableArray<Diagnostic>> GetDiagnostics(
         Compilation compilation,
         DiagnosticAnalyzer analyzer,
         ImmutableDictionary<string, string>? globalOptions = null,
         CancellationToken cancellationToken = default) =>
-        GetDiagnostics(compilation, analyzer, new TestAnalyzerConfigOptionsProvider(globalOptions), cancellationToken);
+        await GetDiagnostics(compilation, analyzer, new TestAnalyzerConfigOptionsProvider(globalOptions), cancellationToken).ConfigureAwait(false);
 
     /// <summary>Runs <paramref name="analyzer"/> over <paramref name="compilation"/> with the given analyzer config options, for example per-file options.</summary>
     /// <param name="compilation">The compilation to analyze.</param>

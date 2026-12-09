@@ -13,5 +13,5 @@ internal static class FailureGuard
     /// <summary>Waits for the task, at most <see cref="Limit"/> and only until the test is cancelled.</summary>
     /// <param name="task">The awaited work.</param>
     /// <returns>A task that completes with the work, or fails with a <see cref="TimeoutException"/> when the work does not complete in time.</returns>
-    public static Task Guarded(this Task task) => task.WaitAsync(Limit, Xunit.TestContext.Current.CancellationToken);
+    public static async Task Guarded(this Task task) => await task.WaitAsync(Limit, Xunit.TestContext.Current.CancellationToken);
 }

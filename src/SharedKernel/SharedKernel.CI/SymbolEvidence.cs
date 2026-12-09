@@ -96,5 +96,5 @@ internal static class SymbolEvidence
         return [.. record.Files.Keys.Order(StringComparer.Ordinal)];
     }
 
-    private static Task<string> Hash(string root, string path, CancellationToken ct) => CandidateManifest.HashPackage(RepositoryPath.Parse(path).ResolveUnder(root), ct);
+    private static async Task<string> Hash(string root, string path, CancellationToken ct) => await CandidateManifest.HashPackage(RepositoryPath.Parse(path).ResolveUnder(root), ct).ConfigureAwait(false);
 }

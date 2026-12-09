@@ -69,7 +69,7 @@ public static class PlaywrightAccessibilityExtensions
     /// <returns>A task that completes when the check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when a control has no accessible name; the message lists them as <c>tag#id</c>.</exception>
-    public static Task ShouldHaveNoUnlabelledControls(this IPage page) => Verify(page, null, UnlabelledControls);
+    public static async Task ShouldHaveNoUnlabelledControls(this IPage page) => await Verify(page, null, UnlabelledControls).ConfigureAwait(false);
 
     /// <summary>Verifies that every visible form control has an accessible name.</summary>
     /// <param name="page">The page to inspect.</param>
@@ -77,14 +77,14 @@ public static class PlaywrightAccessibilityExtensions
     /// <returns>A task that completes when the check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="userMessage"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when a control has no accessible name.</exception>
-    public static Task ShouldHaveNoUnlabelledControls(this IPage page, string userMessage) => Verify(page, Required(userMessage), UnlabelledControls);
+    public static async Task ShouldHaveNoUnlabelledControls(this IPage page, string userMessage) => await Verify(page, Required(userMessage), UnlabelledControls).ConfigureAwait(false);
 
     /// <summary>Verifies that every link with an <c>href</c> and every button has an accessible name.</summary>
     /// <param name="page">The page to inspect.</param>
     /// <returns>A task that completes when the check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when a link or button has no name; the message quotes the start of each element's markup.</exception>
-    public static Task ShouldHaveNoUnnamedLinksOrButtons(this IPage page) => Verify(page, null, UnnamedLinksOrButtons);
+    public static async Task ShouldHaveNoUnnamedLinksOrButtons(this IPage page) => await Verify(page, null, UnnamedLinksOrButtons).ConfigureAwait(false);
 
     /// <summary>Verifies that every link with an <c>href</c> and every button has an accessible name.</summary>
     /// <param name="page">The page to inspect.</param>
@@ -92,14 +92,14 @@ public static class PlaywrightAccessibilityExtensions
     /// <returns>A task that completes when the check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="userMessage"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when a link or button has no name.</exception>
-    public static Task ShouldHaveNoUnnamedLinksOrButtons(this IPage page, string userMessage) => Verify(page, Required(userMessage), UnnamedLinksOrButtons);
+    public static async Task ShouldHaveNoUnnamedLinksOrButtons(this IPage page, string userMessage) => await Verify(page, Required(userMessage), UnnamedLinksOrButtons).ConfigureAwait(false);
 
     /// <summary>Verifies that the page has exactly one first-level heading outside <c>inert</c> and <c>aria-hidden="true"</c> content.</summary>
     /// <param name="page">The page to inspect.</param>
     /// <returns>A task that completes when the check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when the page has none or more than one <c>h1</c>.</exception>
-    public static Task ShouldHaveSingleLevelOneHeading(this IPage page) => Verify(page, null, SingleLevelOneHeading);
+    public static async Task ShouldHaveSingleLevelOneHeading(this IPage page) => await Verify(page, null, SingleLevelOneHeading).ConfigureAwait(false);
 
     /// <summary>Verifies that the page has exactly one first-level heading outside <c>inert</c> and <c>aria-hidden="true"</c> content.</summary>
     /// <param name="page">The page to inspect.</param>
@@ -107,7 +107,7 @@ public static class PlaywrightAccessibilityExtensions
     /// <returns>A task that completes when the check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="userMessage"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when the page has none or more than one <c>h1</c>.</exception>
-    public static Task ShouldHaveSingleLevelOneHeading(this IPage page, string userMessage) => Verify(page, Required(userMessage), SingleLevelOneHeading);
+    public static async Task ShouldHaveSingleLevelOneHeading(this IPage page, string userMessage) => await Verify(page, Required(userMessage), SingleLevelOneHeading).ConfigureAwait(false);
 
     /// <summary>Verifies the language of the document, the <c>lang</c> attribute of its root element.</summary>
     /// <param name="page">The page to inspect.</param>
@@ -116,11 +116,11 @@ public static class PlaywrightAccessibilityExtensions
     /// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="expectedLanguage"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="expectedLanguage"/> is empty or white space.</exception>
     /// <exception cref="PlaywrightException">Thrown when the language differs.</exception>
-    public static Task ShouldHaveLanguage(this IPage page, string expectedLanguage)
+    public static async Task ShouldHaveLanguage(this IPage page, string expectedLanguage)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedLanguage);
 
-        return Verify(page, null, check => DocumentLanguage(check, expectedLanguage));
+        await Verify(page, null, check => DocumentLanguage(check, expectedLanguage)).ConfigureAwait(false);
     }
 
     /// <summary>Verifies the language of the document, the <c>lang</c> attribute of its root element.</summary>
@@ -131,11 +131,11 @@ public static class PlaywrightAccessibilityExtensions
     /// <exception cref="ArgumentNullException"><paramref name="page"/>, <paramref name="expectedLanguage"/> or <paramref name="userMessage"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="expectedLanguage"/> is empty or white space.</exception>
     /// <exception cref="PlaywrightException">Thrown when the language differs.</exception>
-    public static Task ShouldHaveLanguage(this IPage page, string expectedLanguage, string userMessage)
+    public static async Task ShouldHaveLanguage(this IPage page, string expectedLanguage, string userMessage)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedLanguage);
 
-        return Verify(page, Required(userMessage), check => DocumentLanguage(check, expectedLanguage));
+        await Verify(page, Required(userMessage), check => DocumentLanguage(check, expectedLanguage)).ConfigureAwait(false);
     }
 
     /// <summary>Verifies that the page does not scroll horizontally at its current viewport size.</summary>
@@ -144,7 +144,7 @@ public static class PlaywrightAccessibilityExtensions
     /// <returns>A task that completes when the check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when the document is wider than the viewport.</exception>
-    public static Task ShouldNotScrollHorizontally(this IPage page) => Verify(page, null, NoHorizontalScroll);
+    public static async Task ShouldNotScrollHorizontally(this IPage page) => await Verify(page, null, NoHorizontalScroll).ConfigureAwait(false);
 
     /// <summary>Verifies that the page does not scroll horizontally at its current viewport size.</summary>
     /// <param name="page">The page to inspect.</param>
@@ -152,7 +152,7 @@ public static class PlaywrightAccessibilityExtensions
     /// <returns>A task that completes when the check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="userMessage"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when the document is wider than the viewport.</exception>
-    public static Task ShouldNotScrollHorizontally(this IPage page, string userMessage) => Verify(page, Required(userMessage), NoHorizontalScroll);
+    public static async Task ShouldNotScrollHorizontally(this IPage page, string userMessage) => await Verify(page, Required(userMessage), NoHorizontalScroll).ConfigureAwait(false);
 
     /// <summary>Verifies that keyboard focus is on an element inside an element that matches a CSS selector, or on that element itself.</summary>
     /// <param name="page">The page to inspect.</param>
@@ -161,11 +161,11 @@ public static class PlaywrightAccessibilityExtensions
     /// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="containerSelector"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="containerSelector"/> is empty or white space.</exception>
     /// <exception cref="PlaywrightException">Thrown when focus is elsewhere; the message quotes the focused element.</exception>
-    public static Task ShouldHaveFocusWithin(this IPage page, string containerSelector)
+    public static async Task ShouldHaveFocusWithin(this IPage page, string containerSelector)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(containerSelector);
 
-        return Verify(page, null, check => FocusWithin(check, containerSelector));
+        await Verify(page, null, check => FocusWithin(check, containerSelector)).ConfigureAwait(false);
     }
 
     /// <summary>Verifies that keyboard focus is on an element inside an element that matches a CSS selector, or on that element itself.</summary>
@@ -176,11 +176,11 @@ public static class PlaywrightAccessibilityExtensions
     /// <exception cref="ArgumentNullException"><paramref name="page"/>, <paramref name="containerSelector"/> or <paramref name="userMessage"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="containerSelector"/> is empty or white space.</exception>
     /// <exception cref="PlaywrightException">Thrown when focus is elsewhere.</exception>
-    public static Task ShouldHaveFocusWithin(this IPage page, string containerSelector, string userMessage)
+    public static async Task ShouldHaveFocusWithin(this IPage page, string containerSelector, string userMessage)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(containerSelector);
 
-        return Verify(page, Required(userMessage), check => FocusWithin(check, containerSelector));
+        await Verify(page, Required(userMessage), check => FocusWithin(check, containerSelector)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -191,7 +191,7 @@ public static class PlaywrightAccessibilityExtensions
     /// <returns>A task that completes when every check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when any check fails.</exception>
-    public static Task ShouldHaveAccessibleStructure(this IPage page) => Verify(page, null, AccessibleStructure);
+    public static async Task ShouldHaveAccessibleStructure(this IPage page) => await Verify(page, null, AccessibleStructure).ConfigureAwait(false);
 
     /// <summary>
     /// Verifies the structure that most pages share: named form controls, named links and buttons, one first-level heading and no horizontal
@@ -202,7 +202,7 @@ public static class PlaywrightAccessibilityExtensions
     /// <returns>A task that completes when every check passes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="userMessage"/> is <see langword="null"/>.</exception>
     /// <exception cref="PlaywrightException">Thrown when any check fails.</exception>
-    public static Task ShouldHaveAccessibleStructure(this IPage page, string userMessage) => Verify(page, Required(userMessage), AccessibleStructure);
+    public static async Task ShouldHaveAccessibleStructure(this IPage page, string userMessage) => await Verify(page, Required(userMessage), AccessibleStructure).ConfigureAwait(false);
 
     private static string Required(string userMessage)
     {
@@ -221,11 +221,11 @@ public static class PlaywrightAccessibilityExtensions
         }
     }
 
-    private static Task<string?> UnlabelledControls(IPage page) =>
-        ListProblems(page, UnlabelledControlsScript, "Expected every form control to have an accessible name, but these have none: ");
+    private static async Task<string?> UnlabelledControls(IPage page) =>
+        await ListProblems(page, UnlabelledControlsScript, "Expected every form control to have an accessible name, but these have none: ").ConfigureAwait(false);
 
-    private static Task<string?> UnnamedLinksOrButtons(IPage page) =>
-        ListProblems(page, UnnamedLinksAndButtonsScript, "Expected every link and button to have an accessible name, but these have none: ");
+    private static async Task<string?> UnnamedLinksOrButtons(IPage page) =>
+        await ListProblems(page, UnnamedLinksAndButtonsScript, "Expected every link and button to have an accessible name, but these have none: ").ConfigureAwait(false);
 
     private static async Task<string?> ListProblems(IPage page, string script, string heading)
     {

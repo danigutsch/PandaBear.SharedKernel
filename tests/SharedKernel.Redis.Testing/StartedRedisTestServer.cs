@@ -9,5 +9,5 @@ internal sealed class StartedRedisTestServer(string connectionString, Func<Value
     public string ConnectionString { get; } = connectionString;
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => stop();
+    public async ValueTask DisposeAsync() => await stop();
 }

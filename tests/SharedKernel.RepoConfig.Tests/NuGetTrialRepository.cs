@@ -270,14 +270,14 @@ internal sealed class NuGetTrialRepository : IDisposable
     internal const string Core = "PandaBear.NuGetTrialFixture.Core";
 
     /// <summary>Invokes the trial against the local feed and imported versions.</summary>
-    internal Task<TemporaryGitRepository.CommandResult> RunTrial(string plan, params string[] arguments) =>
-        Run(plan, ["--props", VersionsPath, "--remove-pin", Core, .. arguments]);
+    internal async Task<TemporaryGitRepository.CommandResult> RunTrial(string plan, params string[] arguments) =>
+        await Run(plan, ["--props", VersionsPath, "--remove-pin", Core, .. arguments]);
 
     /// <summary>Invokes the SDK advisory proposal against the synthetic sources.</summary>
-    internal Task<TemporaryGitRepository.CommandResult> RunAudit(string plan, params string[] arguments) => Run(plan, ["--vulnerable", .. arguments]);
+    internal async Task<TemporaryGitRepository.CommandResult> RunAudit(string plan, params string[] arguments) => await Run(plan, ["--vulnerable", .. arguments]);
 
-    private Task<TemporaryGitRepository.CommandResult> Run(string plan, string[] arguments) =>
-        RunDependency("trial-upgrade", ["--plan", plan, "--copy-local-source", FeedPath, .. arguments]);
+    private async Task<TemporaryGitRepository.CommandResult> Run(string plan, string[] arguments) =>
+        await RunDependency("trial-upgrade", ["--plan", plan, "--copy-local-source", FeedPath, .. arguments]);
 
     /// <summary>Runs a dependency subcommand against the restored Git fixture.</summary>
     internal async Task<TemporaryGitRepository.CommandResult> RunDependency(string command, params string[] arguments)
@@ -289,8 +289,8 @@ internal sealed class NuGetTrialRepository : IDisposable
     }
 
     /// <summary>Checks or applies the reviewed patch in the source fixture.</summary>
-    internal Task<TestProcessResult> Git(params string[] arguments) =>
-        repository.RunGit(arguments, TestContext.Current.CancellationToken);
+    internal async Task<TestProcessResult> Git(params string[] arguments) =>
+        await repository.RunGit(arguments, TestContext.Current.CancellationToken);
 
     /// <inheritdoc />
     public void Dispose() => repository.Dispose();

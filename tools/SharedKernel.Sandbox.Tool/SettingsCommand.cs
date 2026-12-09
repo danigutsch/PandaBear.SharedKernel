@@ -129,6 +129,6 @@ internal static class SettingsCommand
         }
     }
 
-    private static Task WriteLine(TextWriter output, string text, CancellationToken cancellationToken) =>
-        output.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), cancellationToken);
+    private static async Task WriteLine(TextWriter output, string text, CancellationToken cancellationToken) =>
+        await output.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), cancellationToken).ConfigureAwait(false);
 }

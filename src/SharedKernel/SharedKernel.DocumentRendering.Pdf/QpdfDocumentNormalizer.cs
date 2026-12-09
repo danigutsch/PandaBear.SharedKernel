@@ -61,8 +61,8 @@ public sealed class QpdfDocumentNormalizer
     /// <exception cref="IOException">The private temporary files could not be written or cleaned up.</exception>
     /// <exception cref="TimeoutException">The time limit elapsed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    public Task<ReadOnlyMemory<byte>> Normalize(ReadOnlyMemory<byte> generatedPdf, DateTimeOffset documentDate, CancellationToken ct) =>
-        NormalizeCore(generatedPdf, documentDate, numberPages: false, ct);
+    public async Task<ReadOnlyMemory<byte>> Normalize(ReadOnlyMemory<byte> generatedPdf, DateTimeOffset documentDate, CancellationToken ct) =>
+        await NormalizeCore(generatedPdf, documentDate, numberPages: false, ct).ConfigureAwait(false);
 
     /// <summary>Normalizes tagged Chromium A4 output and adds page numbers to its reserved bottom margin.</summary>
     /// <remarks>The caller reserves 20 mm for the artifact before Chromium prints the PDF.</remarks>
@@ -71,8 +71,8 @@ public sealed class QpdfDocumentNormalizer
     /// <exception cref="IOException">The private temporary files could not be written or cleaned up.</exception>
     /// <exception cref="TimeoutException">The time limit elapsed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    internal Task<ReadOnlyMemory<byte>> NormalizeNumbered(ReadOnlyMemory<byte> generatedPdf, DateTimeOffset documentDate, CancellationToken ct) =>
-        NormalizeCore(generatedPdf, documentDate, numberPages: true, ct);
+    internal async Task<ReadOnlyMemory<byte>> NormalizeNumbered(ReadOnlyMemory<byte> generatedPdf, DateTimeOffset documentDate, CancellationToken ct) =>
+        await NormalizeCore(generatedPdf, documentDate, numberPages: true, ct).ConfigureAwait(false);
 
     private async Task<ReadOnlyMemory<byte>> NormalizeCore(
         ReadOnlyMemory<byte> generatedPdf,
@@ -124,8 +124,8 @@ public sealed class QpdfDocumentNormalizer
         }
     }
 
-    private Task<ReadOnlyMemory<byte>> Inspect(string workingDirectory, string input, string[] filters, CancellationToken ct) =>
-        Run(workingDirectory, ["--suppress-recovery", "--json=2", "--json-key=qpdf", .. filters, input], MaxMetadataBytes, ct);
+    private async Task<ReadOnlyMemory<byte>> Inspect(string workingDirectory, string input, string[] filters, CancellationToken ct) =>
+        await Run(workingDirectory, ["--suppress-recovery", "--json=2", "--json-key=qpdf", .. filters, input], MaxMetadataBytes, ct).ConfigureAwait(false);
 
     private async Task<ReadOnlyMemory<byte>> Run(string workingDirectory, string[] arguments, int maxOutputBytes, CancellationToken ct)
     {

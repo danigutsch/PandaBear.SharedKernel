@@ -34,12 +34,12 @@ public static class AspNetCoreRobotsTxtExtensions
             .AllowAnonymous();
     }
 
-    private static Task WriteRobotsTxt(HttpContext context, byte[] body)
+    private static async Task WriteRobotsTxt(HttpContext context, byte[] body)
     {
         context.Response.ContentType = RobotsTxtContentType;
         context.Response.ContentLength = body.Length;
-        return HttpMethods.IsHead(context.Request.Method)
+        await (HttpMethods.IsHead(context.Request.Method)
             ? Task.CompletedTask
-            : context.Response.Body.WriteAsync(body, context.RequestAborted).AsTask();
+            : context.Response.Body.WriteAsync(body, context.RequestAborted).AsTask()).ConfigureAwait(false);
     }
 }

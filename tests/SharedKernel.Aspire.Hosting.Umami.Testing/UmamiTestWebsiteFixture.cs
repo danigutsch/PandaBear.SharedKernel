@@ -39,7 +39,7 @@ public abstract class UmamiTestWebsiteFixture : IAsyncLifetime
     /// <summary>Gets the website, resolving it on first use.</summary>
     /// <param name="ct">Abandons only this caller's wait.</param>
     /// <returns>The website.</returns>
-    internal Task<UmamiTestWebsiteConnection> GetWebsite(CancellationToken ct) => _source.Get(ct);
+    internal async Task<UmamiTestWebsiteConnection> GetWebsite(CancellationToken ct) => await _source.Get(ct);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

@@ -8,8 +8,8 @@ internal static class RedirectTestHost
     /// <summary>Starts a host.</summary>
     /// <param name="target">What the resolver answers for <c>/old</c>.</param>
     /// <returns>The host.</returns>
-    internal static Task<PipelineTestHost> Start(PermanentRedirect? target) =>
-        PipelineTestHost.Start(app =>
+    internal static async Task<PipelineTestHost> Start(PermanentRedirect? target) =>
+        await PipelineTestHost.Start(app =>
         {
             app.UsePermanentRedirects(context => ValueTask.FromResult(context.Request.Path == "/old" ? target : null));
             app.MapGet("/old", () => "ok");
@@ -21,8 +21,8 @@ internal static class RedirectTestHost
     /// </summary>
     /// <param name="moved">The canonical target of each canonical old path.</param>
     /// <returns>The host.</returns>
-    internal static Task<PipelineTestHost> StartStored(IReadOnlyDictionary<string, string> moved) =>
-        PipelineTestHost.Start(app =>
+    internal static async Task<PipelineTestHost> StartStored(IReadOnlyDictionary<string, string> moved) =>
+        await PipelineTestHost.Start(app =>
         {
             app.UsePermanentRedirects(context => ValueTask.FromResult(
                 PermanentRedirectPaths.Normalize(context.Request.Path.Value, 512) is { } canonical && moved.TryGetValue(canonical, out var target)

@@ -59,4 +59,39 @@ public sealed class DeadlineRequestBodyTests
         await read.ShouldThrow<TaskCanceledException>();
         body.Position.ShouldBe(0);
     }
+
+    [Fact]
+    public async Task A_read_into_an_array_segment_fills_only_that_segment()
+    {
+        // Arrange
+        await using var body = new MemoryStream([65, 66, 67], writable: false);
+        await using var view = new DeadlineRequestBody(body, TestContext.Current.CancellationToken);
+        var buffer = new byte[4];
+
+        // Act
+        var read = view.ReadAsync(buffer, 1, 2, TestContext.Current.CancellationToken);
+        var count = await read;
+
+        // Assert
+        count.ShouldBe(2);
+        buffer.ShouldBe(new byte[] { 0, 65, 66, 0 });
+        body.Position.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_read_into_an_array_segment_observes_the_request_token()
+    {
+        // Arrange
+        await using var body = new MemoryStream([65], writable: false);
+        using var request = new CancellationTokenSource();
+        await using var view = new DeadlineRequestBody(body, request.Token);
+        await request.CancelAsync();
+
+        // Act
+        Func<Task> read = () => view.ReadAsync(new byte[1], 0, 1, CancellationToken.None);
+
+        // Assert
+        await read.ShouldThrow<TaskCanceledException>();
+        body.Position.ShouldBe(0);
+    }
 }

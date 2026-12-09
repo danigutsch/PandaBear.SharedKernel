@@ -43,11 +43,12 @@ public static class ErrorPageExtensions
 
         app.UseExceptionHandler(prefix.Value + "/500", createScopeForErrors: true);
         app.UseStatusCodePagesWithReExecute(prefix.Value + "/{0}", createScopeForStatusCodePages: true);
-        return app.Use((context, next) =>
+        return app.Use(async (context, next) =>
         {
             if (!IsReExecution(context))
             {
-                return IsHidden(context.Request.Path, hidden) ? NotFound(context) : next(context);
+                await (IsHidden(context.Request.Path, hidden) ? NotFound(context) : next(context)).ConfigureAwait(false);
+                return;
             }
 
             if (!HttpMethods.IsHead(context.Request.Method))
@@ -60,7 +61,7 @@ public static class ErrorPageExtensions
                 context.Response.Headers.ContentLanguage = culture.RequestCulture.UICulture.Name;
             }
 
-            return next(context);
+            await next(context).ConfigureAwait(false);
         });
     }
 

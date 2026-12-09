@@ -54,13 +54,13 @@ public abstract class PostgreSqlTestServerFixture : IAsyncLifetime
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     /// <summary>Leases a new isolated database, resolving the server on first use.</summary>
-    internal Task<PostgreSqlTestDatabaseLease> CreateDatabase(CancellationToken ct) => _databases.Create(ct);
+    internal async Task<PostgreSqlTestDatabaseLease> CreateDatabase(CancellationToken ct) => await _databases.Create(ct);
 
     /// <summary>Gets the names of the databases this fixture created and has not yet dropped.</summary>
     internal IReadOnlyCollection<string> OwnedDatabaseNames => _databases.OwnedDatabaseNames;
 
     /// <summary>Resolves the server on first use and returns its connection string.</summary>
-    internal Task<string> GetServerConnectionString(CancellationToken ct) => _server.GetConnectionString(ct);
+    internal async Task<string> GetServerConnectionString(CancellationToken ct) => await _server.GetConnectionString(ct);
 
     /// <summary>Returns whether a database with the given name currently exists on the server.</summary>
     internal async Task<bool> DatabaseExists(string databaseName, CancellationToken ct)

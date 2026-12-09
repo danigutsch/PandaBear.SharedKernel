@@ -29,11 +29,11 @@ internal sealed class IsolatedPodmanCgroupBudget
     }
 
     /// <summary>Resolves the exact active user slice and verifies its physical ancestry and finite budget before engine setup.</summary>
-    internal static Task<IsolatedPodmanCgroupBudget> Resolve(PodmanDnsHost host, string slice, CancellationToken ct)
+    internal static async Task<IsolatedPodmanCgroupBudget> Resolve(PodmanDnsHost host, string slice, CancellationToken ct)
     {
         var systemctl = new PathExecutableResolver(string.Concat("/usr/bin", Path.PathSeparator, "/bin"), isWindows: false)
             .Find("systemctl");
-        return Resolve(host, slice, systemctl, ReadFile, ct);
+        return await Resolve(host, slice, systemctl, ReadFile, ct).ConfigureAwait(false);
     }
 
     /// <summary>Resolves the same boundary with a supplied filesystem reader and systemd executable.</summary>

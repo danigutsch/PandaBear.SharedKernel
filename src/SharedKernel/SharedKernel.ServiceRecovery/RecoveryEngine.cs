@@ -95,9 +95,9 @@ public sealed class RecoveryEngine
         }
     }
 
-    private Task<RecoveryInstance> Open(RecoveryDeployment deployment, CancellationToken ct)
+    private async Task<RecoveryInstance> Open(RecoveryDeployment deployment, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(deployment);
-        return RecoveryInstance.Open(deployment, new RecoveryDocker(deployment, _runner, _docker), ct);
+        return await RecoveryInstance.Open(deployment, new RecoveryDocker(deployment, _runner, _docker), ct).ConfigureAwait(false);
     }
 }

@@ -39,8 +39,8 @@ public sealed class CandidateValidator
     /// <exception cref="ArgumentException">Candidate evidence or a path is invalid.</exception>
     /// <exception cref="IOException">An input cannot be read or the report cannot be created.</exception>
     /// <exception cref="InvalidOperationException">The tool could not start or could not complete a comparison.</exception>
-    public Task<bool> CompareApi(string baselineManifest, string candidateManifest, string apiCompatPath, string outputPath, CancellationToken ct) =>
-        CandidateApiComparison.Run(_commands, baselineManifest, candidateManifest, apiCompatPath, outputPath, ct);
+    public async Task<bool> CompareApi(string baselineManifest, string candidateManifest, string apiCompatPath, string outputPath, CancellationToken ct) =>
+        await CandidateApiComparison.Run(_commands, baselineManifest, candidateManifest, apiCompatPath, outputPath, ct).ConfigureAwait(false);
 
     /// <summary>Compares NuGet dependencies and bundled tool runtime graphs from exact candidate archives.</summary>
     /// <param name="baselineManifest">The baseline manifest path.</param>
@@ -50,8 +50,8 @@ public sealed class CandidateValidator
     /// <returns>Whether no dependency differences were found.</returns>
     /// <exception cref="ArgumentException">Candidate evidence, archive metadata, or a path is invalid.</exception>
     /// <exception cref="IOException">Input cannot be read or the report cannot be created.</exception>
-    public static Task<bool> CompareDependencies(string baselineManifest, string candidateManifest, string outputPath, CancellationToken ct) =>
-        CandidateDependencyComparison.Run(baselineManifest, candidateManifest, outputPath, ct);
+    public static async Task<bool> CompareDependencies(string baselineManifest, string candidateManifest, string outputPath, CancellationToken ct) =>
+        await CandidateDependencyComparison.Run(baselineManifest, candidateManifest, outputPath, ct).ConfigureAwait(false);
 
     /// <summary>Creates the candidate, then consumes its packages on this platform and records the result in its manifest.</summary>
     /// <param name="options">The checkout, versions, and NativeAOT choice.</param>
@@ -84,10 +84,10 @@ public sealed class CandidateValidator
     /// <returns>Whether every selected symbol matched its assembly and the expected source revision.</returns>
     /// <exception cref="ArgumentException">The package evidence, symbol inventory, or caller pattern is invalid.</exception>
     /// <exception cref="IOException">An input cannot be read or the report cannot be created.</exception>
-    public static Task<bool> VerifySourceLink(
+    public static async Task<bool> VerifySourceLink(
         string candidateManifest, string symbolInventory, string sourcePattern, IReadOnlyList<string> toolPackages,
         string outputPath, CancellationToken ct) =>
-        CandidateSourceLinkVerification.Run(candidateManifest, symbolInventory, sourcePattern, toolPackages, outputPath, ct);
+        await CandidateSourceLinkVerification.Run(candidateManifest, symbolInventory, sourcePattern, toolPackages, outputPath, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Requires a clean working tree, packs the candidate with API validation into
@@ -208,13 +208,13 @@ public sealed class CandidateValidator
     /// <exception cref="ArgumentException">
     /// An evidence file describes another candidate, or records a failed platform result. Nothing is written.
     /// </exception>
-    public static Task MergeEvidence(string candidate, IReadOnlyList<string> evidenceFiles, string destination, TextWriter output, CancellationToken ct)
+    public static async Task MergeEvidence(string candidate, IReadOnlyList<string> evidenceFiles, string destination, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(evidenceFiles);
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(output);
-        return CandidateEvidenceMerge.Run(candidate, evidenceFiles, destination, output, ct);
+        await CandidateEvidenceMerge.Run(candidate, evidenceFiles, destination, output, ct).ConfigureAwait(false);
     }
 
     /// <summary>

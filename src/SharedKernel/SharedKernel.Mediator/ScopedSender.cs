@@ -46,7 +46,7 @@ public sealed class ScopedSender(
     /// <typeparam name="TResponse">The response type.</typeparam>
     /// <param name="request">The request.</param>
     /// <returns>The response.</returns>
-    public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request) => Send(request, CancellationToken.None);
+    public async ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request) => await Send(request, CancellationToken.None).ConfigureAwait(false);
 
     /// <summary>Sends a request in a fresh scope, disposed when the request completes.</summary>
     /// <typeparam name="TResponse">The response type.</typeparam>

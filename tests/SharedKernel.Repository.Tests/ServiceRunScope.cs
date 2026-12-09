@@ -71,7 +71,7 @@ internal sealed class ServiceRunScope : IDisposable
     public string ReadyFile => Host.Environment(DatabaseHost)["FAKE_READY_FILE"];
 
     /// <summary>Runs the CI tool with <paramref name="args"/> in the scope's repository, recording processes in <see cref="Processes"/> and starting services through <see cref="Host"/>.</summary>
-    public Task<RepositoryToolResult> Run(string[] args, CancellationToken ct) => RepositoryToolInvocation.Run(repository.Root, args, Processes, Host.Start, ct);
+    public async Task<RepositoryToolResult> Run(string[] args, CancellationToken ct) => await RepositoryToolInvocation.Run(repository.Root, args, Processes, Host.Start, ct);
 
     /// <summary>Returns <c>&lt;phase&gt; &lt;status&gt;</c> for each line of the phase timings of <paramref name="execution"/>, the total line included.</summary>
     public static async Task<string[]> Phases(string execution, CancellationToken ct) =>

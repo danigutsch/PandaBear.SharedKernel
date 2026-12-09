@@ -225,26 +225,26 @@ public sealed partial class ThemeEditor : IDisposable
             : (null, Texts.NotANumber(Name(label()), example));
     }
 
-    private Task Changed() => OnChange.InvokeAsync();
+    private async Task Changed() => await OnChange.InvokeAsync().ConfigureAwait(false);
 
-    private Task ChangeNumber(NumberInput number, Action<decimal?> set, ChangeEventArgs change)
+    private async Task ChangeNumber(NumberInput number, Action<decimal?> set, ChangeEventArgs change)
     {
         if (!number.State.TrySetText(change.Value as string ?? string.Empty, out var value))
         {
-            return Task.CompletedTask;
+            return;
         }
 
         set(value);
-        return Changed();
+        await Changed().ConfigureAwait(false);
     }
 
-    private Task SetFontKey(TypographyFields fields, string? key)
+    private async Task SetFontKey(TypographyFields fields, string? key)
     {
         fields.FontKey = string.IsNullOrEmpty(key) ? null : key;
-        return Changed();
+        await Changed().ConfigureAwait(false);
     }
 
-    private Task SetItalic(TypographyFields fields, ChangeEventArgs change)
+    private async Task SetItalic(TypographyFields fields, ChangeEventArgs change)
     {
         fields.Italic = (change.Value as string) switch
         {
@@ -252,7 +252,7 @@ public sealed partial class ThemeEditor : IDisposable
             NormalValue => false,
             _ => null,
         };
-        return Changed();
+        await Changed().ConfigureAwait(false);
     }
 
     /// <summary>The text state and keyboard of one number field; the editor disposes its state.</summary>

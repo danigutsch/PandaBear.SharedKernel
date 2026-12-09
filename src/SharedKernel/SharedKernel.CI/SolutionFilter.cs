@@ -18,7 +18,7 @@ internal static class SolutionFilter
     /// The solution path is relative to the filter's directory, and project paths are relative to the solution's
     /// directory, in ordinal order; both use <c>/</c>.
     /// </remarks>
-    public static Task Write(string root, string solution, string path, IEnumerable<string> projects, CancellationToken ct)
+    public static async Task Write(string root, string solution, string path, IEnumerable<string> projects, CancellationToken ct)
     {
         var solutionPath = Path.GetFullPath(solution, root);
         var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
@@ -42,6 +42,6 @@ internal static class SolutionFilter
         }
 
         buffer.WriteByte((byte)'\n');
-        return File.WriteAllBytesAsync(path, buffer.ToArray(), ct);
+        await File.WriteAllBytesAsync(path, buffer.ToArray(), ct).ConfigureAwait(false);
     }
 }

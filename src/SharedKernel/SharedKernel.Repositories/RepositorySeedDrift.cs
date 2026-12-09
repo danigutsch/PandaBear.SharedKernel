@@ -12,19 +12,19 @@ public static class RepositorySeedDrift
     /// <summary>Reports each selected seed path and returns zero when every file matches.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>
     /// <exception cref="InvalidOperationException">A render input or repository path is invalid, or a seed cannot be compared.</exception>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         string rootPath,
         string? name,
         string? sdkVersion,
         IReadOnlyList<string> featureIds,
         TextWriter output,
         CancellationToken cancellationToken) =>
-        Run(rootPath, name, sdkVersion, featureIds, null, output, cancellationToken);
+        await Run(rootPath, name, sdkVersion, featureIds, null, output, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Compares selected write-once seeds, including a caller-supplied local .NET tool manifest.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>
     /// <exception cref="InvalidOperationException">An input is invalid, or a seed cannot be compared.</exception>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         string rootPath,
         string? name,
         string? sdkVersion,
@@ -32,7 +32,7 @@ public static class RepositorySeedDrift
         string? toolManifestSource,
         TextWriter output,
         CancellationToken cancellationToken) =>
-        RunWithSources(rootPath, name, sdkVersion, featureIds, new RepositoryPolicySources { ToolManifestSource = toolManifestSource }, output, cancellationToken);
+        await RunWithSources(rootPath, name, sdkVersion, featureIds, new RepositoryPolicySources { ToolManifestSource = toolManifestSource }, output, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Compares selected write-once files using the same tool manifest and NuGet feed policy as scaffold creation.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>

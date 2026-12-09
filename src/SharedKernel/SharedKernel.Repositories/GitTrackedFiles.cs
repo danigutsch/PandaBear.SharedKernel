@@ -18,8 +18,8 @@ internal static class GitTrackedFiles
     /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot be found or started, or it cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not finish within 30 seconds.</exception>
-    public static Task<IReadOnlyList<string>> Read(string rootPath, IReadOnlyList<string> pathspecs, CancellationToken cancellationToken) =>
-        Read(GitProcess.Default, rootPath, pathspecs, cancellationToken);
+    public static async Task<IReadOnlyList<string>> Read(string rootPath, IReadOnlyList<string> pathspecs, CancellationToken cancellationToken) =>
+        await Read(GitProcess.Default, rootPath, pathspecs, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Returns the tracked regular files that match one of the pathspecs, as <see cref="Read(string, IReadOnlyList{string}, CancellationToken)"/> does, running Git through <paramref name="git"/>.</summary>
     /// <exception cref="InvalidOperationException">Git cannot be found or started, or it cannot list the index.</exception>
@@ -60,8 +60,8 @@ internal static class GitTrackedFiles
     /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot be found or started, or it cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not finish within 30 seconds.</exception>
-    public static Task<string[]> ReadLineEndings(string rootPath, CancellationToken cancellationToken) =>
-        ReadRecords(GitProcess.Default, rootPath, ["ls-files", "-z", "--eol"], cancellationToken);
+    public static async Task<string[]> ReadLineEndings(string rootPath, CancellationToken cancellationToken) =>
+        await ReadRecords(GitProcess.Default, rootPath, ["ls-files", "-z", "--eol"], cancellationToken).ConfigureAwait(false);
 
     private static async Task<string[]> ReadRecords(GitProcess git, string rootPath, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {

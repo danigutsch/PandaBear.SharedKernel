@@ -55,9 +55,9 @@ public static class JsonConfigurationFile
     /// </exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
-    public static Task<T?> ReadOptional<T>(string root, string relativePath, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
+    public static async Task<T?> ReadOptional<T>(string root, string relativePath, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
         where T : class =>
-        ReadCore(root, relativePath, typeInfo, optional: true, cancellationToken);
+        await ReadCore(root, relativePath, typeInfo, optional: true, cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Deserializes configuration bytes, for a caller that read them itself, such as from a Git revision. A leading UTF-8

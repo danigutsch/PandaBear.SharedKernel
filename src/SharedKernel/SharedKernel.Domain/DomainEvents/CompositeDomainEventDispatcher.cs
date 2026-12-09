@@ -16,12 +16,12 @@ public sealed class CompositeDomainEventDispatcher : IDomainEventDispatcher
     }
 
     /// <inheritdoc />
-    public ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
+    public async ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
         where TDomainEvent : IDomainEvent
     {
         ArgumentNullException.ThrowIfNull(domainEvent);
 
-        return Dispatch((IDomainEvent)domainEvent, ct);
+        await Dispatch((IDomainEvent)domainEvent, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

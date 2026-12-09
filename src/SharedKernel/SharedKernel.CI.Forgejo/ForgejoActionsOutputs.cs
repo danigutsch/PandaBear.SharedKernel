@@ -13,5 +13,5 @@ public sealed class ForgejoActionsOutputs(string path) : IRunOutputs
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="outputs"/> is <see langword="null"/>.</exception>
-    public Task Write(IReadOnlyList<KeyValuePair<string, string>> outputs, CancellationToken ct) => _file.Write(outputs, ct);
+    public async Task Write(IReadOnlyList<KeyValuePair<string, string>> outputs, CancellationToken ct) => await _file.Write(outputs, ct).ConfigureAwait(false);
 }

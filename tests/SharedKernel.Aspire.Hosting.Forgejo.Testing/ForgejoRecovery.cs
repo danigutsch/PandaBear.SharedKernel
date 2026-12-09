@@ -17,8 +17,8 @@ internal sealed class ForgejoRecovery : IAsyncDisposable
     internal ForgejoTopology Topology { get; } = new();
 
     /// <summary>Allocates the five volumes owned by this recovery exercise.</summary>
-    internal Task Prepare(CancellationToken ct) =>
-        _runtime.CreateVolumes(ct, Topology.Backup, Topology.Source + "-data", Topology.Source + "-config", Topology.Restored + "-data", Topology.Restored + "-config");
+    internal async Task Prepare(CancellationToken ct) =>
+        await _runtime.CreateVolumes(ct, Topology.Backup, Topology.Source + "-data", Topology.Source + "-config", Topology.Restored + "-data", Topology.Restored + "-config");
 
     /// <summary>Stops the writer, fences only its database and opens a fresh Forgejo on the restored data.</summary>
     internal async Task<string> Restore(AspireTestApplication application, CancellationToken ct)
@@ -94,5 +94,5 @@ internal sealed class ForgejoRecovery : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _runtime.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _runtime.DisposeAsync();
 }

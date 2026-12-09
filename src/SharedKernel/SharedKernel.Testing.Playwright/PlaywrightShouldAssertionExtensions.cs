@@ -16,12 +16,12 @@ public static class PlaywrightShouldAssertionExtensions
     /// <returns>A task that completes when the title matches.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="page"/> or <paramref name="expectedTitle"/> is null.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="expectedTitle"/> is empty or whitespace.</exception>
-    public static Task ShouldHaveTitle(this IPage page, string expectedTitle)
+    public static async Task ShouldHaveTitle(this IPage page, string expectedTitle)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedTitle);
 
-        return Expect(page).ToHaveTitleAsync(expectedTitle);
+        await Expect(page).ToHaveTitleAsync(expectedTitle).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -33,12 +33,12 @@ public static class PlaywrightShouldAssertionExtensions
     /// <returns>A task that completes when the title matches.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="page"/> or <paramref name="expectedTitle"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="expectedTitle"/> is empty or whitespace.</exception>
-    public static Task ShouldHaveTitle(this IPage page, string expectedTitle, string userMessage)
+    public static async Task ShouldHaveTitle(this IPage page, string expectedTitle, string userMessage)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedTitle);
         ArgumentNullException.ThrowIfNull(userMessage);
 
-        return Expect(page, userMessage).ToHaveTitleAsync(expectedTitle);
+        await Expect(page, userMessage).ToHaveTitleAsync(expectedTitle).ConfigureAwait(false);
     }
 }

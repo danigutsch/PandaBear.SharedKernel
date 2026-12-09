@@ -83,4 +83,7 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for a result guard that can use a safe success projection.</summary>
     public const string GuardedResultProjection = "SKSTYLE019";
+
+    /// <summary>Diagnostic emitted when a function returns another call's task without awaiting it in an async function.</summary>
+    public const string ElidedAwait = "SKSTYLE021";
 }

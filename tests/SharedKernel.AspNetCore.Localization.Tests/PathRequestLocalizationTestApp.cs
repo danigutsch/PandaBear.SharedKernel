@@ -26,10 +26,10 @@ internal static class PathRequestLocalizationTestApp
         builder.WebHost.UseTestServer();
         var app = builder.Build();
         localize(app);
-        app.Run(static context =>
+        app.Run(static async context =>
         {
             context.Response.Headers[CultureHeader] = $"{CultureInfo.CurrentCulture.Name}|{CultureInfo.CurrentUICulture.Name}";
-            return context.Response.WriteAsync("ok");
+            await context.Response.WriteAsync("ok");
         });
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
@@ -40,10 +40,10 @@ internal static class PathRequestLocalizationTestApp
     /// <param name="path">The path.</param>
     /// <param name="configure">Changes the request before it is sent.</param>
     /// <returns>The completed context.</returns>
-    public static Task<HttpContext> Send(WebApplication app, string path, Action<HttpRequest>? configure = null)
+    public static async Task<HttpContext> Send(WebApplication app, string path, Action<HttpRequest>? configure = null)
     {
         var server = (TestServer)app.Services.GetRequiredService<IServer>();
-        return server.SendAsync(context =>
+        return await server.SendAsync(context =>
         {
             context.Request.Method = HttpMethods.Get;
             context.Request.Path = path;

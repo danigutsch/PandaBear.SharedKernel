@@ -37,20 +37,20 @@ internal sealed class JwtBearerSecurityEventsPostConfigureOptions : IPostConfigu
         var challenge = events.OnChallenge;
         var forbidden = events.OnForbidden;
 
-        events.OnAuthenticationFailed = context =>
+        events.OnAuthenticationFailed = async context =>
         {
             Report(context.HttpContext, AuthenticationEventNames.AuthenticationFailed, Reason(context.Exception), context.Scheme.Name);
-            return failed(context);
+            await failed(context).ConfigureAwait(false);
         };
-        events.OnChallenge = context =>
+        events.OnChallenge = async context =>
         {
             Report(context.HttpContext, AuthenticationEventNames.Challenge, context.AuthenticateFailure is null ? AuthenticationEventNames.MissingToken : Reason(context.AuthenticateFailure), context.Scheme.Name);
-            return challenge(context);
+            await challenge(context).ConfigureAwait(false);
         };
-        events.OnForbidden = context =>
+        events.OnForbidden = async context =>
         {
             Report(context.HttpContext, AuthenticationEventNames.Forbidden, "insufficient_permission", context.Scheme.Name);
-            return forbidden(context);
+            await forbidden(context).ConfigureAwait(false);
         };
     }
 

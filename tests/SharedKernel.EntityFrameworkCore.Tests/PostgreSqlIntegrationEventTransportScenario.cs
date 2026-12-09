@@ -162,8 +162,8 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
         await PostgreSqlScenarioCleanup.DisposeResources(null, duplicateContext, dataSource, database);
     }
 
-    private static ValueTask<IntegrationEventTransportMessage[]> Claim(TransportDbContext dbContext, string workerName, CancellationToken ct) =>
-        PostgreSqlIntegrationEventTransportClaimSql.ClaimPending(
+    private static async ValueTask<IntegrationEventTransportMessage[]> Claim(TransportDbContext dbContext, string workerName, CancellationToken ct) =>
+        await PostgreSqlIntegrationEventTransportClaimSql.ClaimPending(
             dbContext,
             ConsumerName,
             3,

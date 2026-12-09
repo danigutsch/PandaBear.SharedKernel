@@ -20,9 +20,9 @@ internal static class CodeFixRunEngine
     /// <returns>The number of fixed diagnostics, or <see langword="null"/> for a load failure.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="options"/> or <paramref name="error"/> is null.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    public static Task<int?> Run(CodeFixRunnerOptions options, TextWriter error, CancellationToken ct)
+    public static async Task<int?> Run(CodeFixRunnerOptions options, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return Runner.Run(options.TargetPath, options.DiagnosticId, error, ct);
+        return await Runner.Run(options.TargetPath, options.DiagnosticId, error, ct).ConfigureAwait(false);
     }
 }

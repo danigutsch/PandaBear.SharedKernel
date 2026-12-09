@@ -299,7 +299,7 @@ public sealed class InMemoryObjectStore : IObjectStore
     /// <returns>The object content and metadata.</returns>
     /// <exception cref="ArgumentException">The key is invalid.</exception>
     /// <exception cref="FileNotFoundException">No object is stored under the key; <see cref="FileNotFoundException.FileName" /> is the key.</exception>
-    public ValueTask<ObjectReadResult> OpenRead(string objectKey, CancellationToken ct) => Complete(() =>
+    public async ValueTask<ObjectReadResult> OpenRead(string objectKey, CancellationToken ct) => await Complete(() =>
     {
         ct.ThrowIfCancellationRequested();
         ValidateKey(objectKey);
@@ -331,14 +331,14 @@ public sealed class InMemoryObjectStore : IObjectStore
         }
 
         return result;
-    });
+    }).ConfigureAwait(false);
 
     /// <summary>Returns whether an object is stored under a key.</summary>
     /// <param name="objectKey">The object key.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns><see langword="true" /> when the object exists.</returns>
     /// <exception cref="ArgumentException">The key is invalid.</exception>
-    public ValueTask<bool> Exists(string objectKey, CancellationToken ct) => Complete(() =>
+    public async ValueTask<bool> Exists(string objectKey, CancellationToken ct) => await Complete(() =>
     {
         ct.ThrowIfCancellationRequested();
         ValidateKey(objectKey);
@@ -347,29 +347,29 @@ public sealed class InMemoryObjectStore : IObjectStore
         {
             return objects.ContainsKey(objectKey);
         }
-    });
+    }).ConfigureAwait(false);
 
     /// <summary>Lists the stored keys that start with the exact prefix, in ordinal order.</summary>
     /// <param name="prefix">The prefix; empty or <see langword="null" /> lists every key.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The matching keys.</returns>
     /// <exception cref="ArgumentException">The prefix is invalid.</exception>
-    public ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct) => Complete<IReadOnlyList<string>>(() =>
+    public async ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct) => await Complete<IReadOnlyList<string>>(() =>
     {
         var listed = List(ObjectStoreOperation.ListKeys, prefix, ct);
         return [.. listed.Select(static item => item.ObjectKey)];
-    });
+    }).ConfigureAwait(false);
 
     /// <summary>Lists the stored objects whose keys start with the exact prefix, in ordinal key order.</summary>
     /// <param name="prefix">The prefix; empty or <see langword="null" /> lists every object.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The matching objects with their modification times.</returns>
     /// <exception cref="ArgumentException">The prefix is invalid.</exception>
-    public ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct) => Complete<IReadOnlyList<ObjectInventoryItem>>(() =>
+    public async ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct) => await Complete<IReadOnlyList<ObjectInventoryItem>>(() =>
     {
         var listed = List(ObjectStoreOperation.ListObjects, prefix, ct);
         return [.. listed.Select(static item => new ObjectInventoryItem(item.ObjectKey, item.LastModifiedAt))];
-    });
+    }).ConfigureAwait(false);
 
     /// <summary>Returns the key, with each segment escaped, under <see cref="PublicBaseUri" />.</summary>
     /// <param name="objectKey">The object key.</param>
@@ -392,7 +392,7 @@ public sealed class InMemoryObjectStore : IObjectStore
     /// <exception cref="ArgumentNullException">The request is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException">The key is invalid, or the content type is blank or contains a line break.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The length is not positive, or the lifetime is not positive or exceeds seven days.</exception>
-    public ValueTask<ObjectUploadTicket> CreateUploadUrl(ObjectUploadRequest request, CancellationToken ct) => Complete(() =>
+    public async ValueTask<ObjectUploadTicket> CreateUploadUrl(ObjectUploadRequest request, CancellationToken ct) => await Complete(() =>
     {
         ArgumentNullException.ThrowIfNull(request);
         ct.ThrowIfCancellationRequested();
@@ -416,14 +416,14 @@ public sealed class InMemoryObjectStore : IObjectStore
             ["Content-Length"] = request.Length.ToString(CultureInfo.InvariantCulture)
         };
         return new ObjectUploadTicket(request.ObjectKey, CreateStorageUri(request.ObjectKey), timeProvider.GetUtcNow().Add(request.ExpiresAfter), headers);
-    });
+    }).ConfigureAwait(false);
 
     /// <summary>Removes the object stored under a key; deleting a key that holds no object completes.</summary>
     /// <param name="objectKey">The object key.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A completed operation.</returns>
     /// <exception cref="ArgumentException">The key is invalid.</exception>
-    public ValueTask Delete(string objectKey, CancellationToken ct) => Complete(() =>
+    public async ValueTask Delete(string objectKey, CancellationToken ct) => await Complete(() =>
     {
         ct.ThrowIfCancellationRequested();
         ValidateKey(objectKey);
@@ -433,7 +433,7 @@ public sealed class InMemoryObjectStore : IObjectStore
             objects.Remove(objectKey);
             deletes.Add(objectKey);
         }
-    });
+    }).ConfigureAwait(false);
 
     // Faults the returned task instead of throwing, as the asynchronous S3 provider does.
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every exception is returned through the faulted task.")]

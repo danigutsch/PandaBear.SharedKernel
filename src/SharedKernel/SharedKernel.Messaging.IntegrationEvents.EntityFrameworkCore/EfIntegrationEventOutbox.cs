@@ -35,12 +35,12 @@ internal sealed class EfIntegrationEventOutbox<TContext> : IIntegrationEventOutb
     }
 
     /// <inheritdoc />
-    public ValueTask Enqueue<TIntegrationEvent>(TIntegrationEvent integrationEvent, CancellationToken ct)
+    public async ValueTask Enqueue<TIntegrationEvent>(TIntegrationEvent integrationEvent, CancellationToken ct)
         where TIntegrationEvent : IIntegrationEvent =>
-        Enqueue(integrationEvent, workflowCorrelationId: null, ct);
+        await Enqueue(integrationEvent, workflowCorrelationId: null, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public ValueTask Enqueue<TIntegrationEvent>(
+    public async ValueTask Enqueue<TIntegrationEvent>(
         TIntegrationEvent integrationEvent, Guid workflowCorrelationId, CancellationToken ct)
         where TIntegrationEvent : IIntegrationEvent
     {
@@ -49,7 +49,7 @@ internal sealed class EfIntegrationEventOutbox<TContext> : IIntegrationEventOutb
             throw new ArgumentException("Workflow correlation ID must not be empty.", nameof(workflowCorrelationId));
         }
 
-        return Enqueue(integrationEvent, (Guid?)workflowCorrelationId, ct);
+        await Enqueue(integrationEvent, (Guid?)workflowCorrelationId, ct).ConfigureAwait(false);
     }
 
     private ValueTask Enqueue<TIntegrationEvent>(

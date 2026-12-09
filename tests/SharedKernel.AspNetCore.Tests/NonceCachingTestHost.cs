@@ -17,7 +17,7 @@ internal static class NonceCachingTestHost
     /// <param name="policy">The Content Security Policy.</param>
     /// <param name="securityHeadersFirst">Whether the security headers are registered before the default public caching.</param>
     /// <returns>The started host.</returns>
-    internal static Task<PipelineTestHost> Start(string policy, bool securityHeadersFirst) => PipelineTestHost.Start(
+    internal static async Task<PipelineTestHost> Start(string policy, bool securityHeadersFirst) => await PipelineTestHost.Start(
         services => services.AddCspNonce(),
         app =>
         {

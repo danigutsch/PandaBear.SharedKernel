@@ -11,13 +11,13 @@ internal static class RepoConfigToolRunner
     /// <param name="error">The writer that receives standard error.</param>
     /// <param name="workingDirectory">The working directory the tool environment resolves paths against.</param>
     /// <param name="ct">The token that cancels the invocation.</param>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         IReadOnlyList<string> args,
         TextWriter output,
         TextWriter error,
         string workingDirectory,
         CancellationToken ct) =>
-        Run(args, output, error, new RepoConfigToolEnvironment(workingDirectory), ct);
+        await Run(args, output, error, new RepoConfigToolEnvironment(workingDirectory), ct);
 
     /// <summary>Runs the command line with an environment that uses <paramref name="httpClient"/> for GitHub requests.</summary>
     /// <param name="args">The command-line arguments.</param>
@@ -26,14 +26,14 @@ internal static class RepoConfigToolRunner
     /// <param name="workingDirectory">The working directory the tool environment resolves paths against.</param>
     /// <param name="httpClient">The HTTP client the tool uses, or <see langword="null"/> for the default.</param>
     /// <param name="ct">The token that cancels the invocation.</param>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         IReadOnlyList<string> args,
         TextWriter output,
         TextWriter error,
         string workingDirectory,
         HttpClient? httpClient,
         CancellationToken ct) =>
-        Run(args, output, error, new RepoConfigToolEnvironment(workingDirectory) { HttpClient = httpClient }, ct);
+        await Run(args, output, error, new RepoConfigToolEnvironment(workingDirectory) { HttpClient = httpClient }, ct);
 
     /// <summary>Runs the command line with an environment that uses <paramref name="httpClient"/> and <paramref name="gitRepository"/> instead of real GitHub and Git access.</summary>
     /// <param name="args">The command-line arguments.</param>
@@ -43,7 +43,7 @@ internal static class RepoConfigToolRunner
     /// <param name="httpClient">The HTTP client the tool uses, or <see langword="null"/> for the default.</param>
     /// <param name="gitRepository">The Git repository abstraction the tool uses, or <see langword="null"/> for the default.</param>
     /// <param name="ct">The token that cancels the invocation.</param>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         IReadOnlyList<string> args,
         TextWriter output,
         TextWriter error,
@@ -51,7 +51,7 @@ internal static class RepoConfigToolRunner
         HttpClient? httpClient,
         RoadmapGitRepository? gitRepository,
         CancellationToken ct) =>
-        Run(
+        await Run(
             args,
             output,
             error,
@@ -64,13 +64,13 @@ internal static class RepoConfigToolRunner
     /// <param name="error">The writer that receives standard error.</param>
     /// <param name="environment">The tool environment the commands run against.</param>
     /// <param name="ct">The token that cancels the invocation.</param>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         IReadOnlyList<string> args,
         TextWriter output,
         TextWriter error,
         RepoConfigToolEnvironment environment,
         CancellationToken ct) =>
-        RepoConfigCommandLine.Create(environment)
+        await RepoConfigCommandLine.Create(environment)
             .Parse(args)
             .InvokeAsync(
                 new InvocationConfiguration

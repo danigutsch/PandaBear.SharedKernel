@@ -17,5 +17,5 @@ public abstract class SampleCulturePage : CulturePageBase<CulturePageContent>
     private CulturePageReader Reader { get; set; } = null!;
 
     /// <inheritdoc />
-    protected override Task<CulturePageContent> ReadContent(ContentCulture culture, CancellationToken cancellationToken) => Reader.Read(culture, cancellationToken);
+    protected override async Task<CulturePageContent> ReadContent(ContentCulture culture, CancellationToken cancellationToken) => await Reader.Read(culture, cancellationToken);
 }

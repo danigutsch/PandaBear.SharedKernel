@@ -10,10 +10,10 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels before publication.</param>
     /// <returns>The new relative path on success, or a refusal.</returns>
     /// <exception cref="ArgumentNullException">A path argument is null.</exception>
-    public Task<Result<string>> MoveFile(string file, string destination, CancellationToken cancellationToken)
+    public async Task<Result<string>> MoveFile(string file, string destination, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(destination);
-        return MoveOperation.Run(_root, file, destination, cancellationToken);
+        return await MoveOperation.Run(_root, file, destination, cancellationToken).ConfigureAwait(false);
     }
 }

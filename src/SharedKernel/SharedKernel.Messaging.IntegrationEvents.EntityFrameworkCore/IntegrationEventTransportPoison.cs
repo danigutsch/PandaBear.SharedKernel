@@ -16,14 +16,14 @@ public static class IntegrationEventTransportPoison
     /// <returns>The number of poisoned messages.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="consumerName"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext"/> is <see langword="null"/>.</exception>
-    public static Task<int> CountPoisoned<TContext>(TContext dbContext, string consumerName, CancellationToken ct)
+    public static async Task<int> CountPoisoned<TContext>(TContext dbContext, string consumerName, CancellationToken ct)
         where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentException.ThrowIfNullOrWhiteSpace(consumerName);
 
-        return dbContext.Set<IntegrationEventTransportMessage>()
-            .CountAsync(message => message.ConsumerName == consumerName && message.PoisonedAt != null, ct);
+        return await dbContext.Set<IntegrationEventTransportMessage>()
+            .CountAsync(message => message.ConsumerName == consumerName && message.PoisonedAt != null, ct).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -23,5 +23,5 @@ internal sealed class LostAcknowledgement(string operation, string container) : 
     }
 
     /// <inheritdoc />
-    public Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken) => _native.RunAttached(request, cancellationToken);
+    public async Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken) => await _native.RunAttached(request, cancellationToken);
 }

@@ -182,9 +182,9 @@ internal sealed class TestStreamPipelineBehavior : IStreamPipelineBehavior<TestS
 internal sealed class TestPipelineBehavior : IPipelineBehavior<TestQuery, string>
 {
     /// <inheritdoc />
-    public ValueTask<string> Handle(TestQuery request, RequestHandlerContinuation<string> next, CancellationToken ct)
+    public async ValueTask<string> Handle(TestQuery request, RequestHandlerContinuation<string> next, CancellationToken ct)
     {
-        return next();
+        return await next();
     }
 }
 

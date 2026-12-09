@@ -38,11 +38,11 @@ public abstract class SiteComponent : ComponentBase
     /// <param name="parameters">The parameters.</param>
     /// <returns>The task of the base lifecycle.</returns>
     /// <exception cref="InvalidOperationException">An unmatched attribute is not an HTML attribute for the root element.</exception>
-    public override Task SetParametersAsync(ParameterView parameters)
+    public override async Task SetParametersAsync(ParameterView parameters)
     {
         parameters.SetParameterProperties(this);
         RequireHtmlAttributes();
-        return base.SetParametersAsync(ParameterView.Empty);
+        await base.SetParametersAsync(ParameterView.Empty).ConfigureAwait(false);
     }
 
     /// <summary>Combines the component's own class with <see cref="Class" />.</summary>

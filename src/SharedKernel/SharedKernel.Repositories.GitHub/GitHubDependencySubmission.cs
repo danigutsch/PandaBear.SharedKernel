@@ -27,12 +27,12 @@ public static class GitHubDependencySubmission
     /// invalid.
     /// </exception>
     /// <exception cref="TimeoutException">GitHub does not respond within the request timeout.</exception>
-    public static Task Run(
+    public static async Task Run(
         DependencySubmitOptions options,
         GitHubConnection connection,
         TextWriter output,
         CancellationToken cancellationToken) =>
-        Run(options, connection, TimeProvider.System, output, cancellationToken);
+        await Run(options, connection, TimeProvider.System, output, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Submits a dependency snapshot to the GitHub dependency submission API and returns the exit code.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/>, <paramref name="timeProvider"/>, or <paramref name="output"/> is <see langword="null"/>.</exception>

@@ -9,5 +9,5 @@ internal sealed class StartedPostgreSqlTestServer(string connectionString, Func<
     public string ConnectionString { get; } = connectionString;
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => stop();
+    public async ValueTask DisposeAsync() => await stop();
 }

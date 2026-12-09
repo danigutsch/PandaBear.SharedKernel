@@ -33,7 +33,7 @@ internal sealed class CallHookList<TCall>
     /// <summary>Runs the hooks one after the other.</summary>
     /// <param name="call">The call.</param>
     /// <returns>A task that completes when every hook has completed; a hook that throws stops the rest.</returns>
-    internal Task Run(TCall call) => _hooks.Count == 0 ? Task.CompletedTask : RunAll(call);
+    internal async Task Run(TCall call) => await (_hooks.Count == 0 ? Task.CompletedTask : RunAll(call)).ConfigureAwait(false);
 
     private async Task RunAll(TCall call)
     {

@@ -64,7 +64,7 @@ internal sealed class ResourceBudgetPodmanAbort : IDisposable
     }
 
     /// <summary>Requests owned engine teardown before the existing forceful process-tree fallback.</summary>
-    internal Task<Outcome> RequestStop(Process child) => RequestStop(child, TimeProvider.System);
+    internal async Task<Outcome> RequestStop(Process child) => await RequestStop(child, TimeProvider.System).ConfigureAwait(false);
 
     /// <summary>Requests teardown using the supplied clock for polling and both deadlines.</summary>
     internal async Task<Outcome> RequestStop(Process child, TimeProvider timeProvider)

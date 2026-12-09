@@ -87,10 +87,10 @@ public sealed class TestImageTextGeneratorTests
         CancellationToken? observedToken = null;
         var generator = new TestImageTextGenerator(expected)
         {
-            BeforeResult = token =>
+            BeforeResult = async token =>
             {
                 observedToken = token;
-                return new ValueTask(release.Task.WaitAsync(token));
+                await release.Task.WaitAsync(token);
             },
         };
 

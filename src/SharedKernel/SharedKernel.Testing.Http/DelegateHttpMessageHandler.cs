@@ -26,8 +26,8 @@ public sealed class DelegateHttpMessageHandler : HttpMessageHandler
     }
 
     /// <inheritdoc />
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        return _respond(request, cancellationToken);
+        return await _respond(request, cancellationToken).ConfigureAwait(false);
     }
 }

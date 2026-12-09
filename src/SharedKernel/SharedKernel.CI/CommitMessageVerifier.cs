@@ -12,10 +12,10 @@ public static class CommitMessageVerifier
     /// <exception cref="ArgumentException">The title or a breaking-change footer is not valid.</exception>
     /// <exception cref="IOException">The event cannot be read.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static Task VerifyEvent(string eventPath, CancellationToken ct)
+    public static async Task VerifyEvent(string eventPath, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(eventPath);
-        return CommitMessageVerification.VerifyEvent(eventPath, ct);
+        await CommitMessageVerification.VerifyEvent(eventPath, ct).ConfigureAwait(false);
     }
 
     /// <summary>Verifies a Git commit message file, such as the one a <c>commit-msg</c> hook receives.</summary>
@@ -24,9 +24,9 @@ public static class CommitMessageVerifier
     /// <exception cref="ArgumentException">The message has no header, or the header or a breaking-change footer is not valid.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static Task VerifyFile(string messagePath, CancellationToken ct)
+    public static async Task VerifyFile(string messagePath, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(messagePath);
-        return CommitMessageVerification.VerifyFile(messagePath, ct);
+        await CommitMessageVerification.VerifyFile(messagePath, ct).ConfigureAwait(false);
     }
 }

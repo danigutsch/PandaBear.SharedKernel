@@ -23,8 +23,8 @@ internal static class SdkBootstrapTestOperations
     internal static string FixtureHash { get; } = Convert.ToHexStringLower(SHA512.HashData("SDK archive fixture."u8));
 
     /// <summary>Scaffolds a repository with the pinned SDK and bootstrap profile.</summary>
-    internal static Task<(int ExitCode, string Output, string Error)> Scaffold(TemporaryRepoConfigWorkspace workspace) =>
-        NewTestOperations.Run(workspace, "--language", "dotnet", "--sdk-version", "10.0.100", "--feature", "global-json", "--feature", "sdk-bootstrap", "--force");
+    internal static async Task<(int ExitCode, string Output, string Error)> Scaffold(TemporaryRepoConfigWorkspace workspace) =>
+        await NewTestOperations.Run(workspace, "--language", "dotnet", "--sdk-version", "10.0.100", "--feature", "global-json", "--feature", "sdk-bootstrap", "--force");
 
     /// <summary>Provides synthetic programs without installing a real SDK or contacting a remote release feed.</summary>
     internal static void PrepareTools(TemporaryRepoConfigWorkspace workspace, TemporaryRepoConfigWorkspace tools, bool sdkInstalled)

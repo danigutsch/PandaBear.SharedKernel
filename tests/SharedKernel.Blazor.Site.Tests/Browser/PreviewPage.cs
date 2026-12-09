@@ -71,7 +71,7 @@ internal sealed class PreviewPage : IAsyncDisposable
 
     /// <summary>Gets the computed colour of the sample's level 1 heading.</summary>
     /// <returns>The colour, such as <c>rgb(31, 41, 55)</c>.</returns>
-    public Task<string> HeadingColor() => Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('#preview .site-theme-preview__h1')).color");
+    public async Task<string> HeadingColor() => await Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('#preview .site-theme-preview__h1')).color");
 
     /// <summary>
     /// Gets the computed font size in pixels and the weight of the sample's level 1, 2 and 3 headings, the card title and the
@@ -90,19 +90,19 @@ internal sealed class PreviewPage : IAsyncDisposable
 
     /// <summary>Counts the elements in the preview that have the heading role, including those hidden from assistive technology.</summary>
     /// <returns>The count.</returns>
-    public Task<int> HeadingCount() => Page.Locator("#preview").GetByRole(AriaRole.Heading, new LocatorGetByRoleOptions { IncludeHidden = true }).CountAsync();
+    public async Task<int> HeadingCount() => await Page.Locator("#preview").GetByRole(AriaRole.Heading, new LocatorGetByRoleOptions { IncludeHidden = true }).CountAsync();
 
     /// <summary>Gets the nonce in the preview style element's internal slot, which a browser hides from the content attribute.</summary>
     /// <returns>The nonce.</returns>
-    public Task<string> StyleNonce() => Page.EvaluateAsync<string>("() => document.querySelector('#preview style').nonce");
+    public async Task<string> StyleNonce() => await Page.EvaluateAsync<string>("() => document.querySelector('#preview style').nonce");
 
     /// <summary>Remembers the current preview style element, to tell later whether a re-render kept or replaced it.</summary>
     /// <returns>A task that completes when the element is remembered.</returns>
-    public Task MarkStyle() => Page.EvaluateAsync("() => { window.markedStyle = document.querySelector('#preview style'); }");
+    public async Task MarkStyle() => await Page.EvaluateAsync("() => { window.markedStyle = document.querySelector('#preview style'); }");
 
     /// <summary>Gets whether the preview style element is still the remembered one.</summary>
     /// <returns><see langword="true" /> when it is the same element.</returns>
-    public Task<bool> StyleIsMarked() => Page.EvaluateAsync<bool>("() => window.markedStyle === document.querySelector('#preview style')");
+    public async Task<bool> StyleIsMarked() => await Page.EvaluateAsync<bool>("() => window.markedStyle === document.querySelector('#preview style')");
 
     /// <summary>Changes the text colour through the circuit and waits until the style element has the new text.</summary>
     /// <returns>A task that completes when the style has changed.</returns>
@@ -132,5 +132,5 @@ internal sealed class PreviewPage : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => new(Page.CloseAsync());
+    public async ValueTask DisposeAsync() => await Page.CloseAsync();
 }

@@ -89,8 +89,8 @@ internal sealed class ApiAuthenticationTestHost : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        return _provider.DisposeAsync();
+        await _provider.DisposeAsync();
     }
 }

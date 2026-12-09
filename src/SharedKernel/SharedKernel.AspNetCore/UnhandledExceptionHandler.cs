@@ -71,12 +71,12 @@ internal sealed class UnhandledExceptionHandler(UnhandledExceptionReporter repor
     }
 
     /// <summary>Writes the problem when no registered writer accepted the request: the service ran no customization, so it runs here.</summary>
-    private static Task WriteProblemJson(ProblemDetailsContext context)
+    private static async Task WriteProblemJson(ProblemDetailsContext context)
     {
         var services = context.HttpContext.RequestServices;
         services.GetRequiredService<IOptions<ProblemDetailsOptions>>().Value.CustomizeProblemDetails?.Invoke(context);
         var serializer = services.GetRequiredService<IOptions<HttpJsonOptions>>().Value.SerializerOptions;
-        return context.HttpContext.Response.WriteAsJsonAsync(
-            context.ProblemDetails, serializer.GetTypeInfo<ProblemDetails>(), "application/problem+json");
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            context.ProblemDetails, serializer.GetTypeInfo<ProblemDetails>(), "application/problem+json").ConfigureAwait(false);
     }
 }

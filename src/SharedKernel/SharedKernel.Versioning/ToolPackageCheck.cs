@@ -300,13 +300,13 @@ internal static class ToolPackageCheck
         }
     }
 
-    private static Task WriteNuGetConfig(string path, string feed, CancellationToken ct)
+    private static async Task WriteNuGetConfig(string path, string feed, CancellationToken ct)
     {
         var configuration = new XElement("configuration",
             new XElement("packageSources",
                 new XElement("clear"),
                 new XElement("add", new XAttribute("key", "sharedkernel-candidate"), new XAttribute("value", Path.GetFullPath(feed)))));
-        return File.WriteAllTextAsync(path, configuration + Environment.NewLine, ct);
+        await File.WriteAllTextAsync(path, configuration + Environment.NewLine, ct).ConfigureAwait(false);
     }
 
     private static async Task Delete(string scratch, TextWriter error)

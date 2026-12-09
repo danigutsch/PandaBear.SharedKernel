@@ -37,8 +37,8 @@ public sealed class GatedHttpMessageHandler(HttpMessageHandler innerHandler)
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <returns>The first <paramref name="count"/> arrived requests.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="count"/> is less than 1.</exception>
-    public Task<IReadOnlyList<CapturedHttpRequest>> WaitForRequests(int count, CancellationToken cancellationToken) =>
-        _journal.WaitFor(count, cancellationToken);
+    public async Task<IReadOnlyList<CapturedHttpRequest>> WaitForRequests(int count, CancellationToken cancellationToken) =>
+        await _journal.WaitFor(count, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Opens the gate for held and later requests. Calling it again has no effect.</summary>
     public void Release() => _gate.TrySetResult();

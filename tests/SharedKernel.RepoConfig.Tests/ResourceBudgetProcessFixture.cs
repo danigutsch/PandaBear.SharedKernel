@@ -41,8 +41,8 @@ internal static class ResourceBudgetProcessFixture
     }
 
     /// <summary>Stops the command after its marker confirms the descendant was launched.</summary>
-    internal static Task<ChildResult> RunUntilDescendantStarts(string directory, CancellationToken ct) =>
-        RunUntilMarker(directory, (ready, token) =>
+    internal static async Task<ChildResult> RunUntilDescendantStarts(string directory, CancellationToken ct) =>
+        await RunUntilMarker(directory, async (ready, token) =>
         {
             var startInfo = new ProcessStartInfo("/bin/sh") { WorkingDirectory = directory, UseShellExecute = false };
             foreach (var argument in new[] { "-c", DescendantCommand, "fixture", ready })
@@ -50,13 +50,13 @@ internal static class ResourceBudgetProcessFixture
                 startInfo.ArgumentList.Add(argument);
             }
 
-            return ResourceBudgetProcess.Run(startInfo, token);
+            return await ResourceBudgetProcess.Run(startInfo, token);
         }, ct);
 
     /// <summary>Stops the CLI invocation after the owned shell writes its descendant marker.</summary>
-    internal static Task<int> RunBudgetCommandUntilDescendantStarts(
+    internal static async Task<int> RunBudgetCommandUntilDescendantStarts(
         string directory, string reportPath, bool cooperate, CancellationToken ct) =>
-        RunUntilMarker(directory, (ready, token) => RepoConfigToolRunner.Run(
+        await RunUntilMarker(directory, (ready, token) => RepoConfigToolRunner.Run(
             [
                 "run-with-budget", "--working-directory", directory, "--scratch", directory, "--report", reportPath,
                 "--minimum-host-memory-mib", "1", "--minimum-scratch-mib", "1", "--sample-seconds", "1",

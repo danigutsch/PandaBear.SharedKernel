@@ -41,11 +41,11 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> CreateIdentity(CreateIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> CreateIdentity(CreateIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return Guard(error, () => IdentityOperation.Run(_programs, settings, output, cancellationToken), cancellationToken);
+        return await Guard(error, () => IdentityOperation.Run(_programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -59,11 +59,11 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> Encrypt(EncryptSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Encrypt(EncryptSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return Guard(error, () => EncryptOperation.Run(_root, _programs, settings, output, cancellationToken), cancellationToken);
+        return await Guard(error, () => EncryptOperation.Run(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -75,10 +75,10 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> Decrypt(DecryptSettings settings, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Decrypt(DecryptSettings settings, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return Guard(error, () => DecryptOperation.Run(_root, _programs, settings, cancellationToken), cancellationToken);
+        return await Guard(error, () => DecryptOperation.Run(_root, _programs, settings, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Lists repository-relative encrypted file candidates without following links or opening the files.</summary>
@@ -92,10 +92,10 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels inspection.</param>
     /// <returns>The metadata or an inspection failure.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="file"/> is <see langword="null"/>.</exception>
-    public Task<Result<SecretFileMetadata>> InspectFile(string file, CancellationToken cancellationToken)
+    public async Task<Result<SecretFileMetadata>> InspectFile(string file, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(file);
-        return BrowseOperation.Inspect(_root, file, cancellationToken);
+        return await BrowseOperation.Inspect(_root, file, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Lists the age recipients, any other key holder, and the concerns of a file, from its metadata.</summary>
@@ -105,11 +105,11 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> ListRecipients(string file, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> ListRecipients(string file, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(output);
-        return Guard(error, () => RecipientsOperation.List(_root, file, output, cancellationToken), cancellationToken);
+        return await Guard(error, () => RecipientsOperation.List(_root, file, output, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -122,11 +122,11 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> CheckRecipients(CheckRecipientsSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> CheckRecipients(CheckRecipientsSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return Guard(error, () => RecipientsOperation.Check(_root, _programs, settings, output, cancellationToken), cancellationToken);
+        return await Guard(error, () => RecipientsOperation.Check(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -140,12 +140,12 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the operation and ends git.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> Verify(VerifySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Verify(VerifySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return Guard(error, () => VerifyOperation.Run(_root, _programs, settings, output, error, cancellationToken), cancellationToken);
+        return await Guard(error, () => VerifyOperation.Run(_root, _programs, settings, output, error, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -160,11 +160,11 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the operation and ends sops.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> UpdateRecipients(UpdateRecipientsSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> UpdateRecipients(UpdateRecipientsSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return Guard(error, () => RewriteOperation.UpdateRecipients(_root, _programs, settings, output, cancellationToken), cancellationToken);
+        return await Guard(error, () => RewriteOperation.UpdateRecipients(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -178,11 +178,11 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the operation and ends sops.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> Rotate(RotateSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Rotate(RotateSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return Guard(error, () => RewriteOperation.Rotate(_root, _programs, settings, output, cancellationToken), cancellationToken);
+        return await Guard(error, () => RewriteOperation.Rotate(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -197,11 +197,11 @@ public sealed partial class SecretsRepository
     /// <param name="cancellationToken">Cancels the operation and ends sops and the editor.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<int> Edit(EditSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Edit(EditSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return Guard(error, () => RewriteOperation.Edit(_root, _programs, settings, output, cancellationToken), cancellationToken);
+        return await Guard(error, () => RewriteOperation.Edit(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<int> Guard(TextWriter error, Func<Task<int>> operation, CancellationToken cancellationToken)

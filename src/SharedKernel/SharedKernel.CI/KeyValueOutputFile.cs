@@ -28,10 +28,10 @@ public sealed class KeyValueOutputFile : IRunOutputs
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="outputs"/> is <see langword="null"/>.</exception>
-    public Task Write(IReadOnlyList<KeyValuePair<string, string>> outputs, CancellationToken ct)
+    public async Task Write(IReadOnlyList<KeyValuePair<string, string>> outputs, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(outputs);
-        return File.AppendAllTextAsync(_path, Format(outputs), ct);
+        await File.AppendAllTextAsync(_path, Format(outputs), ct).ConfigureAwait(false);
     }
 
     private static string Format(IReadOnlyList<KeyValuePair<string, string>> outputs)

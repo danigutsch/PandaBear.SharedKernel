@@ -79,7 +79,7 @@ public sealed class GatedChunkReadStream : Stream
     /// <summary>Completes once the next read has started and is held (or passed the gate when it is open); each started read completes one call.</summary>
     /// <param name="ct">The token that cancels the wait.</param>
     /// <returns>A task that completes when a read has started.</returns>
-    public Task WaitForPendingRead(CancellationToken ct) => _pending.WaitAsync(ct);
+    public async Task WaitForPendingRead(CancellationToken ct) => await _pending.WaitAsync(ct).ConfigureAwait(false);
 
     /// <summary>Lets exactly one current or future read continue.</summary>
     public void ReleaseRead()
@@ -118,10 +118,10 @@ public sealed class GatedChunkReadStream : Stream
     }
 
     /// <inheritdoc />
-    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+    public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
     {
         ValidateBufferArguments(buffer, offset, count);
-        return ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+        return await ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask().ConfigureAwait(false);
     }
 
     /// <inheritdoc />

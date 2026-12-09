@@ -128,7 +128,7 @@ public sealed class UploadStatus : ComponentBase, IHandleEvent
     /// <param name="callback">The event handler.</param>
     /// <param name="arg">The event arguments.</param>
     /// <returns>A task that completes when the handler does.</returns>
-    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg) => callback.InvokeAsync(arg);
+    async Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg) => await callback.InvokeAsync(arg).ConfigureAwait(false);
 
     /// <inheritdoc />
     protected override void OnParametersSet() => ArgumentNullException.ThrowIfNull(State);
@@ -221,10 +221,10 @@ public sealed class UploadStatus : ComponentBase, IHandleEvent
         builder.CloseElement();
     }
 
-    private Task ActivateCancel()
+    private async Task ActivateCancel()
     {
         _cancelActivated = true;
-        return OnCancel.InvokeAsync();
+        await OnCancel.InvokeAsync().ConfigureAwait(false);
     }
 
     /// <remarks>

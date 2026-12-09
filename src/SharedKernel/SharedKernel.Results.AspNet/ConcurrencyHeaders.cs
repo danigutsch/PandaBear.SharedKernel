@@ -56,12 +56,12 @@ public static class ConcurrencyHeaders
     /// <param name="send">The update; it does not run when the header is unusable.</param>
     /// <returns>The validation problem for an unusable header, otherwise the converted result of <paramref name="send"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> or <paramref name="send"/> is <see langword="null"/>.</exception>
-    public static Task<IResult> Update(HttpRequest request, Func<long, ValueTask<Result>> send)
+    public static async Task<IResult> Update(HttpRequest request, Func<long, ValueTask<Result>> send)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(send);
 
-        return UpdateCore(request, send);
+        return await UpdateCore(request, send).ConfigureAwait(false);
     }
 
     private static async Task<IResult> UpdateCore(HttpRequest request, Func<long, ValueTask<Result>> send)

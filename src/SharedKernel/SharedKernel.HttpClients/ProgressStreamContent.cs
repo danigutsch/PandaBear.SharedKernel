@@ -31,17 +31,17 @@ public sealed class ProgressStreamContent : HttpContent
     }
 
     /// <inheritdoc />
-    protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+    protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        return CopyToTransport(stream, CancellationToken.None);
+        await CopyToTransport(stream, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
+    protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        return CopyToTransport(stream, cancellationToken);
+        await CopyToTransport(stream, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

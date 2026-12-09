@@ -15,7 +15,24 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
     private static readonly AllowListedFixAll FixAll = new([
         StyleDiagnosticIds.AsyncSuffix,
         StyleDiagnosticIds.GuardedResultProjection,
+        StyleDiagnosticIds.ElidedAwait,
     ]);
+
+    private static readonly Dictionary<string, Func<CodeFixContext, Diagnostic, Task>> Fixes = new(StringComparer.Ordinal)
+    {
+        [StyleDiagnosticIds.DirectCurrentTime] = UseTimeProviderCodeFix.Register,
+        [StyleDiagnosticIds.AsyncSuffix] = RemoveAsyncSuffixCodeFix.Register,
+        [StyleDiagnosticIds.CancellationTokenParameterName] = RenameCancellationTokenParameterCodeFix.Register,
+        [StyleDiagnosticIds.CancellationTokenDefaultValue] = RemoveCancellationTokenDefaultValueCodeFix.Register,
+        [StyleDiagnosticIds.GenericTypeNameSuffix] = RenameGenericTypeCodeFix.Register,
+        [StyleDiagnosticIds.BroadOperationCanceledExceptionFilter] = UseShouldHandleAsFailureCodeFix.Register,
+        [StyleDiagnosticIds.DomainEventSuffix] = RenameDomainEventTypeCodeFix.Register,
+        [StyleDiagnosticIds.CaseInsensitiveJsonContext] = CaseInsensitiveJsonContextCodeFix.Register,
+        [StyleDiagnosticIds.FileNameMismatch] = RenameFileToTypeNameCodeFix.Register,
+        [StyleDiagnosticIds.SuccessOnlyResultMethod] = SuccessOnlyResultMethodCodeFix.Register,
+        [StyleDiagnosticIds.GuardedResultProjection] = GuardedResultProjectionCodeFix.Register,
+        [StyleDiagnosticIds.ElidedAwait] = AwaitReturnedTaskCodeFix.Register,
+    };
 
     /// <inheritdoc />
     public override ImmutableArray<string> FixableDiagnosticIds =>
@@ -30,7 +47,8 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
             StyleDiagnosticIds.DirectCurrentTime,
             StyleDiagnosticIds.CaseInsensitiveJsonContext,
             StyleDiagnosticIds.FileNameMismatch,
-            StyleDiagnosticIds.GuardedResultProjection
+            StyleDiagnosticIds.GuardedResultProjection,
+            StyleDiagnosticIds.ElidedAwait
         ];
 
     /// <inheritdoc />
@@ -44,59 +62,9 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
     {
         foreach (var diagnostic in context.Diagnostics)
         {
-            if (diagnostic.Id == StyleDiagnosticIds.DirectCurrentTime)
+            if (Fixes.TryGetValue(diagnostic.Id, out var register))
             {
-                await UseTimeProviderCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.AsyncSuffix)
-            {
-                await RemoveAsyncSuffixCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.CancellationTokenParameterName)
-            {
-                await RenameCancellationTokenParameterCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.CancellationTokenDefaultValue)
-            {
-                await RemoveCancellationTokenDefaultValueCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.GenericTypeNameSuffix)
-            {
-                await RenameGenericTypeCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter)
-            {
-                await UseShouldHandleAsFailureCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.DomainEventSuffix)
-            {
-                await RenameDomainEventTypeCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.CaseInsensitiveJsonContext)
-            {
-                await CaseInsensitiveJsonContextCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.FileNameMismatch)
-            {
-                await RenameFileToTypeNameCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.SuccessOnlyResultMethod)
-            {
-                await SuccessOnlyResultMethodCodeFix.Register(context, diagnostic).ConfigureAwait(false);
-            }
-
-            if (diagnostic.Id == StyleDiagnosticIds.GuardedResultProjection)
-            {
-                await GuardedResultProjectionCodeFix.Register(context, diagnostic).ConfigureAwait(false);
+                await register(context, diagnostic).ConfigureAwait(false);
             }
         }
     }

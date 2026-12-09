@@ -31,12 +31,12 @@ public static class ApiCompatibilityReport
     /// <returns>A task that completes when output is appended.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="reportPath"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="output"/> is <see langword="null"/>.</exception>
-    public static Task AppendOutput(string reportPath, string output)
+    public static async Task AppendOutput(string reportPath, string output)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reportPath);
         ArgumentNullException.ThrowIfNull(output);
 
-        return File.AppendAllTextAsync(reportPath, "```text" + Environment.NewLine + output + Environment.NewLine + "```" + Environment.NewLine);
+        await File.AppendAllTextAsync(reportPath, "```text" + Environment.NewLine + output + Environment.NewLine + "```" + Environment.NewLine).ConfigureAwait(false);
     }
 
     /// <summary>

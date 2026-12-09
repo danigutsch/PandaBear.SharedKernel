@@ -10,7 +10,7 @@ internal static class NonceTestHost
     /// <summary>Starts a host whose <c>/nonce</c> endpoint answers the nonce read twice as <c>first|second</c> and whose <c>/plain</c> never reads it.</summary>
     /// <param name="policy">The Content Security Policy.</param>
     /// <returns>The started host.</returns>
-    internal static Task<PipelineTestHost> Start(string policy) => PipelineTestHost.Start(
+    internal static async Task<PipelineTestHost> Start(string policy) => await PipelineTestHost.Start(
         services => services.AddCspNonce(),
         app =>
         {

@@ -18,13 +18,13 @@ public static class IntegrationEventDeliveryInspection
     /// <returns>Publication metadata, or <see langword="null"/> if the row is absent.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext"/> or <paramref name="eventId"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="eventId"/> is empty or blank.</exception>
-    public static Task<IntegrationEventOutboxDelivery?> ReadRetainedOutbox(
+    public static async Task<IntegrationEventOutboxDelivery?> ReadRetainedOutbox(
         DbContext dbContext, string eventId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentException.ThrowIfNullOrWhiteSpace(eventId);
 
-        return dbContext.Set<IntegrationEventOutboxMessage>()
+        return await dbContext.Set<IntegrationEventOutboxMessage>()
             .AsNoTracking()
             .Where(message => message.EventId == eventId)
             .Select(message => new IntegrationEventOutboxDelivery
@@ -39,7 +39,7 @@ public static class IntegrationEventDeliveryInspection
                 LastAttemptAt = message.LastPublishAttemptAt,
                 NextAttemptAt = message.NextPublishAttemptAt,
             })
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>Reads pending outbox messages, including scheduled retries.</summary>
@@ -51,9 +51,9 @@ public static class IntegrationEventDeliveryInspection
     /// <returns>The page in descending order by timestamp and storage identifier.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="limit"/> is outside the allowed range.</exception>
-    public static Task<IntegrationEventDeliveryPage> ReadOutbox(
+    public static async Task<IntegrationEventDeliveryPage> ReadOutbox(
         DbContext dbContext, IntegrationEventDeliveryFilter filter, int limit, IntegrationEventDeliveryCursor? cursor, CancellationToken ct)
-        => ReadOutboxPage(dbContext, filter, limit, cursor, matchingEventIds: null, ct);
+        => await ReadOutboxPage(dbContext, filter, limit, cursor, matchingEventIds: null, ct).ConfigureAwait(false);
 
     /// <summary>Reads pending outbox messages whose envelope identifiers match an application-owned query.</summary>
     /// <param name="dbContext">A context with the outbox storage mapping.</param>
@@ -65,15 +65,15 @@ public static class IntegrationEventDeliveryInspection
     /// <returns>The matching page in descending order by timestamp and storage identifier.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext"/> or <paramref name="matchingEventIds"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="limit"/> is outside the allowed range.</exception>
-    public static Task<IntegrationEventDeliveryPage> ReadMatchingOutbox(
+    public static async Task<IntegrationEventDeliveryPage> ReadMatchingOutbox(
         DbContext dbContext, IQueryable<string> matchingEventIds, IntegrationEventDeliveryFilter filter, int limit,
         IntegrationEventDeliveryCursor? cursor, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(matchingEventIds);
-        return ReadOutboxPage(dbContext, filter, limit, cursor, matchingEventIds, ct);
+        return await ReadOutboxPage(dbContext, filter, limit, cursor, matchingEventIds, ct).ConfigureAwait(false);
     }
 
-    private static Task<IntegrationEventDeliveryPage> ReadOutboxPage(
+    private static async Task<IntegrationEventDeliveryPage> ReadOutboxPage(
         DbContext dbContext, IntegrationEventDeliveryFilter filter, int limit, IntegrationEventDeliveryCursor? cursor,
         IQueryable<string>? matchingEventIds, CancellationToken ct)
     {
@@ -92,7 +92,7 @@ public static class IntegrationEventDeliveryInspection
                 NextAttemptAt = message.NextPublishAttemptAt,
                 TerminalAt = null,
             });
-        return ReadPage(query, filter, limit, cursor, matchingEventIds, ct);
+        return await ReadPage(query, filter, limit, cursor, matchingEventIds, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reads unprocessed transport messages for one consumer, including retries and terminal failures.</summary>
@@ -106,10 +106,10 @@ public static class IntegrationEventDeliveryInspection
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext"/> or <paramref name="consumerName"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="consumerName"/> is empty or blank.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="limit"/> is outside the allowed range.</exception>
-    public static Task<IntegrationEventDeliveryPage> ReadTransport(
+    public static async Task<IntegrationEventDeliveryPage> ReadTransport(
         DbContext dbContext, string consumerName, IntegrationEventDeliveryFilter filter, int limit,
         IntegrationEventDeliveryCursor? cursor, CancellationToken ct)
-        => ReadTransportPage(dbContext, consumerName, filter, limit, cursor, matchingEventIds: null, ct);
+        => await ReadTransportPage(dbContext, consumerName, filter, limit, cursor, matchingEventIds: null, ct).ConfigureAwait(false);
 
     /// <summary>Reads unfinished transport messages whose envelope identifiers match an application-owned query.</summary>
     /// <param name="dbContext">A context with the transport storage mapping.</param>
@@ -123,15 +123,15 @@ public static class IntegrationEventDeliveryInspection
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext"/>, <paramref name="consumerName"/> or <paramref name="matchingEventIds"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="consumerName"/> is empty or blank.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="limit"/> is outside the allowed range.</exception>
-    public static Task<IntegrationEventDeliveryPage> ReadMatchingTransport(
+    public static async Task<IntegrationEventDeliveryPage> ReadMatchingTransport(
         DbContext dbContext, string consumerName, IQueryable<string> matchingEventIds, IntegrationEventDeliveryFilter filter,
         int limit, IntegrationEventDeliveryCursor? cursor, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(matchingEventIds);
-        return ReadTransportPage(dbContext, consumerName, filter, limit, cursor, matchingEventIds, ct);
+        return await ReadTransportPage(dbContext, consumerName, filter, limit, cursor, matchingEventIds, ct).ConfigureAwait(false);
     }
 
-    private static Task<IntegrationEventDeliveryPage> ReadTransportPage(
+    private static async Task<IntegrationEventDeliveryPage> ReadTransportPage(
         DbContext dbContext, string consumerName, IntegrationEventDeliveryFilter filter, int limit,
         IntegrationEventDeliveryCursor? cursor, IQueryable<string>? matchingEventIds, CancellationToken ct)
     {
@@ -151,7 +151,7 @@ public static class IntegrationEventDeliveryInspection
                 NextAttemptAt = message.NextConsumeAttemptAt,
                 TerminalAt = message.PoisonedAt,
             });
-        return ReadPage(query, filter, limit, cursor, matchingEventIds, ct);
+        return await ReadPage(query, filter, limit, cursor, matchingEventIds, ct).ConfigureAwait(false);
     }
 
     private static async Task<IntegrationEventDeliveryPage> ReadPage(

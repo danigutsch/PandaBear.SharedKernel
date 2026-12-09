@@ -134,7 +134,7 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
         _directory.Dispose();
     }
 
-    private Task WaitForReady(CancellationToken ct) => WaitForMarker(_ready, ct);
+    private async Task WaitForReady(CancellationToken ct) => await WaitForMarker(_ready, ct);
 
     /// <summary>Runs a later isolated step that must see the guard stop before it opens a workspace.</summary>
     private static async Task RejectSuccessor(string marker, CancellationToken ct)

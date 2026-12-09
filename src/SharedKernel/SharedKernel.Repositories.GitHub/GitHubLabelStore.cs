@@ -64,21 +64,21 @@ public sealed class GitHubLabelStore : IRepositoryLabelStore
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="label"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">No token is available, or GitHub rejects the request.</exception>
     /// <exception cref="TimeoutException">GitHub does not answer within the request timeout.</exception>
-    public Task Create(RepositoryLabel label, CancellationToken cancellationToken)
+    public async Task Create(RepositoryLabel label, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(label);
-        return Write(_connection.Client, HttpMethod.Post, new Uri(_labelsUri), label, "name", HttpStatusCode.Created, _timeProvider, cancellationToken);
+        await Write(_connection.Client, HttpMethod.Post, new Uri(_labelsUri), label, "name", HttpStatusCode.Created, _timeProvider, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="currentName"/> or <paramref name="label"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">No token is available, or GitHub rejects the request.</exception>
     /// <exception cref="TimeoutException">GitHub does not answer within the request timeout.</exception>
-    public Task Update(string currentName, RepositoryLabel label, CancellationToken cancellationToken)
+    public async Task Update(string currentName, RepositoryLabel label, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(currentName);
         ArgumentNullException.ThrowIfNull(label);
-        return Write(_connection.Client, HttpMethod.Patch, new Uri(_labelsUri + "/" + Uri.EscapeDataString(currentName)), label, "new_name", HttpStatusCode.OK, _timeProvider, cancellationToken);
+        await Write(_connection.Client, HttpMethod.Patch, new Uri(_labelsUri + "/" + Uri.EscapeDataString(currentName)), label, "new_name", HttpStatusCode.OK, _timeProvider, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Dictionary<string, RepositoryLabel>> ReadLabels(

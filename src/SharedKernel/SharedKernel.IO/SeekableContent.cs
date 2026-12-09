@@ -132,7 +132,13 @@ public sealed class SeekableContent : IDisposable, IAsyncDisposable
 
     /// <summary>Asynchronously disposes the owned copy and deletes its temporary file, if any. Never disposes input.</summary>
     /// <returns>Completion of cleanup.</returns>
-    public ValueTask DisposeAsync() => ownsContent ? content.DisposeAsync() : ValueTask.CompletedTask;
+    public async ValueTask DisposeAsync()
+    {
+        if (ownsContent)
+        {
+            await content.DisposeAsync().ConfigureAwait(false);
+        }
+    }
 
     private static async ValueTask<SeekableContent> PassThrough(Stream source, long maxLength, CancellationToken ct)
     {

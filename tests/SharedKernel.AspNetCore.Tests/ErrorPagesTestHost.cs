@@ -22,8 +22,8 @@ internal static class ErrorPagesTestHost
     /// <summary>Starts a host.</summary>
     /// <param name="localized">Whether request localization (<c>pt-BR</c> by default, <c>en</c> by <c>?culture=en</c>) runs first.</param>
     /// <returns>The host.</returns>
-    internal static Task<PipelineTestHost> Start(bool localized) =>
-        PipelineTestHost.Start(
+    internal static async Task<PipelineTestHost> Start(bool localized) =>
+        await PipelineTestHost.Start(
             static services => services.AddScoped<StatusCodePageScope>().AddLogging(static logging => logging.ClearProviders()),
             app =>
             {

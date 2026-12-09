@@ -986,7 +986,7 @@ public static class PodmanDnsPreflight
 
     /// <summary>Kills the process tree if it is still running and waits up to five seconds for it to exit.</summary>
     /// <param name="process">Process to stop.</param>
-    internal static Task Stop(Process process) => ProcessTree.Terminate(process, TimeSpan.FromSeconds(5));
+    internal static async Task Stop(Process process) => await ProcessTree.Terminate(process, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
 
     /// <summary>Reads the stream to the end, keeping only a bounded amount of output.</summary>
     /// <param name="reader">Stream to read.</param>

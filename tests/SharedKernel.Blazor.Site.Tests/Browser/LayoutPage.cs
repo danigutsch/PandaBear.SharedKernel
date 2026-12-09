@@ -96,7 +96,7 @@ internal sealed class LayoutPage : IAsyncDisposable
 
     /// <summary>Gets the number of navigation landmarks that assistive technology can reach.</summary>
     /// <returns>The count of visible elements with the navigation role.</returns>
-    public Task<int> NavigationLandmarks() => Page.GetByRole(AriaRole.Navigation).CountAsync();
+    public async Task<int> NavigationLandmarks() => await Page.GetByRole(AriaRole.Navigation).CountAsync();
 
     /// <summary>Gets the nodes that Chromium exposes to assistive technology, from its full accessibility tree without ignored nodes.</summary>
     /// <returns>The nodes in tree order.</returns>
@@ -153,26 +153,26 @@ internal sealed class LayoutPage : IAsyncDisposable
     /// <summary>Gets whether the first element that matches a selector is visible.</summary>
     /// <param name="selector">The CSS selector.</param>
     /// <returns><see langword="true" /> when it is rendered with a non-empty box.</returns>
-    public Task<bool> IsVisible(string selector) => Page.Locator(selector).First.IsVisibleAsync();
+    public async Task<bool> IsVisible(string selector) => await Page.Locator(selector).First.IsVisibleAsync();
 
     /// <summary>Gets an attribute of the first element that matches a selector.</summary>
     /// <param name="selector">The CSS selector.</param>
     /// <param name="name">The attribute name.</param>
     /// <returns>The value, or <see langword="null" /> when the attribute is missing.</returns>
-    public Task<string?> Attribute(string selector, string name) => Page.Locator(selector).First.GetAttributeAsync(name);
+    public async Task<string?> Attribute(string selector, string name) => await Page.Locator(selector).First.GetAttributeAsync(name);
 
     /// <summary>Gets a computed style property of the first element that matches a selector, or of one of its pseudo-elements.</summary>
     /// <param name="selector">The CSS selector.</param>
     /// <param name="property">The CSS property.</param>
     /// <param name="pseudo">The pseudo-element, such as <c>::after</c>, or <see langword="null" />.</param>
     /// <returns>The computed value.</returns>
-    public Task<string> Style(string selector, string property, string? pseudo = null) => Page.EvaluateAsync<string>(
+    public async Task<string> Style(string selector, string property, string? pseudo = null) => await Page.EvaluateAsync<string>(
         "([selector, property, pseudo]) => getComputedStyle(document.querySelector(selector), pseudo).getPropertyValue(property)",
         new[] { selector, property, pseudo });
 
     /// <summary>Gets whether the navigation group is open.</summary>
     /// <returns><see langword="true" /> when the <c>details</c> element is open.</returns>
-    public Task<bool> GroupIsOpen() => Page.EvaluateAsync<bool>("() => document.querySelector('.site-nav__group').open");
+    public async Task<bool> GroupIsOpen() => await Page.EvaluateAsync<bool>("() => document.querySelector('.site-nav__group').open");
 
     /// <summary>Opens the navigation group with a click on its summary, as a user does.</summary>
     /// <returns>A task that completes when the group is open.</returns>
@@ -184,10 +184,10 @@ internal sealed class LayoutPage : IAsyncDisposable
 
     /// <summary>Gets the width of the document's content, which exceeds the viewport when the page scrolls sideways.</summary>
     /// <returns>The scroll width in CSS pixels.</returns>
-    public Task<int> ScrollWidth() => Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
+    public async Task<int> ScrollWidth() => await Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => new(Page.CloseAsync());
+    public async ValueTask DisposeAsync() => await Page.CloseAsync();
 
     private static ElementBox ToBox(LocatorBoundingBoxResult? box, string selector) => box is null
         ? throw new InvalidOperationException($"An element of {selector} is not rendered.")

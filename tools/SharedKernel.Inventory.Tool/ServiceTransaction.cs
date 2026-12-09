@@ -37,11 +37,11 @@ internal sealed class ServiceTransaction(InventoryHost host, InventoryService[] 
     }
 
     /// <summary>Rechecks reservations and stores acceptance only if no competing attempt superseded this one.</summary>
-    internal Task<Result> Accept(CancellationToken token)
+    internal async Task<Result> Accept(CancellationToken token)
     {
         var management = host.Management!;
         var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, host.Id, management.Project, GuestServiceFiles.Accept,
             Attempt, inputs.Digest, inputs.Credentials, Roster, Helper, .. ServiceGuest.Layout(services)]);
-        return guest.Send(command, [], token);
+        return await guest.Send(command, [], token).ConfigureAwait(false);
     }
 }

@@ -115,4 +115,40 @@ public sealed class RoutingHttpMessageHandlerTests
         // Act, Assert
         act.ShouldThrow<ArgumentException>();
     }
+
+    [Fact]
+    public static async Task Routing_handler_completes_a_wait_once_the_requested_count_arrives()
+    {
+        // Arrange
+        using var handler = new RoutingHttpMessageHandler();
+        handler.Map(HttpMethod.Get, "/known", HttpStatusCode.OK);
+        using var client = new HttpClient(handler) { BaseAddress = BaseAddress };
+        var wait = handler.WaitForRequests(2, TestContext.Current.CancellationToken);
+
+        // Act
+        using var first = await client.GetAsync(new Uri("/known", UriKind.Relative), TestContext.Current.CancellationToken);
+        var completedAfterOne = wait.IsCompleted;
+        using var second = await client.GetAsync(new Uri("/unknown", UriKind.Relative), TestContext.Current.CancellationToken);
+        var requests = await wait;
+
+        // Assert
+        completedAfterOne.ShouldBeFalse();
+        requests.Select(static request => request.PathAndQuery).ShouldBe(["/known", "/unknown"]);
+    }
+
+    [Fact]
+    public static async Task Routing_handler_wait_honours_cancellation()
+    {
+        // Arrange
+        using var handler = new RoutingHttpMessageHandler();
+        using var cancellation = new CancellationTokenSource();
+        var wait = handler.WaitForRequests(1, cancellation.Token);
+
+        // Act
+        await cancellation.CancelAsync();
+        Func<Task> act = () => wait;
+
+        // Assert
+        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+    }
 }

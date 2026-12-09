@@ -24,7 +24,7 @@ public sealed class TestImageTextGenerator(ImageTextGenerationResult result) : I
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is null.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> is cancelled before acceptance or during the callback.</exception>
-    public ValueTask<ImageTextGenerationResult> GenerateImageText(ImageTextGenerationRequest request, CancellationToken ct)
+    public async ValueTask<ImageTextGenerationResult> GenerateImageText(ImageTextGenerationRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ct.ThrowIfCancellationRequested();
@@ -32,10 +32,10 @@ public sealed class TestImageTextGenerator(ImageTextGenerationResult result) : I
 
         if (Exception is not null)
         {
-            return ValueTask.FromException<ImageTextGenerationResult>(Exception);
+            return await ValueTask.FromException<ImageTextGenerationResult>(Exception).ConfigureAwait(false);
         }
 
-        return BeforeResult is { } callback ? WaitForCallback(callback, ct) : ValueTask.FromResult(_result);
+        return BeforeResult is { } callback ? await WaitForCallback(callback, ct).ConfigureAwait(false) : _result;
     }
 
     private async ValueTask<ImageTextGenerationResult> WaitForCallback(Func<CancellationToken, ValueTask> callback, CancellationToken ct)

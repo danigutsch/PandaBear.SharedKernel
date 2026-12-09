@@ -108,10 +108,10 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
     /// <exception cref="ArgumentNullException"><paramref name="label"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">Forgejo rejects the request.</exception>
     /// <exception cref="TimeoutException">Forgejo does not answer within 30 seconds.</exception>
-    public Task Create(RepositoryLabel label, CancellationToken cancellationToken)
+    public async Task Create(RepositoryLabel label, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(label);
-        return Write(HttpMethod.Post, new Uri(_client.BaseAddress!, _labelsPath), label, HttpStatusCode.Created, cancellationToken);
+        await Write(HttpMethod.Post, new Uri(_client.BaseAddress!, _labelsPath), label, HttpStatusCode.Created, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -122,7 +122,7 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
     /// <exception cref="ArgumentNullException"><paramref name="currentName"/> or <paramref name="label"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException"><see cref="List"/> has not read a label named <paramref name="currentName"/>, or Forgejo rejects the request.</exception>
     /// <exception cref="TimeoutException">Forgejo does not answer within 30 seconds.</exception>
-    public Task Update(string currentName, RepositoryLabel label, CancellationToken cancellationToken)
+    public async Task Update(string currentName, RepositoryLabel label, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(currentName);
         ArgumentNullException.ThrowIfNull(label);
@@ -132,7 +132,7 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
         }
 
         var uri = new Uri(_client.BaseAddress!, _labelsPath + "/" + id.ToString(CultureInfo.InvariantCulture));
-        return Write(HttpMethod.Patch, uri, label, HttpStatusCode.OK, cancellationToken);
+        await Write(HttpMethod.Patch, uri, label, HttpStatusCode.OK, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Disposes the client and its handler.</summary>

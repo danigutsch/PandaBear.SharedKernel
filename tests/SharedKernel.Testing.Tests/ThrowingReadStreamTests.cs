@@ -94,4 +94,25 @@ public sealed class ThrowingReadStreamTests
         nullException.ShouldThrow<ArgumentNullException>();
         nullPrefix.ShouldThrow<ArgumentNullException>();
     }
+
+    [Fact]
+    public static async Task Throwing_read_stream_serves_the_prefix_into_an_array_segment_then_throws()
+    {
+        // Arrange
+        var failure = new IOException("unreadable");
+        using var stream = new ThrowingReadStream([1, 2], failure);
+        var buffer = new byte[4];
+
+        // Act
+        var prefixRead = stream.ReadAsync(buffer, 1, 3, TestContext.Current.CancellationToken);
+        var count = await prefixRead;
+        Func<Task> nextRead = () => stream.ReadAsync(buffer, 0, 4, TestContext.Current.CancellationToken);
+        var thrown = await nextRead.ShouldThrow<IOException>();
+
+        // Assert
+        count.ShouldBe(2);
+        buffer.ShouldBe(new byte[] { 0, 1, 2, 0 });
+        thrown.ShouldBeSameAs(failure);
+        stream.ReadCount.ShouldBe(2);
+    }
 }

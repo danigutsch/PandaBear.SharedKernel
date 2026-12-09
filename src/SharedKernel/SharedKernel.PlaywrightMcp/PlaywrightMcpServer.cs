@@ -38,11 +38,11 @@ public sealed class PlaywrightMcpServer
     /// <param name="error">Receives diagnostics, and the engine's own output for <c>prepare</c> and <c>clean</c>.</param>
     /// <param name="ct">Cancels the operation and stops the container engine.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="settings"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
-    public Task<int> Serve(PlaywrightMcpSettings settings, TextWriter error, CancellationToken ct)
+    public async Task<int> Serve(PlaywrightMcpSettings settings, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(error);
-        return Run(settings, error, RunServer, ct);
+        return await Run(settings, error, RunServer, ct).ConfigureAwait(false);
     }
 
     /// <summary>Pulls the Playwright MCP container image and returns the engine's exit code, 2 for an invalid environment, or 1 for a failure.</summary>
@@ -50,15 +50,15 @@ public sealed class PlaywrightMcpServer
     /// <param name="error">Receives diagnostics, and the engine's own output for <c>prepare</c> and <c>clean</c>.</param>
     /// <param name="ct">Cancels the operation and stops the container engine.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="settings"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
-    public Task<int> Prepare(PlaywrightMcpSettings settings, TextWriter error, CancellationToken ct)
+    public async Task<int> Prepare(PlaywrightMcpSettings settings, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(error);
-        return Run(
+        return await Run(
             settings,
             error,
             (options, token) => RunToExit(PlaywrightMcpContainerArguments.CreatePullStartInfo(options), error, token),
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Removes the Playwright MCP container image and returns the engine's exit code, 2 for an invalid environment, or 1 for a failure.</summary>
@@ -66,15 +66,15 @@ public sealed class PlaywrightMcpServer
     /// <param name="error">Receives diagnostics, and the engine's own output for <c>prepare</c> and <c>clean</c>.</param>
     /// <param name="ct">Cancels the operation and stops the container engine.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="settings"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
-    public Task<int> Clean(PlaywrightMcpSettings settings, TextWriter error, CancellationToken ct)
+    public async Task<int> Clean(PlaywrightMcpSettings settings, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(error);
-        return Run(
+        return await Run(
             settings,
             error,
             (options, token) => RunToExit(PlaywrightMcpContainerArguments.CreateImageRemoveStartInfo(options), error, token),
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     private async Task<int> Run(

@@ -56,11 +56,11 @@ public sealed class MethodHooks<TCall>
     /// <param name="call">The call.</param>
     /// <returns>A task that completes when every before hook has completed.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public Task RunBefore(TCall call) => _before.Run(call);
+    public async Task RunBefore(TCall call) => await _before.Run(call).ConfigureAwait(false);
 
     /// <summary>Runs the after hooks; the generated proxy calls it.</summary>
     /// <param name="call">The call.</param>
     /// <returns>A task that completes when every after hook has completed.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public Task RunAfter(TCall call) => _after.Run(call);
+    public async Task RunAfter(TCall call) => await _after.Run(call).ConfigureAwait(false);
 }

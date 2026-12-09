@@ -56,6 +56,7 @@ internal sealed class RecordingDistributedCache(TimeProvider? time = null) : IDi
     }
 
     /// <inheritdoc />
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "SKSTYLE021:Await a returned task", Justification = "The double must let an override throw synchronously to model a cache that fails before it returns a task.")]
     public Task RemoveAsync(string key, CancellationToken token = default)
     {
         if (RemoveOverride is { } removal)

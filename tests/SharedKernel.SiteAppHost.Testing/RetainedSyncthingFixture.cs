@@ -120,8 +120,8 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
     }
 
     /// <summary>Runs a network-isolated observation against only this fixture's volumes.</summary>
-    internal Task<string> Run(string script, IReadOnlyDictionary<string, string> environment, CancellationToken token) =>
-        runtime.Run(["run", "--rm", "--network=none", "--user", "1000:1000", "--volume", Root + ":/var/syncthing", "--volume", Files + ":/synchronized",
+    internal async Task<string> Run(string script, IReadOnlyDictionary<string, string> environment, CancellationToken token) =>
+        await runtime.Run(["run", "--rm", "--network=none", "--user", "1000:1000", "--volume", Root + ":/var/syncthing", "--volume", Files + ":/synchronized",
             .. environment.Keys.SelectMany(key => new[] { "--env", key }), "--entrypoint", "/bin/sh", SyncthingComposeProfile.Image, "-eu", "-c", script], environment, token);
 
     /// <summary>Observes the native admission guard directly before the retained peer starts.</summary>

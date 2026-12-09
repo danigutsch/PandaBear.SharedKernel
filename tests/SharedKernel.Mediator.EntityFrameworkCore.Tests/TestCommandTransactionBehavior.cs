@@ -11,8 +11,8 @@ internal sealed class TestCommandTransactionBehavior<TRequest, TResponse>(TestDb
     private readonly EfCoreCommandTransactionBehavior<TRequest, TResponse> behavior = new(dbContext);
 
     /// <summary>Forwards the request and continuation to the wrapped EF Core transaction behavior.</summary>
-    public ValueTask<TResponse> Handle(
+    public async ValueTask<TResponse> Handle(
         TRequest request,
         RequestHandlerContinuation<TResponse> next,
-        CancellationToken ct) => behavior.Handle(request, next, ct);
+        CancellationToken ct) => await behavior.Handle(request, next, ct);
 }

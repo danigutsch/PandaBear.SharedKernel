@@ -60,11 +60,11 @@ internal sealed class RecordingIdempotencyStore : IIdempotencyStore
     /// <summary>
     /// Forwards to Complete so staged completions are recorded the same way.
     /// </summary>
-    public ValueTask StageCompletion(
+    public async ValueTask StageCompletion(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
         string? resultFingerprint,
-        CancellationToken ct) => Complete(operation, completedAt, resultFingerprint, ct);
+        CancellationToken ct) => await Complete(operation, completedAt, resultFingerprint, ct);
 
     /// <summary>
     /// Always throws NotSupportedException because the tests never read entries through this store.

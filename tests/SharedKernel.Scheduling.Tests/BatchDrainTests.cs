@@ -14,16 +14,16 @@ public sealed class BatchDrainTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var tokens = new List<CancellationToken>();
-        var batch = new Func<CancellationToken, ValueTask<int>>(token =>
+        var batch = new Func<CancellationToken, ValueTask<int>>(async token =>
         {
             tokens.Add(token);
             if (tokens.Count != 1)
             {
-                return ValueTask.FromResult(0);
+                return 0;
             }
 
             started.SetResult();
-            return new ValueTask<int>(release.Task.WaitAsync(token));
+            return await release.Task.WaitAsync(token);
         });
         using var recorder = new PollingMeasurementRecorder(serviceName);
         using var capture = new SchedulingTelemetryCapture(serviceName);
@@ -69,10 +69,10 @@ public sealed class BatchDrainTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var batch = new Func<CancellationToken, ValueTask<int>>(token =>
+        var batch = new Func<CancellationToken, ValueTask<int>>(async token =>
         {
             started.SetResult();
-            return new ValueTask<int>(release.Task.WaitAsync(token));
+            return await release.Task.WaitAsync(token);
         });
         using var recorder = new PollingMeasurementRecorder(serviceName);
         using var capture = new SchedulingTelemetryCapture(serviceName);
@@ -132,10 +132,10 @@ public sealed class BatchDrainTests
         var ct = TestContext.Current.CancellationToken;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var batch = new Func<CancellationToken, ValueTask<int>>(token =>
+        var batch = new Func<CancellationToken, ValueTask<int>>(async token =>
         {
             started.SetResult();
-            return new ValueTask<int>(release.Task.WaitAsync(token));
+            return await release.Task.WaitAsync(token);
         });
         using var recorder = new PollingMeasurementRecorder(serviceName);
         using var activeOwner = new BatchDrain(serviceName);

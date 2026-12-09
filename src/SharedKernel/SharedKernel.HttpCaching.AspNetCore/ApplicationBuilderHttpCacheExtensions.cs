@@ -29,7 +29,7 @@ public static class ApplicationBuilderHttpCacheExtensions
         return app.Use(next =>
         {
             var dataSource = app.ApplicationServices.GetRequiredService<EndpointDataSource>();
-            return context =>
+            return async context =>
             {
                 var protectedEndpoint = context.GetEndpoint()?.Metadata.GetMetadata<NoStoreResponseScope>() is not null;
                 if (protectedEndpoint || dataSource.Endpoints.Any(endpoint =>
@@ -43,7 +43,7 @@ public static class ApplicationBuilderHttpCacheExtensions
                     }, context);
                 }
 
-                return next(context);
+                await next(context).ConfigureAwait(false);
             };
         });
     }
@@ -73,7 +73,7 @@ public static class ApplicationBuilderHttpCacheExtensions
         ArgumentOutOfRangeException.ThrowIfLessThan(maxAge, TimeSpan.FromSeconds(1));
 
         var headerValue = new CacheControlHeaderValue { Public = true, MaxAge = TimeSpan.FromSeconds(Math.Floor(maxAge.TotalSeconds)) }.ToString();
-        return app.Use((context, next) =>
+        return app.Use(async (context, next) =>
         {
             if (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
             {
@@ -91,7 +91,7 @@ public static class ApplicationBuilderHttpCacheExtensions
                     (context, headerValue));
             }
 
-            return next(context);
+            await next(context).ConfigureAwait(false);
         });
     }
 
