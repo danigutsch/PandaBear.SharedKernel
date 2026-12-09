@@ -491,3 +491,70 @@ override sealed SharedKernel.InfrastructureInventory.AuthentikService.Equals(Sha
 static SharedKernel.InfrastructureInventory.AuthentikService.operator !=(SharedKernel.InfrastructureInventory.AuthentikService? left, SharedKernel.InfrastructureInventory.AuthentikService? right) -> bool
 static SharedKernel.InfrastructureInventory.AuthentikService.operator ==(SharedKernel.InfrastructureInventory.AuthentikService? left, SharedKernel.InfrastructureInventory.AuthentikService? right) -> bool
 override SharedKernel.InfrastructureInventory.AuthentikService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
+SharedKernel.InfrastructureInventory.SyncthingFolder
+SharedKernel.InfrastructureInventory.SyncthingFolder.<Clone>$() -> SharedKernel.InfrastructureInventory.SyncthingFolder!
+SharedKernel.InfrastructureInventory.SyncthingFolder.Deconstruct(out string! Id, out string! Directory, out System.Collections.Generic.IReadOnlyList<string!>! Devices) -> void
+SharedKernel.InfrastructureInventory.SyncthingFolder.Devices.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.SyncthingFolder.Devices.init -> void
+SharedKernel.InfrastructureInventory.SyncthingFolder.Directory.get -> string!
+SharedKernel.InfrastructureInventory.SyncthingFolder.Directory.init -> void
+SharedKernel.InfrastructureInventory.SyncthingFolder.Equals(SharedKernel.InfrastructureInventory.SyncthingFolder? other) -> bool
+SharedKernel.InfrastructureInventory.SyncthingFolder.Id.get -> string!
+SharedKernel.InfrastructureInventory.SyncthingFolder.Id.init -> void
+SharedKernel.InfrastructureInventory.SyncthingFolder.SyncthingFolder(string! Id, string! Directory, System.Collections.Generic.IReadOnlyList<string!>! Devices) -> void
+SharedKernel.InfrastructureInventory.SyncthingIdentity
+SharedKernel.InfrastructureInventory.SyncthingIdentity.<Clone>$() -> SharedKernel.InfrastructureInventory.SyncthingIdentity!
+SharedKernel.InfrastructureInventory.SyncthingIdentity.Certificate.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.SyncthingIdentity.Certificate.init -> void
+SharedKernel.InfrastructureInventory.SyncthingIdentity.Deconstruct(out string! DeviceId, out SharedKernel.InfrastructureInventory.ServicePassword! Certificate, out SharedKernel.InfrastructureInventory.ServicePassword! PrivateKey) -> void
+SharedKernel.InfrastructureInventory.SyncthingIdentity.DeviceId.get -> string!
+SharedKernel.InfrastructureInventory.SyncthingIdentity.DeviceId.init -> void
+SharedKernel.InfrastructureInventory.SyncthingIdentity.Equals(SharedKernel.InfrastructureInventory.SyncthingIdentity? other) -> bool
+SharedKernel.InfrastructureInventory.SyncthingIdentity.PrivateKey.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.SyncthingIdentity.PrivateKey.init -> void
+SharedKernel.InfrastructureInventory.SyncthingIdentity.SyncthingIdentity(string! DeviceId, SharedKernel.InfrastructureInventory.ServicePassword! Certificate, SharedKernel.InfrastructureInventory.ServicePassword! PrivateKey) -> void
+SharedKernel.InfrastructureInventory.SyncthingPeer
+SharedKernel.InfrastructureInventory.SyncthingPeer.<Clone>$() -> SharedKernel.InfrastructureInventory.SyncthingPeer!
+SharedKernel.InfrastructureInventory.SyncthingPeer.Address.get -> string!
+SharedKernel.InfrastructureInventory.SyncthingPeer.Address.init -> void
+SharedKernel.InfrastructureInventory.SyncthingPeer.Deconstruct(out string! DeviceId, out string! Address) -> void
+SharedKernel.InfrastructureInventory.SyncthingPeer.DeviceId.get -> string!
+SharedKernel.InfrastructureInventory.SyncthingPeer.DeviceId.init -> void
+SharedKernel.InfrastructureInventory.SyncthingPeer.Equals(SharedKernel.InfrastructureInventory.SyncthingPeer? other) -> bool
+SharedKernel.InfrastructureInventory.SyncthingPeer.SyncthingPeer(string! DeviceId, string! Address) -> void
+SharedKernel.InfrastructureInventory.SyncthingService
+SharedKernel.InfrastructureInventory.SyncthingService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out SharedKernel.InfrastructureInventory.SyncthingIdentity! Identity, out string! SyncNetwork, out int SyncPort, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingPeer!>! Peers, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingFolder!>! Folders) -> void
+SharedKernel.InfrastructureInventory.SyncthingService.Equals(SharedKernel.InfrastructureInventory.SyncthingService? other) -> bool
+SharedKernel.InfrastructureInventory.SyncthingService.Folders.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingFolder!>!
+SharedKernel.InfrastructureInventory.SyncthingService.Folders.init -> void
+SharedKernel.InfrastructureInventory.SyncthingService.Identity.get -> SharedKernel.InfrastructureInventory.SyncthingIdentity!
+SharedKernel.InfrastructureInventory.SyncthingService.Identity.init -> void
+SharedKernel.InfrastructureInventory.SyncthingService.Peers.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingPeer!>!
+SharedKernel.InfrastructureInventory.SyncthingService.Peers.init -> void
+SharedKernel.InfrastructureInventory.SyncthingService.SyncNetwork.get -> string!
+SharedKernel.InfrastructureInventory.SyncthingService.SyncNetwork.init -> void
+SharedKernel.InfrastructureInventory.SyncthingService.SyncPort.get -> int
+SharedKernel.InfrastructureInventory.SyncthingService.SyncPort.init -> void
+SharedKernel.InfrastructureInventory.SyncthingService.SyncthingService(string! Id, string! Host, string! StorageRoot, SharedKernel.InfrastructureInventory.SyncthingIdentity! Identity, string! SyncNetwork, int SyncPort, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingPeer!>! Peers, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingFolder!>! Folders) -> void
+override SharedKernel.InfrastructureInventory.SyncthingFolder.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.SyncthingFolder.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.SyncthingFolder.ToString() -> string!
+override SharedKernel.InfrastructureInventory.SyncthingIdentity.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.SyncthingIdentity.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.SyncthingIdentity.ToString() -> string!
+override SharedKernel.InfrastructureInventory.SyncthingPeer.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.SyncthingPeer.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.SyncthingPeer.ToString() -> string!
+override SharedKernel.InfrastructureInventory.SyncthingService.<Clone>$() -> SharedKernel.InfrastructureInventory.SyncthingService!
+override SharedKernel.InfrastructureInventory.SyncthingService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.SyncthingService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.SyncthingService.ToString() -> string!
+override sealed SharedKernel.InfrastructureInventory.SyncthingService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingFolder.operator !=(SharedKernel.InfrastructureInventory.SyncthingFolder? left, SharedKernel.InfrastructureInventory.SyncthingFolder? right) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingFolder.operator ==(SharedKernel.InfrastructureInventory.SyncthingFolder? left, SharedKernel.InfrastructureInventory.SyncthingFolder? right) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingIdentity.operator !=(SharedKernel.InfrastructureInventory.SyncthingIdentity? left, SharedKernel.InfrastructureInventory.SyncthingIdentity? right) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingIdentity.operator ==(SharedKernel.InfrastructureInventory.SyncthingIdentity? left, SharedKernel.InfrastructureInventory.SyncthingIdentity? right) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingPeer.operator !=(SharedKernel.InfrastructureInventory.SyncthingPeer? left, SharedKernel.InfrastructureInventory.SyncthingPeer? right) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingPeer.operator ==(SharedKernel.InfrastructureInventory.SyncthingPeer? left, SharedKernel.InfrastructureInventory.SyncthingPeer? right) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingService.operator !=(SharedKernel.InfrastructureInventory.SyncthingService? left, SharedKernel.InfrastructureInventory.SyncthingService? right) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingService.operator ==(SharedKernel.InfrastructureInventory.SyncthingService? left, SharedKernel.InfrastructureInventory.SyncthingService? right) -> bool

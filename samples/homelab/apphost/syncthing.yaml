@@ -1,0 +1,55 @@
+schemaVersion: 1
+networks: [{id: transport}]
+roles: []
+hosts:
+  - id: amber
+    roles: []
+    addresses: [{network: transport, value: 192.0.2.41}]
+    hardwareFacts: {}
+  - id: indigo
+    roles: []
+    addresses: [{network: transport, value: 198.51.100.59}]
+    hardwareFacts: {}
+recipientGroups:
+  - id: operators
+    shared: false
+    admins: []
+    owners: [age19hc3swm2t49ta7kewq6mrsuvq9k00eymfl006hqmgkwcnzh46sqscgpmw5]
+secrets: [{path: sync.sops.yaml, recipientGroup: operators}]
+services:
+  - id: amber-sync
+    type: syncthing
+    host: amber
+    storageRoot: /srv/amber/synchronization
+    deviceId: SSV7NJ7-IYAN5K5-H4N4YPA-G6ZDXLK-EVCXV5A-KO7JZV6-DC3BFMQ-KQOH3AR
+    certificateParameter: amber-cert
+    certificateSecret: sync.sops.yaml#amber.cert
+    keyParameter: amber-key
+    keySecret: sync.sops.yaml#amber.key
+    syncNetwork: transport
+    syncPort: 22141
+    peers:
+      - deviceId: 2C6GTTU-OERDITB-PWNX5Y6-7MWXYKS-MZW35FC-6IQL5JW-6Y4AK35-QNH2GAV
+        address: tcp://198.51.100.59:22159
+    folders:
+      - id: exchange
+        directory: incoming
+        devices: [2C6GTTU-OERDITB-PWNX5Y6-7MWXYKS-MZW35FC-6IQL5JW-6Y4AK35-QNH2GAV]
+  - id: indigo-sync
+    type: syncthing
+    host: indigo
+    storageRoot: /srv/indigo/synchronization
+    deviceId: 2C6GTTU-OERDITB-PWNX5Y6-7MWXYKS-MZW35FC-6IQL5JW-6Y4AK35-QNH2GAV
+    certificateParameter: indigo-cert
+    certificateSecret: sync.sops.yaml#indigo.cert
+    keyParameter: indigo-key
+    keySecret: sync.sops.yaml#indigo.key
+    syncNetwork: transport
+    syncPort: 22159
+    peers:
+      - deviceId: SSV7NJ7-IYAN5K5-H4N4YPA-G6ZDXLK-EVCXV5A-KO7JZV6-DC3BFMQ-KQOH3AR
+        address: tcp://192.0.2.41:22141
+    folders:
+      - id: exchange
+        directory: shared
+        devices: [SSV7NJ7-IYAN5K5-H4N4YPA-G6ZDXLK-EVCXV5A-KO7JZV6-DC3BFMQ-KQOH3AR]

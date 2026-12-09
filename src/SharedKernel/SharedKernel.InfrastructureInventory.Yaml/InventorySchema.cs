@@ -92,6 +92,7 @@ internal static class InventorySchema
         {
             "rest-server" => RestServerSchema.Read(service),
             "authentik" => AuthentikSchema.Read(service),
+            "syncthing" => SyncthingSchema.Read(service),
             _ => TelemetrySchema.Read(type, service)
         };
     }

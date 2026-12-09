@@ -12,6 +12,7 @@
         <None Include="../../samples/homelab/apphost/alpha.yaml" Link="Sites/alpha.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/bravo.yaml" Link="Sites/bravo.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/telemetry.yaml" Link="Sites/telemetry.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/syncthing.yaml" Link="Sites/syncthing.yaml" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>

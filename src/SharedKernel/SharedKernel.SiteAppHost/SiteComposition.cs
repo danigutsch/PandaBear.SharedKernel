@@ -21,6 +21,7 @@ internal static class SiteComposition
         AuthentikComposition.AddForHost(builder, environment, services, databases, addresses, disposable, siteFiles, runDirectory);
         RestServerComposition.AddForHost(builder, services, addresses, disposable);
         TelemetryComposition.AddForHost(builder, environment, services, addresses, disposable, siteFiles, runDirectory);
+        SyncthingComposition.AddForHost(builder, services, addresses, disposable);
 
         foreach (var service in services.OfType<ForgejoService>())
         {

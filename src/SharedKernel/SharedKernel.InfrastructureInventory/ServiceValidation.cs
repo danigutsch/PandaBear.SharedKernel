@@ -13,6 +13,7 @@ internal static partial class ServiceValidation
     internal static void Validate(Inventory inventory, Dictionary<string, int> hosts, ValidationErrors errors)
     {
         var services = inventory.Services;
+        ValidateSyncthingIdentities(services, errors);
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "compose" };
         var databaseConsumers = new HashSet<string>(StringComparer.Ordinal);
         var listeners = new HashSet<(string Host, int Port)>();
@@ -39,6 +40,9 @@ internal static partial class ServiceValidation
                     break;
                 case RestServerService rest:
                     ValidateRestServer(rest, host, inventory.Secrets, ids, listeners, field, errors);
+                    break;
+                case SyncthingService sync:
+                    ValidateSyncthing(sync, host, inventory, ids, listeners, field, errors);
                     break;
                 case VictoriaMetricsService metrics:
                     ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);
