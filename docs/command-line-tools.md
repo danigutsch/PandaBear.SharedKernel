@@ -188,6 +188,12 @@ forge clients, and rendering; it is host-agnostic, documented, and has PublicAPI
 `tools/SharedKernel.<Name>.Tool` holds only the System.CommandLine tree, wiring, output, and exit codes, and references
 its engine with a `ProjectReference`; its package carries the engine assembly.
 
+A consuming repository enforces the same split in its own tools with the opt-in
+[command-line analyzers](../src/SharedKernel/SharedKernel.CommandLine.Analyzers/README.md): a tool project that references
+`PandaBear.SharedKernel.CommandLine.Analyzers` gets `SKCLI001` for an HTTP request it sends itself and `SKCLI002` for a
+type besides its entry point type. Referencing the package is the opt-in. The tools in this repository do not reference
+it, because their System.CommandLine trees and wiring are types of their own.
+
 Engines take their side effects as constructor-injected abstractions from `SharedKernel.Processes`: `IProcessRunner`
 (with `SystemProcessRunner` for long-running children and `BoundedProcessRunner` for quick, limited queries) and
 `IExecutableResolver` (with `PathExecutableResolver`). Diagnostics go to a `TextWriter` the host passes, which is
