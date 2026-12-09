@@ -56,6 +56,13 @@ public sealed class RetainedSyncthingTests(SyncthingFixture fixture)
                 container.ShouldNotBe(originalContainer);
             }
 
+            foreach (var (socket, port) in new[] { ("8384/tcp", gui), ("22000/tcp", transfer), ("22000/udp", transfer) })
+            {
+                var binding = await runtime.Execute(["port", container, socket], null, ct);
+                binding.ExitCode.ShouldBe(0, $"Expected a host binding for {socket} on generation {generation}.");
+                binding.StandardOutput.Trim().ShouldBe("127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture));
+            }
+
             await SyncthingObservation.Eventually(() => RetainedSyncthingFixture.Healthy(client, ct), ct);
             using var bad = await client.PostAsJsonAsync(new Uri("rest/noauth/auth/password", UriKind.Relative), new { username = "custodian", password = "wrong" }, ct);
             bad.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -76,8 +83,6 @@ public sealed class RetainedSyncthingTests(SyncthingFixture fixture)
                 return delivered.ExitCode == 0 && delivered.StandardOutput == "sent only over the published QUIC endpoint";
             }, ct);
             await runtime.Run(["exec", container, "/bin/sh", "-ec", "grep -ih ':55F0 ' /proc/net/udp /proc/net/udp6 | grep -q ."], null, ct);
-            var published = await runtime.Run(["port", container, "22000/udp"], null, ct);
-            published.Trim().ShouldBe("127.0.0.1:" + transfer.ToString(CultureInfo.InvariantCulture));
         }
 
         var after = await runtime.Run(["exec", container, "/bin/sh", "-ec", "cd /var/syncthing/config; sha256sum config.xml cert.pem key.pem"], null, ct);
