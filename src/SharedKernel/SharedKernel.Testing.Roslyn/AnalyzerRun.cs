@@ -37,8 +37,29 @@ public static class AnalyzerRun
         ArgumentNullException.ThrowIfNull(compilation);
         ArgumentNullException.ThrowIfNull(analyzer);
         ArgumentNullException.ThrowIfNull(optionsProvider);
+        return await GetDiagnostics(compilation, analyzer, [], optionsProvider, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Runs <paramref name="analyzer"/> over <paramref name="compilation"/> with the given <c>AdditionalFiles</c>, for example a catalog the analyzer reads.</summary>
+    /// <param name="compilation">The compilation to analyze.</param>
+    /// <param name="analyzer">The analyzer under test.</param>
+    /// <param name="additionalFiles">The additional files the analyzer reads; <see cref="TestAdditionalText"/> supplies one from memory.</param>
+    /// <param name="optionsProvider">The analyzer config options the analyzer reads, or <see langword="null"/> for none.</param>
+    /// <param name="cancellationToken">Cancels the analysis.</param>
+    /// <returns>The diagnostics the analyzer reported, including those located in an additional file, without the compiler's own.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="compilation"/> or <paramref name="analyzer"/> is <see langword="null"/>.</exception>
+    public static async Task<ImmutableArray<Diagnostic>> GetDiagnostics(
+        Compilation compilation,
+        DiagnosticAnalyzer analyzer,
+        ImmutableArray<AdditionalText> additionalFiles,
+        AnalyzerConfigOptionsProvider? optionsProvider = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(compilation);
+        ArgumentNullException.ThrowIfNull(analyzer);
+        optionsProvider ??= new TestAnalyzerConfigOptionsProvider(null);
         var options = new CompilationWithAnalyzersOptions(
-            new AnalyzerOptions([]),
+            new AnalyzerOptions(additionalFiles.IsDefault ? [] : additionalFiles),
             onAnalyzerException: null,
             concurrentAnalysis: true,
             logAnalyzerExecutionTime: false,

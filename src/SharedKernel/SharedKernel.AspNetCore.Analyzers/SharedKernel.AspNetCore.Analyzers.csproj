@@ -5,9 +5,9 @@
         <TargetFramework>netstandard2.0</TargetFramework>
         <IsAotCompatible>false</IsAotCompatible>
         <PackageId>PandaBear.SharedKernel.AspNetCore.Analyzers</PackageId>
-        <Description>Analyzers for ASP.NET Core Minimal API runtime binding fallbacks.</Description>
+        <Description>Analyzers for ASP.NET Core Minimal API runtime binding fallbacks and for ordinary HTTP between the services of a repository.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>aspnetcore;analyzers;aot;shared-kernel</PackageTags>
+        <PackageTags>aspnetcore;analyzers;aot;architecture;httpclient;shared-kernel</PackageTags>
         <IsRoslynComponent>true</IsRoslynComponent>
         <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
         <IncludeBuildOutput>false</IncludeBuildOutput>

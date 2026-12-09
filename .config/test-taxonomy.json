@@ -208,7 +208,7 @@
       "register": "tests/README.md",
       "migrationException": "The Roslyn executable checks both analyzer diagnostics and their code fixes.",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.Analyzers/SharedKernel.AspNetCore.Analyzers.csproj","type":"Unit","dependency":"in-process-roslyn","capabilities":["RuntimeEndpointBindingAnalyzer"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.Analyzers/SharedKernel.AspNetCore.Analyzers.csproj","type":"Unit","dependency":"in-process-roslyn","capabilities":["RuntimeEndpointBindingAnalyzer","ServiceBoundaryHttpAnalyzer"],"lane":"library"},
         {"sut":"src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/SharedKernel.AspNetCore.CodeFixes.csproj","type":"Unit","dependency":"in-process-roslyn","capabilities":["RuntimeEndpointBindingCodeFixProvider"],"lane":"library"}
       ]
     },

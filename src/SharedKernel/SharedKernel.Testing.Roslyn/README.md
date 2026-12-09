@@ -42,6 +42,11 @@ reports, without the compiler's own diagnostics. `globalOptions` are the `.edito
 `AnalyzerConfigOptionsProvider` instead for per-file options. Wrap it in the test project with the analyzer under test and the
 default usings of the suite.
 
+For an analyzer that reads `AdditionalFiles`, such as a catalog, pass them before the options:
+`AnalyzerRun.GetDiagnostics(compilation, analyzer, [new TestAdditionalText("Catalog.txt", text)])`. `TestAdditionalText` is
+an additional file held in memory; its path is what the analyzer sees, and analyzers usually select a file by its name.
+Diagnostics that the analyzer places in an additional file are returned with the others.
+
 ## Code fix tests
 
 `CodeFixWorkspace` is an in-memory Roslyn workspace with a C# project and a main document `Test0.cs`, for code fix providers:

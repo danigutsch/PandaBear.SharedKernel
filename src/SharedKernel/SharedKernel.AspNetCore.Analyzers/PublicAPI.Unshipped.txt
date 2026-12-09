@@ -3,3 +3,7 @@ SharedKernel.AspNetCore.Analyzers.RuntimeEndpointBindingAnalyzer
 SharedKernel.AspNetCore.Analyzers.RuntimeEndpointBindingAnalyzer.RuntimeEndpointBindingAnalyzer() -> void
 override SharedKernel.AspNetCore.Analyzers.RuntimeEndpointBindingAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override SharedKernel.AspNetCore.Analyzers.RuntimeEndpointBindingAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+SharedKernel.AspNetCore.Analyzers.ServiceBoundaryHttpAnalyzer
+SharedKernel.AspNetCore.Analyzers.ServiceBoundaryHttpAnalyzer.ServiceBoundaryHttpAnalyzer() -> void
+override SharedKernel.AspNetCore.Analyzers.ServiceBoundaryHttpAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override SharedKernel.AspNetCore.Analyzers.ServiceBoundaryHttpAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
