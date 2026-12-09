@@ -1,0 +1,312 @@
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves the scoped recovery override: only declared names, only the recovery's own child zone, and a read-back after every change.</summary>
+public sealed class DnsRecoveryTests
+{
+    [Fact]
+    public async Task Plan_reports_the_missing_child_zone_and_changes_nothing()
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        var result = await fixture.Run("plan");
+
+        result.Exit.ShouldBe(0, result.Error);
+        result.Report!["zone"]!.GetValue<string>().ShouldBe("vault.example.test");
+        result.Report["create"]!.GetValue<bool>().ShouldBeTrue();
+        result.Report["converged"]!.GetValue<bool>().ShouldBeFalse();
+        result.Report["current"].ShouldBeNull();
+        result.Report["record"]!["ip"]!.GetValue<string>().ShouldBe("192.0.2.33");
+        result.Report["record"]!["ttl"]!.GetValue<int>().ShouldBe(30);
+        result.Report["record"]!["comments"]!.GetValue<string>().ShouldBe(DnsRecoveryFixture.Owner);
+        fixture.Server.Writes.Where(path => path != "user/login").ShouldBeEmpty();
+        fixture.Server.Zones.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Verify_fails_before_apply_and_succeeds_after()
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        (await fixture.Run("verify")).Exit.ShouldBe(1);
+        (await fixture.Run("apply", ack: true)).Exit.ShouldBe(0);
+        var verified = await fixture.Run("verify");
+
+        verified.Exit.ShouldBe(0, verified.Error);
+        verified.Report!["converged"]!.GetValue<bool>().ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Apply_creates_a_primary_child_zone_with_one_owned_record_and_reads_it_back()
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        var result = await fixture.Run("apply", ack: true);
+
+        result.Exit.ShouldBe(0, result.Error);
+        result.Report!["converged"]!.GetValue<bool>().ShouldBeTrue();
+        result.Report["create"]!.GetValue<bool>().ShouldBeFalse();
+        var zone = fixture.Server.Zones.ShouldHaveSingleItem();
+        zone.Key.ShouldBe("vault.example.test");
+        zone.Value.Type.ShouldBe("Primary");
+        var record = zone.Value.Records.Where(item => item.Type == "A").ShouldHaveSingleItem();
+        (record.Data, record.Ttl, record.Comments, record.Disabled).ShouldBe(("192.0.2.33", 30, DnsRecoveryFixture.Owner, false));
+        fixture.Server.Requests.Count(request => request.Path == "zones/create").ShouldBe(1);
+        fixture.Reads.ShouldBe(["RECOVERY_TEST_PASSWORD"]);
+    }
+
+    [Fact]
+    public async Task A_second_apply_changes_nothing()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        (await fixture.Run("apply", ack: true)).Exit.ShouldBe(0);
+        var before = fixture.Server.Requests.Count(request => request.Path.StartsWith("zones/records/a", StringComparison.Ordinal) || request.Path == "zones/create");
+
+        var result = await fixture.Run("apply", ack: true);
+
+        result.Exit.ShouldBe(0, result.Error);
+        fixture.Server.Requests.Count(request => request.Path.StartsWith("zones/records/a", StringComparison.Ordinal) || request.Path == "zones/create").ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Pointing_the_name_at_the_primary_replaces_only_the_owned_record_and_restores_nothing_else()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        (await fixture.Run("apply", ack: true)).Exit.ShouldBe(0);
+        fixture.Server.AddOverride("auth.example.test", "192.0.2.33");
+
+        var released = await fixture.Run("apply", target: "primary", ack: true);
+
+        released.Exit.ShouldBe(0, released.Error);
+        fixture.Server.Zones["vault.example.test"].Address.Data.ShouldBe("192.0.2.34");
+        fixture.Server.Zones["auth.example.test"].Address.Data.ShouldBe("192.0.2.33");
+        fixture.Server.Zones.Keys.Order().ToArray().ShouldBe(["auth.example.test", "vault.example.test"]);
+        fixture.Server.Requests.Count(request => request.Path == "zones/records/update").ShouldBe(1);
+        fixture.Server.Requests.Any(request => request.Path.Contains("delete", StringComparison.OrdinalIgnoreCase)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_drifted_time_to_live_is_corrected_in_place()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.AddOverride("vault.example.test", "192.0.2.33", ttl: 3600);
+
+        var plan = await fixture.Run("plan");
+        var result = await fixture.Run("apply", ack: true);
+
+        plan.Report!["converged"]!.GetValue<bool>().ShouldBeFalse();
+        plan.Report["current"]!["ttl"]!.GetValue<int>().ShouldBe(3600);
+        result.Exit.ShouldBe(0, result.Error);
+        fixture.Server.Zones["vault.example.test"].Address.Ttl.ShouldBe(30);
+    }
+
+    [Fact]
+    public async Task Apply_without_the_acknowledgement_is_refused_before_any_credential_or_request()
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        var result = await fixture.Run("apply");
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("--ack", StringComparison.Ordinal);
+        fixture.Reads.ShouldBeEmpty();
+        fixture.Server.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("other", "standby")]
+    [InlineData("vault", "elsewhere")]
+    [InlineData("vault.example.test", "standby")]
+    public async Task A_name_or_target_outside_the_declaration_is_refused_before_any_credential_or_request(string service, string target)
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        var result = await fixture.Run("apply", service, target, ack: true);
+
+        result.Exit.ShouldBe(1);
+        fixture.Reads.ShouldBeEmpty();
+        fixture.Server.Requests.ShouldBeEmpty();
+        fixture.Server.Zones.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_parent_zone_of_another_type_is_never_converted()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.Add("vault.example.test", "Secondary");
+
+        var result = await fixture.Run("apply", ack: true);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("enabled Primary", StringComparison.Ordinal);
+        fixture.Server.Zones["vault.example.test"].Type.ShouldBe("Secondary");
+        fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/create");
+        fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/records/add");
+    }
+
+    [Fact]
+    public async Task A_disabled_child_zone_is_refused()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.AddOverride("vault.example.test", "192.0.2.33").Disabled = true;
+
+        var result = await fixture.Run("apply", ack: true);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("enabled Primary", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("other-comment")]
+    [InlineData(null)]
+    public async Task A_record_that_the_recovery_does_not_own_is_never_overwritten(string? comment)
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.AddOverride("vault.example.test", "192.0.2.99", comments: comment);
+
+        var result = await fixture.Run("apply", ack: true);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("does not own", StringComparison.Ordinal);
+        fixture.Server.Zones["vault.example.test"].Address.Data.ShouldBe("192.0.2.99");
+        fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/records/update");
+    }
+
+    [Theory]
+    [InlineData("AAAA")]
+    [InlineData("TXT")]
+    public async Task A_child_zone_with_another_record_type_is_refused(string type)
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.AddOverride("vault.example.test", "192.0.2.33").Records.Add(new() { Name = "vault.example.test", Type = type, Data = "x" });
+
+        var result = await fixture.Run("apply", ack: true);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("does not own", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_second_address_record_or_one_below_the_apex_is_refused()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        var zone = fixture.Server.AddOverride("vault.example.test", "192.0.2.33");
+        zone.Records.Add(new() { Name = "vault.example.test", Type = "A", Comments = DnsRecoveryFixture.Owner, Data = "192.0.2.35" });
+        using var other = new DnsRecoveryFixture();
+        other.Server.AddOverride("vault.example.test", "192.0.2.33").Address.Name = "www.vault.example.test";
+
+        (await fixture.Run("apply", ack: true)).Exit.ShouldBe(1);
+        (await other.Run("apply", ack: true)).Exit.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_write_that_does_not_take_effect_fails_the_read_back()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.IgnoreWrites = true;
+
+        var result = await fixture.Run("apply", ack: true);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("Recovery DNS failed", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_wrong_password_changes_nothing_and_a_retry_with_the_right_one_succeeds()
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        var refused = await fixture.Run("apply", ack: true, password: "wrong-secret");
+        var retry = await fixture.Run("apply", ack: true);
+
+        refused.Exit.ShouldBe(1);
+        refused.Error.ShouldContain("Recovery DNS failed", StringComparison.Ordinal);
+        retry.Exit.ShouldBe(0, retry.Error);
+        fixture.Server.Zones.Count.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("CHANGE_ME")]
+    public async Task A_missing_or_placeholder_credential_stops_before_any_request(string? password)
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        var result = await fixture.Run("plan", password: password);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("credential is missing", StringComparison.Ordinal);
+        fixture.Server.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_transport_failure_prints_a_fixed_message_and_no_server_text()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.Faults.Add("zones/list");
+
+        var result = await fixture.Run("verify");
+
+        result.Exit.ShouldBe(1);
+        result.Error.Trim().ShouldBe("Recovery DNS failed; inspect the secondary DNS server securely. No automatic rollback was performed.");
+    }
+
+    [Fact]
+    public async Task An_invalid_declaration_is_rejected_before_any_request()
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        var result = await fixture.Run("plan", declaration: DnsRecoveryFixture.Declaration.Replace("ttl: 30", "ttl: 0", StringComparison.Ordinal));
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("Invalid recovery DNS declaration", StringComparison.Ordinal);
+        fixture.Reads.ShouldBeEmpty();
+        fixture.Server.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("zones/list", """{"status":"ok","response":{}}""")]
+    [InlineData("zones/list", """{"status":"ok","response":{"zones":[{"type":"Primary"}]}}""")]
+    [InlineData("zones/list", """{"status":"ok","response":{"zones":[null]}}""")]
+    [InlineData("zones/records/get", """{"status":"ok","response":{}}""")]
+    [InlineData("zones/records/get", """{"status":"ok","response":{"records":[{"name":"vault.example.test"}]}}""")]
+    public async Task An_incomplete_native_answer_fails_with_a_fixed_message(string path, string body)
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.AddOverride("vault.example.test", "192.0.2.33");
+        fixture.Server.Overrides[path] = (System.Net.HttpStatusCode.OK, body);
+
+        var result = await fixture.Run("verify");
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("Recovery DNS failed", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"name":"vault.example.test","type":"A","ttl":30,"comments":"recovery-test-v1","rData":{}}""")]
+    [InlineData("""{"name":"vault.example.test","type":"A","comments":"recovery-test-v1","rData":{"ipAddress":"192.0.2.33"}}""")]
+    public async Task An_address_record_that_cannot_be_read_is_not_the_recoverys_own(string record)
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.Add("vault.example.test");
+        fixture.Server.Overrides["zones/records/get"] = (System.Net.HttpStatusCode.OK, $$$"""{"status":"ok","response":{"records":[{"name":"vault.example.test","type":"SOA"},{{{record}}}]}}""");
+
+        var result = await fixture.Run("apply", ack: true);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("does not own", StringComparison.Ordinal);
+        fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/records/update");
+    }
+
+    [Fact]
+    public async Task A_zone_name_is_compared_without_case_or_a_trailing_dot()
+    {
+        using var fixture = new DnsRecoveryFixture();
+        fixture.Server.Overrides["zones/list"] = (System.Net.HttpStatusCode.OK, """{"status":"ok","response":{"zones":[{"name":"Vault.Example.Test.","type":"Primary"}]}}""");
+        fixture.Server.Overrides["zones/records/get"] = (System.Net.HttpStatusCode.OK,
+            """{"status":"ok","response":{"records":[{"name":"vault.example.test.","type":"A","ttl":30,"comments":" recovery-test-v1 ","rData":{"ipAddress":"192.0.2.33"}}]}}""");
+
+        var result = await fixture.Run("verify");
+
+        result.Exit.ShouldBe(0, result.Error);
+    }
+}
