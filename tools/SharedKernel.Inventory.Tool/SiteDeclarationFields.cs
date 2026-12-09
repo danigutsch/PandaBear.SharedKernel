@@ -1,3 +1,4 @@
+using System.Globalization;
 using SharedKernel.ConfigurationFiles.Yaml;
 
 namespace SharedKernel.Inventory.Tool;
@@ -6,9 +7,13 @@ namespace SharedKernel.Inventory.Tool;
 internal static class SiteDeclarationFields
 {
     /// <exception cref="FormatException">The mapping is tagged, incomplete, duplicated or contains an unknown name.</exception>
-    internal static Dictionary<string, YamlValue> Fields(YamlValue node, params ReadOnlySpan<string> keys)
+    internal static Dictionary<string, YamlValue> Fields(YamlValue node, params ReadOnlySpan<string> keys) => Fields(node, keys, []);
+
+    /// <exception cref="FormatException">The mapping is tagged, lacks a required name, duplicates a name or contains an unknown name.</exception>
+    internal static Dictionary<string, YamlValue> Fields(YamlValue node, ReadOnlySpan<string> required, ReadOnlySpan<string> optional)
     {
-        if (node.Kind != YamlValueKind.Mapping || node.Tag is not null || node.Anchor is not null || node.Entries.Count != keys.Length)
+        if (node.Kind != YamlValueKind.Mapping || node.Tag is not null || node.Anchor is not null || node.Entries.Count < required.Length
+            || node.Entries.Count > required.Length + optional.Length)
         {
             throw Invalid();
         }
@@ -17,7 +22,15 @@ internal static class SiteDeclarationFields
         foreach (var (key, value) in node.Entries)
         {
             var name = Text(key);
-            if (!keys.Contains(name) || !result.TryAdd(name, value))
+            if (!(required.Contains(name) || optional.Contains(name)) || !result.TryAdd(name, value))
+            {
+                throw Invalid();
+            }
+        }
+
+        foreach (var name in required)
+        {
+            if (!result.ContainsKey(name))
             {
                 throw Invalid();
             }
@@ -25,6 +38,19 @@ internal static class SiteDeclarationFields
 
         return result;
     }
+
+    /// <exception cref="FormatException">The value is not an untagged sequence.</exception>
+    internal static IReadOnlyList<YamlValue> Items(YamlValue node)
+        => node.Kind == YamlValueKind.Sequence && node.Tag is null && node.Anchor is null ? node.Items : throw Invalid();
+
+    /// <exception cref="FormatException">The value is not a plain <c>true</c> or <c>false</c>.</exception>
+    internal static bool Flag(YamlValue value)
+        => value.IsPlain && Text(value) is "true" or "false" ? Text(value) == "true" : throw Invalid();
+
+    /// <exception cref="FormatException">The value is not a plain whole number from zero to <paramref name="maximum"/>.</exception>
+    internal static int Count(YamlValue value, int maximum)
+        => value.IsPlain && int.TryParse(Text(value), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            && number <= maximum ? number : throw Invalid();
 
     /// <exception cref="FormatException">A declaration field must contain a usable scalar value.</exception>
     internal static string Text(YamlValue value)

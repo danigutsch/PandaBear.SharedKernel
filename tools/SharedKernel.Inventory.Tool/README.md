@@ -246,6 +246,52 @@ Every field is required. The username is lowercase, coordinates carry at least f
 
 After a restart a fully onboarded appliance removes its onboarding route. The tool then requires an owner login and the loaded onboarding component instead. An interrupted or refused run changes nothing further and can be repeated. Every login grant obtained during a run is revoked before exit, and a failed revocation fails the run. Output names steps and field names only.
 
+## Govern a Forgejo instance
+
+`inventory forgejo protection plan|apply|verify --site forgejo.yml` converges the branch protection of declared repositories. `inventory forgejo access plan|apply|verify --site forgejo.yml` converges the members of one organization team. Both read one private, versioned declaration. The declaration names the API token by environment variable and never holds it. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token.
+
+```yaml
+version: 1
+server: https://forge.example
+tokenRef: FORGEJO_ADMIN_TOKEN
+protection:
+  repos:
+    - repo: acme/widgets
+      branch: main                    # default: main
+      statusChecks:
+        - "ci / build (pull_request)"
+      requiredApprovals: 1            # default: 0
+      deleteBranchAfterMerge: true    # repository setting; default: false
+      # optional, with their defaults: enablePush false, applyToAdmins true, blockOnOutdatedBranch false,
+      # dismissStaleApprovals true, blockOnRejectedReviews true, requireSignedCommits false
+  unprotected:
+    - repo: acme/scratch
+      reason: scratch space with no merge gate
+access:
+  organization: acme
+  team: Owners                        # default: Owners
+  admins:
+    - alice
+    - bob
+```
+
+`server` is an HTTPS origin; plain HTTP is accepted only for a loopback address. Each command needs its own section, and every key is checked exactly. Use a token with site administrator scope: the tool lists `/admin/orgs`, `/admin/users` and their repositories so that a repository nobody declared cannot read as protected.
+
+Protection:
+
+- `plan` and `verify` only read. `plan` exits 1 only when `apply` would be refused. `verify` exits 1 on any drift or refusal.
+- `apply` creates or patches the declared rules and repository setting, reads everything again and requires a match. Exit 2 means it refused before writing anything.
+- `applyToAdmins: false` is rejected. A rule that exempts the people who merge is not protection.
+- A rule with neither a status check nor a required approval is rejected. Name such a repository under `unprotected` with a reason.
+- `apply` is refused when a required status context was never reported on the last five pull requests of the repository, or the repository has no pull request: such a context would block every pull request forever while the settings page still looks correct. It is also refused for a listed repository that is neither declared nor exempt, a declared or exempt repository that is not listed, an exempt repository that still has a rule, a rule on a branch that is not the default branch, and an empty listing.
+- Rules that the declaration does not mention are reported and never deleted.
+
+Access:
+
+- `plan` reports who `apply` would add. `verify` exits 1 when a declared person who has an account is missing from the team.
+- A declared person with no account yet is reported as pending first login and is not an error.
+- People in the team who are not declared are reported and never removed. `apply` adds the missing people, then reads again and requires a match.
+
 ### Controller WebSocket sessions
 
 `inventory websocket-session home-assistant --endpoint ws://localhost:8123/api/websocket` opens one Home Assistant controller session. Use `wss://` for TLS. For middleware use `inventory websocket-session truenas --endpoint wss://nas.example/api/current`. TLS uses Microsoft’s platform certificate chain and hostname checks. `--ca-bundle` selects a PEM file containing the controller’s trusted roots. `--timeout` sets the connection and per-command deadline in seconds, including time spent waiting for a matching response.
