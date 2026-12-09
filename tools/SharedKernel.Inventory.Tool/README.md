@@ -535,6 +535,63 @@ Add `--report-members` to receive a JSON array in ordinal path order on standard
 
 The operator accepts descriptive global POSIX headers and GNU PAX 1.0 sparse regular files. Unsupported GNU PAX sparse formats and unproven global fields that affect member interpretation return exit 2.
 
+## Verify certificates, listeners and links
+
+`inventory endpoints certificates|listeners|links verify --site endpoints.yml [--timeout 10]` proves from where the tool runs what a site says about its TLS endpoints, its ports and its published links. Every command is read-only: a TLS handshake that sends no application data, a TCP connection that sends nothing, and plain GET requests. Nothing is retried, and the checks run one after another. One declaration holds three optional sections, and the file is validated completely before any file it references is read or any connection is made. A command whose section is absent fails, because nothing was proven. The declaration holds no credential. Files it references are repository-relative paths under the declaration's directory, at most 1 MiB, and symbolic links are not followed.
+
+```yaml
+version: 1
+certificates:
+  minDays: 21          # fail below this many whole days left (default 21)
+  warnDays: 45         # optional: pass with a WARNING below this many days
+  trust: pki/ca.pem    # optional PEM bundle; the system store when absent
+  endpoints:
+    - host: 10.0.0.5   # what to connect to
+      port: 443
+      name: app.example.test   # sent as the server name and required in the certificate
+      renewerLog:              # optional: judge the renewer's recent log
+        file: logs/renewer.log
+        decisions: [server responded with a certificate, ": no renewal."]   # optional, these are the defaults
+        errors: [not found, permission denied, no such file]                  # optional, these are the defaults
+listeners:
+  address: 10.0.0.5
+  open: [22, 443]      # must accept a connection
+  closed: [5432]       # must not accept one
+  census:              # optional: the host's own listing of its sockets
+    file: census/ss.txt          # output of `ss -H -ltn`, or `netstat -an -p tcp`
+    format: ss                   # ss | netstat
+    reach: true                  # also connect to each census port from here
+    declared: ["10.0.0.5:9100"]  # sockets the deployment declares
+    expected:                    # reachable listeners that are not declared, each with a reason
+      - port: 22
+        reason: remote shell
+    expectedV6:                  # the same for a globally routable IPv6 socket
+      - port: 443
+        reason: public web
+    switched:                    # present or absent is both correct; a port or low-high range
+      - port: 20000-20010
+        reason: only while the file service runs here
+    edgeAttested: 2026-03-01     # optional: when the edge firewall was last measured from outside
+    tailnet: ["100.64.0.0/10", "fd7a:115c:a1e0::/48"]   # optional, these are the defaults
+links:
+  domain: example.test
+  maxHops: 12          # default 12
+  trust: pki/ca.pem    # optional, as above
+  items:
+    - url: https://app.example.test/
+      label: app tile    # optional
+      status: 200        # optional: the first answer's status
+      redirectTo: https://app.example.test/login   # optional: where the first answer redirects
+      marker: Welcome    # optional: text the first answer's body must contain
+```
+
+- Certificates: the endpoint's certificate is read from one handshake. Whole days left (rounded down) below `minDays` fail, and the dates and days left are always printed; `warnDays` only warns. The certificate must cover `name`, and its chain must validate against the declared bundle or, without one, the system store; a chain from an undeclared issuer fails and says so. An expired certificate fails on its days and not on its chain, so each fault names one check. An endpoint that does not answer or does not speak TLS is unreachable and failed, never skipped.
+- Renewer log: a renewal job that crash-loops looks healthy from outside, and the certificate on disk keeps working until it expires. The last 200 lines of the declared log must hold a decision (issued, renewed or not needed) that no error line follows; an empty log, an error after the last decision and no decision at all are three distinct failures. A log that cannot be read leaves the renewer unproven.
+- Listeners: an `open` port must accept a connection and a `closed` port must not. A refusal is told apart from a missing answer, because a firewall that drops is not a port that is not listening: a closed port that does not answer passes with a note that it is filtered, and an open port that does not answer fails. Any other network failure leaves the port unproven and failed.
+- Census: with a `census` the host's own listing is judged. Loopback and tailnet sockets are skipped, a socket reachable from the segment must be in `declared` or `expected` (or `switched`), and an `expected` entry that nothing listens on is `stale`, because an allow-list that outlives its service forgives whatever binds that number next. A socket on `::` or a global IPv6 address is judged only against `expectedV6`, and it is always reported with when the edge was last attested. With `reach: true` the tool also connects to each census port, and a port that the census says is pinned to loopback or the tailnet but answers is `unpinned`. A segment port that does not answer is not a finding. An unreadable census exits with 2.
+- Links: each link, and every redirect hop of it, must be a DNS name inside `domain` and never an IP address, because a wildcard certificate never covers an address. Redirects are inspected one GET at a time and never followed by the client; a chain longer than `maxHops` fails. A 4xx or 5xx answer carries no redirect to leave on and passes this check unless a `status` is declared. `status`, `redirectTo` and `marker` apply to the first answer, so an ingress error page that answers 200 does not read as the service. Links that differ only by a trailing slash are requested once.
+- Exit codes: 0 when everything was proven, 1 when anything failed or could not be proven or the declaration is invalid, 2 when the census file cannot be read.
+
 ## Authoritative secondary DNS
 
 `inventory dns-transfer describe --site pair.yaml` validates the version 1 pairing declaration before the site opens its referenced files. The declaration names repository-relative `records` and `secrets` paths and distinct `primary` and `secondary` entries with `api`, `address`, `user`, and `passwordRef`. The `transfer` entry supplies `keyName` and `secretRef`. The JSON result contains those validated fields and the three separate credential references.
