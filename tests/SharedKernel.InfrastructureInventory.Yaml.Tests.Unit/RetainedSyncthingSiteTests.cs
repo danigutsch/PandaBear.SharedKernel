@@ -43,6 +43,13 @@ public sealed class RetainedSyncthingSiteTests
     [InlineData("namespace", false)]
     [InlineData("marker", false)]
     [InlineData("auth-mode", false)]
+    [InlineData("disabled", false)]
+    [InlineData("tls", false)]
+    [InlineData("missing-local", false)]
+    [InlineData("unknown-folder-id", false)]
+    [InlineData("missing-folder", false)]
+    [InlineData("wrong-root", false)]
+    [InlineData("explicit-marker", true)]
     [InlineData("no-key", false)]
     [InlineData("unenforced", false)]
     [InlineData("tcp-and-quic", true)]
@@ -73,6 +80,13 @@ public sealed class RetainedSyncthingSiteTests
             "version" => xml.Replace("version=\"52\"", "version=\"51\"", StringComparison.Ordinal),
             "namespace" => xml.Replace("<options>", "<options xmlns=\"urn:other\">", StringComparison.Ordinal),
             "marker" => xml.Replace("</folder>", "<markerName>different</markerName></folder>", StringComparison.Ordinal),
+            "disabled" => xml.Replace("enabled=\"true\"", "enabled=\"false\"", StringComparison.Ordinal),
+            "tls" => xml.Replace("tls=\"false\"", "tls=\"true\"", StringComparison.Ordinal),
+            "missing-local" => xml.Replace($"<device id=\"{declared.DeviceId}\"/>", "<device/>", StringComparison.Ordinal),
+            "unknown-folder-id" => xml.Replace("id=\"collected\"", string.Empty, StringComparison.Ordinal),
+            "missing-folder" => xml.Replace("folder ", "dormant ", StringComparison.Ordinal).Replace("</folder>", "</dormant>", StringComparison.Ordinal),
+            "wrong-root" => xml.Replace("configuration", "backup", StringComparison.Ordinal),
+            "explicit-marker" => xml.Replace("</folder>", "<markerName>.stfolder</markerName></folder>", StringComparison.Ordinal),
             "auth-mode" => xml.Replace("</gui>", "<authMode>ldap</authMode></gui>", StringComparison.Ordinal),
             "no-key" => xml.Replace("fixture-private-value", string.Empty, StringComparison.Ordinal),
             "unenforced" => xml.Replace("</gui>", "<insecureAdminAccess>true</insecureAdminAccess></gui>", StringComparison.Ordinal),
