@@ -6,8 +6,11 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <None Include="../../samples/homelab/apphost/paperless*.yaml" Link="Sites/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/paperless-lab.sops.yaml" Link="Sites/paperless-lab.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/paperless-operations.sops.yaml" Link="Sites/paperless-operations.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/paperless.yaml" Link="Sites/paperless.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/authentik.yaml" Link="Sites/authentik.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="Fixtures/paperless-compose.json" CopyToOutputDirectory="PreserveNewest" />
         <None Update="Fixtures/authentik-standby-compose.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/authentik/lab-identity.yaml" Link="Sites/authentik/lab-identity.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/rest-server.yaml" Link="Sites/rest-server.yaml" CopyToOutputDirectory="PreserveNewest" />
