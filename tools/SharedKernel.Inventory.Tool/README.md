@@ -1113,3 +1113,71 @@ Every path is relative to the declaration's directory, at most 1 MiB, read witho
 `catalog portal` renders the dashboard services page: sections in catalog order, a tile per tiled service with a link built from its host label and the domain, and every value written as a YAML scalar by the rules of PyYAML's `safe_dump`, which quotes any text that would read back as another type. `catalog clients` renders the per-platform coverage table, the declared gaps, the planned services and every install route; where a service runs is read back out of `truenas_apps` and `standby_stacks`, and `+ standby` marks a service that also has a running stack on the standby machine. The catalog is refused when a platform that the audience holds has neither an app nor a gap, when a platform has both, when a gap does not open with `Accepted.` or `Tracked as <tracker><n>`, when an install route is not one that the platform has (`play` is not one), when an app is deployed by neither file, and, with `portalCatalog`, when a live service is not published, a planned one is, or `reach` disagrees with the portal. `catalog interface` renders the domain, the resolvers of the DHCP scope and each declared endpoint with its URL and gate read from the portal catalog; a credential is a name (`sops_key` with `key` or `key_pattern`, `minted_token` with `mint`, or `ssh_key`), and anything that is not shaped like a name is refused.
 
 Without `--check` the command writes the file atomically and prints `wrote <path>` or `unchanged <path>`; it does not touch a file whose bytes already match. With `--check` it writes nothing, prints `OK <path> matches the declarations` and exits 0, or says that the file is stale or missing and exits 1. Output is UTF-8 with line feeds only and a final line feed on every platform, so a render is byte-identical wherever it runs. Exit code 1 reports an invalid declaration or input, an unreadable file, or drift.
+
+## Service placement
+
+`inventory placement check --site placement.yml [--mode constrained|unconstrained] [--json]` decides where each service runs by gates applied in a fixed order, and fails every service that is declared somewhere its own facts do not put it. `inventory placement advise --site placement.yml --service name [--mode ...] [--json]` answers for one service. Both only read the declaration: no network and no credential.
+
+```yaml
+version: 1
+mode: unconstrained
+hosts:
+  storage: nas-a
+  general: host-b
+  appliance: bridge-c
+facts:
+  gateway:
+    pin: storage_address
+    why: Serves on the storage host's own address.
+  radio-bridge:
+    pin: usb_radio
+    addon: community
+    automation_adjacent: true
+  planned-service:
+    household_facing: true
+    proposal: true
+declared:
+  - {service: gateway, host: nas-a, source: apps}
+  - {service: radio-bridge, host: bridge-c, source: catalog}
+  - {service: old-app, host: nas-a, source: apps, movable: true}
+```
+
+`hosts` names the three roles that the gates answer with: the `storage` host holds the pool and boots unattended, the `general` host is the default, and the `appliance` runs add-ons and nothing else. Every service has a row of `facts`, all optional: `pin` (`storage_address`, `storage_local`, `pool_data`, `usb_radio`, `igpu_transcode`), `essential`, `replication_primary`, `addon` (`official`, `community`, `appliance`), `automation_adjacent`, `role` (`primary`, `secondary`), `cpu_heavy`, `household_facing`, `proposal`, `pending_move` (the destination host) and `why`, which no gate reads. `declared` says where each service runs today; `movable` marks a service that nothing pins and that is still here, `planned` one that runs nowhere yet. Two entries for one service that name different hosts are a conflict.
+
+The gates are applied top to bottom and the first that answers wins: a storage pin (`pin:...`), the radio pin (the appliance, but only when an add-on exists), the replication direction, recoverability (`essential`), the transcode pin (`ram:transcode`), sustained CPU work (`cpu`), an add-on that is automation-adjacent or secondary (`appliance`), a household-facing service (`ram:household`), and otherwise the general host (`default`). Only the transcode and household gates read the mode: with `constrained` they answer the general host, with `unconstrained` the storage host. The mode is data in the declaration; `--mode` overrides it for one run, even when the declared one is missing or misspelt. A fact that no gate reads, a value outside the vocabulary, a non-boolean flag, and facts that name different hosts at once (`cpu_heavy` beside `essential`, a pin or an appliance add-on; `household_facing` beside the radio pin or an appliance add-on; an add-on beside a storage pin) are refused for that row, because gate order alone would otherwise decide which fact goes unread. A row that is both `cpu_heavy` and `household_facing` is refused: split it in two.
+
+`check` reports one line per service in ordinal order: `ok`, `MOVE` (advice for a movable service, or a decided move that waits for its cutover), `HOLD` (only in `constrained`: a pending move or planned service whose unconstrained answer is still its decision waits for memory) or `FAIL` with the reason beneath. A `pending_move` is a failure once the declaration reaches the destination, on a planned service, and whenever its facts would not send the service there. Rows of facts that nothing declares are validated too, because a proposal must not carry contradictory facts; a row that is neither declared nor a `proposal` is stale. A facts name that YAML reads as a boolean, null or number (an unquoted `on`, `no`, `404`) fails its row: quote it. With `--json` the report is an indented array whose members have their keys in ordinal order. The exit code is 1 when any row fails, when the mode cannot be resolved, or when the declaration is invalid.
+
+## Firmware status
+
+`inventory firmware status --site roster.yml [--today 2026-08-31] [--fail-on-behind]` reports what firmware every device in a roster runs, and which ones nobody is watching. It asks no device: the versions are written into the roster by whoever read them, with the date and who read them.
+
+```yaml
+version: 1
+staleAfterDays: 90
+devices:
+  - device: nas-a
+    what: mainboard UEFI
+    updatePath: human          # automatic | lane | human
+    reader: "dmidecode -s bios-version"
+    running: {version: "5.27", readOn: "2026-08-31", readBy: lane}
+    latestKnown: {version: "5.27", checkedOn: "2026-08-31"}
+  - device: router-d
+    what: router firmware
+    updatePath: human
+    reader: none
+    noReaderBecause: The router refuses every authenticated call.
+    neverReadBecause: No reader exists.
+```
+
+A device has exactly five states, and the order is the design. `BEHIND` (a newer version is known) is the only call to action and prints first. `unknown` (nothing can say what it runs) comes next, because a device with no reader would otherwise disappear from the report and its absence look like health. `unchecked` is a version that was read with nothing to compare it against; knowing what runs is not knowing whether it is old. `stale` is a reading more than `staleAfterDays` (default 90) before today. `ok` is a fresh reading that matches the newest known version. A device that is behind and also old is `BEHIND`. Rows are ordered by state, then device, then part, each ordinally; the reason of an `unknown` or `unchecked` device is printed beneath it, and a last line counts the states.
+
+The roster is validated completely before it is reported: every device needs `device`, `what`, `updatePath` and `reader`; `reader: none` needs `noReaderBecause`; a device without `running` needs `neverReadBecause`; a running version needs a date and `readBy` of `lane` or `human`. `--today` defaults to the system clock's date. The exit code is 0 when the report is written, even when devices are behind, unknown or stale, because the report is a sweep and not a gate; add `--fail-on-behind` to exit 1 when a device is known to be behind. An invalid roster or date exits 1.
+
+## Radicale restore verification
+
+`inventory radicale verify-restore --root /srv/restore/collection-root --canary-uid restore-canary --expect shared/family` asserts that a restored Radicale collections tree is a usable calendar. Radicale's multifilesystem storage is the directory tree, and a collection is a directory that holds a `.Radicale.props` file. The command reads files only, never follows a symbolic link (a link found anywhere is a failure, and a root that is itself a link is refused), reads at most 64 KiB from a properties file and 8 MiB from an item, and prints no path.
+
+It refuses to call a restore: an absent directory, or one in which no directory holds a `.Radicale.props`, because `restic restore --include` exits 0 having written nothing when the path or tag matches no snapshot; a missing `--expect` collection; a properties file that is unreadable, not a JSON object or holds a non-string value, which the server rejects on read; an item (`.ics` or `.vcf`) that is not a whole iCalendar or vCard object, is empty, stops mid-object or has no `UID`; and a tree that lacks the canary. The canary is a fixed-UID event that the configuration lane plants in the shared collection, because before any client has synced an empty household calendar restores perfectly and the drill would pass on a repository that carries no item data. Obtain the canary UID independently of the restored tree. Long UIDs folded over several lines are unfolded before they are compared. Files whose names start with a dot, and files that are not `.ics` or `.vcf`, are not items.
+
+Success prints one line to standard output, for example `OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family`. Every finding is a `FAIL` line on standard error and the exit code is 1.
