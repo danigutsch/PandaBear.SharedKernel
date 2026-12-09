@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.IO;
 using SharedKernel.Results;
@@ -8,6 +9,22 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 public static class AuthentikBlueprintFiles
 {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+
+    /// <summary>Gets the deployment directory for this exact set of native blueprints.</summary>
+    /// <param name="service">Validated identity service.</param>
+    /// <returns>A project-relative directory identified by its filenames and SHA-256 digests.</returns>
+    /// <exception cref="ArgumentNullException">The service is null.</exception>
+    public static string PublishedDirectory(AuthentikService service)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        var inputs = new StringBuilder("authentik-blueprints-v1\n");
+        foreach (var blueprint in service.Identity.Blueprints.OrderBy(file => Path.GetFileName(file.Path), StringComparer.Ordinal))
+        {
+            inputs.Append(Path.GetFileName(blueprint.Path)).Append(' ').Append(blueprint.Sha256.ToUpperInvariant()).Append('\n');
+        }
+
+        return "site-config/" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(inputs.ToString())));
+    }
 
     /// <summary>Loads authenticated UTF-8 inputs by native filename for the server and worker.</summary>
     /// <param name="siteRoot">Directory containing the site YAML.</param>

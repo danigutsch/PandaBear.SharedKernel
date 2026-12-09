@@ -50,6 +50,32 @@ public sealed class GuestAssetFilesTests
     }
 
     [Fact(SkipUnless = nameof(Linux), Skip = "The guest requires Linux shell and filesystem utilities.")]
+    public async Task Blueprint_generation_rejects_modified_and_unexpected_native_inputs()
+    {
+        using var root = new TemporaryDirectory();
+        var relative = "site-config/" + new string('a', 64);
+        var assets = new ServiceAssets(new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            [relative + "/blueprints/users.yaml"] = "reviewed"u8.ToArray(),
+            [relative + "/blueprints/clients.yaml"] = "clients"u8.ToArray()
+        });
+        var native = new BoundedProcessRunner();
+        var ct = TestContext.Current.CancellationToken;
+        var command = ServiceGuest.Script(Install, [root.Path, .. assets.Arguments]);
+        var frame = assets.Contents.SelectMany(value => value).ToArray();
+        var installed = await native.Capture(command, frame, 128, 128, ct);
+        installed.ExitCode.ShouldBe(0);
+        var reused = await native.Capture(command, frame, 128, 128, ct);
+        reused.ExitCode.ShouldBe(0);
+        var extra = Path.Join(root.Path, relative, "blueprints", "unexpected.yaml");
+        await File.WriteAllTextAsync(extra, "retain", ct);
+        var tampered = await native.Capture(command, frame, 128, 128, ct);
+        tampered.ExitCode.ShouldNotBe(0);
+        var retained = await File.ReadAllTextAsync(extra, ct);
+        retained.ShouldBe("retain");
+    }
+
+    [Fact(SkipUnless = nameof(Linux), Skip = "The guest requires Linux shell and filesystem utilities.")]
     public async Task Truncated_or_substituted_frames_do_not_publish_any_part_of_a_generation()
     {
         using var root = new TemporaryDirectory();

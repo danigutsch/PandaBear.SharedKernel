@@ -22,7 +22,8 @@ public sealed class AuthentikPublishTests
         var files = reviewed.ShouldBeSuccess();
         var builder = DistributedApplication.CreateBuilder([]);
 
-        SiteComposition.Add(builder, site, identity.Host, disposable, new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal) { [identity.Id] = files });
+        using var configuration = new TemporaryDirectory();
+        SiteComposition.Add(builder, site, identity.Host, disposable, new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal) { [identity.Id] = files }, configuration.Path);
 
         var native = builder.Resources.OfType<ContainerResource>().Where(container => container.Name == identity.Id || container.Name == identity.Id + "-worker").ToArray();
         native.Length.ShouldBe(2);
@@ -77,8 +78,16 @@ public sealed class AuthentikPublishTests
         compose.ShouldContain("identity-worker:", StringComparison.Ordinal);
         compose.ShouldContain("ghcr.io/goauthentik/server@sha256:", StringComparison.Ordinal);
         compose.ShouldContain("192.0.2.69:9215:9000", StringComparison.Ordinal);
-        compose.ShouldContain("Lab identity and notebook client", StringComparison.Ordinal);
-        compose.ShouldContain("/blueprints/local/lab-identity.yaml", StringComparison.Ordinal);
+        var loaded = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
+        var inventory = loaded.ShouldBeSuccess();
+        var identity = inventory.Services.OfType<AuthentikService>().ShouldHaveSingleItem();
+        identity.Credentials.Select(item => item.Parameter).ToArray().ShouldBe(
+            new[] { identity.Identity.SigningKey.Parameter }.Concat(identity.Identity.Bindings.Select(item => item.Password.Parameter)).ToArray());
+        var blueprint = Directory.EnumerateFiles(output.Path, "lab-identity.yaml", SearchOption.AllDirectories).ShouldHaveSingleItem();
+        var original = Path.Join(Path.GetDirectoryName(site)!, "authentik", "lab-identity.yaml");
+        var publishedBytes = await File.ReadAllBytesAsync(blueprint, TestContext.Current.CancellationToken);
+        publishedBytes.ShouldBe(await File.ReadAllBytesAsync(original, TestContext.Current.CancellationToken));
+        compose.ShouldContain("/blueprints/local", StringComparison.Ordinal);
         compose.ShouldContain("${IDENTITY_TOKEN}", StringComparison.Ordinal);
         compose.ShouldNotContain("docker.sock", StringComparison.Ordinal);
     }

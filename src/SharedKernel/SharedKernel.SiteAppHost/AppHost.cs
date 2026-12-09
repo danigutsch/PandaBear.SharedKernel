@@ -49,7 +49,6 @@ public static class AppHost
             siteFiles.Add(service.Id, files.Value);
         }
 
-        var hasMetricsFiles = siteFiles.Count > 0;
         var siteRoot = Path.GetDirectoryName(Path.GetFullPath(path))!;
         foreach (var service in inventory.Services.OfType<InfrastructureInventory.AuthentikService>().Where(service => service.Host == host))
         {
@@ -70,7 +69,7 @@ public static class AppHost
         }
 
         var disposable = !string.Equals(builder.Configuration["disposable"], "false", StringComparison.OrdinalIgnoreCase);
-        var runDirectory = builder.ExecutionContext.IsRunMode && hasMetricsFiles ? Directory.CreateTempSubdirectory("site-scraping-") : null;
+        var runDirectory = builder.ExecutionContext.IsRunMode && siteFiles.Count > 0 ? Directory.CreateTempSubdirectory("site-config-") : null;
         try
         {
             SiteComposition.Add(builder, inventory, host, disposable && builder.ExecutionContext.IsRunMode, siteFiles, runDirectory?.FullName);

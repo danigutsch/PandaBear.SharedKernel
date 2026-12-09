@@ -18,6 +18,9 @@ public sealed record AuthentikService(
     AuthentikConfiguration Identity)
     : InventoryService(Id, Host, StorageRoot)
 {
+    /// <inheritdoc />
+    public override IReadOnlyList<ServicePassword> Credentials => [Identity.SigningKey, .. Identity.Bindings.Select(binding => binding.Password)];
+
     /// <summary>Gets the independently recorded PostgreSQL system identifier required to start this instance as a standby.</summary>
     public string? StandbySystemIdentifier { get; init; }
 }

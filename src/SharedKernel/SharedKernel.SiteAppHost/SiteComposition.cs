@@ -18,7 +18,7 @@ internal static class SiteComposition
         var services = inventory.Services.Where(service => service.Host == host).OrderBy(service => service.Id, StringComparer.Ordinal).ToArray();
         var databases = services.OfType<PostgresService>().ToDictionary(service => service.Id, service => PostgresComposition.Add(builder, service, disposable), StringComparer.Ordinal);
         var addresses = inventory.Hosts.Single(item => item.Id == host).Addresses;
-        AuthentikComposition.AddForHost(builder, environment, services, databases, addresses, disposable, siteFiles);
+        AuthentikComposition.AddForHost(builder, environment, services, databases, addresses, disposable, siteFiles, runDirectory);
         RestServerComposition.AddForHost(builder, services, addresses, disposable);
         TelemetryComposition.AddForHost(builder, environment, services, addresses, disposable, siteFiles, runDirectory);
 

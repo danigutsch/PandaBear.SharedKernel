@@ -15,7 +15,7 @@ internal static class AuthentikComposition
     /// <summary>Places both application writers on the host that owns their dedicated database.</summary>
     internal static void AddForHost(IDistributedApplicationBuilder builder, IResourceBuilder<DockerComposeEnvironmentResource> environment, InventoryService[] services,
         Dictionary<string, IResourceBuilder<PostgresDatabaseResource>> databases, IReadOnlyList<InventoryAddress> addresses, bool disposable,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? files)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? files, string? runDirectory)
     {
         foreach (var service in services.OfType<AuthentikService>())
         {
@@ -39,7 +39,7 @@ internal static class AuthentikComposition
             }
 
             var writers = new[] { server, worker };
-            AuthentikFiles.Configure(environment, writers, service, files![service.Id], disposable);
+            AuthentikFiles.Configure(environment, writers, service, files![service.Id], disposable, runDirectory);
             if (service.StandbySystemIdentifier is { } system)
             {
                 AuthentikStandby.GuardDatabase(builder.CreateResourceBuilder(database.Resource.Parent), system);

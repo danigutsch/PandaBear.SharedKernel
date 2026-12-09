@@ -490,3 +490,4 @@ override SharedKernel.InfrastructureInventory.AuthentikService.ToString() -> str
 override sealed SharedKernel.InfrastructureInventory.AuthentikService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 static SharedKernel.InfrastructureInventory.AuthentikService.operator !=(SharedKernel.InfrastructureInventory.AuthentikService? left, SharedKernel.InfrastructureInventory.AuthentikService? right) -> bool
 static SharedKernel.InfrastructureInventory.AuthentikService.operator ==(SharedKernel.InfrastructureInventory.AuthentikService? left, SharedKernel.InfrastructureInventory.AuthentikService? right) -> bool
+override SharedKernel.InfrastructureInventory.AuthentikService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!

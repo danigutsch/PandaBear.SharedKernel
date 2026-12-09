@@ -110,6 +110,21 @@ internal sealed class ServiceInputs : IDisposable
             }
         }
 
+        foreach (var service in site.Services.OfType<AuthentikService>().Where(service => service.Host == hostId))
+        {
+            var files = await AuthentikBlueprintFiles.Read(siteRoot, service, token).ConfigureAwait(false);
+            if (files.TryGetError(out var invalidFiles))
+            {
+                return Result<IReadOnlyDictionary<string, byte[]>>.FromError(invalidFiles);
+            }
+
+            var directory = AuthentikBlueprintFiles.PublishedDirectory(service);
+            foreach (var (name, contents) in files.Value)
+            {
+                assets[directory + "/blueprints/" + name] = Encoding.UTF8.GetBytes(contents);
+            }
+        }
+
         return Result.Ok<IReadOnlyDictionary<string, byte[]>>(assets);
     }
 

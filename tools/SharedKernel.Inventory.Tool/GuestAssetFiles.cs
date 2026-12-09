@@ -18,16 +18,25 @@ internal static class GuestAssetFiles
           case "$checksum" in *[!0-9a-f]*) return 1 ;; esac
           case "$name" in
             scrape.yml) ;;
-            targets/*) case "${name#targets/}" in ''|.|..|*[!a-zA-Z0-9_.-]*) return 1 ;; esac ;;
+            targets/*|blueprints/*.yaml|blueprints/*.yml) case "${name#*/}" in ''|.|..|*[!a-zA-Z0-9_.-]*) return 1 ;; esac ;;
+            *) return 1 ;;
+          esac
+        }
+        asset_tree() {
+          asset_entry "$1" || return 1
+          case "$name" in
+            scrape.yml) subtree=targets ;;
+            blueprints/*) subtree=blueprints ;;
             *) return 1 ;;
           esac
         }
         check_generation() (
           folder=$1; count=$2; shift 2
-          trusted_tree "$folder/targets" no && [ -d "$folder/targets" ] || return 1
-          [ "$(stat -c %a -- "$folder")" = 755 ] && [ "$(stat -c %a -- "$folder/targets")" = 755 ] || return 1
+          asset_tree "$1" || return 1
+          trusted_tree "$folder/$subtree" no && [ -d "$folder/$subtree" ] || return 1
+          [ "$(stat -c %a -- "$folder")" = 755 ] && [ "$(stat -c %a -- "$folder/$subtree")" = 755 ] || return 1
           members=$(find "$folder" -mindepth 1 -printf x) || return 1
-          [ "${#members}" -eq "$((count + 1))" ] && [ -f "$folder/scrape.yml" ] || return 1
+          [ "${#members}" -eq "$((count + 1))" ] || return 1
           while [ "$count" -gt 0 ]; do
             asset_entry "$1" || return 1
             file=$folder/$name
@@ -42,7 +51,8 @@ internal static class GuestAssetFiles
           trusted_tree "$state/site-config" yes || exit 1
           stage=$(mktemp -d "$state/site-config/.stage.XXXXXXXX") || exit 1
           trap 'rm -rf -- "$stage"' EXIT
-          mkdir -m 0755 -- "$stage/targets" || exit 1
+          asset_tree "$1" || exit 1
+          mkdir -m 0755 -- "$stage/$subtree" || exit 1
           receive_files() {
             remaining=$count
             while [ "$remaining" -gt 0 ]; do

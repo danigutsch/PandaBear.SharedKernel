@@ -20,3 +20,4 @@ static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.Argume
 static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.EnvironmentName(int index) -> string!
 SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles
 static SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.Read(string! siteRoot, SharedKernel.InfrastructureInventory.AuthentikService! service, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>>!
+static SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.PublishedDirectory(SharedKernel.InfrastructureInventory.AuthentikService! service) -> string!
