@@ -117,6 +117,43 @@ The operator makes nine anonymous application requests. It verifies the primary 
 
 Health checks follow up to ten same-origin redirects. The browser challenge, the status listing and the publication checks inspect the response from the declared endpoint. Each operation has its own deadline. A mismatch or unavailable application produces a failing exit code after the remaining checks run.
 
+## Verify ntfy devices
+
+`inventory ntfy devices verify --site ntfy.yml [--timeout 15]` proves, for every declared device and every server it reads from, that the device is its own ntfy user, that its credential authenticates as that user, and that it can read its alert topics. It also proves that anonymous visitors are refused on each of those topics and, when declared, that a drill reader can read its topic. The command is read-only: every request is a GET, and nothing is published. One private, versioned declaration names each password by environment variable and never holds it. The tool reads the whole declaration before it reads a password or sends a request, and no output contains a password.
+
+```yaml
+version: 1
+servers:
+  primary: https://ntfy.example
+  standby: https://ntfy2.example      # optional
+devices:
+  - name: phone-one                   # the ntfy user name
+    passwordRef: NTFY_PHONE_ONE_PASSWORD
+    reads:
+      - server: primary
+        topic: alerts
+      - server: standby
+        topic: alerts
+drill:                                # optional
+  server: standby
+  user: drill-reader
+  passwordRef: NTFY_DRILL_PASSWORD
+  topic: alerts
+```
+
+Every key is checked exactly. A server is an HTTPS origin; plain HTTP is accepted only for a loopback address. Device names are unique without regard to case, and each device lists each server and topic once.
+
+For each server a device reads from, the tool reads `/v1/account` and requires the credential to authenticate as the declared user with the ordinary `user` role. That endpoint answers an anonymous caller with a 200, so a 200 alone proves nothing, and an `admin` bypasses the access list. Only then does it read `/<topic>/auth`, which authorizes a read and does nothing else, for each topic. A credential that fails the first read is not tried again, so one finding does not spend the server's authentication rate limit. The findings tell the causes apart:
+
+- `401`: the user does not exist or the credential is rejected. ntfy answers both the same way, and a device that changed its own password lands here too.
+- `403`: authenticated, but without a read grant on the topic.
+- `429`: ntfy is rate-limiting authentication failures, so the answer is unknown, not healthy.
+- No answer within the deadline, or a failed connection, is a failure. Redirects are never followed, so a credential is not forwarded.
+
+A password variable that is not set is reported for its device without a request, and the remaining devices still run. Each response is read within 64 KiB and each request has its own `--timeout` deadline. Output is one `OK` line per proven subject on standard output and one `FAIL` line per finding on standard error. The exit code is 1 when anything is not proven.
+
+The command does not prove that a device cannot publish, and it does not enumerate undeclared users; both need the server's own CLI or an administrator credential. It does not read the server's databases.
+
 ## Verify an offline Syncthing restore
 
 Run `inventory syncthing verify-restore --config-dir /private/restored-config --expect-device-id "$known_device" --expect-folder photos --expect-folder archive` on the host that holds the quiesced restored directory. Obtain the device ID and folder expectations independently from the paired peers or retained site declarations. Each expected folder can identify a native folder by ID, label or path. The command checks that `cert.pem` matches `key.pem`, that the certificate derives the expected Syncthing ID, and that `config.xml` registers the device and contains every expected folder. On success it prints the total number of native folders as JSON, for example `{"folders":3}`. A failed verification exits 1 and omits the identity, filenames and folder names from the diagnostic.
