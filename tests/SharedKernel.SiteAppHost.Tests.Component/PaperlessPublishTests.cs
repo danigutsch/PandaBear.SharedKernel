@@ -28,6 +28,22 @@ public sealed class PaperlessPublishTests
         native.ShouldNotContain("token", StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Managed_publication_resolves_the_database_role_and_preserves_a_literal_owner_email()
+    {
+        using var output = new TemporaryDirectory();
+        var site = Path.Join(output.Path, "site.yaml");
+        var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(site, source.Replace("registrar@example.test", "registrar$branch@example.test", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-grove"]);
+
+        exit.ShouldBe(0);
+        var native = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        native.ShouldContain("POSTGRES_USER: \"paperless\"", StringComparison.Ordinal);
+        native.ShouldContain("PAPERLESS_DBUSER: \"paperless\"", StringComparison.Ordinal);
+        native.ShouldContain("registrar$$branch@example.test", StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

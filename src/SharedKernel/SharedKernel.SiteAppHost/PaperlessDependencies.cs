@@ -14,7 +14,8 @@ internal static class PaperlessDependencies
         var role = builder.AddParameter(site.Id + "-db-user", "paperless", publishValueAsDefault: true);
         var password = builder.AddParameter(site.Settings.DatabasePassword.Parameter, secret: true);
         var db = builder.AddPostgres(site.Id + "-db", role, password).WithImageTag("17.11")
-            .WithImageSHA256("ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f").WithEnvironment("POSTGRES_DB", "paperless");
+            .WithImageSHA256("ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f").WithEnvironment("POSTGRES_DB", "paperless")
+            .WithEnvironment("POSTGRES_USER", "paperless");
         return Persist(db, site.StorageRoot + "/postgres", "/var/lib/postgresql/data", ["CMD", "pg_isready", "-U", "paperless", "-d", "paperless"], disposable);
     }
 

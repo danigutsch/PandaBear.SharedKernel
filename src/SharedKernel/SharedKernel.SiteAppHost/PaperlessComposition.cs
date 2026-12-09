@@ -27,7 +27,7 @@ internal static class PaperlessComposition
                     env["PAPERLESS_DBHOST"] = database.Resource.Host;
                     env["PAPERLESS_DBPORT"] = database.Resource.Port;
                     env["PAPERLESS_DBNAME"] = "paperless";
-                    env["PAPERLESS_DBUSER"] = database.Resource.UserNameReference;
+                    env["PAPERLESS_DBUSER"] = "paperless";
                     env["PAPERLESS_DBPASS"] = database.Resource.PasswordParameter;
                     env["PAPERLESS_REDIS"] = ReferenceExpression.Create($"redis://{endpoint.Property(EndpointProperty.Host)}:{endpoint.Property(EndpointProperty.Port)}/0");
                 });
@@ -49,8 +49,9 @@ internal static class PaperlessComposition
     private static void Configure(IDistributedApplicationBuilder builder, IResourceBuilder<ContainerResource> web, PaperlessService service)
     {
         var settings = service.Settings;
+        var email = builder.ExecutionContext.IsPublishMode ? settings.Owner.Email.Replace("$", "$$", StringComparison.Ordinal) : settings.Owner.Email;
         web.WithEnvironment("PAPERLESS_URL", service.ExternalUrl.GetLeftPart(UriPartial.Authority))
-            .WithEnvironment("PAPERLESS_ADMIN_USER", settings.Owner.Username).WithEnvironment("PAPERLESS_ADMIN_MAIL", settings.Owner.Email)
+            .WithEnvironment("PAPERLESS_ADMIN_USER", settings.Owner.Username).WithEnvironment("PAPERLESS_ADMIN_MAIL", email)
             .WithEnvironment("PAPERLESS_ADMIN_PASSWORD", builder.AddParameter(settings.Owner.Password.Parameter, secret: true))
             .WithEnvironment("PAPERLESS_SECRET_KEY", builder.AddParameter(settings.SigningKey.Parameter, secret: true))
             .WithEnvironment("PAPERLESS_CONSUMER_POLLING_INTERVAL", settings.Consumer.PollingSeconds.ToString(CultureInfo.InvariantCulture))
