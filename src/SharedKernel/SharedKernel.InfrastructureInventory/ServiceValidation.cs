@@ -22,7 +22,7 @@ internal static partial class ServiceValidation
             var field = string.Create(CultureInfo.InvariantCulture, $"services[{index}]");
             var host = ValidatePlacement(service, hosts, inventory.Hosts, ids, field, errors);
             ValidateStorage(services, index, field, errors);
-            TelemetryValidation.ValidateNetworks(service, host?.Management?.Project, field, errors);
+            TelemetryValidation.ValidateNetworks(service, host, field, errors);
             switch (service)
             {
                 case PostgresService postgres:
