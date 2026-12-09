@@ -45,6 +45,12 @@ internal sealed class AuthentikSmokeFixture : IDisposable
     /// <summary>Gets the requests that reached the forward-authenticated host.</summary>
     internal List<(string Method, string Path)> Upstream { get; } = [];
 
+    /// <summary>Gets the metrics store that the declared store proofs ask.</summary>
+    internal FakeStoreProofStore Store { get; } = new();
+
+    /// <summary>Gets or sets a value indicating whether the metrics store does not answer until the request is cancelled.</summary>
+    internal bool StoreHang { get; set; }
+
     /// <summary>Gets or sets a value indicating whether no server answers until the request is cancelled.</summary>
     internal bool Hang { get; set; }
 
@@ -76,7 +82,7 @@ internal sealed class AuthentikSmokeFixture : IDisposable
         var result = await root.Parse(["authentik", "smoke", "--site", path, "--timeout", timeout]).InvokeAsync(
             new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         var transcript = output.ToString() + error;
-        foreach (var secret in new[] { BreakGlassPassword, "wrong-secret", "csrf-", "session-", "authentik_session" })
+        foreach (var secret in new[] { FakeStoreProofStore.Bearer, BreakGlassPassword, "wrong-secret", "csrf-", "session-", "authentik_session" })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
@@ -95,9 +101,14 @@ internal sealed class AuthentikSmokeFixture : IDisposable
             Transports++;
             return new DelegateHttpMessageHandler(async (request, ct) =>
             {
-                if (Hang)
+                if (Hang || StoreHang && request.RequestUri!.Host == FakeStoreProofStore.Host)
                 {
                     await Task.Delay(Timeout.Infinite, ct);
+                }
+
+                if (request.RequestUri!.Host == FakeStoreProofStore.Host)
+                {
+                    return Store.Handle(request);
                 }
 
                 return request.RequestUri!.Host == "app.test" ? Protected(request) : Server.Handle(request);

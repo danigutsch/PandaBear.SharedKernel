@@ -8,6 +8,10 @@ internal sealed class HomeAssistantBackups(HttpClient http, Uri origin, string t
 {
     private const string InfoCommand = "backup/info";
     private const string DeleteCommand = "backup/delete";
+    private const string SupervisorCommand = "supervisor/api";
+
+    /// <summary>The agent that core names for the appliance's own storage, the only location the Supervisor can delete from on its own.</summary>
+    internal const string LocalAgent = "hassio.local";
 
     /// <summary>Hands the archive to the appliance, which parses and validates it and registers it at the agent without touching what is running.</summary>
     /// <exception cref="HttpRequestException">The appliance refused the archive; its status is kept.</exception>
@@ -41,4 +45,18 @@ internal sealed class HomeAssistantBackups(HttpClient http, Uri origin, string t
     /// <exception cref="InvalidDataException">The appliance refused the command.</exception>
     internal static async Task Delete(HomeAssistantSession session, string backupId, CancellationToken ct)
         => _ = await session.Call(DeleteCommand, new JsonObject { ["backup_id"] = backupId }, ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Deletes the backup from the appliance's own storage only, through the Supervisor API that core relays to an administrator.
+    /// A <c>null</c> location is the Supervisor's name for local storage; every other location keeps its copy.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The appliance refused the command.</exception>
+    internal static async Task DeleteLocal(HomeAssistantSession session, string backupId, CancellationToken ct)
+        => _ = await session.Call(SupervisorCommand, new JsonObject
+        {
+            ["endpoint"] = "/backups/" + Uri.EscapeDataString(backupId),
+            ["method"] = "delete",
+            ["data"] = new JsonObject { ["location"] = null },
+            ["timeout"] = 120,
+        }, ct).ConfigureAwait(false);
 }

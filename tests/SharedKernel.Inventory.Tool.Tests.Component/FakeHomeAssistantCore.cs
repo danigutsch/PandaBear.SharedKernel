@@ -33,6 +33,15 @@ internal sealed partial class FakeHomeAssistantCore
     /// <summary>Gets or sets a value indicating whether the delete command is acknowledged and removes nothing.</summary>
     internal bool DeleteIgnored { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the relayed Supervisor delete is acknowledged and removes nothing.</summary>
+    internal bool SupervisorIgnored { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the relayed Supervisor delete wrongly removes the backup from every location.</summary>
+    internal bool SupervisorDeletesEverywhere { get; set; }
+
+    /// <summary>Gets the requests that the relayed Supervisor command received.</summary>
+    internal List<JsonObject> SupervisorRequests { get; } = [];
+
     /// <summary>Gets or sets a value indicating whether the promote command is acknowledged and changes nothing.</summary>
     internal bool PromoteIgnored { get; set; }
 
@@ -211,6 +220,24 @@ internal sealed partial class FakeHomeAssistantCore
                 }
 
                 return new JsonObject { ["agent_errors"] = new JsonObject() };
+            case "supervisor/api":
+                SupervisorRequests.Add(request.DeepClone().AsObject());
+                var location = request["data"]?["location"];
+                var scoped = (string?)request["endpoint"] is { } endpoint && endpoint.StartsWith("/backups/", StringComparison.Ordinal) && (string?)request["method"] == "delete" && location is null;
+                if (scoped && !SupervisorIgnored)
+                {
+                    var slug = ((string)request["endpoint"]!)["/backups/".Length..];
+                    if (SupervisorDeletesEverywhere)
+                    {
+                        Backups.Remove(slug);
+                    }
+                    else if (Backups.TryGetValue(slug, out var held))
+                    {
+                        held.Remove("hassio.local");
+                    }
+                }
+
+                return new JsonObject();
             default:
                 return null;
         }

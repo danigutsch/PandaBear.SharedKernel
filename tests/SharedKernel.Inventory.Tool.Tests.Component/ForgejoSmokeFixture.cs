@@ -47,6 +47,12 @@ internal sealed class ForgejoSmokeFixture : IDisposable
     /// <summary>Gets the environment that supplies the credentials.</summary>
     internal Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the metrics store that the declared store proofs ask.</summary>
+    internal FakeStoreProofStore Store { get; } = new();
+
+    /// <summary>Gets or sets a value indicating whether the metrics store does not answer until the request is cancelled.</summary>
+    internal bool StoreHang { get; set; }
+
     /// <summary>Gets or sets a value indicating whether no server answers until the request is cancelled.</summary>
     internal bool Hang { get; set; }
 
@@ -75,7 +81,7 @@ internal sealed class ForgejoSmokeFixture : IDisposable
         var result = await root.Parse(["forgejo", "smoke", "--site", path, "--timeout", timeout]).InvokeAsync(
             new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         var transcript = output.ToString() + error;
-        foreach (var secret in new[] { AdminPassword, ClientSecret, "wrong-secret", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("forge-admin:" + AdminPassword)) })
+        foreach (var secret in new[] { FakeStoreProofStore.Bearer, AdminPassword, ClientSecret, "wrong-secret", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("forge-admin:" + AdminPassword)) })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
@@ -94,9 +100,14 @@ internal sealed class ForgejoSmokeFixture : IDisposable
             Transports++;
             return new DelegateHttpMessageHandler(async (request, ct) =>
             {
-                if (Hang)
+                if (Hang || StoreHang && request.RequestUri!.Host == FakeStoreProofStore.Host)
                 {
                     await Task.Delay(Timeout.Infinite, ct);
+                }
+
+                if (request.RequestUri!.Host == FakeStoreProofStore.Host)
+                {
+                    return Store.Handle(request);
                 }
 
                 return request.RequestUri!.Host == "forge.test" ? Forge.Handle(request) : Provider.Handle(request);
