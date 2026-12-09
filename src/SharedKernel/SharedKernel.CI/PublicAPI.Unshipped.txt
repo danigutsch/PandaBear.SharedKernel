@@ -106,6 +106,18 @@ SharedKernel.CI.CoverageConfiguration.SymbolDirectories.get -> System.Collection
 SharedKernel.CI.CoverageConfiguration.SymbolDirectories.init -> void
 SharedKernel.CI.CoverageConfiguration.ThresholdPercent.get -> int
 SharedKernel.CI.CoverageConfiguration.ThresholdPercent.init -> void
+SharedKernel.CI.CoverageVerificationOptions
+SharedKernel.CI.CoverageVerificationOptions.BaseRevision.get -> string?
+SharedKernel.CI.CoverageVerificationOptions.BaseRevision.init -> void
+SharedKernel.CI.CoverageVerificationOptions.CoverageVerificationOptions() -> void
+SharedKernel.CI.CoverageVerificationOptions.Details.get -> bool
+SharedKernel.CI.CoverageVerificationOptions.Details.init -> void
+SharedKernel.CI.CoverageVerificationOptions.DetailsPath.get -> string?
+SharedKernel.CI.CoverageVerificationOptions.DetailsPath.init -> void
+SharedKernel.CI.CoverageVerificationOptions.GateEvidencePath.get -> string!
+SharedKernel.CI.CoverageVerificationOptions.GateEvidencePath.init -> void
+SharedKernel.CI.CoverageVerificationOptions.SymbolEvidencePath.get -> string!
+SharedKernel.CI.CoverageVerificationOptions.SymbolEvidencePath.init -> void
 SharedKernel.CI.CoverageVerifier
 SharedKernel.CI.CoverageVerifier.CoverageVerifier(SharedKernel.CI.CiMachine! machine) -> void
 SharedKernel.CI.CoverageVerifier.MeasureStaged(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
@@ -113,6 +125,7 @@ SharedKernel.CI.CoverageVerifier.MeasureStaged(string! root, System.Collections.
 SharedKernel.CI.CoverageVerifier.MeasureStagedWithEvidence(string! root, System.Collections.Generic.IReadOnlyList<string!>! evidence, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CoverageVerifier.MeasureStagedWithEvidence(string! root, System.Collections.Generic.IReadOnlyList<string!>! evidence, string? baseRevision, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CoverageVerifier.RecordSymbols(string! root, string! evidencePath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.CoverageVerifier.Verify(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, SharedKernel.CI.CoverageVerificationOptions! options, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CoverageVerifier.Verify(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, string! baseRevision, string! symbolEvidencePath, string! gateEvidencePath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CoverageVerifier.Verify(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, string! baseRevision, string! symbolEvidencePath, string! gateEvidencePath, bool details, string? detailsPath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.IReleaseAssets

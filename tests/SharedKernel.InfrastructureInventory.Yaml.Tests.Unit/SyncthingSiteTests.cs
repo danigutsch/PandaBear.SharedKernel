@@ -3,6 +3,21 @@ namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
 /// <summary>Exercises the public site reader with two independently pinned file synchronization nodes.</summary>
 public sealed class SyncthingSiteTests
 {
+    [Theory]
+    [InlineData("sendonly")]
+    [InlineData("receiveonly")]
+    [InlineData("sendreceive")]
+    public async Task Writes_the_declared_native_folder_mode(string mode)
+    {
+        var path = Path.Join(AppContext.BaseDirectory, "Sites", "syncthing.yaml");
+        var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        var site = InventoryYamlReader.Read(yaml.Replace("directory: incoming", "directory: incoming\n        mode: " + mode, StringComparison.Ordinal))
+            .ShouldBeSuccess();
+        var native = System.Xml.Linq.XElement.Parse(SyncthingConfiguration.Render((SyncthingService)site.Services[0]));
+
+        native.Elements("folder").ShouldHaveSingleItem().Attribute("type")!.Value.ShouldBe(mode);
+    }
+
     [Fact]
     public async Task Reads_two_pinned_peers_with_different_storage_and_listeners()
     {

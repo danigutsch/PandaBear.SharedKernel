@@ -50,6 +50,11 @@ public static class AppHost
         }
 
         var siteRoot = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        if (!await RetainedSyncthingComposition.Verify(inventory.Services.Where(service => service.Host == host), siteRoot, builder.ExecutionContext.IsRunMode).ConfigureAwait(false))
+        {
+            return 1;
+        }
+
         foreach (var service in inventory.Services.OfType<InfrastructureInventory.AuthentikService>().Where(service => service.Host == host))
         {
             if (service.StandbySystemIdentifier is not null && builder.ExecutionContext.IsRunMode)

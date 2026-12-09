@@ -29,23 +29,18 @@ internal static class CoverageGate
     /// <summary>Arguments that list the tracked files whose working-tree or index content differs from <c>HEAD</c>, one per line.</summary>
     public static readonly string[] StatusArguments = ["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=none"];
 
-    /// <summary>Checks that the working tree matches <c>HEAD</c>, then the symbol evidence, then the coverage of the lines added since <paramref name="baseRevision"/>.
-    /// With <paramref name="details"/>, standard output also lists the uncovered changed lines and conditions of each file;
-    /// <paramref name="detailsOutput"/>, when set, receives the same detail as JSON.</summary>
+    /// <summary>Checks that the working tree matches <c>HEAD</c>, then the symbol evidence, then the coverage of the committed sources selected by <paramref name="options"/>.</summary>
     /// <exception cref="InvalidOperationException">The coverage is below the threshold, the evidence does not match, or Git failed.</exception>
     /// <exception cref="InvalidDataException">A report, the diff, or the evidence is invalid, or changed code has no coverage.</exception>
     public static async Task Verify(
         string root,
         string[] reports,
-        string baseRevision,
-        string symbols,
-        string output,
-        bool details,
-        string? detailsOutput,
+        CoverageVerificationOptions options,
         Func<string, string[], string, CancellationToken, Task<string>> run,
         TextWriter standardOutput,
         CancellationToken ct)
     {
+        var baseRevision = options.BaseRevision;
         var threshold = 0;
         long covered = 0;
         long total = 0;
@@ -61,7 +56,7 @@ internal static class CoverageGate
         {
             // The value reaches git diff, so it cannot be an option. It is checked here, not while parsing, so a caller
             // test can parse a command line whose base is a shell variable.
-            if (!ProjectSelectionPlan.IsObjectId(baseRevision))
+            if (baseRevision is not null && !ProjectSelectionPlan.IsObjectId(baseRevision))
             {
                 throw new InvalidOperationException("--base requires a full hexadecimal Git object ID.");
             }
@@ -77,46 +72,27 @@ internal static class CoverageGate
             await RequireCommittedTree(root, run, ct).ConfigureAwait(false);
 
             // The symbols decide which uncovered files count as having no executable code, so they are checked first.
-            var symbolFiles = await SymbolEvidence.Verify(root, coverage, Path.GetFullPath(symbols, root), revision, ct).ConfigureAwait(false);
-            var patch = await run("git", [.. DiffArguments, baseRevision + "...HEAD", "--"], root, ct).ConfigureAwait(false);
-            var changes = ChangedLines.Parse(patch, coverage.Includes);
+            var symbolFiles = await SymbolEvidence.Verify(root, coverage, Path.GetFullPath(options.SymbolEvidencePath, root), revision, ct).ConfigureAwait(false);
+            var wholeRepository = baseRevision is null;
+            var changes = await SelectSources(root, baseRevision, coverage, run, ct).ConfigureAwait(false);
             files = CoberturaReport.Find(root, reports);
-            var owned = OwnedCoverageReport.Read(root, files, coverage, changes);
+            var owned = OwnedCoverageReport.Read(root, files, coverage, changes, wholeRepository);
             incidental = owned.Incidental;
-            var counted = new List<ChangedFileCoverage>();
-            foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
+            measured = owned.Measure(root, changes, coverage, symbolFiles, wholeRepository, ref covered, ref total);
+            if (options.Details)
             {
-                if (!owned.Files.TryGetValue(path, out var lines))
-                {
-                    if (PortableSymbols.HasOnlyNonExecutableCode(root, path, symbolFiles))
-                    {
-                        continue;
-                    }
-
-                    throw new InvalidDataException(OwnedCoverageReport.Unreported(coverage, path));
-                }
-
-                var file = ChangedFileCoverage.Measure(path, changedLines, lines);
-                counted.Add(file);
-                total += file.Total;
-                covered += file.Covered;
-            }
-
-            // The detail is the same measurement the totals sum, so its counts always add up to the verdict.
-            measured = CoverageDetails.Order(counted);
-            if (details)
-            {
-                await CoverageDetails.Print(measured, standardOutput).ConfigureAwait(false);
+                await CoverageDetails.Print(measured, standardOutput, wholeRepository).ConfigureAwait(false);
             }
 
             passed = total == 0 || covered * 100 >= total * threshold;
+            var scope = wholeRepository ? "repository" : "changed";
             await standardOutput.WriteLineAsync(
-                string.Create(CultureInfo.InvariantCulture, $"Coverage: {covered}/{total} changed executable lines and conditions; required {threshold}%.").AsMemory(),
+                string.Create(CultureInfo.InvariantCulture, $"Coverage: {covered}/{total} {scope} executable lines and conditions; required {threshold}%.").AsMemory(),
                 CancellationToken.None).ConfigureAwait(false);
             if (!passed)
             {
                 throw new InvalidOperationException(
-                    string.Create(CultureInfo.InvariantCulture, $"Changed-code coverage {covered}/{total} is below the required {threshold}%."));
+                    string.Create(CultureInfo.InvariantCulture, $"{(wholeRepository ? "Whole-repository" : "Changed-code")} coverage {covered}/{total} is below the required {threshold}%."));
             }
         }
         catch (Exception exception)
@@ -128,12 +104,26 @@ internal static class CoverageGate
         {
             // The evidence is written whether the check passes, fails, or is canceled, so the job can upload it.
             var evidence = new CoverageGateEvidence(passed, threshold, covered, total, revision, parents, baseRevision, configurationHash, files, incidental, failure);
-            await evidence.Write(Path.GetFullPath(output, root), root).ConfigureAwait(false);
-            if (detailsOutput is not null)
+            await evidence.Write(Path.GetFullPath(options.GateEvidencePath, root), root, measured).ConfigureAwait(false);
+            if (options.DetailsPath is { } detailsOutput)
             {
                 await CoverageDetails.Write(Path.GetFullPath(detailsOutput, root), measured, failure).ConfigureAwait(false);
             }
         }
+    }
+
+    private static async Task<Dictionary<string, HashSet<int>>> SelectSources(string root, string? baseRevision, CoverageConfiguration coverage,
+        Func<string, string[], string, CancellationToken, Task<string>> run, CancellationToken ct)
+    {
+        if (baseRevision is not null)
+        {
+            var patch = await run("git", [.. DiffArguments, baseRevision + "...HEAD", "--"], root, ct).ConfigureAwait(false);
+            return ChangedLines.Parse(patch, coverage.Includes);
+        }
+
+        var tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "HEAD", "--"], root, ct).ConfigureAwait(false);
+        return tree.Split('\0', StringSplitOptions.RemoveEmptyEntries).Where(coverage.Includes)
+            .ToDictionary(static path => path, static _ => new HashSet<int>(), StringComparer.Ordinal);
     }
 
     /// <summary>Requires that no tracked file differs from <c>HEAD</c>: the diff covers committed changes, but sources and symbols are read from the working tree.</summary>
@@ -146,7 +136,7 @@ internal static class CoverageGate
         {
             throw new InvalidOperationException(string.Create(
                 CultureInfo.InvariantCulture,
-                $"The working tree has uncommitted changes to {uncommitted} tracked file(s) (see git status). coverage verify compares the changes committed since --base with source files and symbols read from the working tree, which must match HEAD: commit or stash the changes, rebuild, and record the symbols again."));
+                $"The working tree has uncommitted changes to {uncommitted} tracked file(s) (see git status). The source files and symbols read by coverage verify must match HEAD. Commit or stash the changes, rebuild, and record the symbols again."));
         }
     }
 }

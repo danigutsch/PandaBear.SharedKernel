@@ -8,6 +8,8 @@ public sealed class SyncthingReadbackTests
 {
     [Theory]
     [InlineData("match", true)]
+    [InlineData("receiveonly", true)]
+    [InlineData("wrong-mode", false)]
     [InlineData("failed-command", false)]
     [InlineData("invalid-json", false)]
     [InlineData("wrong-type", false)]
@@ -22,7 +24,7 @@ public sealed class SyncthingReadbackTests
     public async Task Effective_state_matches_only_the_approved_identity_routes_and_folder_grants(string change, bool expected)
     {
         var service = new SyncthingService("cloud", "lab", "/srv/files", new("local", new("cert", "ref#cert"), new("key", "ref#key")),
-            "lan", 22000, [new("remote", "tcp://peer.test:22000")], [new("records", "mine", ["remote"])]);
+            "lan", 22000, [new("remote", "tcp://peer.test:22000")], [new("records", "mine", ["remote"]) { Mode = change is "receiveonly" or "wrong-mode" ? SyncthingFolderMode.ReceiveOnly : SyncthingFolderMode.SendReceive }]);
         var observer = ScriptedProcessRunner.Answering(run =>
         {
             var args = string.Join(' ', run.Arguments.Skip(5));
@@ -39,7 +41,7 @@ public sealed class SyncthingReadbackTests
                 "config options raw-listen-addresses list" or "config devices remote addresses list" => new ProcessOutput(0, "0"),
                 "config options raw-listen-addresses 0 get" => new ProcessOutput(0, "tcp://0.0.0.0:22000"),
                 "config devices remote addresses 0 get" => new ProcessOutput(0, change == "unrestricted-route" ? "dynamic" : "tcp://peer.test:22000"),
-                "config folders records type get" => new ProcessOutput(0, "sendreceive"),
+                "config folders records type get" => new ProcessOutput(0, change == "receiveonly" ? "receiveonly" : "sendreceive"),
                 "config folders records path get" => new ProcessOutput(0, change == "folder-path" ? "/old" : "/var/syncthing/files/mine"),
                 "config folders records devices list" => new ProcessOutput(0, change == "folder-membership" ? "local" : "local\nremote"),
                 _ => new ProcessOutput(0, change == "discovery" ? "true" : "false")

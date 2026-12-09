@@ -420,12 +420,23 @@ internal static partial class RepositoryCommandLine
                 recordRoot.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(recordOutput), output, ct),
             ct));
 
+        command.Subcommands.Add(record);
+        command.Subcommands.Add(CreateVerifyCoverage(workingDirectory, machine));
+        command.Subcommands.Add(CreateMeasureStagedCoverage(workingDirectory, machine));
+        return command;
+    }
+
+    private static Command CreateVerifyCoverage(string workingDirectory, CiMachine machine)
+    {
         var reportOption = CreateCoverageReportOption();
         var baseOption = new Option<string>("--base")
         {
             Description = "Git object ID of the revision to compare with HEAD; the lines added in <base>...HEAD count.",
             HelpName = "object-id",
-            Required = true,
+        };
+        var wholeRepositoryOption = new Option<bool>("--whole-repository")
+        {
+            Description = "Count all tracked production sources selected by the coverage policy at HEAD.",
         };
 
         var symbolsOption = PathOption("--symbols", "Symbol evidence that coverage record-symbols wrote for HEAD. Relative to the root.", "file");
@@ -441,38 +452,37 @@ internal static partial class RepositoryCommandLine
         var verifyRoot = CreateRootOption(workingDirectory);
         var verify = new Command(
             "verify",
-            "Verify the symbol evidence, then require the configured share of the executable lines and conditions added since --base to be covered.")
+            "Verify the Release symbol evidence and require the configured coverage of the selected committed sources.")
         {
             reportOption,
             baseOption,
+            wholeRepositoryOption,
             symbolsOption,
             verifyOutput,
             detailsOption,
             detailsOutputOption,
             verifyRoot,
         };
+        verify.Validators.Add(result =>
+        {
+            if ((result.GetValue(baseOption) is not null) == result.GetValue(wholeRepositoryOption))
+            {
+                result.AddError("Specify exactly one of --base or --whole-repository.");
+            }
+        });
         verify.SetAction((parseResult, ct) => Execute(
             parseResult,
-            (output, _) =>
-            {
-                var root = verifyRoot.GetExistingDirectory(parseResult);
-                return new CoverageVerifier(machine).Verify(
-                    root,
-                    parseResult.GetRequiredValue(reportOption),
-                    parseResult.GetRequiredValue(baseOption),
-                    parseResult.GetRequiredValue(symbolsOption),
-                    parseResult.GetRequiredValue(verifyOutput),
-                    parseResult.GetValue(detailsOption),
-                    parseResult.GetValue(detailsOutputOption),
-                    output,
-                    ct);
-            },
+            (output, _) => new CoverageVerifier(machine).Verify(verifyRoot.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(reportOption),
+                new CoverageVerificationOptions
+                {
+                    BaseRevision = parseResult.GetValue(baseOption),
+                    SymbolEvidencePath = parseResult.GetRequiredValue(symbolsOption),
+                    GateEvidencePath = parseResult.GetRequiredValue(verifyOutput),
+                    Details = parseResult.GetValue(detailsOption),
+                    DetailsPath = parseResult.GetValue(detailsOutputOption),
+                }, output, ct),
             ct));
-
-        command.Subcommands.Add(record);
-        command.Subcommands.Add(verify);
-        command.Subcommands.Add(CreateMeasureStagedCoverage(workingDirectory, machine));
-        return command;
+        return verify;
     }
 
     private static Command CreateMeasureStagedCoverage(string workingDirectory, CiMachine machine)

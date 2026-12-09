@@ -9,6 +9,18 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Exercises reviewed bytes, encrypted snapshot custody and recipient verification without contacting a host.</summary>
 public sealed class ServiceInputsTests
 {
+    [Fact]
+    public async Task Refuses_ordinary_guest_activation_before_reading_any_retained_input()
+    {
+        var peer = new RetainedSyncthingService("archive", "host", "/srv/native", "/srv/content", "/shared", "previous-device",
+            "operator/config.xml", new string('A', 64), new("lan", 8384), "operator", "lan", 22000, []);
+        var site = ServiceArtifactFixture.Site() with { Services = [peer] };
+        var result = await ServiceInputs.Read(site, "host", "absent", "absent.yaml", new string('B', 64), TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        result.ErrorDetails!.Detail.ShouldContain("independently fenced activation", StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

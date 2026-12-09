@@ -7,9 +7,16 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class SyncthingValidation
 {
     /// <summary>Checks this peer against the site's secrets and allocated listeners.</summary>
-    internal static void Validate(SyncthingService service, InventoryHost? host, Inventory inventory, HashSet<string> ids,
+    internal static void Validate(ISyncthingService placement, InventoryHost? host, Inventory inventory, HashSet<string> ids,
         HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
     {
+        if (placement is RetainedSyncthingService retained)
+        {
+            RetainedSyncthingValidation.Validate(retained, inventory, host, listeners, field, errors);
+            return;
+        }
+
+        var service = (SyncthingService)placement;
         ServiceValidation.ValidateListener(service.SyncNetwork, service.SyncPort, host, listeners, field + ".syncNetwork", field + ".syncPort", errors);
         var identity = service.Identity;
         if (!SyncthingDeviceId.IsValid(identity.DeviceId))
@@ -47,7 +54,7 @@ internal static class SyncthingValidation
         var devices = new HashSet<string>(StringComparer.Ordinal);
         for (var index = 0; index < services.Count; index++)
         {
-            if (services[index] is SyncthingService sync && !devices.Add(sync.Identity.DeviceId))
+            if (services[index] is ISyncthingService peer && !devices.Add(peer.DeviceId))
             {
                 errors.Add(string.Create(CultureInfo.InvariantCulture, $"services[{index}].deviceId"), "Each running resource requires its own device identity.");
             }
@@ -59,12 +66,13 @@ internal static class SyncthingValidation
         && address.UserInfo.Length == 0 && address.HostNameType is (UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6)
         && string.Equals(value, "tcp://" + address.Authority, StringComparison.Ordinal);
 
-    private static void ValidateSyncFolders(IReadOnlyList<SyncthingFolder> folders, HashSet<string> peers, string field, ValidationErrors errors)
+    /// <summary>Checks native folder names, directions, directories and shared device membership.</summary>
+    internal static void ValidateSyncFolders(IReadOnlyList<SyncthingFolder> folders, HashSet<string> peers, string field, ValidationErrors errors)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (folders.Count == 0 || folders.Any(folder => !SyncFolderName(folder.Id) || !ids.Add(folder.Id)
-            || !SyncFolderName(folder.Directory) || !directories.Add(folder.Directory) || !ValidMembers(folder.Devices, peers)))
+            || !SyncFolderName(folder.Directory) || !directories.Add(folder.Directory) || !Enum.IsDefined(folder.Mode) || !ValidMembers(folder.Devices, peers)))
         {
             errors.Add(field + ".folders", "Supply distinct folder IDs and directory names, each with a nonempty selection of unique declared peers.");
         }

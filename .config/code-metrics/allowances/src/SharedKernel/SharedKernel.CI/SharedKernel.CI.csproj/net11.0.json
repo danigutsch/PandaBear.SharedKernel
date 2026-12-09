@@ -7,8 +7,6 @@
   {"symbol": "SharedKernel.CI.CiConfigurationFile.ValidateService(SharedKernel.CI.ServiceConfiguration, string, string, System.Collections.Generic.Dictionary<string, string>, System.Collections.Generic.Dictionary<string, string>)", "metric": "cognitiveComplexity", "actual": 18},
   {"symbol": "SharedKernel.CI.CiConfigurationFile.Validate(SharedKernel.CI.CiConfiguration)", "metric": "branchComplexity", "actual": 38},
   {"symbol": "SharedKernel.CI.CiConfigurationFile.Validate(SharedKernel.CI.CiConfiguration)", "metric": "sourceLines", "actual": 155},
-  {"symbol": "SharedKernel.CI.CoverageGate.Verify(string, string[], string, string, string, bool, string?, System.Func<string, string[], string, System.Threading.CancellationToken, System.Threading.Tasks.Task<string>>, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "parameters", "actual": 10},
-  {"symbol": "SharedKernel.CI.CoverageGate.Verify(string, string[], string, string, string, bool, string?, System.Func<string, string[], string, System.Threading.CancellationToken, System.Threading.Tasks.Task<string>>, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 101},
   {"symbol": "SharedKernel.CI.CoverageVerifier.Verify(string, System.Collections.Generic.IReadOnlyList<string>, string, string, string, bool, string?, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "parameters", "actual": 9},
   {"symbol": "SharedKernel.CI.LocalCheck.SelectTests(SharedKernel.CI.SelectionPlan, SharedKernel.CI.CiConfiguration, System.Collections.Generic.List<string>)", "metric": "cognitiveComplexity", "actual": 16},
   {"symbol": "SharedKernel.CI.LocalCheck", "metric": "coupling", "actual": 55},
