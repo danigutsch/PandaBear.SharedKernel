@@ -10,7 +10,8 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="TokenReference">The name of the environment variable that holds the API token; the declaration never holds the token.</param>
 /// <param name="Audit">The declared objects, or <see langword="null"/> when the declaration has no <c>audit</c> section.</param>
 /// <param name="Blueprints">The declared blueprint instances, or <see langword="null"/> when the declaration has no <c>blueprints</c> section.</param>
-internal sealed record AuthentikSite(Uri Server, string TokenReference, AuthentikAuditDeclaration? Audit, AuthentikBlueprintDeclaration? Blueprints)
+/// <param name="People">The declared people, or <see langword="null"/> when the declaration has no <c>people</c> section.</param>
+internal sealed record AuthentikSite(Uri Server, string TokenReference, AuthentikAuditDeclaration? Audit, AuthentikBlueprintDeclaration? Blueprints, AuthentikPeopleDeclaration? People = null)
 {
     /// <summary>Reads and validates the whole declaration before any credential is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
@@ -18,7 +19,7 @@ internal sealed record AuthentikSite(Uri Server, string TokenReference, Authenti
     {
         var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw new FormatException("The declaration is larger than 256 KiB.");
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server", "tokenRef"], ["audit", "blueprints"]);
+        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server", "tokenRef"], ["audit", "blueprints", "people"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         {
             throw new FormatException("Only version 1 is supported.");
@@ -31,7 +32,8 @@ internal sealed record AuthentikSite(Uri Server, string TokenReference, Authenti
         }
 
         return new(Origin(Text(root["server"])), reference, root.TryGetValue("audit", out var audit) ? AuthentikAuditDeclaration.Read(audit) : null,
-            root.TryGetValue("blueprints", out var blueprints) ? AuthentikBlueprintDeclaration.Read(blueprints) : null);
+            root.TryGetValue("blueprints", out var blueprints) ? AuthentikBlueprintDeclaration.Read(blueprints) : null,
+            root.TryGetValue("people", out var people) ? AuthentikPeopleDeclaration.Read(people) : null);
     }
 
     private static Uri Origin(string value)
