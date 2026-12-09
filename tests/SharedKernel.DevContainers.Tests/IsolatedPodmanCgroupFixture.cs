@@ -84,8 +84,8 @@ internal sealed class IsolatedPodmanCgroupFixture : IProcessRunner
     internal ProcessStartInfo Command { get; } = new(Path.Combine(Path.GetTempPath(), "isolated-child-fixture"));
 
     /// <summary>Resolves the slice through the synthetic systemd and cgroup readers.</summary>
-    internal Task<IsolatedPodmanCgroupBudget> Resolve(CancellationToken ct, string slice = Slice) =>
-        IsolatedPodmanCgroupBudget.Resolve(new PodmanDnsHost(null, null, Proc, true, Systemd), slice, SystemctlExecutable, Read, ct);
+    internal async Task<IsolatedPodmanCgroupBudget> Resolve(CancellationToken ct, string slice = Slice) =>
+        await IsolatedPodmanCgroupBudget.Resolve(new PodmanDnsHost(null, null, Proc, true, Systemd), slice, SystemctlExecutable, Read, ct);
 
     /// <summary>Records each configuration check requested by the wrapper.</summary>
     internal void VerifyFiles() => VerifiedFiles++;

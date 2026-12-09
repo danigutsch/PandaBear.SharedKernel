@@ -33,8 +33,8 @@ internal sealed class ProcessByteStreams : IAsyncDisposable
     }
 
     /// <summary>Waits until the transfers have ended, up to the drain timeout.</summary>
-    public Task Completed(TimeSpan drainTimeout, CancellationToken cancellationToken) =>
-        _transfers.WaitAsync(drainTimeout, cancellationToken);
+    public async Task Completed(TimeSpan drainTimeout, CancellationToken cancellationToken) =>
+        await _transfers.WaitAsync(drainTimeout, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Throws the first truncation or transfer failure with its original stack.</summary>
     public void ThrowIfFailed() => Volatile.Read(ref _failure)?.Throw();

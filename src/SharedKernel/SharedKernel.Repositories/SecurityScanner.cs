@@ -10,10 +10,10 @@ namespace SharedKernel.Repositories;
 public static class SecurityScanner
 {
     /// <summary>Runs Gitleaks resolved from PATH with the real process runner.</summary>
-    public static Task<int> Run(string root, string destination, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        Run(root, destination, output, error,
+    public static async Task<int> Run(string root, string destination, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
+        await Run(root, destination, output, error,
             PathExecutableResolver.Default.Find("gitleaks"),
-            RunProcess, cancellationToken);
+            RunProcess, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Runs the scan with an injected executable and process runner, validates the SARIF report, and returns 0 for no findings, 1 for findings, 3 for scanner failure.</summary>
     /// <param name="root">The repository root that Gitleaks scans.</param>

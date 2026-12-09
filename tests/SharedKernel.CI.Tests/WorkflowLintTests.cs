@@ -20,15 +20,15 @@ public sealed class WorkflowLintTests
         var root = fixture.RootPath;
         var runner = new SystemProcessRunner();
         var lintInvocations = new List<string[]>();
-        var machine = new CiMachine(new ScriptedProcessRunner((start, output, token) =>
+        var machine = new CiMachine(new ScriptedProcessRunner(async (start, output, token) =>
         {
             if (start.FileName == "actionlint")
             {
                 lintInvocations.Add([.. start.ArgumentList]);
-                return Task.FromResult(new ProcessOutput(17, "synthetic lint finding"));
+                return new ProcessOutput(17, "synthetic lint finding");
             }
 
-            return runner.Run(start, output, token);
+            return await runner.Run(start, output, token);
         }), new ExecutableMap(static executable => executable == "git" ? PathExecutableResolver.Default.Find(executable)! : executable), TimeProvider.System);
         await fixture.Initialize(ct);
         await fixture.Commit(RemovedWorkflow, "removed", "Initial workflow", ct);

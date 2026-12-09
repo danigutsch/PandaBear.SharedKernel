@@ -10,11 +10,11 @@ internal sealed class EfIdempotencyStore<TContext>(TContext dbContext) : IIdempo
     where TContext : DbContext
 {
     /// <inheritdoc />
-    public ValueTask<IdempotencyStartResult> TryStart(
+    public async ValueTask<IdempotencyStartResult> TryStart(
         IdempotencyOperation operation,
         DateTimeOffset startedAt,
         TimeSpan? lockDuration,
-        CancellationToken ct) => TryStart(operation, startedAt, lockDuration, retentionOwner: null, ct);
+        CancellationToken ct) => await TryStart(operation, startedAt, lockDuration, retentionOwner: null, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async ValueTask<IdempotencyStartResult> TryStart(
@@ -108,8 +108,8 @@ internal sealed class EfIdempotencyStore<TContext>(TContext dbContext) : IIdempo
         return existing is null ? null : ToEntry(existing);
     }
 
-    private ValueTask<IdempotencyEntryEntity?> Find(IdempotencyOperation operation, CancellationToken ct) =>
-        dbContext.Set<IdempotencyEntryEntity>().FindAsync([operation.Scope.Value, operation.Key.Value], ct);
+    private async ValueTask<IdempotencyEntryEntity?> Find(IdempotencyOperation operation, CancellationToken ct) =>
+        await dbContext.Set<IdempotencyEntryEntity>().FindAsync([operation.Scope.Value, operation.Key.Value], ct).ConfigureAwait(false);
 
     private async ValueTask<IdempotencyEntryEntity?> FindStartedByConcurrentCaller(
         IdempotencyOperation operation,

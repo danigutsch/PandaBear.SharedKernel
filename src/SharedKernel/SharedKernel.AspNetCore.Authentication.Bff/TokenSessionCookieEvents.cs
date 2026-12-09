@@ -44,23 +44,23 @@ internal sealed class TokenSessionCookieEvents(CookieAuthenticationEvents inner,
     }
 
     /// <inheritdoc />
-    public override Task CheckSlidingExpiration(CookieSlidingExpirationContext context) => inner.CheckSlidingExpiration(context);
+    public override async Task CheckSlidingExpiration(CookieSlidingExpirationContext context) => await inner.CheckSlidingExpiration(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task SigningIn(CookieSigningInContext context) => inner.SigningIn(context);
+    public override async Task SigningIn(CookieSigningInContext context) => await inner.SigningIn(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task SignedIn(CookieSignedInContext context) => inner.SignedIn(context);
+    public override async Task SignedIn(CookieSignedInContext context) => await inner.SignedIn(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task RedirectToLogout(RedirectContext<CookieAuthenticationOptions> context) => inner.RedirectToLogout(context);
+    public override async Task RedirectToLogout(RedirectContext<CookieAuthenticationOptions> context) => await inner.RedirectToLogout(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context) => inner.RedirectToLogin(context);
+    public override async Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context) => await inner.RedirectToLogin(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task RedirectToReturnUrl(RedirectContext<CookieAuthenticationOptions> context) => inner.RedirectToReturnUrl(context);
+    public override async Task RedirectToReturnUrl(RedirectContext<CookieAuthenticationOptions> context) => await inner.RedirectToReturnUrl(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task RedirectToAccessDenied(RedirectContext<CookieAuthenticationOptions> context) => inner.RedirectToAccessDenied(context);
+    public override async Task RedirectToAccessDenied(RedirectContext<CookieAuthenticationOptions> context) => await inner.RedirectToAccessDenied(context).ConfigureAwait(false);
 }

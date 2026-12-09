@@ -4,6 +4,6 @@ namespace SharedKernel.Packages.Tests;
 internal static class PackageToolProcess
 {
     /// <summary>Runs <paramref name="executable"/> with <paramref name="arguments"/> and returns its output.</summary>
-    public static Task<ProcessOutput> Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
-        new BoundedProcessRunner().Run(PackageReaderSupport.CreateStartInfo(executable, arguments), null, cancellationToken);
+    public static async Task<ProcessOutput> Run(string executable, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        await new BoundedProcessRunner().Run(PackageReaderSupport.CreateStartInfo(executable, arguments), null, cancellationToken);
 }

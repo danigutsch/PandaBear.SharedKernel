@@ -1,4 +1,6 @@
 using System.Text;
+using SharedKernel.CI.Tool;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Repository.Tests;
 
@@ -191,5 +193,28 @@ public sealed class CandidateStagingFeedTests
         result.Output.ShouldBe(string.Empty);
         Directory.Exists(scope.Output).ShouldBeFalse();
         scope.ScratchDirectories().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Feed_staging_through_the_stager_writes_the_result_to_the_single_output()
+    {
+        // Arrange
+        using var scope = new CandidateStagingScope();
+        var git = new CandidateGit();
+        var runner = new ScriptedProcessRunner(async (startInfo, _, token) =>
+            new ProcessOutput(0, await git.Run([.. startInfo.ArgumentList], startInfo.WorkingDirectory, token)));
+        var machine = new CiMachine(runner, new ExecutableMap(static command => command), TimeProvider.System);
+        var stager = new CandidateStager(machine, static () => new FakeReleaseServer(), CiToolServices.UserAgent);
+        var request = new CandidateStagingRequest(scope.Root, scope.PinPath, scope.LibraryRoot, scope.Output, scope.Feed);
+        using var output = new InvariantStringWriter();
+
+        // Act
+        await stager.Stage(request, release: null, output, TestContext.Current.CancellationToken);
+
+        // Assert
+        Directory.GetFiles(scope.Output).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray()
+            .ShouldBe([.. scope.PackageNames.Append("candidate.json").Order(StringComparer.Ordinal)]);
+        git.Commands.ShouldBe(["rev-parse --is-inside-work-tree --show-prefix", "rev-parse --verify HEAD", "status --porcelain"]);
+        output.ToString().ShouldBe($"Staged {CandidateStagingScope.Version} in {scope.Output}: 2 packages added, 0 already present.\n");
     }
 }

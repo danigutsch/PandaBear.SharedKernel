@@ -136,14 +136,14 @@ public sealed class RecordingHttpMessageHandlerTests
     }
 
     [Fact]
-    public static void Recording_handler_rejects_a_wait_for_fewer_than_one_request()
+    public static async Task Recording_handler_rejects_a_wait_for_fewer_than_one_request()
     {
         // Arrange
         using var handler = new RecordingHttpMessageHandler();
-        Action act = () => _ = handler.WaitForRequests(0, TestContext.Current.CancellationToken);
+        Func<Task> act = () => handler.WaitForRequests(0, TestContext.Current.CancellationToken);
 
         // Act, Assert
-        act.ShouldThrow<ArgumentOutOfRangeException>();
+        await act.ShouldThrow<ArgumentOutOfRangeException>();
     }
 
     [Fact]

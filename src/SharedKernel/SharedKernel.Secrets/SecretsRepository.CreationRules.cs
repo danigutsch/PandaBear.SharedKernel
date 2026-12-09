@@ -10,6 +10,6 @@ public sealed partial class SecretsRepository
     /// <returns>Success for a saved edit, cancellation by the reviewer, or unchanged text. Refuses an invalid policy or competing change.</returns>
     /// <remarks>The configuration must already exist. Rule order is significant. This operation only updates the policy; existing encrypted documents keep their recipients.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="review"/> is null.</exception>
-    public Task<Result> EditCreationRules(Func<string, string?> review, CancellationToken cancellationToken) =>
-        CreationRuleEdit.Run(_root, review, cancellationToken);
+    public async Task<Result> EditCreationRules(Func<string, string?> review, CancellationToken cancellationToken) =>
+        await CreationRuleEdit.Run(_root, review, cancellationToken).ConfigureAwait(false);
 }

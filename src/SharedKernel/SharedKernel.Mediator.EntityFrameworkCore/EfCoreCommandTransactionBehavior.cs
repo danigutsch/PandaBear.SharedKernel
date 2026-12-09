@@ -13,7 +13,7 @@ public sealed class EfCoreCommandTransactionBehavior<TRequest, TResponse>(DbCont
     where TRequest : IRequest<TResponse>
 {
     /// <inheritdoc />
-    public ValueTask<TResponse> Handle(
+    public async ValueTask<TResponse> Handle(
         TRequest request,
         RequestHandlerContinuation<TResponse> next,
         CancellationToken ct)
@@ -22,7 +22,7 @@ public sealed class EfCoreCommandTransactionBehavior<TRequest, TResponse>(DbCont
         ArgumentNullException.ThrowIfNull(next);
 
         return request is ICommand or ICommand<TResponse>
-            ? EfCoreCommandTransactionScope.Execute(dbContext, () => next(), ct)
-            : next();
+            ? await EfCoreCommandTransactionScope.Execute(dbContext, () => next(), ct).ConfigureAwait(false)
+            : await next().ConfigureAwait(false);
     }
 }

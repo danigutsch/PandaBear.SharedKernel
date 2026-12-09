@@ -15,8 +15,8 @@ public static class AtomicFile
     /// <exception cref="ArgumentNullException">The writer is null.</exception>
     /// <exception cref="IOException">The file cannot be written or the temporary file cannot be removed.</exception>
     /// <exception cref="OperationCanceledException">The operation was canceled before publication.</exception>
-    public static ValueTask<bool> CreateIfAbsent(string path, Func<Stream, CancellationToken, ValueTask> write, CancellationToken ct = default)
-        => Publish(path, write, DefaultTemporaryFilePrefix, overwrite: false, ct);
+    public static async ValueTask<bool> CreateIfAbsent(string path, Func<Stream, CancellationToken, ValueTask> write, CancellationToken ct = default)
+        => await Publish(path, write, DefaultTemporaryFilePrefix, overwrite: false, ct).ConfigureAwait(false);
 
     /// <summary>Publishes a file, replacing any previous contents.</summary>
     /// <param name="path">Destination in an existing directory.</param>
@@ -26,8 +26,8 @@ public static class AtomicFile
     /// <exception cref="ArgumentNullException">The writer is null.</exception>
     /// <exception cref="IOException">The file cannot be written or the temporary file cannot be removed.</exception>
     /// <exception cref="OperationCanceledException">The operation was canceled before publication.</exception>
-    public static ValueTask Replace(string path, Func<Stream, CancellationToken, ValueTask> write, CancellationToken ct)
-        => Replace(path, DefaultTemporaryFilePrefix, write, ct);
+    public static async ValueTask Replace(string path, Func<Stream, CancellationToken, ValueTask> write, CancellationToken ct)
+        => await Replace(path, DefaultTemporaryFilePrefix, write, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Publishes a file, replacing any previous contents, from bytes already in memory; for a caller that cannot await, such

@@ -19,8 +19,8 @@ public static class PlaywrightEqualAccessExtensions
     /// <exception cref="ArgumentException">The file path is blank or the digest is not 64 hexadecimal characters.</exception>
     /// <exception cref="InvalidDataException">The bundle does not match the expected digest.</exception>
     /// <exception cref="PlaywrightException">The browser scan fails, gives an invalid report, or finds definite violations.</exception>
-    public static Task ShouldHaveNoEqualAccessViolations(this IPage page, string engineBundlePath, string expectedSha256) =>
-        Verify(page, engineBundlePath, expectedSha256, null);
+    public static async Task ShouldHaveNoEqualAccessViolations(this IPage page, string engineBundlePath, string expectedSha256) =>
+        await Verify(page, engineBundlePath, expectedSha256, null).ConfigureAwait(false);
 
     /// <summary>Checks the rendered document for definite WCAG 2.2 violations.</summary>
     /// <param name="page">The interactive page to check.</param>
@@ -32,10 +32,10 @@ public static class PlaywrightEqualAccessExtensions
     /// <exception cref="ArgumentException">The file path is blank or the digest is not 64 hexadecimal characters.</exception>
     /// <exception cref="InvalidDataException">The bundle does not match the expected digest.</exception>
     /// <exception cref="PlaywrightException">The browser scan fails, gives an invalid report, or finds definite violations.</exception>
-    public static Task ShouldHaveNoEqualAccessViolations(this IPage page, string engineBundlePath, string expectedSha256, string userMessage)
+    public static async Task ShouldHaveNoEqualAccessViolations(this IPage page, string engineBundlePath, string expectedSha256, string userMessage)
     {
         ArgumentNullException.ThrowIfNull(userMessage);
-        return Verify(page, engineBundlePath, expectedSha256, userMessage);
+        await Verify(page, engineBundlePath, expectedSha256, userMessage).ConfigureAwait(false);
     }
 
     private static async Task Verify(IPage page, string engineBundlePath, string expectedSha256, string? userMessage)

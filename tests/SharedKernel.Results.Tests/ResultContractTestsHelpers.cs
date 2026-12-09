@@ -80,9 +80,9 @@ internal static class ResultContractTestsHelpers
         /// <summary>Returns an invalid result for a blank name; otherwise calls next.</summary>
         /// <param name="name">The name to validate.</param>
         /// <param name="next">The continuation.</param>
-        public static ValueTask<TResponse> Run(string name, Func<ValueTask<TResponse>> next) =>
+        public static async ValueTask<TResponse> Run(string name, Func<ValueTask<TResponse>> next) =>
             string.IsNullOrWhiteSpace(name)
-                ? ValueTask.FromResult(TResponse.Invalid("Validation failed", "name", "Name is required"))
-                : next();
+                ? TResponse.Invalid("Validation failed", "name", "Name is required")
+                : await next();
     }
 }

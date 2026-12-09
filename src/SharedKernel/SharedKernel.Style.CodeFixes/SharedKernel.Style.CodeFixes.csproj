@@ -25,6 +25,10 @@
         <ProjectReference Include="..\SharedKernel.Style.Analyzers\SharedKernel.Style.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" PackCompilerOutput="true" />
         <Compile Include="..\SharedKernel.Style.Analyzers\StyleDiagnosticIds.cs" Link="StyleDiagnosticIds.cs" />
         <Compile Include="..\SharedKernel.Style.Analyzers\ResultProjectionMatch.cs" Link="ResultProjectionMatch.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\AsyncFunction.cs" Link="AsyncFunction.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\ElidedAwait.cs" Link="ElidedAwait.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\PendingTask.cs" Link="PendingTask.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\TaskTypes.cs" Link="TaskTypes.cs" />
     </ItemGroup>
 
     <ItemGroup>

@@ -42,35 +42,35 @@ internal static class SecretsToolHarness
     }
 
     /// <summary>Reads a repository file as text.</summary>
-    public static Task<string> ReadText(string root, string relativePath) =>
-        File.ReadAllTextAsync(Path.Combine(root, relativePath), TestContext.Current.CancellationToken);
+    public static async Task<string> ReadText(string root, string relativePath) =>
+        await File.ReadAllTextAsync(Path.Combine(root, relativePath), TestContext.Current.CancellationToken);
 
     /// <summary>Runs <paramref name="arguments"/> in <paramref name="workingDirectory"/>, with standard streams that are not a terminal.</summary>
-    public static Task<ToolRun> Run(
+    public static async Task<ToolRun> Run(
         string workingDirectory,
         IToolRunner runner,
         Func<string, string?> resolve,
         byte[]? standardInput,
         IReadOnlyDictionary<string, string>? variables,
         params string[] arguments) =>
-        Run(workingDirectory, runner, resolve, standardInput, variables, isTerminal: false, arguments);
+        await Run(workingDirectory, runner, resolve, standardInput, variables, isTerminal: false, arguments);
 
     /// <summary>Runs <paramref name="arguments"/> in <paramref name="workingDirectory"/> as if the standard streams were a terminal.</summary>
-    public static Task<ToolRun> RunInTerminal(
+    public static async Task<ToolRun> RunInTerminal(
         string workingDirectory,
         IToolRunner runner,
         IReadOnlyDictionary<string, string>? variables,
         params string[] arguments) =>
-        Run(workingDirectory, runner, ResolveAll, null, variables, isTerminal: true, arguments);
+        await Run(workingDirectory, runner, ResolveAll, null, variables, isTerminal: true, arguments);
 
     /// <summary>Runs <paramref name="arguments"/> as if the standard streams were a terminal, finding programs with <paramref name="resolve"/>.</summary>
-    public static Task<ToolRun> RunInTerminal(
+    public static async Task<ToolRun> RunInTerminal(
         string workingDirectory,
         IToolRunner runner,
         Func<string, string?> resolve,
         IReadOnlyDictionary<string, string>? variables,
         params string[] arguments) =>
-        Run(workingDirectory, runner, resolve, null, variables, isTerminal: true, arguments);
+        await Run(workingDirectory, runner, resolve, null, variables, isTerminal: true, arguments);
 
     private static async Task<ToolRun> Run(
         string workingDirectory,
@@ -101,8 +101,8 @@ internal static class SecretsToolHarness
     }
 
     /// <summary>Runs <paramref name="arguments"/> in a repository with default fakes.</summary>
-    public static Task<ToolRun> Run(string root, params string[] arguments) =>
-        Run(root, ScriptedToolRunner.Unused(), ResolveAll, null, null, arguments);
+    public static async Task<ToolRun> Run(string root, params string[] arguments) =>
+        await Run(root, ScriptedToolRunner.Unused(), ResolveAll, null, null, arguments);
 
     /// <summary>Writes a file that cannot be ruled out as a sops file: <c>utf16</c>, <c>binary</c>, <c>nul</c>, <c>brokenjson</c>, or a JSON document behind a byte order mark.</summary>
     public static void WriteMystery(string path, string kind, string yamlText)

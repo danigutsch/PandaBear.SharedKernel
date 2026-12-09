@@ -24,17 +24,17 @@ internal sealed class RevisionSource
     /// <summary>Reads the revision.</summary>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The revision.</returns>
-    internal ValueTask<long> ReadRevision(CancellationToken ct)
+    internal async ValueTask<long> ReadRevision(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         RevisionReads++;
         if (PendingRevision is { } pending)
         {
             PendingRevision = null;
-            return new ValueTask<long>(pending.Task.WaitAsync(ct));
+            return await pending.Task.WaitAsync(ct);
         }
 
-        return ValueTask.FromResult(Revision);
+        return Revision;
     }
 
     /// <summary>Loads the value of a key at a revision: <c>key@revision</c>.</summary>

@@ -63,7 +63,7 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
     }
 
     /// <summary>Runs a native privileged command with sensitive standard input and suppresses both output streams.</summary>
-    internal Task<Result> Send(ProcessStartInfo command, byte[] input, CancellationToken token) => send(command, input, token);
+    internal async Task<Result> Send(ProcessStartInfo command, byte[] input, CancellationToken token) => await send(command, input, token).ConfigureAwait(false);
 
     /// <summary>Builds a shell invocation with fixed source and positional inputs.</summary>
     internal static ProcessStartInfo Script(string source, params ReadOnlySpan<string> arguments) =>

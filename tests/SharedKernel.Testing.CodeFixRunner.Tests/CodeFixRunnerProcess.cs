@@ -21,14 +21,14 @@ internal static class CodeFixRunnerProcess
     /// <summary>Runs the tool and waits at most five minutes for it to exit.</summary>
     /// <exception cref="TimeoutException">The tool ran longer; its process tree was ended.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled; the process tree was ended.</exception>
-    public static Task<CodeFixRunnerInvocationResult> Run(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct) =>
-        Run(workingDirectory, args, ExitTimeout, ct);
+    public static async Task<CodeFixRunnerInvocationResult> Run(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct) =>
+        await Run(workingDirectory, args, ExitTimeout, ct);
 
     /// <summary>Runs the tool and waits at most <paramref name="exitTimeout"/> for it to exit.</summary>
     /// <exception cref="TimeoutException">The tool ran longer; its process tree was ended.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled; the process tree was ended.</exception>
-    internal static Task<CodeFixRunnerInvocationResult> Run(string workingDirectory, IReadOnlyList<string> args, TimeSpan exitTimeout, CancellationToken ct) =>
-        RunProcess(RunnerStartInfo(workingDirectory, args), exitTimeout, ct);
+    internal static async Task<CodeFixRunnerInvocationResult> Run(string workingDirectory, IReadOnlyList<string> args, TimeSpan exitTimeout, CancellationToken ct) =>
+        await RunProcess(RunnerStartInfo(workingDirectory, args), exitTimeout, ct);
 
     /// <summary>Counts the helper in the target SDK's evaluated compile items for one configuration.</summary>
     public static async Task<int> CountHelperCompileItems(string projectPath, string configuration, CancellationToken ct)

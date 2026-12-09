@@ -236,9 +236,9 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
     /// <summary>
     /// Enqueues one event in each context's keyed outbox and returns the event ids per context.
     /// </summary>
-    public ValueTask<(Guid[] First, Guid[] Second)> EnqueueInEachContext(CancellationToken ct)
+    public async ValueTask<(Guid[] First, Guid[] Second)> EnqueueInEachContext(CancellationToken ct)
     {
-        return EnqueueInEachContext(1, ct);
+        return await EnqueueInEachContext(1, ct);
     }
 
     /// <summary>

@@ -16,8 +16,8 @@ internal static class CodeFixFileChanges
     /// <exception cref="IOException">A destination is not writable or a new source file already exists.</exception>
     /// <exception cref="AggregateException">An apply failure is followed by a failure to restore the files.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled before source publication.</exception>
-    public static Task<Solution> Apply(Solution before, Solution after, CancellationToken ct) =>
-        Apply(before, after, CompileMembership.FindMissingItem, ct);
+    public static async Task<Solution> Apply(Solution before, Solution after, CancellationToken ct) =>
+        await Apply(before, after, CompileMembership.FindMissingItem, ct).ConfigureAwait(false);
 
     /// <inheritdoc cref="Apply(Solution, Solution, CancellationToken)"/>
     internal static async Task<Solution> Apply(
@@ -141,10 +141,10 @@ internal static class CodeFixFileChanges
         await CompileMembership.Verify(projectPath, sourcePath, ct).ConfigureAwait(false);
     }
 
-    private static ValueTask Replace(string path, SourceText text, CancellationToken ct)
+    private static async ValueTask Replace(string path, SourceText text, CancellationToken ct)
     {
         var destination = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
-        return AtomicFile.Replace(destination, (stream, token) => Write(stream, text, token), ct);
+        await AtomicFile.Replace(destination, (stream, token) => Write(stream, text, token), ct).ConfigureAwait(false);
     }
 
     private static async ValueTask Write(Stream stream, SourceText text, CancellationToken ct)

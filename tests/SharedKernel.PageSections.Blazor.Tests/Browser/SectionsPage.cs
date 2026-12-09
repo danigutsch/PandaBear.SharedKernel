@@ -63,12 +63,12 @@ internal sealed class SectionsPage : IAsyncDisposable
     /// <param name="selector">The CSS selector.</param>
     /// <param name="property">The CSS property.</param>
     /// <returns>The computed value.</returns>
-    public Task<string> Style(string selector, string property) => Page.EvaluateAsync<string>(
+    public async Task<string> Style(string selector, string property) => await Page.EvaluateAsync<string>(
         "([selector, property]) => getComputedStyle(document.querySelector(selector)).getPropertyValue(property)",
         new[] { selector, property });
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => new(Page.CloseAsync());
+    public async ValueTask DisposeAsync() => await Page.CloseAsync();
 
     private const string WhiteSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"9\"><rect width=\"16\" height=\"9\" fill=\"#ffffff\"/></svg>";
 

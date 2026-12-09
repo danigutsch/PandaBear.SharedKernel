@@ -120,8 +120,8 @@ internal sealed class RecoveryTestSite(string folder, string id, string project,
     }
 
     /// <summary>Runs a command against this stable Compose project.</summary>
-    internal Task<string> ComposeCommand(CancellationToken ct, params string[] args) =>
-        Run(ct, ["compose", "--project-name", Project, "--file", Compose, .. args]);
+    internal async Task<string> ComposeCommand(CancellationToken ct, params string[] args) =>
+        await Run(ct, ["compose", "--project-name", Project, "--file", Compose, .. args]);
 
     private async Task<string> ForgeImage(CancellationToken ct)
     {

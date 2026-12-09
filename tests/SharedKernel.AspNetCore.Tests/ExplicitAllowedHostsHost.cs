@@ -51,5 +51,5 @@ internal sealed class ExplicitAllowedHostsHost : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _application.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _application.DisposeAsync();
 }

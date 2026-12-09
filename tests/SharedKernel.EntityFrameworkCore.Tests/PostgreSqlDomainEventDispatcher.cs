@@ -16,8 +16,8 @@ internal sealed class PostgreSqlDomainEventDispatcher(bool fail) : IDomainEventD
     /// <summary>
     /// Forwards the typed event to the non-generic overload so it is recorded.
     /// </summary>
-    public ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
-        where TDomainEvent : IDomainEvent => Dispatch((IDomainEvent)domainEvent, ct);
+    public async ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
+        where TDomainEvent : IDomainEvent => await Dispatch((IDomainEvent)domainEvent, ct);
 
     /// <summary>
     /// Records the event, then throws InvalidOperationException "dispatch failed" when configured to fail.

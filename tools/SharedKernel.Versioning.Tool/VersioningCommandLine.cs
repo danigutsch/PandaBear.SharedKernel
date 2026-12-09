@@ -567,12 +567,12 @@ internal static class VersioningCommandLine
                     : $"Option '{candidate.Name}' or '{candidateDirectory.Name}' is required.");
             }
         });
-        SetAction(command, (parseResult, output, ct) =>
+        SetAction(command, async (parseResult, output, ct) =>
         {
             var manifest = parseResult.GetValue(candidate) is { } path
                 ? Path.GetFullPath(path)
                 : CandidateManifest.Find(Path.GetFullPath(parseResult.GetRequiredValue(candidateDirectory)));
-            return candidates.Consume(
+            await candidates.Consume(
                 new CandidateConsumptionOptions(
                     Path.GetFullPath(parseResult.GetRequiredValue(repoRoot)),
                     manifest,
@@ -583,7 +583,7 @@ internal static class VersioningCommandLine
                 },
                 output,
                 parseResult.InvocationConfiguration.Error,
-                ct);
+                ct).ConfigureAwait(false);
         });
         return command;
     }
@@ -605,15 +605,15 @@ internal static class VersioningCommandLine
             evidence,
             destination,
         };
-        SetAction(command, (parseResult, output, ct) =>
+        SetAction(command, async (parseResult, output, ct) =>
         {
             var path = Path.GetFullPath(parseResult.GetRequiredValue(candidate));
-            return CandidateValidator.MergeEvidence(
+            await CandidateValidator.MergeEvidence(
                 path,
                 [.. parseResult.GetRequiredValue(evidence).Select(Path.GetFullPath)],
                 parseResult.GetValue(destination) is { } target ? Path.GetFullPath(target) : path,
                 output,
-                ct);
+                ct).ConfigureAwait(false);
         });
         return command;
     }
@@ -713,10 +713,10 @@ internal static class VersioningCommandLine
                     : "Required argument 'command' missing for command: 'verify-consumer'. Specify a command or --recipe.");
             }
         });
-        SetAction(command, (parseResult, output, ct) =>
+        SetAction(command, async (parseResult, output, ct) =>
         {
             var root = Path.GetFullPath(parseResult.GetRequiredValue(repoRoot));
-            return verifier.Verify(
+            await verifier.Verify(
                 new ConsumerVerificationOptions(
                     root,
                     Path.GetFullPath(parseResult.GetRequiredValue(candidate)),
@@ -729,7 +729,7 @@ internal static class VersioningCommandLine
                 },
                 output,
                 parseResult.InvocationConfiguration.Error,
-                ct);
+                ct).ConfigureAwait(false);
         });
         return command;
     }

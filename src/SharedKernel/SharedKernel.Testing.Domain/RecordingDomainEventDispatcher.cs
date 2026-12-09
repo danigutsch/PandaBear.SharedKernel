@@ -20,8 +20,8 @@ public sealed class RecordingDomainEventDispatcher : IDomainEventDispatcher
     /// <typeparam name="TDomainEvent">The domain event type.</typeparam>
     /// <param name="domainEvent">The event to record.</param>
     /// <param name="ct">The cancellation token for the dispatch.</param>
-    public ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
-        where TDomainEvent : IDomainEvent => Dispatch((IDomainEvent)domainEvent, ct);
+    public async ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
+        where TDomainEvent : IDomainEvent => await Dispatch((IDomainEvent)domainEvent, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Appends the event to Dispatched and completes synchronously.

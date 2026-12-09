@@ -10,15 +10,15 @@ namespace SharedKernel.Repository.Tests;
 internal static class RepositoryToolInvocation
 {
     /// <summary>Invokes <paramref name="args"/> with <paramref name="run"/> as the process runner and offline staging services.</summary>
-    public static Task<RepositoryToolResult> Run(
+    public static async Task<RepositoryToolResult> Run(
         string workingDirectory,
         IReadOnlyList<string> args,
         Func<string, string[], string, CancellationToken, Task<string>> run,
         CancellationToken ct) =>
-        Run(workingDirectory, args, run, CandidateStagingTestServices.Offline(new CandidateGit()), ct);
+        await Run(workingDirectory, args, run, CandidateStagingTestServices.Offline(new CandidateGit()), ct);
 
     /// <summary>Invokes <paramref name="args"/> with <paramref name="run"/> as the process runner and <paramref name="staging"/> as the stage-candidate services.</summary>
-    public static Task<RepositoryToolResult> Run(
+    public static async Task<RepositoryToolResult> Run(
         string workingDirectory,
         IReadOnlyList<string> args,
         Func<string, string[], string, CancellationToken, Task<string>> run,
@@ -37,29 +37,29 @@ internal static class RepositoryToolInvocation
             static () => throw new InvalidOperationException("Only prune-prereleases calls the API."),
             static _ => null,
             staging.TimeProvider);
-        return Invoke(RepositoryCommandLine.Create(workingDirectory, services), args, ct);
+        return await Invoke(RepositoryCommandLine.Create(workingDirectory, services), args, ct);
     }
 
     /// <summary>
     /// Invokes with <paramref name="processes"/> as the process runner, so it records the environment of each process, and with
     /// <paramref name="startService"/> as the start of the service processes of a slice.
     /// </summary>
-    public static Task<RepositoryToolResult> Run(
+    public static async Task<RepositoryToolResult> Run(
         string workingDirectory,
         IReadOnlyList<string> args,
         ProcessLog processes,
         Func<ProcessStartInfo, Process> startService,
         CancellationToken ct) =>
-        Invoke(RepositoryCommandLine.Create(workingDirectory, Services(processes.Machine(startService: startService))), args, ct);
+        await Invoke(RepositoryCommandLine.Create(workingDirectory, Services(processes.Machine(startService: startService))), args, ct);
 
     /// <summary>Invokes <paramref name="args"/> with <paramref name="pruning"/> as the prune-prereleases services, and no process runner.</summary>
-    public static Task<RepositoryToolResult> RunPruning(IReadOnlyList<string> args, PrereleasePruningServices pruning, CancellationToken ct)
+    public static async Task<RepositoryToolResult> RunPruning(IReadOnlyList<string> args, PrereleasePruningServices pruning, CancellationToken ct)
     {
         var machine = new CiMachine(
             new ScriptedProcessRunner(static (_, _, _) => Task.FromException<ProcessOutput>(new InvalidOperationException("prune-prereleases starts no process."))),
             new ExecutableMap(static command => command),
             TimeProvider.System);
-        return Invoke(RepositoryCommandLine.Create(Environment.CurrentDirectory, Services(machine) with
+        return await Invoke(RepositoryCommandLine.Create(Environment.CurrentDirectory, Services(machine) with
         {
             CreateApiHandler = pruning.CreateHttpHandler,
             GetEnvironmentVariable = pruning.GetEnvironmentVariable,

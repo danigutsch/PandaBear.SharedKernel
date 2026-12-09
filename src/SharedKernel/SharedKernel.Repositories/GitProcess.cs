@@ -21,7 +21,7 @@ internal sealed class GitProcess(IExecutableResolver resolver, TimeSpan timeout)
     public static GitProcess Default { get; } = new(PathExecutableResolver.Default, GitStartInfo.Timeout);
 
     /// <summary>Runs a local object-store command with replacement objects and lazy fetches disabled.</summary>
-    internal static Task<CapturedProcessOutput> RunLocal(string root, IReadOnlyList<string> arguments, int maxOutputBytes,
+    internal static async Task<CapturedProcessOutput> RunLocal(string root, IReadOnlyList<string> arguments, int maxOutputBytes,
         CancellationToken ct, ReadOnlyMemory<byte> input = default, string? indexFile = null)
     {
         var start = Default.CreateStartInfo(root, ["--no-replace-objects", .. arguments]);
@@ -32,7 +32,7 @@ internal sealed class GitProcess(IExecutableResolver resolver, TimeSpan timeout)
             start.Environment["GIT_INDEX_FILE"] = indexFile;
         }
 
-        return Default.Run(start, maxOutputBytes, input, ct);
+        return await Default.Run(start, maxOutputBytes, input, ct).ConfigureAwait(false);
     }
 
     /// <summary>Gets the time limit of one call.</summary>
@@ -49,10 +49,10 @@ internal sealed class GitProcess(IExecutableResolver resolver, TimeSpan timeout)
     /// <summary>Runs <paramref name="startInfo"/> with <paramref name="standardInput"/> and at most <paramref name="maxOutputBytes"/> of standard output.</summary>
     /// <exception cref="InvalidOperationException"><c>git</c> cannot start, writes more than a limit, or leaves its output open.</exception>
     /// <exception cref="TimeoutException"><c>git</c> runs longer than <see cref="Timeout"/>; it has been stopped.</exception>
-    public Task<CapturedProcessOutput> Run(
+    public async Task<CapturedProcessOutput> Run(
         ProcessStartInfo startInfo,
         int maxOutputBytes,
         ReadOnlyMemory<byte> standardInput,
         CancellationToken cancellationToken) =>
-        _runner.Capture(startInfo, standardInput, maxOutputBytes, MaxErrorBytes, cancellationToken);
+        await _runner.Capture(startInfo, standardInput, maxOutputBytes, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
 }

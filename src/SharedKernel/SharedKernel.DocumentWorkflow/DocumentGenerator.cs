@@ -80,14 +80,14 @@ public sealed class DocumentGenerator<TSource>
             .Map(origin => (origin, template.Create(snapshot.Data))));
     }
 
-    private ValueTask<Result<(string Version, TSource Data)>> ReadSource(Guid sourceId, CancellationToken ct)
+    private async ValueTask<Result<(string Version, TSource Data)>> ReadSource(Guid sourceId, CancellationToken ct)
     {
         if (sourceId == Guid.Empty)
         {
             throw new ArgumentException("A document source identifier is required.", nameof(sourceId));
         }
 
-        return source.Read(sourceId, ct);
+        return await source.Read(sourceId, ct).ConfigureAwait(false);
     }
 
     private Result<DocumentOrigin> DescribeOrigin(Guid sourceId, string sourceVersion)

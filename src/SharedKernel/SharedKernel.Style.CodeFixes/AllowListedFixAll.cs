@@ -31,8 +31,8 @@ internal sealed class AllowListedFixAll(ImmutableArray<string> diagnosticIds) : 
     }
 
     /// <inheritdoc />
-    public override Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
+    public override async Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
     {
-        return diagnosticIds.IsEmpty ? Task.FromResult<CodeAction?>(null) : BatchFixer.GetFixAsync(fixAllContext);
+        return diagnosticIds.IsEmpty ? null : await BatchFixer.GetFixAsync(fixAllContext).ConfigureAwait(false);
     }
 }

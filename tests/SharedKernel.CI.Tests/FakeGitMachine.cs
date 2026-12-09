@@ -10,7 +10,7 @@ internal static class FakeGitMachine
         new(new SystemProcessRunner(), new PathExecutableResolver(gitDirectory, isWindows: false), TimeProvider.System) { GitTimeout = gitTimeout };
 
     /// <summary>Runs <c>git status</c> in <paramref name="directory"/> through <c>Run</c> when <paramref name="entry"/> is <c>run</c>, otherwise through <c>RunGit</c>.</summary>
-    public static Task<string> Run(CiMachine machine, string entry, string directory) => entry == "run"
+    public static async Task<string> Run(CiMachine machine, string entry, string directory) => await (entry == "run"
         ? machine.Run("git", ["status"], directory, TestContext.Current.CancellationToken)
-        : machine.RunGit(["status"], directory, TestContext.Current.CancellationToken);
+        : machine.RunGit(["status"], directory, TestContext.Current.CancellationToken));
 }

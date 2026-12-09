@@ -14,6 +14,6 @@ internal static class LinkedWorktreeGit
     }
 
     /// <summary>Finds the common directory of <paramref name="root"/> with the <c>git</c> in <paramref name="root"/>, stopped after <paramref name="timeout"/>.</summary>
-    public static Task<string?> Find(string root, TimeSpan timeout) =>
-        DevcontainerVerification.FindGitCommonDirectory(root, new PathExecutableResolver(root, isWindows: false), timeout, TestContext.Current.CancellationToken);
+    public static async Task<string?> Find(string root, TimeSpan timeout) =>
+        await DevcontainerVerification.FindGitCommonDirectory(root, new PathExecutableResolver(root, isWindows: false), timeout, TestContext.Current.CancellationToken);
 }

@@ -12,8 +12,8 @@ public sealed partial class PostgreSqlJobScheduler
     /// <param name="ct">The token that cancels the update.</param>
     /// <returns>Whether the configured job was found.</returns>
     /// <exception cref="ArgumentException">The job name is invalid.</exception>
-    public Task<bool> SetPaused(string jobName, bool paused, CancellationToken ct) =>
-        SetPausedCore(jobName, paused, transaction: null, ct);
+    public async Task<bool> SetPaused(string jobName, bool paused, CancellationToken ct) =>
+        await SetPausedCore(jobName, paused, transaction: null, ct);
 
     /// <inheritdoc cref="SetPaused(string, bool, CancellationToken)"/>
     /// <param name="jobName">The exact configured name.</param>
@@ -22,8 +22,8 @@ public sealed partial class PostgreSqlJobScheduler
     /// <param name="ct">The token that cancels the update.</param>
     /// <exception cref="ArgumentNullException">The transaction is null.</exception>
     /// <exception cref="ArgumentException">The job name is invalid or the transaction has ended.</exception>
-    public Task<bool> SetPaused(string jobName, bool paused, NpgsqlTransaction transaction, CancellationToken ct) =>
-        SetPausedCore(jobName, paused, RequireTransaction(transaction), ct);
+    public async Task<bool> SetPaused(string jobName, bool paused, NpgsqlTransaction transaction, CancellationToken ct) =>
+        await SetPausedCore(jobName, paused, RequireTransaction(transaction), ct);
 
     /// <summary>Queues an immediate execution for a configured job.</summary>
     /// <param name="jobName">The exact configured name.</param>
@@ -31,8 +31,8 @@ public sealed partial class PostgreSqlJobScheduler
     /// <param name="ct">The token that cancels the request.</param>
     /// <returns>Whether the request was accepted now or on an earlier equivalent call.</returns>
     /// <exception cref="ArgumentException">The job name or request identifier is invalid.</exception>
-    public Task<bool> Trigger(string jobName, Guid requestId, CancellationToken ct) =>
-        Enqueue(jobName, requestId, failedRunId: null, transaction: null, ct);
+    public async Task<bool> Trigger(string jobName, Guid requestId, CancellationToken ct) =>
+        await Enqueue(jobName, requestId, failedRunId: null, transaction: null, ct);
 
     /// <inheritdoc cref="Trigger(string, Guid, CancellationToken)"/>
     /// <param name="jobName">The exact configured name.</param>
@@ -41,8 +41,8 @@ public sealed partial class PostgreSqlJobScheduler
     /// <param name="ct">The token that cancels the request.</param>
     /// <exception cref="ArgumentNullException">The transaction is null.</exception>
     /// <exception cref="ArgumentException">An identifier is invalid or the transaction has ended.</exception>
-    public Task<bool> Trigger(string jobName, Guid requestId, NpgsqlTransaction transaction, CancellationToken ct) =>
-        Enqueue(jobName, requestId, failedRunId: null, RequireTransaction(transaction), ct);
+    public async Task<bool> Trigger(string jobName, Guid requestId, NpgsqlTransaction transaction, CancellationToken ct) =>
+        await Enqueue(jobName, requestId, failedRunId: null, RequireTransaction(transaction), ct);
 
     /// <summary>Queues one new attempt for a failed execution of the configured job.</summary>
     /// <param name="jobName">The exact configured name.</param>
@@ -51,8 +51,8 @@ public sealed partial class PostgreSqlJobScheduler
     /// <param name="ct">The token that cancels the request.</param>
     /// <returns>Whether the request was accepted now or on an earlier equivalent call.</returns>
     /// <exception cref="ArgumentException">The job name or an execution identifier is invalid.</exception>
-    public Task<bool> Retry(string jobName, Guid failedRunId, Guid requestId, CancellationToken ct) =>
-        Enqueue(jobName, requestId, failedRunId, transaction: null, ct);
+    public async Task<bool> Retry(string jobName, Guid failedRunId, Guid requestId, CancellationToken ct) =>
+        await Enqueue(jobName, requestId, failedRunId, transaction: null, ct);
 
     /// <inheritdoc cref="Retry(string, Guid, Guid, CancellationToken)"/>
     /// <param name="jobName">The exact configured name.</param>
@@ -62,8 +62,8 @@ public sealed partial class PostgreSqlJobScheduler
     /// <param name="ct">The token that cancels the request.</param>
     /// <exception cref="ArgumentNullException">The transaction is null.</exception>
     /// <exception cref="ArgumentException">An identifier is invalid or the transaction has ended.</exception>
-    public Task<bool> Retry(string jobName, Guid failedRunId, Guid requestId, NpgsqlTransaction transaction, CancellationToken ct) =>
-        Enqueue(jobName, requestId, failedRunId, RequireTransaction(transaction), ct);
+    public async Task<bool> Retry(string jobName, Guid failedRunId, Guid requestId, NpgsqlTransaction transaction, CancellationToken ct) =>
+        await Enqueue(jobName, requestId, failedRunId, RequireTransaction(transaction), ct);
 
     /// <summary>Reads one configured job's persisted scheduling metadata.</summary>
     /// <exception cref="ArgumentException">The job name is invalid.</exception>
@@ -87,16 +87,16 @@ public sealed partial class PostgreSqlJobScheduler
     /// <summary>Reads a bounded page of started executions for the exact job.</summary>
     /// <exception cref="ArgumentException">The job name is invalid.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The page size is outside 1 to 100.</exception>
-    public Task<PostgreSqlScheduleRunPage> ReadHistory(
+    public async Task<PostgreSqlScheduleRunPage> ReadHistory(
         string jobName, PostgreSqlScheduleRunCursor? after, int pageSize, CancellationToken ct) =>
-        history.ReadPage(jobName, after, pageSize, ct);
+        await history.ReadPage(jobName, after, pageSize, ct);
 
     /// <summary>Reads a bounded page of currently leased executions for the exact job.</summary>
     /// <exception cref="ArgumentException">The job name is invalid.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The page size is outside 1 to 100.</exception>
-    public Task<PostgreSqlScheduleRunPage> ReadActive(
+    public async Task<PostgreSqlScheduleRunPage> ReadActive(
         string jobName, PostgreSqlScheduleRunCursor? after, int pageSize, CancellationToken ct) =>
-        history.ReadActivePage(jobName, after, pageSize, ct);
+        await history.ReadActivePage(jobName, after, pageSize, ct);
 
     private async Task<bool> SetPausedCore(string jobName, bool paused, NpgsqlTransaction? transaction, CancellationToken ct)
     {

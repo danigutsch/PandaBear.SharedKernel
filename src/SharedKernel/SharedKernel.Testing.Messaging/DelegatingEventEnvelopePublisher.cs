@@ -11,5 +11,5 @@ public sealed class DelegatingEventEnvelopePublisher(IEventEnvelopePublisher inn
     /// <summary>
     /// Forwards the envelope to the wrapped publisher.
     /// </summary>
-    public ValueTask Publish(EventEnvelope envelope, CancellationToken ct) => inner.Publish(envelope, ct);
+    public async ValueTask Publish(EventEnvelope envelope, CancellationToken ct) => await inner.Publish(envelope, ct).ConfigureAwait(false);
 }

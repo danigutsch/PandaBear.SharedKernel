@@ -13,8 +13,8 @@ public static class PostgreSqlTransactionAdvisoryLock
     /// <param name="lockKey">The exact advisory lock identity.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The existing provider operation or lock lease.</returns>
-    public static ValueTask AcquireKey(NpgsqlConnection connection, NpgsqlTransaction transaction, PostgreSqlLockKey lockKey, CancellationToken ct) =>
-        Acquire(connection, transaction, lockKey.Value, ct);
+    public static async ValueTask AcquireKey(NpgsqlConnection connection, NpgsqlTransaction transaction, PostgreSqlLockKey lockKey, CancellationToken ct) =>
+        await Acquire(connection, transaction, lockKey.Value, ct);
 
     private const string AcquireSql = "SELECT pg_advisory_xact_lock(@lockKey);";
 

@@ -19,14 +19,14 @@ internal sealed class ProcessLog(Func<string, string[], CancellationToken, Task<
     public string[] Commands => [.. Calls.Select(static call => call.FileName + " " + string.Join(' ', call.Arguments))];
 
     /// <summary>Records the request and returns the answer that the response function gives for it.</summary>
-    public Task<string> Run(string fileName, string[] arguments, string workingDirectory, CancellationToken ct)
+    public async Task<string> Run(string fileName, string[] arguments, string workingDirectory, CancellationToken ct)
     {
         Calls.Add(new ProcessCall(fileName, arguments, workingDirectory, ct));
-        return respond(fileName, arguments, ct);
+        return await respond(fileName, arguments, ct);
     }
 
     /// <summary>Records a request together with its environment when its start information changed the inherited one.</summary>
-    public Task<string> Run(ProcessStartInfo startInfo, CancellationToken ct)
+    public async Task<string> Run(ProcessStartInfo startInfo, CancellationToken ct)
     {
         string[] arguments = [.. startInfo.ArgumentList];
         var inherited = new ProcessStartInfo().Environment;
@@ -34,7 +34,7 @@ internal sealed class ProcessLog(Func<string, string[], CancellationToken, Task<
             || startInfo.Environment.Any(variable => !inherited.TryGetValue(variable.Key, out var value) || value != variable.Value);
         Calls.Add(new ProcessCall(
             startInfo.FileName, arguments, startInfo.WorkingDirectory, ct, configured ? new Dictionary<string, string?>(startInfo.Environment) : null));
-        return respond(startInfo.FileName, arguments, ct);
+        return await respond(startInfo.FileName, arguments, ct);
     }
 
     /// <summary>Creates a machine whose processes this log answers, with bare command names, and the clock and service start given.</summary>

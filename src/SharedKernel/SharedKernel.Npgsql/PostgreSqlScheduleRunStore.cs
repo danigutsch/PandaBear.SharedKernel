@@ -127,9 +127,9 @@ public sealed class PostgreSqlScheduleRunStore
     /// <returns>The page in descending order by start timestamp and PostgreSQL UUID order.</returns>
     /// <exception cref="ArgumentException">The job name is blank or exceeds 128 characters.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The page size falls outside its supported range.</exception>
-    public Task<PostgreSqlScheduleRunPage> ReadPage(
+    public async Task<PostgreSqlScheduleRunPage> ReadPage(
         string jobName, PostgreSqlScheduleRunCursor? after, int pageSize, CancellationToken ct) =>
-        ReadPageCore(jobName, after, pageSize, activeOnly: false, ct);
+        await ReadPageCore(jobName, after, pageSize, activeOnly: false, ct);
 
     /// <summary>Reads a bounded page of unfinished runs with a fresh active observation for one job.</summary>
     /// <remarks>The database evaluates freshness separately for each page.</remarks>
@@ -140,9 +140,9 @@ public sealed class PostgreSqlScheduleRunStore
     /// <returns>The active observations in descending order by start timestamp and PostgreSQL UUID order.</returns>
     /// <exception cref="ArgumentException">The job name is blank or exceeds 128 characters.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The page size falls outside its supported range.</exception>
-    public Task<PostgreSqlScheduleRunPage> ReadActivePage(
+    public async Task<PostgreSqlScheduleRunPage> ReadActivePage(
         string jobName, PostgreSqlScheduleRunCursor? after, int pageSize, CancellationToken ct) =>
-        ReadPageCore(jobName, after, pageSize, activeOnly: true, ct);
+        await ReadPageCore(jobName, after, pageSize, activeOnly: true, ct);
 
     private async Task<PostgreSqlScheduleRunPage> ReadPageCore(
         string jobName, PostgreSqlScheduleRunCursor? after, int pageSize, bool activeOnly, CancellationToken ct)

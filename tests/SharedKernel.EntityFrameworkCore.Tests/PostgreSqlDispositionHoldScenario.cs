@@ -57,11 +57,11 @@ internal sealed class PostgreSqlDispositionHoldScenario : IAsyncDisposable
     }
 
     /// <summary>Opens a caller with its own context, store, guard and, when asked, an open transaction.</summary>
-    public ValueTask<HoldTransaction> Open(
+    public async ValueTask<HoldTransaction> Open(
         bool beginTransaction,
         CancellationToken ct,
         IsolationLevel isolationLevel = IsolationLevel.ReadCommitted) =>
-        HoldTransaction.Open(serviceProvider, beginTransaction, isolationLevel, ct);
+        await HoldTransaction.Open(serviceProvider, beginTransaction, isolationLevel, ct);
 
     /// <summary>Reports whether another connection is blocked from taking the advisory lock that guards the scope.</summary>
     public async ValueTask<bool> IsScopeLocked(DispositionScope scope, CancellationToken ct)

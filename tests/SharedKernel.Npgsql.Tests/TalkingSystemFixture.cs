@@ -17,11 +17,11 @@ internal sealed class TalkingSystemFixture : AspireSystemFixture
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.NoInlining)]
-    protected override Task<AspireTestApplication> Start(string profile, string folder, CancellationToken ct)
+    protected override async Task<AspireTestApplication> Start(string profile, string folder, CancellationToken ct)
     {
         _folders.Add(folder);
         var builder = AspireTestApplication.CreateBuilder();
         _ = TalkingProcess.Add(builder, profile, "started " + profile, healthy: true);
-        return AspireTestApplication.Start(builder, [profile], TimeSpan.FromMinutes(1), ct);
+        return await AspireTestApplication.Start(builder, [profile], TimeSpan.FromMinutes(1), ct);
     }
 }

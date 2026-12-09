@@ -75,15 +75,15 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
 
     private static HttpClientHandler OpenHandler() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, CheckCertificateRevocationList = true };
 
-    private static Task<Result<SecretBytes>> ReadToken(string root, SecretRef reference, string identityFile, CancellationToken token)
+    private static async Task<Result<SecretBytes>> ReadToken(string root, SecretRef reference, string identityFile, CancellationToken token)
     {
         var identity = AgeIdentityRef.Create(identityFile);
         var sops = PathExecutableResolver.Default.Find("sops");
         if (identity.IsFailure || sops is null)
         {
-            return Task.FromResult(Result.Error<SecretBytes>("Supply an age identity file and the SOPS executable."));
+            return Result.Error<SecretBytes>("Supply an age identity file and the SOPS executable.");
         }
 
-        return new ProcessSopsTool(new SystemToolRunner(), sops).DecryptValue(root, reference, identity.Value, token);
+        return await new ProcessSopsTool(new SystemToolRunner(), sops).DecryptValue(root, reference, identity.Value, token).ConfigureAwait(false);
     }
 }

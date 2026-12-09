@@ -25,11 +25,11 @@ public sealed class Packager(IProcessRunner processRunner, IExecutableResolver e
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> or <paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The version already exists in the folder, no SharedKernel project exists, or a package did not restore.</exception>
     /// <exception cref="InvalidOperationException"><c>dotnet</c> could not start or failed.</exception>
-    public Task<string> Pack(PackOptions options, bool verifyRestore, TextWriter output, CancellationToken ct)
+    public async Task<string> Pack(PackOptions options, bool verifyRestore, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);
-        return ReleasePack.Run(_commands, options, verifyRestore, baselineVersion: null, output, ct);
+        return await ReleasePack.Run(_commands, options, verifyRestore, baselineVersion: null, output, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -44,11 +44,11 @@ public sealed class Packager(IProcessRunner processRunner, IExecutableResolver e
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> or <paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">A public API baseline is missing, or the pack failed and the release phase does not allow it.</exception>
     /// <exception cref="InvalidOperationException"><c>dotnet</c> failed and the release phase does not allow it.</exception>
-    public Task CheckApiCompatibility(ApiCompatibilityReportOptions options, TextWriter output, CancellationToken ct)
+    public async Task CheckApiCompatibility(ApiCompatibilityReportOptions options, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);
-        return ApiCompatibilityCheck.Run(_commands, options, output, ct);
+        await ApiCompatibilityCheck.Run(_commands, options, output, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -62,11 +62,11 @@ public sealed class Packager(IProcessRunner processRunner, IExecutableResolver e
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> or <paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">A named project does not exist.</exception>
     /// <exception cref="InvalidOperationException"><c>dotnet pack</c> could not start or failed.</exception>
-    public Task<string> PackDev(DevPackOptions options, TextWriter output, CancellationToken ct)
+    public async Task<string> PackDev(DevPackOptions options, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);
-        return DevPack.Run(_commands, options, output, ct);
+        return await DevPack.Run(_commands, options, output, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -81,11 +81,11 @@ public sealed class Packager(IProcessRunner processRunner, IExecutableResolver e
     /// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The feed contains no packages, or a tool package declares an invalid command.</exception>
     /// <exception cref="InvalidOperationException">A tool did not install, or a command, restore, build, or sample failed.</exception>
-    public Task ConsumePackages(PackageConsumptionOptions options, TextWriter output, TextWriter error, CancellationToken ct)
+    public async Task ConsumePackages(PackageConsumptionOptions options, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return PackageConsumption.Run(_commands, options, output, error, ct);
+        await PackageConsumption.Run(_commands, options, output, error, ct).ConfigureAwait(false);
     }
 }

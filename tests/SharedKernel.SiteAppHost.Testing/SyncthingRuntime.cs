@@ -103,7 +103,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Runs a native observation with its exit code.</summary>
-    internal Task<ProcessOutput> Execute(string[] arguments, IReadOnlyDictionary<string, string>? environment, CancellationToken ct)
+    internal async Task<ProcessOutput> Execute(string[] arguments, IReadOnlyDictionary<string, string>? environment, CancellationToken ct)
     {
         var start = new ProcessStartInfo(_executable) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in arguments)
@@ -119,12 +119,12 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
             }
         }
 
-        return _runner.Run(start, null, ct);
+        return await _runner.Run(start, null, ct);
     }
 
     /// <inheritdoc />
-    Task<ProcessOutput> IProcessRunner.Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken) =>
-        Execute([.. startInfo.ArgumentList], null, cancellationToken);
+    async Task<ProcessOutput> IProcessRunner.Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken) =>
+        await Execute([.. startInfo.ArgumentList], null, cancellationToken);
 
     /// <summary>Removes the resources allocated by this fixture owner.</summary>
     internal async ValueTask Stop()

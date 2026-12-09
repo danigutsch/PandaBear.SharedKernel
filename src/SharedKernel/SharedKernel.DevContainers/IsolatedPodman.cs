@@ -30,7 +30,7 @@ public static class IsolatedPodman
     /// <exception cref="IOException">The private configuration could not be created or read.</exception>
     /// <exception cref="UnauthorizedAccessException">The private configuration could not be created or read.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the test.</exception>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         PodmanDnsHost host,
         string imageStore,
         string networkHelper,
@@ -39,7 +39,7 @@ public static class IsolatedPodman
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken) =>
-        Run(host, imageStore, networkHelper, null, command, runner, output, error, cancellationToken);
+        await Run(host, imageStore, networkHelper, null, command, runner, output, error, cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Runs a command with private Podman storage and an optional separate parent for transient engine state.
@@ -65,7 +65,7 @@ public static class IsolatedPodman
     /// <exception cref="IOException">The private configuration could not be created or read.</exception>
     /// <exception cref="UnauthorizedAccessException">The private configuration could not be created or read.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the test.</exception>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         PodmanDnsHost host,
         string imageStore,
         string networkHelper,
@@ -75,7 +75,7 @@ public static class IsolatedPodman
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken) =>
-        Run(host, imageStore, networkHelper, runtimeParent, null, command, runner, output, error, cancellationToken);
+        await Run(host, imageStore, networkHelper, runtimeParent, null, command, runner, output, error, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Runs a command with an isolated engine and optionally verifies a caller-owned user systemd slice.</summary>
     /// <param name="host">Host details and bounded runner for local probes and cleanup.</param>
@@ -99,7 +99,7 @@ public static class IsolatedPodman
     /// <exception cref="IOException">The private configuration could not be created or read.</exception>
     /// <exception cref="UnauthorizedAccessException">The private configuration could not be created or read.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the test.</exception>
-    public static Task<int> Run(
+    public static async Task<int> Run(
         PodmanDnsHost host,
         string imageStore,
         string networkHelper,
@@ -110,7 +110,7 @@ public static class IsolatedPodman
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken) =>
-        Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, null, cancellationToken);
+        await Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, null, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Reports the verified engine teardown independently of the child's outcome or cancellation.</summary>
     /// <exception cref="ArgumentNullException">A required host, command, runner, or writer is null.</exception>
@@ -182,10 +182,10 @@ public static class IsolatedPodman
         var workspace = new Workspace(Path.GetFullPath(imageStore), networkHelper, runtimeParent);
         var privateHost = host with
         {
-            RunProcess = (startInfo, ct) =>
+            RunProcess = async (startInfo, ct) =>
             {
                 workspace.SetEnvironment(startInfo);
-                return host.RunProcess(startInfo, ct);
+                return await host.RunProcess(startInfo, ct).ConfigureAwait(false);
             }
         };
         TestPlatformPipeDirectory? pipes = null;

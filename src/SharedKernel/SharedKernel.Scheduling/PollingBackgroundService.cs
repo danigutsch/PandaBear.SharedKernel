@@ -121,7 +121,7 @@ public abstract partial class PollingBackgroundService : BackgroundService
     /// The polling loop handles exceptions from the override and applies the configured delay when polling continues.
     /// </remarks>
     /// <param name="stoppingToken">The token signaled when the host is shutting down.</param>
-    protected virtual ValueTask ExecuteDrainCycle(CancellationToken stoppingToken) => drain.Run(batch, stoppingToken);
+    protected virtual async ValueTask ExecuteDrainCycle(CancellationToken stoppingToken) => await drain.Run(batch, stoppingToken).ConfigureAwait(false);
 
     /// <summary>
     /// Processes one batch of currently available work.

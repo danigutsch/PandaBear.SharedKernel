@@ -47,12 +47,12 @@ public static class VersionedResultHttpExtensions
 
     private sealed class ETagHttpResult(IResult inner, string tag) : IResult
     {
-        public Task ExecuteAsync(HttpContext httpContext)
+        public async Task ExecuteAsync(HttpContext httpContext)
         {
             ArgumentNullException.ThrowIfNull(httpContext);
 
             httpContext.Response.Headers[HeaderNames.ETag] = tag;
-            return inner.ExecuteAsync(httpContext);
+            await inner.ExecuteAsync(httpContext).ConfigureAwait(false);
         }
     }
 }

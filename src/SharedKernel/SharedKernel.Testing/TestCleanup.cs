@@ -17,11 +17,11 @@ public static class TestCleanup
     /// <returns>A task that completes when every resource was disposed and nothing failed.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="resources"/> is <see langword="null"/>.</exception>
     /// <exception cref="AggregateException">More than one failure, including <paramref name="operationFailure"/>.</exception>
-    public static Task DisposeAll(Exception? operationFailure, params IAsyncDisposable?[] resources)
+    public static async Task DisposeAll(Exception? operationFailure, params IAsyncDisposable?[] resources)
     {
         ArgumentNullException.ThrowIfNull(resources);
 
-        return Run(operationFailure, [.. resources.OfType<IAsyncDisposable>().Select(static resource => (Func<ValueTask>)resource.DisposeAsync)]);
+        await Run(operationFailure, [.. resources.OfType<IAsyncDisposable>().Select(static resource => (Func<ValueTask>)resource.DisposeAsync)]).ConfigureAwait(false);
     }
 
     /// <summary>Runs every cleanup action, in order, then reports the failures. An action that throws counts as one that failed.</summary>
@@ -30,7 +30,7 @@ public static class TestCleanup
     /// <returns>A task that completes when every action ran and nothing failed.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="cleanupActions"/> or one of its entries is <see langword="null"/>.</exception>
     /// <exception cref="AggregateException">More than one failure, including <paramref name="operationFailure"/>.</exception>
-    public static Task Run(Exception? operationFailure, params Func<ValueTask>[] cleanupActions)
+    public static async Task Run(Exception? operationFailure, params Func<ValueTask>[] cleanupActions)
     {
         ArgumentNullException.ThrowIfNull(cleanupActions);
         foreach (var action in cleanupActions)
@@ -38,7 +38,7 @@ public static class TestCleanup
             ArgumentNullException.ThrowIfNull(action, nameof(cleanupActions));
         }
 
-        return RunCore(operationFailure, cleanupActions);
+        await RunCore(operationFailure, cleanupActions).ConfigureAwait(false);
     }
 
     [SuppressMessage(

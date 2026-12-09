@@ -16,8 +16,8 @@ internal static class ChromiumPdfTestRuntime
         new("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMB/6X8w+cAAAAASUVORK5CYII=");
 
     /// <summary>Starts the caller-provisioned Chromium executable.</summary>
-    internal static Task<IBrowser> Launch(IPlaywright playwright) =>
-        playwright.Chromium.LaunchAsync(new() { ExecutablePath = GetEnvironment("PANDABEAR_TEST_CHROMIUM") });
+    internal static async Task<IBrowser> Launch(IPlaywright playwright) =>
+        await playwright.Chromium.LaunchAsync(new() { ExecutablePath = GetEnvironment("PANDABEAR_TEST_CHROMIUM") });
 
     /// <summary>Creates the renderer with the caller-provisioned qpdf.</summary>
     internal static ChromiumDocumentRenderer QualifiedRenderer(IBrowser browser) =>

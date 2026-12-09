@@ -56,7 +56,7 @@ public sealed class IdempotentSubmission<T>
     /// <param name="ct">The request cancellation token.</param>
     /// <returns>The HTTP outcome, or null when no request was started.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="operation"/> or <paramref name="submit"/> is null.</exception>
-    public Task<HttpOutcome<T>?> Submit(string operation, Func<string, CancellationToken, Task<HttpOutcome<T>>> submit, CancellationToken ct)
+    public async Task<HttpOutcome<T>?> Submit(string operation, Func<string, CancellationToken, Task<HttpOutcome<T>>> submit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(operation);
         ArgumentNullException.ThrowIfNull(submit);
@@ -64,30 +64,30 @@ public sealed class IdempotentSubmission<T>
         {
             if (_isBusy || _pending is not null)
             {
-                return Task.FromResult<HttpOutcome<T>?>(null);
+                return null;
             }
             _pending = submit;
             _key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
             _operation = operation;
             _isBusy = true;
         }
-        return Execute(ct);
+        return await Execute(ct).ConfigureAwait(false);
     }
 
     /// <summary>Explicitly retries the retained command with its original key, or returns null when busy or empty.</summary>
     /// <param name="ct">The retry cancellation token.</param>
     /// <returns>The HTTP outcome, or null when no request was started.</returns>
-    public Task<HttpOutcome<T>?> Retry(CancellationToken ct)
+    public async Task<HttpOutcome<T>?> Retry(CancellationToken ct)
     {
         lock (_gate)
         {
             if (_isBusy || _pending is null)
             {
-                return Task.FromResult<HttpOutcome<T>?>(null);
+                return null;
             }
             _isBusy = true;
         }
-        return Execute(ct);
+        return await Execute(ct).ConfigureAwait(false);
     }
 
     private async Task<HttpOutcome<T>?> Execute(CancellationToken ct)

@@ -156,8 +156,8 @@ public sealed class NumberTextInput<TValue> : ComponentBase, IDisposable
         return _expressionField;
     }
 
-    private Task Change(ChangeEventArgs change) =>
-        _state.TrySetText(change.Value as string ?? string.Empty, out var value) ? ValueChanged.InvokeAsync(value) : Task.CompletedTask;
+    private async Task Change(ChangeEventArgs change) =>
+        await (_state.TrySetText(change.Value as string ?? string.Empty, out var value) ? ValueChanged.InvokeAsync(value) : Task.CompletedTask).ConfigureAwait(false);
 
     private string? Format(TValue value) => value switch
     {

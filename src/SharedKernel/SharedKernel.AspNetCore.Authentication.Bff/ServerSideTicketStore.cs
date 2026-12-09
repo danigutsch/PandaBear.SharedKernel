@@ -88,15 +88,15 @@ public sealed partial class ServerSideTicketStore : ITicketStore
     }
 
     /// <inheritdoc />
-    public Task<string> StoreAsync(AuthenticationTicket ticket)
+    public async Task<string> StoreAsync(AuthenticationTicket ticket)
     {
-        return StoreAsync(ticket, CancellationToken.None);
+        return await StoreAsync(ticket, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<string> StoreAsync(AuthenticationTicket ticket, HttpContext httpContext, CancellationToken cancellationToken)
+    public async Task<string> StoreAsync(AuthenticationTicket ticket, HttpContext httpContext, CancellationToken cancellationToken)
     {
-        return StoreAsync(ticket, cancellationToken);
+        return await StoreAsync(ticket, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -111,15 +111,15 @@ public sealed partial class ServerSideTicketStore : ITicketStore
     }
 
     /// <inheritdoc />
-    public Task RenewAsync(string key, AuthenticationTicket ticket)
+    public async Task RenewAsync(string key, AuthenticationTicket ticket)
     {
-        return RenewAsync(key, ticket, CancellationToken.None);
+        await RenewAsync(key, ticket, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task RenewAsync(string key, AuthenticationTicket ticket, HttpContext httpContext, CancellationToken cancellationToken)
+    public async Task RenewAsync(string key, AuthenticationTicket ticket, HttpContext httpContext, CancellationToken cancellationToken)
     {
-        return RenewAsync(key, ticket, cancellationToken);
+        await RenewAsync(key, ticket, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -159,15 +159,15 @@ public sealed partial class ServerSideTicketStore : ITicketStore
     }
 
     /// <inheritdoc />
-    public Task<AuthenticationTicket?> RetrieveAsync(string key)
+    public async Task<AuthenticationTicket?> RetrieveAsync(string key)
     {
-        return RetrieveAsync(key, CancellationToken.None);
+        return await RetrieveAsync(key, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken)
+    public async Task<AuthenticationTicket?> RetrieveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken)
     {
-        return RetrieveAsync(key, cancellationToken);
+        return await RetrieveAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -223,17 +223,18 @@ public sealed partial class ServerSideTicketStore : ITicketStore
     }
 
     /// <inheritdoc />
-    public Task RemoveAsync(string key)
+    public async Task RemoveAsync(string key)
     {
-        return RemoveAsync(key, CancellationToken.None);
+        await RemoveAsync(key, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task RemoveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken)
+    public async Task RemoveAsync(string key, HttpContext httpContext, CancellationToken cancellationToken)
     {
-        return RemoveAsync(key, cancellationToken);
+        await RemoveAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
+#pragma warning disable SKSTYLE021 // The store's tests pin that a synchronous cache failure is thrown to the caller, not returned as a faulted task.
     /// <inheritdoc />
     public Task RemoveAsync(string key, CancellationToken cancellationToken)
     {
@@ -257,6 +258,7 @@ public sealed partial class ServerSideTicketStore : ITicketStore
 
         return removal.IsCompletedSuccessfully || removal.IsCanceled ? removal : ObserveCacheRemoval(removal);
     }
+#pragma warning restore SKSTYLE021
 
     private static async Task ObserveCacheRemoval(Task removal)
     {

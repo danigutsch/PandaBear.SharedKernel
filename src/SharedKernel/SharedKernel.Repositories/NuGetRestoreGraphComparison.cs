@@ -119,7 +119,7 @@ public static class NuGetRestoreGraphComparison
 
     /// <summary>Runs the selected .NET SDK without forge credentials.</summary>
     /// <exception cref="InvalidOperationException">The .NET SDK executable cannot be found.</exception>
-    internal static Task<ProcessOutput> RunDotnet(
+    internal static async Task<ProcessOutput> RunDotnet(
         string root, IProcessRunner runner, string[] arguments, CancellationToken cancellationToken,
         IReadOnlyDictionary<string, string>? environment = null)
     {
@@ -146,7 +146,7 @@ public static class NuGetRestoreGraphComparison
             }
         }
 
-        return runner.Run(start, forward: null, cancellationToken);
+        return await runner.Run(start, forward: null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Gets the single repository solution at the selected revision.</summary>

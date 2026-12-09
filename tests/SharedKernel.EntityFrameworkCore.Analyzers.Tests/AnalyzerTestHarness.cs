@@ -19,8 +19,8 @@ internal static class AnalyzerTestHarness
     private const string EntityFrameworkCoreUsing = "using SharedKernel.EntityFrameworkCore;\n";
 
     /// <summary>Compiles the source and returns the diagnostics reported by EntityFrameworkCoreAnalyzer, throwing when the source has compile errors.</summary>
-    public static Task<ImmutableArray<Diagnostic>> GetAnalyzerDiagnostics(string source) =>
-        GetAnalyzerDiagnostics(source, withSharedKernel: true);
+    public static async Task<ImmutableArray<Diagnostic>> GetAnalyzerDiagnostics(string source) =>
+        await GetAnalyzerDiagnostics(source, withSharedKernel: true);
 
     /// <summary>Compiles the source, optionally without a reference to the SharedKernel.EntityFrameworkCore assembly, and returns the analyzer diagnostics.</summary>
     public static async Task<ImmutableArray<Diagnostic>> GetAnalyzerDiagnostics(string source, bool withSharedKernel)

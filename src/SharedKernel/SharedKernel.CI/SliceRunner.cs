@@ -29,7 +29,7 @@ public sealed class SliceRunner
     /// <exception cref="InvalidOperationException">A phase failed, no Cobertura report exists for a selected test project, or a service failed to stop.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="options"/> requests coverage evidence without collecting coverage.</exception>
-    public Task Run(string root, string selectionDirectory, SliceRunOptions options, IStepSummary? summary, TextWriter output, TextWriter error, CancellationToken ct)
+    public async Task Run(string root, string selectionDirectory, SliceRunOptions options, IStepSummary? summary, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(selectionDirectory);
@@ -41,7 +41,7 @@ public sealed class SliceRunner
             throw new ArgumentException("Coverage evidence requires collecting coverage.", nameof(options));
         }
 
-        return SliceRun.Run(
+        await SliceRun.Run(
             root,
             selectionDirectory,
             options,
@@ -54,6 +54,6 @@ public sealed class SliceRunner
             ct,
             _machine.TimeProvider,
             _machine.StartService,
-            (fileName, arguments, directory, token) => _machine.RunStreaming(fileName, arguments, directory, error, token));
+            (fileName, arguments, directory, token) => _machine.RunStreaming(fileName, arguments, directory, error, token)).ConfigureAwait(false);
     }
 }

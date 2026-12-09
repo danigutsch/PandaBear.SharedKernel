@@ -14,5 +14,5 @@ public sealed class GitHubActionsStepSummary(string path) : IStepSummary
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="markdown"/> is <see langword="null"/>.</exception>
-    public Task Append(string markdown, CancellationToken ct) => _file.Append(markdown, ct);
+    public async Task Append(string markdown, CancellationToken ct) => await _file.Append(markdown, ct).ConfigureAwait(false);
 }

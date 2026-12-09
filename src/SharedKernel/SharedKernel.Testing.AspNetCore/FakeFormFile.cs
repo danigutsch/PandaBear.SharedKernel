@@ -61,10 +61,10 @@ public sealed class FakeFormFile : IFormFile
     }
 
     /// <inheritdoc />
-    public Task CopyToAsync(Stream target, CancellationToken cancellationToken = default)
+    public async Task CopyToAsync(Stream target, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        return target.WriteAsync(_content, cancellationToken).AsTask();
+        await target.WriteAsync(_content, cancellationToken).AsTask().ConfigureAwait(false);
     }
 }

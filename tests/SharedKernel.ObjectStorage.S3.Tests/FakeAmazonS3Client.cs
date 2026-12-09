@@ -40,15 +40,15 @@ internal sealed class FakeAmazonS3Client : AmazonS3Client
     /// <summary>Gets or sets whether listing returns no objects.</summary>
     public bool ReturnEmptyListResponse { get; set; }
 
-    public override Task<PutBucketResponse> PutBucketAsync(PutBucketRequest request, CancellationToken cancellationToken = default)
+    public override async Task<PutBucketResponse> PutBucketAsync(PutBucketRequest request, CancellationToken cancellationToken = default)
     {
         Operations.Add($"PutBucket:{request.BucketName}");
         if (PutBucketTask is not null)
         {
-            return PutBucketTask.WaitAsync(cancellationToken);
+            return await PutBucketTask.WaitAsync(cancellationToken);
         }
 
-        return Task.FromResult(new PutBucketResponse());
+        return new PutBucketResponse();
     }
 
     public override Task<PutObjectResponse> PutObjectAsync(PutObjectRequest request, CancellationToken cancellationToken = default)

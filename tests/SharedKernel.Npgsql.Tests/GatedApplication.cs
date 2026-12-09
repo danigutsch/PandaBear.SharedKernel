@@ -78,7 +78,7 @@ internal sealed class GatedApplication
     /// <param name="whenStarting">Evaluated when the application starts, after it passed the gate; <see cref="Started"/> holds the answer.</param>
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The started application.</returns>
-    internal Task<AspireTestApplication> Start(CoordinatedBuildGate gate, TimeSpan timeout, Func<bool> whenStarting, CancellationToken ct)
+    internal async Task<AspireTestApplication> Start(CoordinatedBuildGate gate, TimeSpan timeout, Func<bool> whenStarting, CancellationToken ct)
     {
         var builder = AspireTestApplication.CreateBuilder();
         var check = AppResource + "-check";
@@ -109,6 +109,6 @@ internal sealed class GatedApplication
             _started.TrySetResult(whenStarting());
             return Task.CompletedTask;
         });
-        return AspireTestApplication.Start(builder, [AppResource], timeout, gate, ct);
+        return await AspireTestApplication.Start(builder, [AppResource], timeout, gate, ct);
     }
 }

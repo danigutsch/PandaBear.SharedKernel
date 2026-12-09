@@ -29,14 +29,14 @@ public sealed class SchedulingMeterFactoryTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var run = busy.Run(
-            token =>
+            async token =>
             {
                 if (started.TrySetResult())
                 {
-                    return new ValueTask<int>(release.Task.WaitAsync(token));
+                    return await release.Task.WaitAsync(token);
                 }
 
-                return ValueTask.FromResult(0);
+                return 0;
             },
             ct).AsTask();
         await started.Task.WaitAsync(WaitBound, ct);

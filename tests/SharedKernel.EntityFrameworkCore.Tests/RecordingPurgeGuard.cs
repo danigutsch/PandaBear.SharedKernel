@@ -24,9 +24,9 @@ internal sealed class RecordingPurgeGuard(params string[] held)
     /// <summary>
     /// Models a hold placed after the batch was selected: every owner of the batch becomes held.
     /// </summary>
-    public ValueTask<IReadOnlySet<string>> HoldEveryOwner(IReadOnlyCollection<string> owners, CancellationToken ct)
+    public async ValueTask<IReadOnlySet<string>> HoldEveryOwner(IReadOnlyCollection<string> owners, CancellationToken ct)
     {
         heldOwners.UnionWith(owners);
-        return Check(owners, ct);
+        return await Check(owners, ct);
     }
 }

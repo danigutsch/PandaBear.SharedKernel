@@ -30,13 +30,13 @@ internal sealed class DeadlineRequestBody(Stream body, CancellationToken ct) : S
         return body.Read(buffer);
     }
 
-    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
-        ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+    public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        await ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask().ConfigureAwait(false);
 
-    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
         !cancellationToken.CanBeCanceled || cancellationToken == requestAborted
-            ? body.ReadAsync(buffer, requestAborted)
-            : ReadWithLinkedCancellation(buffer, cancellationToken);
+            ? await body.ReadAsync(buffer, requestAborted).ConfigureAwait(false)
+            : await ReadWithLinkedCancellation(buffer, cancellationToken).ConfigureAwait(false);
 
     public override long Seek(long offset, SeekOrigin origin) => body.Seek(offset, origin);
     public override void Flush() => throw new NotSupportedException();

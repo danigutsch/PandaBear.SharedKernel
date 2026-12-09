@@ -23,11 +23,11 @@ public static class PlaywrightPageExtensions
     /// <param name="page">The page.</param>
     /// <returns>A task that completes when the page is interactive.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> is <see langword="null"/>.</exception>
-    public static Task WaitForBlazorInteractive(this IPage page)
+    public static async Task WaitForBlazorInteractive(this IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return page.Locator(InteractiveReadySelector).WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Attached });
+        await page.Locator(InteractiveReadySelector).WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Attached }).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ public static class PlaywrightPageExtensions
     /// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="expected"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="expected"/> is not absolute.</exception>
     /// <exception cref="PlaywrightException">The page did not show the address within the assertion timeout.</exception>
-    public static Task ExpectPath(this IPage page, Uri expected)
+    public static async Task ExpectPath(this IPage page, Uri expected)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(expected);
@@ -87,7 +87,7 @@ public static class PlaywrightPageExtensions
             throw new ArgumentException("The expected address must be absolute.", nameof(expected));
         }
 
-        return ExpectAbsoluteUri(page, expected.AbsoluteUri);
+        await ExpectAbsoluteUri(page, expected.AbsoluteUri).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -100,7 +100,7 @@ public static class PlaywrightPageExtensions
     /// <exception cref="ArgumentNullException"><paramref name="page"/>, <paramref name="baseAddress"/> or <paramref name="relativePath"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="baseAddress"/> is not absolute.</exception>
     /// <exception cref="PlaywrightException">The page did not show the address within the assertion timeout.</exception>
-    public static Task ExpectPath(this IPage page, Uri baseAddress, string relativePath)
+    public static async Task ExpectPath(this IPage page, Uri baseAddress, string relativePath)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(baseAddress);
@@ -110,7 +110,7 @@ public static class PlaywrightPageExtensions
             throw new ArgumentException("The base address must be absolute.", nameof(baseAddress));
         }
 
-        return page.ExpectPath(new Uri(baseAddress, relativePath));
+        await page.ExpectPath(new Uri(baseAddress, relativePath)).ConfigureAwait(false);
     }
 
     /// <summary>Navigates to an address and waits until the page is interactive.</summary>

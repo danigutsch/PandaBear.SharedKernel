@@ -34,6 +34,7 @@ the default .NET analyzer set.
 | `SKSTYLE017` | Warning | Document internal types and members, which `CS1591` does not cover. |
 | `SKSTYLE018` | Warning | List every exception a documented, non-private method, constructor, or operator throws in an `<exception>` tag. |
 | `SKSTYLE019` | Disabled by default | Use `Result.Map` for a proven guarded success projection. |
+| `SKSTYLE021` | Warning | A method, local function, or block-bodied lambda that returns a task from another call must be `async` and await it. |
 
 ## Configuration
 
@@ -50,8 +51,10 @@ dotnet_diagnostic.SKSTYLE007.severity = warning
 dotnet_diagnostic.SKSTYLE008.severity = warning
 dotnet_diagnostic.SKSTYLE009.severity = warning
 dotnet_diagnostic.SKSTYLE010.severity = warning
+dotnet_diagnostic.SKSTYLE021.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
+sharedkernel_style_require_async_expression_lambdas = false
 ```
 
 Existing `SKSTYLE001`–`SKSTYLE010` descriptors default to `warning`. `SKSTYLE011` is disabled by default and becomes a warning when explicitly enabled. Repository `.editorconfig` can stage cleanup-heavy
@@ -380,3 +383,71 @@ dotnet_code_quality.SKSTYLE020.threshold = 15
 ```
 
 The code-metrics .NET tool uses the same calculation. Each if, loop, switch statement or expression, catch and ternary costs one plus its nesting depth. Else-if continues at the previous if's depth. A final else costs one. Switch arms, patterns, boolean operators and recursion add no points under this convention. The calculation excludes nested local functions and lambdas.
+
+## SKSTYLE021
+
+A function that returns `Task`, `Task<T>`, `ValueTask`, or `ValueTask<T>` and gets that task from another call must be
+`async` and await it. A function that returns the task directly is missing from exception stack traces, throws
+synchronously instead of through the returned task, and leaves its `using` and `try` scopes before the task completes,
+so a resource is disposed or a `catch` is skipped while the operation still runs.
+
+```csharp
+public Task<bool> Retry(Guid id, CancellationToken ct) => inner.Retry(id, ct);              // reported
+public async Task<bool> Retry(Guid id, CancellationToken ct) => await inner.Retry(id, ct);  // compliant
+```
+
+Reported: methods, local functions, block-bodied lambdas, and anonymous methods, including overrides, interface
+implementations, entry points, and test methods, when at least one returned expression is
+
+- an invocation, including `Task.WhenAll`, `Task.WhenAny`, `Task.Run`, `Task.Delay`, a delegate call, and `x?.Call()`;
+- a local variable assigned from such an invocation in the same function;
+- `new ValueTask(task)` or `new ValueTask<T>(task)` around such an invocation; or
+- a conditional, switch, or `??` expression with such an operand.
+
+Not reported:
+
+- a function whose every return is a completed or stored task: `Task.CompletedTask`, `ValueTask.CompletedTask`,
+  `FromResult`, `FromException`, `FromCanceled`, `default`, `new ValueTask()`, `new ValueTask<T>(value)`, a field,
+  property, parameter, or element such as `source.Task`, a local that no invocation in the function assigned, `new Task(...)`,
+  `null`, or a `throw`. Such a function is synchronous by design, and `async` would add `CS1998`;
+- a function without a body (abstract, extern, interface, or partial definition), properties, and operators;
+- a function that cannot be `async` or cannot await at the return: a `ref`, `out`, `in`, pointer, or `ref struct`
+  parameter, an instance method of a `ref struct`, `[MethodImpl(MethodImplOptions.Synchronized)]`, an `unsafe` context, or
+  any return, pending or not, inside `lock`, `fixed`, or `unsafe`;
+- a lambda converted to an expression tree, and a lambda passed for a delegate whose return type is a type parameter,
+  such as `Select(x => Load(x))` or `new Lazy<Task<T>>(() => Load())`, where the task is a value and not the callee's contract;
+- expression-bodied lambdas such as `() => store.Load(ct)`, unless `sharedkernel_style_require_async_expression_lambdas = true`
+  is set. They are inline adapters with no scope of their own, and they are the most frequent shape in tests;
+- other awaitable return types such as `IAsyncEnumerable<T>`, and generated code.
+
+The code fix adds `async`, awaits each returned task, and rewrites completed tasks in the same function:
+`return Task.CompletedTask;` becomes `return;` and `return Task.FromResult(value);` becomes `return value;`. A returned
+`Task` or `ValueTask` becomes `await call;`, followed by `return;` where more statements follow. A conditional or switch
+expression is awaited as a whole, or branch by branch when a `Task<T>` branch is a completed task or a `throw`. A
+`ValueTask<T>` conditional or switch is always awaited branch by branch, because `CA2012` requires each `ValueTask` to
+be awaited directly. Where `CA2007` is reported for the file, each added await ends in `.ConfigureAwait(false)`. No fix
+is offered when a returned task can be `null`, or for a `ValueTask` (without a result) conditional or switch, which
+needs an `if` statement written by hand. Fix All is supported.
+
+The rewrite changes behavior in two ways that need review. An exception the function threw before returning the task,
+such as a failed argument check, now faults the returned task instead of reaching the caller synchronously; a caller that
+awaits sees no difference. A task returned from inside `try` or `using` is now awaited there, so the `catch` handles its
+failure and the resource is disposed after it completes. A scope that must end on the calling thread, such as
+`ExecutionContext.SuppressFlow()`, cannot hold an await and needs a suppression. Keep a synchronous wrapper that must throw before any
+asynchronous work only with a justified suppression on that member:
+
+```csharp
+[SuppressMessage("Style", "SKSTYLE021", Justification = "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
+```
+
+```ini
+[*.cs]
+dotnet_diagnostic.SKSTYLE021.severity = warning
+# Also report () => Load(ct); the default is false.
+sharedkernel_style_require_async_expression_lambdas = true
+```
+
+No maintained analyzer package was adopted for this rule. `Meziantou.Analyzer` `MA0214`
+([documentation](https://github.com/meziantou/Meziantou.Analyzer/blob/main/docs/Rules/MA0214.md), reviewed on 2026-12-08)
+is the closest existing rule; it is disabled by default and does not report a return inside `try`, `using`, or `lock`,
+where awaiting changes behavior the most. It is a research reference, not a dependency.

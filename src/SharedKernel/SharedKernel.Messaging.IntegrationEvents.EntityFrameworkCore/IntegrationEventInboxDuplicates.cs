@@ -19,9 +19,9 @@ public static class IntegrationEventInboxDuplicates
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext"/> or <paramref name="consumerName"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when the consumer name is invalid.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="limit"/> is outside the allowed range.</exception>
-    public static Task<IntegrationEventInboxDuplicatePage> ReadPage(
+    public static async Task<IntegrationEventInboxDuplicatePage> ReadPage(
         DbContext dbContext, string consumerName, Guid? eventId, int limit, IntegrationEventInboxDuplicateCursor? cursor,
-        CancellationToken ct) => ReadPage(dbContext, consumerName, eventId, observedSince: null, limit, cursor, ct);
+        CancellationToken ct) => await ReadPage(dbContext, consumerName, eventId, observedSince: null, limit, cursor, ct).ConfigureAwait(false);
 
     /// <summary>Reads completed duplicate metadata for one consumer in descending time and event identifier order.</summary>
     /// <param name="dbContext">A context with the opted-in inbox mapping.</param>

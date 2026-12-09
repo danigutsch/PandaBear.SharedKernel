@@ -52,8 +52,8 @@ internal sealed class DependencySnapshotTestRepository : IDisposable
     }
 
     /// <summary>Runs the <c>dependency snapshot</c> command for the repository at the given commit and returns its result.</summary>
-    public Task<TemporaryGitRepository.CommandResult> Run(string? destination = null, string? sha = null, IReadOnlyDictionary<string, string?>? environment = null) =>
-        repository.RunCommand(["dependency", "snapshot", "--root", RootPath, "--sha", sha ?? Head, "--ref", "refs/heads/test", "--job", "123", "--correlator", "test-locks", "--output", destination ?? "TestResults/snapshot.json"], TestContext.Current.CancellationToken, environment: environment);
+    public async Task<TemporaryGitRepository.CommandResult> Run(string? destination = null, string? sha = null, IReadOnlyDictionary<string, string?>? environment = null) =>
+        await repository.RunCommand(["dependency", "snapshot", "--root", RootPath, "--sha", sha ?? Head, "--ref", "refs/heads/test", "--job", "123", "--correlator", "test-locks", "--output", destination ?? "TestResults/snapshot.json"], TestContext.Current.CancellationToken, environment: environment);
 
     /// <summary>Parses the snapshot file that the command wrote to <c>TestResults/snapshot.json</c>.</summary>
     public JsonDocument ReadSnapshot() =>

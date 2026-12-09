@@ -44,7 +44,7 @@ internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDo
     }
 
     /// <summary>Reads the source database connection flag independently.</summary>
-    internal Task<string> Protection(CancellationToken ct) => Docker.Sql(Postgres, "postgres", $"SELECT datallowconn FROM pg_database WHERE datname='{Database}'", ct);
+    internal async Task<string> Protection(CancellationToken ct) => await Docker.Sql(Postgres, "postgres", $"SELECT datallowconn FROM pg_database WHERE datname='{Database}'", ct).ConfigureAwait(false);
 
     /// <summary>Reads the current Forgejo container running state.</summary>
     internal async Task<bool> IsRunning(CancellationToken ct) => RecoveryDocker.ParseBoolean(await Docker.Inspect(Forgejo, "{{.State.Running}}", ct).ConfigureAwait(false), "true", "false");

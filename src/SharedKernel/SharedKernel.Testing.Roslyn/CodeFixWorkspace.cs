@@ -131,8 +131,8 @@ public sealed class CodeFixWorkspace
     /// <exception cref="ArgumentException"><paramref name="diagnosticId"/> is <see langword="null"/>, empty, or white space.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="markerText"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The main document does not contain <paramref name="markerText"/>.</exception>
-    public Task<Diagnostic> CreateDocumentDiagnostic(string diagnosticId, string markerText, ImmutableDictionary<string, string?>? properties = null) =>
-        CreateDiagnostic(Document, diagnosticId, markerText, properties);
+    public async Task<Diagnostic> CreateDocumentDiagnostic(string diagnosticId, string markerText, ImmutableDictionary<string, string?>? properties = null) =>
+        await CreateDiagnostic(Document, diagnosticId, markerText, properties).ConfigureAwait(false);
 
     /// <summary>Creates a warning diagnostic whose location is the first occurrence of <paramref name="markerText"/> in the named document of any project.</summary>
     /// <param name="diagnosticId">The identifier, title, and message of the diagnostic.</param>
@@ -143,12 +143,12 @@ public sealed class CodeFixWorkspace
     /// <exception cref="ArgumentException"><paramref name="diagnosticId"/> or <paramref name="documentName"/> is <see langword="null"/>, empty, or white space.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="markerText"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">No single document has that name, or it does not contain <paramref name="markerText"/>.</exception>
-    public Task<Diagnostic> CreateDocumentDiagnostic(
+    public async Task<Diagnostic> CreateDocumentDiagnostic(
         string diagnosticId,
         string documentName,
         string markerText,
         ImmutableDictionary<string, string?>? properties = null) =>
-        CreateDiagnostic(FindDocument(documentName), diagnosticId, markerText, properties);
+        await CreateDiagnostic(FindDocument(documentName), diagnosticId, markerText, properties).ConfigureAwait(false);
 
     /// <summary>Asks <paramref name="provider"/> to register its fixes for <paramref name="diagnostic"/> and returns them.</summary>
     /// <param name="provider">The code fix provider under test.</param>

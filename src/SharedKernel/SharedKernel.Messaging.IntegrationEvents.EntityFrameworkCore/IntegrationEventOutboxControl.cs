@@ -94,8 +94,8 @@ public static class IntegrationEventOutboxControl
         return IntegrationEventPurgeOutcome.Purged;
     }
 
-    private static Task<bool> HasTransportDelivery(DbContext dbContext, string eventId, CancellationToken ct) =>
-        dbContext.Model.FindEntityType(typeof(IntegrationEventTransportMessage)) is null
+    private static async Task<bool> HasTransportDelivery(DbContext dbContext, string eventId, CancellationToken ct) =>
+        await (dbContext.Model.FindEntityType(typeof(IntegrationEventTransportMessage)) is null
             ? Task.FromResult(false)
-            : dbContext.Set<IntegrationEventTransportMessage>().AnyAsync(message => message.EventId == eventId, ct);
+            : dbContext.Set<IntegrationEventTransportMessage>().AnyAsync(message => message.EventId == eventId, ct)).ConfigureAwait(false);
 }

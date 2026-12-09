@@ -143,17 +143,17 @@ public sealed class OptionSearch<TOption> : IDisposable
     /// <exception cref="ObjectDisposedException">The state was disposed.</exception>
     /// <exception cref="InvalidOperationException">The search returned no slice.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled while this was the latest search.</exception>
-    public Task Start(CancellationToken cancellationToken = default)
+    public async Task Start(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         if (IsStarted)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         IsStarted = true;
-        return Run(Query, TimeSpan.Zero, cancellationToken);
+        await Run(Query, TimeSpan.Zero, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -167,7 +167,7 @@ public sealed class OptionSearch<TOption> : IDisposable
     /// <exception cref="ObjectDisposedException">The state was disposed.</exception>
     /// <exception cref="InvalidOperationException">The search returned no slice.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled while this was the latest search.</exception>
-    public Task Search(string? query, CancellationToken cancellationToken = default)
+    public async Task Search(string? query, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -175,10 +175,10 @@ public sealed class OptionSearch<TOption> : IDisposable
         if (!IsStarted)
         {
             Query = text;
-            return Task.CompletedTask;
+            return;
         }
 
-        return Run(text, _debounce, cancellationToken);
+        await Run(text, _debounce, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

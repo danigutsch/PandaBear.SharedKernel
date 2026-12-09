@@ -124,10 +124,10 @@ internal static class UmamiTestWebsite
     /// <param name="error">Receives the report when Umami does not start.</param>
     /// <param name="ct">Cancels the wait; <see cref="StartupTimeout"/> bounds it.</param>
     /// <returns>The website's connection string, or <see cref="Unavailable"/>.</returns>
-    internal static Task<string> HandOver(AspireTestApplication application, TextWriter error, CancellationToken ct)
+    internal static async Task<string> HandOver(AspireTestApplication application, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(application);
-        return HandOver(
+        return await HandOver(
             async token =>
             {
                 await application.WaitForHealthy([UmamiResourceName, WebsiteResourceName], StartupTimeout, token).ConfigureAwait(false);

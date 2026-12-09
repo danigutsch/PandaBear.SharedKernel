@@ -9,5 +9,5 @@ internal sealed class StartedUmamiTestWebsite(UmamiTestWebsiteConnection website
     public UmamiTestWebsiteConnection Website { get; } = website;
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => stop();
+    public async ValueTask DisposeAsync() => await stop();
 }

@@ -48,8 +48,8 @@ public sealed class RecordingHttpMessageHandler : HttpMessageHandler
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <returns>The first <paramref name="count"/> recorded requests.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="count"/> is less than 1.</exception>
-    public Task<IReadOnlyList<CapturedHttpRequest>> WaitForRequests(int count, CancellationToken cancellationToken) =>
-        _journal.WaitFor(count, cancellationToken);
+    public async Task<IReadOnlyList<CapturedHttpRequest>> WaitForRequests(int count, CancellationToken cancellationToken) =>
+        await _journal.WaitFor(count, cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

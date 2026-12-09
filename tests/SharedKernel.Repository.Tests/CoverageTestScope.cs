@@ -123,8 +123,8 @@ internal sealed class CoverageTestScope : IDisposable
     }
 
     /// <summary>Runs <c>coverage verify</c> with <paramref name="processes"/> against the given report paths, or <c>coverage.xml</c> when none is given, using <see cref="BaseRevision"/> and the recorded symbol evidence.</summary>
-    public Task<RepositoryToolResult> Verify(ProcessLog processes, params string[] reports) =>
-        RepositoryToolInvocation.Run(
+    public async Task<RepositoryToolResult> Verify(ProcessLog processes, params string[] reports) =>
+        await RepositoryToolInvocation.Run(
             Root,
             ["coverage", "verify", .. (reports.Length == 0 ? ["coverage.xml"] : reports).SelectMany(static report => new[] { "--report", report }),
                 "--base", BaseRevision, "--symbols", "TestResults/symbol-evidence.json"],
@@ -132,8 +132,8 @@ internal sealed class CoverageTestScope : IDisposable
             TestContext.Current.CancellationToken);
 
     /// <summary>Runs local staged measurement with the given reports, or <c>coverage.xml</c> when none is given.</summary>
-    public Task<RepositoryToolResult> MeasureStaged(ProcessLog processes, params string[] reports) =>
-        RepositoryToolInvocation.Run(
+    public async Task<RepositoryToolResult> MeasureStaged(ProcessLog processes, params string[] reports) =>
+        await RepositoryToolInvocation.Run(
             Root,
             ["coverage", "measure-staged", .. (reports.Length == 0 ? ["coverage.xml"] : reports).SelectMany(static report => new[] { "--report", report })],
             processes.Run,

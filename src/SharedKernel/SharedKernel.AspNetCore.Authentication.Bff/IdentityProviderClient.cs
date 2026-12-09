@@ -54,12 +54,12 @@ internal sealed partial class IdentityProviderClient
     /// <param name="refreshToken">The refresh token.</param>
     /// <param name="ct">Cancels the call.</param>
     /// <returns>The outcome.</returns>
-    internal Task<TokenEndpointOutcome> Refresh(string refreshToken, CancellationToken ct)
+    internal async Task<TokenEndpointOutcome> Refresh(string refreshToken, CancellationToken ct)
     {
-        return CallTokenEndpoint(
+        return await CallTokenEndpoint(
             RefreshOperation,
             [new("grant_type", "refresh_token"), new("refresh_token", refreshToken)],
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Exchanges an access token for a token of another audience (RFC 8693 section 2.1).</summary>
@@ -67,7 +67,7 @@ internal sealed partial class IdentityProviderClient
     /// <param name="target">The audience and scope to request.</param>
     /// <param name="ct">Cancels the call.</param>
     /// <returns>The outcome.</returns>
-    internal Task<TokenEndpointOutcome> Exchange(string subjectToken, TokenExchangeTarget target, CancellationToken ct)
+    internal async Task<TokenEndpointOutcome> Exchange(string subjectToken, TokenExchangeTarget target, CancellationToken ct)
     {
         List<KeyValuePair<string, string>> fields =
         [
@@ -82,7 +82,7 @@ internal sealed partial class IdentityProviderClient
             fields.Add(new("scope", target.Scope));
         }
 
-        return CallTokenEndpoint(ExchangeOperation, fields, ct);
+        return await CallTokenEndpoint(ExchangeOperation, fields, ct).ConfigureAwait(false);
     }
 
     /// <summary>Revokes a refresh token (RFC 7009) when the discovery document names a revocation endpoint.</summary>

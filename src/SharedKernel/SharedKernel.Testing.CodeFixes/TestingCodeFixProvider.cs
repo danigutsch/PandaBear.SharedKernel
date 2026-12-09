@@ -862,9 +862,9 @@ public sealed partial class TestingCodeFixProvider : CodeFixProvider
         return Task.FromResult(document.WithSyntaxRoot(updatedRoot));
     }
 
-    private static Task<Solution> RenameSymbolAsync(Solution solution, IMethodSymbol methodSymbol, string targetName, CancellationToken ct)
+    private static async Task<Solution> RenameSymbolAsync(Solution solution, IMethodSymbol methodSymbol, string targetName, CancellationToken ct)
     {
-        return Renamer.RenameSymbolAsync(solution, methodSymbol, new SymbolRenameOptions(), targetName, ct);
+        return await Renamer.RenameSymbolAsync(solution, methodSymbol, new SymbolRenameOptions(), targetName, ct).ConfigureAwait(false);
     }
 
     private static bool HasRenameConflict(

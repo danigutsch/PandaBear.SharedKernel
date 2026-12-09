@@ -25,9 +25,9 @@ public sealed class MarkdownSummaryFile : IStepSummary
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="markdown"/> is <see langword="null"/>.</exception>
-    public Task Append(string markdown, CancellationToken ct)
+    public async Task Append(string markdown, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(markdown);
-        return File.AppendAllTextAsync(_path, markdown, ct);
+        await File.AppendAllTextAsync(_path, markdown, ct).ConfigureAwait(false);
     }
 }

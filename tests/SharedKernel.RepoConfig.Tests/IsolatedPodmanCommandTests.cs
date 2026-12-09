@@ -111,16 +111,16 @@ public sealed class IsolatedPodmanCommandTests
             IsolatedPodmanCommandRunner = runner,
             PodmanHost = context.Host with
             {
-                RunProcess = (startInfo, ct) =>
+                RunProcess = async (startInfo, ct) =>
                 {
                     if (string.Equals(Path.GetFileName(startInfo.FileName), "systemctl", StringComparison.Ordinal))
                     {
                         ct.ThrowIfCancellationRequested();
                         unitQueries.Add([.. startInfo.ArgumentList]);
-                        return Task.FromResult(new PodmanCommandResult(1, string.Empty, "synthetic user manager error"));
+                        return new PodmanCommandResult(1, string.Empty, "synthetic user manager error");
                     }
 
-                    return context.Host.RunProcess(startInfo, ct);
+                    return await context.Host.RunProcess(startInfo, ct);
                 }
             }
         };

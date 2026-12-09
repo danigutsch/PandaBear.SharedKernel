@@ -98,7 +98,7 @@ public static class CulturePathRedirectExtensions
             });
     }
 
-    private static Task RedirectOrContinue(
+    private static async Task RedirectOrContinue(
         HttpContext context,
         RequestDelegate next,
         SupportedCultures supportedCultures,
@@ -111,7 +111,8 @@ public static class CulturePathRedirectExtensions
             || HasFileExtension(request.Path)
             || IsExcluded(request.Path, excludedPrefixes))
         {
-            return next(context);
+            await next(context).ConfigureAwait(false);
+            return;
         }
 
         if (CulturePath.TryParseNonCanonical(request.Path, supportedCultures, out var named, out var remainder))
@@ -120,7 +121,7 @@ public static class CulturePathRedirectExtensions
             // canonical URL. The target is built like the one below, so it cannot leave the site either.
             var canonical = request.PathBase + CulturePath.Prepend(remainder, named, supportedCultures) + request.QueryString;
             context.Response.Redirect(canonical, permanent: true);
-            return Task.CompletedTask;
+            return;
         }
 
         var culture = FromCookie(request, supportedCultures, cookieName)
@@ -132,7 +133,6 @@ public static class CulturePathRedirectExtensions
         var location = request.PathBase + CulturePath.Prepend(request.Path, culture, supportedCultures) + request.QueryString;
         context.Response.Headers.Append(Microsoft.Net.Http.Headers.HeaderNames.Vary, "Accept-Language, Cookie");
         context.Response.Redirect(location, permanent: false);
-        return Task.CompletedTask;
     }
 
     private static bool IsExcluded(PathString path, PathString[] excludedPrefixes)

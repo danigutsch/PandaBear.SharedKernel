@@ -57,43 +57,43 @@ internal sealed class TokenSessionOpenIdConnectEvents(OpenIdConnectEvents inner)
     }
 
     /// <inheritdoc />
-    public override Task AccessDenied(AccessDeniedContext context) => inner.AccessDenied(context);
+    public override async Task AccessDenied(AccessDeniedContext context) => await inner.AccessDenied(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task RemoteFailure(RemoteFailureContext context) => inner.RemoteFailure(context);
+    public override async Task RemoteFailure(RemoteFailureContext context) => await inner.RemoteFailure(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task TicketReceived(TicketReceivedContext context) => inner.TicketReceived(context);
+    public override async Task TicketReceived(TicketReceivedContext context) => await inner.TicketReceived(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task AuthenticationFailed(AuthenticationFailedContext context) => inner.AuthenticationFailed(context);
+    public override async Task AuthenticationFailed(AuthenticationFailedContext context) => await inner.AuthenticationFailed(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task AuthorizationCodeReceived(AuthorizationCodeReceivedContext context) => inner.AuthorizationCodeReceived(context);
+    public override async Task AuthorizationCodeReceived(AuthorizationCodeReceivedContext context) => await inner.AuthorizationCodeReceived(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task MessageReceived(MessageReceivedContext context) => inner.MessageReceived(context);
+    public override async Task MessageReceived(MessageReceivedContext context) => await inner.MessageReceived(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task RedirectToIdentityProvider(RedirectContext context) => inner.RedirectToIdentityProvider(context);
+    public override async Task RedirectToIdentityProvider(RedirectContext context) => await inner.RedirectToIdentityProvider(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task RedirectToIdentityProviderForSignOut(RedirectContext context) => inner.RedirectToIdentityProviderForSignOut(context);
+    public override async Task RedirectToIdentityProviderForSignOut(RedirectContext context) => await inner.RedirectToIdentityProviderForSignOut(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task SignedOutCallbackRedirect(RemoteSignOutContext context) => inner.SignedOutCallbackRedirect(context);
+    public override async Task SignedOutCallbackRedirect(RemoteSignOutContext context) => await inner.SignedOutCallbackRedirect(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task RemoteSignOut(RemoteSignOutContext context) => inner.RemoteSignOut(context);
+    public override async Task RemoteSignOut(RemoteSignOutContext context) => await inner.RemoteSignOut(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task TokenResponseReceived(TokenResponseReceivedContext context) => inner.TokenResponseReceived(context);
+    public override async Task TokenResponseReceived(TokenResponseReceivedContext context) => await inner.TokenResponseReceived(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task UserInformationReceived(UserInformationReceivedContext context) => inner.UserInformationReceived(context);
+    public override async Task UserInformationReceived(UserInformationReceivedContext context) => await inner.UserInformationReceived(context).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public override Task PushAuthorization(PushedAuthorizationContext context) => inner.PushAuthorization(context);
+    public override async Task PushAuthorization(PushedAuthorizationContext context) => await inner.PushAuthorization(context).ConfigureAwait(false);
 
     /// <summary>Reads <c>expires_in</c>, which may be absent (RFC 6749 section 5.1) but otherwise must be a positive whole number.</summary>
     private static bool TryReadLifetime(string? value, out long? seconds)

@@ -32,10 +32,10 @@ public static class SelectionPlanFile
     /// <param name="ct">Cancels writing.</param>
     /// <exception cref="IOException">The file cannot be written.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static Task Write(SelectionPlan plan, string directory, CancellationToken ct)
+    public static async Task Write(SelectionPlan plan, string directory, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(directory);
-        return File.WriteAllBytesAsync(Path.Combine(directory, FileName), JsonSerializer.SerializeToUtf8Bytes(plan, SelectionPlanJsonContext.Default.SelectionPlan), ct);
+        await File.WriteAllBytesAsync(Path.Combine(directory, FileName), JsonSerializer.SerializeToUtf8Bytes(plan, SelectionPlanJsonContext.Default.SelectionPlan), ct).ConfigureAwait(false);
     }
 }

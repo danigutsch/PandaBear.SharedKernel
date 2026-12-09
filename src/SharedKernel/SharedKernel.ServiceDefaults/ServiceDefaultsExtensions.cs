@@ -247,9 +247,9 @@ public static class ServiceDefaultsExtensions
         ResponseWriter = WriteStatus,
     };
 
-    private static Task WriteStatus(HttpContext context, HealthReport report)
+    private static async Task WriteStatus(HttpContext context, HealthReport report)
     {
         context.Response.ContentType = "text/plain; charset=utf-8";
-        return context.Response.WriteAsync(report.Status.ToString(), context.RequestAborted);
+        await context.Response.WriteAsync(report.Status.ToString(), context.RequestAborted).ConfigureAwait(false);
     }
 }

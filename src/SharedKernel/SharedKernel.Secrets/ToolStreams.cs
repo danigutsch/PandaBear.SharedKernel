@@ -33,8 +33,8 @@ internal sealed class ToolStreams : IAsyncDisposable
 
     /// <summary>Waits for all three transfers, at most <paramref name="drainTimeout"/>.</summary>
     /// <exception cref="TimeoutException">A stream stayed open.</exception>
-    internal Task Completed(TimeSpan drainTimeout, CancellationToken cancellationToken) =>
-        Task.WhenAll(_input, _output, _error).WaitAsync(drainTimeout, cancellationToken);
+    internal async Task Completed(TimeSpan drainTimeout, CancellationToken cancellationToken) =>
+        await Task.WhenAll(_input, _output, _error).WaitAsync(drainTimeout, cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

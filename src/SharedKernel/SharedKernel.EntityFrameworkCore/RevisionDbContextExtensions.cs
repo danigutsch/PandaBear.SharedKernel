@@ -31,13 +31,13 @@ public static class RevisionDbContextExtensions
     /// <returns>The number of rows updated.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="dbContext"/> or <paramref name="revision"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="revision"/> is not a property of the row.</exception>
-    public static Task<int> IncrementRevision<[DynamicallyAccessedMembers(EntityMembers)] TRevision>(this DbContext dbContext, Expression<Func<TRevision, long>> revision, CancellationToken ct)
+    public static async Task<int> IncrementRevision<[DynamicallyAccessedMembers(EntityMembers)] TRevision>(this DbContext dbContext, Expression<Func<TRevision, long>> revision, CancellationToken ct)
         where TRevision : class
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         var increment = Increment(revision);
 
-        return dbContext.Set<TRevision>().ExecuteUpdateAsync(setters => setters.SetProperty(revision, increment), ct);
+        return await dbContext.Set<TRevision>().ExecuteUpdateAsync(setters => setters.SetProperty(revision, increment), ct).ConfigureAwait(false);
     }
 
     /// <summary>

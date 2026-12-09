@@ -55,5 +55,5 @@ internal sealed class ResultTransactionTestScenario : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => provider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await provider.DisposeAsync();
 }

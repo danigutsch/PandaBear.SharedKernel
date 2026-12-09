@@ -29,13 +29,13 @@ public sealed class LocalCheckRunner
     /// passed, or <see cref="LocalCheckOptions.Strict"/> is set and a lane could not run.
     /// </exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task Run(string root, string selectionDirectory, LocalCheckOptions options, TextWriter output, TextWriter error, CancellationToken ct)
+    public async Task Run(string root, string selectionDirectory, LocalCheckOptions options, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(selectionDirectory);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return LocalCheck.Run(root, selectionDirectory, options, _machine.Run, _machine.RunConfigured, output, error, ct, _machine.TimeProvider);
+        await LocalCheck.Run(root, selectionDirectory, options, _machine.Run, _machine.RunConfigured, output, error, ct, _machine.TimeProvider).ConfigureAwait(false);
     }
 }

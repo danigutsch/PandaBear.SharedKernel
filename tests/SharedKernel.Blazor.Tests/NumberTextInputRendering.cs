@@ -90,6 +90,6 @@ internal static class NumberTextInputRendering
     /// <param name="cut">The rendered tree.</param>
     /// <param name="text">The text.</param>
     /// <returns>A task that completes when the event is handled.</returns>
-    public static Task Type(this IRenderedComponent<CascadingValue<EditContext>> cut, string text) =>
-        cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = text });
+    public static async Task Type(this IRenderedComponent<CascadingValue<EditContext>> cut, string text) =>
+        await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = text });
 }

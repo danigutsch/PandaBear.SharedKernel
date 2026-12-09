@@ -13,8 +13,8 @@ internal static class ResourceBudgetProcess
     private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(2);
 
     /// <summary>Returns the natural exit or stops and verifies the observed owned tree after cancellation.</summary>
-    internal static Task<ChildResult> Run(ProcessStartInfo startInfo, CancellationToken ct) =>
-        Run(startInfo, cooperativePodmanCleanup: false, ct);
+    internal static async Task<ChildResult> Run(ProcessStartInfo startInfo, CancellationToken ct) =>
+        await Run(startInfo, cooperativePodmanCleanup: false, ct).ConfigureAwait(false);
 
     /// <summary>Optionally lets the verified nested Podman command complete its own bounded teardown.</summary>
     internal static async Task<ChildResult> Run(ProcessStartInfo startInfo, bool cooperativePodmanCleanup, CancellationToken ct)

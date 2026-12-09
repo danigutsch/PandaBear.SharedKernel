@@ -223,10 +223,10 @@ internal sealed class ContextQualifiedMessagingPostgreSqlScenario : IAsyncDispos
     }
 
     /// <summary>Runs the first outbox's atomic claim and relay for one message.</summary>
-    public ValueTask<int> PublishFirstOutbox(CancellationToken ct)
+    public async ValueTask<int> PublishFirstOutbox(CancellationToken ct)
     {
         var relay = provider.GetRequiredService<EfIntegrationEventOutboxRelay<FirstMessagingDbContext>>();
-        return relay.PublishPending(1, ct);
+        return await relay.PublishPending(1, ct);
     }
 
     /// <summary>Reads pending outbox and transport pages for the same workflow in a new scope.</summary>

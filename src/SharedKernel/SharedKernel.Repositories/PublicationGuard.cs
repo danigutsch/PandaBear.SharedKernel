@@ -243,9 +243,9 @@ public static class PublicationGuard
         }
     }
 
-    private static Task<CapturedProcessOutput> Git(
+    private static async Task<CapturedProcessOutput> Git(
         string root, IReadOnlyList<string> arguments, int maxOutputBytes, CancellationToken ct, ReadOnlyMemory<byte> input = default) =>
-        GitProcess.RunLocal(root, arguments, maxOutputBytes, ct, input);
+        await GitProcess.RunLocal(root, arguments, maxOutputBytes, ct, input).ConfigureAwait(false);
 
     private static ReadOnlyMemory<byte> RequireSuccess(CapturedProcessOutput result, string error) =>
         result.ExitCode == 0 && result.StandardError.Length == 0

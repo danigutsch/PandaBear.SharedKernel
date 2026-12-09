@@ -63,11 +63,11 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
     /// <param name="arguments">Arguments for the child executable.</param>
     /// <param name="runtimeParent">Optional existing parent of the private runtime root.</param>
     /// <returns>The exit code and captured output.</returns>
-    public Task<(int ExitCode, string Output, string Error)> RunCommand(
+    public async Task<(int ExitCode, string Output, string Error)> RunCommand(
         IProcessRunner runner,
         string[]? arguments = null,
         string? runtimeParent = null) =>
-        RunCommand(
+        await RunCommand(
             runtimeParent is null ? [] : ["--runtime-parent", runtimeParent],
             [Executable, .. arguments ?? []],
             TestContext.Current.CancellationToken,

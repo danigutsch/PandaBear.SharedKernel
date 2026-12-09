@@ -49,9 +49,9 @@ public sealed class MSBuildCodeFixRunner
     /// <exception cref="ArgumentNullException"><paramref name="error"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="targetPath"/> has an unsupported file extension.</exception>
     /// <exception cref="InvalidOperationException">The workspace cannot apply the code action or formatting changes.</exception>
-    public Task<int?> Run(string targetPath, string diagnosticId, TextWriter error, CancellationToken ct)
+    public async Task<int?> Run(string targetPath, string diagnosticId, TextWriter error, CancellationToken ct)
     {
-        return Run(targetPath, diagnosticId, error, OpenSolution, ct);
+        return await Run(targetPath, diagnosticId, error, OpenSolution, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="Run(string, string, TextWriter, CancellationToken)"/>
@@ -287,18 +287,18 @@ public sealed class MSBuildCodeFixRunner
         return await ApplyChanges(workspace, solution, applyOperation.ChangedSolution, ct).ConfigureAwait(false);
     }
 
-    private static Task<Solution> ApplyChanges(Workspace workspace, Solution before, Solution after, CancellationToken ct)
+    private static async Task<Solution> ApplyChanges(Workspace workspace, Solution before, Solution after, CancellationToken ct)
     {
         // MSBuildWorkspace adds an unconditional Compile item for a new document. Once we own the disk writes,
         // continue from the last applied solution because the original workspace snapshot has no new document.
         if (!ReferenceEquals(workspace.CurrentSolution, before)
             || after.GetChanges(before).GetProjectChanges().Any(static changes => changes.GetAddedDocuments().Any()))
         {
-            return CodeFixFileChanges.Apply(before, after, ct);
+            return await CodeFixFileChanges.Apply(before, after, ct).ConfigureAwait(false);
         }
 
         return workspace.TryApplyChanges(after)
-            ? Task.FromResult(workspace.CurrentSolution)
+            ? workspace.CurrentSolution
             : throw new InvalidOperationException("Failed to apply code fix changes.");
     }
 

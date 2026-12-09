@@ -6,10 +6,10 @@ internal sealed class WorkingDirectoryOverridingRunner(string directory) : ITool
     private readonly SystemToolRunner _inner = new();
 
     /// <inheritdoc />
-    public Task<ToolResult> Run(ToolRequest request, CancellationToken cancellationToken) =>
-        _inner.Run(new ToolRequest(request.Executable, request.Arguments, request.Environment, request.StandardInput, directory), cancellationToken);
+    public async Task<ToolResult> Run(ToolRequest request, CancellationToken cancellationToken) =>
+        await _inner.Run(new ToolRequest(request.Executable, request.Arguments, request.Environment, request.StandardInput, directory), cancellationToken);
 
     /// <inheritdoc />
-    public Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken) =>
-        _inner.RunAttached(new ToolRequest(request.Executable, request.Arguments, request.Environment, request.StandardInput, directory), cancellationToken);
+    public async Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken) =>
+        await _inner.RunAttached(new ToolRequest(request.Executable, request.Arguments, request.Environment, request.StandardInput, directory), cancellationToken);
 }

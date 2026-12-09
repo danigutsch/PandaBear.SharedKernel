@@ -53,7 +53,7 @@ internal sealed class PlaywrightMcpTestEnvironment : IExecutableResolver
     }
 
     /// <summary>Parses and runs the command line, handing each process start to <c>runProcess</c> instead of starting it, and returns the exit code.</summary>
-    public Task<int> Invoke(
+    public async Task<int> Invoke(
         string[] args,
         Func<ProcessStartInfo, CancellationToken, Task<ProcessOutput>> runProcess,
         CancellationToken ct)
@@ -68,7 +68,7 @@ internal sealed class PlaywrightMcpTestEnvironment : IExecutableResolver
         var server = new PlaywrightMcpServer(
             new ScriptedProcessRunner((startInfo, forward, token) => Forward(runProcess(startInfo, token), forward)),
             this);
-        return PlaywrightMcpCommandLine.Create(server, GetEnvironmentVariable)
+        return await PlaywrightMcpCommandLine.Create(server, GetEnvironmentVariable)
             .Parse(args)
             .InvokeAsync(configuration, ct);
     }

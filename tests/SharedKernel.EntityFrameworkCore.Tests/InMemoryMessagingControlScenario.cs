@@ -76,7 +76,7 @@ internal sealed class InMemoryMessagingControlScenario : IAsyncDisposable
     /// <param name="operation">The operation to run.</param>
     /// <typeparam name="TException">The expected exception type or a base of it.</typeparam>
     /// <returns>The raised exception.</returns>
-    public Task<TException> RunThrows<TException>(Func<DbContext, Task> operation)
+    public async Task<TException> RunThrows<TException>(Func<DbContext, Task> operation)
         where TException : Exception
     {
         Func<Task> run = async () =>
@@ -85,23 +85,23 @@ internal sealed class InMemoryMessagingControlScenario : IAsyncDisposable
             var context = scope.ServiceProvider.GetRequiredService<MessagingControlDbContext>();
             await operation(context);
         };
-        return run.ShouldThrowAssignableTo<TException>();
+        return await run.ShouldThrowAssignableTo<TException>();
     }
 
     /// <summary>Reads the stored outbox row without tracking, or <see langword="null"/> when it is absent.</summary>
     /// <param name="eventId">The envelope identifier.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The stored row.</returns>
-    public Task<IntegrationEventOutboxMessage?> FindOutbox(string eventId, CancellationToken ct) => Run(context =>
+    public async Task<IntegrationEventOutboxMessage?> FindOutbox(string eventId, CancellationToken ct) => await Run(context =>
         context.Set<IntegrationEventOutboxMessage>().AsNoTracking().SingleOrDefaultAsync(row => row.EventId == eventId, ct));
 
     /// <summary>Counts the stored transport rows for one envelope identifier across consumers.</summary>
     /// <param name="eventId">The envelope identifier.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The number of rows.</returns>
-    public Task<int> CountTransport(string eventId, CancellationToken ct) => Run(context =>
+    public async Task<int> CountTransport(string eventId, CancellationToken ct) => await Run(context =>
         context.Set<IntegrationEventTransportMessage>().CountAsync(row => row.EventId == eventId, ct));
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => provider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await provider.DisposeAsync();
 }

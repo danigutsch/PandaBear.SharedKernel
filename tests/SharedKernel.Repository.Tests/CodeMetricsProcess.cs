@@ -6,8 +6,8 @@ namespace SharedKernel.Repository.Tests;
 internal static class CodeMetricsProcess
 {
     /// <summary>Runs a code-metrics command in the consumer directory.</summary>
-    internal static Task<RepositoryToolResult> RunTool(string directory, params string[] args) =>
-        Run(directory, [Path.Combine(AppContext.BaseDirectory, "SharedKernel.CodeMetrics.Tool.dll"), .. args]);
+    internal static async Task<RepositoryToolResult> RunTool(string directory, params string[] args) =>
+        await Run(directory, [Path.Combine(AppContext.BaseDirectory, "SharedKernel.CodeMetrics.Tool.dll"), .. args]);
 
     /// <summary>Runs the SDK host and captures its exit status and output.</summary>
     internal static async Task<RepositoryToolResult> Run(string directory, params string[] args)

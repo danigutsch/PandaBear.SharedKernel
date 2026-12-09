@@ -15,11 +15,11 @@ internal static class BaselineGit
     /// <summary>Compares each setting with the repository's value.</summary>
     /// <exception cref="InvalidOperationException">The root is not the top level of a Git repository, or Git fails.</exception>
     /// <exception cref="TimeoutException">A Git call does not finish within 30 seconds; it has been stopped.</exception>
-    public static Task<IReadOnlyList<BaselineGitEntry>> Plan(
+    public static async Task<IReadOnlyList<BaselineGitEntry>> Plan(
         string root,
         IReadOnlyList<BaselineGitConfigurationEntry> settings,
         CancellationToken cancellationToken) =>
-        Plan(GitProcess.Default, root, settings, cancellationToken);
+        await Plan(GitProcess.Default, root, settings, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Compares each setting with the repository's value, running Git through <paramref name="git"/>.</summary>
     /// <exception cref="InvalidOperationException">The root is not the top level of a Git repository, or Git fails.</exception>
@@ -56,8 +56,8 @@ internal static class BaselineGit
     /// <summary>Sets the entry's key to its value, replacing every existing value.</summary>
     /// <exception cref="InvalidOperationException"><c>git config</c> could not set the entry.</exception>
     /// <exception cref="TimeoutException">Git does not finish within 30 seconds; it has been stopped.</exception>
-    public static Task Set(string root, BaselineGitEntry entry, CancellationToken cancellationToken) =>
-        Set(GitProcess.Default, root, entry, cancellationToken);
+    public static async Task Set(string root, BaselineGitEntry entry, CancellationToken cancellationToken) =>
+        await Set(GitProcess.Default, root, entry, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Sets the entry's key to its value, replacing every existing value, running Git through <paramref name="git"/>.</summary>
     /// <exception cref="InvalidOperationException"><c>git config</c> could not set the entry.</exception>
@@ -74,8 +74,8 @@ internal static class BaselineGit
     /// <summary>Runs <c>git init</c> in <paramref name="root"/> with <paramref name="branch"/> as the initial branch.</summary>
     /// <exception cref="InvalidOperationException"><c>git init</c> failed.</exception>
     /// <exception cref="TimeoutException">Git does not finish within 30 seconds; it has been stopped.</exception>
-    public static Task Init(string root, string branch, CancellationToken cancellationToken) =>
-        Init(GitProcess.Default, root, branch, cancellationToken);
+    public static async Task Init(string root, string branch, CancellationToken cancellationToken) =>
+        await Init(GitProcess.Default, root, branch, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Runs <c>git init</c> in <paramref name="root"/> with <paramref name="branch"/> as the initial branch, through <paramref name="git"/>.</summary>
     /// <exception cref="InvalidOperationException"><c>git init</c> failed.</exception>

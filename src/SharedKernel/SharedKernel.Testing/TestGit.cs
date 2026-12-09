@@ -96,7 +96,7 @@ public static class TestGit
     /// <param name="directory">The repository directory.</param>
     /// <param name="ct">Cancels the run.</param>
     /// <returns>The commit id.</returns>
-    public static Task<string> Commit(string directory, CancellationToken ct) => Commit(directory, "test: change", ct);
+    public static async Task<string> Commit(string directory, CancellationToken ct) => await Commit(directory, "test: change", ct).ConfigureAwait(false);
 
     private static async Task<string> Commit(string directory, string message, CancellationToken ct)
     {

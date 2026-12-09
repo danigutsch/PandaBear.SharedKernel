@@ -77,14 +77,14 @@ internal sealed class ProtectedTokenCache
     /// <param name="tokens">The tokens.</param>
     /// <param name="ct">Cancels the write.</param>
     /// <returns>A task that completes when the entry is written.</returns>
-    internal Task SetUserTokens(UserSession session, UserTokenSet tokens, CancellationToken ct)
+    internal async Task SetUserTokens(UserSession session, UserTokenSet tokens, CancellationToken ct)
     {
         var key = UserTokensKey(session);
-        return _cache.SetAsync(
+        await _cache.SetAsync(
             key,
             ProtectUserTokens(key, tokens),
             new DistributedCacheEntryOptions { AbsoluteExpiration = session.ExpiresAt },
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Replaces tokens only while the cache still contains the expected protected entry.</summary>
@@ -148,9 +148,9 @@ internal sealed class ProtectedTokenCache
     /// <param name="session">The session.</param>
     /// <param name="ct">Cancels the removal.</param>
     /// <returns>A task that completes when the entry is removed.</returns>
-    internal Task RemoveUserTokens(UserSession session, CancellationToken ct)
+    internal async Task RemoveUserTokens(UserSession session, CancellationToken ct)
     {
-        return _cache.RemoveAsync(UserTokensKey(session), ct);
+        await _cache.RemoveAsync(UserTokensKey(session), ct).ConfigureAwait(false);
     }
 
     /// <summary>Reads the exchanged token of a session and target, if it was issued for the given source token.</summary>
@@ -192,7 +192,7 @@ internal sealed class ProtectedTokenCache
     /// <param name="expiresAt">When the exchanged token expires.</param>
     /// <param name="ct">Cancels the write.</param>
     /// <returns>A task that completes when the entry is written.</returns>
-    internal Task SetExchangedToken(
+    internal async Task SetExchangedToken(
         UserSession session,
         TokenExchangeTarget target,
         string sourceAccessToken,
@@ -207,11 +207,11 @@ internal sealed class ProtectedTokenCache
             writer.Write(accessToken);
             writer.Write(expiresAt.ToUnixTimeMilliseconds());
         });
-        return _cache.SetAsync(
+        await _cache.SetAsync(
             key,
             _exchangedTokenProtector.CreateProtector(key).Protect(plaintext),
             new DistributedCacheEntryOptions { AbsoluteExpiration = expiresAt < session.ExpiresAt ? expiresAt : session.ExpiresAt },
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Removes the exchanged token of a session and target.</summary>
@@ -219,9 +219,9 @@ internal sealed class ProtectedTokenCache
     /// <param name="target">The exchange target.</param>
     /// <param name="ct">Cancels the removal.</param>
     /// <returns>A task that completes when the entry is removed.</returns>
-    internal Task RemoveExchangedToken(UserSession session, TokenExchangeTarget target, CancellationToken ct)
+    internal async Task RemoveExchangedToken(UserSession session, TokenExchangeTarget target, CancellationToken ct)
     {
-        return _cache.RemoveAsync(ExchangedTokenKey(session, target), ct);
+        await _cache.RemoveAsync(ExchangedTokenKey(session, target), ct).ConfigureAwait(false);
     }
 
     private string UserTokensKey(UserSession session)

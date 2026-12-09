@@ -22,17 +22,17 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
     private static readonly HashSet<string> NoOwners = [];
 
     /// <inheritdoc />
-    public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpired(
+    public async ValueTask<IdempotencyRetentionPurgeResult> PurgeExpired(
         DateTimeOffset cutoff,
         string? ownerTrackedScopePrefix,
         IReadOnlyCollection<string> heldRetentionOwners,
         int batchSize,
         CancellationToken ct,
         string? scopePrefix = null) =>
-        Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard: null, report: null, scopePrefix, inclusiveCutoff: false, ct);
+        await Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard: null, report: null, scopePrefix, inclusiveCutoff: false, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpired(
+    public async ValueTask<IdempotencyRetentionPurgeResult> PurgeExpired(
         DateTimeOffset cutoff,
         string? ownerTrackedScopePrefix,
         IReadOnlyCollection<string> heldRetentionOwners,
@@ -42,11 +42,11 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         string? scopePrefix = null)
     {
         ArgumentNullException.ThrowIfNull(guard);
-        return Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report: null, scopePrefix, inclusiveCutoff: false, ct);
+        return await Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report: null, scopePrefix, inclusiveCutoff: false, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredThrough(
+    public async ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredThrough(
         DateTimeOffset cutoff,
         string? ownerTrackedScopePrefix,
         IReadOnlyCollection<string> heldRetentionOwners,
@@ -54,10 +54,10 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         CancellationToken ct,
         string? scopePrefix = null,
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null) =>
-        Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report: null, scopePrefix, inclusiveCutoff: true, ct);
+        await Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report: null, scopePrefix, inclusiveCutoff: true, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredReporting(
+    public async ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredReporting(
         DateTimeOffset cutoff,
         string? ownerTrackedScopePrefix,
         IReadOnlyCollection<string> heldRetentionOwners,
@@ -68,11 +68,11 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null)
     {
         ArgumentNullException.ThrowIfNull(report);
-        return Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report, scopePrefix, inclusiveCutoff: false, ct);
+        return await Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report, scopePrefix, inclusiveCutoff: false, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredThroughReporting(
+    public async ValueTask<IdempotencyRetentionPurgeResult> PurgeExpiredThroughReporting(
         DateTimeOffset cutoff,
         string? ownerTrackedScopePrefix,
         IReadOnlyCollection<string> heldRetentionOwners,
@@ -83,7 +83,7 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null)
     {
         ArgumentNullException.ThrowIfNull(report);
-        return Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report, scopePrefix, inclusiveCutoff: true, ct);
+        return await Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report, scopePrefix, inclusiveCutoff: true, ct).ConfigureAwait(false);
     }
 
     private async ValueTask<IdempotencyRetentionPurgeResult> Purge(

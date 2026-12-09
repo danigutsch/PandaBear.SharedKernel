@@ -39,14 +39,14 @@ public static class StatusCodePagesExclusionExtensions
 
         PathString[] prefixes = [.. excludedPrefixes];
         app.UseStatusCodePagesWithReExecute(pathFormat, createScopeForStatusCodePages: createScopeForStatusCodePages);
-        return app.Use((context, next) =>
+        return app.Use(async (context, next) =>
         {
             if (IsExcluded(context.Request.Path, prefixes) && context.Features.Get<IStatusCodePagesFeature>() is { } statusCodePages)
             {
                 statusCodePages.Enabled = false;
             }
 
-            return next(context);
+            await next(context).ConfigureAwait(false);
         });
     }
 

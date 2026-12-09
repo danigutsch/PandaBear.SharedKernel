@@ -97,10 +97,10 @@ public sealed class ThrowingReadStream : Stream
     }
 
     /// <inheritdoc />
-    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+    public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
     {
         ValidateBufferArguments(buffer, offset, count);
-        return ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+        return await ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask().ConfigureAwait(false);
     }
 
     /// <inheritdoc />

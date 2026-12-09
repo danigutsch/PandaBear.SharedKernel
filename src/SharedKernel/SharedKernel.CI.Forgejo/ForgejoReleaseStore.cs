@@ -46,8 +46,8 @@ public sealed class ForgejoReleaseStore : IReleaseStore, IDisposable
     /// the <c>Link</c> header, or the <c>X-Total-Count</c> header without one, or else reads to the first empty page, and fails above 200 pages.
     /// </remarks>
     /// <exception cref="InvalidDataException">A page is not a valid release list, or the repository has more than 200 pages of releases.</exception>
-    public Task<IReadOnlyList<RepositoryRelease>> List(CancellationToken ct) =>
-        ForgejoPager.ReadAll(ReadPage, MaxPages, "The releases of " + _repository, ct);
+    public async Task<IReadOnlyList<RepositoryRelease>> List(CancellationToken ct) =>
+        await ForgejoPager.ReadAll(ReadPage, MaxPages, "The releases of " + _repository, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <remarks><c>DELETE /repos/{owner}/{repo}/releases/{id}</c> removes the release and its attachments; the tag stays. Any answer but 204 No Content fails.</remarks>

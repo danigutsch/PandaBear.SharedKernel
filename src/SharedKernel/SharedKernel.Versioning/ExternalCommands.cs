@@ -67,10 +67,10 @@ internal sealed class ExternalCommands
     }
 
     /// <summary>Runs a process and captures its result, including nonzero exit codes.</summary>
-    internal Task<ProcessOutput> RunWithExitCode(string fileName, string[] arguments, string? workingDirectory, CancellationToken ct) =>
-        fileName == "git"
+    internal async Task<ProcessOutput> RunWithExitCode(string fileName, string[] arguments, string? workingDirectory, CancellationToken ct) =>
+        await (fileName == "git"
             ? RunGit(arguments, workingDirectory, ct)
-            : _processRunner.Run(CreateStartInfo(fileName, arguments, workingDirectory), forward: null, ct);
+            : _processRunner.Run(CreateStartInfo(fileName, arguments, workingDirectory), forward: null, ct)).ConfigureAwait(false);
 
     /// <summary>
     /// Runs a process with <paramref name="environment"/> applied, where a <see langword="null"/> value removes a

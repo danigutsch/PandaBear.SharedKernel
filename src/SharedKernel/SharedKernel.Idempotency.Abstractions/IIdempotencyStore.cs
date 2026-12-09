@@ -34,13 +34,13 @@ public interface IIdempotencyStore
     /// Thrown by the default implementation when <paramref name="retentionOwner" /> is not <see langword="null" />,
     /// because a store that predates retention owners cannot record one.
     /// </exception>
-    ValueTask<IdempotencyStartResult> TryStart(
+    async ValueTask<IdempotencyStartResult> TryStart(
         IdempotencyOperation operation,
         DateTimeOffset startedAt,
         TimeSpan? lockDuration,
         string? retentionOwner,
         CancellationToken ct) => retentionOwner is null
-            ? TryStart(operation, startedAt, lockDuration, ct)
+            ? await TryStart(operation, startedAt, lockDuration, ct).ConfigureAwait(false)
             : throw new NotSupportedException(
                 $"{GetType().Name} does not record retention owners. Implement the TryStart overload that takes a retention owner.");
 
@@ -65,14 +65,14 @@ public interface IIdempotencyStore
     /// <param name="completedAt">The time at which processing completed.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>A task that completes when the entry has been updated.</returns>
-    ValueTask Complete(
+    async ValueTask Complete(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
-        CancellationToken ct) => Complete(
+        CancellationToken ct) => await Complete(
             operation,
             completedAt,
             resultFingerprint: null,
-            ct: ct);
+            ct: ct).ConfigureAwait(false);
 
     /// <summary>
     /// Stages an idempotent operation as completed for a caller-owned unit-of-work commit.

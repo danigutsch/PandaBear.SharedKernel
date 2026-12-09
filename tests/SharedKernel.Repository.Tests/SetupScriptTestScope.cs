@@ -55,12 +55,12 @@ internal sealed class SetupScriptTestScope : IDisposable
     public string LogPath { get; }
 
     /// <summary>Runs the script from a directory outside the checkout with the fake <c>dotnet</c> first on PATH, so restore and build exit with the given codes.</summary>
-    public Task<TestProcessResult> Run(int restoreExitCode, int buildExitCode, CancellationToken ct)
+    public async Task<TestProcessResult> Run(int restoreExitCode, int buildExitCode, CancellationToken ct)
     {
         string[] arguments = OperatingSystem.IsWindows()
             ? ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", script]
             : [script];
-        return TestProcess.Run(
+        return await TestProcess.Run(
             OperatingSystem.IsWindows() ? "pwsh" : "bash",
             outside,
             arguments,

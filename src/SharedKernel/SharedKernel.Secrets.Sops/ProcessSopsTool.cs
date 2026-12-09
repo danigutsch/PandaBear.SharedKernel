@@ -78,24 +78,24 @@ public sealed class ProcessSopsTool : ISopsTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<Result<SecretBytes>> Decrypt(string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
+    public async Task<Result<SecretBytes>> Decrypt(string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(absoluteFile);
         ArgumentNullException.ThrowIfNull(identity);
-        return RunForOutput(["decrypt", absoluteFile], absoluteFile, identity, cancellationToken);
+        return await RunForOutput(["decrypt", absoluteFile], absoluteFile, identity, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<Result<SecretBytes>> DecryptValue(string root, SecretRef reference, AgeIdentityRef identity, CancellationToken cancellationToken)
+    public async Task<Result<SecretBytes>> DecryptValue(string root, SecretRef reference, AgeIdentityRef identity, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(reference);
         ArgumentNullException.ThrowIfNull(identity);
         var file = reference.File.ResolveUnder(root);
         return file.IsFailure
-            ? Task.FromResult(Result.Invalid<SecretBytes>("The file of the reference cannot be resolved under the root.", "file", "The file of the reference cannot be resolved under the root."))
-            : RunForOutput(["decrypt", "--extract", reference.SopsExtractPath, file.Value], file.Value, identity, cancellationToken);
+            ? Result.Invalid<SecretBytes>("The file of the reference cannot be resolved under the root.", "file", "The file of the reference cannot be resolved under the root.")
+            : await RunForOutput(["decrypt", "--extract", reference.SopsExtractPath, file.Value], file.Value, identity, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -269,8 +269,8 @@ public sealed class ProcessSopsTool : ISopsTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="absoluteFile"/> is <see langword="null"/>.</exception>
-    public Task<Result<SopsFileRecipients>> ListRecipients(string absoluteFile, CancellationToken cancellationToken) =>
-        SopsFileReader.ReadRecipients(absoluteFile, cancellationToken);
+    public async Task<Result<SopsFileRecipients>> ListRecipients(string absoluteFile, CancellationToken cancellationToken) =>
+        await SopsFileReader.ReadRecipients(absoluteFile, cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>

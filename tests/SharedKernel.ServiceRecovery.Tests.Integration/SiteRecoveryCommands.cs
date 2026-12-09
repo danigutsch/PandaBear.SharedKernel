@@ -74,8 +74,8 @@ internal sealed class SiteRecoveryCommands(string handover)
             Path.Join(Root, name, "deployment", "docker-compose.yaml"));
     }
 
-    private Task<string> QueryTarget(ForgejoRuntime runtime, string statement, CancellationToken ct) =>
-        runtime.Run(ct, "exec", (string)_details["TargetDatabase"], "sh", "-ec",
+    private async Task<string> QueryTarget(ForgejoRuntime runtime, string statement, CancellationToken ct) =>
+        await runtime.Run(ct, "exec", (string)_details["TargetDatabase"], "sh", "-ec",
             "export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec psql -X -qwAt -v ON_ERROR_STOP=1 -U postgres --dbname=app --command=\"$1\"", "test", statement);
 
     private async Task Invoke(string[] args, int expected, CancellationToken ct)

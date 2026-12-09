@@ -58,14 +58,14 @@ public sealed class TemporaryGitRepository : IDisposable
     /// <param name="tag">The tag name.</param>
     /// <param name="ct">Cancels the run.</param>
     /// <returns>A task that completes when the tag exists.</returns>
-    public Task Tag(string tag, CancellationToken ct) => RunGit(["tag", tag], ct);
+    public async Task Tag(string tag, CancellationToken ct) => await RunGit(["tag", tag], ct).ConfigureAwait(false);
 
     /// <summary>Runs <c>git</c> in the repository root with the isolated environment.</summary>
     /// <param name="arguments">The Git arguments.</param>
     /// <param name="ct">Cancels the run.</param>
     /// <returns>The exit code and captured output, whatever the exit code.</returns>
-    public Task<TestProcessResult> TryRunGit(IReadOnlyList<string> arguments, CancellationToken ct) =>
-        TestGit.TryRun(RootPath, arguments, ct, environment);
+    public async Task<TestProcessResult> TryRunGit(IReadOnlyList<string> arguments, CancellationToken ct) =>
+        await TestGit.TryRun(RootPath, arguments, ct, environment).ConfigureAwait(false);
 
     /// <summary>Runs <c>git</c> in the repository root with the isolated environment and requires success.</summary>
     /// <param name="arguments">The Git arguments.</param>

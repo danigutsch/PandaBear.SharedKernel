@@ -58,9 +58,9 @@ public sealed class CoverageVerifier
     /// <exception cref="InvalidOperationException">The coverage is below the threshold, the evidence does not match, or Git failed.</exception>
     /// <exception cref="InvalidDataException">A report, the diff, or the evidence is invalid, or changed code has no coverage.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task Verify(
+    public async Task Verify(
         string root, IReadOnlyList<string> reports, string baseRevision, string symbolEvidencePath, string gateEvidencePath, TextWriter output, CancellationToken ct) =>
-        Verify(root, reports, baseRevision, symbolEvidencePath, gateEvidencePath, details: false, detailsPath: null, output, ct);
+        await Verify(root, reports, baseRevision, symbolEvidencePath, gateEvidencePath, details: false, detailsPath: null, output, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Verifies the symbol evidence, then requires the configured share of the executable lines and conditions added since
@@ -85,7 +85,7 @@ public sealed class CoverageVerifier
     /// <exception cref="InvalidOperationException">The coverage is below the threshold, the evidence does not match, or Git failed.</exception>
     /// <exception cref="InvalidDataException">A report, the diff, or the evidence is invalid, or changed code has no coverage.</exception>
     /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
-    public Task Verify(
+    public async Task Verify(
         string root,
         IReadOnlyList<string> reports,
         string baseRevision,
@@ -99,14 +99,14 @@ public sealed class CoverageVerifier
         ArgumentNullException.ThrowIfNull(baseRevision);
         ArgumentNullException.ThrowIfNull(symbolEvidencePath);
         ArgumentNullException.ThrowIfNull(gateEvidencePath);
-        return Verify(root, reports, new CoverageVerificationOptions
+        await Verify(root, reports, new CoverageVerificationOptions
         {
             BaseRevision = baseRevision,
             SymbolEvidencePath = symbolEvidencePath,
             GateEvidencePath = gateEvidencePath,
             Details = details,
             DetailsPath = detailsPath,
-        }, output, ct);
+        }, output, ct).ConfigureAwait(false);
     }
 
     /// <summary>Verifies owner coverage of the committed sources selected by the options and the repository policy.</summary>
@@ -118,7 +118,7 @@ public sealed class CoverageVerifier
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     /// <exception cref="InvalidDataException">An executable source has no owning report or supplied coverage or symbols are invalid.</exception>
     /// <exception cref="InvalidOperationException">The measured coverage is below policy, the working tree is dirty, or Git failed.</exception>
-    public Task Verify(string root, IReadOnlyList<string> reports, CoverageVerificationOptions options, TextWriter output, CancellationToken ct)
+    public async Task Verify(string root, IReadOnlyList<string> reports, CoverageVerificationOptions options, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(reports);
@@ -126,7 +126,7 @@ public sealed class CoverageVerifier
         ArgumentNullException.ThrowIfNull(options.SymbolEvidencePath);
         ArgumentNullException.ThrowIfNull(options.GateEvidencePath);
         ArgumentNullException.ThrowIfNull(output);
-        return CoverageGate.Verify(root, [.. reports], options, _machine.Run, output, ct);
+        await CoverageGate.Verify(root, [.. reports], options, _machine.Run, output, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reports the changed executable lines and conditions in the Git index, using local Cobertura reports and Release symbols.</summary>
@@ -138,8 +138,8 @@ public sealed class CoverageVerifier
     /// <exception cref="InvalidOperationException">Tracked files differ from the index, the policy is absent, or Git failed.</exception>
     /// <exception cref="InvalidDataException">An unreported included source file lacks matching symbols that show it has no executable code, or the diff, report, or symbols are invalid.</exception>
     /// <exception cref="TimeoutException">Git did not finish in time.</exception>
-    public Task MeasureStaged(string root, IReadOnlyList<string> reports, TextWriter output, CancellationToken ct) =>
-        MeasureStaged(root, reports, baseRevision: null, output, ct);
+    public async Task MeasureStaged(string root, IReadOnlyList<string> reports, TextWriter output, CancellationToken ct) =>
+        await MeasureStaged(root, reports, baseRevision: null, output, ct).ConfigureAwait(false);
 
     /// <summary>Measures the changed lines and conditions in the index relative to a Git base.</summary>
     /// <param name="root">The repository root.</param>
@@ -167,8 +167,8 @@ public sealed class CoverageVerifier
     /// <exception cref="InvalidOperationException">Tracked files differ from the index, evidence records another tree, the policy is absent, or Git failed.</exception>
     /// <exception cref="InvalidDataException">Evidence or a report is invalid, its recorded hash differs, or included staged code has no coverage or matching symbols.</exception>
     /// <exception cref="TimeoutException">Git did not finish in time.</exception>
-    public Task MeasureStagedWithEvidence(string root, IReadOnlyList<string> evidence, TextWriter output, CancellationToken ct) =>
-        MeasureStagedWithEvidence(root, evidence, baseRevision: null, output, ct);
+    public async Task MeasureStagedWithEvidence(string root, IReadOnlyList<string> evidence, TextWriter output, CancellationToken ct) =>
+        await MeasureStagedWithEvidence(root, evidence, baseRevision: null, output, ct).ConfigureAwait(false);
 
     /// <summary>Measures the verified staged tree relative to a Git base using the captured coverage evidence.</summary>
     /// <param name="root">The repository root.</param>

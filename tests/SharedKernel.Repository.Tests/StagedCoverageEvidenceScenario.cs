@@ -20,6 +20,9 @@ internal sealed class StagedCoverageEvidenceScenario : IDisposable
     /// <summary>Gets the process requests of the tool.</summary>
     public ProcessLog Processes { get; }
 
+    /// <summary>Gets the repository root that holds the captured evidence.</summary>
+    public string Root => _scope.Root;
+
     /// <summary>Gets or sets the current Git index tree.</summary>
     public string Tree { get; set; } = CurrentTree;
 
@@ -30,20 +33,20 @@ internal sealed class StagedCoverageEvidenceScenario : IDisposable
     public bool Unstaged { get; set; }
 
     /// <summary>Runs integrated capture and has the test process generate Cobertura from those line numbers.</summary>
-    public Task<RepositoryToolResult> Capture(string directory, params int[] lines)
+    public async Task<RepositoryToolResult> Capture(string directory, params int[] lines)
     {
         _report = CoverageTestScope.Report("src/Core.cs", lines.Select(static line => (line, true, (string?)null)));
         _scope.Repository.WriteSelectionIn(directory, CoverageTestScope.Revision, ("library", [CoreTests]));
-        return Invoke("run", "--selection", directory, "--slice", "library", "--coverage", "--coverage-evidence");
+        return await Invoke("run", "--selection", directory, "--slice", "library", "--coverage", "--coverage-evidence");
     }
 
     /// <summary>Measures using the evidence produced by each supplied capture directory.</summary>
-    public Task<RepositoryToolResult> Measure(params string[] directories) =>
-        Invoke(["coverage", "measure-staged", .. directories.SelectMany(static directory => new[] { "--evidence", EvidencePath(directory) })]);
+    public async Task<RepositoryToolResult> Measure(params string[] directories) =>
+        await Invoke(["coverage", "measure-staged", .. directories.SelectMany(static directory => new[] { "--evidence", EvidencePath(directory) })]);
 
     /// <summary>Invokes the CI tool with the scenario's working tree and recorded processes.</summary>
-    public Task<RepositoryToolResult> Invoke(params string[] arguments) =>
-        RepositoryToolInvocation.Run(_scope.Root, arguments, Processes.Run, TestContext.Current.CancellationToken);
+    public async Task<RepositoryToolResult> Invoke(params string[] arguments) =>
+        await RepositoryToolInvocation.Run(_scope.Root, arguments, Processes.Run, TestContext.Current.CancellationToken);
 
     /// <summary>Replaces the contents of an evidence file to exercise validation failures.</summary>
     public void ChangeEvidence(string directory, string content) => _scope.WriteFile(EvidencePath(directory), content);

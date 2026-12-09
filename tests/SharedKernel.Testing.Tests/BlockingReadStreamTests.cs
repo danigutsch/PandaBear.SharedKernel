@@ -197,4 +197,25 @@ public sealed class BlockingReadStreamTests
         nullPrefix.ShouldThrow<ArgumentNullException>();
         nullRemainder.ShouldThrow<ArgumentNullException>();
     }
+
+    [Fact]
+    public static async Task Blocking_read_stream_blocks_a_read_into_an_array_segment_until_released()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var stream = new BlockingReadStream([], [3, 4]);
+        var buffer = new byte[4];
+
+        // Act
+        var blockedRead = stream.ReadAsync(buffer, 1, 2, ct);
+        await stream.Blocked.WaitAsync(FailureGuard, ct);
+        var completedBeforeRelease = blockedRead.IsCompleted;
+        stream.Release();
+        var count = await blockedRead.WaitAsync(FailureGuard, ct);
+
+        // Assert
+        completedBeforeRelease.ShouldBeFalse();
+        count.ShouldBe(2);
+        buffer.ShouldBe(new byte[] { 0, 3, 4, 0 });
+    }
 }

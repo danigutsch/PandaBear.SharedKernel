@@ -351,7 +351,7 @@ internal static class RepoConfigCommandLine
                 result.AddError("--feature and --with cannot be combined.");
             }
         });
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
         {
             var languageId = parseResult.GetRequiredValue(language);
             var featureIds = parseResult.GetValue(feature) ?? [];
@@ -361,7 +361,7 @@ internal static class RepoConfigCommandLine
                 featureIds = [.. RepositoryFeature.DefaultsFor(repositoryLanguage).Select(static item => item.Id), .. additions];
             }
 
-            return RepositoryScaffold.Run(
+            return await RepositoryScaffold.Run(
                 root.GetDirectory(parseResult),
                 parseResult.GetValue(name),
                 parseResult.GetRequiredValue(branch),
@@ -390,7 +390,7 @@ internal static class RepoConfigCommandLine
                 parseResult.GetValue(force),
                 output,
                 error,
-                ct);
+                ct).ConfigureAwait(false);
         });
         return command;
     }
@@ -783,7 +783,7 @@ internal static class RepoConfigCommandLine
             using var stderr = PodmanFileLogRunner.OpenLog(Path.Combine(logPath, "stderr.log"));
             return await Run(new PodmanFileLogRunner(duration, stdout, stderr, parseResult.GetRequiredValue(maxLogBytes))).ConfigureAwait(false);
 
-            Task<int> Run(IProcessRunner runner) => ResourceBudgetPodmanAbort.RunParticipant(
+            async Task<int> Run(IProcessRunner runner) => await ResourceBudgetPodmanAbort.RunParticipant(
                 (token, reportTeardown) => IsolatedPodman.Run(
                     environment.PodmanHost ?? PodmanDnsHost.Current(),
                     parseResult.GetRequiredValue(imageStore),
@@ -797,7 +797,7 @@ internal static class RepoConfigCommandLine
                     reportTeardown,
                     environment.IsolatedPodmanOwnedProcessWait,
                     token),
-                ct);
+                ct).ConfigureAwait(false);
         });
         return command;
     }
@@ -1061,11 +1061,11 @@ internal static class RepoConfigCommandLine
         {
             commands, logDirectory, keepContainer, cli, root
         };
-        SetGuardedAction(command, (parseResult, output, _, ct) =>
+        SetGuardedAction(command, async (parseResult, output, _, ct) =>
         {
             var rootPath = root.GetExistingDirectory(parseResult);
             var cliPath = parseResult.GetValue(cli);
-            return DevcontainerVerification.Run(
+            return await DevcontainerVerification.Run(
                 new DevcontainerVerificationOptions(
                     rootPath,
                     parseResult.GetValue(commands) ?? [],
@@ -1074,17 +1074,17 @@ internal static class RepoConfigCommandLine
                     cliPath is null ? null : Path.GetFullPath(cliPath, rootPath)),
                 environment.DevcontainerHost ?? DevcontainerHost.Current(),
                 output,
-                ct);
+                ct).ConfigureAwait(false);
         });
         return command;
     }
 
     private static void SetGuardedAction(Command command, Func<ParseResult, TextWriter, TextWriter, CancellationToken, Task<int>> action) =>
-        command.SetAction((parseResult, ct) =>
+        command.SetAction(async (parseResult, ct) =>
         {
             var output = parseResult.InvocationConfiguration.Output;
             var error = parseResult.InvocationConfiguration.Error;
-            return RepoConfigToolApplication.Guard(error, () => action(parseResult, output, error, ct), ct);
+            return await RepoConfigToolApplication.Guard(error, () => action(parseResult, output, error, ct), ct).ConfigureAwait(false);
         });
 
     private static int ParseLimit(ArgumentResult result)

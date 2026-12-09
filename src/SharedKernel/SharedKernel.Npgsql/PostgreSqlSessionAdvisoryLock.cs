@@ -12,8 +12,8 @@ public static class PostgreSqlSessionAdvisoryLock
     /// <param name="lockKey">The exact advisory lock identity.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The existing provider operation or lock lease.</returns>
-    public static ValueTask<IAsyncDisposable> AcquireKey(NpgsqlDataSource dataSource, PostgreSqlLockKey lockKey, CancellationToken ct) =>
-        Acquire(dataSource, lockKey.Value, ct);
+    public static async ValueTask<IAsyncDisposable> AcquireKey(NpgsqlDataSource dataSource, PostgreSqlLockKey lockKey, CancellationToken ct) =>
+        await Acquire(dataSource, lockKey.Value, ct);
 
     private const string AcquireSql = "SELECT pg_advisory_lock(@lockKey);";
     private const string ReleaseSql = "SELECT pg_advisory_unlock(@lockKey);";

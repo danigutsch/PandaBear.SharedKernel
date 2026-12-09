@@ -123,5 +123,5 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
         return RecoveryDocker.ParseBoolean(observation, "empty", "occupied");
     }
 
-    private Task<string> Exec(CancellationToken ct, params string[] arguments) => target.Docker.Run(ct, ["exec", helper, .. arguments]);
+    private async Task<string> Exec(CancellationToken ct, params string[] arguments) => await target.Docker.Run(ct, ["exec", helper, .. arguments]).ConfigureAwait(false);
 }

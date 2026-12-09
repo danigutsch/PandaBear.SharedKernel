@@ -53,9 +53,9 @@ public static class HttpResponseShouldAssertionExtensions
     /// <returns>A detached JSON object for additional assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static Task<JsonElement> ShouldBeProblem(this HttpResponseMessage actual, HttpStatusCode expectedStatus,
+    public static async Task<JsonElement> ShouldBeProblem(this HttpResponseMessage actual, HttpStatusCode expectedStatus,
         string? expectedDetail, string? expectedCode, string userMessage, CancellationToken cancellationToken = default) =>
-        WithUserMessage(userMessage, () => actual.ShouldBeProblem(expectedStatus, expectedDetail, expectedCode, cancellationToken));
+        await WithUserMessage(userMessage, () => actual.ShouldBeProblem(expectedStatus, expectedDetail, expectedCode, cancellationToken)).ConfigureAwait(false);
 
     /// <summary>Verifies a 400 problem response with a nonempty validation errors object.</summary>
     /// <param name="actual">The response, which remains owned by the caller.</param>
@@ -94,9 +94,9 @@ public static class HttpResponseShouldAssertionExtensions
     /// <returns>A detached JSON object for additional assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static Task<JsonElement> ShouldBeValidationProblem(this HttpResponseMessage actual,
+    public static async Task<JsonElement> ShouldBeValidationProblem(this HttpResponseMessage actual,
         string? expectedDetail, string? expectedCode, string userMessage, CancellationToken cancellationToken = default) =>
-        WithUserMessage(userMessage, () => actual.ShouldBeValidationProblem(expectedDetail, expectedCode, cancellationToken));
+        await WithUserMessage(userMessage, () => actual.ShouldBeValidationProblem(expectedDetail, expectedCode, cancellationToken)).ConfigureAwait(false);
 
     /// <summary>Verifies that a case-sensitive validation field exists and returns its messages.</summary>
     /// <param name="actual">The parsed validation problem.</param>

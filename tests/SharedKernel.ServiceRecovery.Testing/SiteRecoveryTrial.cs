@@ -76,6 +76,6 @@ internal sealed class SiteRecoveryTrial : IAsyncDisposable
         _root.Delete(recursive: true);
     }
 
-    private static Task<string> Token(RecoveryTestSite site, string name, string scope, CancellationToken ct) =>
-        site.ComposeCommand(ct, "exec", "-T", site.Forge, "forgejo", "admin", "user", "generate-access-token", "--username", "example-owner", "--token-name", name, "--scopes", scope, "--raw");
+    private static async Task<string> Token(RecoveryTestSite site, string name, string scope, CancellationToken ct) =>
+        await site.ComposeCommand(ct, "exec", "-T", site.Forge, "forgejo", "admin", "user", "generate-access-token", "--username", "example-owner", "--token-name", name, "--scopes", scope, "--raw");
 }

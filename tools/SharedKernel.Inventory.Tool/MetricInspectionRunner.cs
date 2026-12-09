@@ -91,8 +91,8 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         return 0;
     }
 
-    private static Task<Result<JsonArray>> Rules(string root, MetricRuleSource? source, CancellationToken token) => source is null
-        ? Task.FromResult(Result.Error<JsonArray>("Declare the mounted rule directory.")) : MetricRuleCatalog.Read(root, source.Directory, token);
+    private static async Task<Result<JsonArray>> Rules(string root, MetricRuleSource? source, CancellationToken token) => source is null
+        ? Result.Error<JsonArray>("Declare the mounted rule directory.") : await MetricRuleCatalog.Read(root, source.Directory, token).ConfigureAwait(false);
 
     private async Task<Result<JsonElement>> Read(MetricQuery query, Uri origin, CancellationToken token)
     {

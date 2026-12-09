@@ -33,8 +33,8 @@ public sealed class PostgreSqlCatalogSnapshot : IEquatable<PostgreSqlCatalogSnap
     /// <returns>The snapshot.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="dataSource"/> is <see langword="null"/>.</exception>
     /// <exception cref="NpgsqlException">The database could not be read.</exception>
-    public static Task<PostgreSqlCatalogSnapshot> Capture(NpgsqlDataSource dataSource, CancellationToken ct) =>
-        Capture(dataSource, static _ => true, ct);
+    public static async Task<PostgreSqlCatalogSnapshot> Capture(NpgsqlDataSource dataSource, CancellationToken ct) =>
+        await Capture(dataSource, static _ => true, ct);
 
     /// <summary>
     /// Captures the schemas, other than <c>information_schema</c> and the <c>pg_</c> system schemas, that

@@ -12,8 +12,8 @@ internal static class BaselineGitTestOperations
     }
 
     /// <summary>Runs <c>baseline &lt;verb&gt;</c> against the repository.</summary>
-    public static Task<TemporaryGitRepository.CommandResult> Baseline(TemporaryGitRepository repository, string verb, bool force = false) =>
-        repository.RunCommand(force ? ["baseline", verb, "--root", repository.RootPath, "--force"] : ["baseline", verb, "--root", repository.RootPath], TestContext.Current.CancellationToken);
+    public static async Task<TemporaryGitRepository.CommandResult> Baseline(TemporaryGitRepository repository, string verb, bool force = false) =>
+        await repository.RunCommand(force ? ["baseline", verb, "--root", repository.RootPath, "--force"] : ["baseline", verb, "--root", repository.RootPath], TestContext.Current.CancellationToken);
 
     /// <summary>Reads a local Git setting, or returns an empty string when it is not set.</summary>
     public static async Task<string> ConfigValue(TemporaryGitRepository repository, string key)

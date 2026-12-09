@@ -78,15 +78,15 @@ public sealed class ConfirmationState<TKey>
     /// the page (see <see cref="FocusHelper.TryFocus"/>).
     /// </summary>
     /// <returns>A task that completes when focus has moved or there was nothing to focus.</returns>
-    public Task MoveFocus()
+    public async Task MoveFocus()
     {
         if (_focus is not { } target)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         _focus = null;
-        return FocusHelper.TryFocus(target()).AsTask();
+        await FocusHelper.TryFocus(target()).AsTask().ConfigureAwait(false);
     }
 
     /// <summary>Asks for focus on the opener of a row at the next <see cref="MoveFocus"/>.</summary>

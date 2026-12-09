@@ -107,4 +107,23 @@ public sealed class DisposalTrackingStreamTests
         // Act, Assert
         create.ShouldThrow<ArgumentNullException>();
     }
+
+    [Fact]
+    public static async Task Disposal_tracking_stream_flushes_the_inner_stream()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var destination = new MemoryStream();
+        using var inner = new BufferedStream(destination, bufferSize: 16);
+        using var stream = new DisposalTrackingStream(inner);
+        await stream.WriteAsync(new byte[] { 1, 2, 3 }, ct);
+        var writtenBeforeFlush = destination.Length;
+
+        // Act
+        await stream.FlushAsync(ct);
+
+        // Assert
+        writtenBeforeFlush.ShouldBe(0);
+        destination.ToArray().ShouldBe(new byte[] { 1, 2, 3 });
+    }
 }

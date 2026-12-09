@@ -52,8 +52,8 @@ public sealed class ThrowingDistributedCache : IDistributedCache
     public byte[]? Get(string key) => Fails(DistributedCacheOperation.Get, key) ? Throw<byte[]?>() : _inner!.Get(key);
 
     /// <inheritdoc />
-    public Task<byte[]?> GetAsync(string key, CancellationToken token = default) =>
-        Fails(DistributedCacheOperation.Get, key) ? Task.FromException<byte[]?>(_failure) : _inner!.GetAsync(key, token);
+    public async Task<byte[]?> GetAsync(string key, CancellationToken token = default) =>
+        await (Fails(DistributedCacheOperation.Get, key) ? Task.FromException<byte[]?>(_failure) : _inner!.GetAsync(key, token)).ConfigureAwait(false);
 
     /// <inheritdoc />
     public void Set(string key, byte[] value, DistributedCacheEntryOptions options)
@@ -69,10 +69,10 @@ public sealed class ThrowingDistributedCache : IDistributedCache
     }
 
     /// <inheritdoc />
-    public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default)
+    public async Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default)
     {
         LastSetOptions = options;
-        return Fails(DistributedCacheOperation.Set, key) ? Task.FromException(_failure) : _inner!.SetAsync(key, value, options, token);
+        await (Fails(DistributedCacheOperation.Set, key) ? Task.FromException(_failure) : _inner!.SetAsync(key, value, options, token)).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -88,8 +88,8 @@ public sealed class ThrowingDistributedCache : IDistributedCache
     }
 
     /// <inheritdoc />
-    public Task RefreshAsync(string key, CancellationToken token = default) =>
-        Fails(DistributedCacheOperation.Refresh, key) ? Task.FromException(_failure) : _inner!.RefreshAsync(key, token);
+    public async Task RefreshAsync(string key, CancellationToken token = default) =>
+        await (Fails(DistributedCacheOperation.Refresh, key) ? Task.FromException(_failure) : _inner!.RefreshAsync(key, token)).ConfigureAwait(false);
 
     /// <inheritdoc />
     public void Remove(string key)
@@ -105,10 +105,10 @@ public sealed class ThrowingDistributedCache : IDistributedCache
     }
 
     /// <inheritdoc />
-    public Task RemoveAsync(string key, CancellationToken token = default)
+    public async Task RemoveAsync(string key, CancellationToken token = default)
     {
         LastRemoveCancellationToken = token;
-        return Fails(DistributedCacheOperation.Remove, key) ? Task.FromException(_failure) : _inner!.RemoveAsync(key, token);
+        await (Fails(DistributedCacheOperation.Remove, key) ? Task.FromException(_failure) : _inner!.RemoveAsync(key, token)).ConfigureAwait(false);
     }
 
     private bool Fails(DistributedCacheOperation operation, string key)

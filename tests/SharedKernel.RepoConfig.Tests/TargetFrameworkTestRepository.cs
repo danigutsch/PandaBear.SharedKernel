@@ -52,12 +52,12 @@ internal static class TargetFrameworkTestRepository
         files.ToDictionary(static file => file.Path, static file => file.Content, StringComparer.Ordinal);
 
     /// <summary>Creates a Git repository that holds the files and the configuration.</summary>
-    public static Task<TemporaryGitRepository> Create(IReadOnlyDictionary<string, string> files, string? configuration = null) =>
-        GherkinTestRepository.Create(files, configuration ?? Configuration());
+    public static async Task<TemporaryGitRepository> Create(IReadOnlyDictionary<string, string> files, string? configuration = null) =>
+        await GherkinTestRepository.Create(files, configuration ?? Configuration());
 
     /// <summary>Runs <c>verify-target-frameworks</c> against the repository.</summary>
-    public static Task<TemporaryGitRepository.CommandResult> Run(TemporaryGitRepository repository) =>
-        repository.RunCommand(["verify-target-frameworks", "--root", repository.RootPath], TestContext.Current.CancellationToken);
+    public static async Task<TemporaryGitRepository.CommandResult> Run(TemporaryGitRepository repository) =>
+        await repository.RunCommand(["verify-target-frameworks", "--root", repository.RootPath], TestContext.Current.CancellationToken);
 
     /// <summary>Returns the standard error lines of a failed run, or the unexpected output of a successful one.</summary>
     public static string[] ErrorLines(TemporaryGitRepository.CommandResult result) => GherkinTestRepository.ErrorLines(result);

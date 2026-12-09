@@ -27,10 +27,10 @@ internal static class CulturePathRedirectTestApp
     }
 
     /// <summary>Sends a request through the in-memory server without following redirects.</summary>
-    public static Task<HttpContext> Send(WebApplication app, string method, string path, Action<HttpRequest>? configure = null)
+    public static async Task<HttpContext> Send(WebApplication app, string method, string path, Action<HttpRequest>? configure = null)
     {
         var server = (TestServer)app.Services.GetRequiredService<IServer>();
-        return server.SendAsync(context =>
+        return await server.SendAsync(context =>
         {
             context.Request.Method = method;
             context.Request.Path = path;

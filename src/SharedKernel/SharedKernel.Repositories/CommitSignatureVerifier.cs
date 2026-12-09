@@ -107,13 +107,13 @@ public static class CommitSignatureVerifier
             : throw Failure($"{name} ref does not resolve to a commit.");
     }
 
-    private static Task<CapturedProcessOutput> RunGit(string directory, string[] arguments, CancellationToken ct)
+    private static async Task<CapturedProcessOutput> RunGit(string directory, string[] arguments, CancellationToken ct)
     {
         var git = GitProcess.Default;
         var start = git.CreateStartInfo(directory, arguments);
         start.Environment["GIT_NO_REPLACE_OBJECTS"] = "1";
         start.Environment["GIT_NO_LAZY_FETCH"] = "1";
-        return git.Run(start, MaxOutputBytes, ReadOnlyMemory<byte>.Empty, ct);
+        return await git.Run(start, MaxOutputBytes, ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
     }
 
     private static string ReadText(CapturedProcessOutput result) => Encoding.ASCII.GetString(result.StandardOutput.Span).TrimEnd('\r', '\n');

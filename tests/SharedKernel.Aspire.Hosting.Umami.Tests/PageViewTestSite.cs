@@ -28,10 +28,10 @@ internal sealed class PageViewTestSite : IAsyncDisposable
         builder.AddPageViews().AddUmami();
 
         var app = builder.Build();
-        app.Use((context, next) =>
+        app.Use(async (context, next) =>
         {
             context.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7");
-            return next(context);
+            await next(context);
         });
         app.UsePageViews();
         app.MapGet("/{**path}", () => TypedResults.Content("<!doctype html><title>Viagens</title>", "text/html"));
@@ -54,8 +54,8 @@ internal sealed class PageViewTestSite : IAsyncDisposable
     /// <summary>Stops the site, which first sends what is still queued.</summary>
     /// <param name="ct">Cancels the stop.</param>
     /// <returns>A task that completes when the site has stopped.</returns>
-    internal Task Stop(CancellationToken ct) => _app.StopAsync(ct);
+    internal async Task Stop(CancellationToken ct) => await _app.StopAsync(ct);
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _app.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _app.DisposeAsync();
 }

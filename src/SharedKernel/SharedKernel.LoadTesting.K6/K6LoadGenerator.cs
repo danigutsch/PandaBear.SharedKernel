@@ -56,12 +56,12 @@ public sealed class K6LoadGenerator : ILoadGenerator
     /// k6 exits 0 when it cannot write the end-of-test summary, so a container run that exits 0 without
     /// <c>k6-summary.json</c> in the run directory throws <see cref="InvalidOperationException"/>.
     /// </remarks>
-    public Task<int> Run(LoadGeneratorRun run, CancellationToken ct)
+    public async Task<int> Run(LoadGeneratorRun run, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(run);
-        return run.Container is { } container
+        return await (run.Container is { } container
             ? RunContainer(run, container, ct)
-            : RunToExit(K6StartInfo.Local(run), ct);
+            : RunToExit(K6StartInfo.Local(run), ct)).ConfigureAwait(false);
     }
 
     private async Task<int> RunContainer(LoadGeneratorRun run, LoadTestContainer container, CancellationToken ct)

@@ -1582,7 +1582,8 @@ public sealed class StyleCodeFixProviderTests
                 Analyzers.StyleDiagnosticIds.DirectCurrentTime,
                 Analyzers.StyleDiagnosticIds.CaseInsensitiveJsonContext,
                 Analyzers.StyleDiagnosticIds.FileNameMismatch,
-                Analyzers.StyleDiagnosticIds.GuardedResultProjection
+                Analyzers.StyleDiagnosticIds.GuardedResultProjection,
+                Analyzers.StyleDiagnosticIds.ElidedAwait
             ]);
     }
 
@@ -1777,7 +1778,8 @@ public sealed class StyleCodeFixProviderTests
         // Assert
         supportedDiagnosticIds.ShouldBe([
                 Analyzers.StyleDiagnosticIds.AsyncSuffix,
-                Analyzers.StyleDiagnosticIds.GuardedResultProjection
+                Analyzers.StyleDiagnosticIds.GuardedResultProjection,
+                Analyzers.StyleDiagnosticIds.ElidedAwait
             ]);
     }
 

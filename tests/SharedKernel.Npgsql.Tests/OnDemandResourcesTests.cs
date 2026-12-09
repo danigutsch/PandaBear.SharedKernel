@@ -65,10 +65,10 @@ public sealed class OnDemandResourcesTests
             });
             using var gate = new Barrier(2);
             var demand = Task.Run(
-                () =>
+                async () =>
                 {
                     gate.SignalAndWait(ct);
-                    return resources.Get("racing", ct);
+                    return await resources.Get("racing", ct);
                 },
                 ct);
             var disposal = Task.Run(

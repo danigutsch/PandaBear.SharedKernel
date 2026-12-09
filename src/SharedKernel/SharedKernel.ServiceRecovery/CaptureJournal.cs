@@ -115,8 +115,8 @@ internal sealed record CaptureJournal(RecoveryInstance Source, string Output, bo
         await Finish(ct).ConfigureAwait(false);
     }
 
-    private Task<string> Finish(CancellationToken ct) => Source.Docker.Sql(Source.Postgres, "postgres",
-        $"DELETE FROM {Table} WHERE database_name='{Source.Database}' AND operation='{Operation}'", ct);
+    private async Task<string> Finish(CancellationToken ct) => await Source.Docker.Sql(Source.Postgres, "postgres",
+        $"DELETE FROM {Table} WHERE database_name='{Source.Database}' AND operation='{Operation}'", ct).ConfigureAwait(false);
 
     private static string ArchiveKey(string output) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(output)));
 }

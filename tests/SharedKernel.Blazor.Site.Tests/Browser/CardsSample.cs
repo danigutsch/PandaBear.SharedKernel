@@ -52,10 +52,10 @@ public sealed class CardsSample : ComponentBase
     /// <param name="page">The page.</param>
     /// <param name="selector">The CSS selector.</param>
     /// <returns>The bottom edges in CSS pixels, in document order.</returns>
-    internal static Task<double[]> Bottoms(LayoutPage page, string selector)
+    internal static async Task<double[]> Bottoms(LayoutPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
-        return page.Page.EvaluateAsync<double[]>("(selector) => [...document.querySelectorAll(selector)].map(element => element.getBoundingClientRect().bottom)", selector);
+        return await page.Page.EvaluateAsync<double[]>("(selector) => [...document.querySelectorAll(selector)].map(element => element.getBoundingClientRect().bottom)", selector);
     }
 
     /// <inheritdoc />

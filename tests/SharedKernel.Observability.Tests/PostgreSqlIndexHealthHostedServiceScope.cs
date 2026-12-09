@@ -43,9 +43,9 @@ internal sealed class PostgreSqlIndexHealthHostedServiceScope : IAsyncDisposable
     }
 
     /// <summary>Waits up to ten seconds for a collection metric tagged with the "unavailable" outcome and returns true once it is seen.</summary>
-    public Task<bool> WaitForUnavailableCollection(CancellationToken ct)
+    public async Task<bool> WaitForUnavailableCollection(CancellationToken ct)
     {
-        return unavailableCollectionObserved.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        return await unavailableCollectionObserved.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
     }
 
     /// <summary>Reads the native Npgsql pool dimension for the monitor pools while the worker is running.</summary>

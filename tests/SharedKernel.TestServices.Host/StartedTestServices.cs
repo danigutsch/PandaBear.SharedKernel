@@ -27,5 +27,5 @@ internal sealed class StartedTestServices(IReadOnlyList<(string Variable, string
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => stop();
+    public async ValueTask DisposeAsync() => await stop();
 }

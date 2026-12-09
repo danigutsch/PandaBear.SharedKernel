@@ -89,7 +89,7 @@ public sealed class ListDelete<TKey>
     /// <c>OnAfterRenderAsync</c>. It does nothing without a request or a captured element, and never fails the page.
     /// </summary>
     /// <returns>A task that completes when focus has moved or there was nothing to focus.</returns>
-    public Task MoveFocus() => _confirmation.MoveFocus();
+    public async Task MoveFocus() => await _confirmation.MoveFocus().ConfigureAwait(false);
 
     /// <summary>
     /// Leaves the confirmation and runs the deletion. A deletion that succeeded, or found the row already gone, calls

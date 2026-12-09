@@ -68,10 +68,10 @@ internal sealed class PageViewTestApp : IAsyncDisposable
         builder.Services.AddHttpClient(UmamiPageViewBuilderExtensions.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => umami);
 
         var app = builder.Build();
-        app.Use((context, next) =>
+        app.Use(async (context, next) =>
         {
             context.Connection.RemoteIpAddress = visitorAddress ?? PageContexts.VisitorAddress;
-            return next(context);
+            await next(context);
         });
         app.UsePageViews();
         app.MapGet("/site.css", () => TypedResults.Text("body { color: black; }", "text/css"));
@@ -103,7 +103,7 @@ internal sealed class PageViewTestApp : IAsyncDisposable
 
     /// <summary>Stops the site, which first sends what is still queued.</summary>
     /// <returns>A task that completes when the site has stopped.</returns>
-    internal Task Stop() => _app.StopAsync(TestContext.Current.CancellationToken);
+    internal async Task Stop() => await _app.StopAsync(TestContext.Current.CancellationToken);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

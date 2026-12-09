@@ -55,9 +55,9 @@ public sealed class PackageConsumptionWorkspace : IDisposable
     /// Builds the consumer project.
     /// </summary>
     /// <returns>The dotnet build output.</returns>
-    public Task<string> Build()
+    public async Task<string> Build()
     {
-        return DotNetCli.Run(ProjectDirectory, "build", ProjectFilePath, "--nologo", "--verbosity", "normal");
+        return await DotNetCli.Run(ProjectDirectory, "build", ProjectFilePath, "--nologo", "--verbosity", "normal");
     }
 
     /// <summary>
@@ -65,9 +65,9 @@ public sealed class PackageConsumptionWorkspace : IDisposable
     /// </summary>
     /// <param name="arguments">Additional arguments passed after <c>dotnet run</c>.</param>
     /// <returns>The dotnet run output.</returns>
-    public Task<string> Run(params string[] arguments)
+    public async Task<string> Run(params string[] arguments)
     {
-        return DotNetCli.Run(ProjectDirectory, ["run", "--project", ProjectFilePath, "--no-build", .. arguments]);
+        return await DotNetCli.Run(ProjectDirectory, ["run", "--project", ProjectFilePath, "--no-build", .. arguments]);
     }
 
     /// <summary>
@@ -75,9 +75,9 @@ public sealed class PackageConsumptionWorkspace : IDisposable
     /// </summary>
     /// <param name="arguments">Additional arguments passed after <c>dotnet publish</c>.</param>
     /// <returns>The dotnet publish output.</returns>
-    public Task<string> Publish(params string[] arguments)
+    public async Task<string> Publish(params string[] arguments)
     {
-        return DotNetCli.Run(ProjectDirectory, ["publish", ProjectFilePath, .. arguments]);
+        return await DotNetCli.Run(ProjectDirectory, ["publish", ProjectFilePath, .. arguments]);
     }
 
     /// <summary>
@@ -160,10 +160,10 @@ public sealed class PackageConsumptionWorkspace : IDisposable
     /// </summary>
     /// <param name="projectName">The name of the additional project.</param>
     /// <returns>The dotnet build output.</returns>
-    public Task<string> BuildProject(string projectName)
+    public async Task<string> BuildProject(string projectName)
     {
         var projectFilePath = Path.Combine(RootPath, projectName, projectName + ".csproj");
-        return DotNetCli.Run(Path.Combine(RootPath, projectName), "build", projectFilePath, "--nologo", "--verbosity", "normal");
+        return await DotNetCli.Run(Path.Combine(RootPath, projectName), "build", projectFilePath, "--nologo", "--verbosity", "normal");
     }
 
     /// <summary>
@@ -183,9 +183,9 @@ public sealed class PackageConsumptionWorkspace : IDisposable
     /// </summary>
     /// <param name="diagnosticId">The diagnostic identifier to fix (for example <c>SKMED004</c>).</param>
     /// <returns>The dotnet format output.</returns>
-    public Task<string> Format(string diagnosticId)
+    public async Task<string> Format(string diagnosticId)
     {
-        return DotNetCli.Run(ProjectDirectory, "format", ProjectFilePath, "--diagnostics", diagnosticId);
+        return await DotNetCli.Run(ProjectDirectory, "format", ProjectFilePath, "--diagnostics", diagnosticId);
     }
 
     /// <summary>

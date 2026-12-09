@@ -54,14 +54,14 @@ public sealed class CiMachine
     /// <summary>Runs a process and returns its standard output.</summary>
     /// <exception cref="InvalidOperationException">The process could not start or exited with a non-zero code.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled; the process tree is terminated first.</exception>
-    internal Task<string> Run(string fileName, string[] arguments, string workingDirectory, CancellationToken ct) =>
-        Run(fileName, arguments, workingDirectory, Timeout.InfiniteTimeSpan, static _ => { }, null, ct);
+    internal async Task<string> Run(string fileName, string[] arguments, string workingDirectory, CancellationToken ct) =>
+        await Run(fileName, arguments, workingDirectory, Timeout.InfiniteTimeSpan, static _ => { }, null, ct).ConfigureAwait(false);
 
     /// <summary>Runs a process whose start information <paramref name="configure"/> adjusts, and returns its standard output.</summary>
     /// <exception cref="InvalidOperationException">The process could not start or exited with a non-zero code.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled; the process tree is terminated first.</exception>
-    internal Task<string> RunConfigured(string fileName, string[] arguments, string workingDirectory, Action<ProcessStartInfo> configure, CancellationToken ct) =>
-        Run(fileName, arguments, workingDirectory, Timeout.InfiniteTimeSpan, configure, null, ct);
+    internal async Task<string> RunConfigured(string fileName, string[] arguments, string workingDirectory, Action<ProcessStartInfo> configure, CancellationToken ct) =>
+        await Run(fileName, arguments, workingDirectory, Timeout.InfiniteTimeSpan, configure, null, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Runs a process and writes each of its output lines to <paramref name="echo"/> with its UTC time as the line arrives,
@@ -69,8 +69,8 @@ public sealed class CiMachine
     /// </summary>
     /// <exception cref="InvalidOperationException">The process could not start or exited with a non-zero code.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled; the process tree is terminated first.</exception>
-    internal Task<string> RunStreaming(string fileName, string[] arguments, string workingDirectory, TextWriter echo, CancellationToken ct) =>
-        Run(fileName, arguments, workingDirectory, Timeout.InfiniteTimeSpan, static _ => { }, echo, ct);
+    internal async Task<string> RunStreaming(string fileName, string[] arguments, string workingDirectory, TextWriter echo, CancellationToken ct) =>
+        await Run(fileName, arguments, workingDirectory, Timeout.InfiniteTimeSpan, static _ => { }, echo, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Runs Git as <see cref="Run(string, string[], string, CancellationToken)"/> runs it: without a prompt or the inherited
@@ -80,8 +80,8 @@ public sealed class CiMachine
     /// <exception cref="InvalidOperationException">Git could not start, wrote more output than the limit, or exited with a non-zero code.</exception>
     /// <exception cref="TimeoutException">Git did not exit within <see cref="GitTimeout"/>; its process tree is terminated first.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled; the process tree is terminated first.</exception>
-    internal Task<string> RunGit(string[] arguments, string workingDirectory, CancellationToken ct) =>
-        Run("git", arguments, workingDirectory, ct);
+    internal async Task<string> RunGit(string[] arguments, string workingDirectory, CancellationToken ct) =>
+        await Run("git", arguments, workingDirectory, ct).ConfigureAwait(false);
 
     /// <summary>Returns <paramref name="fileName"/> when it is fully qualified, and otherwise finds it with the resolver.</summary>
     /// <exception cref="InvalidOperationException">The resolver does not find the command.</exception>

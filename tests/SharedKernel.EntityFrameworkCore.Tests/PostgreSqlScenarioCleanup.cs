@@ -9,11 +9,11 @@ internal static class PostgreSqlScenarioCleanup
     /// Disposes every resource that is not <see langword="null"/>, in order, and reports all failures together with
     /// <paramref name="operationFailure"/> as <c>PostgreSqlTestCleanup.Run</c> of the shared PostgreSQL test support does.
     /// </summary>
-    internal static Task DisposeResources(
+    internal static async Task DisposeResources(
         Exception? operationFailure,
         params IAsyncDisposable?[] resources)
     {
-        return PostgreSqlTestCleanup.Run(
+        await PostgreSqlTestCleanup.Run(
             operationFailure,
             [.. resources.OfType<IAsyncDisposable>().Select(static resource => (Func<ValueTask>)resource.DisposeAsync)]);
     }

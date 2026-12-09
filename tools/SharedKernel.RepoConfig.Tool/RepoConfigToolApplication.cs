@@ -657,8 +657,8 @@ internal static class RepoConfigToolApplication
         return 0;
     }
 
-    private static Task WriteError(TextWriter error, string message, CancellationToken ct) =>
-        error.WriteLineAsync($"repo: {ControlCharacters.Escape(message)}".AsMemory(), ct);
+    private static async Task WriteError(TextWriter error, string message, CancellationToken ct) =>
+        await error.WriteLineAsync($"repo: {ControlCharacters.Escape(message)}".AsMemory(), ct).ConfigureAwait(false);
 
     private static async Task WriteMessages(TextWriter output, IEnumerable<string> messages, CancellationToken ct)
     {

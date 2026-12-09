@@ -71,7 +71,7 @@ internal sealed class ListDeletePage : ComponentBase
     }
 
     /// <inheritdoc />
-    protected override Task OnAfterRenderAsync(bool firstRender) => _delete.MoveFocus();
+    protected override async Task OnAfterRenderAsync(bool firstRender) => await _delete.MoveFocus();
 
-    private Task Delete(int row) => _delete.Run(row, () => ValueTask.FromResult(Outcome), () => Task.CompletedTask, key => Rows.Remove(key), $"Row {row} was deleted.");
+    private async Task Delete(int row) => await _delete.Run(row, () => ValueTask.FromResult(Outcome), () => Task.CompletedTask, key => Rows.Remove(key), $"Row {row} was deleted.");
 }

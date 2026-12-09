@@ -26,8 +26,8 @@ internal static class InventoryFiles
     }
 
     /// <summary>Writes an empty project file named after the directory.</summary>
-    public static Task WriteProject(string root, string directory) =>
-        Write(root, directory + "/" + Path.GetFileName(directory) + ".csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+    public static async Task WriteProject(string root, string directory) =>
+        await Write(root, directory + "/" + Path.GetFileName(directory) + ".csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
 
     private static (string Left, string Right) Split(string value, char separator)
     {

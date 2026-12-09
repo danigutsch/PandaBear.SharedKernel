@@ -13,7 +13,7 @@ internal sealed class SignatureProfileTestRepository : IDisposable
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     /// <summary>Initializes the isolated Git repository.</summary>
-    internal Task Initialize() => _repository.Initialize(Cancellation);
+    internal async Task Initialize() => await _repository.Initialize(Cancellation);
 
     /// <summary>Creates a synthetic signing key outside the repository.</summary>
     internal async Task<string> CreateKey(string name)
@@ -36,7 +36,7 @@ internal sealed class SignatureProfileTestRepository : IDisposable
     internal void WriteSigners(string content) => _repository.WriteText(SignerPath, content);
 
     /// <summary>Runs a fixture Git command and returns its standard output.</summary>
-    internal Task<string> Git(params string[] arguments) => _repository.RunGit(arguments, Cancellation);
+    internal async Task<string> Git(params string[] arguments) => await _repository.RunGit(arguments, Cancellation);
 
     /// <summary>Stages the fixture state and returns the new commit ID after signing if a key was supplied.</summary>
     internal async Task<string> Commit(string? key = null, string? date = null)
@@ -57,10 +57,10 @@ internal sealed class SignatureProfileTestRepository : IDisposable
     }
 
     /// <summary>Creates a shallow clone in a separate disposable directory.</summary>
-    internal Task<string> CloneShallow(string directory) => Git("clone", "--depth=1", "--no-local", _repository.RootPath, directory);
+    internal async Task<string> CloneShallow(string directory) => await Git("clone", "--depth=1", "--no-local", _repository.RootPath, directory);
 
     /// <summary>Runs the public RepoConfig command using the specified refs.</summary>
-    internal Task<TestProcessResult> Verify(string baseRef, string headRef = "HEAD", bool withoutKeygen = false, string? workTree = null)
+    internal async Task<TestProcessResult> Verify(string baseRef, string headRef = "HEAD", bool withoutKeygen = false, string? workTree = null)
     {
         var dotnet = PathExecutableResolver.Default.Resolve("dotnet");
         var tool = typeof(RepoConfigCommandLine).Assembly.Location;
@@ -70,7 +70,7 @@ internal sealed class SignatureProfileTestRepository : IDisposable
             environment["PATH"] = _keys.Path;
         }
 
-        return TestProcess.Run(dotnet, workTree ?? _repository.RootPath,
+        return await TestProcess.Run(dotnet, workTree ?? _repository.RootPath,
             [tool, "verify-commit-signatures", $"--base={baseRef}", $"--head={headRef}"], Cancellation, environment);
     }
 

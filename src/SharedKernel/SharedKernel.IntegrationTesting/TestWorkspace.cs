@@ -62,7 +62,7 @@ public sealed class TestWorkspace : IAsyncDisposable
     /// <returns>A task that completes when the folder is gone.</returns>
     /// <exception cref="ArgumentException"><paramref name="relativePath"/> is blank or leaves the workspace.</exception>
     /// <exception cref="IOException">A file stayed locked after several attempts.</exception>
-    internal ValueTask RemoveFolder(string relativePath) => Delete(Inside(relativePath));
+    internal async ValueTask RemoveFolder(string relativePath) => await Delete(Inside(relativePath)).ConfigureAwait(false);
 
     private static async ValueTask Delete(string folder)
     {

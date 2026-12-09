@@ -65,17 +65,17 @@ internal sealed class NamedApiBearerSchemeHost : IAsyncDisposable
 
     /// <summary>Gets the default authenticate scheme from the scheme provider.</summary>
     /// <returns>The default authenticate scheme, or <see langword="null" /> when none is configured.</returns>
-    public Task<AuthenticationScheme?> DefaultScheme() =>
-        _provider.GetRequiredService<IAuthenticationSchemeProvider>().GetDefaultAuthenticateSchemeAsync();
+    public async Task<AuthenticationScheme?> DefaultScheme() =>
+        await _provider.GetRequiredService<IAuthenticationSchemeProvider>().GetDefaultAuthenticateSchemeAsync();
 
     /// <summary>Gets the default challenge scheme from the scheme provider.</summary>
     /// <returns>The default challenge scheme, or <see langword="null" /> when none is configured.</returns>
-    public Task<AuthenticationScheme?> DefaultChallengeScheme() =>
-        _provider.GetRequiredService<IAuthenticationSchemeProvider>().GetDefaultChallengeSchemeAsync();
+    public async Task<AuthenticationScheme?> DefaultChallengeScheme() =>
+        await _provider.GetRequiredService<IAuthenticationSchemeProvider>().GetDefaultChallengeSchemeAsync();
 
     /// <summary>Gets the registered claims transformation.</summary>
     public IClaimsTransformation ClaimsTransformation => _provider.GetRequiredService<IClaimsTransformation>();
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _provider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _provider.DisposeAsync();
 }

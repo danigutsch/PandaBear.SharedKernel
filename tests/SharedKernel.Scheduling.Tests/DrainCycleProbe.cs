@@ -36,6 +36,6 @@ internal sealed class DrainCycleProbe(
         }
     }
 
-    protected override ValueTask<int> ExecuteBatch(CancellationToken stoppingToken) =>
-        executeBatch(++BatchCalls, stoppingToken);
+    protected override async ValueTask<int> ExecuteBatch(CancellationToken stoppingToken) =>
+        await executeBatch(++BatchCalls, stoppingToken);
 }

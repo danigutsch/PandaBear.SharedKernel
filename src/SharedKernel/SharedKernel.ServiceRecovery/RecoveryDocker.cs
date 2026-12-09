@@ -35,7 +35,7 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
 
     /// <summary>Runs a native operation and returns its bounded output.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal Task<string> Run(CancellationToken ct, params string[] args) => RunInput(default, args, ct);
+    internal async Task<string> Run(CancellationToken ct, params string[] args) => await RunInput(default, args, ct).ConfigureAwait(false);
 
     /// <summary>Sends private input over a pipe and reports failures without native diagnostics.</summary>
     /// <exception cref="RecoveryException">The native command failed.</exception>
@@ -97,11 +97,11 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
     }
 
     /// <summary>Runs a native operation and returns its bounded output.</summary>
-    internal Task<string> Inspect(string id, string format, CancellationToken ct) => Run(ct, "inspect", "--type", "container", "--format", format, id);
+    internal async Task<string> Inspect(string id, string format, CancellationToken ct) => await Run(ct, "inspect", "--type", "container", "--format", format, id).ConfigureAwait(false);
 
     /// <summary>Runs a native operation and returns its bounded output.</summary>
-    internal Task<string> Sql(string id, string database, string statement, CancellationToken ct) => Run(ct, "exec", id, "sh", "-c",
-        "export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec psql -X -qAt -v ON_ERROR_STOP=1 -w -U postgres --dbname=\"$1\" --command=\"$2\"", "recovery", database, statement);
+    internal async Task<string> Sql(string id, string database, string statement, CancellationToken ct) => await Run(ct, "exec", id, "sh", "-c",
+        "export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec psql -X -qAt -v ON_ERROR_STOP=1 -w -U postgres --dbname=\"$1\" --command=\"$2\"", "recovery", database, statement).ConfigureAwait(false);
 
     /// <summary>Requires an explicit native PostgreSQL boolean observation.</summary>
     internal async Task<bool> Boolean(string id, string database, string statement, CancellationToken ct) =>
@@ -172,8 +172,8 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
                 System.Security.Cryptography.CryptographicOperations.ZeroMemory(data);
             }
 
-            Task<string> Fetch(string address) => RunInput(auth, ["exec", "-i", id, "curl", "--disable", "--noproxy", "*", "--fail", "--silent", "--max-time", "15",
-                "--proto", "=http", "--config", "-", "--url", address], ct);
+            async Task<string> Fetch(string address) => await RunInput(auth, ["exec", "-i", id, "curl", "--disable", "--noproxy", "*", "--fail", "--silent", "--max-time", "15",
+                "--proto", "=http", "--config", "-", "--url", address], ct).ConfigureAwait(false);
         }
         finally
         {

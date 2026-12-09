@@ -13,12 +13,12 @@ internal sealed class StrictIdempotencyRetentionStore : IIdempotencyRetentionSto
         string? scopePrefix = null) => ValueTask.FromResult(new IdempotencyRetentionPurgeResult(1, 0, 0));
 
     /// <inheritdoc />
-    public ValueTask<IdempotencyRetentionPurgeResult> PurgeExpired(
+    public async ValueTask<IdempotencyRetentionPurgeResult> PurgeExpired(
         DateTimeOffset cutoff,
         string? ownerTrackedScopePrefix,
         IReadOnlyCollection<string> heldRetentionOwners,
         int batchSize,
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>> guard,
         CancellationToken ct,
-        string? scopePrefix = null) => PurgeExpired(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, ct, scopePrefix);
+        string? scopePrefix = null) => await PurgeExpired(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, ct, scopePrefix);
 }

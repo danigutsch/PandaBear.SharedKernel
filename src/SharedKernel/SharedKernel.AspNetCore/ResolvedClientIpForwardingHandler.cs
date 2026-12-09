@@ -9,7 +9,7 @@ namespace SharedKernel.AspNetCore;
 /// <param name="contextAccessor">Accessor for the current request context.</param>
 internal sealed class ResolvedClientIpForwardingHandler(IHttpContextAccessor contextAccessor) : DelegatingHandler
 {
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         request.Headers.Remove(ForwardedHeadersDefaults.XForwardedForHeaderName);
         if (contextAccessor.HttpContext?.Connection.RemoteIpAddress is { } address)
@@ -18,6 +18,6 @@ internal sealed class ResolvedClientIpForwardingHandler(IHttpContextAccessor con
             request.Headers.Add(ForwardedHeadersDefaults.XForwardedForHeaderName, resolvedAddress.ToString());
         }
 
-        return base.SendAsync(request, cancellationToken);
+        return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
     }
 }

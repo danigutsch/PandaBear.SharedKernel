@@ -36,7 +36,7 @@ internal sealed class UmamiProvisioningRun : IAsyncDisposable
 
     /// <summary>Sets up the website as the ready Umami would.</summary>
     /// <returns>A task that completes when the outcome is reported.</returns>
-    public Task Provision() => _provisioner.Provision(_website, TestContext.Current.CancellationToken);
+    public async Task Provision() => await _provisioner.Provision(_website, TestContext.Current.CancellationToken);
 
     /// <summary>Gets the website resource's current state.</summary>
     /// <returns>The state text, or <see langword="null"/> when none was published.</returns>
@@ -60,5 +60,5 @@ internal sealed class UmamiProvisioningRun : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _app.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _app.DisposeAsync();
 }

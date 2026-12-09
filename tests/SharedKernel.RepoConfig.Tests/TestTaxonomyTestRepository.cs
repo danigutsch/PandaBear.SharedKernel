@@ -23,10 +23,10 @@ internal static class TestTaxonomyTestRepository
         """;
 
     /// <summary>Stages the optional policy used by the Project-aware check.</summary>
-    public static Task StageProjectPolicy(TemporaryGitRepository repository, string policy, CancellationToken ct)
+    public static async Task StageProjectPolicy(TemporaryGitRepository repository, string policy, CancellationToken ct)
     {
         repository.WriteText(ProjectPolicyPath, policy);
-        return repository.Stage(ProjectPolicyPath, ct);
+        await repository.Stage(ProjectPolicyPath, ct);
     }
 
     /// <summary>Adds the supplied repository's issue 27 to the synthetic Project command policy.</summary>

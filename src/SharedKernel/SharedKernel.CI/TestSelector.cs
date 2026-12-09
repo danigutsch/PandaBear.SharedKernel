@@ -34,9 +34,9 @@ public sealed class TestSelector
     /// <returns>The plan that was written.</returns>
     /// <exception cref="InvalidOperationException">The configuration or the solution is not valid.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public Task<SelectionPlan> Select(
+    public async Task<SelectionPlan> Select(
         string root, string selectionDirectory, string? baseRevision, IRunOutputs? outputs, TextWriter output, TextWriter error, CancellationToken ct) =>
-        Select(root, selectionDirectory, baseRevision, candidateExcludedSource: null, outputs, output, error, ct);
+        await Select(root, selectionDirectory, baseRevision, candidateExcludedSource: null, outputs, output, error, ct).ConfigureAwait(false);
 
     /// <summary>Writes the normal validation plan and optionally reports package candidate applicability.</summary>
     /// <param name="root">The repository root.</param>
@@ -53,7 +53,7 @@ public sealed class TestSelector
     /// <returns>The plan that was written.</returns>
     /// <exception cref="InvalidOperationException">The configuration or solution is invalid, or a slice already uses the requested candidate output.</exception>
     /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
-    public Task<SelectionPlan> Select(
+    public async Task<SelectionPlan> Select(
         string root, string selectionDirectory, string? baseRevision, string? candidateExcludedSource,
         IRunOutputs? outputs, TextWriter output, TextWriter error, CancellationToken ct)
     {
@@ -61,7 +61,7 @@ public sealed class TestSelector
         ArgumentNullException.ThrowIfNull(selectionDirectory);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return ProjectSelectionPlan.Write(root, selectionDirectory, baseRevision, outputs, _machine.Run, output, error, ct, _machine.TimeProvider,
-            candidateExcludedSource: candidateExcludedSource);
+        return await ProjectSelectionPlan.Write(root, selectionDirectory, baseRevision, outputs, _machine.Run, output, error, ct, _machine.TimeProvider,
+            candidateExcludedSource: candidateExcludedSource).ConfigureAwait(false);
     }
 }

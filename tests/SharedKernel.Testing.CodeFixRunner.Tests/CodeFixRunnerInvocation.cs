@@ -11,9 +11,9 @@ internal static class CodeFixRunnerInvocation
     /// <param name="args">The command-line arguments to parse and run.</param>
     /// <param name="ct">The token that cancels the invocation.</param>
     /// <returns>The exit code with the captured standard output and standard error.</returns>
-    public static Task<CodeFixRunnerInvocationResult> Invoke(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct)
+    public static async Task<CodeFixRunnerInvocationResult> Invoke(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct)
     {
-        return Invoke(workingDirectory, args, CodeFixRunEngine.Run, ct);
+        return await Invoke(workingDirectory, args, CodeFixRunEngine.Run, ct);
     }
 
     /// <summary>Invokes the command line with unwrapped help text and a caller-supplied run callback, capturing both output streams.</summary>

@@ -214,7 +214,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
     /// <exception cref="ArgumentNullException"><see cref="Search"/>, <see cref="Catalog"/>, <see cref="LabelOf"/>, <see cref="Texts"/> or <see cref="TimeProvider"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">A bound is zero or negative, or <see cref="MinQueryLength"/> or <see cref="Debounce"/> is out of range.</exception>
     /// <exception cref="InvalidOperationException">Single-mode and multiple-mode parameters are both set, or <see cref="MaxCount"/> or <see cref="Reorderable"/> is set in single mode.</exception>
-    protected override Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync()
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(Id);
         if (Id.AsSpan().ContainsAnyWhiteSpace())
@@ -267,7 +267,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
 
         var window = ChosenWindow;
         _chosenPage = window.Page;
-        return LoadOptions(Chosen.Skip(window.Skip).Take(window.Take));
+        await LoadOptions(Chosen.Skip(window.Skip).Take(window.Take)).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

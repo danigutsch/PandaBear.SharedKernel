@@ -57,7 +57,7 @@ public sealed class DisposalTrackingStream(Stream inner) : Stream
     public override void Flush() => _inner.Flush();
 
     /// <inheritdoc />
-    public override Task FlushAsync(CancellationToken cancellationToken) => _inner.FlushAsync(cancellationToken);
+    public override async Task FlushAsync(CancellationToken cancellationToken) => await _inner.FlushAsync(cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
@@ -66,12 +66,13 @@ public sealed class DisposalTrackingStream(Stream inner) : Stream
     public override int Read(Span<byte> buffer) => _inner.Read(buffer);
 
     /// <inheritdoc />
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "SKSTYLE021:Await a returned task", Justification = "A pass-through override of the array overload: awaiting it here would require the Memory overload (CA1835) and so call a different inner method than the caller chose.")]
     public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
         _inner.ReadAsync(buffer, offset, count, cancellationToken);
 
     /// <inheritdoc />
-    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken) =>
-        _inner.ReadAsync(buffer, cancellationToken);
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken) =>
+        await _inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
@@ -86,12 +87,13 @@ public sealed class DisposalTrackingStream(Stream inner) : Stream
     public override void Write(ReadOnlySpan<byte> buffer) => _inner.Write(buffer);
 
     /// <inheritdoc />
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "SKSTYLE021:Await a returned task", Justification = "A pass-through override of the array overload: awaiting it here would require the Memory overload (CA1835) and so call a different inner method than the caller chose.")]
     public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
         _inner.WriteAsync(buffer, offset, count, cancellationToken);
 
     /// <inheritdoc />
-    public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken) =>
-        _inner.WriteAsync(buffer, cancellationToken);
+    public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken) =>
+        await _inner.WriteAsync(buffer, cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     public override async ValueTask DisposeAsync()

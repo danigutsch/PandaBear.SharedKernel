@@ -11,6 +11,6 @@ internal sealed class TestFinalizeDocumentRevisionHandler(
     : ICommandHandler<FinalizeDocumentRevisionCommand, Result<DocumentFinalizationReceipt>>
 {
     /// <inheritdoc />
-    public ValueTask<Result<DocumentFinalizationReceipt>> Handle(FinalizeDocumentRevisionCommand request, CancellationToken ct) =>
-        handler.Handle(request.Request, ct);
+    public async ValueTask<Result<DocumentFinalizationReceipt>> Handle(FinalizeDocumentRevisionCommand request, CancellationToken ct) =>
+        await handler.Handle(request.Request, ct);
 }

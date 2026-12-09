@@ -137,10 +137,10 @@ public sealed class ProcessAgeTool : IAgeTool
     /// <param name="ct">Cancels encryption and discards incomplete output.</param>
     /// <returns>Success once the complete file has been published, or a redacted diagnostic.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="recipients"/> is null.</exception>
-    public Task<Result> EncryptFile(AgeRecipientSet recipients, string source, string destination, CancellationToken ct)
+    public async Task<Result> EncryptFile(AgeRecipientSet recipients, string source, string destination, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(recipients);
-        return TransformFile(EncryptionArguments(recipients, armor: false), source, destination, ct);
+        return await TransformFile(EncryptionArguments(recipients, armor: false), source, destination, ct).ConfigureAwait(false);
     }
 
     /// <summary>Decrypts a file to a new owner-only file and publishes it after age verifies the ciphertext.</summary>
@@ -150,10 +150,10 @@ public sealed class ProcessAgeTool : IAgeTool
     /// <param name="ct">Cancels decryption and discards incomplete output.</param>
     /// <returns>Success once the complete file has been published, or a redacted diagnostic.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="identity"/> is null.</exception>
-    public Task<Result> DecryptFile(AgeIdentityRef identity, string source, string destination, CancellationToken ct)
+    public async Task<Result> DecryptFile(AgeIdentityRef identity, string source, string destination, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(identity);
-        return TransformFile(["--decrypt", "-i", identity.Path], source, destination, ct);
+        return await TransformFile(["--decrypt", "-i", identity.Path], source, destination, ct).ConfigureAwait(false);
     }
 
     private static List<string> EncryptionArguments(AgeRecipientSet recipients, bool armor)
