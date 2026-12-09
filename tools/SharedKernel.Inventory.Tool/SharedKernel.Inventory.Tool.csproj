@@ -22,6 +22,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Processes.OpenSsh/SharedKernel.Processes.OpenSsh.csproj" />

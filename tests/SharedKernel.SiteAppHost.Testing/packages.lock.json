@@ -393,7 +393,8 @@
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.VictoriaMetrics": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.InfrastructureInventory.Yaml": {
@@ -437,6 +438,13 @@
           "Aspire.Hosting.Docker": "[17.0.1, )",
           "PandaBear.SharedKernel.Aspire.Hosting.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Yaml": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.VictoriaMetrics": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
       },
       "Aspire.Hosting": {

@@ -155,7 +155,8 @@
     "src/SharedKernel/SharedKernel.Vault.Import/SharedKernel.Vault.Import.csproj",
     "src/SharedKernel/SharedKernel.Vault.Keeper/SharedKernel.Vault.Keeper.csproj",
     "src/SharedKernel/SharedKernel.Vault/SharedKernel.Vault.csproj",
-    "src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj"
+    "src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj",
+    "src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj"
   ],
   "targetFrameworks": {
     "frameworkProperties": "Directory.Build.props",

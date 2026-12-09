@@ -35,6 +35,8 @@ reviewed image credits in process. The SEO and Blazor Site suites exercise their
 `SharedKernel.CommandLine.Tests.Unit` parses the shared `--root`, `--repository`, and `--forgejo` options in process. Each
 tool's own suite runs a command with `--root ""` to prove that the tool uses them.
 
+`SharedKernel.VictoriaMetrics.Tests.Unit` checks the native instant query route, source timestamps, ambiguous signals and redacted transport failures.
+
 `SharedKernel.PostgreSql.Tests.Unit` checks the unquoted PostgreSQL identifier rule in process: the accepted shape, the 63-byte
 limit PostgreSQL would otherwise truncate at, and non-ASCII names.
 
