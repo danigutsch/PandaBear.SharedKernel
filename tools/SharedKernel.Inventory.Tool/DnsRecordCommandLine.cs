@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DnsRecordCommandLine
 {
     /// <summary>Creates the DNS summary, preview, verify and apply commands.</summary>
-    internal static Command Create(DnsRecordOperator? operation = null)
+    internal static Command Create(DnsRecordOperator? operation = null, DnsRecoveryOperator? recovery = null)
     {
         operation ??= new DnsRecordOperator();
         var command = new Command("dns-records", "Reconcile primary A, TXT and SRV records and verify authoritative DNS answers.");
@@ -43,6 +43,7 @@ internal static class DnsRecordCommandLine
             command.Subcommands.Add(action);
         }
 
+        command.Subcommands.Add(DnsRecoveryCommandLine.Create(recovery));
         return command;
     }
 }

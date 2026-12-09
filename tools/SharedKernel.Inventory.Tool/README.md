@@ -117,6 +117,23 @@ The operator makes nine anonymous application requests. It verifies the primary 
 
 Health checks follow up to ten same-origin redirects. The browser challenge, the status listing and the publication checks inspect the response from the declared endpoint. Each operation has its own deadline. A mismatch or unavailable application produces a failing exit code after the remaining checks run.
 
+### Push the recovery heartbeat
+
+`inventory monitoring heartbeat --site heartbeat.yml --service <name> [--result success|failure]` pushes the recovery controller's liveness, or a result, to a Gatus external endpoint. Without `--result` it reports the controller heartbeat as a success on the endpoint `<group>_<service>-controller`; with it, the result goes to `<group>_<service>-result`.
+
+```yaml
+version: 1
+endpoint: https://status.example.test
+tokenRef: STATUS_PUSH_TOKEN
+services: [vaultwarden, authentik]
+group: recovery        # optional, default recovery
+address: 192.0.2.33    # optional: connect here instead of resolving the host
+```
+
+The token comes only from the environment variable `tokenRef` names, must be 32 to 256 characters of letters, digits and `._~+/=-`, and is sent only in the `Authorization` header of an empty POST. It is never printed and never part of a URL. A service that is not listed sends nothing. `address` dials that address while the certificate and SNI are still checked against the host, which binds the push to a surviving ingress without DNS. Redirects and proxies are never followed, and the request has a ten second deadline.
+
+The output is one JSON line, `{"Ok":true,"ObservedAt":<unix seconds>}` or `{"Ok":false,"ObservedAt":...,"Error":"watchdog_delivery_unproven"}`, and no raw error text is printed. The exit code reports delivery only: 0 when Gatus answered 2xx, 1 when delivery is not proven. A delivered `--result failure` therefore exits 0.
+
 ## Verify ntfy devices
 
 `inventory ntfy devices verify --site ntfy.yml [--timeout 15]` proves, for every declared device and every server it reads from, that the device is its own ntfy user, that its credential authenticates as that user, and that it can read its alert topics. It also proves that anonymous visitors are refused on each of those topics and, when declared, that a drill reader can read its topic. The command is read-only: every request is a GET, and nothing is published. One private, versioned declaration names each password by environment variable and never holds it. The tool reads the whole declaration before it reads a password or sends a request, and no output contains a password.
@@ -197,6 +214,21 @@ the site file's directory or an explicit `--root` and can run offline. `--name`
 filters both rule output formats. A refused query exits 1 with `REJECTED`.
 An unavailable store or unreadable native result exits 2 with `UNPROVEN`.
 
+### Record what an apply lane did
+
+`inventory metrics record-run --site record.yml --exit-code <n> (--lane <name> | -- <ansible command>) [--no-push]` records when an apply lane last ran and last worked, and what it exited with, as a local state file and as three pushed series per lane.
+
+```yaml
+version: 1
+pushUrl: http://metrics.example.test:8428/api/v1/import/prometheus
+stateFile: state/apply-lanes.json   # relative to this file
+prefix: apply_lane                  # optional, default apply_lane
+```
+
+The series are `<prefix>_last_run_timestamp_seconds{lane}`, `<prefix>_last_success_timestamp_seconds{lane}` and `<prefix>_exit_code{lane}`, each stamped with the run's time in milliseconds. A failed run moves the last run and the exit code but keeps the last success, which is 0 for a lane that never worked, so a lane that fails every night and a lane nobody runs read differently. With `-- ansible-playbook ...` the lane is the playbook's stem and a check run (`--check`, `-C`, `--syntax-check`, `--list-tasks`, `--list-hosts`) or another program records nothing; arguments are matched one by one, so an extra-var value of `--check` does not silence a live apply. A lane is 1 to 64 letters, digits, `-`, `_` and `.` starting with a letter or digit, and the exit code is 0 to 255; anything else is refused before the state or the store is touched, so no value can break out of a label.
+
+The state file is replaced atomically and is readable only by its owner on Unix. The command runs after the apply it describes and never changes that apply's result: a store that cannot be reached, refuses the body or is slow leaves the exit code 0, prints a `NOTE` that names the reason but not the URL, and the state file is written either way. Exit 1 is reserved for a declaration, lane or exit code that cannot be trusted and for a state file that cannot be written.
+
 ## Resolve TrueNAS pool discovery
 
 Use `inventory storage resolve-pools --input snapshot.json` to reconcile a declaration with observations from the selected appliance. Use `--input -` to stream private inventory on standard input. The command accepts up to 8 MiB of UTF-8 JSON. It writes one JSON document after every pool has resolved successfully. A diagnostic and exit code 1 indicate that the snapshot needs review.
@@ -250,6 +282,30 @@ inventory dns-records apply --records records.yml --api https://dns-admin.worksh
 `plan` reports pending changes without writing. `apply` creates missing primary zones and records and updates the exact current record data. An unexpected zone type or multiple live records at a managed owner and type prevents writes across the plan. External records stay in place and appear in the report. An unexpected external record causes `verify` to fail.
 
 `verify` and `apply` use BIND `dig` on PATH to query the supplied authoritative listener directly over TCP. Set `--dns-port` when the listener uses a port other than 53. Success requires matching authoritative TTL and record data. A disabled owner requires an authoritative negative response with the selected zone's SOA. The administration API uses a short-lived bearer session. Its password comes from the environment variable named by `--password-env`, which defaults to `TECHNITIUM_PASSWORD`.
+
+### Scoped recovery overrides on a secondary server
+
+`inventory dns-records recovery plan|verify|apply --site recovery.yml --service <key> [--target standby|primary] [--ack]` repoints a few named services during recovery on a secondary Technitium server. It does not edit the secondary parent zone. Each override is a small child zone named exactly like the service name, and the server answers from that child zone while it exists. The declaration is validated in full before the credential is read or the server is contacted.
+
+```yaml
+version: 1
+endpoint: https://dns2.example.test
+admin:
+  username: admin
+  passwordRef: SECONDARY_DNS_PASSWORD
+ttl: 30
+owner: recovery-v1
+targets:
+  standby: 192.0.2.33
+  primary: 192.0.2.34
+names:
+  vaultwarden: vault.example.test
+  authentik: auth.example.test
+```
+
+Only the names under `names` can be selected, and `--service` takes the key. `targets` must define exactly `standby` and `primary`; `--target` defaults to `standby`. The endpoint must be HTTPS, or HTTP on a loopback address for a tunnel. `apply` requires `--ack`: isolation of the primary and readiness of the replacement are the recovery controller's prerequisites, and this tool does not check them.
+
+`plan` and `verify` only read. `verify` exits 1 until the server holds exactly the declared record. `apply` creates the child zone as a Primary zone with one address record at its apex (declared `ttl`, comment `owner`, enabled), or replaces that record in place, then reads the server again and succeeds only when the readback matches. To release the override, run `apply --target primary`: that points the name back at the primary address. Nothing is ever deleted and a parent zone is never converted. The tool refuses, without a change, a child zone that is not an enabled Primary zone, holds a record type other than SOA, NS and A, holds more than one address record or one that is not at the apex, or whose address record does not carry the declared `owner` comment. Refusals and failures print fixed text, never anything the server said, and the report is JSON that never contains the password or a session.
 
 ### Validate a Home Assistant configuration
 
