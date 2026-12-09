@@ -25,6 +25,9 @@ public sealed record VictoriaMetricsService(string Id, string Host, string Stora
     /// <summary>Gets the native alert rules and liveness expression used for operator inspection.</summary>
     public MetricRuleSource? Rules { get; init; }
 
+    /// <summary>Gets the optional file-provisioned dashboards whose queries are verified against this store.</summary>
+    public MetricDashboardSource? Dashboards { get; init; }
+
     /// <summary>Gets the optional host listener. Without a listener the service is available within the Compose network.</summary>
     public ServiceHttpEndpoint? Http { get; init; }
 }

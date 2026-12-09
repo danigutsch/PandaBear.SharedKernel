@@ -41,3 +41,5 @@ SharedKernel.InfrastructureInventory.Yaml.MetricRuleCatalog
 static SharedKernel.InfrastructureInventory.Yaml.MetricRuleCatalog.Read(string! root, string! directory, System.Threading.CancellationToken token) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Text.Json.Nodes.JsonArray!>>!
 SharedKernel.InfrastructureInventory.Yaml.TechnitiumRecordFile
 static SharedKernel.InfrastructureInventory.Yaml.TechnitiumRecordFile.ReadFile(string! path, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.PrimaryDnsZone!>!>>!
+SharedKernel.InfrastructureInventory.Yaml.MetricDashboardFiles
+static SharedKernel.InfrastructureInventory.Yaml.MetricDashboardFiles.Read(string! root, SharedKernel.InfrastructureInventory.MetricDashboardSource! source, SharedKernel.InfrastructureInventory.MetricsScrapeFile! scrape, System.Threading.CancellationToken token) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.GrafanaMetricDashboard!>!>>!

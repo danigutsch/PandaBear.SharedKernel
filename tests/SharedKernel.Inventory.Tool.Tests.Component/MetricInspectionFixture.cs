@@ -15,9 +15,9 @@ internal static class MetricInspectionFixture
     };
 
     /// <summary>Invokes a metric view through the original site-aware command parser and transport.</summary>
-    internal static async Task<(int Exit, string Output, string Error)> Invoke(TestHttpMessageHandler native, string[] args)
+    internal static async Task<(int Exit, string Output, string Error)> Invoke(TestHttpMessageHandler native, string[] args, string? site = null)
     {
-        var site = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+        site ??= Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
         var root = new RootCommand { MetricCommandLine.Create(() => native) };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();

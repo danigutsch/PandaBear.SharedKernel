@@ -136,7 +136,18 @@ inventory metrics names --site samples/homelab/apphost/telemetry.yaml --contains
 inventory metrics range 'queue_items' --site samples/homelab/apphost/telemetry.yaml --start -6h --step 1m
 inventory metrics cardinality --site samples/homelab/apphost/telemetry.yaml --top 10 --label job
 inventory metrics rules --site samples/homelab/apphost/telemetry.yaml --name Queue
+inventory metrics dashboards --site samples/homelab/dashboards/site.yaml
 ```
+
+`metrics dashboards` reads each provisioned Grafana JSON file under the declared
+`dashboards.directory`. It evaluates each target against the site's VictoriaMetrics
+store with the board's lookback and the reviewed scraper's interval. Declare
+temporarily empty targets under `emptyUntilPopulated` and event-only targets
+under `quietWhenHealthy`. Each entry names its board, title, original expression
+and reason. A temporarily empty target returning data prompts removal of its
+exception. Exit 1 reports a target or configuration failure. Exit 2 reports
+missing evidence from the store.
+
 
 `metrics alerts` reads remote-written `ALERTS` and, for the human-readable
 report, independently queries `rules.evaluatorQuery` before explaining each
@@ -198,3 +209,9 @@ inventory dns-records apply --records records.yml --api https://dns-admin.worksh
 `plan` reports pending changes without writing. `apply` creates missing primary zones and records and updates the exact current record data. An unexpected zone type or multiple live records at a managed owner and type prevents writes across the plan. External records stay in place and appear in the report. An unexpected external record causes `verify` to fail.
 
 `verify` and `apply` use BIND `dig` on PATH to query the supplied authoritative listener directly over TCP. Set `--dns-port` when the listener uses a port other than 53. Success requires matching authoritative TTL and record data. A disabled owner requires an authoritative negative response with the selected zone's SOA. The administration API uses a short-lived bearer session. Its password comes from the environment variable named by `--password-env`, which defaults to `TECHNITIUM_PASSWORD`.
+
+### Validate a Home Assistant configuration
+
+`inventory home-assistant validate --image <registry/repository@sha256:digest> --configuration <staged-configuration.yaml> --http-settings <http-settings.json>` runs the image's `check_config` command and its separate HTTP storage schema. The site supplies the exact configuration assembled by its delivery workflow and the HTTP settings object that the appliance stores. Preload the pinned image on the local Linux Podman controller. The validator takes a private snapshot of the YAML (up to 1 MiB) and passes the HTTP settings (up to 128 KiB) over standard input to a second isolated container. Each process has a two-minute deadline. Both results are reported with configuration values omitted.
+
+For a self-test, stage a configuration containing an invalid integration setting and an independently invalid HTTP settings object, then add `--expect-rejection`. Both native validators must report their own schema failure. A missing image, schema import failure, timeout or interrupted check requires another run.

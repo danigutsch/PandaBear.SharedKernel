@@ -1,0 +1,33 @@
+schemaVersion: 1
+networks: [{id: transport}]
+roles: []
+hosts:
+  - id: workshop
+    roles: []
+    addresses: [{network: transport, value: 192.0.2.61}]
+    hardwareFacts: {}
+services:
+  - id: metrics
+    type: victoriametrics
+    host: workshop
+    storageRoot: /srv/workshop/metrics
+    retentionDays: 30
+    httpNetwork: transport
+    httpPort: 8433
+    scrape:
+      config: {path: scrape.yml, sha256: 85675971085f72be31af959b2615ccf63b7d6a32f00c9da10ee5040a2b90ad21}
+      targets: []
+      credentials: []
+    dashboards:
+      directory: boards
+      defaultWindow: 24h
+      emptyUntilPopulated:
+        - board: workshop.json
+          title: First delivery
+          expression: workshop_deliveries_total
+          reason: Awaiting the first recorded delivery.
+      quietWhenHealthy:
+        - board: workshop.json
+          title: Active alarms
+          expression: workshop_active_alarms
+          reason: The event emitter writes only when an alarm is raised.

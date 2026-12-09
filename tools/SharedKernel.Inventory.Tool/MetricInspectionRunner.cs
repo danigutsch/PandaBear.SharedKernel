@@ -44,6 +44,12 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
                 return Fail("Select a VictoriaMetrics service with an operator HTTP endpoint.", 1);
             }
 
+            if (view.View == "dashboards")
+            {
+                return await new DashboardVerification(output, error).Run(service, root,
+                    (expression, window) => Read(MetricQuery.Instant(expression, window), origin, token), token).ConfigureAwait(false);
+            }
+
             var read = await Read(view.Query!, origin, token).ConfigureAwait(false);
             if (read.IsFailure)
             {
