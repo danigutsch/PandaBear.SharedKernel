@@ -67,6 +67,9 @@ public static class PackagingConventionTests
             (
                 Path.Combine(repositoryRoot, "src", "SharedKernel", "SharedKernel.EntityFrameworkCore.Analyzers", "SharedKernel.EntityFrameworkCore.Analyzers.csproj"),
                 ["SharedKernel.EntityFrameworkCore.Analyzers.dll"]),
+            (
+                Path.Combine(repositoryRoot, "src", "SharedKernel", "SharedKernel.CommandLine.Analyzers", "SharedKernel.CommandLine.Analyzers.csproj"),
+                ["SharedKernel.CommandLine.Analyzers.dll"]),
         ];
 
         // Act

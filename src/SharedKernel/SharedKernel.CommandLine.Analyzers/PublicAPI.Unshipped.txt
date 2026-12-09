@@ -1,0 +1,8 @@
+#nullable enable
+const SharedKernel.CommandLine.Analyzers.CommandLineDiagnosticIds.ToolHttpRequest = "SKCLI001" -> string!
+const SharedKernel.CommandLine.Analyzers.CommandLineDiagnosticIds.ToolImplementationType = "SKCLI002" -> string!
+SharedKernel.CommandLine.Analyzers.CommandLineDiagnosticIds
+SharedKernel.CommandLine.Analyzers.ThinToolWrapperAnalyzer
+SharedKernel.CommandLine.Analyzers.ThinToolWrapperAnalyzer.ThinToolWrapperAnalyzer() -> void
+override SharedKernel.CommandLine.Analyzers.ThinToolWrapperAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override SharedKernel.CommandLine.Analyzers.ThinToolWrapperAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>

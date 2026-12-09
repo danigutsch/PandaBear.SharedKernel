@@ -41,6 +41,7 @@ Choose the packages your project needs. Each package has its own README with req
 | Compare declared packages with installed ones, one owner per package | [Packages tool](tools/SharedKernel.Packages.Tool/README.md) |
 | Generate age keys; encrypt, decrypt, and edit SOPS files; update recipients and rotate data keys; and verify every file's recipients against its creation rule | [Secrets tool](tools/SharedKernel.Secrets.Tool/README.md) |
 | Merge and migrate password vault exports offline | [Vault manager tool](tools/SharedKernel.VaultManager.Tool/README.md) |
+| Keep a command-line tool executable a thin wrapper over libraries: no direct HTTP requests and no type besides its entry point | [Command-line analyzers](src/SharedKernel/SharedKernel.CommandLine.Analyzers/README.md) |
 
 ## Try it
 
