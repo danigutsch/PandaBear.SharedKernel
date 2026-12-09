@@ -11,8 +11,10 @@ namespace SharedKernel.InfrastructureInventory;
 /// <param name="Folders">Folders and their allowed remote devices.</param>
 public sealed record SyncthingService(string Id, string Host, string StorageRoot, SyncthingIdentity Identity,
     string SyncNetwork, int SyncPort, IReadOnlyList<SyncthingPeer> Peers, IReadOnlyList<SyncthingFolder> Folders)
-    : InventoryService(Id, Host, StorageRoot)
+    : InventoryService(Id, Host, StorageRoot), ISyncthingService
 {
+    string ISyncthingService.DeviceId => Identity.DeviceId;
+
     /// <inheritdoc />
     public override IReadOnlyList<ServicePassword> Credentials => [Identity.Certificate, Identity.PrivateKey];
 }

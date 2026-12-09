@@ -29,10 +29,10 @@ internal static class SyncthingTestSite
     }
 
     /// <summary>Publishes a real native Compose project through the Aspire AppHost.</summary>
-    internal static async Task Publish(string directory, string yaml, string host, CancellationToken ct)
+    internal static async Task Publish(string directory, string yaml, string host, CancellationToken ct, string? sourceDirectory = null)
     {
         Directory.CreateDirectory(directory);
-        var site = Path.Join(directory, "site.yaml");
+        var site = Path.Join(sourceDirectory ?? directory, "site.yaml");
         await File.WriteAllTextAsync(site, yaml, ct);
         string[] publish = ["--site", site, "--site-host", host, "--operation", "publish", "--step", "publish", "--output-path", directory];
         if (Environment.GetEnvironmentVariable("SITE_TEST_PACKED_APPHOST") is { Length: > 0 } packed)

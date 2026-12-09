@@ -4,15 +4,15 @@ using SharedKernel.Processes;
 
 namespace SharedKernel.SiteAppHost.Testing;
 
-/// <summary>Allocates only test-owned engine volumes, a private network and two Compose projects.</summary>
+/// <summary>Allocates the test-owned engine volumes, private network and peer projects.</summary>
 internal sealed class SyncthingRuntime(string network) : IProcessRunner
 {
     private readonly string _executable = new PathExecutableResolver(Environment.GetEnvironmentVariable("PATH"), OperatingSystem.IsWindows())
         .Resolve(Environment.GetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME") ?? "docker");
     private readonly SystemProcessRunner _runner = new();
-    private readonly List<string> _refusals = [];
+    private readonly List<string> _auxiliary = [];
     private readonly List<string> _volumes = [];
-    private readonly List<(string Project, string Directory)> _projects = [];
+    private readonly List<(string Project, string Directory, bool Retained)> _projects = [];
     private bool _networkCreated;
 
     /// <summary>Gets the unique fixture network name.</summary>
@@ -45,7 +45,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     internal async Task<string> Refusal(string[] create, IReadOnlyDictionary<string, string> environment, CancellationToken ct)
     {
         var container = (await Run(["create", .. create], environment, ct)).Trim();
-        _refusals.Add(container);
+        _auxiliary.Add(container);
         await Run(["start", container], null, ct);
         if ((await Run(["wait", container], null, ct)).Trim() != "65")
         {
@@ -55,26 +55,35 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
         return container;
     }
 
+    /// <summary>Starts a test-owned native client and registers it for cleanup even when later readback fails.</summary>
+    internal async Task StartAuxiliary(string[] arguments, IReadOnlyDictionary<string, string> environment, CancellationToken token)
+    {
+        var container = (await Run(["create", .. arguments], environment, token)).Trim();
+        _auxiliary.Add(container);
+        await Run(["start", container], null, token);
+    }
+
     /// <summary>Starts or replaces an independently published Compose project on the fixture bridge.</summary>
-    internal async Task<string> Start(string name, string directory, IReadOnlyDictionary<string, string> secrets, CancellationToken ct)
+    internal async Task<string> Start(string name, string directory, IReadOnlyDictionary<string, string> secrets, CancellationToken ct, bool retained = false)
     {
         var project = Network + "-" + name;
-        if (!_projects.Contains((project, directory)))
+        if (!_projects.Contains((project, directory, retained)))
         {
             var network = $"networks:\n  aspire:\n    external: true\n    name: {Network}\n";
             await File.WriteAllTextAsync(Path.Join(directory, "network.yaml"), network, ct);
-            _projects.Add((project, directory));
+            _projects.Add((project, directory, retained));
         }
 
-        return await Replace(name, directory, secrets, ct);
+        return await Replace(name, directory, secrets, ct, retained);
     }
 
     /// <summary>Replaces a running fixture peer in its originally published project.</summary>
-    internal async Task<string> Replace(string name, string directory, IReadOnlyDictionary<string, string> secrets, CancellationToken ct)
+    internal async Task<string> Replace(string name, string directory, IReadOnlyDictionary<string, string> secrets, CancellationToken ct, bool retained = false)
     {
         var project = Network + "-" + name;
-        await Run([.. Compose(project, directory), "up", "-d", "--force-recreate", "--no-build", "--pull", "never"], secrets, ct);
-        return (await Run([.. Compose(project, directory), "ps", "-q", name + "-sync"], secrets, ct)).Trim();
+        string[] profile = retained ? ["--profile", "app"] : [];
+        await Run([.. Compose(project, directory), .. profile, "up", "-d", "--force-recreate", "--no-build", "--pull", "never"], secrets, ct);
+        return (await Run([.. Compose(project, directory), .. profile, "ps", "-q", name + "-sync"], secrets, ct)).Trim();
     }
 
     /// <summary>Runs a successful native operation without printing sensitive output.</summary>
@@ -117,12 +126,26 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     internal async ValueTask Stop()
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        foreach (var (project, directory) in _projects.AsEnumerable().Reverse())
+        foreach (var (project, directory, retained) in _projects.AsEnumerable().Reverse())
         {
-            await Run([.. Compose(project, directory), "down", "--volumes"], null, limit.Token);
+            string[] profile = retained ? ["--profile", "app"] : [];
+            var down = await Execute([.. Compose(project, directory), .. profile, "down", "--volumes"], null, limit.Token);
+            if (down.ExitCode != 0)
+            {
+                var ids = await Run(["ps", "-aq", "--no-trunc", "--filter", "label=com.docker.compose.project=" + project], null, limit.Token);
+                foreach (var id in ids.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (id.Length != 64 || !id.All(char.IsAsciiHexDigit))
+                    {
+                        throw new InvalidDataException("Invalid fixture container ID during scoped cleanup.");
+                    }
+
+                    await Run(["rm", "--force", id], null, limit.Token);
+                }
+            }
         }
 
-        foreach (var container in _refusals)
+        foreach (var container in _auxiliary)
         {
             await Run(["rm", "--force", container], null, limit.Token);
         }

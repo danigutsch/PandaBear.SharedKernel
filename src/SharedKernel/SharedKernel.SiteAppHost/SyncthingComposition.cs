@@ -9,9 +9,14 @@ namespace SharedKernel.SiteAppHost;
 internal static class SyncthingComposition
 {
     /// <summary>Adds every declared Syncthing resource placed on the selected host.</summary>
-    internal static void AddForHost(IDistributedApplicationBuilder builder, IEnumerable<InventoryService> services,
+    internal static void AddForHost(IDistributedApplicationBuilder builder, IReadOnlyList<InventoryService> services,
         IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
+        foreach (var retained in services.OfType<RetainedSyncthingService>())
+        {
+            RetainedSyncthingComposition.Add(builder, retained, addresses);
+        }
+
         foreach (var service in services.OfType<SyncthingService>())
         {
             var certificate = builder.AddParameter(service.Identity.Certificate.Parameter, secret: true);

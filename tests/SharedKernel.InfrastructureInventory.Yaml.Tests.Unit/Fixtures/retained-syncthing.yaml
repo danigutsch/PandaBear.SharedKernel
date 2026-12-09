@@ -1,0 +1,26 @@
+schemaVersion: 1
+networks: [{id: transport}]
+roles: []
+hosts:
+  - id: amber
+    roles: []
+    addresses: [{network: transport, value: 192.0.2.41}]
+    hardwareFacts: {}
+services:
+  - id: amber-sync
+    type: syncthing-retained
+    host: amber
+    storageRoot: /srv/amber/native
+    contentRoot: /srv/amber/content
+    contentTarget: /synchronized
+    deviceId: SSV7NJ7-IYAN5K5-H4N4YPA-G6ZDXLK-EVCXV5A-KO7JZV6-DC3BFMQ-KQOH3AR
+    reviewedConfig: {path: retained/config.xml, sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}
+    gui: {network: transport, port: 18884}
+    guiUser: custodian
+    syncNetwork: transport
+    syncPort: 22141
+    folders:
+      - id: collected
+        directory: incoming
+        mode: receiveonly
+        devices: [2C6GTTU-OERDITB-PWNX5Y6-7MWXYKS-MZW35FC-6IQL5JW-6Y4AK35-QNH2GAV]
