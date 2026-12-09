@@ -68,7 +68,7 @@ internal static class SyncthingReadback
         foreach (var folder in service.Folders)
         {
             yield return (["config", "folders", folder.Id, "path", "get"], ["/var/syncthing/files/" + folder.Directory]);
-            yield return (["config", "folders", folder.Id, "type", "get"], ["sendreceive"]);
+            yield return (["config", "folders", folder.Id, "type", "get"], [folder.NativeMode]);
             yield return (["config", "folders", folder.Id, "devices", "list"], [service.Identity.DeviceId, .. folder.Devices]);
         }
     }

@@ -44,7 +44,7 @@ internal static class ServiceValidation
                 case RestServerService rest:
                     RestServerValidation.Validate(rest, host, inventory.Secrets, ids, listeners, field, errors);
                     break;
-                case SyncthingService sync:
+                case ISyncthingService sync:
                     SyncthingValidation.Validate(sync, host, inventory, ids, listeners, field, errors);
                     break;
                 case VictoriaMetricsService metrics:

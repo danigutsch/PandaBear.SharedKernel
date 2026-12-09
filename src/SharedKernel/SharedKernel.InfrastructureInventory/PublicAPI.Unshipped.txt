@@ -1,5 +1,6 @@
 #nullable enable
 override sealed SharedKernel.InfrastructureInventory.RestServerService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+override sealed SharedKernel.InfrastructureInventory.RetainedSyncthingService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 override sealed SharedKernel.InfrastructureInventory.VictoriaLogsService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 override sealed SharedKernel.InfrastructureInventory.VictoriaMetricsService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 override SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Equals(object? obj) -> bool
@@ -18,6 +19,10 @@ override SharedKernel.InfrastructureInventory.RestServerService.<Clone>$() -> Sh
 override SharedKernel.InfrastructureInventory.RestServerService.Equals(object? obj) -> bool
 override SharedKernel.InfrastructureInventory.RestServerService.GetHashCode() -> int
 override SharedKernel.InfrastructureInventory.RestServerService.ToString() -> string!
+override SharedKernel.InfrastructureInventory.RetainedSyncthingService.<Clone>$() -> SharedKernel.InfrastructureInventory.RetainedSyncthingService!
+override SharedKernel.InfrastructureInventory.RetainedSyncthingService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.RetainedSyncthingService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.RetainedSyncthingService.ToString() -> string!
 override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Equals(object? obj) -> bool
 override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.GetHashCode() -> int
 override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.ToString() -> string!
@@ -143,6 +148,30 @@ SharedKernel.InfrastructureInventory.RestServerService.Equals(SharedKernel.Infra
 SharedKernel.InfrastructureInventory.RestServerService.Http.get -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint?
 SharedKernel.InfrastructureInventory.RestServerService.Http.init -> void
 SharedKernel.InfrastructureInventory.RestServerService.RestServerService(string! Id, string! Host, string! StorageRoot, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.RestServerAccount!>! Accounts) -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.ConfigPath.get -> string!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.ConfigPath.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.ConfigSha256.get -> string!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.ConfigSha256.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.ContentRoot.get -> string!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.ContentRoot.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.ContentTarget.get -> string!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.ContentTarget.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out string! ContentRoot, out string! ContentTarget, out string! DeviceId, out string! ConfigPath, out string! ConfigSha256, out SharedKernel.InfrastructureInventory.ServiceHttpEndpoint! Gui, out string! GuiUser, out string! SyncNetwork, out int SyncPort, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingFolder!>! Folders) -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.DeviceId.get -> string!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.DeviceId.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.Equals(SharedKernel.InfrastructureInventory.RetainedSyncthingService? other) -> bool
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.Folders.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingFolder!>!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.Folders.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.Gui.get -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.Gui.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.GuiUser.get -> string!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.GuiUser.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.RetainedSyncthingService(string! Id, string! Host, string! StorageRoot, string! ContentRoot, string! ContentTarget, string! DeviceId, string! ConfigPath, string! ConfigSha256, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint! Gui, string! GuiUser, string! SyncNetwork, int SyncPort, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.SyncthingFolder!>! Folders) -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.SyncNetwork.get -> string!
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.SyncNetwork.init -> void
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.SyncPort.get -> int
+SharedKernel.InfrastructureInventory.RetainedSyncthingService.SyncPort.init -> void
 SharedKernel.InfrastructureInventory.ServiceHttpEndpoint
 SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.<Clone>$() -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint!
 SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Deconstruct(out string! Network, out int Port) -> void
@@ -300,6 +329,8 @@ static SharedKernel.InfrastructureInventory.RestServerAccount.operator !=(Shared
 static SharedKernel.InfrastructureInventory.RestServerAccount.operator ==(SharedKernel.InfrastructureInventory.RestServerAccount? left, SharedKernel.InfrastructureInventory.RestServerAccount? right) -> bool
 static SharedKernel.InfrastructureInventory.RestServerService.operator !=(SharedKernel.InfrastructureInventory.RestServerService? left, SharedKernel.InfrastructureInventory.RestServerService? right) -> bool
 static SharedKernel.InfrastructureInventory.RestServerService.operator ==(SharedKernel.InfrastructureInventory.RestServerService? left, SharedKernel.InfrastructureInventory.RestServerService? right) -> bool
+static SharedKernel.InfrastructureInventory.RetainedSyncthingService.operator !=(SharedKernel.InfrastructureInventory.RetainedSyncthingService? left, SharedKernel.InfrastructureInventory.RetainedSyncthingService? right) -> bool
+static SharedKernel.InfrastructureInventory.RetainedSyncthingService.operator ==(SharedKernel.InfrastructureInventory.RetainedSyncthingService? left, SharedKernel.InfrastructureInventory.RetainedSyncthingService? right) -> bool
 static SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.operator !=(SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? left, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? right) -> bool
 static SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.operator ==(SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? left, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? right) -> bool
 static SharedKernel.InfrastructureInventory.ServicePassword.operator !=(SharedKernel.InfrastructureInventory.ServicePassword? left, SharedKernel.InfrastructureInventory.ServicePassword? right) -> bool
@@ -504,7 +535,14 @@ SharedKernel.InfrastructureInventory.SyncthingFolder.Directory.init -> void
 SharedKernel.InfrastructureInventory.SyncthingFolder.Equals(SharedKernel.InfrastructureInventory.SyncthingFolder? other) -> bool
 SharedKernel.InfrastructureInventory.SyncthingFolder.Id.get -> string!
 SharedKernel.InfrastructureInventory.SyncthingFolder.Id.init -> void
+SharedKernel.InfrastructureInventory.SyncthingFolder.Mode.get -> SharedKernel.InfrastructureInventory.SyncthingFolderMode
+SharedKernel.InfrastructureInventory.SyncthingFolder.Mode.init -> void
+SharedKernel.InfrastructureInventory.SyncthingFolder.NativeMode.get -> string!
 SharedKernel.InfrastructureInventory.SyncthingFolder.SyncthingFolder(string! Id, string! Directory, System.Collections.Generic.IReadOnlyList<string!>! Devices) -> void
+SharedKernel.InfrastructureInventory.SyncthingFolderMode
+SharedKernel.InfrastructureInventory.SyncthingFolderMode.ReceiveOnly = 2 -> SharedKernel.InfrastructureInventory.SyncthingFolderMode
+SharedKernel.InfrastructureInventory.SyncthingFolderMode.SendOnly = 1 -> SharedKernel.InfrastructureInventory.SyncthingFolderMode
+SharedKernel.InfrastructureInventory.SyncthingFolderMode.SendReceive = 0 -> SharedKernel.InfrastructureInventory.SyncthingFolderMode
 SharedKernel.InfrastructureInventory.SyncthingIdentity
 SharedKernel.InfrastructureInventory.SyncthingIdentity.<Clone>$() -> SharedKernel.InfrastructureInventory.SyncthingIdentity!
 SharedKernel.InfrastructureInventory.SyncthingIdentity.Certificate.get -> SharedKernel.InfrastructureInventory.ServicePassword!

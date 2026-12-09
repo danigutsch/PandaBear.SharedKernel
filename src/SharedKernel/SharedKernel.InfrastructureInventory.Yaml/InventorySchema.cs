@@ -94,6 +94,7 @@ internal static class InventorySchema
             "paperless" => PaperlessSchema.Read(service),
             "authentik" => AuthentikSchema.Read(service),
             "syncthing" => SyncthingSchema.Read(service),
+            "syncthing-retained" => SyncthingSchema.Retained(service),
             _ => TelemetrySchema.Read(type, service)
         };
     }

@@ -1,0 +1,69 @@
+{
+  "services": {
+    "amber-sync": {
+      "image": "docker.io/syncthing/syncthing@sha256:2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546",
+      "command": [
+        "-eu",
+        "-c",
+        "umask 077\nunset STHOMEDIR\nhome=/var/syncthing/config\nregular() { [ -f \"$$1\" ] && [ ! -L \"$$1\" ] && [ -s \"$$1\" ]; }\n[ -d \"$$home\" ] && [ ! -L \"$$home\" ] || exit 65\nfor file in cert.pem key.pem config.xml; do regular \"$$home/$$file\" || exit 65; done\n[ -d \"$$home/index-v2\" ] && [ ! -L \"$$home/index-v2\" ] && regular \"$$home/index-v2/main.db\" || exit 65\n[ \"$$(sha256sum \"$$home/config.xml\")\" = \"$$2  $$home/config.xml\" ] || exit 65\n[ \"$$(syncthing device-id --home=\"$$home\")\" = \"$$1\" ] || exit 65\nshift 2\nfor folder do\n  [ -d \"$$folder\" ] && [ ! -L \"$$folder\" ] && [ -e \"$$folder/.stfolder\" ] && [ ! -L \"$$folder/.stfolder\" ] || exit 65\ndone\nexec syncthing serve --home=\"$$home\" --no-restart --no-browser --no-upgrade --no-port-probing",
+        "retained-syncthing",
+        "SSV7NJ7-IYAN5K5-H4N4YPA-G6ZDXLK-EVCXV5A-KO7JZV6-DC3BFMQ-KQOH3AR",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "/synchronized/incoming"
+      ],
+      "entrypoint": [
+        "/bin/sh"
+      ],
+      "environment": {
+        "STGUIADDRESS": "0.0.0.0:8384"
+      },
+      "ports": [
+        "192.0.2.41:18884:8384/tcp",
+        "192.0.2.41:22141:22000/tcp",
+        "192.0.2.41:22141:22000/udp"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "target": "/var/syncthing",
+          "source": "/srv/amber/native",
+          "read_only": "false"
+        },
+        {
+          "type": "bind",
+          "target": "/synchronized",
+          "source": "/srv/amber/content",
+          "read_only": "false"
+        }
+      ],
+      "user": "1000:1000",
+      "networks": [
+        "aspire"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "--max-time",
+          "2",
+          "http://127.0.0.1:8384/rest/noauth/health"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": "5",
+        "start_period": "5s"
+      },
+      "profiles": [
+        "app"
+      ],
+      "stop_grace_period": "10s"
+    }
+  },
+  "networks": {
+    "aspire": {
+      "driver": "bridge"
+    }
+  }
+}

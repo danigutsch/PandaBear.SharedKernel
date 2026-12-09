@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <None Include="../SharedKernel.InfrastructureInventory.Yaml.Tests.Unit/Fixtures/retained-syncthing.yaml" Link="Fixtures/retained-syncthing.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/paperless-lab.sops.yaml" Link="Sites/paperless-lab.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/paperless-operations.sops.yaml" Link="Sites/paperless-operations.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/paperless.yaml" Link="Sites/paperless.yaml" CopyToOutputDirectory="PreserveNewest" />
