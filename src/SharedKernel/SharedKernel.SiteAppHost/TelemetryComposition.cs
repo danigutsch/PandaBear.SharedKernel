@@ -1,6 +1,8 @@
 using System.Globalization;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Docker;
+using Aspire.Hosting.Docker.Resources.ComposeNodes;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using SharedKernel.InfrastructureInventory;
 
@@ -9,6 +11,36 @@ namespace SharedKernel.SiteAppHost;
 /// <summary>Configures the vendor containers, HTTP listeners and retention settings for telemetry storage.</summary>
 internal static class TelemetryComposition
 {
+    /// <summary>Projects the selected stores, their native files and additional deployment bridges.</summary>
+    internal static void AddForHost(IDistributedApplicationBuilder builder, IResourceBuilder<DockerComposeEnvironmentResource> environment,
+        InventoryService[] services, IReadOnlyList<InventoryAddress> addresses, bool disposable,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? scrapeFiles, string? runDirectory)
+    {
+        foreach (var name in services.SelectMany(service => service.ExternalNetworks).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        {
+            environment.ConfigureComposeFile(file => file.AddNetwork(new Network { Name = name, External = true }));
+        }
+
+        foreach (var service in services.OfType<VictoriaMetricsService>())
+        {
+            var metrics = AddMetrics(builder, service, addresses, disposable);
+            if (service.Scrape is { } scrape)
+            {
+                MetricsScraping.Configure(metrics, scrape, runDirectory);
+            }
+        }
+
+        if (scrapeFiles is { Count: > 0 })
+        {
+            MetricsScraping.WriteFiles(environment, services.OfType<VictoriaMetricsService>().Where(service => service.Scrape is not null).ToArray(), scrapeFiles, runDirectory);
+        }
+
+        foreach (var service in services.OfType<VictoriaLogsService>())
+        {
+            AddLogs(builder, service, addresses, disposable);
+        }
+    }
+
     /// <summary>Adds a VictoriaMetrics node that accepts Prometheus and OpenTelemetry samples.</summary>
     internal static IResourceBuilder<ContainerResource> AddMetrics(IDistributedApplicationBuilder builder, VictoriaMetricsService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
@@ -50,6 +82,10 @@ internal static class TelemetryComposition
             .PublishAsDockerComposeService((_, container) =>
             {
                 container.Restart = "unless-stopped";
+                foreach (var name in service.ExternalNetworks)
+                {
+                    container.Networks.Add(name);
+                }
                 container.StopGracePeriod = "30s";
                 container.Ports.Clear();
                 if (http is not null)
@@ -63,6 +99,10 @@ internal static class TelemetryComposition
         if (!disposable && node.ApplicationBuilder.ExecutionContext.IsRunMode)
         {
             node.WithBindMount(service.StorageRoot, data);
+            foreach (var name in service.ExternalNetworks)
+            {
+                node.WithContainerRuntimeArgs("--network", name);
+            }
         }
 
         return node;

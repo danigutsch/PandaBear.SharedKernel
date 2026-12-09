@@ -15,32 +15,39 @@ internal static class TelemetryComposeInspector
             return false;
         }
 
-        if (service is VictoriaMetricsService metrics)
-        {
-            const string data = "/victoria-metrics-data";
-            var scrape = metrics.Scrape;
-            List<string> args = ["-storageDataPath=" + data, Days(metrics.RetentionDays), "-opentelemetry.usePrometheusNaming"];
-            if (scrape is not null)
-            {
-                args.AddRange(["-promscrape.config=/etc/prometheus/scrape.yml", "-promscrape.configCheckInterval=1m", "-promscrape.fileSDCheckInterval=15s"]);
-                var directory = "./" + MetricsScrapeFiles.PublishedDirectory(scrape);
-                if (!Bind(mounts, directory + "/scrape.yml", "/etc/prometheus/scrape.yml", "true")
-                    || !Bind(mounts, directory + "/targets", "/etc/victoriametrics/targets", "true"))
-                {
-                    return false;
-                }
-            }
+        return service is VictoriaMetricsService metrics ? Metrics(host, metrics, node, image, mounts) : Logs(host, (VictoriaLogsService)service, node, image, mounts);
+    }
 
-            return image == "docker.io/victoriametrics/victoria-metrics@sha256:f60dc268b54ecf87f6e09d740c2b732838aa9193090cc741417c9f6386a130df"
-                && mounts.Count == (scrape is null ? 1 : 3) && Bind(mounts, service.StorageRoot, data, "false")
-                && List(node["command"], args) && Ports(node, host, metrics.Http, "8428")
-                && Environment(node, [.. metrics.Credentials.Select(item => ("SITE_SCRAPE_" + item.ComposeVariable, "${" + item.ComposeVariable + "}")),
-                    .. scrape?.Usernames.Select(entry => ("SITE_USERNAME_" + entry.Key, entry.Value)) ?? []])
-                && node["healthcheck"] is JsonObject { Count: 5 } health && List(health["test"], ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8428/health"])
-                && (string?)health["interval"] == "30s" && (string?)health["timeout"] == "5s" && (string?)health["retries"] == "3" && (string?)health["start_period"] == "0s";
+    private static bool Metrics(InventoryHost host, VictoriaMetricsService metrics, JsonObject node, string image, JsonArray mounts)
+    {
+        const string data = "/victoria-metrics-data";
+        var scrape = metrics.Scrape;
+        List<string> args = ["-storageDataPath=" + data, Days(metrics.RetentionDays), "-opentelemetry.usePrometheusNaming"];
+        if (scrape is not null)
+        {
+            args.AddRange(["-promscrape.config=/etc/prometheus/scrape.yml", "-promscrape.configCheckInterval=1m", "-promscrape.fileSDCheckInterval=15s"]);
+            var directory = "./" + MetricsScrapeFiles.PublishedDirectory(scrape);
+            if (!Bind(mounts, directory + "/scrape.yml", "/etc/prometheus/scrape.yml", "true")
+                || !Bind(mounts, directory + "/targets", "/etc/victoriametrics/targets", "true"))
+            {
+                return false;
+            }
         }
 
-        var logs = (VictoriaLogsService)service;
+        return image == "docker.io/victoriametrics/victoria-metrics@sha256:f60dc268b54ecf87f6e09d740c2b732838aa9193090cc741417c9f6386a130df"
+            && mounts.Count == (scrape is null ? 1 : 3) && Bind(mounts, metrics.StorageRoot, data, "false")
+            && List(node["command"], args) && Ports(node, host, metrics.Http, "8428")
+            && Environment(node, [.. metrics.Credentials.Select(item => ("SITE_SCRAPE_" + item.ComposeVariable, "${" + item.ComposeVariable + "}")),
+                .. scrape?.Usernames.Select(entry => ("SITE_USERNAME_" + entry.Key, entry.Value)) ?? []])
+            && MetricsReady(node["healthcheck"]);
+    }
+
+    private static bool MetricsReady(JsonNode? value) => value is JsonObject { Count: 5 } health
+        && List(health["test"], ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8428/health"])
+        && (string?)health["interval"] == "30s" && (string?)health["timeout"] == "5s" && (string?)health["retries"] == "3" && (string?)health["start_period"] == "0s";
+
+    private static bool Logs(InventoryHost host, VictoriaLogsService logs, JsonObject node, string image, JsonArray mounts)
+    {
         return image == "docker.io/victoriametrics/victoria-logs@sha256:251121fa882af99b95ba0c230a4a2f412ea602d2698c64a96c58dc9842bb755d"
             && mounts.Count == 1 && Bind(mounts, logs.StorageRoot, "/victoria-logs-data", "false") && node["healthcheck"] is null
             && Ports(node, host, logs.Http, "9428") && Environment(node, [("VL_PASSWORD", "${" + logs.Password.ComposeVariable + "}")])

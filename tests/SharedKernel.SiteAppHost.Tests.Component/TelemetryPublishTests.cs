@@ -7,6 +7,28 @@ namespace SharedKernel.SiteAppHost.Tests;
 public sealed class TelemetryPublishTests
 {
     [Fact]
+    public async Task Publishes_declared_shared_networks_for_the_selected_services()
+    {
+        using var root = new TemporaryDirectory();
+        var token = TestContext.Current.CancellationToken;
+        var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), token);
+        var site = Path.Join(root.Path, "site.yaml");
+        var output = Path.Join(root.Path, "artifacts");
+        await File.WriteAllTextAsync(site, source.Replace("    type: victorialogs", "    type: victorialogs\n    externalNetworks: [edge-demo]", StringComparison.Ordinal), token);
+
+        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output, "--site", site, "--site-host", "lab-opal"]);
+
+        exit.ShouldBe(0);
+        var artifact = await File.ReadAllTextAsync(Path.Join(output, "docker-compose.yaml"), token);
+        artifact.ShouldContain("edge-demo:", StringComparison.Ordinal);
+        artifact.ShouldContain("external: true", StringComparison.Ordinal);
+        var parsed = await InventoryYamlReader.ReadFile(site, token);
+        var inventory = parsed.ShouldBeSuccess();
+        InventoryComposeInspector.Images(inventory, "lab-opal", artifact).IsSuccess.ShouldBeTrue();
+        InventoryComposeInspector.Images(inventory, "lab-opal", artifact.Replace("external: true", "external: false", StringComparison.Ordinal)).IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Publishes_the_declared_telemetry_storage_and_exposure()
     {
         using var output = new TemporaryDirectory();

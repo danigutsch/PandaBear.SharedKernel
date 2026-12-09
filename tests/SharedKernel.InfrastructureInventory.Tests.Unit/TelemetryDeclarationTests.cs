@@ -12,6 +12,21 @@ public sealed class TelemetryDeclarationTests
     private static VictoriaMetricsService Metrics => new("metrics", "example-1", "/srv/metrics", 180) { Http = new("example-net", 8428) };
 
     [Theory]
+    [InlineData("edge.demo-1", true)]
+    [InlineData("default", false)]
+    [InlineData("host", false)]
+    [InlineData("none", false)]
+    [InlineData("-option", false)]
+    [InlineData("network/name", false)]
+    public void Validates_native_external_bridge_names(string name, bool valid)
+    {
+        var service = Metrics with { ExternalNetworks = [name] };
+
+        InventoryValidator.Validate(InventoryFixture.WithServices(service)).IsSuccess.ShouldBe(valid);
+        InventoryValidator.Validate(InventoryFixture.WithServices(service with { ExternalNetworks = [name, name] })).IsFailure.ShouldBeTrue();
+    }
+
+    [Theory]
     [InlineData("MONITOR_USER", "reader", true)]
     [InlineData("API_KEY", "reader", false)]
     [InlineData("lower", "reader", false)]

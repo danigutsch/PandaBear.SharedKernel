@@ -403,3 +403,5 @@ override SharedKernel.InfrastructureInventory.VictoriaLogsService.Credentials.ge
 override SharedKernel.InfrastructureInventory.RestServerService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
 SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Usernames.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Usernames.init -> void
+SharedKernel.InfrastructureInventory.InventoryService.ExternalNetworks.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.InventoryService.ExternalNetworks.init -> void

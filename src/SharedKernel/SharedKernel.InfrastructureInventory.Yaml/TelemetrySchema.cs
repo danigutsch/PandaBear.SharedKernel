@@ -17,6 +17,13 @@ internal static class TelemetrySchema
         }
 
         string Field(string name) => Text(service[name], name);
+        string[] networks = [];
+        if (service.Remove("externalNetworks", out var attached))
+        {
+            networks = attached is JsonArray values ? [.. values.Select(value => Text(value, "network name"))]
+                : throw new FormatException("Expected a sequence of external networks.");
+        }
+
         ServiceHttpEndpoint? http = null;
         if (service.ContainsKey("httpPort") || service.ContainsKey("httpNetwork"))
         {
@@ -29,7 +36,7 @@ internal static class TelemetrySchema
         {
             var scrape = service.Remove("scrape", out var declaration) ? ReadScrape(declaration) : null;
             Fields(service, "VictoriaMetrics service", "id", "type", "host", "storageRoot", "retentionDays");
-            return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays")) { Http = http, Scrape = scrape };
+            return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays")) { Http = http, Scrape = scrape, ExternalNetworks = networks };
         }
 
         Fields(service, "VictoriaLogs service", "id", "type", "host", "storageRoot", "retentionDays", "maxDiskBytes", "username", "passwordParameter", "passwordSecret", "journalStreamFields");
@@ -41,6 +48,7 @@ internal static class TelemetrySchema
         return new VictoriaLogsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays"), bytes,
             Field("username"), new ServicePassword(Field("passwordParameter"), Field("passwordSecret")))
         {
+            ExternalNetworks = networks,
             Http = http,
             JournalStreamFields = Sequence(service, "journalStreamFields", item => Text(item, "journal stream field"))
         };

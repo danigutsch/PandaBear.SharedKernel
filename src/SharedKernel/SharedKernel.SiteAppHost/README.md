@@ -69,6 +69,8 @@ VictoriaMetrics accepts Prometheus and OpenTelemetry samples. Its container chec
 
 The AppHost configures both images through Aspire’s container API. The evaluated VictoriaLogs provider, `YMJake.Aspire.Hosting.VictoriaLogs` 0.1.0-alpha.1, published under Aspire 17.0.1. Its NuGet metadata supplied no licensing terms or source repository URL, and it generated a different data mount. The AppHost keeps the digest pins, native arguments, restart policy and site-owned bind mounts explicit. [Provider metadata](https://www.nuget.org/packages/YMJake.Aspire.Hosting.VictoriaLogs/0.1.0-alpha.1)
 
+A telemetry service can also declare `externalNetworks: [ingress]` to join an existing user-defined Docker bridge. The published project adds only the selected services to that bridge. The guest verifies bridge availability before apply and checks actual membership afterwards. For a disposable local run, resources share Aspire’s isolated network.
+
 ### Prometheus scraping
 
 An optional `scrape` mapping on a VictoriaMetrics service declares a native Prometheus configuration, its file-discovery inputs and its credential selectors. Paths are relative to the site YAML. Each file carries its own SHA-256 digest. The publisher verifies the same bytes it renders, writes the reviewed files beside the Compose manifest under `site-config/<digest>/`, and mounts the configuration file and discovery directory read-only at `/etc/prometheus/scrape.yml` and `/etc/victoriametrics/targets`. The site’s authentication substitutions resolve through secret Aspire parameters.

@@ -19,24 +19,7 @@ internal static class SiteComposition
         var databases = services.OfType<PostgresService>().ToDictionary(service => service.Id, service => AddDatabase(builder, service, disposable), StringComparer.Ordinal);
         var addresses = inventory.Hosts.Single(item => item.Id == host).Addresses;
         RestServerComposition.AddForHost(builder, services, addresses, disposable);
-        foreach (var service in services.OfType<VictoriaMetricsService>())
-        {
-            var metrics = TelemetryComposition.AddMetrics(builder, service, addresses, disposable);
-            if (service.Scrape is { } scrape)
-            {
-                MetricsScraping.Configure(metrics, scrape, runDirectory);
-            }
-        }
-
-        if (scrapeFiles is { Count: > 0 })
-        {
-            MetricsScraping.WriteFiles(environment, services.OfType<VictoriaMetricsService>().Where(service => service.Scrape is not null).ToArray(), scrapeFiles, runDirectory);
-        }
-
-        foreach (var service in services.OfType<VictoriaLogsService>())
-        {
-            TelemetryComposition.AddLogs(builder, service, addresses, disposable);
-        }
+        TelemetryComposition.AddForHost(builder, environment, services, addresses, disposable, scrapeFiles, runDirectory);
 
         foreach (var service in services.OfType<ForgejoService>())
         {

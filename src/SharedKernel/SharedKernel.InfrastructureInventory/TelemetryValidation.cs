@@ -5,6 +5,25 @@ namespace SharedKernel.InfrastructureInventory;
 /// <summary>Checks VictoriaLogs settings that cannot be inferred from service placement.</summary>
 internal static class TelemetryValidation
 {
+    /// <summary>Only telemetry stores may opt into additional existing bridges during deployment.</summary>
+    internal static void ValidateNetworks(InventoryService service, string? project, string field, ValidationErrors errors)
+    {
+        if (service.ExternalNetworks.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<string> distinct = new(StringComparer.Ordinal);
+        if (service is not (VictoriaMetricsService or VictoriaLogsService) || service.ExternalNetworks.Any(name => !BridgeName(name) || name == project + "_aspire" || !distinct.Add(name)))
+        {
+            errors.Add(field + ".externalNetworks", "Supply distinct user-defined bridge names for a supported service.");
+        }
+    }
+
+    private static bool BridgeName(string name) => name is { Length: > 0 and <= 255 } && char.IsAsciiLetterOrDigit(name[0])
+        && name is not ("aspire" or "default" or "host" or "bridge" or "none" or "ingress")
+        && name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '.' or '_' or '-');
+
     /// <summary>Checks the storage cap, HTTP username and systemd journal field names.</summary>
     internal static void ValidateLogs(VictoriaLogsService service, string field, ValidationErrors errors)
     {

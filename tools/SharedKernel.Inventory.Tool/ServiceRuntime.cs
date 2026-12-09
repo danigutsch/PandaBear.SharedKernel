@@ -12,14 +12,20 @@ internal static class ServiceRuntime
     /// <summary>Reads selected, non-secret Docker inspect fields.</summary>
     internal static async Task<bool> Matches(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)
     {
-        var native = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{json .Mounts}}\n{{json .HostConfig.PortBindings}}", container], token).ConfigureAwait(false);
-        if (native.IsFailure || native.Value.Split('\n') is not [var mounts, var ports])
+        var native = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{json .Mounts}}\n{{json .HostConfig.PortBindings}}\n{{json .NetworkSettings.Networks}}", container], token).ConfigureAwait(false);
+        if (native.IsFailure || native.Value.Split('\n') is not [var mounts, var ports, var networks])
         {
             return false;
         }
 
         try
         {
+            using var membership = JsonDocument.Parse(networks);
+            if (!ServiceNetworkObservation.Matches(membership.RootElement, host.Management!.Project, service))
+            {
+                return false;
+            }
+
             using var storage = JsonDocument.Parse(mounts);
             using var published = JsonDocument.Parse(ports);
             Dictionary<string, (string Source, bool Writable)> expectedMounts = new(StringComparer.Ordinal);

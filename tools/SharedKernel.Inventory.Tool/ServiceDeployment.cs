@@ -28,6 +28,12 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
     internal async Task<Result> Run(string verb,
         Func<InventoryService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, TextWriter report, CancellationToken token)
     {
+        if (await ServiceNetworkObservation.Unavailable(services, guest.Observer, token).ConfigureAwait(false) is { } network)
+        {
+            await report.WriteLineAsync(("provide existing Docker bridge " + network).AsMemory(), token).ConfigureAwait(false);
+            return verb == "plan" ? Result.Ok() : Result.Error("A declared external bridge is unavailable on the selected guest.");
+        }
+
         var state = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
         if (state.IsFailure)
         {

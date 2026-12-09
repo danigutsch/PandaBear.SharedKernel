@@ -26,14 +26,14 @@ public static class InventoryComposeInspector
 
         try
         {
+            var declared = inventory.Services.Where(s => s.Host == hostId).ToArray();
             if (YamlDocumentReader.Read(yaml) is not JsonObject root || !Keys(root, "services", "networks")
                 || root["services"] is not JsonObject services || root["networks"] is not JsonObject networks
-                || networks.Count != 1 || networks["aspire"] is not JsonObject network || !Keys(network, "driver") || (string?)network["driver"] != "bridge")
+                || !ComposeNetworks.MatchProject(networks, declared))
             {
                 return Invalid();
             }
 
-            var declared = inventory.Services.Where(s => s.Host == hostId).ToArray();
             if (services.Count != declared.Length || services.Count == 0)
             {
                 return Invalid();
@@ -62,7 +62,7 @@ public static class InventoryComposeInspector
     {
         if (content["image"] is not JsonValue imageValue || !imageValue.TryGetValue<string>(out var image)
             || image.Split("@sha256:", StringSplitOptions.None) is not [var repository, { Length: 64 } digest] || !digest.All(char.IsAsciiHexDigit)
-            || (string?)content["restart"] != "unless-stopped" || content["networks"] is not JsonArray { Count: 1 } attached || (string?)attached[0] != "aspire")
+            || (string?)content["restart"] != "unless-stopped" || !ComposeNetworks.MatchService(content["networks"], service))
         {
             return null;
         }
