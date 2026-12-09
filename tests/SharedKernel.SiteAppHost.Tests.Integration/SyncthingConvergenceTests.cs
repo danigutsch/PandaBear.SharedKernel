@@ -23,8 +23,12 @@ public sealed class SyncthingConvergenceTests(SyncthingFixture fixture)
         declared[0].Identity.DeviceId.ShouldNotBe(declared[1].Identity.DeviceId);
         await SyncthingObservation.Ready(runtime, deployment.First, declared[0].Identity.DeviceId, ct);
         await SyncthingObservation.Ready(runtime, deployment.Second, declared[1].Identity.DeviceId, ct);
-        await SyncthingObservation.Matches(runtime, deployment.First, "incoming/from-indigo", "indigo-version-one", ct);
-        await SyncthingObservation.Matches(runtime, deployment.Second, "shared/from-amber", "amber-version-one", ct);
+        foreach (var (container, directory) in new[] { (deployment.First, "incoming"), (deployment.Second, "shared") })
+        {
+            await SyncthingObservation.Matches(runtime, container, directory + "/from-amber", "amber-version-one", ct);
+            await SyncthingObservation.Matches(runtime, container, directory + "/from-indigo", "indigo-version-one", ct);
+        }
+
         var amberVerified = await SyncthingReadback.Check(runtime, declared[0], deployment.First, ct);
         var indigoVerified = await SyncthingReadback.Check(runtime, declared[1], deployment.Second, ct);
         var untrusted = await SyncthingReadback.Check(runtime, wrongPeer, deployment.First, ct);
