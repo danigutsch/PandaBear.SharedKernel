@@ -251,3 +251,9 @@ inventory dns-transfer verify --records records.yml --primary-api https://primar
 ```
 
 Use `apply` with the same arguments to converge the transfer key, primary transfer and NOTIFY settings, and the secondary's source, transport and key. Verification requires matching administrative ownership, independent authoritative SOA serials and the declared A, TXT and SRV records on both listeners. A prior NOTIFY failure produces a warning when the data are current. A failed operation can be retried after the identified problem is resolved. Both commands return nonzero when verification fails.
+
+## WebDAV collection readback
+
+`inventory webdav verify --collection https://files.example/dav/ --account reader=DAV_READER_TOKEN` verifies an HTTPS WebDAV collection using the platform trust store. Supply the collection from the site's service settings and an app token through the named environment variable. Repeat `--account` for every account in the site's roster. The anonymous collection request must return 401 and the authenticated depth-zero PROPFIND must return 207 for each account.
+
+The check conditionally creates two uniquely named XBEL files, moves the staged file over the reserved target and reads back the exact bytes for this run. A refused overwrite triggers one retry after deletion of the reserved target. Cleanup requests both names and checks that subsequent reads return 404. Any failed account, unexpected content or unverified cleanup produces a nonzero exit. The `--timeout` option bounds each request, including the response body and cleanup, in seconds.
