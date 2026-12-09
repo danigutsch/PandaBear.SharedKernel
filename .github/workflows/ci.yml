@@ -98,9 +98,9 @@ jobs:
         with:
           name: selection-and-reasons
           path: TestResults/selection
-      - name: Prepare native age for selected secrets tests
-        if: matrix.slice == 'library'
-        run: dotnet run --property:ImportDirectoryBuildProps=false --file .github/ci/PrepareAge.cs -- TestResults/selection/selection.json
+      - name: Prepare native age for selected secrets or recovery tests
+        if: matrix.slice == 'library' || matrix.slice == 'services'
+        run: dotnet run --property:ImportDirectoryBuildProps=false --file .github/ci/PrepareAge.cs -- TestResults/selection/selection.json '${{ matrix.slice }}'
       - name: Run the selected test projects of the slice
         env:
           DOTNET_CLI_CONTEXT_VERBOSE: 'true'

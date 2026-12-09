@@ -7,6 +7,8 @@
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.IntegrationTesting/SharedKernel.IntegrationTesting.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj" />
         <InternalsVisibleTo Include="SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration" />
+        <InternalsVisibleTo Include="SharedKernel.ServiceRecovery.Testing" />
+        <InternalsVisibleTo Include="SharedKernel.ServiceRecovery.Tests.Integration" />
         <InternalsVisibleTo Include="SharedKernel.TestServices.Host" />
     </ItemGroup>
 </Project>

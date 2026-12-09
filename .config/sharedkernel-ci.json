@@ -53,6 +53,7 @@
         "tests": [
           "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj",
           "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
+          "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
           "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj",
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
           "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj",
@@ -64,6 +65,7 @@
         "tests": [
           "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj",
           "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
+          "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
           "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj",
           "tests/SharedKernel.CI.Tests/SharedKernel.CI.Tests.csproj",
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
@@ -99,6 +101,7 @@
       "projects": [
         "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj",
         "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
+        "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
         "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj",
         "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
         "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj",
@@ -107,10 +110,11 @@
       "service": {
         "project": "tests/SharedKernel.TestServices.Host/SharedKernel.TestServices.Host.csproj",
         "readyFileVariable": "SHAREDKERNEL_TESTING_SERVICES_READY_FILE",
-        "valueVariables": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION"],
+        "valueVariables": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION", "SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION"],
         "projectVariables": {
           "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING"],
           "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION"],
+          "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION"],
           "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj": ["SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"],
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
           "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
@@ -139,6 +143,7 @@
     ],
     "ownership": {
       "owners": [
+        { "tests": "SharedKernel.ServiceRecovery.Tests.Integration", "covers": ["src/SharedKernel/SharedKernel.ServiceRecovery/*", "tools/SharedKernel.ServiceRecovery.Tool/*"] },
         { "tests": "SharedKernel.ServiceRecovery.Tool.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.ServiceRecovery/*"] },
         { "tests": "SharedKernel.AspNetCore.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/*"] },
         { "tests": "SharedKernel.AspNetCore.Tests", "covers": ["src/SharedKernel/SharedKernel.HttpCaching.AspNetCore/*"] },
