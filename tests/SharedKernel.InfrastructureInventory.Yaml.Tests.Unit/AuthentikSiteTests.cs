@@ -19,6 +19,25 @@ public sealed class AuthentikSiteTests
     }
 
     [Theory]
+    [InlineData("system/bootstrap.yaml")]
+    [InlineData("system/providers-oauth2.yaml")]
+    [InlineData("default/flow-default-authentication-flow.yaml")]
+    [InlineData("default/flow-default-provider-authorization-implicit-consent.yaml")]
+    [InlineData("default/flow-default-provider-invalidation.yaml")]
+    public async Task Fresh_install_applies_required_native_blueprints_before_creating_the_operator(string dependency)
+    {
+        var root = Path.Join(AppContext.BaseDirectory, "Sites");
+        var loaded = await InventoryYamlReader.ReadFile(Path.Join(root, "authentik.yaml"), TestContext.Current.CancellationToken);
+        var service = loaded.ShouldBeSuccess().Services.OfType<AuthentikService>().ShouldHaveSingleItem();
+        var reviewed = await AuthentikBlueprintFiles.Read(root, service, TestContext.Current.CancellationToken);
+        var blueprint = reviewed.ShouldBeSuccess().Values.ShouldHaveSingleItem();
+        var prerequisites = blueprint[..blueprint.IndexOf("model: authentik_core.group", StringComparison.Ordinal)];
+
+        prerequisites.ShouldContain("model: authentik_blueprints.metaapplyblueprint", StringComparison.Ordinal);
+        prerequisites.ShouldContain("identifiers: {path: " + dependency + "}", StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("missing")]
     [InlineData("digest")]
     [InlineData("encoding")]
