@@ -1,7 +1,6 @@
 using System.Text;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Docker;
 using Aspire.Hosting.Pipelines;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.InfrastructureInventory.Yaml;
@@ -18,10 +17,11 @@ internal static class AuthentikFiles
     private const UnixFileMode DirectoryMode = Readable | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
 
     /// <summary>Projects storage and exact native configuration for local execution or Compose publication.</summary>
-    internal static void Configure(IResourceBuilder<DockerComposeEnvironmentResource> environment, IResourceBuilder<ContainerResource>[] writers,
+    internal static void Configure(IResourceBuilder<ContainerResource>[] writers,
         AuthentikService service, IReadOnlyDictionary<string, string> snapshots, bool disposable, string? runDirectory)
     {
-        var local = writers[0].ApplicationBuilder.ExecutionContext.IsRunMode;
+        var builder = writers[0].ApplicationBuilder;
+        var local = builder.ExecutionContext.IsRunMode;
         MountStorage(writers, service, disposable, local);
         var relative = AuthentikBlueprintFiles.PublishedDirectory(service) + "/blueprints";
         foreach (var writer in writers)
@@ -41,7 +41,7 @@ internal static class AuthentikFiles
             return;
         }
 
-        environment.ApplicationBuilder.Pipeline.AddStep("publish-" + service.Id + "-blueprints", context =>
+        builder.Pipeline.AddStep("publish-" + service.Id + "-blueprints", context =>
         {
             context.CancellationToken.ThrowIfCancellationRequested();
             var output = context.Services.GetRequiredService<IPipelineOutputService>().GetOutputDirectory();

@@ -29,3 +29,7 @@ static SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile.Argumen
 static SharedKernel.InfrastructureInventory.Yaml.SyncthingConfiguration.Render(SharedKernel.InfrastructureInventory.SyncthingService! service) -> string!
 SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeInspector
 static SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeInspector.Matches(SharedKernel.InfrastructureInventory.SyncthingService! service, SharedKernel.InfrastructureInventory.InventoryHost! host, System.Text.Json.Nodes.JsonObject! native) -> bool
+SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile
+const SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.CacheDigest = "2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a" -> string!
+const SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.WriterDigest = "602227a86455d6772e3d16b7d852713c4f864f40df5df894abd1285bb53979a5" -> string!
+static SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.StandbyArguments(string! systemIdentifier) -> string![]!

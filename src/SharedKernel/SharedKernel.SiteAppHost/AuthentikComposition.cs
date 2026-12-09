@@ -1,19 +1,17 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Docker;
 using Aspire.Hosting.Docker.Resources.ComposeNodes;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using SharedKernel.InfrastructureInventory;
+using SharedKernel.InfrastructureInventory.Yaml;
 
 namespace SharedKernel.SiteAppHost;
 
 /// <summary>Composes the independent web and background processes and their shared identity configuration.</summary>
 internal static class AuthentikComposition
 {
-    private const string ImageDigest = "602227a86455d6772e3d16b7d852713c4f864f40df5df894abd1285bb53979a5";
-
     /// <summary>Places both application writers on the host that owns their dedicated database.</summary>
-    internal static void AddForHost(IDistributedApplicationBuilder builder, IResourceBuilder<DockerComposeEnvironmentResource> environment, InventoryService[] services,
+    internal static void AddForHost(IDistributedApplicationBuilder builder, InventoryService[] services,
         Dictionary<string, IResourceBuilder<PostgresDatabaseResource>> databases, IReadOnlyList<InventoryAddress> addresses, bool disposable,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? files, string? runDirectory)
     {
@@ -39,7 +37,7 @@ internal static class AuthentikComposition
             }
 
             var writers = new[] { server, worker };
-            AuthentikFiles.Configure(environment, writers, service, files![service.Id], disposable, runDirectory);
+            AuthentikFiles.Configure(writers, service, files![service.Id], disposable, runDirectory);
             if (service.StandbySystemIdentifier is { } system)
             {
                 AuthentikStandby.GuardDatabase(builder.CreateResourceBuilder(database.Resource.Parent), system);
@@ -52,7 +50,7 @@ internal static class AuthentikComposition
         IResourceBuilder<PostgresDatabaseResource> database)
     {
         var postgres = database.Resource.Parent;
-        return builder.AddContainer(name, "goauthentik/server", "2026.8.5").WithImageRegistry("ghcr.io").WithImageSHA256(ImageDigest).WithArgs(command)
+        return builder.AddContainer(name, "goauthentik/server", "2026.8.5").WithImageRegistry("ghcr.io").WithImageSHA256(AuthentikComposeProfile.WriterDigest).WithArgs(command)
             .WaitFor(database).WithEnvironment(context =>
             {
                 var env = context.EnvironmentVariables;
@@ -64,7 +62,8 @@ internal static class AuthentikComposition
                 env["AUTHENTIK_WEB__BASE_URL"] = service.ExternalUrl.AbsoluteUri;
                 env["AUTHENTIK_DISABLE_STARTUP_ANALYTICS"] = "true";
                 env["AUTHENTIK_ERROR_REPORTING__ENABLED"] = "false";
-                env["AK_ADMIN_EMAIL"] = service.Identity.AdminEmail;
+                env["AK_ADMIN_EMAIL"] = builder.ExecutionContext.IsPublishMode
+                    ? service.Identity.AdminEmail.Replace("$", "$$", StringComparison.Ordinal) : service.Identity.AdminEmail;
             }).PublishAsDockerComposeService((_, node) =>
             {
                 node.Restart = "unless-stopped";

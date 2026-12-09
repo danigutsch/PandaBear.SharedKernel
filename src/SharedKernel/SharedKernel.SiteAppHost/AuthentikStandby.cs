@@ -3,24 +3,13 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Docker.Resources.ComposeNodes;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using SharedKernel.InfrastructureInventory;
+using SharedKernel.InfrastructureInventory.Yaml;
 
 namespace SharedKernel.SiteAppHost;
 
 /// <summary>Preserves the standby Compose profile whose application processes remain off while the database stays available.</summary>
 internal static class AuthentikStandby
 {
-    private const string ReplicaGuard = """
-        data=${PGDATA:?}
-        [ -d "$data" ]
-        [ ! -L "$data" ]
-        [ "$(cat "$data/PG_VERSION")" = 18 ]
-        [ -f "$data/standby.signal" ]
-        [ ! -L "$data/standby.signal" ]
-        actual=$(LC_ALL=C /usr/lib/postgresql/18/bin/pg_controldata "$data" | awk -F ': *' '$1 == "Database system identifier" {print $2}')
-        [ "$actual" = "$1" ]
-        exec /usr/local/bin/docker-entrypoint.sh postgres
-        """;
-
     /// <summary>Requires the expected existing replica before the image's initialization entrypoint executes.</summary>
     internal static void GuardDatabase(IResourceBuilder<PostgresServerResource> database, string system)
     {
@@ -30,7 +19,7 @@ internal static class AuthentikStandby
             node.Entrypoint.Clear();
             node.Entrypoint.Add("/bin/sh");
             node.Command.Clear();
-            foreach (var argument in new[] { "-eu", "-c", ReplicaGuard.Replace("$", "$$", StringComparison.Ordinal), "verify-replica", system })
+            foreach (var argument in AuthentikComposeProfile.StandbyArguments(system))
             {
                 node.Command.Add(argument);
             }
@@ -42,7 +31,7 @@ internal static class AuthentikStandby
     {
         var name = service.Id + "-cache";
         var cache = builder.AddContainer(name, "valkey/valkey", "8.1.11-alpine").WithImageRegistry("docker.io")
-            .WithImageSHA256("2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a")
+            .WithImageSHA256(AuthentikComposeProfile.CacheDigest)
             .WithArgs("--save", "60", "1", "--loglevel", "warning").WithEndpoint(targetPort: 6379, scheme: "tcp", name: "cache")
             .PublishAsDockerComposeService((_, node) =>
             {
