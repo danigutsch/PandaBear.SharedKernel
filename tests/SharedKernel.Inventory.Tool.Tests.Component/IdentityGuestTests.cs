@@ -19,7 +19,7 @@ public sealed class IdentityGuestTests
         {
             StandbySystemIdentifier = standby ? "123456789" : null
         };
-        var observer = ScriptedProcessRunner.Answering(run => run.FileName == "/bin/sh" ? new(0, "digest\ncredentials")
+        var observer = ScriptedProcessRunner.Answering(run => run.FileName == "/bin/sh" ? new(0, "digest\ncredentials\n-\ndigest:credentials")
             : new(0, existingWorker ? "0123456789ab|identity-worker" : ""));
         var images = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -60,7 +60,7 @@ public sealed class IdentityGuestTests
         {
             if (run.FileName == "/bin/sh")
             {
-                return new(0, "digest\ncredentials");
+                return new(0, "digest\ncredentials\n-\ndigest:credentials");
             }
 
             var args = run.Arguments;

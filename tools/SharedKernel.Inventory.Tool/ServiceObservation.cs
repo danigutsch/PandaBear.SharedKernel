@@ -14,13 +14,16 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="ExtraMembers">Whether a service needs a separate removal or relocation.</param>
 internal sealed record ServiceObservation(string Digest, string Credentials, IReadOnlyDictionary<string, string> Containers, IReadOnlyList<string> Changes, IReadOnlyList<string> Recreate, bool ExtraMembers)
 {
+    /// <summary>Gets the compare-and-set token for an interrupted or unfinished attempt.</summary>
+    internal string Pending { get; init; } = "-";
+
     /// <summary>Reads the guest state, Native Docker configuration and independent Forgejo endpoint.</summary>
-    internal static async Task<Result<ServiceObservation>> Read(InventoryHost host, IProcessRunner observer, ServiceInputs inputs, InventoryService[] services, CancellationToken token)
+    internal static async Task<Result<ServiceObservation>> Read(InventoryHost host, IProcessRunner observer, ServiceInputs inputs, InventoryService[] services, CancellationToken token, string? checkingAttempt = null)
     {
         var management = host.Management!;
         var layout = ServiceGuest.Layout(services);
         var state = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", GuestServiceFiles.Observe, "observe", management.StateRoot, host.Id, management.Project, .. layout], token).ConfigureAwait(false);
-        if (state.IsFailure || state.Value.Split('\n') is not [var digest, var credentials])
+        if (state.IsFailure || GuestDeploymentState.Parse(state.Value) is not { } accepted)
         {
             return Result.Error<ServiceObservation>("The guest deployment state or data directories do not match the selected host's ownership.");
         }
@@ -42,17 +45,16 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
 
         if (!assets.Value)
         {
-            changes.Add("install approved scrape configuration");
+            changes.Add("install approved service configuration files");
         }
 
-        if (digest != inputs.Digest)
+        if (checkingAttempt is null)
         {
-            changes.Add("apply reviewed Compose artifact " + inputs.Digest);
+            changes.AddRange(accepted.Differences(inputs, services));
         }
-
-        if (credentials != "-" && credentials != inputs.Credentials)
+        else if (accepted.Pending != checkingAttempt)
         {
-            changes.Add(services.Any(service => service is PostgresService) ? "verify changed database credentials before apply" : "apply changed service credentials");
+            return Result.Error<ServiceObservation>("A different deployment superseded the attempt before independent readback.");
         }
 
         var active = ServiceMember.Active(services).ToArray();
@@ -79,7 +81,7 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
             }
         }
 
-        return Result.Ok(new ServiceObservation(digest, credentials, containers, changes, recreate, extra.Length != 0));
+        return Result.Ok(new ServiceObservation(accepted.Digest, accepted.Credentials, containers, changes, recreate, extra.Length != 0) { Pending = accepted.Pending });
     }
 
     private static async Task<Result<IReadOnlyDictionary<string, string>>> Members(IProcessRunner observer, string project, CancellationToken token)
