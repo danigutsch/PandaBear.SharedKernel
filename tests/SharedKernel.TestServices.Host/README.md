@@ -20,6 +20,7 @@ The host accepts the requested variable names as separate arguments. With no arg
 | `SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING` | `Endpoint={Umami's address};WebsiteId={id}`, or `Unavailable` when Umami did not start. |
 | `SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION` | Private credentials for the recovered Forgejo resource fixture. |
 | `SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION` | The site recovery fixture's two Compose projects, private test directory, read-only repository credential and expected Git object ID. |
+| `SHAREDKERNEL_TESTING_SYNCTHING_CONNECTION` | Synthetic site declarations and the four container identities used to verify both peers before and after recreation. |
 
 A PostgreSQL or Redis server that does not start exits 1 without a ready file. Umami that does not start within five minutes, or a website
 that cannot be set up, does not hold the PostgreSQL tests back: the host writes the reason to standard error and hands over

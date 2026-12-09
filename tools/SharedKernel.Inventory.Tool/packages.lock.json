@@ -47,7 +47,8 @@
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.VictoriaMetrics": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.InfrastructureInventory.Sops": {
@@ -114,6 +115,13 @@
         "dependencies": {
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.VictoriaMetrics": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
       },
       "SharpYaml": {

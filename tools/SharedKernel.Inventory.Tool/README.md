@@ -67,6 +67,14 @@ inventory services verify --site site/site.yaml --host forge-host --compose-file
 
 An empty plan indicates convergence. Verification checks container identity, image, mount sources, bound ports, restart policy, native health and the Forgejo version API. Apply claims the dedicated guest state and data roots, makes fresh rootless Forgejo data and configuration directories owned by UID and GID 1000, and serializes the Compose transaction with a guest kernel lock. A retry reuses the recorded ownership and exact approved artifact. Existing unclaimed data or a project owned by a different deployment blocks application.
 
+A VictoriaMetrics service can declare an `observations` mapping from names to MetricsQL expressions. Use the site’s published HTTP listener to read them.
+
+```sh
+inventory metrics read --site samples/homelab/apphost/telemetry.yaml --service timeseries
+```
+
+Each JSON entry contains the value and the source sample’s Unix timestamp in seconds. Exit code 0 means every reading has one matching series. Exit code 2 includes a `null` entry for each missing, ambiguous or non-finite reading. Exit code 1 reports a site or query failure. The caller decides how old a sample may be for its operation.
+
 Apply takes a local snapshot of the declared encrypted files, checks the complete recipient sets and decrypts the selected values with SOPS. The pinned SSH connection carries password bytes through standard input. A reopened descriptor in guest tmpfs supplies the dotenv data to Compose. Docker stores the resulting service environment in its daemon state. Restrict access to that daemon and its data.
 
 Changing encrypted credential inputs on an initialized PostgreSQL volume requires the selected password to authenticate against the existing database before application. A separately managed database password rotation must finish before deploying the corresponding credential change. Removing a service or relocating its data requires an explicit migration. The plan reports extra project members for review.
@@ -80,3 +88,11 @@ Verification runs a PromQL query against VictoriaMetrics. VictoriaLogs must retu
 A Syncthing peer claims a dedicated storage root for its database and synchronized folders. A fresh root is created with mode 0750 for UID and GID 1000. An existing unclaimed root must be empty and writable by that owner. Apply preserves its existing data and ownership. Each peer supplies separate SOPS references for its base64-encoded native certificate and private key.
 
 Verification checks the running container user, writable bind, transfer socket and effective device identity, peer routes, folder access and private control settings. The GUI stays on container loopback. A remote peer can be offline during verification. A change to managed control settings produces a bounded repair of the affected local peer.
+
+### Managed Paperless archives
+
+Prepare the selected library on the guest before running the service plan. Its mounted root and the `.paperless-library` marker must be root-owned and protected against non-owner writes. Record the marker's SHA-256 in the site. Provide the existing `media`, `consume`, and `export` directories with read, write and search access for the container account (UID/GID 1000). The Linux provider checks these through the guest before starting or accepting any service. It leaves library ownership, ACLs and contents under site management. A missing mount, swapped marker or symlink requires operator correction.
+
+The provider claims an empty local storage root and creates private index, PostgreSQL 17 and Redis directories. Keep native database/index state, deployment state, staging and the mounted library disjoint. PostgreSQL and Redis are private project members. An explicit application checks the initialized PostgreSQL role over TCP with both password controls and compares the existing application's signing, owner-bootstrap and OIDC values before accepting changed credentials. Rotate persistent credentials through the applicable native application procedure.
+
+A fresh archive initially has no documents. After the first start, ingest the independently witnessed original or import the verified site export into the fresh installation. Repeat `inventory services apply`. The two-phase deployment remains pending until the guest's published socket challenges anonymous access and its native document record resolves to the retained length and SHA-256. `inventory services verify` and a subsequent empty plan repeat that observation. Run `inventory documents verify --site site.yaml --service archive --age-identity /private/operator.age` to verify the protected original through the external origin using the site's separate read token. A healthy login page alone cannot establish that the document library is available.

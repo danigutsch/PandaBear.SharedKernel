@@ -552,7 +552,8 @@
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.VictoriaMetrics": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.InfrastructureInventory.Yaml": {
@@ -636,6 +637,13 @@
           "xunit.v3.extensibility.core": "[4.0.0, )"
         }
       },
+      "PandaBear.SharedKernel.VictoriaMetrics": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
       "sharedkernel.aspire.hosting.forgejo.testing": {
         "type": "Project",
         "dependencies": {
@@ -667,6 +675,13 @@
           "PandaBear.SharedKernel.Secrets.Age": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.SiteAppHost": "[0.1.0-alpha.0, )",
           "SharedKernel.Aspire.Hosting.Forgejo.Testing": "[0.1.0-alpha.0, )"
+        }
+      },
+      "sharedkernel.siteapphost.testing": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.SiteAppHost": "[0.1.0-alpha.0, )"
         }
       },
       "Aspire.Hosting": {

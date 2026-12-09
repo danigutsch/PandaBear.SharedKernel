@@ -19,6 +19,7 @@ internal static class SiteComposition
         var databases = services.OfType<PostgresService>().ToDictionary(service => service.Id, service => PostgresComposition.Add(builder, service, disposable), StringComparer.Ordinal);
         var addresses = inventory.Hosts.Single(item => item.Id == host).Addresses;
         AuthentikComposition.AddForHost(builder, services, databases, addresses, disposable, siteFiles, runDirectory);
+        PaperlessComposition.AddForHost(builder, services, addresses, disposable);
         RestServerComposition.AddForHost(builder, services, addresses, disposable);
         TelemetryComposition.AddForHost(builder, environment, services, addresses, disposable, siteFiles, runDirectory);
         SyncthingComposition.AddForHost(builder, services, addresses, disposable);

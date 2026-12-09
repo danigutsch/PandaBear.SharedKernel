@@ -99,6 +99,7 @@ flowchart TB
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_PostgreSql[SharedKernel.PostgreSql]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_Secrets[SharedKernel.Secrets]
+    SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_VictoriaMetrics[SharedKernel.VictoriaMetrics]
     SharedKernel_InfrastructureInventory_Sops[SharedKernel.InfrastructureInventory.Sops] --> SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory]
     SharedKernel_InfrastructureInventory_Sops[SharedKernel.InfrastructureInventory.Sops] --> SharedKernel_Secrets[SharedKernel.Secrets]
     SharedKernel_InfrastructureInventory_Yaml[SharedKernel.InfrastructureInventory.Yaml] --> SharedKernel_IO[SharedKernel.IO]
@@ -218,6 +219,8 @@ flowchart TB
     SharedKernel_Versioning[SharedKernel.Versioning] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Versioning[SharedKernel.Versioning] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Versioning[SharedKernel.Versioning] --> SharedKernel_Repositories[SharedKernel.Repositories]
+    SharedKernel_VictoriaMetrics[SharedKernel.VictoriaMetrics] --> SharedKernel_IO[SharedKernel.IO]
+    SharedKernel_VictoriaMetrics[SharedKernel.VictoriaMetrics] --> SharedKernel_Results[SharedKernel.Results]
 ```
 <!-- generated:library-dependencies:end -->
 

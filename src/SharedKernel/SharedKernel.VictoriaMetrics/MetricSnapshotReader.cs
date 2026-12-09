@@ -8,6 +8,16 @@ namespace SharedKernel.VictoriaMetrics;
 /// <summary>Reads unambiguous VictoriaMetrics signals and their independently queried source timestamps.</summary>
 public static class MetricSnapshotReader
 {
+    /// <summary>Checks that a query set has 1 to 128 named, nonempty selectors.</summary>
+    /// <param name="selectors">The site's signal names and MetricsQL expressions.</param>
+    /// <returns>Whether the set can be rendered as named native queries.</returns>
+    /// <exception cref="ArgumentNullException">The selectors are null.</exception>
+    public static bool ValidSelectors(IReadOnlyDictionary<string, string> selectors)
+    {
+        ArgumentNullException.ThrowIfNull(selectors);
+        return selectors.Count is > 0 and <= 128 && selectors.All(item => ValidName(item.Key) && !string.IsNullOrWhiteSpace(item.Value));
+    }
+
     /// <summary>Reads a named signal set using the native instant query API.</summary>
     /// <param name="client">Site HTTP transport with its authentication, timeout and redirect policy.</param>
     /// <param name="origin">HTTP or HTTPS origin of the native query endpoint.</param>
@@ -28,12 +38,12 @@ public static class MetricSnapshotReader
             return Result.Error<IReadOnlyDictionary<string, MetricSample?>>("Supply a metrics endpoint without user information, query or fragment.");
         }
 
-        var signals = selectors.OrderBy(item => item.Key, StringComparer.Ordinal).ToArray();
-        if (signals.Length is 0 or > 128 || signals.Any(item => !ValidName(item.Key) || string.IsNullOrWhiteSpace(item.Value)))
+        if (!ValidSelectors(selectors))
         {
             return Result.Error<IReadOnlyDictionary<string, MetricSample?>>("Supply a named set of metrics selectors.");
         }
 
+        var signals = selectors.OrderBy(item => item.Key, StringComparer.Ordinal).ToArray();
         var values = await Query(client, origin, Expression(signals, false), cancellationToken).ConfigureAwait(false);
         if (values.TryGetError(out var invalidValues))
         {
@@ -63,9 +73,9 @@ public static class MetricSnapshotReader
 
     private static async Task<Result<JsonElement>> Query(HttpClient client, Uri origin, string expression, CancellationToken token)
     {
-        var url = new UriBuilder(origin) { Path = origin.AbsolutePath.TrimEnd('/') + "/api/v1/query", Query = "query=" + Uri.EscapeDataString(expression) }.Uri;
         try
         {
+            var url = new UriBuilder(origin) { Path = origin.AbsolutePath.TrimEnd('/') + "/api/v1/query", Query = "query=" + Uri.EscapeDataString(expression) }.Uri;
             using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
@@ -96,7 +106,7 @@ public static class MetricSnapshotReader
             token.ThrowIfCancellationRequested();
             return Result.Unavailable<JsonElement>("The metrics query timed out.");
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException or InvalidOperationException or KeyNotFoundException)
+        catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException or InvalidOperationException or KeyNotFoundException or UriFormatException)
         {
             return Result.Unavailable<JsonElement>("The metrics query could not be completed.");
         }

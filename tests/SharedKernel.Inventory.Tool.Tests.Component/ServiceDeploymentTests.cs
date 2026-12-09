@@ -12,6 +12,8 @@ public sealed class ServiceDeploymentTests
     [InlineData("plan", "new", true, 0, 0)]
     [InlineData("verify", "new", false, 0, 0)]
     [InlineData("verify", "matched", true, 0, 0)]
+    [InlineData("plan", "pending", true, 0, 0)]
+    [InlineData("verify", "pending", false, 0, 0)]
     [InlineData("apply", "matched", true, 0, 0)]
     [InlineData("apply", "fenced", false, 0, 0)]
     [InlineData("plan", "fenced", true, 0, 0)]
@@ -38,8 +40,10 @@ public sealed class ServiceDeploymentTests
             "bad-password" or "trust-auth" => "cipher",
             _ => scenario
         };
-        var observer = ServiceObservationFixture.Runner(() => state);
+        var pending = "-";
+        var observer = ServiceObservationFixture.Runner(() => state, () => pending);
         var writes = 0;
+        var accepted = 0;
         var authentications = 0;
         var retained = Array.Empty<byte>();
         var guest = new ServiceGuest(observer, (command, bytes, _) =>
@@ -50,6 +54,17 @@ public sealed class ServiceDeploymentTests
                 return Task.FromResult(scenario == "trust-auth" || scenario == "cipher" && authentications == 2 ? Result.Ok() : Result.Error("refused"));
             }
 
+            if (command.ArgumentList.Contains(GuestServiceFiles.Accept))
+            {
+                accepted++;
+                bytes.ShouldBeEmpty();
+                command.ArgumentList.ShouldContain(pending);
+                pending = "-";
+                return Task.FromResult(Result.Ok());
+            }
+
+            var script = command.ArgumentList.IndexOf(GuestServiceFiles.Apply);
+            pending = command.ArgumentList[script + 10];
             writes++;
             retained = bytes;
             Encoding.UTF8.GetString(bytes).ShouldBe("reviewed-yamlDB_PASS=\"fixture$$credential\"\n");
@@ -63,12 +78,23 @@ public sealed class ServiceDeploymentTests
                 ? Result.Error<SecretBytes>("fixture$credential") : Result.Ok(SecretBytes.CopyOf("fixture$credential"u8))), ct), report, TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBe(success);
+        if (scenario == "pending")
+        {
+            report.ToString().ShouldContain("finish independent service readback", StringComparison.Ordinal);
+        }
+
         if (scenario == "fenced")
         {
             report.ToString().Trim().ShouldBe("resolve recovery or database availability before reconciling store");
         }
         authentications.ShouldBe(probes);
         writes.ShouldBe(applies);
+        accepted.ShouldBe(success ? applies : 0);
+        if (applies != 0)
+        {
+            var cleared = pending == "-";
+            cleared.ShouldBe(success);
+        }
         retained.All(static value => value == 0).ShouldBeTrue();
         report.ToString().ShouldNotContain("fixture$credential", StringComparison.Ordinal);
         result.ErrorDetails?.Detail.ShouldNotContain("fixture$credential", StringComparison.Ordinal);

@@ -15,6 +15,7 @@
         <ProjectReference Include="../SharedKernel.PostgreSql/SharedKernel.PostgreSql.csproj" />
         <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
         <ProjectReference Include="..\SharedKernel.Secrets\SharedKernel.Secrets.csproj" />
+        <ProjectReference Include="../SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

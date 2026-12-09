@@ -28,9 +28,18 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
     {
         var declarations = services.ToArray();
         var replicas = ServiceMember.Replicas(declarations);
-        return [.. declarations.Where(service => service is not AuthentikService { StandbySystemIdentifier: not null })
-            .SelectMany(service => new[] { service.Id, replicas.TryGetValue(service.Id, out var system) ? "standby:" + system : Kind(service),
-                service.StorageRoot, service is PostgresService db ? db.DatabaseName : "-" })];
+        var layout = new List<string>();
+        foreach (var service in declarations.Where(service => service is not AuthentikService { StandbySystemIdentifier: not null }))
+        {
+            layout.AddRange([service.Id, replicas.TryGetValue(service.Id, out var system) ? "standby:" + system : Kind(service),
+                service.StorageRoot, service is PostgresService db ? db.DatabaseName : "-"]);
+            if (service is PaperlessService archive)
+            {
+                layout.AddRange([archive.Id + ".library", "paperless-library:" + archive.Library.MarkerSha256, archive.Library.Root, "-"]);
+            }
+        }
+
+        return [.. layout];
     }
 
     private static string Kind(InventoryService service) => service switch
@@ -42,6 +51,7 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
         VictoriaLogsService => "victoria-logs",
         RestServerService => "rest-server",
         SyncthingService => "syncthing",
+        PaperlessService => "paperless",
         _ => throw new ArgumentException("The selected service has no native storage layout.", nameof(service)),
     };
 

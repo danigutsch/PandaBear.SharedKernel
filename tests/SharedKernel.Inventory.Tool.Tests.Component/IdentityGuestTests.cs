@@ -1,4 +1,5 @@
 using SharedKernel.InfrastructureInventory;
+using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.InfrastructureInventory.Yaml.Tests;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
@@ -19,7 +20,7 @@ public sealed class IdentityGuestTests
         {
             StandbySystemIdentifier = standby ? "123456789" : null
         };
-        var observer = ScriptedProcessRunner.Answering(run => run.FileName == "/bin/sh" ? new(0, "digest\ncredentials")
+        var observer = ScriptedProcessRunner.Answering(run => run.FileName == "/bin/sh" ? new(0, "digest\ncredentials\n-\ndigest:credentials")
             : new(0, existingWorker ? "0123456789ab|identity-worker" : ""));
         var images = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -60,7 +61,7 @@ public sealed class IdentityGuestTests
         {
             if (run.FileName == "/bin/sh")
             {
-                return new(0, "digest\ncredentials");
+                return new(0, "digest\ncredentials\n-\ndigest:credentials");
             }
 
             var args = run.Arguments;
@@ -84,7 +85,7 @@ public sealed class IdentityGuestTests
                 return new(0, "authentik|sha|running|healthy|unless-stopped");
             }
 
-            var configuration = host.Management!.StateRoot + "/" + SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.PublishedDirectory(identity) + "/blueprints";
+            var configuration = host.Management!.StateRoot + "/" + AuthentikBlueprintFiles.PublishedDirectory(identity) + "/blueprints";
             var mounts = new[]
             {
                 new { Type = "bind", RW = true, Destination = "/data", Source = identity.StorageRoot + "/data" },

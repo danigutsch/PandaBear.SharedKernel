@@ -36,15 +36,16 @@ public static class InventoryComposeInspector
 
             Dictionary<string, string> images = new(StringComparer.Ordinal);
             var applications = declared.OfType<AuthentikService>().ToArray();
-            if (!AuthentikComposeInspector.Add(applications, declared, host, services, images))
+            if (!AuthentikComposeInspector.Add(applications, declared, host, services, images)
+                || !PaperlessComposeInspector.Add(declared.OfType<PaperlessService>(), host, services, images))
             {
                 return Invalid();
             }
 
             var databases = applications.Select(app => app.Database).ToHashSet(StringComparer.Ordinal);
-            foreach (var service in declared.Where(service => service is not AuthentikService && !(service is PostgresService && databases.Contains(service.Id))))
+            foreach (var service in declared.Where(service => service is not (AuthentikService or PaperlessService) && !(service is PostgresService && databases.Contains(service.Id))))
             {
-                if (services[service.Id] is not JsonObject content || ApprovedImage(inventory, host, service, content) is not { } image
+                if (services[service.Id] is not JsonObject content || ComposeServiceImage.Read(inventory, host, service, content) is not { } image
                     || !images.TryAdd(service.Id, image))
                 {
                     return Invalid();
@@ -57,25 +58,6 @@ public static class InventoryComposeInspector
         {
             return Invalid();
         }
-    }
-
-    private static string? ApprovedImage(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content)
-    {
-        if (content["image"] is not JsonValue imageValue || !imageValue.TryGetValue<string>(out var image)
-            || image.Split("@sha256:", StringSplitOptions.None) is not [var repository, { Length: 64 } digest] || !digest.All(char.IsAsciiHexDigit)
-            || (string?)content["restart"] != "unless-stopped" || !ComposeNetworks.MatchService(content["networks"], service))
-        {
-            return null;
-        }
-
-        var matches = service switch
-        {
-            RestServerService rest => RestServerComposeInspector.Matches(rest, host, content),
-            SyncthingService sync => SyncthingComposeInspector.Matches(sync, host, content),
-            VictoriaMetricsService or VictoriaLogsService => TelemetryComposeInspector.Matches(host, service, content, image),
-            _ => ForgejoComposeContract.Matches(inventory, host, service, content, repository)
-        };
-        return matches ? image : null;
     }
 
     /// <summary>Requires precisely the writable data binds supplied by the provider.</summary>
