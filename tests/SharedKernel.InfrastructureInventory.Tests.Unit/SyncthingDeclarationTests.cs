@@ -17,6 +17,14 @@ public sealed class SyncthingDeclarationTests
         InventoryValidator.Validate(InventoryFixture.WithServices(Node)).Status.ShouldBe(ResultStatus.Ok);
     }
 
+    [Fact]
+    public void Exposes_the_certificate_and_private_key_as_independent_credential_bindings()
+    {
+        var node = Node;
+
+        node.Credentials.ShouldBe([node.Identity.Certificate, node.Identity.PrivateKey]);
+    }
+
     [Theory]
     [InlineData("invalid-size", "deviceId")]
     [InlineData("invalid-letter", "deviceId")]

@@ -401,6 +401,7 @@ override SharedKernel.InfrastructureInventory.PostgresService.Credentials.get ->
 override SharedKernel.InfrastructureInventory.VictoriaMetricsService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
 override SharedKernel.InfrastructureInventory.VictoriaLogsService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
 override SharedKernel.InfrastructureInventory.RestServerService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
+override SharedKernel.InfrastructureInventory.SyncthingService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
 SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Usernames.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Usernames.init -> void
 SharedKernel.InfrastructureInventory.InventoryService.ExternalNetworks.get -> System.Collections.Generic.IReadOnlyList<string!>!

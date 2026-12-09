@@ -66,17 +66,15 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
                 continue;
             }
 
-            if (!await MatchesContainer(observer, host, service, container, inputs.Images[service.Id], token).ConfigureAwait(false))
-            {
-                changes.Add("reconcile service " + service.Id);
-                recreate.Add(service.Id);
-                continue;
-            }
-
-            var difference = await Readiness(observer, host, service, container, token).ConfigureAwait(false);
+            var (difference, repair) = await Compare(observer, host, service, container, inputs.Images[service.Id], token).ConfigureAwait(false);
             if (difference is not null)
             {
                 changes.Add(difference);
+            }
+
+            if (repair)
+            {
+                recreate.Add(service.Id);
             }
         }
 
@@ -104,6 +102,17 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
         return Result.Ok<IReadOnlyDictionary<string, string>>(containers);
     }
 
+    private static async Task<(string? Difference, bool Recreate)> Compare(IProcessRunner observer, InventoryHost host, InventoryService service, string container, string expected, CancellationToken token)
+    {
+        if (!await MatchesContainer(observer, host, service, container, expected, token).ConfigureAwait(false))
+        {
+            return ("reconcile service " + service.Id, true);
+        }
+
+        var difference = await Readiness(observer, host, service, container, token).ConfigureAwait(false);
+        return (difference, difference is not null && service is SyncthingService);
+    }
+
     private static async Task<bool> MatchesContainer(IProcessRunner observer, InventoryHost host, InventoryService service, string container, string expected, CancellationToken token)
     {
         var properties = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.Image}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{.HostConfig.RestartPolicy.Name}}", container], token).ConfigureAwait(false);
@@ -122,6 +131,7 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
         => service switch
         {
             ForgejoService forge => await ForgejoReady(observer, host, forge, token).ConfigureAwait(false) ? null : "restore Forgejo API readiness for " + service.Id,
+            SyncthingService sync => await SyncthingReadback.Check(observer, sync, container, token).ConfigureAwait(false) ? null : "restore Syncthing control settings for " + service.Id,
             RestServerService rest => await RestServerReadback.Check(observer, host, rest, container, token).ConfigureAwait(false) ? null : "restore protected REST repository readiness for " + service.Id,
             VictoriaMetricsService or VictoriaLogsService => await TelemetryReadback.Check(observer, host, service, container, token).ConfigureAwait(false) ? null : "restore telemetry API readiness for " + service.Id,
             _ => null,

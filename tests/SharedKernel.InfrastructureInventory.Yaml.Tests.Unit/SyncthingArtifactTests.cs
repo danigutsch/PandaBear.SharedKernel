@@ -77,5 +77,13 @@ public sealed class SyncthingArtifactTests
         }
 
         SyncthingComposeInspector.Matches(service, host, node).ShouldBe(valid);
+
+        var native = new JsonObject
+        {
+            ["services"] = new JsonObject { [service.Id] = node },
+            ["networks"] = new JsonObject { ["aspire"] = new JsonObject { ["driver"] = "bridge" } },
+        };
+        var selected = site with { Hosts = [host, .. site.Hosts.Skip(1)] };
+        InventoryComposeInspector.Images(selected, host.Id, native.ToJsonString()).IsSuccess.ShouldBe(valid);
     }
 }
