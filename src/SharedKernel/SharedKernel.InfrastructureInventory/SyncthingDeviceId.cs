@@ -1,9 +1,11 @@
+using SharedKernel.Encodings;
+
 namespace SharedKernel.InfrastructureInventory;
 
 /// <summary>Checks Syncthing's canonical base32 encoding and its four Luhn mod 32 check digits.</summary>
 internal static class SyncthingDeviceId
 {
-    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    private const string Alphabet = Base32.Alphabet;
 
     /// <summary>Checks the shape, hash padding and check digits of a native device ID.</summary>
     internal static bool IsValid(string value)
@@ -41,4 +43,29 @@ internal static class SyncthingDeviceId
 
         return Alphabet[(32 - sum % 32) % 32] == block[13];
     }
+
+    /// <summary>Compares a compact device ID and its native check digits with a SHA-256 certificate fingerprint.</summary>
+    internal static bool MatchesFingerprint(string compact, ReadOnlySpan<byte> fingerprint)
+    {
+        var digest = Base32.Encode(fingerprint);
+        if (compact.Length != 56)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < 4; index++)
+        {
+            var block = compact.AsSpan(index * 14, 14);
+            if (!block[..13].SequenceEqual(digest.AsSpan(index * 13, 13)) || !ValidBlock(block))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Accepts the native printable ID and its compact spelling used in older site records.</summary>
+    internal static string Compact(string value) =>
+        value.Replace("-", string.Empty, StringComparison.Ordinal).Replace(" ", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
 }

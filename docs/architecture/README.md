@@ -94,6 +94,7 @@ flowchart TB
     SharedKernel_Idempotency_EntityFrameworkCore[SharedKernel.Idempotency.EntityFrameworkCore] --> SharedKernel_EntityFrameworkCore[SharedKernel.EntityFrameworkCore]
     SharedKernel_Idempotency_EntityFrameworkCore[SharedKernel.Idempotency.EntityFrameworkCore] --> SharedKernel_Idempotency_Abstractions[SharedKernel.Idempotency.Abstractions]
     SharedKernel_Idempotency_EntityFrameworkCore[SharedKernel.Idempotency.EntityFrameworkCore] --> SharedKernel_PostgreSql[SharedKernel.PostgreSql]
+    SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_Encodings[SharedKernel.Encodings]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_Forgejo[SharedKernel.Forgejo]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_PostgreSql[SharedKernel.PostgreSql]
