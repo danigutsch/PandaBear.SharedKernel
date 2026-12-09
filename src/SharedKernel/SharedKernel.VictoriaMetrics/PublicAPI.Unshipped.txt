@@ -1,0 +1,17 @@
+#nullable enable
+SharedKernel.VictoriaMetrics.MetricSample
+SharedKernel.VictoriaMetrics.MetricSample.<Clone>$() -> SharedKernel.VictoriaMetrics.MetricSample!
+SharedKernel.VictoriaMetrics.MetricSample.Deconstruct(out double Value, out double Timestamp) -> void
+SharedKernel.VictoriaMetrics.MetricSample.Equals(SharedKernel.VictoriaMetrics.MetricSample? other) -> bool
+SharedKernel.VictoriaMetrics.MetricSample.MetricSample(double Value, double Timestamp) -> void
+SharedKernel.VictoriaMetrics.MetricSample.Timestamp.get -> double
+SharedKernel.VictoriaMetrics.MetricSample.Timestamp.init -> void
+SharedKernel.VictoriaMetrics.MetricSample.Value.get -> double
+SharedKernel.VictoriaMetrics.MetricSample.Value.init -> void
+SharedKernel.VictoriaMetrics.MetricSnapshotReader
+override SharedKernel.VictoriaMetrics.MetricSample.Equals(object? obj) -> bool
+override SharedKernel.VictoriaMetrics.MetricSample.GetHashCode() -> int
+override SharedKernel.VictoriaMetrics.MetricSample.ToString() -> string!
+static SharedKernel.VictoriaMetrics.MetricSample.operator !=(SharedKernel.VictoriaMetrics.MetricSample? left, SharedKernel.VictoriaMetrics.MetricSample? right) -> bool
+static SharedKernel.VictoriaMetrics.MetricSample.operator ==(SharedKernel.VictoriaMetrics.MetricSample? left, SharedKernel.VictoriaMetrics.MetricSample? right) -> bool
+static SharedKernel.VictoriaMetrics.MetricSnapshotReader.Read(System.Net.Http.HttpClient! client, System.Uri! origin, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! selectors, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricSample?>!>>!

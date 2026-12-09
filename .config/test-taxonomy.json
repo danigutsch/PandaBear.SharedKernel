@@ -948,6 +948,13 @@
       ]
     },
     {
+      "path": "tests/SharedKernel.VictoriaMetrics.Tests.Unit/SharedKernel.VictoriaMetrics.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj","type":"Unit","dependency":"in-process","capabilities":["MetricsObservation"],"lane":"library"}
+      ]
+    },
+    {
       "path": "tests/SharedKernel.Processes.Tests/SharedKernel.Processes.Tests.csproj",
       "register": "tests/README.md",
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
