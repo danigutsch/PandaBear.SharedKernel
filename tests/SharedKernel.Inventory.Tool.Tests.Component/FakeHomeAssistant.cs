@@ -75,6 +75,9 @@ internal sealed class FakeHomeAssistant : IDisposable
     /// <summary>Gets or sets a value indicating whether grant revocation fails.</summary>
     internal bool RefuseRevocation { get; set; }
 
+    /// <summary>Gets the configuration, HTTP store, restart and backup halves of the appliance.</summary>
+    internal FakeHomeAssistantCore Core { get; } = new();
+
     /// <summary>Gets the endpoint that a declaration names.</summary>
     internal string Endpoint => $"http://127.0.0.1:{Port}";
 
@@ -121,7 +124,7 @@ internal sealed class FakeHomeAssistant : IDisposable
         lock (gate)
         {
             Commands.Add(type);
-            return Refused.Contains(type) ? null : FakeHomeAssistantAccounts.Apply(this, caller, type, request);
+            return Refused.Contains(type) ? null : FakeHomeAssistantAccounts.Apply(this, caller, type, request) ?? Core.Command(type, request);
         }
     }
 
@@ -167,7 +170,7 @@ internal sealed class FakeHomeAssistant : IDisposable
         lock (gate)
         {
             Requests.Add(context.Request.HttpMethod + " " + context.Request.Url!.AbsolutePath);
-            answer = Route(context.Request.HttpMethod, context.Request.Url.AbsolutePath, body, bearer);
+            answer = Route(context.Request.HttpMethod, context.Request.Url.AbsolutePath, context.Request.Url.Query, body, bearer);
         }
 
         context.Response.StatusCode = answer.status;
@@ -177,11 +180,16 @@ internal sealed class FakeHomeAssistant : IDisposable
         context.Response.Close();
     }
 
-    private (int Status, string Json) Route(string method, string path, string body, string? bearer)
+    private (int Status, string Json) Route(string method, string path, string query, string body, string? bearer)
     {
         if (path.StartsWith("/auth/", StringComparison.Ordinal))
         {
             return Authentication(path, body);
+        }
+
+        if (Core.Open(path) is { } open)
+        {
+            return open;
         }
 
         if (Authenticate(bearer) is null)
@@ -192,6 +200,11 @@ internal sealed class FakeHomeAssistant : IDisposable
         if (Replacements.TryGetValue(method + " " + path, out var replacement))
         {
             return replacement;
+        }
+
+        if (Core.Route(method, path, query, body) is { } core)
+        {
+            return core;
         }
 
         return (method, path) switch

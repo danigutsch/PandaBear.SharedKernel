@@ -33,6 +33,26 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
         """;
     private readonly TemporaryDirectory directory = new();
 
+    /// <summary>The configuration section with a published address that the appliance's fake answers like a reverse proxy.</summary>
+    internal const string ConfigurationSection = """
+        configuration:
+          directory: ha-config
+          ingress: INGRESS
+        """;
+    /// <summary>The proxy settings of the declared <c>http.yaml</c>.</summary>
+    internal const string HttpYaml = "http:\n  use_x_forwarded_for: true\n  trusted_proxies:\n    - 192.0.2.34\n";
+    /// <summary>Another declared file, which the delivery merges into <c>configuration.yaml</c>.</summary>
+    internal const string RecorderYaml = "recorder:\n  commit_interval: 5\n";
+
+    /// <summary>Gets the directory that the configuration section names.</summary>
+    internal string ConfigDirectory => Path.Join(directory.Path, "ha-config");
+
+    /// <summary>Gets the path of a scratch file next to the declaration.</summary>
+    internal string Scratch(string name) => Path.Join(directory.Path, name);
+
+    /// <summary>Gets or sets how long the tool waits for the appliance's restart.</summary>
+    internal HomeAssistantPolling Polling { get; set; } = new(TimeSpan.FromMilliseconds(5), TimeSpan.FromSeconds(3));
+
     /// <summary>Gets the appliance that answers the tool.</summary>
     internal FakeHomeAssistant Appliance { get; } = new();
 
@@ -52,7 +72,7 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
     internal List<string> SecretReads { get; } = [];
 
     /// <summary>Builds a declaration for this appliance with the given sections.</summary>
-    internal string Declaration(string? people = People, string? camera = Camera)
+    internal string Declaration(string? people = People, string? camera = Camera, string? extra = null)
         => $"""
             version: 1
             endpoint: {Appliance.Endpoint}
@@ -69,22 +89,23 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
               time_zone: America/Chicago
             {people}
             {camera}
+            {extra}
             """;
 
     /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string? declaration = null, bool reset = false)
+    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string? declaration = null, bool reset = false, params string[] extra)
     {
         var path = Path.Join(directory.Path, "private-site.yml");
         await File.WriteAllTextAsync(path, declaration ?? Declaration(), TestContext.Current.CancellationToken);
-        var appliance = UseEnvironment ? new HomeAssistantAppliance() : new HomeAssistantAppliance(null, reference =>
+        var appliance = UseEnvironment ? new HomeAssistantAppliance() : new HomeAssistantAppliance(() => new FakeHomeAssistantTransport(Appliance.Core), reference =>
         {
             SecretReads.Add(reference);
             return Secrets.GetValueOrDefault(reference);
-        });
+        }, Polling);
         var root = new RootCommand { HomeAssistantCommandLine.Create(null, appliance) };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        string[] arguments = ["home-assistant", group, verb, "--site", path, .. reset ? new[] { "--reset-password" } : []];
+        string[] arguments = ["home-assistant", group, verb, "--site", path, .. reset ? new[] { "--reset-password" } : [], .. extra];
         var result = await root.Parse(arguments).InvokeAsync(
             new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         var transcript = output.ToString() + error;

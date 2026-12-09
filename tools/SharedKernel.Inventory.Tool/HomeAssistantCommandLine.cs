@@ -18,11 +18,14 @@ internal static partial class HomeAssistantCommandLine
         var validate = new Command("validate", "Run both native validators in separate local containers without networking.") { image, file, http, rejection };
         validate.SetAction((p, ct) => Run(p.InvocationConfiguration, p.GetRequiredValue(image), p.GetRequiredValue(file), p.GetRequiredValue(http),
             p.GetValue(rejection), podman, ct));
-        var root = new Command("home-assistant", "Validate configuration and reconcile the declared Home Assistant owner, location, accounts and camera.") { validate };
+        var root = new Command("home-assistant", "Validate configuration and reconcile the declared Home Assistant owner, location, accounts, camera, configuration delivery, backup target and restore drill.") { validate };
         HomeAssistantOnboarding.AddCommands(root);
         var native = appliance ?? new HomeAssistantAppliance();
         root.Subcommands.Add(HomeAssistantAccountsCommandLine.Create(native));
         root.Subcommands.Add(HomeAssistantCameraCommandLine.Create(native));
+        root.Subcommands.Add(HomeAssistantConfigCommandLine.Create(native));
+        root.Subcommands.Add(HomeAssistantBackupTargetCommandLine.Create(native));
+        root.Subcommands.Add(HomeAssistantRestoreCommandLine.Create(native));
         return root;
     }
 

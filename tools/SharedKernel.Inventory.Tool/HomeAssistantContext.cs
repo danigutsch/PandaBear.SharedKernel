@@ -6,7 +6,8 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="Http">The HTTP client of the same transport.</param>
 /// <param name="Output">The operator transcript, which never receives a credential or a grant.</param>
 /// <param name="Secret">Reads the environment variable that a declaration names.</param>
-internal sealed record HomeAssistantContext(HomeAssistantSite Site, HomeAssistantApi Api, HttpClient Http, TextWriter Output, Func<string, string?> Secret)
+/// <param name="Polling">How long to wait for an appliance that restarts.</param>
+internal sealed record HomeAssistantContext(HomeAssistantSite Site, HomeAssistantApi Api, HttpClient Http, TextWriter Output, Func<string, string?> Secret, HomeAssistantPolling Polling)
 {
     /// <summary>Reads a declared credential and refuses an absent or empty one instead of inventing a value.</summary>
     /// <exception cref="InvalidDataException">The environment variable is not set.</exception>
