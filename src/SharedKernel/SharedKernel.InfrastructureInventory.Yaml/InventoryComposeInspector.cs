@@ -42,13 +42,7 @@ public static class InventoryComposeInspector
             Dictionary<string, string> images = new(StringComparer.Ordinal);
             foreach (var service in declared)
             {
-                if (services[service.Id] is not JsonObject content
-                    || !Keys(content, "image", "restart", "environment", "expose", "volumes", "networks", "healthcheck", "ports", "depends_on")
-                    || content["image"] is not JsonValue imageValue || !imageValue.TryGetValue<string>(out var image)
-                    || image.Split("@sha256:", StringSplitOptions.None) is not [var repository, { Length: 64 } digest] || !digest.All(char.IsAsciiHexDigit)
-                    || (string?)content["restart"] != "unless-stopped" || content["environment"] is not JsonObject environment
-                    || content["networks"] is not JsonArray { Count: 1 } attached || (string?)attached[0] != "aspire"
-                    || !Matches(inventory, host, service, content, environment, repository))
+                if (services[service.Id] is not JsonObject content || ApprovedImage(inventory, host, service, content) is not { } image)
                 {
                     return Invalid();
                 }
@@ -64,50 +58,20 @@ public static class InventoryComposeInspector
         }
     }
 
-    private static bool Matches(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content, JsonObject environment, string repository)
+    private static string? ApprovedImage(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content)
     {
-        if (service is PostgresService database)
+        if (content["image"] is not JsonValue imageValue || !imageValue.TryGetValue<string>(out var image)
+            || image.Split("@sha256:", StringSplitOptions.None) is not [var repository, { Length: 64 } digest] || !digest.All(char.IsAsciiHexDigit)
+            || (string?)content["restart"] != "unless-stopped" || content["networks"] is not JsonArray { Count: 1 } attached || (string?)attached[0] != "aspire")
         {
-            return repository == "docker.io/library/postgres" && content["ports"] is null && environment.Count == 5
-                && ProviderHealth.Matches(content, ["CMD", "pg_isready", "-U", "postgres", "-d", database.DatabaseName]) && (string?)environment["POSTGRES_DB"] == database.DatabaseName
-                && (string?)environment["POSTGRES_USER"] == "postgres" && (string?)environment["POSTGRES_HOST_AUTH_METHOD"] == "scram-sha-256"
-                && (string?)environment["POSTGRES_INITDB_ARGS"] == "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
-                && (string?)environment["POSTGRES_PASSWORD"] == "${" + database.ComposePasswordVariable + "}"
-                && Mounts(content, (database.StorageRoot, "/var/lib/postgresql"));
+            return null;
         }
 
-        if (service is not ForgejoService forge || inventory.Services.OfType<PostgresService>().SingleOrDefault(db => db.Id == forge.Database && db.Host == host.Id) is not { } db)
-        {
-            return false;
-        }
-
-        var http = Bind(host, forge.HttpNetwork, forge.HttpPort);
-        var external = forge.ExternalUrl is null ? "http://" + http + "/" : forge.ExternalUrl.AbsoluteUri.TrimEnd('/') + "/";
-        List<string> ports = [http + ":3000"];
-        if (forge.Ssh is { } ssh)
-        {
-            ports.Add(Bind(host, ssh.Network, ssh.Port) + ":2222");
-            if ((string?)environment["FORGEJO__server__SSH_LISTEN_PORT"] != "2222" || (string?)environment["FORGEJO__server__SSH_DOMAIN"] != ssh.Host
-                || (string?)environment["FORGEJO__server__SSH_PORT"] != ssh.Port.ToString(CultureInfo.InvariantCulture))
-            {
-                return false;
-            }
-        }
-
-        return environment.Count == (forge.Ssh is null ? 9 : 12)
-            && ProviderHealth.Matches(content, ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3000/api/healthz"])
-            && (string?)environment["FORGEJO__server__ROOT_URL"] == external
-            && (string?)environment["FORGEJO__server__DISABLE_SSH"] == (forge.Ssh is null ? "true" : "false")
-            && (string?)environment["FORGEJO__security__INSTALL_LOCK"] == "true" && (string?)environment["FORGEJO__service__DISABLE_REGISTRATION"] == "true"
-            && (string?)environment["FORGEJO__database__DB_TYPE"] == "postgres" && (string?)environment["FORGEJO__database__USER"] == "postgres"
-            && content["depends_on"] is JsonObject { Count: 1 } dependencies && dependencies[db.Id] is JsonObject dependency && (string?)dependency["condition"] == "service_healthy"
-            && repository == "codeberg.org/forgejo/forgejo" && (string?)environment["FORGEJO__database__HOST"] == db.Id + ":5432"
-            && (string?)environment["FORGEJO__database__NAME"] == db.DatabaseName && (string?)environment["FORGEJO__database__PASSWD"] == "${" + db.ComposePasswordVariable + "}"
-            && content["ports"] is JsonArray published && published.Select(static item => (string?)item).Order(StringComparer.Ordinal).SequenceEqual(ports.Order(StringComparer.Ordinal))
-            && Mounts(content, (forge.StorageRoot + "/data", "/var/lib/gitea"), (forge.StorageRoot + "/config", "/etc/gitea"));
+        return ForgejoComposeContract.Matches(inventory, host, service, content, repository) ? image : null;
     }
 
-    private static bool Mounts(JsonObject service, params ReadOnlySpan<(string Source, string Target)> expected)
+    /// <summary>Requires precisely the writable data binds supplied by the provider.</summary>
+    internal static bool Mounts(JsonObject service, params ReadOnlySpan<(string Source, string Target)> expected)
     {
         if (service["volumes"] is not JsonArray mounts || mounts.Count != expected.Length)
         {
@@ -126,14 +90,16 @@ public static class InventoryComposeInspector
         return true;
     }
 
-    private static string Bind(InventoryHost host, string network, int port)
+    /// <summary>Formats the selected public socket using the declared network interface.</summary>
+    internal static string Bind(InventoryHost host, string network, int port)
     {
         var address = host.Addresses.Single(entry => entry.NetworkId == network).Value;
         var listen = address.Contains(':', StringComparison.Ordinal) ? "[" + address + "]" : address;
         return string.Create(CultureInfo.InvariantCulture, $"{listen}:{port}");
     }
 
-    private static bool Keys(JsonObject value, params string[] keys) => value.All(pair => keys.Contains(pair.Key, StringComparer.Ordinal));
+    /// <summary>Rejects native fields outside the provider contract.</summary>
+    internal static bool Keys(JsonObject value, params string[] keys) => value.All(pair => keys.Contains(pair.Key, StringComparer.Ordinal));
 
     private static Result<IReadOnlyDictionary<string, string>> Invalid() =>
         Result.Error<IReadOnlyDictionary<string, string>>("The reviewed Compose file must match this host's declared services, credentials, storage, listeners and restart policy.");
