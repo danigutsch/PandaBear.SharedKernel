@@ -8,6 +8,31 @@ public sealed class ServiceDeclarationTests
     private static PostgresService Database => new("pg", "example-1", "/srv/pg", "repos", "db-password", "account.sops.yaml#password");
     private static ForgejoService Forgejo => new("git", "example-1", "/srv/git", "pg", "example-net", 8080);
 
+    [Theory]
+    [InlineData("owner", "team/project", "docs/README.md", "account.sops.yaml#apiRead", null)]
+    [InlineData("absent", "team/project", "README.md", "account.sops.yaml#apiRead", "recipientGroup")]
+    [InlineData("owner", "missing-owner", "README.md", "account.sops.yaml#apiRead", "repository")]
+    [InlineData("owner", "team/project", "../config", "account.sops.yaml#apiRead", "path")]
+    [InlineData("owner", "team/project", "docs//file", "account.sops.yaml#apiRead", "path")]
+    [InlineData("owner", "team/project", "docs/./file", "account.sops.yaml#apiRead", "path")]
+    [InlineData("owner", "team/project", "docs\\file", "account.sops.yaml#apiRead", "path")]
+    [InlineData("owner", "team/project", "docs/\tfile", "account.sops.yaml#apiRead", "path")]
+    [InlineData("owner", "team/project", "README.md", "absent.sops.yaml#apiRead", "tokenSecret")]
+    [InlineData("owner", "team/project", "README.md", "account.sops.yaml#password", "tokenSecret")]
+    public void Backup_policy_requires_declared_custody_and_an_independent_protected_repository_read(string group, string repository, string path, string credential, string? invalid)
+    {
+        var forge = Forgejo with { Backup = new ForgejoBackupPolicy(group, repository, path, credential) };
+        var validation = InventoryValidator.Validate(InventoryFixture.WithServices(Database, forge));
+        if (invalid is null)
+        {
+            validation.Status.ShouldBe(ResultStatus.Ok);
+        }
+        else
+        {
+            validation.ValidationErrors().Keys.ShouldContain("services[1].backup." + invalid);
+        }
+    }
+
     [Fact]
     public void Accepts_a_colocated_database_and_independent_clone_endpoints()
     {

@@ -291,6 +291,14 @@
       ]
     },
     {
+      "path": "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","type":"Integration","dependency":"disposable-forgejo-and-postgresql","capabilities":["ServiceRecoveryCommand"],"lane":"services"},
+        {"sut":"tools/SharedKernel.ServiceRecovery.Tool/SharedKernel.ServiceRecovery.Tool.csproj","type":"Integration","dependency":"disposable-forgejo-and-postgresql","capabilities":["ServiceRecoveryCommand"],"lane":"services"}
+      ]
+    },
+    {
       "path": "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
       "register": "tests/README.md",
       "seams": [

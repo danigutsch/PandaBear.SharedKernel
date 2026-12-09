@@ -13,6 +13,26 @@ public sealed class RecoveryCommandTests
         parsed.Errors.ShouldNotBeEmpty();
     }
 
+    [Fact]
+    public async Task Invalid_site_input_is_rejected_without_disclosing_a_value_or_starting_the_runtime()
+    {
+        using var root = new TemporaryDirectory();
+        var input = Path.Join(root.Path, "malformed.yaml");
+        var ct = TestContext.Current.CancellationToken;
+        const string privateValue = "private-site-field-sentinel";
+        await File.WriteAllTextAsync(input, "schemaVersion: " + privateValue, ct);
+        var parsed = RecoveryCommand.Create().Parse(["backup", "--site", input, "--host", "host-a", "--service", "forge", "--project", "test",
+            "--compose", Path.Join(root.Path, "compose.yaml"), "--archive", Path.Join(root.Path, "capture.age")]);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+
+        var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, ct);
+
+        exit.ShouldBe(1);
+        error.ToString().ShouldNotContain(privateValue, StringComparison.Ordinal);
+        output.ToString().ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("backup")]
     [InlineData("fence")]
