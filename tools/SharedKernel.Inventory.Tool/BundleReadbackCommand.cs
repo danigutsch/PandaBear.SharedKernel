@@ -23,7 +23,8 @@ internal static class BundleReadbackCommand
     {
         try
         {
-            var expected = await ReadManifest(manifest, ct).ConfigureAwait(false);
+            using var input = Open(manifest);
+            var expected = await BundleManifest.Read(input, ct).ConfigureAwait(false);
             using var source = Open(archive);
             var verdicts = await TarBundle.Compare(source, expected, 256L * 1024 * 1024, 8192, ct).ConfigureAwait(false);
             if (report)
@@ -38,21 +39,6 @@ internal static class BundleReadbackCommand
             await invocation.Error.WriteLineAsync("The archive or manifest could not be verified.".AsMemory(), ct).ConfigureAwait(false);
             return 2;
         }
-    }
-
-    private static async Task<Dictionary<string, string?>> ReadManifest(string manifest, CancellationToken ct)
-    {
-        using var input = Open(manifest);
-        var bytes = await BoundedReader.ReadToEnd(input, 4 * 1024 * 1024, ct).ConfigureAwait(false) ?? throw new InvalidDataException();
-        using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 3 });
-        var root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || root.GetPropertyCount() != 2 || !root.TryGetProperty("version", out var version) ||
-            !version.TryGetInt32(out var number) || number != 1 || !root.TryGetProperty("files", out var members) || members.ValueKind != JsonValueKind.Object)
-        {
-            throw new InvalidDataException();
-        }
-
-        return members.EnumerateObject().ToDictionary(member => member.Name, member => member.Value.GetString(), StringComparer.Ordinal);
     }
 
     private static async Task WriteReport(TextWriter output, IReadOnlyDictionary<string, TarMemberVerdict>? verdicts, CancellationToken ct)
