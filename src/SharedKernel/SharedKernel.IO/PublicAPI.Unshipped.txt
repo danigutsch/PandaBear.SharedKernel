@@ -74,6 +74,7 @@ SharedKernel.IO.TarExtraction.StripComponents.init -> void
 SharedKernel.IO.TarExtraction.SymbolicLinks.get -> bool
 SharedKernel.IO.TarExtraction.SymbolicLinks.init -> void
 SharedKernel.IO.TarExtraction.TarExtraction(long maxBytes, int maxEntries) -> void
+static SharedKernel.IO.FileTree.CreateIfAbsent(string! target, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! populate, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static SharedKernel.IO.FileTree.Digest(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.IO.FileTree.Matches(string! root, string! sha256, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
 static SharedKernel.IO.FileTree.Replace(string! staged, string! target) -> string?

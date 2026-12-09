@@ -39,6 +39,12 @@ and `.tmp`. `AtomicFile.Replace(path, bytes)` publishes content already in memor
 cannot await, such as a synchronous save.
 For text files containing secrets, use `SecureFile.WriteAllText` for owner-only Unix permissions.
 
+## Creating a complete directory
+
+`FileTree.CreateIfAbsent(target, populate, ct)` gives the callback a private working directory beside the destination. Populate and verify the whole tree in the callback. Its successful return publishes the directory through one exclusive rename. An occupied target returns `false` and keeps its existing content, including an empty directory created by another writer.
+
+Use a caller-controlled parent on one filesystem. The first creation reserves a persistent `.directory-publication-<hash>.lease` file containing the generation identity. An overlapping writer receives an I/O error. If the writer terminates while staging, retrying the same absent target reclaims the interrupted generation before invoking the callback. Leave the lease in place so retries can identify their own work. Linux and macOS use native exclusive renames. Windows uses a directory move and inherits access control from the parent. Linux and macOS working directories start with mode `0700`.
+
 ## Content-addressed files
 
 `ContentAddressedFileStore` keeps files in one directory under the lowercase hexadecimal SHA-256 of their bytes plus an

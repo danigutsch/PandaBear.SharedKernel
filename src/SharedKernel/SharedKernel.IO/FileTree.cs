@@ -89,6 +89,44 @@ public static class FileTree
             && string.Equals(await Digest(root, ct).ConfigureAwait(false), sha256, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Populates a private sibling directory, then publishes the completed tree only if the target is still absent.</summary>
+    /// <param name="target">Destination in a caller-controlled parent directory.</param>
+    /// <param name="populate">Populates and verifies the supplied working directory before it becomes visible at the destination.</param>
+    /// <param name="ct">Cancels the operation before publication.</param>
+    /// <returns>Whether this invocation published its tree. An occupied target remains untouched.</returns>
+    /// <remarks>A persistent per-target lease identifies the working tree. Retrying creation at the same absent target reclaims its previous
+    /// contents. A live writer holds the lease exclusively. Unix working directories are created with owner-only permissions.
+    /// Lease and target names require one filesystem with atomic exclusive rename support.</remarks>
+    /// <exception cref="ArgumentException">The destination is empty or names a filesystem root.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="populate"/> is null.</exception>
+    /// <exception cref="IOException">The writer lease is occupied or invalid, or the tree could not be published.</exception>
+    /// <exception cref="UnauthorizedAccessException">The caller cannot access the destination or its workspace.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled before publication.</exception>
+    public static async Task<bool> CreateIfAbsent(string target, Func<string, CancellationToken, Task> populate, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(target);
+        ArgumentNullException.ThrowIfNull(populate);
+        ct.ThrowIfCancellationRequested();
+        var destination = new DirectoryInfo(Path.TrimEndingDirectorySeparator(Path.GetFullPath(target)));
+        var parent = destination.Parent ?? throw new ArgumentException("A directory below a filesystem root is required.", nameof(target));
+        if (Path.Exists(destination.FullName))
+        {
+            return false;
+        }
+
+        parent.Create();
+        using var lease = DirectoryPublicationLease.Open(parent.FullName, destination.Name);
+        if (Path.Exists(destination.FullName))
+        {
+            return false;
+        }
+
+        var stage = lease.CreateDirectory();
+        await populate(stage, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        return ExclusiveDirectoryMove.TryMove(stage, destination.FullName);
+    }
+
     /// <summary>
     /// Moves the verified directory <paramref name="staged"/> to <paramref name="target"/>. An existing target is first
     /// renamed beside itself and comes back when the move fails. Both paths must be on one volume, so each step is a
