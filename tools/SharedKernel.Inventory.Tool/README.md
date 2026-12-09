@@ -122,3 +122,25 @@ Health checks follow up to ten same-origin redirects. The browser challenge, the
 Run `inventory syncthing verify-restore --config-dir /private/restored-config --expect-device-id "$known_device" --expect-folder photos --expect-folder archive` on the host that holds the quiesced restored directory. Obtain the device ID and folder expectations independently from the paired peers or retained site declarations. Each expected folder can identify a native folder by ID, label or path. The command checks that `cert.pem` matches `key.pem`, that the certificate derives the expected Syncthing ID, and that `config.xml` registers the device and contains every expected folder. On success it prints the total number of native folders as JSON, for example `{"folders":3}`. A failed verification exits 1 and omits the identity, filenames and folder names from the diagnostic.
 
 For a Linux x64 restore host without a managed runtime, build the standalone operator from a reviewed checkout with `dotnet publish tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj -c Release -r linux-x64 -p:PublishProfile=Native`. Keep the executable on the host that owns the restored tree. The verifier reads PEM files up to 64 KiB each and native XML up to 1 MiB from physical directory and file paths.
+
+### Inspect a VictoriaMetrics store
+
+`metrics query`, `range`, `names`, `labels`, `series` and `cardinality` inspect
+the published listener of a declared VictoriaMetrics service. With multiple
+stores, select one with `--service`. Place `--json` and `--timeout` after the
+operation name. An instant query uses the store's default lookback unless
+`--step` supplies an explicit window.
+
+```sh
+inventory metrics names --site samples/homelab/apphost/telemetry.yaml --contains queue --json
+inventory metrics range 'queue_items' --site samples/homelab/apphost/telemetry.yaml --start -6h --step 1m
+inventory metrics cardinality --site samples/homelab/apphost/telemetry.yaml --top 10 --label job
+inventory metrics rules --site samples/homelab/apphost/telemetry.yaml --name Queue
+```
+
+`metrics alerts` reads remote-written `ALERTS` and, for the human-readable
+report, independently queries `rules.evaluatorQuery` before explaining each
+alert from the mounted YAML. `metrics rules` reads `rules.directory` beneath
+the site file's directory or an explicit `--root` and can run offline. `--name`
+filters both rule output formats. A refused query exits 1 with `REJECTED`.
+An unavailable store or unreadable native result exits 2 with `UNPROVEN`.

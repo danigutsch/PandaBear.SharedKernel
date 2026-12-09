@@ -37,3 +37,5 @@ SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile
 const SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.CacheDigest = "2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a" -> string!
 const SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.WriterDigest = "602227a86455d6772e3d16b7d852713c4f864f40df5df894abd1285bb53979a5" -> string!
 static SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.StandbyArguments(string! systemIdentifier) -> string![]!
+SharedKernel.InfrastructureInventory.Yaml.MetricRuleCatalog
+static SharedKernel.InfrastructureInventory.Yaml.MetricRuleCatalog.Read(string! root, string! directory, System.Threading.CancellationToken token) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Text.Json.Nodes.JsonArray!>>!

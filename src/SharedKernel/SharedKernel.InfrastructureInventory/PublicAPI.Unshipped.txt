@@ -738,3 +738,19 @@ SharedKernel.InfrastructureInventory.MonitoringPair.StatusIngress.get -> System.
 SharedKernel.InfrastructureInventory.MonitoringPair.StatusIngress.init -> void
 SharedKernel.InfrastructureInventory.MonitoringPair.Topic.get -> string!
 SharedKernel.InfrastructureInventory.MonitoringPair.Topic.init -> void
+SharedKernel.InfrastructureInventory.MetricRuleSource
+SharedKernel.InfrastructureInventory.MetricRuleSource.<Clone>$() -> SharedKernel.InfrastructureInventory.MetricRuleSource!
+SharedKernel.InfrastructureInventory.MetricRuleSource.Deconstruct(out string! Directory, out string! EvaluatorQuery) -> void
+SharedKernel.InfrastructureInventory.MetricRuleSource.Directory.get -> string!
+SharedKernel.InfrastructureInventory.MetricRuleSource.Directory.init -> void
+SharedKernel.InfrastructureInventory.MetricRuleSource.Equals(SharedKernel.InfrastructureInventory.MetricRuleSource? other) -> bool
+SharedKernel.InfrastructureInventory.MetricRuleSource.EvaluatorQuery.get -> string!
+SharedKernel.InfrastructureInventory.MetricRuleSource.EvaluatorQuery.init -> void
+SharedKernel.InfrastructureInventory.MetricRuleSource.MetricRuleSource(string! Directory, string! EvaluatorQuery) -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Rules.get -> SharedKernel.InfrastructureInventory.MetricRuleSource?
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Rules.init -> void
+override SharedKernel.InfrastructureInventory.MetricRuleSource.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.MetricRuleSource.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.MetricRuleSource.ToString() -> string!
+static SharedKernel.InfrastructureInventory.MetricRuleSource.operator !=(SharedKernel.InfrastructureInventory.MetricRuleSource? left, SharedKernel.InfrastructureInventory.MetricRuleSource? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricRuleSource.operator ==(SharedKernel.InfrastructureInventory.MetricRuleSource? left, SharedKernel.InfrastructureInventory.MetricRuleSource? right) -> bool

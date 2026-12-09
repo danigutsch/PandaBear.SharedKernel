@@ -18,6 +18,7 @@ services:
     host: lab-opal
     storageRoot: /srv/opal/metrics
     retentionDays: 180
+    rules: {directory: example-rules, evaluatorQuery: 'up{job="warehouse-evaluator"}'}
     observations:
       queue_depth: 'queue_items{job="warehouse"}'
     assessment:

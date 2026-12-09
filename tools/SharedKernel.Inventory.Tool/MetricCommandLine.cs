@@ -12,11 +12,13 @@ internal static class MetricCommandLine
     /// <summary>Builds the read-only metric observation command.</summary>
     internal static Command Create(Func<HttpMessageHandler>? openTransport = null, TimeProvider? clock = null)
     {
-        return new Command("metrics", "Read evidence from a site's declared metrics store.")
+        var metrics = new Command("metrics", "Read evidence from a site's declared metrics store.")
         {
             Operation("read", "Print each named reading and its source timestamp as JSON.", false, openTransport, clock),
             Operation("assess", "Assess the site's required observations against its freshness and health rules.", true, openTransport, clock)
         };
+        MetricInspectionCommands.Add(metrics, openTransport);
+        return metrics;
     }
 
     private static Command Operation(string name, string description, bool assess, Func<HttpMessageHandler>? openTransport, TimeProvider? clock)
@@ -38,7 +40,7 @@ internal static class MetricCommandLine
         }
 
         var service = loaded.Value.Services.OfType<VictoriaMetricsService>().SingleOrDefault(item => item.Id == selected);
-        if (service?.Http is not { } http || service.Observations.Count == 0)
+        if (service?.Http is null || service.Observations.Count == 0)
         {
             await output.Error.WriteLineAsync("Select a published VictoriaMetrics service with named observations.".AsMemory(), token).ConfigureAwait(false);
             return 1;
@@ -50,9 +52,7 @@ internal static class MetricCommandLine
             return 1;
         }
 
-        var host = loaded.Value.Hosts.Single(item => item.Id == service.Host);
-        var address = host.Addresses.Single(entry => entry.NetworkId == http.Network);
-        var origin = new UriBuilder("http", address.Value, http.Port).Uri;
+        var origin = MetricInspectionCommand.Origin(loaded.Value, service)!;
         using var transport = (openTransport ?? OpenHandler)();
         using var client = new HttpClient(transport, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(10) };
         var snapshot = await MetricSnapshotReader.Read(client, origin, service.Observations, token).ConfigureAwait(false);
@@ -75,5 +75,6 @@ internal static class MetricCommandLine
         return readings.Values.Any(sample => sample is null) ? 2 : 0;
     }
 
-    private static HttpClientHandler OpenHandler() => new() { AllowAutoRedirect = false, UseCookies = false };
+    /// <summary>Creates the credential-free transport for the selected site endpoint.</summary>
+    internal static HttpClientHandler OpenHandler() => new() { AllowAutoRedirect = false, UseCookies = false };
 }
