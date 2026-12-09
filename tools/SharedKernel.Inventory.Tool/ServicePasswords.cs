@@ -64,6 +64,10 @@ internal sealed class ServicePasswords : IDisposable
         }
     }
 
+    /// <summary>Returns the owned operator credential for readback from the declared identity origin.</summary>
+    internal SecretBytes OperatorToken(AuthentikService service) =>
+        values[service.Identity.Bindings.Single(binding => binding.Variable == "AK_ADMIN_TOKEN").Password.ComposeVariable];
+
     /// <summary>Copies one password into caller-owned memory for a single authentication probe.</summary>
     internal byte[] ForDatabase(PostgresService database) => values[database.ComposePasswordVariable].AsSpan().ToArray();
 

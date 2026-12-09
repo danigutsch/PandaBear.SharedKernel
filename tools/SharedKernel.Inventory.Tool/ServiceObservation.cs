@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.Results;
 using SharedKernel.Processes;
@@ -14,13 +13,16 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="ExtraMembers">Whether a service needs a separate removal or relocation.</param>
 internal sealed record ServiceObservation(string Digest, string Credentials, IReadOnlyDictionary<string, string> Containers, IReadOnlyList<string> Changes, IReadOnlyList<string> Recreate, bool ExtraMembers)
 {
+    /// <summary>Gets the compare-and-set token for an interrupted or unfinished attempt.</summary>
+    internal string Pending { get; init; } = "-";
+
     /// <summary>Reads the guest state, Native Docker configuration and independent Forgejo endpoint.</summary>
-    internal static async Task<Result<ServiceObservation>> Read(InventoryHost host, IProcessRunner observer, ServiceInputs inputs, InventoryService[] services, CancellationToken token)
+    internal static async Task<Result<ServiceObservation>> Read(InventoryHost host, IProcessRunner observer, ServiceInputs inputs, InventoryService[] services, CancellationToken token, string? checkingAttempt = null)
     {
         var management = host.Management!;
         var layout = ServiceGuest.Layout(services);
         var state = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", GuestServiceFiles.Observe, "observe", management.StateRoot, host.Id, management.Project, .. layout], token).ConfigureAwait(false);
-        if (state.IsFailure || state.Value.Split('\n') is not [var digest, var credentials])
+        if (state.IsFailure || GuestDeploymentState.Parse(state.Value) is not { } accepted)
         {
             return Result.Error<ServiceObservation>("The guest deployment state or data directories do not match the selected host's ownership.");
         }
@@ -42,45 +44,43 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
 
         if (!assets.Value)
         {
-            changes.Add("install approved scrape configuration");
+            changes.Add("install approved service configuration files");
         }
 
-        if (digest != inputs.Digest)
+        if (checkingAttempt is null)
         {
-            changes.Add("apply reviewed Compose artifact " + inputs.Digest);
+            changes.AddRange(accepted.Differences(inputs, services));
         }
-
-        if (credentials != "-" && credentials != inputs.Credentials)
+        else if (accepted.Pending != checkingAttempt)
         {
-            changes.Add(services.Any(service => service is PostgresService) ? "verify changed database credentials before apply" : "apply changed service credentials");
+            return Result.Error<ServiceObservation>("A different deployment superseded the attempt before independent readback.");
         }
 
-        var extra = containers.Keys.Except(inputs.Images.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        var active = ServiceMember.Active(services).ToArray();
+        var extra = containers.Keys.Except(active.Select(member => member.Name), StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         changes.AddRange(extra.Select(static name => "review removal or relocation of service " + name));
 
-        foreach (var service in services)
+        foreach (var member in active)
         {
-            if (!containers.TryGetValue(service.Id, out var container))
+            if (!containers.TryGetValue(member.Name, out var container))
             {
-                changes.Add("start service " + service.Id);
+                changes.Add("start service " + member.Name);
                 continue;
             }
 
-            if (!await MatchesContainer(observer, host, service, container, inputs.Images[service.Id], token).ConfigureAwait(false))
-            {
-                changes.Add("reconcile service " + service.Id);
-                recreate.Add(service.Id);
-                continue;
-            }
-
-            var difference = await Readiness(observer, host, service, container, token).ConfigureAwait(false);
+            var (difference, repair) = await Compare(observer, host, member, container, inputs.Images[member.Name], token).ConfigureAwait(false);
             if (difference is not null)
             {
                 changes.Add(difference);
             }
+
+            if (repair)
+            {
+                recreate.Add(member.Name);
+            }
         }
 
-        return Result.Ok(new ServiceObservation(digest, credentials, containers, changes, recreate, extra.Length != 0));
+        return Result.Ok(new ServiceObservation(accepted.Digest, accepted.Credentials, containers, changes, recreate, extra.Length != 0) { Pending = accepted.Pending });
     }
 
     private static async Task<Result<IReadOnlyDictionary<string, string>>> Members(IProcessRunner observer, string project, CancellationToken token)
@@ -104,7 +104,18 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
         return Result.Ok<IReadOnlyDictionary<string, string>>(containers);
     }
 
-    private static async Task<bool> MatchesContainer(IProcessRunner observer, InventoryHost host, InventoryService service, string container, string expected, CancellationToken token)
+    private static async Task<(string? Difference, bool Recreate)> Compare(IProcessRunner observer, InventoryHost host, ServiceMember member, string container, string expected, CancellationToken token)
+    {
+        if (!await MatchesContainer(observer, host, member, container, expected, token).ConfigureAwait(false))
+        {
+            return ("reconcile service " + member.Name, true);
+        }
+
+        var difference = await ServiceReadiness.Check(observer, host, member, container, token).ConfigureAwait(false);
+        return (difference, difference is not null && member.Owner is SyncthingService);
+    }
+
+    private static async Task<bool> MatchesContainer(IProcessRunner observer, InventoryHost host, ServiceMember member, string container, string expected, CancellationToken token)
     {
         var properties = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.Image}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{.HostConfig.RestartPolicy.Name}}", container], token).ConfigureAwait(false);
         var image = await ServiceGuest.Read(observer, "/usr/bin/docker", ["image", "inspect", "--format", "{{.Id}}", expected], token).ConfigureAwait(false);
@@ -114,38 +125,7 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
             return false;
         }
 
-        var expectedHealth = service is VictoriaLogsService ? string.Empty : "healthy";
-        return health == expectedHealth && await ServiceRuntime.Matches(observer, host, service, container, token).ConfigureAwait(false);
-    }
-
-    private static async Task<string?> Readiness(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)
-        => service switch
-        {
-            ForgejoService forge => await ForgejoReady(observer, host, forge, token).ConfigureAwait(false) ? null : "restore Forgejo API readiness for " + service.Id,
-            RestServerService rest => await RestServerReadback.Check(observer, host, rest, container, token).ConfigureAwait(false) ? null : "restore protected REST repository readiness for " + service.Id,
-            VictoriaMetricsService or VictoriaLogsService => await TelemetryReadback.Check(observer, host, service, container, token).ConfigureAwait(false) ? null : "restore telemetry API readiness for " + service.Id,
-            _ => null,
-        };
-
-    private static async Task<bool> ForgejoReady(IProcessRunner observer, InventoryHost host, ForgejoService forge, CancellationToken token)
-    {
-        var ip = host.Addresses.Single(entry => entry.NetworkId == forge.HttpNetwork).Value;
-        var url = new UriBuilder("http", ip, forge.HttpPort, "api/v1/version").Uri.AbsoluteUri;
-        var response = await ServiceGuest.Read(observer, "/usr/bin/curl", ["--noproxy", "*", "--fail", "--silent", "--max-time", "10", url], token).ConfigureAwait(false);
-        return response.IsSuccess && VersionAvailable(response.Value);
-    }
-
-    private static bool VersionAvailable(string response)
-    {
-        try
-        {
-            using var json = JsonDocument.Parse(response);
-            return json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("version", out var version)
-                && version.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(version.GetString());
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
+        var expectedHealth = member.Owner is VictoriaLogsService ? string.Empty : "healthy";
+        return health == expectedHealth && await ServiceRuntime.Matches(observer, host, member.Owner, container, token, member.Name).ConfigureAwait(false);
     }
 }

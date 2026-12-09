@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class GuestServiceFiles
 {
     /// <summary>Defines the root ownership, safe directory traversal and Compose project checks shared by guest transactions.</summary>
-    internal const string Files = """
+    internal const string Files = GuestStandbyFiles.Inspect + "\n" + """
         set -efu
         umask 077
         trusted_tree() (
@@ -44,9 +44,11 @@ internal static class GuestServiceFiles
           owner=$(read_marker "$state/owner") || return 1
           active=$(read_marker "$state/active") || return 1
           previous=$(read_marker "$state/credentials") || return 1
+          pending=$(read_marker "$state/pending") || return 1
+          verified=$(read_marker "$state/verified") || return 1
           if [ "$owner" = - ]; then
             [ ! -d "$state" ] || is_empty "$state" || return 1
-            [ "$active" = - ] && [ "$previous" = - ] || return 1
+            [ "$active" = - ] && [ "$previous" = - ] && [ "$pending" = - ] && [ "$verified" = - ] || return 1
           else
             [ "$owner" = "$host/$project" ] || return 1
           fi
@@ -63,17 +65,45 @@ internal static class GuestServiceFiles
           trusted_tree "${data%/*}" no || return 1
           [ ! -L "$data" ] && { [ ! -e "$data" ] || [ -d "$data" ]; } || return 1
           layout=$(read_marker "$state/layout.$id") || return 1
+          case "$kind" in
+            standby:*)
+              standby_storage "$data" "${kind#standby:}" || return 1
+              [ "$layout" = - ] || [ "$layout" = "$kind:$data" ] || return 1
+              return 0 ;;
+          esac
+          if [ "$kind" = syncthing ] && [ -d "$data" ]; then
+            [ "$(stat -c '%u:%g' -- "$data")" = '1000:1000' ] || return 1
+            mode=$(stat -c %a -- "$data") || return 1
+            [ "$((0$mode & 0700))" -eq "$((0700))" ] || return 1
+          fi
           if [ "$layout" = - ]; then
-            if [ -e "$data" ]; then trusted_tree "$data" no && is_empty "$data" || return 1; fi
+            if [ -e "$data" ]; then
+              if [ "$kind" != syncthing ]; then trusted_tree "$data" no || return 1; fi
+              is_empty "$data" || return 1
+            fi
           else
             [ "$layout" = "$kind:$data" ] && [ -d "$data" ] || return 1
-            if [ "$kind" = forgejo ]; then
-              trusted_tree "$data" no || return 1
-              for child in data config; do
-                path=$data/$child
-                [ ! -L "$path" ] && { [ ! -e "$path" ] || { [ -d "$path" ] && [ "$(stat -c '%u:%g' -- "$path")" = '1000:1000' ]; }; } || return 1
-              done
-            fi
+            case "$kind" in
+              forgejo|authentik)
+                trusted_tree "$data" no || return 1
+                children="data config"
+                [ "$kind" != authentik ] || children="data templates certs"
+                for child in $children; do
+                  path=$data/$child
+                  [ ! -L "$path" ] || return 1
+                  [ -e "$path" ] || continue
+                  [ -d "$path" ] || return 1
+                  if [ "$child" = certs ]; then
+                    trusted_tree "$path" no || return 1
+                  else
+                    [ "$(stat -c '%u:%g' -- "$path")" = '1000:1000' ] || return 1
+                    if [ "$kind" = authentik ]; then
+                      mode=$(stat -c %a -- "$path")
+                      [ "$((0$mode & 0700))" = 448 ] && [ "$((0$mode & 022))" = 0 ] || return 1
+                    fi
+                  fi
+                done ;;
+            esac
           fi
         )
         write_marker() (
@@ -102,7 +132,7 @@ internal static class GuestServiceFiles
         check_state
         check_project
         while [ "$#" -gt 0 ]; do check_layout "$1" "$2" "$3"; shift 4; done
-        printf '%s\n%s\n' "$active" "$previous"
+        printf '%s\n%s\n%s\n%s\n' "$active" "$previous" "$pending" "$verified"
         """;
 
     /// <summary>Opens the root-owned state directory and holds its kernel lock for the entire transaction.</summary>
@@ -117,9 +147,9 @@ internal static class GuestServiceFiles
 
     /// <summary>Revalidates the observed claims under lock, persists ownership and consumes a framed artifact and dotenv stream.</summary>
     internal const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + GuestAssetFiles.Operations + "\n" + """
-        state=$1; host=$2; project=$3; observed=$4; observed_credentials=$5; digest=$6; credentials=$7; length=$8; forced=$9; shift 9; roster=$1; helper=$2; shift 2
+        state=$1; host=$2; project=$3; observed=$4; observed_credentials=$5; digest=$6; credentials=$7; length=$8; forced=$9; shift 9; roster=$1; helper=$2; observed_pending=$3; attempt=$4; shift 4
         check_state
-        if [ "$active" != "$observed" ] || [ "$previous" != "$observed_credentials" ]; then exit 75; fi
+        if [ "$active" != "$observed" ] || [ "$previous" != "$observed_credentials" ] || [ "$pending" != "$observed_pending" ]; then exit 75; fi
         check_project
         validate_layouts() { while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do check_layout "$1" "$2" "$3" || return 1; shift 4; done; }
         validate_layouts "$@"
@@ -149,16 +179,28 @@ internal static class GuestServiceFiles
         while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do
           id=$1; kind=$2; data=$3; shift 4
           trusted_tree "${data%/*}" yes
-          if [ ! -d "$data" ]; then mkdir -m 0755 -- "$data"; fi
-          if [ ! -e "$state/layout.$id" ]; then write_marker "$state/layout.$id" "$kind:$data"; fi
-          if [ "$kind" = forgejo ]; then
-            for child in data config; do
-              if [ ! -d "$data/$child" ]; then install -d -m 0750 -o 1000 -g 1000 -- "$data/$child"; fi
-            done
+          if [ ! -d "$data" ]; then
+            if [ "$kind" = syncthing ]; then
+              install -d -m 0750 -o 1000 -g 1000 -- "$data"
+            else
+              mkdir -m 0755 -- "$data"
+            fi
           fi
+          if [ ! -e "$state/layout.$id" ]; then write_marker "$state/layout.$id" "$kind:$data"; fi
+          case "$kind" in
+            forgejo|authentik)
+              children="data config"
+              if [ "$kind" = authentik ]; then
+                children="data templates"
+                if [ ! -d "$data/certs" ]; then install -d -m 0755 -- "$data/certs"; fi
+              fi
+              for child in $children; do
+                if [ ! -d "$data/$child" ]; then install -d -m 0750 -o 1000 -g 1000 -- "$data/$child"; fi
+              done ;;
+          esac
         done
         if [ "$#" -gt 0 ]; then shift; install_assets "$@"; fi
-        write_marker "$state/credentials" "$credentials"
+        write_marker "$state/pending" "$attempt"
         private=$(mktemp /dev/shm/compose.XXXXXXXXXX)
         exec 3<>"$private"
         rm -- "$private"
@@ -166,6 +208,25 @@ internal static class GuestServiceFiles
         compose() { /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root /usr/bin/docker compose --project-name "$project" --project-directory "$state" --file "$artifact" --env-file "/proc/$$/fd/3" "$@" >/dev/null 2>&1; }
         if [ -n "$forced" ]; then compose up --detach --no-build --force-recreate --no-deps $forced; fi
         compose up --detach --no-build --wait --wait-timeout 240
+        """;
+
+    /// <summary>Commits the independently verified attempt under the project and database reservations.</summary>
+    internal const string Accept = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + """
+        state=$1; host=$2; project=$3; attempt=$4; digest=$5; credentials=$6; roster=$7; helper=$8; shift 8
+        check_state
+        [ "$owner" = "$host/$project" ] && [ "$pending" = "$attempt" ] || exit 75
+        check_project
+        artifact=$state/compose-$digest.yaml
+        regular "$artifact" && [ "$(sha256sum -- "$artifact")" = "$digest  $artifact" ] || exit 75
+        docker=/usr/bin/docker
+        prepare_leases
+        if [ "$helper" != - ]; then
+          take_lease "site-operation-$project"
+          reserve_databases "$@"
+        fi
+        write_marker "$state/credentials" "$credentials"
         write_marker "$state/active" "$digest"
+        write_marker "$state/verified" "$digest:$credentials"
+        rm -- "$state/pending"
         """;
 }

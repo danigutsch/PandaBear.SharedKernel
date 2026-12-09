@@ -18,3 +18,18 @@ SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile
 static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeInspector.Matches(SharedKernel.InfrastructureInventory.RestServerService! service, SharedKernel.InfrastructureInventory.InventoryHost! host, System.Text.Json.Nodes.JsonObject! native) -> bool
 static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.Arguments(SharedKernel.InfrastructureInventory.RestServerService! service, bool compose) -> string![]!
 static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.EnvironmentName(int index) -> string!
+SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles
+static SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.Read(string! siteRoot, SharedKernel.InfrastructureInventory.AuthentikService! service, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>>!
+static SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.PublishedDirectory(SharedKernel.InfrastructureInventory.AuthentikService! service) -> string!
+SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile
+SharedKernel.InfrastructureInventory.Yaml.SyncthingConfiguration
+const SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile.Image = "docker.io/syncthing/syncthing@sha256:2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546" -> string!
+const SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile.ImageDigest = "2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546" -> string!
+static SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile.Arguments(string! deviceId, bool compose) -> string![]!
+static SharedKernel.InfrastructureInventory.Yaml.SyncthingConfiguration.Render(SharedKernel.InfrastructureInventory.SyncthingService! service) -> string!
+SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeInspector
+static SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeInspector.Matches(SharedKernel.InfrastructureInventory.SyncthingService! service, SharedKernel.InfrastructureInventory.InventoryHost! host, System.Text.Json.Nodes.JsonObject! native) -> bool
+SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile
+const SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.CacheDigest = "2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a" -> string!
+const SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.WriterDigest = "602227a86455d6772e3d16b7d852713c4f864f40df5df894abd1285bb53979a5" -> string!
+static SharedKernel.InfrastructureInventory.Yaml.AuthentikComposeProfile.StandbyArguments(string! systemIdentifier) -> string![]!

@@ -30,9 +30,10 @@ internal static class TelemetryComposition
             }
         }
 
-        if (scrapeFiles is { Count: > 0 })
+        var configured = services.OfType<VictoriaMetricsService>().Where(service => service.Scrape is not null).ToArray();
+        if (configured.Length > 0 && scrapeFiles is not null)
         {
-            MetricsScraping.WriteFiles(environment, services.OfType<VictoriaMetricsService>().Where(service => service.Scrape is not null).ToArray(), scrapeFiles, runDirectory);
+            MetricsScraping.WriteFiles(environment, configured, scrapeFiles, runDirectory);
         }
 
         foreach (var service in services.OfType<VictoriaLogsService>())

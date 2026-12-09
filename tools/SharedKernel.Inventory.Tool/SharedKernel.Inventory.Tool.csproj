@@ -14,6 +14,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Inventory.Tool.Tests.Component" />
+        <InternalsVisibleTo Include="SharedKernel.SiteAppHost.Tests.Integration" />
     </ItemGroup>
 
     <ItemGroup>
@@ -21,6 +22,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Processes.OpenSsh/SharedKernel.Processes.OpenSsh.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Secrets.Sops/SharedKernel.Secrets.Sops.csproj" />

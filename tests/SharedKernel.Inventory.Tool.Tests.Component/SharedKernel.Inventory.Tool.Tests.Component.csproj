@@ -6,6 +6,12 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <None Include="../../samples/homelab/apphost/authentik.yaml" Link="Sites/authentik.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/authentik-lab.sops.yaml" Link="Sites/authentik-lab.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/authentik/lab-identity.yaml" Link="Sites/authentik/lab-identity.yaml" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
         <Using Include="SharedKernel.Testing" />
         <Using Include="SharedKernel.Testing.Assertions" />
         <Using Include="SharedKernel.Inventory.Tool" />
@@ -20,6 +26,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing.Http/SharedKernel.Testing.Http.csproj" />
         <Compile Include="..\SharedKernel.InfrastructureInventory.Yaml.Tests.Unit\ServiceArtifactFixture.cs" Link="ServiceArtifactFixture.cs" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />

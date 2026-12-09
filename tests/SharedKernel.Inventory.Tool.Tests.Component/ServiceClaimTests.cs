@@ -9,12 +9,13 @@ public sealed class ServiceClaimTests
     public static bool Linux => OperatingSystem.IsLinux();
 
     [Theory(SkipUnless = nameof(Linux), Skip = "The transaction runs on Linux.")]
-    [InlineData("changed", "-")]
-    [InlineData("-", "changed")]
-    public async Task Stale_artifact_or_credentials_stop_before_the_privileged_transaction(string expectedDigest, string expectedCredentials)
+    [InlineData("changed", "-", "-")]
+    [InlineData("-", "changed", "-")]
+    [InlineData("-", "-", "superseded")]
+    public async Task Stale_artifact_or_credentials_stop_before_the_privileged_transaction(string expectedDigest, string expectedCredentials, string expectedAttempt)
     {
         var absent = "/var/lib/unused-claim-" + Guid.NewGuid().ToString("N") + "/state";
-        var command = ServiceGuest.Script(GuestServiceFiles.Apply, absent, "host", "project", expectedDigest, expectedCredentials, "digest", "credentials", "1", "", "", "helper-image");
+        var command = ServiceGuest.Script(GuestServiceFiles.Apply, absent, "host", "project", expectedDigest, expectedCredentials, "digest", "credentials", "1", "", "", "helper-image", expectedAttempt, "attempt");
 
         var result = await new SystemProcessRunner().Run(command, null, TestContext.Current.CancellationToken);
 

@@ -1,0 +1,254 @@
+{
+  "services": {
+    "identity-db": {
+      "image": "docker.io/library/postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+      "command": [
+        "-eu",
+        "-c",
+        "data=$${PGDATA:?}\n[ -d \"$$data\" ]\n[ ! -L \"$$data\" ]\n[ \"$$(cat \"$$data/PG_VERSION\")\" = 18 ]\n[ -f \"$$data/standby.signal\" ]\n[ ! -L \"$$data/standby.signal\" ]\nactual=$$(LC_ALL=C /usr/lib/postgresql/18/bin/pg_controldata \"$$data\" | awk -F ': *' '$$1 == \"Database system identifier\" {print $$2}')\n[ \"$$actual\" = \"$$1\" ]\nexec /usr/local/bin/docker-entrypoint.sh postgres",
+        "verify-replica",
+        "5917538123951982639"
+      ],
+      "entrypoint": [
+        "/bin/sh"
+      ],
+      "environment": {
+        "POSTGRES_HOST_AUTH_METHOD": "scram-sha-256",
+        "POSTGRES_INITDB_ARGS": "--auth-host=scram-sha-256 --auth-local=scram-sha-256",
+        "POSTGRES_USER": "postgres",
+        "POSTGRES_PASSWORD": "${IDENTITY_DB_PASSWORD}",
+        "POSTGRES_DB": "identity_store"
+      },
+      "expose": [
+        "5432"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "target": "/var/lib/postgresql",
+          "source": "/srv/cedar/id-database",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "aspire"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "pg_isready",
+          "-U",
+          "postgres",
+          "-d",
+          "identity_store"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 10,
+        "start_period": "20s"
+      },
+      "stop_grace_period": "120s"
+    },
+    "identity": {
+      "image": "ghcr.io/goauthentik/server@sha256:602227a86455d6772e3d16b7d852713c4f864f40df5df894abd1285bb53979a5",
+      "command": [
+        "server"
+      ],
+      "environment": {
+        "AUTHENTIK_POSTGRESQL__HOST": "identity-db",
+        "AUTHENTIK_POSTGRESQL__PORT": "5432",
+        "AUTHENTIK_POSTGRESQL__NAME": "identity_store",
+        "AUTHENTIK_POSTGRESQL__USER": "postgres",
+        "AUTHENTIK_POSTGRESQL__PASSWORD": "${IDENTITY_DB_PASSWORD}",
+        "AUTHENTIK_WEB__BASE_URL": "https://identity.example.test/",
+        "AUTHENTIK_DISABLE_STARTUP_ANALYTICS": "true",
+        "AUTHENTIK_ERROR_REPORTING__ENABLED": "false",
+        "AK_ADMIN_EMAIL": "owner@example.test",
+        "AUTHENTIK_SECRET_KEY": "${IDENTITY_SIGNING}",
+        "AK_ADMIN_PASSWORD": "${IDENTITY_PASSWORD}",
+        "AK_ADMIN_TOKEN": "${IDENTITY_TOKEN}",
+        "AK_NOTEBOOK_SECRET": "${IDENTITY_NOTEBOOK}",
+        "AUTHENTIK_REDIS__HOST": "identity-cache"
+      },
+      "ports": [
+        "192.0.2.69:9215:9000"
+      ],
+      "expose": [
+        "9000"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "target": "/data",
+          "source": "/srv/cedar/identity/data",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "target": "/templates",
+          "source": "/srv/cedar/identity/templates",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "target": "/certs",
+          "source": "/srv/cedar/identity/certs",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "target": "/blueprints/local",
+          "source": "./site-config/1c29ce0114f746e49d94a7f0acb02eaae163364f1edea7cd0292b843b44c2cb3/blueprints",
+          "read_only": true
+        }
+      ],
+      "depends_on": {
+        "identity-db": {
+          "condition": "service_healthy"
+        },
+        "identity-cache": {
+          "condition": "service_healthy"
+        }
+      },
+      "networks": [
+        "aspire"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "ak",
+          "healthcheck"
+        ],
+        "interval": "15s",
+        "timeout": "8s",
+        "retries": 8,
+        "start_period": "120s"
+      },
+      "profiles": [
+        "app"
+      ],
+      "stop_grace_period": "30s"
+    },
+    "identity-worker": {
+      "image": "ghcr.io/goauthentik/server@sha256:602227a86455d6772e3d16b7d852713c4f864f40df5df894abd1285bb53979a5",
+      "command": [
+        "worker"
+      ],
+      "environment": {
+        "AUTHENTIK_POSTGRESQL__HOST": "identity-db",
+        "AUTHENTIK_POSTGRESQL__PORT": "5432",
+        "AUTHENTIK_POSTGRESQL__NAME": "identity_store",
+        "AUTHENTIK_POSTGRESQL__USER": "postgres",
+        "AUTHENTIK_POSTGRESQL__PASSWORD": "${IDENTITY_DB_PASSWORD}",
+        "AUTHENTIK_WEB__BASE_URL": "https://identity.example.test/",
+        "AUTHENTIK_DISABLE_STARTUP_ANALYTICS": "true",
+        "AUTHENTIK_ERROR_REPORTING__ENABLED": "false",
+        "AK_ADMIN_EMAIL": "owner@example.test",
+        "AUTHENTIK_SECRET_KEY": "${IDENTITY_SIGNING}",
+        "AK_ADMIN_PASSWORD": "${IDENTITY_PASSWORD}",
+        "AK_ADMIN_TOKEN": "${IDENTITY_TOKEN}",
+        "AK_NOTEBOOK_SECRET": "${IDENTITY_NOTEBOOK}",
+        "AUTHENTIK_REDIS__HOST": "identity-cache"
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "target": "/data",
+          "source": "/srv/cedar/identity/data",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "target": "/templates",
+          "source": "/srv/cedar/identity/templates",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "target": "/certs",
+          "source": "/srv/cedar/identity/certs",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "target": "/blueprints/local",
+          "source": "./site-config/1c29ce0114f746e49d94a7f0acb02eaae163364f1edea7cd0292b843b44c2cb3/blueprints",
+          "read_only": true
+        }
+      ],
+      "depends_on": {
+        "identity-db": {
+          "condition": "service_healthy"
+        },
+        "identity-cache": {
+          "condition": "service_healthy"
+        }
+      },
+      "networks": [
+        "aspire"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "ak",
+          "healthcheck"
+        ],
+        "interval": "15s",
+        "timeout": "8s",
+        "retries": 8,
+        "start_period": "120s"
+      },
+      "profiles": [
+        "app"
+      ],
+      "stop_grace_period": "30s"
+    },
+    "identity-cache": {
+      "image": "docker.io/valkey/valkey@sha256:2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a",
+      "command": [
+        "--save",
+        "60",
+        "1",
+        "--loglevel",
+        "warning"
+      ],
+      "expose": [
+        "6379"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "target": "/data",
+          "source": "/srv/cedar/identity/redis",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "aspire"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "valkey-cli ping | grep -Fxq PONG"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 5,
+        "start_period": "0s"
+      },
+      "profiles": [
+        "app"
+      ],
+      "stop_grace_period": "30s"
+    }
+  },
+  "networks": {
+    "aspire": {
+      "driver": "bridge"
+    }
+  }
+}

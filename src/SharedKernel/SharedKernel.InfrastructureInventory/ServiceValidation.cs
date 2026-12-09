@@ -1,5 +1,4 @@
 using System.Globalization;
-using SharedKernel.Forgejo;
 using SharedKernel.PostgreSql;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
@@ -7,12 +6,13 @@ using SharedKernel.Secrets;
 namespace SharedKernel.InfrastructureInventory;
 
 /// <summary>Checks placement, dependency order, storage isolation, secret parameter references and port ownership.</summary>
-internal static partial class ServiceValidation
+internal static class ServiceValidation
 {
     /// <summary>Validates service declarations before any platform provider reads them.</summary>
     internal static void Validate(Inventory inventory, Dictionary<string, int> hosts, ValidationErrors errors)
     {
         var services = inventory.Services;
+        SyncthingValidation.ValidateIdentities(services, errors);
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "compose" };
         var databaseConsumers = new HashSet<string>(StringComparer.Ordinal);
         var listeners = new HashSet<(string Host, int Port)>();
@@ -29,11 +29,19 @@ internal static partial class ServiceValidation
                     ValidateDatabase(postgres, inventory.Secrets, field, ids, errors);
                     break;
                 case ForgejoService forgejo:
-                    ValidateBackup(forgejo.Backup, inventory, field + ".backup", errors);
-                    ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
+                    ForgejoValidation.ValidateBackup(forgejo.Backup, inventory, field + ".backup", errors);
+                    ForgejoValidation.Validate(forgejo, host, services, databaseConsumers, listeners, field, errors);
+                    break;
+                case AuthentikService identity:
+                    ValidateDatabaseConsumer(identity, identity.Database, services, databaseConsumers, field, errors);
+                    ValidateListener(identity.Http.Network, identity.Http.Port, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
+                    AuthentikValidation.Validate(identity, inventory.Secrets, ids, field, errors);
                     break;
                 case RestServerService rest:
-                    ValidateRestServer(rest, host, inventory.Secrets, ids, listeners, field, errors);
+                    RestServerValidation.Validate(rest, host, inventory.Secrets, ids, listeners, field, errors);
+                    break;
+                case SyncthingService sync:
+                    SyncthingValidation.Validate(sync, host, inventory, ids, listeners, field, errors);
                     break;
                 case VictoriaMetricsService metrics:
                     ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);
@@ -89,69 +97,25 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static void ValidateBackup(ForgejoBackupPolicy? policy, Inventory inventory, string field, ValidationErrors errors)
+    /// <summary>Requires a dedicated colocated database for each application.</summary>
+    internal static void ValidateDatabaseConsumer(InventoryService service, string database, IReadOnlyList<InventoryService> services, HashSet<string> consumers,
+        string field, ValidationErrors errors)
     {
-        if (policy is null)
-        {
-            return;
-        }
-
-        if (!inventory.RecipientGroups.Any(group => group.Id == policy.RecipientGroup))
-        {
-            Report(errors, field + ".recipientGroup", "Expected a declared archive recipient group.");
-        }
-
-        if (!ForgejoRepositoryName.TryParse(policy.Repository, out _, out _))
-        {
-            Report(errors, field + ".repository", "Expected a repository in owner/name form.");
-        }
-
-        if (policy.Path.Length > 4096 || policy.Path.Split('/').Any(part => part is "" or "." or ".."
-            || part.Any(ch => char.IsControl(ch) || ch == '\\')))
-        {
-            Report(errors, field + ".path", "Expected a relative Git file path.");
-        }
-
-        ValidateSecret(policy.TokenSecret, inventory.Secrets, field + ".tokenSecret", errors);
-        if (inventory.Services.OfType<PostgresService>().Any(database => database.PasswordSecret == policy.TokenSecret))
-        {
-            Report(errors, field + ".tokenSecret", "The private API readback requires a credential separate from database passwords.");
-        }
-    }
-
-    private static void ValidateForgejo(
-        ForgejoService service, InventoryHost? host, IReadOnlyList<InventoryService> services, HashSet<string> databaseConsumers,
-        HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
-    {
-        if (!services.OfType<PostgresService>().Any(db => db.Id == service.Database && db.Host == service.Host)
-            || !databaseConsumers.Add(service.Database))
+        if (!services.OfType<PostgresService>().Any(db => db.Id == database && db.Host == service.Host)
+            || !consumers.Add(database))
         {
             Report(errors, field + ".database", "Expected a dedicated PostgreSQL service on the same host.");
         }
-
-        if (service.ExternalUrl is { } externalUrl && !PublicHttpUrl(externalUrl))
-        {
-            Report(errors, field + ".externalUrl", "Expected a public HTTP or HTTPS base URL without credentials, query, fragment or substitutions.");
-        }
-
-        ValidateListener(service.HttpNetwork, service.HttpPort, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
-        if (service.Ssh is { } ssh)
-        {
-            if (Uri.CheckHostName(ssh.Host) == UriHostNameType.Unknown)
-            {
-                Report(errors, field + ".ssh.host", "Expected a DNS name or IP address.");
-            }
-
-            ValidateListener(ssh.Network, ssh.Port, host, listeners, field + ".ssh.network", field + ".ssh.port", errors);
-        }
     }
 
-    private static bool PublicHttpUrl(Uri uri) => uri.IsAbsoluteUri
+    /// <summary>Checks an absolute HTTP endpoint used in native published configuration.</summary>
+    internal static bool PublicHttpUrl(Uri uri) => uri.IsAbsoluteUri
         && uri.IsWellFormedOriginalString() && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
         && uri.Host.Length > 0 && uri.Port > 0 && uri.UserInfo.Length == 0
         && !uri.OriginalString.Any(ch => ch is '$' or '?' or '#' || char.IsWhiteSpace(ch) || char.IsControl(ch));
 
-    private static void ValidateListener(
+    /// <summary>Reserves the TCP socket and checks its unique network address.</summary>
+    internal static void ValidateListener(
         string network, int port, InventoryHost? host, HashSet<(string Host, int Port)> listeners,
         string networkField, string portField, ValidationErrors errors)
     {
@@ -181,7 +145,8 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static void ValidatePassword(ServicePassword binding, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
+    /// <summary>Reserves the parameter and verifies the site's declared encrypted file for a credential.</summary>
+    internal static void ValidatePassword(ServicePassword binding, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
     {
         ValidateSecret(binding.Secret, secrets, field + ".passwordSecret", errors);
         if (!Name(binding.Parameter) || !ids.Add(binding.Parameter))
@@ -190,7 +155,8 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static void ValidateSecret(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
+    /// <summary>Checks that the inventory declares the encrypted file selected by a credential.</summary>
+    internal static void ValidateSecret(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
     {
         var reference = SecretRef.Create(value);
         if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
@@ -218,7 +184,8 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static bool Name(string value) => value.Length is > 0 and <= 48
+    /// <summary>Checks a deterministic Aspire resource name.</summary>
+    internal static bool Name(string value) => value.Length is > 0 and <= 48
         && value[0] is >= 'a' and <= 'z' && value[^1] != '-' && !value.Contains("--", StringComparison.Ordinal)
         && value.All(ch => ch is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
 

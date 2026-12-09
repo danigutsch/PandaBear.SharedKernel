@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class ServiceObservationFixture
 {
     /// <summary>Reads the current scenario anew for each native call.</summary>
-    internal static ScriptedProcessRunner Runner(Func<string> observe)
+    internal static ScriptedProcessRunner Runner(Func<string> observe, Func<string>? pending = null)
     {
         const string store = "aaaaaaaaaaaa";
         const string forge = "bbbbbbbbbbbb";
@@ -26,7 +26,7 @@ internal static class ServiceObservationFixture
 
             if (run.FileName == "/bin/sh")
             {
-                return new ProcessOutput(0, scenario switch { "invalid-state" => "partial", "new" => "-\n-", "initialized" => "-\nprevious", "cipher" => "digest\nold", _ => "digest\ncredentials" });
+                return new ProcessOutput(0, scenario switch { "invalid-state" => "partial", "new" => "-\n-", "initialized" => "-\nprevious", "cipher" => "digest\nold", "pending" => "digest\ncredentials\npending-attempt\n-", _ => "digest\ncredentials\n" + (pending?.Invoke() ?? "-") + "\ndigest:credentials" });
             }
 
             if (run.FileName == "/usr/bin/curl")

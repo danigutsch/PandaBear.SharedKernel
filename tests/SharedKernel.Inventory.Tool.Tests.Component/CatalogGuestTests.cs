@@ -64,7 +64,7 @@ public sealed class CatalogGuestTests
             new Dictionary<string, string>(StringComparer.Ordinal) { [Logs.Id] = "logs-image" }, "credentials");
         var observer = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.Arguments switch
         {
-            _ when run.Arguments.Contains("observe") => "digest\ncredentials",
+            _ when run.Arguments.Contains("observe") => "digest\ncredentials\n-\ndigest:credentials",
             ["ps", ..] => "0123456789ab|logs",
             ["image", ..] => "logs-sha",
             ["inspect", "--format", "{{.State.Pid}}", ..] => "93",
@@ -108,7 +108,7 @@ public sealed class CatalogGuestTests
             new Dictionary<string, string>(StringComparer.Ordinal) { [service.Id] = "rest-image" }, "credentials");
         var observer = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.Arguments switch
         {
-            _ when run.Arguments.Contains("observe") => "digest\ncredentials",
+            _ when run.Arguments.Contains("observe") => "digest\ncredentials\n-\ndigest:credentials",
             ["ps", ..] => "0123456789ab|archive",
             ["image", ..] => "rest-sha",
             ["inspect", "--format", var properties, ..] when properties.Contains(".State.Status", StringComparison.Ordinal) => "rest-image|rest-sha|running|healthy|unless-stopped",
@@ -139,7 +139,7 @@ public sealed class CatalogGuestTests
             new Dictionary<string, string>(StringComparer.Ordinal), "credentials",
             new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["site-config/" + new string('a', 64) + "/scrape.yml"] = [] });
         var observer = ScriptedProcessRunner.Answering(run => run.Arguments.Contains("observe-assets")
-            ? new ProcessOutput(code, message) : new ProcessOutput(0, run.Arguments.Contains("observe") ? "digest\ncredentials" : ""));
+            ? new ProcessOutput(code, message) : new ProcessOutput(0, run.Arguments.Contains("observe") ? "digest\ncredentials\n-\ndigest:credentials" : ""));
         var guest = new ServiceGuest(observer, (_, _, _) => throw new InvalidOperationException("The refused configuration has no mutation."));
         using var report = new InvariantStringWriter();
 

@@ -210,6 +210,7 @@
       "PandaBear.SharedKernel.Inventory.Tool": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Sops": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Yaml": "[0.1.0-alpha.0, )",
@@ -305,6 +306,20 @@
         "contentHash": "HridVtNMjkbvFrsC6N5FVWs6q2PyxD6RtlCSFGTpgwnc8diFCRTnPCBgeeEzf1fOGhyPZMAXX68UPCuWWa+0yA==",
         "dependencies": {
           "xunit.v3.common": "[4.0.4]"
+        }
+      },
+      "PandaBear.SharedKernel.BuildingBlocks": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Testing.Http": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Testing.Assertions": "[0.1.0-alpha.0, )"
         }
       }
     }

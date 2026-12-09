@@ -10,8 +10,13 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceRuntime
 {
     /// <summary>Reads selected, non-secret Docker inspect fields.</summary>
-    internal static async Task<bool> Matches(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)
+    internal static async Task<bool> Matches(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token, string? member = null)
     {
+        if (service is SyncthingService && !await RunsAsPeer(observer, container, token).ConfigureAwait(false))
+        {
+            return false;
+        }
+
         var native = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{json .Mounts}}\n{{json .HostConfig.PortBindings}}\n{{json .NetworkSettings.Networks}}", container], token).ConfigureAwait(false);
         if (native.IsFailure || native.Value.Split('\n') is not [var mounts, var ports, var networks])
         {
@@ -30,7 +35,7 @@ internal static class ServiceRuntime
             using var published = JsonDocument.Parse(ports);
             Dictionary<string, (string Source, bool Writable)> expectedMounts = new(StringComparer.Ordinal);
             Dictionary<string, (string Address, string Port)> expectedPorts = new(StringComparer.Ordinal);
-            Layout(host, service, expectedMounts, expectedPorts);
+            Layout(host, service, expectedMounts, expectedPorts, member ?? service.Id);
 
             if (!MatchStorage(storage.RootElement, expectedMounts))
             {
@@ -62,6 +67,12 @@ internal static class ServiceRuntime
         }
     }
 
+    private static async Task<bool> RunsAsPeer(IProcessRunner observer, string container, CancellationToken token)
+    {
+        var user = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.User}}", container], token).ConfigureAwait(false);
+        return user.IsSuccess && user.Value == "1000:1000";
+    }
+
     private static bool MatchStorage(JsonElement storage, Dictionary<string, (string Source, bool Writable)> mounts)
     {
         foreach (var item in storage.EnumerateArray())
@@ -77,7 +88,7 @@ internal static class ServiceRuntime
     }
 
     private static void Layout(InventoryHost host, InventoryService service, Dictionary<string, (string Source, bool Writable)> mounts,
-        Dictionary<string, (string Address, string Port)> ports)
+        Dictionary<string, (string Address, string Port)> ports, string member)
     {
         switch (service)
         {
@@ -108,6 +119,21 @@ internal static class ServiceRuntime
             case VictoriaLogsService logs:
                 mounts.Add("/victoria-logs-data", (logs.StorageRoot, true));
                 AddHttp(logs.Http, "9428/tcp");
+                break;
+            case AuthentikService identity:
+                mounts.Add("/data", (identity.StorageRoot + "/data", true));
+                mounts.Add("/templates", (identity.StorageRoot + "/templates", true));
+                mounts.Add("/certs", (identity.StorageRoot + "/certs", false));
+                mounts.Add("/blueprints/local", (host.Management!.StateRoot + "/" + AuthentikBlueprintFiles.PublishedDirectory(identity) + "/blueprints", false));
+                if (member == identity.Id)
+                {
+                    AddHttp(identity.Http, "9000/tcp");
+                }
+
+                break;
+            case SyncthingService sync:
+                mounts.Add("/var/syncthing", (sync.StorageRoot, true));
+                ports.Add("22000/tcp", Binding(host, sync.SyncNetwork, sync.SyncPort));
                 break;
             case RestServerService rest:
                 mounts.Add("/data", (rest.StorageRoot, true));

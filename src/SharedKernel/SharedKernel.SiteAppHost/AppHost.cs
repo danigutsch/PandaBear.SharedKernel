@@ -36,7 +36,7 @@ public static class AppHost
             return 1;
         }
 
-        Dictionary<string, IReadOnlyDictionary<string, string>> scrapeFiles = new(StringComparer.Ordinal);
+        Dictionary<string, IReadOnlyDictionary<string, string>> siteFiles = new(StringComparer.Ordinal);
         foreach (var service in inventory.Services.OfType<InfrastructureInventory.VictoriaMetricsService>().Where(service => service.Host == host && service.Scrape is not null))
         {
             var files = await MetricsScrapeFiles.Read(Path.GetDirectoryName(Path.GetFullPath(path))!, service.Scrape!, CancellationToken.None).ConfigureAwait(false);
@@ -46,14 +46,33 @@ public static class AppHost
                 return 1;
             }
 
-            scrapeFiles.Add(service.Id, files.Value);
+            siteFiles.Add(service.Id, files.Value);
+        }
+
+        var siteRoot = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        foreach (var service in inventory.Services.OfType<InfrastructureInventory.AuthentikService>().Where(service => service.Host == host))
+        {
+            if (service.StandbySystemIdentifier is not null && builder.ExecutionContext.IsRunMode)
+            {
+                await Console.Error.WriteLineAsync("Publish the standby Compose artifact and select its writer profile explicitly.").ConfigureAwait(false);
+                return 1;
+            }
+
+            var files = await AuthentikBlueprintFiles.Read(siteRoot, service, CancellationToken.None).ConfigureAwait(false);
+            if (files.IsFailure)
+            {
+                await Console.Error.WriteLineAsync(files.ErrorDetails!.Detail).ConfigureAwait(false);
+                return 1;
+            }
+
+            siteFiles.Add(service.Id, files.Value);
         }
 
         var disposable = !string.Equals(builder.Configuration["disposable"], "false", StringComparison.OrdinalIgnoreCase);
-        var runDirectory = builder.ExecutionContext.IsRunMode && scrapeFiles.Count > 0 ? Directory.CreateTempSubdirectory("site-scraping-") : null;
+        var runDirectory = builder.ExecutionContext.IsRunMode && siteFiles.Count > 0 ? Directory.CreateTempSubdirectory("site-config-") : null;
         try
         {
-            SiteComposition.Add(builder, inventory, host, disposable && builder.ExecutionContext.IsRunMode, scrapeFiles, runDirectory?.FullName);
+            SiteComposition.Add(builder, inventory, host, disposable && builder.ExecutionContext.IsRunMode, siteFiles, runDirectory?.FullName);
             var application = builder.Build();
             await using var lifetime = application.ConfigureAwait(false);
             await application.RunAsync().ConfigureAwait(false);

@@ -111,3 +111,33 @@ sha256sum "$new_empty_directory/$known_file"
 ```
 
 Compare the digest with a receipt retained independently of the server. Select the historical snapshot by its full ID when newer backups exist. The Linux container uses the declared bind mount. The macOS provider still requires a separate native check that its removable repository volume is mounted before its service starts.
+
+## Authentik identity provider
+
+An `authentik` declaration places the pinned 2026.8.5 server and its background worker on the host of a dedicated PostgreSQL 18 service. Both writers use the same persistent `data`, `templates` and read-only `certs` directories under `storageRoot`. Prepare the application directories for the image UID 1000 and the PostgreSQL directory for UID 999 in the daemon’s user namespace. Only the server publishes port 9000 on the selected host address. Both processes run the upstream `ak healthcheck`. The external HTTPS origin identifies the site’s issuer. A loopback HTTP origin is supported for a local rehearsal. [Synthetic site](../../../samples/homelab/apphost/authentik.yaml)
+
+The site supplies native blueprint files, each with a site-relative path and SHA-256. The AppHost reads those exact bytes and attaches them read-only to both writers. Keep site policy in the blueprint and refer to credentials using its `!Env` tags. Declare each authorized `AK_` variable with its own secret Aspire parameter and SOPS selector. The sample uses separate session-signing, operator-password, operator-token and relying-party credentials. The blueprint initializes the local operator and confidential client. The worker needs access to its database and blueprint files. The Compose container receives no Docker socket. [Sample native blueprint](../../../samples/homelab/apphost/authentik/lab-identity.yaml) · [Upstream blueprint lifecycle](https://docs.goauthentik.io/customize/blueprints/)
+
+Run the read-only verification against the selected origin after publishing and starting the service. It verifies the authenticated local superuser, each declared issuer and the actual authorization-code response for each registered client. It rejects OAuth errors in the query and fragment, a changed endpoint and a redirect outside the intended origin or registered client. The CLI disables redirects on credential-bearing requests.
+
+```sh
+inventory identity verify --site "$site" --service "$service" --age-identity "$identity_file"
+```
+
+For standby Compose, declare `standby: {systemIdentifier: '...'}` using the independently recorded PostgreSQL cluster identifier. Supply an already seeded PostgreSQL 18 physical replica with its `standby.signal`. The database starts without an application profile after validating that replica. The server, worker and compatibility Valkey run under the explicit `app` profile. A switch requires independently fencing the old writers, promoting the correct replica and verifying that both replacement writers finish their work. Update the site's active-role declaration before a promoted database needs to restart. The TrueNAS catalog app, external ingress, offline MFA material and physical switch still require their platform-specific operator procedures.
+
+The Aspire integration gallery listed no Authentik hosting integration when this resource was selected. The AppHost uses Aspire's native container, PostgreSQL, parameter and Compose APIs. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [Authentik 2026.8 release contract](https://docs.goauthentik.io/releases/2026.8/)
+
+## Syncthing peers
+
+The two hosts in `samples/homelab/apphost/syncthing.yaml` each select the pinned upstream Syncthing 2.1.7 image. Each `peers` entry supplies a certificate-derived device ID and a static TCP address. A folder uses the same logical ID on all participating peers and lists the devices allowed to receive its contents. Its local directory name can differ on every host. The Compose publisher binds the transfer port to the selected host address. The authenticated control API listens on loopback inside the container. Global and local discovery, relays, automatic port forwarding and usage reporting are disabled. The Aspire catalog has no Syncthing integration, so the AppHost uses Aspire's native container resource. [Aspire integrations](https://aspire.dev/integrations/gallery/) · [Syncthing configuration](https://docs.syncthing.net/users/config.html)
+
+Generate one native identity per peer with `syncthing generate --home=<private-directory>` and read its pin with `syncthing device-id --home=<private-directory>`. Store the base64 encoding of each complete PEM file (`cert.pem` and `key.pem`) in separate fields in the site's encrypted file, then use the corresponding secret selectors and unique Aspire parameter names in the site. Replace the sample identities, recipient and addresses with the owner's values. Keep each private key within its intended site's custody. The example contains encrypted, synthetic material. The integration test generates fresh identities for every run. [Syncthing device IDs](https://docs.syncthing.net/dev/device-ids.html)
+
+Prepare `storageRoot` for UID and GID 1000 on each Linux host. The database lives under `state` and each folder has a directory under `files`. The process checks its certificate and private key against the selected device ID before opening persistent storage. The container's private memory-backed filesystem holds native identity material and a fresh control API credential. Filesystem ownership and preexisting folders survive container replacement. The site publisher covers Linux TCP peers. TrueNAS catalog ownership, standby profiles, QUIC/UDP listeners and restoration of appliance-managed identities require their respective deployment and recovery providers.
+
+Run the publisher, credential checks and native two-way transfer with the repository's integration test and a Docker-compatible Linux engine with Compose available. To exercise a locally installed preview, set `SITE_TEST_PACKED_APPHOST` to the built DLL of an AppHost generated from the matching packed template.
+
+```sh
+dotnet test --project tests/SharedKernel.SiteAppHost.Tests.Integration -c Release
+```
