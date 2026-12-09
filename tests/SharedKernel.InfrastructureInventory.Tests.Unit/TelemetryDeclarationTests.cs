@@ -6,7 +6,8 @@ namespace SharedKernel.InfrastructureInventory.Tests;
 public sealed class TelemetryDeclarationTests
 {
     private static VictoriaLogsService Logs => new("logs", "example-1", "/srv/logs", 30, 3_000_000_000,
-        "writer", new("logs-password", "account.sops.yaml#password")) { JournalStreamFields = ["SYSLOG_IDENTIFIER"] };
+        "writer", new("logs-password", "account.sops.yaml#password"))
+    { JournalStreamFields = ["SYSLOG_IDENTIFIER"] };
 
     private static VictoriaMetricsService Metrics => new("metrics", "example-1", "/srv/metrics", 180) { Http = new("example-net", 8428) };
 

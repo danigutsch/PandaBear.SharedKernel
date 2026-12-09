@@ -79,7 +79,7 @@ internal static class InventorySchema
             };
         }
 
-        return TelemetrySchema.Read(type, service);
+        return type == "syncthing" ? SyncthingSchema.Read(service) : TelemetrySchema.Read(type, service);
     }
 
     private static InventoryNetwork ReadNetwork(JsonNode? node)

@@ -7,6 +7,7 @@
 
     <ItemGroup>
         <None Include="../../samples/homelab/apphost/telemetry.yaml" Link="Sites/telemetry.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/syncthing.yaml" Link="Sites/syncthing.yaml" CopyToOutputDirectory="PreserveNewest" />
         <Using Include="SharedKernel.Testing.Assertions" />
         <Using Include="Xunit" />
     </ItemGroup>

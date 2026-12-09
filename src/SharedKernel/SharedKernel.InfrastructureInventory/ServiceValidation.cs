@@ -6,12 +6,13 @@ using SharedKernel.Secrets;
 namespace SharedKernel.InfrastructureInventory;
 
 /// <summary>Checks placement, dependency order, storage isolation, secret parameter references and port ownership.</summary>
-internal static class ServiceValidation
+internal static partial class ServiceValidation
 {
     /// <summary>Validates service declarations before any platform provider reads them.</summary>
     internal static void Validate(Inventory inventory, Dictionary<string, int> hosts, ValidationErrors errors)
     {
         var services = inventory.Services;
+        ValidateSyncthingIdentities(services, errors);
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "compose" };
         var databaseConsumers = new HashSet<string>(StringComparer.Ordinal);
         var listeners = new HashSet<(string Host, int Port)>();
@@ -38,6 +39,9 @@ internal static class ServiceValidation
                     break;
                 case ForgejoService forgejo:
                     ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
+                    break;
+                case SyncthingService sync:
+                    ValidateSyncthing(sync, host, inventory, ids, listeners, field, errors);
                     break;
                 case VictoriaMetricsService metrics:
                     ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);

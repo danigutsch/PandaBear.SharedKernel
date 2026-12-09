@@ -17,6 +17,7 @@ internal static class SiteComposition
         var services = inventory.Services.Where(service => service.Host == host).OrderBy(service => service.Id, StringComparer.Ordinal).ToArray();
         var databases = services.OfType<PostgresService>().ToDictionary(service => service.Id, service => AddDatabase(builder, service, disposable), StringComparer.Ordinal);
         var addresses = inventory.Hosts.Single(item => item.Id == host).Addresses;
+        SyncthingComposition.AddForHost(builder, services, addresses, disposable);
         foreach (var service in services.OfType<VictoriaMetricsService>())
         {
             TelemetryComposition.AddMetrics(builder, service, addresses, disposable);
