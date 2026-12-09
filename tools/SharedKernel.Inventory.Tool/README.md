@@ -214,6 +214,76 @@ the site file's directory or an explicit `--root` and can run offline. `--name`
 filters both rule output formats. A refused query exits 1 with `REJECTED`.
 An unavailable store or unreadable native result exits 2 with `UNPROVEN`.
 
+## Check a site's secrets without a key
+
+None of these commands decrypts anything, reads a key or prints a value. They name files and, where relevant, public keys only. Site policy is declared in a versioned YAML file (`--site`), never hard-coded. Recipient checks against the creation rules are already covered by `dotnet secrets verify` (policy in `.config/sharedkernel-secrets.json`), so this tool adds no second recipient check.
+
+### Verify that stores are still encrypted
+
+`inventory secrets files verify --site secrets.yml` finds every file under the declared roots that ends in a declared suffix and asks `sops filestatus` (found on `PATH`) whether it is encrypted. It exits 0 only when every store is proven encrypted. A store that is plaintext, a store that sops cannot read, an answer that is not exactly `{"encrypted":true|false}`, a missing `sops`, an unreadable directory, a symbolic-link root and a declaration that finds no store are all exit 1: a check that cannot ask never answers encrypted. Output is `OK <path>` or `FAIL <path>: <reason>`, never any sops output.
+
+```yaml
+version: 1
+files:
+  suffixes: [.sops.yml, .sops.json]   # required
+  roots: [secrets, ansible]           # optional, default "."
+  optionalRoots: [local]              # optional: absent is fine, present is searched
+  skip: [node_modules]                # optional directory names
+  exclude: [secrets/README.sops.yml]  # optional exact paths
+  inputType: yaml                     # optional: yaml, json, dotenv, ini or binary
+```
+
+sops 3.9.0 or later is needed for `filestatus`. The tool never runs `sops --version`, which makes a network call, and strips key and forge environment variables from the child process.
+
+### Render a registry reference
+
+`inventory secrets doc generate|verify --site secrets.yml` renders tables from a registry of names and metadata into the region of a document between two declared marker lines. `generate` replaces only that region, atomically. `verify` writes nothing and exits 1 when the region differs from a fresh rendering. The columns, conditions, counts and wording are declared; the registry holds names and metadata, never values.
+
+```yaml
+version: 1
+document:
+  registry: registry.yml          # relative to this file
+  target: docs/runbook.md
+  begin: "<!-- BEGIN GENERATED registry -->"
+  end: "<!-- END GENERATED registry -->"
+  empty: "-"                      # optional cell text for a missing value
+  preamble: ["_Rendered from the registry._", ""]   # optional lines
+  tables:
+    - list: stored                # the registry list rendered here
+      heading: "### Stored secrets"
+      conditions:                 # optional named conditions
+        onPaper: {truthy: packet}
+      counts:                     # optional counts in the heading
+        - label: on the packet
+          when: {ref: onPaper}
+      columns:
+        - header: Key
+          field: key
+          code: true
+          required: true
+        - header: Flags
+          flags:
+            - text: "{key} on paper"
+              when: {ref: onPaper}
+```
+
+Conditions are `truthy`, `notFalse`, `all`, `any`, `not` and `ref`. A missing marker, a required field that is empty and an unknown key are exit 1.
+
+### Plan and report an alert drill
+
+`inventory metrics drill plan --site drill.yml [--at 2026-09-01T12:00] [--refuse-outside-window]` prints clock times for a drill: when the source stops, when it must come back, the latest start that still fits the window, and a verdict. It changes nothing. `inventory metrics drill report --site drill.yml [--window 12h] [--timeout 10]` reads a VictoriaMetrics instant query of `ALERTS` and prints whether the drilled alert reached firing, what else fired, and, when declared, notifications sent and failed. A store that cannot be read exits 2 (`UNPROVEN`); a refused plan or invalid declaration exits 1.
+
+```yaml
+version: 1
+alert: CanaryStale
+window: {start: "23:00", end: "06:00"}   # local, may cross midnight
+requiredDownSeconds: 1800
+restartMarginSeconds: 300
+restartUnit: canary-restart               # optional
+metricsUrl: http://metrics.example.test:8428   # needed by report only
+notificationIntegration: ntfy             # optional
+```
+
 ### Record what an apply lane did
 
 `inventory metrics record-run --site record.yml --exit-code <n> (--lane <name> | -- <ansible command>) [--no-push]` records when an apply lane last ran and last worked, and what it exited with, as a local state file and as three pushed series per lane.
@@ -719,6 +789,7 @@ links:
       status: 200        # optional: the first answer's status
       redirectTo: https://app.example.test/login   # optional: where the first answer redirects
       marker: Welcome    # optional: text the first answer's body must contain
+      address: 192.0.2.10   # optional: connect to this IP address instead of resolving the name (a forced-address probe of an ingress); the TLS name, SNI and Host header stay the link's own
 ```
 
 - Certificates: the endpoint's certificate is read from one handshake. Whole days left (rounded down) below `minDays` fail, and the dates and days left are always printed; `warnDays` only warns. The certificate must cover `name`, and its chain must validate against the declared bundle or, without one, the system store; a chain from an undeclared issuer fails and says so. An expired certificate fails on its days and not on its chain, so each fault names one check. An endpoint that does not answer or does not speak TLS is unreachable and failed, never skipped.
@@ -726,6 +797,7 @@ links:
 - Listeners: an `open` port must accept a connection and a `closed` port must not. A refusal is told apart from a missing answer, because a firewall that drops is not a port that is not listening: a closed port that does not answer passes with a note that it is filtered, and an open port that does not answer fails. Any other network failure leaves the port unproven and failed.
 - Census: with a `census` the host's own listing is judged. Loopback and tailnet sockets are skipped, a socket reachable from the segment must be in `declared` or `expected` (or `switched`), and an `expected` entry that nothing listens on is `stale`, because an allow-list that outlives its service forgives whatever binds that number next. A socket on `::` or a global IPv6 address is judged only against `expectedV6`, and it is always reported with when the edge was last attested. With `reach: true` the tool also connects to each census port, and a port that the census says is pinned to loopback or the tailnet but answers is `unpinned`. A segment port that does not answer is not a finding. An unreadable census exits with 2.
 - Links: each link, and every redirect hop of it, must be a DNS name inside `domain` and never an IP address, because a wildcard certificate never covers an address. Redirects are inspected one GET at a time and never followed by the client; a chain longer than `maxHops` fails. A 4xx or 5xx answer carries no redirect to leave on and passes this check unless a `status` is declared. `status`, `redirectTo` and `marker` apply to the first answer, so an ingress error page that answers 200 does not read as the service. Links that differ only by a trailing slash are requested once.
+- Forced address: a link with `address` connects there for its first request and for every redirect hop that stays on the same host, while certificate validation, SNI and the `Host` header keep the link's name. This proves an ingress that DNS does not yet point at, or that is reached by another route, without editing a hosts file. The address must be a literal IPv4 or IPv6 address without a scope, and the printed verdict names it.
 - Exit codes: 0 when everything was proven, 1 when anything failed or could not be proven or the declaration is invalid, 2 when the census file cannot be read.
 
 ## Check access policy, app configuration and snapshot tasks

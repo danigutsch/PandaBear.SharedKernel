@@ -32,7 +32,7 @@ internal sealed class EndpointLinkWalker(SmokeClient client, EndpointLinkSection
 
             if (!answer.IsRedirect)
             {
-                return SmokeVerdict.Pass($"{link.Url}: no hop off {section.Domain}");
+                return SmokeVerdict.Pass($"{link.Url}: no hop off {section.Domain}" + (link.Address is null ? string.Empty : $" (connected to {link.Address})"));
             }
 
             if (answer.Location is not { Scheme: "http" or "https" } next)
