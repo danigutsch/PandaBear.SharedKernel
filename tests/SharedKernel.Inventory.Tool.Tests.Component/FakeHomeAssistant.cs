@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Web;
@@ -14,7 +13,7 @@ internal sealed class FakeHomeAssistant : IDisposable
     /// <summary>The owner's password.</summary>
     internal const string OwnerPassword = "owner-fixture-secret";
     private const string FlowPath = "/api/config/config_entries/flow/";
-    private readonly HttpListener listener = new();
+    private readonly HttpListener listener;
     private readonly CancellationTokenSource stop = new();
     private readonly Task serving;
     private readonly Lock gate = new();
@@ -23,13 +22,7 @@ internal sealed class FakeHomeAssistant : IDisposable
     /// <summary>Starts the appliance on an ephemeral loopback port with only its owner.</summary>
     internal FakeHomeAssistant()
     {
-        using var ports = new TcpListener(IPAddress.Loopback, 0);
-        ports.Start();
-        var port = ((IPEndPoint)ports.LocalEndpoint).Port;
-        ports.Stop();
-        Port = port;
-        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-        listener.Start();
+        (listener, Port) = LoopbackHttpListener.Start();
         Add(OwnerLogin, OwnerPassword, owner: true);
         serving = Task.Run(Accept);
     }
