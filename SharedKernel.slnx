@@ -203,6 +203,7 @@
   <Project Path="tests/SharedKernel.Results.Analyzers.Tests/SharedKernel.Results.Analyzers.Tests.csproj" />
   <Project Path="tests/SharedKernel.Scheduling.Tests/SharedKernel.Scheduling.Tests.csproj" />
   <Project Path="tests/SharedKernel.ServiceDefaults.Tests/SharedKernel.ServiceDefaults.Tests.csproj" />
+  <Project Path="tests/SharedKernel.SiteAppHost.Testing/SharedKernel.SiteAppHost.Testing.csproj" />
   <Project Path="tests/SharedKernel.SiteAppHost.Tests.Component/SharedKernel.SiteAppHost.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj" />
   <Project Path="tests/SharedKernel.Style.Analyzers.Tests/SharedKernel.Style.Analyzers.Tests.csproj" />

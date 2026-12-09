@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.Results;
 using SharedKernel.Processes;
@@ -110,7 +109,7 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
             return ("reconcile service " + member.Name, true);
         }
 
-        var difference = await Readiness(observer, host, member.Owner, container, token).ConfigureAwait(false);
+        var difference = await ServiceReadiness.Check(observer, host, member.Owner, container, token).ConfigureAwait(false);
         return (difference, difference is not null && member.Owner is SyncthingService);
     }
 
@@ -126,37 +125,5 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
 
         var expectedHealth = member.Owner is VictoriaLogsService ? string.Empty : "healthy";
         return health == expectedHealth && await ServiceRuntime.Matches(observer, host, member.Owner, container, token, member.Name).ConfigureAwait(false);
-    }
-
-    private static async Task<string?> Readiness(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)
-        => service switch
-        {
-            ForgejoService forge => await ForgejoReady(observer, host, forge, token).ConfigureAwait(false) ? null : "restore Forgejo API readiness for " + service.Id,
-            SyncthingService sync => await SyncthingReadback.Check(observer, sync, container, token).ConfigureAwait(false) ? null : "restore Syncthing control settings for " + service.Id,
-            RestServerService rest => await RestServerReadback.Check(observer, host, rest, container, token).ConfigureAwait(false) ? null : "restore protected REST repository readiness for " + service.Id,
-            VictoriaMetricsService or VictoriaLogsService => await TelemetryReadback.Check(observer, host, service, container, token).ConfigureAwait(false) ? null : "restore telemetry API readiness for " + service.Id,
-            _ => null,
-        };
-
-    private static async Task<bool> ForgejoReady(IProcessRunner observer, InventoryHost host, ForgejoService forge, CancellationToken token)
-    {
-        var ip = host.Addresses.Single(entry => entry.NetworkId == forge.HttpNetwork).Value;
-        var url = new UriBuilder("http", ip, forge.HttpPort, "api/v1/version").Uri.AbsoluteUri;
-        var response = await ServiceGuest.Read(observer, "/usr/bin/curl", ["--noproxy", "*", "--fail", "--silent", "--max-time", "10", url], token).ConfigureAwait(false);
-        return response.IsSuccess && VersionAvailable(response.Value);
-    }
-
-    private static bool VersionAvailable(string response)
-    {
-        try
-        {
-            using var json = JsonDocument.Parse(response);
-            return json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("version", out var version)
-                && version.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(version.GetString());
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
     }
 }

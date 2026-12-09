@@ -1,6 +1,6 @@
 using SharedKernel.InfrastructureInventory.Yaml;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Testing;
 
 /// <summary>Holds native synthetic identity material in memory for exactly one disposable peer.</summary>
 internal sealed class SyntheticSyncIdentity
@@ -25,7 +25,11 @@ internal sealed class SyntheticSyncIdentity
         var output = await runtime.Run(["run", "--rm", "--network=none", "--entrypoint", "/bin/sh", SyncthingComposeProfile.Image,
             "-eu", "-c", generate], null, ct);
         var lines = output.Trim().Split('\n', StringSplitOptions.TrimEntries);
-        lines.Length.ShouldBe(3);
+        if (lines.Length != 3)
+        {
+            throw new InvalidOperationException("The native identity generator did not return a device ID, certificate and key.");
+        }
+
         return new SyntheticSyncIdentity(lines[0], lines[1], lines[2]);
     }
 

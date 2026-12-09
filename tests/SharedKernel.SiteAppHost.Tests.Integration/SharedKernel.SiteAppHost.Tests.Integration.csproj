@@ -6,10 +6,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <None Include="../../samples/homelab/apphost/syncthing.yaml" Link="Sites/syncthing.yaml" CopyToOutputDirectory="PreserveNewest" />
-    </ItemGroup>
-
-    <ItemGroup>
         <Using Include="SharedKernel.Testing.Assertions" />
         <Using Include="Xunit" />
     </ItemGroup>
@@ -22,7 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj" />
+        <ProjectReference Include="../SharedKernel.SiteAppHost.Testing/SharedKernel.SiteAppHost.Testing.csproj" />
         <ProjectReference Include="../../tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.SiteAppHost\SharedKernel.SiteAppHost.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />

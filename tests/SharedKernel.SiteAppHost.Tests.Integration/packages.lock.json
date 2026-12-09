@@ -627,6 +627,13 @@
           "xunit.v3.assert": "[4.0.0, )"
         }
       },
+      "sharedkernel.siteapphost.testing": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.SiteAppHost": "[0.1.0-alpha.0, )"
+        }
+      },
       "Aspire.Hosting": {
         "type": "CentralTransitive",
         "requested": "[17.0.1, )",
