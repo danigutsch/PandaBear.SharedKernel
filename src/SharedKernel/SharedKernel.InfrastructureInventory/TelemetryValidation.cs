@@ -6,13 +6,14 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class TelemetryValidation
 {
     /// <summary>Only telemetry stores may opt into additional existing bridges during deployment.</summary>
-    internal static void ValidateNetworks(InventoryService service, string? project, string field, ValidationErrors errors)
+    internal static void ValidateNetworks(InventoryService service, InventoryHost? host, string field, ValidationErrors errors)
     {
         if (service.ExternalNetworks.Count == 0)
         {
             return;
         }
 
+        var project = host?.Management?.Project;
         HashSet<string> distinct = new(StringComparer.Ordinal);
         if (service is not (VictoriaMetricsService or VictoriaLogsService) || service.ExternalNetworks.Any(name => !BridgeName(name) || name == project + "_aspire" || !distinct.Add(name)))
         {
