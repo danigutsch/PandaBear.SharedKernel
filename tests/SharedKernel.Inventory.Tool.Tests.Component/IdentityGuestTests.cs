@@ -1,4 +1,5 @@
 using SharedKernel.InfrastructureInventory;
+using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.InfrastructureInventory.Yaml.Tests;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
@@ -84,7 +85,7 @@ public sealed class IdentityGuestTests
                 return new(0, "authentik|sha|running|healthy|unless-stopped");
             }
 
-            var configuration = host.Management!.StateRoot + "/" + SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.PublishedDirectory(identity) + "/blueprints";
+            var configuration = host.Management!.StateRoot + "/" + AuthentikBlueprintFiles.PublishedDirectory(identity) + "/blueprints";
             var mounts = new[]
             {
                 new { Type = "bind", RW = true, Destination = "/data", Source = identity.StorageRoot + "/data" },
