@@ -29,7 +29,8 @@ internal static class AuthentikAuthorization
             && query.TryGetValue("code", out var code) && code.Length > 0 && query.GetValueOrDefault("state") == state;
     }
 
-    private static Dictionary<string, string> Parameters(string part)
+    /// <summary>Reads the <c>name=value</c> pairs of a query or fragment; a name that occurs twice is read as empty so that it can never match.</summary>
+    internal static Dictionary<string, string> Parameters(string part)
     {
         Dictionary<string, string> values = new(StringComparer.Ordinal);
         foreach (var pair in part.TrimStart('?', '#').Split('&', StringSplitOptions.RemoveEmptyEntries))

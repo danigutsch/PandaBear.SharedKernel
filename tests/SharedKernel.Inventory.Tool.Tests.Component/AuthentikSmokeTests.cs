@@ -1,0 +1,157 @@
+using System.Net;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that the Authentik smoke check passes a healthy site with the declared requests only, and fails each fault by name.</summary>
+public sealed class AuthentikSmokeTests
+{
+    [Fact]
+    public async Task A_healthy_site_passes_sends_only_the_declared_requests_and_leaves_no_session_or_token()
+    {
+        using var f = new AuthentikSmokeFixture();
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(0, result.Output);
+        foreach (var line in new[] { "OK https://auth.test/-/health/live/ -> 204", "OK https://auth.test/-/health/ready/ -> 204", "OK https://auth.test/if/flow/default-authentication-flow/ -> 200",
+            "OK https://app.test/ -> 302 to https://auth.test/ authorize", "OK https://auth.test/application/o/app-one/.well-known/openid-configuration issuer=https://auth.test/application/o/app-one/",
+            "OK app-one authorize -> 302 to the login flow", "OK akadmin password accepted: logged in; the session it opened was ended again" })
+        {
+            result.Output.ShouldContain(line, StringComparison.Ordinal);
+        }
+
+        f.Methods.OrderBy(static method => method, StringComparer.Ordinal).ToArray().ShouldBe(["GET", "POST"]);
+        f.Server.Requests.Where(static request => request.Method == "POST").Select(static request => request.Path.Split('?')[0]).Distinct().ShouldHaveSingleItem()
+            .ShouldBe("/api/v3/flows/executor/default-authentication-flow/");
+        f.Upstream.ShouldHaveSingleItem().ShouldBe(("GET", "/"));
+        f.Server.Requests.Count(static request => request.Path.StartsWith("/if/flow/", StringComparison.Ordinal)).ShouldBe(1);
+        f.Server.Sessions.ShouldBe(0);
+        f.Server.TokensIssued.ShouldBe(0);
+        f.SecretReads.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_provider_that_is_down_fails_every_check_and_nothing_reads_as_healthy()
+    {
+        using var f = new AuthentikSmokeFixture();
+        f.Server.Down = true;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldNotContain("OK https://auth.test", StringComparison.Ordinal);
+        foreach (var line in new[] { "FAIL https://auth.test/-/health/live/: no answer within the deadline", "FAIL https://auth.test/-/health/ready/: no answer", "UNPROVEN: cannot resolve the default flow",
+            "FAIL https://auth.test/application/o/app-one/.well-known/openid-configuration: discovery answered no answer", "UNPROVEN: app-one authorize never answered" })
+        {
+            result.Output.ShouldContain(line, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.NoContent)]
+    public async Task Both_health_statuses_pass(HttpStatusCode status)
+    {
+        using var f = new AuthentikSmokeFixture();
+        f.Server.Health = status;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(0, result.Output);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Found)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task A_redirect_or_an_ingress_error_is_not_healthy(HttpStatusCode status)
+    {
+        using var f = new AuthentikSmokeFixture();
+        f.Server.Health = status;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL https://auth.test/-/health/live/: HTTP", StringComparison.Ordinal);
+        result.Output.ShouldContain("expected 200 or 204", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_wrong_client_ID_is_rejected_by_the_authorization_request_and_the_right_one_passes_again()
+    {
+        using var f = new AuthentikSmokeFixture();
+        var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("clientId: client-one", "clientId: client-wrong", StringComparison.Ordinal));
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL REJECTED: app-one authorize answered HTTP 400, not a redirect to the login flow: <html>Redirect URI Error</html>", StringComparison.Ordinal);
+        (await f.Run()).ExitCode.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(false, false, "answered HTTP 400, not a redirect")]
+    [InlineData(true, false, "refused with invalid_request (bad client)")]
+    [InlineData(false, true, "refused with invalid_request (bad client)")]
+    public async Task A_redirect_URI_the_provider_does_not_allow_fails_whether_the_error_is_a_page_a_query_or_a_fragment(bool fragment, bool query, string reason)
+    {
+        using var f = new AuthentikSmokeFixture();
+        f.Server.ErrorInFragment = fragment;
+        f.Server.ErrorInQuery = query;
+        var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("https://app.test/callback", "https://app.test/elsewhere", StringComparison.Ordinal));
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain($"REJECTED: app-one authorize {reason}", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("OK app-one authorize", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_discovery_issuer_that_is_not_the_declared_one_fails_and_a_page_that_is_not_JSON_fails()
+    {
+        using var f = new AuthentikSmokeFixture();
+        f.Server.Issuer = "https://auth.test/application/o/other/";
+        var wrong = await f.Run();
+        wrong.ExitCode.ShouldBe(1);
+        wrong.Output.ShouldContain("issuer is 'https://auth.test/application/o/other/', not the declared 'https://auth.test/application/o/app-one/'", StringComparison.Ordinal);
+        f.Server.Issuer = null;
+        f.Server.DiscoveryIsHtml = true;
+        var page = await f.Run();
+        page.ExitCode.ShouldBe(1);
+        page.Output.ShouldContain("the answer is not an OpenID discovery document", StringComparison.Ordinal);
+        f.Server.DiscoveryIsHtml = false;
+        (await f.Run()).ExitCode.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_host_that_answers_an_anonymous_request_itself_fails_the_forward_authentication_check()
+    {
+        using var f = new AuthentikSmokeFixture();
+        f.Unprotected = true;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL https://app.test/: an anonymous request got HTTP 200", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_server_that_never_answers_is_cut_off_by_the_per_request_deadline()
+    {
+        using var f = new AuthentikSmokeFixture();
+        f.Hang = true;
+        var result = await f.Run(timeout: "0.2");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL https://auth.test/-/health/live/: no answer within the deadline", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("NaN")]
+    [InlineData("99999999999")]
+    public async Task An_unusable_timeout_is_refused_before_any_request(string timeout)
+    {
+        using var f = new AuthentikSmokeFixture();
+        var result = await f.Run(timeout: timeout);
+        result.ExitCode.ShouldBe(1);
+        f.Transports.ShouldBe(0);
+        f.SecretReads.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_declaration_without_forward_authentication_or_a_break_glass_account_reads_no_credential_and_sends_no_post()
+    {
+        using var f = new AuthentikSmokeFixture();
+        var result = await f.Run("version: 1\nserver: https://auth.test\napplications:\n  - slug: app-one\n    clientId: client-one\n    redirectUri: https://app.test/callback\n");
+        result.ExitCode.ShouldBe(0, result.Output);
+        f.SecretReads.ShouldBe(0);
+        f.Upstream.ShouldBeEmpty();
+        f.Methods.ShouldHaveSingleItem().ShouldBe("GET");
+    }
+}

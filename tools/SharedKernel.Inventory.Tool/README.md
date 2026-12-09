@@ -388,6 +388,35 @@ Access:
 - A key that another account already holds is not detected in advance. Forgejo refuses to add it, `apply` prints `FAIL`, exits 1 and stops, and nothing is moved or removed.
 - Keys are validated before any request: one line, a type starting `ssh-`, `ecdsa-` or `sk-`, a base64 body, and an optional comment word of at most 128 characters. A person or key body may be declared only once.
 
+### Sign-in smoke check for Forgejo
+
+`inventory forgejo smoke --site forgejo-smoke.yml [--timeout 10]` proves from outside that people can sign in. It needs no API token and makes no change:
+
+```yaml
+version: 1
+server: https://forge.example.test
+metricsRequireBearer: true
+oidc:
+  provider: https://auth.example.test
+  slug: forgejo
+  source: authentik
+  clientId: forgejo
+  secretRef: FORGEJO_OIDC_CLIENT_SECRET
+breakGlass:
+  user: forge-admin
+  passwordRef: FORGEJO_BREAK_GLASS_PASSWORD
+```
+
+Only `version` and `server` are required. The declaration names environment variables and never holds a credential, and the whole file is validated before a variable is read or a request is sent. `--timeout` is the deadline of each request, ten seconds by default. No request is retried.
+
+- `/api/healthz` must answer 200 with Forgejo's JSON report and a `pass` or `warn` status. A 200 error page from an ingress is not health.
+- The sign-in page must answer 200, offer `/user/oauth2/<source>` when `oidc` is declared, and not link `/user/sign_up`. When the page was not served, the absence of registration is reported unproven, not passed.
+- With `metricsRequireBearer`, an anonymous request to `/metrics` must answer 401. An anonymous 200 means the token is empty.
+- OIDC half, with `oidc` declared: the provider's discovery document must be the declared provider's, as for Authentik, and the client credential is proven by a token request with a deliberately invalid code. `invalid_grant` passes, because the provider checks the client first, and `invalid_client` fails as the sign-in failure a person would see. A 200, a redirect or any other answer is unproven. The secret goes only to the declared provider origin.
+- With the provider down the OIDC half fails by name and is not skipped: the discovery check and the credential check each print a `FAIL` line, and the checks above and below still run.
+- Break-glass: `GET /api/v1/user` with HTTP Basic must answer 200 as the declared login. A 401 or 403 is reported as rejected with both readings, a changed password or two-factor authentication enabled on the account. Any other answer, including a redirect, is unproven. The read creates no token and no session.
+- Every request is a GET except the one token request. The output never contains a password or a secret.
+
 ## Audit and re-apply Authentik
 
 `inventory authentik audit verify|export --site authentik.yml` lists the live Authentik objects and reports the ones that nothing accounts for. `inventory authentik blueprints plan|apply|verify --site authentik.yml` re-applies the blueprint instances that the site stages and reads each one back. Both read one private, versioned declaration. The declaration names the API token by environment variable and never holds it. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token. Every request carries the token as a bearer credential, and the client follows no redirect and keeps no cookie.
@@ -431,6 +460,34 @@ Blueprints:
 - `plan` and `verify` only read. `plan` exits 1 only for a declared instance that does not exist. `verify` also exits 1 for any declared instance whose last import did not end `successful`.
 - A declared instance that does not exist is a failure, and `apply` still applies the others. An apply that Authentik refuses is reported with its HTTP status and does not stop the others.
 - Instances beneath `pathPrefix` that the declaration does not name are reported and never touched. Other instances, such as Authentik's own `system/` blueprints, are neither reported nor touched.
+
+### Sign-in smoke check for Authentik
+
+`inventory authentik smoke --site authentik-smoke.yml [--timeout 10]` proves from outside what a person depends on to sign in. It needs no API token and makes no change. The declaration is its own small file, so the governance declarations stay valid:
+
+```yaml
+version: 1
+server: https://auth.example.test
+applications:
+  - slug: app-one
+    clientId: client-one
+    redirectUri: https://app.example.test/callback
+forwardAuth:
+  - https://protected.example.test/
+breakGlass:
+  user: akadmin
+  passwordRef: AUTHENTIK_BREAK_GLASS_PASSWORD
+```
+
+`applications` is required and lists each application's slug, client id and exact HTTPS callback. `forwardAuth` and `breakGlass` are optional. `passwordRef` names an environment variable, and the declaration never holds the password. The tool reads the whole declaration before it reads the variable or sends a request. `--timeout` is the deadline of each request, ten seconds by default. No request is retried.
+
+- Health: `/-/health/live/` and `/-/health/ready/` must answer 200 or 204. A redirect, an error page or no answer is not healthy.
+- Login flow: the redirect of `/flows/-/default/authentication/` names the live flow, and that flow's page must answer 200. The slug is derived and never hard-coded.
+- Forward authentication: an anonymous request to each declared host must answer 302 to this server's authorization endpoint.
+- Discovery: each application's document must answer 200 as JSON with an `issuer` equal to the declared issuer and an authorization endpoint, token endpoint and signing key set on the declared origin.
+- Authorization: one real `response_type=code` request per application. It passes only when Authentik redirects to the login flow, or to the exact registered callback with a code and the original state. An `error` in the query or in the fragment fails, and so does any other answer. No redirect is followed.
+- Break-glass: the password goes through the real flow executor, the way the browser submits it, and passing means Authentik moved past the password stage. A second factor is never answered, because that would spend a printed code. When the flow has no second factor and logs the account in, the tool checks the session identifies the account and then runs the invalidation flow to end it; if it cannot show that the session is gone, the check fails.
+- A finding starts with `REJECTED` when the service answered about the thing checked, and with `UNPROVEN` when the check could not run. Nothing unproven is reported healthy. Every request is a GET except the flow executor answers of the break-glass check. The output never contains the password, a cookie or a token.
 
 ### Controller WebSocket sessions
 
