@@ -40,6 +40,7 @@ internal static class TelemetrySchema
             var assessment = service.Remove("assessment", out var policy) ? AssessmentSchema.Read(policy) : null;
             var rules = service.Remove("rules", out var source) ? ReadRules(source) : null;
             var dashboards = DashboardSchema.Take(service);
+            var archives = MetricArchiveSchema.Take(service);
             Fields(service, "VictoriaMetrics service", "id", "type", "host", "storageRoot", "retentionDays");
             return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays"))
             {
@@ -49,6 +50,7 @@ internal static class TelemetrySchema
                 Observations = observations,
                 Assessment = assessment,
                 Rules = rules,
+                ArchiveChecks = archives,
                 Dashboards = dashboards
             };
         }

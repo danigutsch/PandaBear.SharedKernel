@@ -1,0 +1,4 @@
+archives:
+  - {id: invoices, active: true}
+  - {id: manifests, active: false}
+monthly_export: true

@@ -14,6 +14,18 @@ internal static class MetricInspectionFixture
         Content = new StringContent("{\"status\":\"success\",\"data\":" + data + "}", Encoding.UTF8, "application/json")
     };
 
+    /// <summary>Builds a scalar-valued native archive vector with optional roster membership.</summary>
+    internal static string ArchiveRow(string? value, string? archive = null)
+    {
+        if (value is null)
+        {
+            return """{"resultType":"vector","result":[]}""";
+        }
+
+        var labels = archive is null ? "{}" : "{\"archive\":\"" + archive + "\"}";
+        return $$"""{"resultType":"vector","result":[{"metric":{{labels}},"value":[10,"{{value}}"]}]}""";
+    }
+
     /// <summary>Invokes a metric view through the original site-aware command parser and transport.</summary>
     internal static async Task<(int Exit, string Output, string Error)> Invoke(TestHttpMessageHandler native, string[] args, string? site = null)
     {

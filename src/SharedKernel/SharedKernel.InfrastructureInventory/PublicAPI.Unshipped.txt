@@ -906,3 +906,49 @@ static SharedKernel.InfrastructureInventory.MetricDashboardSource.operator !=(Sh
 static SharedKernel.InfrastructureInventory.MetricDashboardSource.operator ==(SharedKernel.InfrastructureInventory.MetricDashboardSource? left, SharedKernel.InfrastructureInventory.MetricDashboardSource? right) -> bool
 static SharedKernel.InfrastructureInventory.MetricPanelExpectation.operator !=(SharedKernel.InfrastructureInventory.MetricPanelExpectation? left, SharedKernel.InfrastructureInventory.MetricPanelExpectation? right) -> bool
 static SharedKernel.InfrastructureInventory.MetricPanelExpectation.operator ==(SharedKernel.InfrastructureInventory.MetricPanelExpectation? left, SharedKernel.InfrastructureInventory.MetricPanelExpectation? right) -> bool
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.<Clone>$() -> SharedKernel.InfrastructureInventory.ArchiveMetricRoster!
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.ArchiveMetricRoster(string! File, string! Field, string? Member, string? Enabled, string? Label) -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Deconstruct(out string! File, out string! Field, out string? Member, out string? Enabled, out string? Label) -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Enabled.get -> string?
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Enabled.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Equals(SharedKernel.InfrastructureInventory.ArchiveMetricRoster? other) -> bool
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Field.get -> string!
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Field.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.File.get -> string!
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.File.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Label.get -> string?
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Label.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Member.get -> string?
+SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Member.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.<Clone>$() -> SharedKernel.InfrastructureInventory.ArchiveMetricSource!
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Age.get -> string!
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Age.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.ArchiveMetricSource(string! Name, string! Step, int MaxAgeSeconds, string! Age, string! Count, string? Unfinished, SharedKernel.InfrastructureInventory.ArchiveMetricRoster! Roster) -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Count.get -> string!
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Count.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Deconstruct(out string! Name, out string! Step, out int MaxAgeSeconds, out string! Age, out string! Count, out string? Unfinished, out SharedKernel.InfrastructureInventory.ArchiveMetricRoster! Roster) -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Equals(SharedKernel.InfrastructureInventory.ArchiveMetricSource? other) -> bool
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.MaxAgeSeconds.get -> int
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.MaxAgeSeconds.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Name.get -> string!
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Name.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Roster.get -> SharedKernel.InfrastructureInventory.ArchiveMetricRoster!
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Roster.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Step.get -> string!
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Step.init -> void
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Unfinished.get -> string?
+SharedKernel.InfrastructureInventory.ArchiveMetricSource.Unfinished.init -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.ArchiveChecks.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ArchiveMetricSource!>!
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.ArchiveChecks.init -> void
+override SharedKernel.InfrastructureInventory.ArchiveMetricRoster.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.ArchiveMetricRoster.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.ArchiveMetricRoster.ToString() -> string!
+override SharedKernel.InfrastructureInventory.ArchiveMetricSource.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.ArchiveMetricSource.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.ArchiveMetricSource.ToString() -> string!
+static SharedKernel.InfrastructureInventory.ArchiveMetricRoster.operator !=(SharedKernel.InfrastructureInventory.ArchiveMetricRoster? left, SharedKernel.InfrastructureInventory.ArchiveMetricRoster? right) -> bool
+static SharedKernel.InfrastructureInventory.ArchiveMetricRoster.operator ==(SharedKernel.InfrastructureInventory.ArchiveMetricRoster? left, SharedKernel.InfrastructureInventory.ArchiveMetricRoster? right) -> bool
+static SharedKernel.InfrastructureInventory.ArchiveMetricSource.operator !=(SharedKernel.InfrastructureInventory.ArchiveMetricSource? left, SharedKernel.InfrastructureInventory.ArchiveMetricSource? right) -> bool
+static SharedKernel.InfrastructureInventory.ArchiveMetricSource.operator ==(SharedKernel.InfrastructureInventory.ArchiveMetricSource? left, SharedKernel.InfrastructureInventory.ArchiveMetricSource? right) -> bool

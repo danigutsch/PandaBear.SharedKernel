@@ -139,6 +139,10 @@ inventory metrics rules --site samples/homelab/apphost/telemetry.yaml --name Que
 inventory metrics dashboards --site samples/homelab/dashboards/site.yaml
 ```
 
+Run `inventory metrics archives --site samples/homelab/archive-health/site.yaml` to check a scheduled collection or manual export. Each archive source declares its native age and item-count queries, a query lookback, and its maximum age. An optional third query measures how much later an unfinished attempt began. The roster references a versioned YAML enablement flag or a collection of named members with individual flags. The example uses a two-day check for each enabled nightly archive and a separate 45-day check for a monthly export.
+
+The command returns 0 when all enabled archives have fresh, nonempty readback. A stale, missing, empty or interrupted archive returns 1. An unavailable store or ambiguous, invalid or non-finite readback returns 2. Disabled sources produce no requests.
+
 `metrics dashboards` reads each provisioned Grafana JSON file under the declared
 `dashboards.directory`. It evaluates each target against the site's VictoriaMetrics
 store with the board's lookback and the reviewed scraper's interval. Declare
