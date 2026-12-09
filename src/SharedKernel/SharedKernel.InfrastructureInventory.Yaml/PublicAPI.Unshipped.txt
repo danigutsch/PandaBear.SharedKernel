@@ -1,5 +1,7 @@
 #nullable enable
 SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader
+SharedKernel.InfrastructureInventory.Yaml.RetainedSyncthingConfiguration
+SharedKernel.InfrastructureInventory.Yaml.RetainedSyncthingProfile
 static SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader.Read(string! yaml) -> SharedKernel.Results.Result<SharedKernel.InfrastructureInventory.Inventory!>
 static SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader.ReadFile(string! path, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.InfrastructureInventory.Inventory!>>!
 SharedKernel.InfrastructureInventory.Yaml.InventoryVariableRenderer
@@ -25,6 +27,8 @@ SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile
 SharedKernel.InfrastructureInventory.Yaml.SyncthingConfiguration
 const SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile.Image = "docker.io/syncthing/syncthing@sha256:2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546" -> string!
 const SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile.ImageDigest = "2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546" -> string!
+static SharedKernel.InfrastructureInventory.Yaml.RetainedSyncthingConfiguration.Verify(string! siteRoot, SharedKernel.InfrastructureInventory.RetainedSyncthingService! service, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+static SharedKernel.InfrastructureInventory.Yaml.RetainedSyncthingProfile.Arguments(SharedKernel.InfrastructureInventory.RetainedSyncthingService! service, bool compose) -> string![]!
 static SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeProfile.Arguments(string! deviceId, bool compose) -> string![]!
 static SharedKernel.InfrastructureInventory.Yaml.SyncthingConfiguration.Render(SharedKernel.InfrastructureInventory.SyncthingService! service) -> string!
 SharedKernel.InfrastructureInventory.Yaml.SyncthingComposeInspector

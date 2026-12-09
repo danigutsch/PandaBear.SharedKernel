@@ -1,6 +1,6 @@
 namespace SharedKernel.SiteAppHost.Testing;
 
-/// <summary>Owns the isolated bridge, persistent storage and two independently published native peers.</summary>
+/// <summary>Owns the isolated bridge, persistent storage, new peers and retained writer.</summary>
 internal sealed class SyncthingTrial : IAsyncDisposable
 {
     /// <summary>Names the private handover from the CI service owner to the native test process.</summary>
@@ -9,7 +9,7 @@ internal sealed class SyncthingTrial : IAsyncDisposable
     private readonly SyncthingRuntime _runtime = new("st-" + Guid.NewGuid().ToString("N"));
 
     /// <summary>Gets the service names under test.</summary>
-    internal static IReadOnlyList<string> Containers { get; } = ["amber-sync", "indigo-sync"];
+    internal static IReadOnlyList<string> Containers { get; } = ["amber-sync", "indigo-sync", "retained-sync"];
 
     /// <summary>Starts peers with independent identities and an incorrect initial pin on the first peer.</summary>
     internal async Task<string> Prepare(CancellationToken ct)
@@ -58,6 +58,7 @@ internal sealed class SyncthingTrial : IAsyncDisposable
 
         await SyncthingObservation.Ready(_runtime, replacementAmber, amber.DeviceId, ct);
         await SyncthingObservation.Ready(_runtime, replacementIndigo, indigo.DeviceId, ct);
+        await RetainedSyncthingFixture.Prepare(_runtime, Path.Join(_root.FullName, "retained-writer"), stranger, ct);
         return new SyncthingDeployment(_runtime, _root.FullName, replacementAmber, replacementIndigo, unpinned, mismatched).HandOver();
     }
 

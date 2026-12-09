@@ -2,14 +2,14 @@ using SharedKernel.SiteAppHost.Testing;
 
 namespace SharedKernel.SiteAppHost.Tests;
 
-/// <summary>Uses the shared CI peers or starts one pair on first use by a standalone test run.</summary>
+/// <summary>Uses the shared CI peers or starts the native fixtures on first use by a standalone test run.</summary>
 public sealed class SyncthingFixture : IAsyncDisposable
 {
     private readonly Lock _lock = new();
     private SyncthingTrial? _owner;
     private Task<SyncthingDeployment>? _deployment;
 
-    /// <summary>Returns the same isolated pair to both integration tests.</summary>
+    /// <summary>Returns the same isolated deployment to every test in this module.</summary>
     internal Task<SyncthingDeployment> Get(CancellationToken ct)
     {
         lock (_lock)
