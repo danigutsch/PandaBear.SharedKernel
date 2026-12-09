@@ -24,6 +24,7 @@
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.K6/SharedKernel.Aspire.Hosting.K6.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/SharedKernel.Aspire.Hosting.SeaweedFs.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/SharedKernel.Aspire.Hosting.Sqlite.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Umami/SharedKernel.Aspire.Hosting.Umami.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting/SharedKernel.Aspire.Hosting.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -165,6 +166,7 @@
     {"path":"tools/SharedKernel.CodeMetrics.Tool/SharedKernel.CodeMetrics.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"tools/SharedKernel.Documentation.Tool/SharedKernel.Documentation.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"tools/SharedKernel.ServiceRecovery.Tool/SharedKernel.ServiceRecovery.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.K6.Tool/SharedKernel.K6.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration","Unit"]},
     {"path":"tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"tools/SharedKernel.PlaywrightMcp.Tool/SharedKernel.PlaywrightMcp.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -286,6 +288,14 @@
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Aspire.CodeFixes/SharedKernel.Aspire.CodeFixes.csproj","type":"Unit","dependency":"in-process","capabilities":["AspireCodeFixProvider"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","type":"Integration","dependency":"disposable-forgejo-and-postgresql","capabilities":["ServiceRecoveryCommand"],"lane":"services"},
+        {"sut":"tools/SharedKernel.ServiceRecovery.Tool/SharedKernel.ServiceRecovery.Tool.csproj","type":"Integration","dependency":"disposable-forgejo-and-postgresql","capabilities":["ServiceRecoveryCommand"],"lane":"services"}
       ]
     },
     {
@@ -700,6 +710,14 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["InventoryCommand"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.ServiceRecovery.Tool.Tests.Component/SharedKernel.ServiceRecovery.Tool.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"tools/SharedKernel.ServiceRecovery.Tool/SharedKernel.ServiceRecovery.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"}
       ]
     },
     {

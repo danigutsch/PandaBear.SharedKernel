@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Aspire.Hosting.Testing;
 using SharedKernel.Aspire.Hosting.Forgejo.Testing;
+using SharedKernel.ServiceRecovery.Testing;
 using SharedKernel.Aspire.Hosting.Umami.Testing;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Npgsql.Testing;
@@ -16,7 +17,7 @@ namespace SharedKernel.TestServices.Host;
 internal static class SharedTestServices
 {
     /// <summary>Gets the environment variables that the host hands over, in the order of its ready file and of the CI configuration.</summary>
-    internal static IReadOnlyList<string> Variables { get; } = [PostgreSqlTestServer.ConnectionStringVariable, RedisTestServer.ConnectionStringVariable, UmamiTestWebsite.ConnectionStringVariable, ForgejoRecovery.ConnectionVariable];
+    internal static IReadOnlyList<string> Variables { get; } = [PostgreSqlTestServer.ConnectionStringVariable, RedisTestServer.ConnectionStringVariable, UmamiTestWebsite.ConnectionStringVariable, ForgejoRecovery.ConnectionVariable, SiteRecoveryTrial.ConnectionVariable];
 
     /// <summary>Adds the selected services and their dependencies, and returns the required health checks.</summary>
     /// <param name="builder">The builder.</param>
@@ -82,6 +83,7 @@ internal static class SharedTestServices
     {
         ArgumentNullException.ThrowIfNull(builder);
         var recovery = variables.Contains(ForgejoRecovery.ConnectionVariable, StringComparer.Ordinal) ? new ForgejoRecovery() : null;
+        var sites = variables.Contains(SiteRecoveryTrial.ConnectionVariable, StringComparer.Ordinal) ? new SiteRecoveryTrial() : null;
         AspireTestApplication? app = null;
         try
         {
@@ -92,27 +94,33 @@ internal static class SharedTestServices
                 await recovery.Prepare(ct).ConfigureAwait(false);
             }
 
-            app = await AspireTestApplication.Start(builder, healthy, resourceStartupTimeout: null, ct).ConfigureAwait(false);
+            var siteHandover = sites is null ? null : await sites.Prepare(ct).ConfigureAwait(false);
+            if (containers.Count > 0)
+            {
+                app = await AspireTestApplication.Start(builder, healthy, resourceStartupTimeout: null, ct).ConfigureAwait(false);
+            }
+
             List<(string Variable, string Value)> values = [];
             foreach (var variable in variables)
             {
                 var value = variable switch
                 {
-                    PostgreSqlTestServer.ConnectionStringVariable => await app.GetConnectionString(PostgreSqlTestServer.ResourceName, ct).ConfigureAwait(false),
-                    RedisTestServer.ConnectionStringVariable => await app.GetConnectionString(RedisTestServer.ResourceName, ct).ConfigureAwait(false),
-                    ForgejoRecovery.ConnectionVariable => await recovery!.Restore(app, ct).ConfigureAwait(false),
-                    _ => await UmamiTestWebsite.HandOver(app, error, ct).ConfigureAwait(false),
+                    PostgreSqlTestServer.ConnectionStringVariable => await app!.GetConnectionString(PostgreSqlTestServer.ResourceName, ct).ConfigureAwait(false),
+                    RedisTestServer.ConnectionStringVariable => await app!.GetConnectionString(RedisTestServer.ResourceName, ct).ConfigureAwait(false),
+                    SiteRecoveryTrial.ConnectionVariable => siteHandover!,
+                    ForgejoRecovery.ConnectionVariable => await recovery!.Restore(app!, ct).ConfigureAwait(false),
+                    _ => await UmamiTestWebsite.HandOver(app!, error, ct).ConfigureAwait(false),
                 };
                 values.Add((variable, value));
             }
 
-            return new StartedTestServices(values, () => Stop(app, recovery)) { Containers = containers };
+            return new StartedTestServices(values, () => Stop(app, recovery, sites)) { Containers = [.. containers, .. sites?.Containers ?? []] };
         }
         catch (Exception startFailure)
         {
             try
             {
-                await Stop(app, recovery).ConfigureAwait(false);
+                await Stop(app, recovery, sites).ConfigureAwait(false);
             }
             catch (Exception cleanupFailure)
             {
@@ -123,7 +131,7 @@ internal static class SharedTestServices
         }
     }
 
-    private static async ValueTask Stop(AspireTestApplication? application, ForgejoRecovery? recovery)
+    private static async ValueTask Stop(AspireTestApplication? application, ForgejoRecovery? recovery, SiteRecoveryTrial? sites)
     {
         try
         {
@@ -134,9 +142,19 @@ internal static class SharedTestServices
         }
         finally
         {
-            if (recovery is not null)
+            try
             {
-                await recovery.DisposeAsync().ConfigureAwait(false);
+                if (recovery is not null)
+                {
+                    await recovery.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                if (sites is not null)
+                {
+                    await sites.DisposeAsync().ConfigureAwait(false);
+                }
             }
         }
     }

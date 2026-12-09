@@ -57,6 +57,14 @@ internal static class InventorySchema
 
         if (type == "forgejo")
         {
+            ForgejoBackupPolicy? backup = null;
+            if (service.Remove("backup", out var backupField))
+            {
+                var policy = Fields(backupField, "backup", "recipientGroup", "repository", "path", "tokenSecret");
+                backup = new ForgejoBackupPolicy(Text(policy["recipientGroup"], "recipientGroup"), Text(policy["repository"], "repository"),
+                    Text(policy["path"], "path"), Text(policy["tokenSecret"], "tokenSecret"));
+            }
+
             ServiceSshEndpoint? ssh = null;
             if (service.Remove("ssh", out var sshField))
             {
@@ -73,6 +81,7 @@ internal static class InventorySchema
             Fields(service, "Forgejo service", "id", "type", "host", "storageRoot", "database", "httpNetwork", "httpPort");
             return new ForgejoService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), Field("httpNetwork"), Port(service, "httpPort"))
             {
+                Backup = backup,
                 ExternalUrl = externalUrl,
                 Ssh = ssh
             };

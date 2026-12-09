@@ -124,7 +124,7 @@ and candidate manifest discovery belong to the C# commands, with regression test
 A test pass does not imply line coverage of shell syntax; actual clean-checkout bootstrap and packed
 candidate jobs provide integration evidence.
 
-The hosted library job runs `.github/ci/PrepareAge.cs` against the generated selection. When the secrets CLI tests
+The hosted library and services jobs run `.github/ci/PrepareAge.cs` against their selected tests. When the secrets CLI tests or site recovery integration tests
 are selected, APT downloads Ubuntu 26.04’s amd64 `age` package (1.2.1-1build1) and verifies its SHA-256 against
 the pin from Ubuntu’s signed `resolute/universe` package index. `dpkg-deb` extracts it under the runner’s temporary
 directory. Both `age` and `age-keygen` then run in the native browser and recovery tests. This uses no sudo or

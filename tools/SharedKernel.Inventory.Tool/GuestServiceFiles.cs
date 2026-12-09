@@ -1,0 +1,167 @@
+namespace SharedKernel.Inventory.Tool;
+
+/// <summary>Fixed guest-side I/O primitives for claims, safe directory traversal and one locked native Compose transaction.</summary>
+internal static class GuestServiceFiles
+{
+    // All paths, project IDs, data directories and digests arrive as argv from the typed, validated inventory.
+    private const string Files = """
+        set -efu
+        umask 077
+        trusted_tree() (
+          target=$1; create=$2; current=
+          IFS=/; set -- $target; unset IFS
+          for part do
+            [ -n "$part" ] || continue
+            current=$current/$part
+            [ ! -L "$current" ] || return 1
+            if [ ! -e "$current" ]; then
+              [ "$create" = yes ] || return 0
+              mkdir -m 0755 -- "$current" || [ -d "$current" ] || return 1
+            fi
+            [ -d "$current" ] && [ "$(stat -c %u -- "$current")" = 0 ] || return 1
+            mode=$(stat -c %a -- "$current")
+            [ "$((0$mode & 022))" = 0 ] || return 1
+          done
+        )
+        regular() (
+          [ ! -L "$1" ] && [ -f "$1" ] && [ "$(stat -c %u -- "$1")" = 0 ] || return 1
+          mode=$(stat -c %a -- "$1") || return 1
+          [ "$((0$mode & 022))" = 0 ]
+        )
+        read_marker() {
+          if [ -e "$1" ] || [ -L "$1" ]; then
+            regular "$1" || return 1
+            cat -- "$1"
+          else
+            printf '%s' -
+          fi
+        }
+        is_empty() {
+          listing=$(find "$1" -mindepth 1 -maxdepth 1 -printf x -quit) && [ -z "$listing" ]
+        }
+        check_state() {
+          trusted_tree "$state" no || return 1
+          owner=$(read_marker "$state/owner") || return 1
+          active=$(read_marker "$state/active") || return 1
+          previous=$(read_marker "$state/credentials") || return 1
+          if [ "$owner" = - ]; then
+            [ ! -d "$state" ] || is_empty "$state" || return 1
+            [ "$active" = - ] && [ "$previous" = - ] || return 1
+          else
+            [ "$owner" = "$host/$project" ] || return 1
+          fi
+          if [ "$active" != - ]; then
+            [ "${#active}" = 64 ] && [ "$previous" != - ] || return 1
+            case "$active" in *[!0-9a-f]*) return 1 ;; esac
+            accepted=$state/compose-$active.yaml
+            regular "$accepted" || return 1
+            [ "$(sha256sum -- "$accepted")" = "$active  $accepted" ] || return 1
+          fi
+        }
+        check_layout() (
+          id=$1; kind=$2; data=$3
+          trusted_tree "${data%/*}" no || return 1
+          [ ! -L "$data" ] && { [ ! -e "$data" ] || [ -d "$data" ]; } || return 1
+          layout=$(read_marker "$state/layout.$id") || return 1
+          if [ "$layout" = - ]; then
+            if [ -e "$data" ]; then trusted_tree "$data" no && is_empty "$data" || return 1; fi
+          else
+            [ "$layout" = "$kind:$data" ] && [ -d "$data" ] || return 1
+            if [ "$kind" = forgejo ]; then
+              trusted_tree "$data" no || return 1
+              for child in data config; do
+                path=$data/$child
+                [ ! -L "$path" ] && { [ ! -e "$path" ] || { [ -d "$path" ] && [ "$(stat -c '%u:%g' -- "$path")" = '1000:1000' ]; }; } || return 1
+              done
+            fi
+          fi
+        )
+        write_marker() (
+          temporary=$(mktemp "$state/.marker.XXXXXXXXXX")
+          trap 'rm -f -- "$temporary"' EXIT
+          printf '%s' "$2" > "$temporary"
+          mv -Tf -- "$temporary" "$1"
+        )
+        check_project() (
+          ids=$(/usr/bin/docker ps -aq --filter "label=com.docker.compose.project=$project") || return 1
+          for container in $ids; do
+            [ "$owner" != - ] || return 1
+            working=$(/usr/bin/docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$container") || return 1
+            [ "$working" = "$state" ] || return 1
+            if [ -n "${roster:-}" ]; then
+              service=$(/usr/bin/docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$container") || return 1
+              case " $roster " in *" $service "*) ;; *) return 1 ;; esac
+            fi
+          done
+        )
+        """;
+
+    /// <summary>Checks existing ownership and returns the last artifact digest and encrypted credential provenance.</summary>
+    internal const string Observe = Files + "\n" + """
+        state=$1; host=$2; project=$3; shift 3
+        check_state
+        check_project
+        while [ "$#" -gt 0 ]; do check_layout "$1" "$2" "$3"; shift 4; done
+        printf '%s\n%s\n' "$active" "$previous"
+        """;
+
+    /// <summary>Opens the root-owned state directory and holds its kernel lock for the entire transaction.</summary>
+    internal const string Lock = Files + "\n" + """
+        state=$1; host=$2; project=$3; transaction=$4; shift 4
+        check_state
+        check_project
+        trusted_tree "$state" yes
+        exec /usr/bin/flock -n "$state" /bin/sh -eu -c "$transaction" service-deploy "$state" "$host" "$project" "$@"
+        """;
+
+    /// <summary>Revalidates the observed claims under lock, persists ownership and consumes a framed artifact and dotenv stream.</summary>
+    internal const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + """
+        state=$1; host=$2; project=$3; observed=$4; observed_credentials=$5; digest=$6; credentials=$7; length=$8; forced=$9; shift 9; roster=$1; helper=$2; shift 2
+        check_state
+        if [ "$active" != "$observed" ] || [ "$previous" != "$observed_credentials" ]; then exit 75; fi
+        check_project
+        validate_layouts() { while [ "$#" -gt 0 ]; do check_layout "$1" "$2" "$3" || return 1; shift 4; done; }
+        validate_layouts "$@"
+        [ "$(stat -f -c %T /dev/shm)" = tmpfs ]
+        docker=/usr/bin/docker
+        prepare_leases
+        take_lease "site-operation-$project"
+        reserve_databases "$@"
+        if [ "$owner" = - ]; then
+          claim=$(mktemp "${state%/*}/.compose-owner.XXXXXXXXXX")
+          printf '%s' "$host/$project" > "$claim"
+          ln -- "$claim" "$state/owner"
+          rm -- "$claim"
+        fi
+        tmp=$(mktemp "$state/.compose.XXXXXXXXXX")
+        dd iflag=fullblock bs="$length" count=1 status=none > "$tmp"
+        test "$(sha256sum -- "$tmp")" = "$digest  $tmp"
+        artifact=$state/compose-$digest.yaml
+        if [ -e "$artifact" ] || [ -L "$artifact" ]; then
+          regular "$artifact" || exit 1
+          cmp -s -- "$tmp" "$artifact"
+        else
+          ln -- "$tmp" "$artifact"
+        fi
+        while [ "$#" -gt 0 ]; do
+          id=$1; kind=$2; data=$3; shift 4
+          trusted_tree "${data%/*}" yes
+          if [ ! -d "$data" ]; then mkdir -m 0755 -- "$data"; fi
+          if [ ! -e "$state/layout.$id" ]; then write_marker "$state/layout.$id" "$kind:$data"; fi
+          if [ "$kind" = forgejo ]; then
+            for child in data config; do
+              if [ ! -d "$data/$child" ]; then install -d -m 0750 -o 1000 -g 1000 -- "$data/$child"; fi
+            done
+          fi
+        done
+        write_marker "$state/credentials" "$credentials"
+        private=$(mktemp /dev/shm/compose.XXXXXXXXXX)
+        exec 3<>"$private"
+        rm -- "$private"
+        cat >&3
+        compose() { /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root /usr/bin/docker compose --project-name "$project" --project-directory "$state" --file "$artifact" --env-file "/proc/$$/fd/3" "$@" >/dev/null 2>&1; }
+        if [ -n "$forced" ]; then compose up --detach --no-build --force-recreate --no-deps $forced; fi
+        compose up --detach --no-build --wait --wait-timeout 240
+        write_marker "$state/active" "$digest"
+        """;
+}

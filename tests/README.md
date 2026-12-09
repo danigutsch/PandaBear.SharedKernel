@@ -54,6 +54,8 @@ never hold a client address. The partition limiter, its fallback and its telemet
 
 `SharedKernel.Processes.OpenSsh.Tests.Component` verifies dedicated identity and host-pin handling, SFTP destinations and Linux argument boundaries.
 
+`SharedKernel.ServiceRecovery.Tool.Tests.Component` exercises the recovery commands and site selection before a native operation.
+
 ## Shared test services
 
 `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;
@@ -84,3 +86,5 @@ Redis. Their fixtures start nothing until a test needs the service, and then bor
   it listens on a port in DCP's range, so a PostgreSQL on port 5432 fails that test. Aspire hands the generated password to the
   container runtime as an `-e` argument, so other local users of a shared machine can read it in the process list for about a
   second while the container is created.
+
+The `SharedKernel.ServiceRecovery.Tests.Integration` suite borrows two independent Compose projects from the shared service host. It checks encrypted capture, the durable source fence, restoration and independent readback with the normal recovery command.

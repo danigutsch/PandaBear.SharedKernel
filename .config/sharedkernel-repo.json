@@ -124,6 +124,7 @@
     "src/SharedKernel/SharedKernel.Secrets.Sops/SharedKernel.Secrets.Sops.csproj",
     "src/SharedKernel/SharedKernel.Secrets/SharedKernel.Secrets.csproj",
     "src/SharedKernel/SharedKernel.ServiceDefaults/SharedKernel.ServiceDefaults.csproj",
+    "src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj",
     "src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj",
     "src/SharedKernel/SharedKernel.Style.Analyzers/SharedKernel.Style.Analyzers.csproj",
     "src/SharedKernel/SharedKernel.Style.CodeFixes/SharedKernel.Style.CodeFixes.csproj",

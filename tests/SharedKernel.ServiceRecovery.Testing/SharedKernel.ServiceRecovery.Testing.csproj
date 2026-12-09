@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../SharedKernel.Aspire.Hosting.Forgejo.Testing/SharedKernel.Aspire.Hosting.Forgejo.Testing.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Secrets.Age/SharedKernel.Secrets.Age.csproj" />
+        <InternalsVisibleTo Include="SharedKernel.ServiceRecovery.Tests.Integration" />
+        <InternalsVisibleTo Include="SharedKernel.TestServices.Host" />
+    </ItemGroup>
+</Project>
