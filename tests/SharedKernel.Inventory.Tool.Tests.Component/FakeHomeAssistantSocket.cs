@@ -25,6 +25,8 @@ internal static class FakeHomeAssistantSocket
                 await ApplianceSessionFixture.Send(socket, Result((long)request["id"]!, reply), ct).ConfigureAwait(false);
                 if (appliance.DropAfter == (string)request["type"]!)
                 {
+                    // A reset can discard a reply the client has not read yet, so the drop waits for the client's next frame.
+                    _ = await socket.ReceiveAsync(new byte[64].AsMemory(), ct).ConfigureAwait(false);
                     socket.Abort();
                     return;
                 }
