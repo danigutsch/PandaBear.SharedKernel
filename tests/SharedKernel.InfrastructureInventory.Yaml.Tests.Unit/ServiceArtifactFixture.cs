@@ -52,7 +52,7 @@ internal static class ServiceArtifactFixture
         """;
 
     /// <summary>Builds the declared IPv6 Forgejo and PostgreSQL host.</summary>
-    internal static InfrastructureInventory.Inventory Site()
+    internal static Inventory Site()
     {
         var host = new InventoryHost("host", [], [new InventoryAddress("web", "2001:db8::b")], new Dictionary<string, string>(StringComparer.Ordinal))
         {
@@ -60,6 +60,6 @@ internal static class ServiceArtifactFixture
         };
         var db = new PostgresService("store", "host", "/srv/test/database", "repos", "db-pass", "passwords.sops.yaml#db");
         var forge = new ForgejoService("forge", "host", "/srv/test/forge", "store", "web", 8181) { ExternalUrl = new Uri("https://git.example.test/code/") };
-        return new InfrastructureInventory.Inventory([host], [new InventoryNetwork("web")], []) { Services = [db, forge] };
+        return new Inventory([host], [new InventoryNetwork("web")], []) { Services = [db, forge] };
     }
 }

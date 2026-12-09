@@ -8,7 +8,7 @@ public sealed class InventoryComposeInspectorTests
     [Fact]
     public void Approved_placement_requires_exact_host_mounts_password_selectors_and_pinned_images()
     {
-        var result = InventoryComposeInspector.Images(ServiceArtifactFixture.Site(), "host", Compose);
+        var result = InventoryComposeInspector.Images(Site(), "host", Compose);
 
         result.ShouldBeSuccess().Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["forge", "store"]);
     }
@@ -21,7 +21,7 @@ public sealed class InventoryComposeInspectorTests
     {
         var changed = Compose.Replace(original, replacement, StringComparison.Ordinal);
 
-        InventoryComposeInspector.Images(ServiceArtifactFixture.Site(), "host", changed).IsFailure.ShouldBeTrue();
+        InventoryComposeInspector.Images(Site(), "host", changed).IsFailure.ShouldBeTrue();
     }
 
     [Theory]
@@ -43,7 +43,7 @@ public sealed class InventoryComposeInspectorTests
     [InlineData("restart: unless-stopped", "privileged: true")]
     public void Refuses_inputs_belonging_to_a_different_host_or_privilege_contract(string before, string after)
     {
-        InventoryComposeInspector.Images(ServiceArtifactFixture.Site(), "host", Compose.Replace(before, after, StringComparison.Ordinal)).IsFailure.ShouldBeTrue();
+        InventoryComposeInspector.Images(Site(), "host", Compose.Replace(before, after, StringComparison.Ordinal)).IsFailure.ShouldBeTrue();
     }
 
     [Theory]
