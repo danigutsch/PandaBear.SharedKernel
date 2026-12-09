@@ -51,7 +51,7 @@ internal sealed class EndpointPki : IDisposable
         var serial = RandomNumberGenerator.GetBytes(8);
         serial[0] &= 0x7F;
         using var signed = request.Create(authority, validFrom, validTo, serial);
-        var certificate = signed.CopyWithPrivateKey(key);
+        var certificate = Servable(signed.CopyWithPrivateKey(key));
         issued.Add(certificate);
         return certificate;
     }
@@ -65,9 +65,23 @@ internal sealed class EndpointPki : IDisposable
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest($"CN={subject}", key, HashAlgorithmName.SHA256);
         using var signed = request.Create(authority, validFrom, validTo, RandomNumberGenerator.GetBytes(8).Select(static (b, i) => i == 0 ? (byte)(b & 0x7F) : b).ToArray());
-        var certificate = signed.CopyWithPrivateKey(key);
+        var certificate = Servable(signed.CopyWithPrivateKey(key));
         issued.Add(certificate);
         return certificate;
+    }
+
+    /// <summary>Makes a certificate with an in-memory key usable by a TLS server on Windows, whose TLS provider needs a key that a store holds.</summary>
+    private static X509Certificate2 Servable(X509Certificate2 certificate)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return certificate;
+        }
+
+        using (certificate)
+        {
+            return X509CertificateLoader.LoadPkcs12(certificate.Export(X509ContentType.Pkcs12), null);
+        }
     }
 
     /// <inheritdoc/>

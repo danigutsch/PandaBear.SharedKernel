@@ -57,9 +57,9 @@ public sealed class EndpointListenerTests
     public async Task A_network_failure_leaves_a_closed_port_unproven_and_failed()
     {
         using var f = new EndpointsFixture();
-        var result = await f.Run("listeners", "version: 1\nlisteners:\n  address: 203.0.113.1\n  closed: [9]\n", "0.4");
+        var result = await f.Run("listeners", "version: 1\nlisteners:\n  address: 255.255.255.255\n  closed: [9]\n", "0.4");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL 203.0.113.1:9 must be closed:", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL 255.255.255.255:9 must be closed:", StringComparison.Ordinal);
     }
 
     [Fact]
