@@ -1,0 +1,110 @@
+using System.CommandLine;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Runs the normal accounts and camera commands against a stateful loopback appliance and rejects any transcript that discloses a private value.</summary>
+internal sealed class HomeAssistantApplianceFixture : IDisposable
+{
+    /// <summary>The synthetic password of the first declared person.</summary>
+    internal const string AlexPassword = "alex-fixture-secret";
+    /// <summary>The synthetic password of the second declared person.</summary>
+    internal const string BlakePassword = "blake-fixture-secret";
+    /// <summary>The synthetic application password of the camera.</summary>
+    internal const string CameraPassword = "camera-fixture-secret";
+    /// <summary>The synthetic address of the camera.</summary>
+    internal const string CameraAddress = "camera.fixture.test";
+    /// <summary>Two declared people.</summary>
+    internal const string People = """
+        people:
+          - username: alex
+            name: Alex Example
+            passwordRef: PERSON_ALEX
+          - username: blake
+            name: Blake Example
+            passwordRef: PERSON_BLAKE
+        """;
+    /// <summary>The declared camera with its optional fields left out.</summary>
+    internal const string Camera = """
+        camera:
+          name: Hall camera
+          address: camera.fixture.test
+          username: viewer
+          passwordRef: CAMERA_CREDENTIAL
+        """;
+    private readonly TemporaryDirectory directory = new();
+
+    /// <summary>Gets the appliance that answers the tool.</summary>
+    internal FakeHomeAssistant Appliance { get; } = new();
+
+    /// <summary>Gets the environment that the tool may read.</summary>
+    internal Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal)
+    {
+        ["OWNER_CREDENTIAL"] = FakeHomeAssistant.OwnerPassword,
+        ["PERSON_ALEX"] = AlexPassword,
+        ["PERSON_BLAKE"] = BlakePassword,
+        ["CAMERA_CREDENTIAL"] = CameraPassword
+    };
+
+    /// <summary>Gets or sets a value indicating whether the tool reads the process environment instead of the fixture's secrets.</summary>
+    internal bool UseEnvironment { get; set; }
+
+    /// <summary>Gets the references that the tool asked for, in order.</summary>
+    internal List<string> SecretReads { get; } = [];
+
+    /// <summary>Builds a declaration for this appliance with the given sections.</summary>
+    internal string Declaration(string? people = People, string? camera = Camera)
+        => $"""
+            version: 1
+            endpoint: {Appliance.Endpoint}
+            owner:
+              username: {FakeHomeAssistant.OwnerLogin}
+              name: Declared site owner
+              language: en
+              passwordRef: OWNER_CREDENTIAL
+            location:
+              latitude: 42.34567
+              longitude: -98.45678
+              elevation: 35
+              country: US
+              time_zone: America/Chicago
+            {people}
+            {camera}
+            """;
+
+    /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
+    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string? declaration = null, bool reset = false)
+    {
+        var path = Path.Join(directory.Path, "private-site.yml");
+        await File.WriteAllTextAsync(path, declaration ?? Declaration(), TestContext.Current.CancellationToken);
+        var appliance = UseEnvironment ? new HomeAssistantAppliance() : new HomeAssistantAppliance(null, reference =>
+        {
+            SecretReads.Add(reference);
+            return Secrets.GetValueOrDefault(reference);
+        });
+        var root = new RootCommand { HomeAssistantCommandLine.Create(null, appliance) };
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        string[] arguments = ["home-assistant", group, verb, "--site", path, .. reset ? new[] { "--reset-password" } : []];
+        var result = await root.Parse(arguments).InvokeAsync(
+            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var transcript = output.ToString() + error;
+        foreach (var value in new[] { AlexPassword, BlakePassword, CameraPassword, CameraAddress, FakeHomeAssistant.OwnerPassword, "access-", "refresh-", "private", "code-" })
+        {
+            transcript.ShouldNotContain(value, StringComparison.Ordinal);
+        }
+
+        if (!Appliance.RefuseRevocation)
+        {
+            Appliance.Outstanding.ShouldBeEmpty();
+        }
+
+        return (result, transcript);
+    }
+
+    /// <summary>Removes the temporary declaration and stops the appliance.</summary>
+    public void Dispose()
+    {
+        directory.Dispose();
+        Appliance.Dispose();
+    }
+}

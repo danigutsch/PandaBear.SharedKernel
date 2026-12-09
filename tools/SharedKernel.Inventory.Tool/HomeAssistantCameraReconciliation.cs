@@ -1,0 +1,66 @@
+using System.Text.Json.Nodes;
+
+namespace SharedKernel.Inventory.Tool;
+
+/// <summary>Plans, creates and independently confirms the declared camera entry through the REST config flow.</summary>
+internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext context)
+{
+    private const string Handler = "mjpeg";
+
+    /// <summary>Reads the existing entries to decide whether to act; an existing entry of the same title makes a rerun a no-op.</summary>
+    /// <exception cref="InvalidDataException">A credential is missing, the appliance refused the camera or the fresh readback does not show the entry.</exception>
+    internal async Task<int> Execute(string verb, CancellationToken ct)
+    {
+        var camera = context.Site.Camera ?? throw new InvalidDataException("No camera is declared.");
+        // Neither the application password nor the address is ever invented: absence stops the run before any request.
+        var password = context.Credential(camera.PasswordRef);
+        var ownerPassword = context.Credential(context.Site.PasswordRef);
+        var entries = Entries(await context.Api.Login(ownerPassword, ct).ConfigureAwait(false));
+        if ((await entries.Titles(Handler, ct).ConfigureAwait(false)).Contains(camera.Name))
+        {
+            await context.Output.WriteLineAsync("No changes.".AsMemory(), ct).ConfigureAwait(false);
+            return 0;
+        }
+
+        await context.Output.WriteLineAsync("create: camera entry".AsMemory(), ct).ConfigureAwait(false);
+        if (verb != "apply")
+        {
+            return verb == "verify" ? 1 : 0;
+        }
+
+        await Create(entries, camera, password, ct).ConfigureAwait(false);
+        var readback = Entries(await context.Api.Login(ownerPassword, ct).ConfigureAwait(false));
+        if (!(await readback.Titles(Handler, ct).ConfigureAwait(false)).Contains(camera.Name))
+        {
+            throw new InvalidDataException("Independent entry readback did not confirm the change.");
+        }
+
+        await context.Output.WriteLineAsync("Camera verified.".AsMemory(), ct).ConfigureAwait(false);
+        return 0;
+    }
+
+    private HomeAssistantEntries Entries(string token) => new(context.Http, context.Site.Origin, token);
+
+    /// <exception cref="InvalidDataException">Home Assistant answered the submitted camera with a form instead of an entry; the flow is aborted.</exception>
+    private static async Task Create(HomeAssistantEntries entries, HomeAssistantCameraSite camera, string password, CancellationToken ct)
+    {
+        var (stream, still) = camera.Urls();
+        var flow = await entries.Start(Handler, ct).ConfigureAwait(false);
+        var values = new JsonObject
+        {
+            ["name"] = camera.Name,
+            ["mjpeg_url"] = stream,
+            ["still_image_url"] = still,
+            ["username"] = camera.Username,
+            ["password"] = password,
+            // The application serves a certificate of its own that no authority signs.
+            ["verify_ssl"] = false
+        };
+        if (!await entries.Finish(flow, values, ct).ConfigureAwait(false))
+        {
+            // An unreachable camera is answered with a form and an error; reading that as success would report a camera nobody sees.
+            await entries.Abort(flow, ct).ConfigureAwait(false);
+            throw new InvalidDataException("Home Assistant refused the camera.");
+        }
+    }
+}

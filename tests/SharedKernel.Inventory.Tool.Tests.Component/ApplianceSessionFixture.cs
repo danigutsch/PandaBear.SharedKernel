@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -15,13 +14,8 @@ internal static class ApplianceSessionFixture
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         var ct = deadline.Token;
-        using var ports = new TcpListener(IPAddress.Loopback, 0);
-        ports.Start();
-        var port = ((IPEndPoint)ports.LocalEndpoint).Port;
-        ports.Stop();
-        using var listener = new HttpListener();
-        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-        listener.Start();
+        var (started, port) = LoopbackHttpListener.Start();
+        using var listener = started;
         using var input = new MemoryStream();
         using var output = new MemoryStream();
         foreach (var command in commands)

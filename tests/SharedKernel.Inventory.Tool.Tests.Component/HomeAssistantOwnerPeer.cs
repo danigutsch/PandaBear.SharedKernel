@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text.Json.Nodes;
 
@@ -14,13 +13,8 @@ internal static class HomeAssistantOwnerPeer
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         var ct = deadline.Token;
-        using var ports = new TcpListener(IPAddress.Loopback, 0);
-        ports.Start();
-        var port = ((IPEndPoint)ports.LocalEndpoint).Port;
-        ports.Stop();
-        using var listener = new HttpListener();
-        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-        listener.Start();
+        var (started, port) = LoopbackHttpListener.Start();
+        using var listener = started;
         var location = new JsonObject { ["latitude"] = 42.34567m, ["longitude"] = -98.45678m, ["elevation"] = 35, ["country"] = "US", ["time_zone"] = "America/Chicago" };
         var site = new HomeAssistantSite(new Uri($"http://127.0.0.1:{port}/"), "emergency", "Declared site owner", "en", "OWNER_CREDENTIAL", location);
         var messages = new List<JsonObject>();

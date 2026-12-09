@@ -43,13 +43,17 @@ internal sealed class HomeAssistantApi(HttpClient http, HomeAssistantSite site) 
 
     /// <summary>Authenticates the declared permanent owner through the native login flow.</summary>
     /// <exception cref="InvalidDataException">The login flow was refused or returned an unusable flow or grant.</exception>
-    internal async Task<string> Login(string password, CancellationToken ct)
+    internal async Task<string> Login(string password, CancellationToken ct) => await Login(site.Username, password, ct).ConfigureAwait(false);
+
+    /// <summary>Authenticates the named account through the native login flow; the grant is revoked when this instance is disposed.</summary>
+    /// <exception cref="InvalidDataException">The login flow was refused or returned an unusable flow or grant.</exception>
+    internal async Task<string> Login(string username, string password, CancellationToken ct)
     {
         var start = await Post("/auth/login_flow", new() { ["client_id"] = ClientId, ["handler"] = new JsonArray("homeassistant", null), ["redirect_uri"] = site.Origin.AbsoluteUri }, null, ct).ConfigureAwait(false);
         var flow = Required(start, "flow_id");
         if (flow.Length > 128 || !flow.All(char.IsAsciiLetterOrDigit))
         { throw Invalid(); }
-        var result = await Post("/auth/login_flow/" + flow, new() { ["username"] = site.Username, ["password"] = password, ["client_id"] = ClientId }, null, ct).ConfigureAwait(false);
+        var result = await Post("/auth/login_flow/" + flow, new() { ["username"] = username, ["password"] = password, ["client_id"] = ClientId }, null, ct).ConfigureAwait(false);
         if ((string?)result["type"] != "create_entry")
         { throw Invalid(); }
         return await Exchange(Required(result, "result"), ct).ConfigureAwait(false);
