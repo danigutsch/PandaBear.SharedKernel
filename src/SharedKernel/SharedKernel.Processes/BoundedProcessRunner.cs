@@ -164,12 +164,12 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <param name="startInfo">The process to run. Its <see cref="ProcessStartInfo.FileName"/> is a fully qualified path.</param>
     /// <param name="output">A writable stream for standard output that remains open after the run.</param>
     /// <param name="maxOutputBytes">The most standard output bytes to write, including on failure.</param>
-    /// <param name="error">A separate writable stream for standard error that remains open after the run.</param>
+    /// <param name="error">A writable stream for standard error that remains open after the run. Both destinations may be <see cref="Stream.Null"/>.</param>
     /// <param name="maxErrorBytes">The most standard error bytes to write, including on failure.</param>
     /// <param name="cancellationToken">Cancels the run and ends the process tree.</param>
     /// <returns>The child process exit code.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
-    /// <exception cref="ArgumentException">The executable is relative or the output streams are not separate and writable.</exception>
+    /// <exception cref="ArgumentException">The executable is relative, a destination is read-only, or both outputs share a destination other than <see cref="Stream.Null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">A limit is not positive.</exception>
     /// <exception cref="InvalidOperationException">The process could not start, exceeded a limit, or left a pipe open.</exception>
     /// <exception cref="IOException">A stream transfer failed.</exception>
@@ -183,6 +183,32 @@ public sealed class BoundedProcessRunner : IProcessRunner
         long maxErrorBytes,
         CancellationToken cancellationToken) =>
         RunBytes(startInfo, null, output, maxOutputBytes, error, maxErrorBytes, cancellationToken);
+
+    /// <summary>Writes and closes the child's standard input while transferring its two output streams under independent byte limits.</summary>
+    /// <param name="startInfo">The direct child process to start, with an absolute executable path.</param>
+    /// <param name="standardInput">Bytes to write. An empty input closes the pipe immediately.</param>
+    /// <param name="output">Writable destination for standard output. Use <see cref="Stream.Null"/> to discard it.</param>
+    /// <param name="maxOutputBytes">Maximum number of standard output bytes, including discarded bytes.</param>
+    /// <param name="error">Writable destination for standard error. Both outputs may use <see cref="Stream.Null"/>.</param>
+    /// <param name="maxErrorBytes">Maximum number of standard error bytes, including discarded bytes.</param>
+    /// <param name="cancellationToken">Cancels the child and its stream transfers.</param>
+    /// <returns>The child's exit code after the transfers finish. Caller-owned streams stay open.</returns>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    /// <exception cref="ArgumentException">The executable path or an output destination is invalid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A byte limit is not positive.</exception>
+    /// <exception cref="InvalidOperationException">The process cannot start, exceeds an output limit or leaves a pipe open.</exception>
+    /// <exception cref="IOException">A stream transfer failed.</exception>
+    /// <exception cref="TimeoutException">The process exceeded its time limit.</exception>
+    /// <exception cref="OperationCanceledException">The caller canceled the run.</exception>
+    public Task<int> RunToStreams(
+        ProcessStartInfo startInfo,
+        ReadOnlyMemory<byte> standardInput,
+        Stream output,
+        long maxOutputBytes,
+        Stream error,
+        long maxErrorBytes,
+        CancellationToken cancellationToken) =>
+        RunBytes(startInfo, standardInput, output, maxOutputBytes, error, maxErrorBytes, cancellationToken);
 
     private async Task<int> RunBytes(
         ProcessStartInfo startInfo,
@@ -201,9 +227,9 @@ public sealed class BoundedProcessRunner : IProcessRunner
             throw new ArgumentException("The executable must be an absolute path.", nameof(startInfo));
         }
 
-        if (!output.CanWrite || !error.CanWrite || ReferenceEquals(output, error))
+        if (!output.CanWrite || !error.CanWrite || (ReferenceEquals(output, error) && !ReferenceEquals(output, Stream.Null)))
         {
-            throw new ArgumentException("Standard output and standard error require separate writable streams.");
+            throw new ArgumentException("Standard output and standard error require writable streams. Only Stream.Null may receive both.");
         }
 
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputBytes);

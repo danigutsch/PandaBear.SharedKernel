@@ -37,7 +37,9 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
   stream, and ends the process tree above a limit, after the time limit, or on cancellation, which it rethrows with the
   caller's token.
   `RunToStreams` copies stdout and stderr concurrently to separate caller-owned streams using a byte
-  limit for each, without collecting the output in memory. Transfer errors end the process tree.
+  limit for each, without collecting the output in memory. The input overload sends bytes and closes stdin under the
+  same deadline. Use `Stream.Null` for either or both destinations to discard output while still enforcing each limit.
+  Transfer errors end the process tree.
   Partial output remains in the destination streams, which stay open for the caller. Each stream must
   honor asynchronous cancellation because the runner waits for writes to finish before returning.
 - `GitStartInfo.Create(workingDirectory, arguments)` describes a `git` run: `git` from an absolute `PATH` directory (or
