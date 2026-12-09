@@ -1,4 +1,5 @@
 using SharedKernel.Results;
+using SharedKernel.VictoriaMetrics;
 
 namespace SharedKernel.InfrastructureInventory;
 
@@ -24,6 +25,15 @@ internal static class TelemetryValidation
     private static bool BridgeName(string name) => name is { Length: > 0 and <= 255 } && char.IsAsciiLetterOrDigit(name[0])
         && name is not ("aspire" or "default" or "host" or "bridge" or "none" or "ingress")
         && name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '.' or '_' or '-');
+
+    /// <summary>Checks the optional native query set before the site can be used.</summary>
+    internal static void ValidateObservations(VictoriaMetricsService service, string field, ValidationErrors errors)
+    {
+        if (service.Observations.Count > 0 && !MetricSnapshotReader.ValidSelectors(service.Observations))
+        {
+            errors.Add(field + ".observations", "Supply up to 128 named MetricsQL selectors with nonempty expressions.");
+        }
+    }
 
     /// <summary>Checks the storage cap, HTTP username and systemd journal field names.</summary>
     internal static void ValidateLogs(VictoriaLogsService service, string field, ValidationErrors errors)

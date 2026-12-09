@@ -16,6 +16,16 @@ public sealed class TelemetrySiteTests
     }
 
     [Fact]
+    public async Task Accepts_site_owned_observations_on_a_published_metrics_service()
+    {
+        var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+        var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
+        var metrics = result.ShouldBeSuccess().Services.OfType<VictoriaMetricsService>().ShouldHaveSingleItem();
+        metrics.Observations["queue_depth"].ShouldBe("queue_items{job=\"warehouse\"}");
+    }
+
+    [Fact]
     public async Task Accepts_reviewed_scrape_configuration_and_separate_credentials()
     {
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
@@ -51,6 +61,10 @@ public sealed class TelemetrySiteTests
     }
 
     [Theory]
+    [InlineData("queue_depth:", "invalid-name:")]
+    [InlineData("observations:", "observations: []\n    rejected:")]
+    [InlineData("'queue_items{job=\"warehouse\"}'", "[]")]
+    [InlineData("'queue_items{job=\"warehouse\"}'", "''")]
     [InlineData("retentionDays: 180", "retentionDays: 180.5")]
     [InlineData("httpNetwork: transport", "httpNetwork: missing")]
     [InlineData("httpNetwork: transport", "otherNetwork: transport")]

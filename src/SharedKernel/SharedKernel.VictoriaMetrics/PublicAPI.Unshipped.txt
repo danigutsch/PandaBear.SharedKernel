@@ -9,6 +9,7 @@ SharedKernel.VictoriaMetrics.MetricSample.Timestamp.init -> void
 SharedKernel.VictoriaMetrics.MetricSample.Value.get -> double
 SharedKernel.VictoriaMetrics.MetricSample.Value.init -> void
 SharedKernel.VictoriaMetrics.MetricSnapshotReader
+static SharedKernel.VictoriaMetrics.MetricSnapshotReader.ValidSelectors(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! selectors) -> bool
 override SharedKernel.VictoriaMetrics.MetricSample.Equals(object? obj) -> bool
 override SharedKernel.VictoriaMetrics.MetricSample.GetHashCode() -> int
 override SharedKernel.VictoriaMetrics.MetricSample.ToString() -> string!

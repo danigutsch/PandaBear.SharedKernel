@@ -106,7 +106,6 @@
     "src/SharedKernel/SharedKernel.PageSections/SharedKernel.PageSections.csproj",
     "src/SharedKernel/SharedKernel.PlaywrightMcp/SharedKernel.PlaywrightMcp.csproj",
     "src/SharedKernel/SharedKernel.PostgreSql/SharedKernel.PostgreSql.csproj",
-    "src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj",
     "src/SharedKernel/SharedKernel.Processes.OpenSsh/SharedKernel.Processes.OpenSsh.csproj",
     "src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj",
     "src/SharedKernel/SharedKernel.Repositories.Forgejo/SharedKernel.Repositories.Forgejo.csproj",
@@ -156,7 +155,8 @@
     "src/SharedKernel/SharedKernel.Vault.Import/SharedKernel.Vault.Import.csproj",
     "src/SharedKernel/SharedKernel.Vault.Keeper/SharedKernel.Vault.Keeper.csproj",
     "src/SharedKernel/SharedKernel.Vault/SharedKernel.Vault.csproj",
-    "src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj"
+    "src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj",
+    "src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj"
   ],
   "targetFrameworks": {
     "frameworkProperties": "Directory.Build.props",

@@ -113,6 +113,20 @@ public sealed class MetricSnapshotReaderTests
     }
 
     [Fact]
+    public async Task Reports_a_rejected_oversize_native_query_without_disclosing_the_expression()
+    {
+        using var native = new TestHttpMessageHandler();
+        native.EnqueueJson(HttpStatusCode.RequestUriTooLong, "private selector");
+        using var client = new HttpClient(native);
+        var selectors = new Dictionary<string, string>(StringComparer.Ordinal) { ["health"] = new string('x', 100_000) };
+
+        var result = await MetricSnapshotReader.Read(client, Origin, selectors, TestContext.Current.CancellationToken);
+
+        result.Status.ShouldBe(ResultStatus.Unavailable);
+        result.ErrorDetails!.Detail.ShouldBe("The metrics query could not be completed.");
+    }
+
+    [Fact]
     public async Task Honors_preexisting_cancellation_before_sending_a_query()
     {
         using var native = new TestHttpMessageHandler();
