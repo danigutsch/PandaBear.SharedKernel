@@ -6,7 +6,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <None Include="../../samples/homelab/dashboards/**/*" Link="Sites/dashboards/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/dashboards/boards/workshop.json" Link="Sites/dashboards/boards/workshop.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/dashboards/scrape.yml" Link="Sites/dashboards/scrape.yml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/dashboards/site.yaml" Link="Sites/dashboards/site.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/example-rules/warehouse.yml" Link="Sites/example-rules/warehouse.yml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/telemetry.yaml" Link="Sites/telemetry.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/monitoring.yaml" Link="Sites/monitoring.yaml" CopyToOutputDirectory="PreserveNewest" />
