@@ -1,0 +1,142 @@
+using System.Text.Json.Nodes;
+using static SharedKernel.Inventory.Tool.Tests.Component.InventoryCommandHarness;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that only periodic snapshot tasks that truly differ are planned for change, so that a converged site plans nothing.</summary>
+public sealed class SnapshotPlanTests
+{
+    private const string Desired = """{"dataset": "pool/data", "name_format": "auto-%Y%m%d", "recursive": false, "lifetime_value": 14, "lifetime_unit": "day", "enabled": true, "minute": "0", "hour": "3", "day": "*", "month": "*", "weekday": "*"}""";
+
+    [Fact]
+    public async Task A_converged_site_plans_nothing_and_verifies()
+    {
+        var plan = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, SnapshotInputs.Live()));
+        plan.ExitCode.ShouldBe(0);
+        JsonNode.Parse(plan.Output)!["changes_needed"]!.AsArray().ShouldBeEmpty();
+        JsonNode.Parse(plan.Output)!["actions"]![0]!["action"]!.GetValue<string>().ShouldBe("noop");
+        var verify = await SnapshotInputs.Run("verify", SnapshotInputs.Payload(Desired, SnapshotInputs.Live()));
+        verify.ExitCode.ShouldBe(0);
+        verify.Output.ShouldContain("OK snapshot pool/data auto-%Y%m%d: live task already matches", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_missing_task_is_a_create_and_verify_fails_on_it()
+    {
+        var payload = SnapshotInputs.Payload(Desired, string.Empty);
+        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", payload)).Output)!;
+        plan["actions"]![0]!["action"]!.GetValue<string>().ShouldBe("create");
+        plan["actions"]![0]!.AsObject().ContainsKey("id").ShouldBeFalse();
+        plan["changes_needed"]!.AsArray().Count.ShouldBe(1);
+        var verify = await SnapshotInputs.Run("verify", payload);
+        verify.ExitCode.ShouldBe(1);
+        verify.Error.ShouldContain("FAIL snapshot pool/data auto-%Y%m%d: create needed (no live task matches this dataset and naming schema)", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"lifetime_value": 99}""", "lifetime_value")]
+    [InlineData("""{"recursive": true}""", "recursive")]
+    [InlineData("""{"enabled": false}""", "enabled")]
+    [InlineData("""{"lifetime_unit": "WEEK"}""", "lifetime_unit")]
+    [InlineData("""{"schedule": {"minute": "5", "hour": "3", "dom": "*", "month": "*", "dow": "*"}}""", "schedule.minute")]
+    [InlineData("""{"schedule": {"minute": "0", "hour": "4", "dom": "*", "month": "*", "dow": "*"}}""", "schedule.hour")]
+    [InlineData("""{"schedule": {"minute": "0", "hour": "3", "dom": "15", "month": "*", "dow": "*"}}""", "schedule.dom")]
+    [InlineData("""{"schedule": {"minute": "0", "hour": "3", "dom": "*", "month": "2", "dow": "*"}}""", "schedule.month")]
+    [InlineData("""{"schedule": {"minute": "0", "hour": "3", "dom": "*", "month": "*", "dow": "1"}}""", "schedule.dow")]
+    [InlineData("""{"lifetime_value": 1, "enabled": false}""", "lifetime_value, enabled")]
+    public async Task One_changed_field_is_an_update_that_names_only_that_field(string change, string reason)
+    {
+        var live = JsonNode.Parse(SnapshotInputs.Live())!.AsObject();
+        foreach (var (name, value) in JsonNode.Parse(change)!.AsObject())
+        {
+            live[name] = value!.DeepClone();
+        }
+
+        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, live.ToJsonString()))).Output)!;
+        plan["actions"]![0]!["action"]!.GetValue<string>().ShouldBe("update");
+        plan["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe(reason);
+        plan["actions"]![0]!["id"]!.GetValue<int>().ShouldBe(7);
+        var verify = await SnapshotInputs.Run("verify", SnapshotInputs.Payload(Desired, live.ToJsonString()));
+        verify.ExitCode.ShouldBe(1);
+        verify.Error.ShouldContain($"update needed ({reason})", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_unit_is_the_same_singular_or_plural_and_in_any_case_and_a_numeric_schedule_value_equals_its_text()
+    {
+        var desired = Desired.Replace("\"day\"", "\"Days\"", StringComparison.Ordinal).Replace("\"minute\": \"0\"", "\"minute\": 0", StringComparison.Ordinal);
+        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()))).Output)!;
+        plan["changes_needed"]!.AsArray().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Tasks_that_share_a_dataset_are_matched_on_the_naming_schema_as_well()
+    {
+        var other = Desired.Replace("auto-%Y%m%d", "hourly-%H", StringComparison.Ordinal);
+        var payload = SnapshotInputs.Payload(Desired + "," + other, SnapshotInputs.Live() + "," + SnapshotInputs.Live().Replace("auto-%Y%m%d", "hourly-%H", StringComparison.Ordinal).Replace("\"id\":7", "\"id\":8", StringComparison.Ordinal));
+        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", payload)).Output)!;
+        plan["actions"]!.AsArray().Select(action => action!["action"]!.GetValue<string>()).ToArray().ShouldBe(["noop", "noop"]);
+        var third = SnapshotInputs.Payload(Desired + "," + other, SnapshotInputs.Live());
+        JsonNode.Parse((await SnapshotInputs.Run("plan", third)).Output)!["changes_needed"]!.AsArray().ShouldHaveSingleItem()!["action"]!.GetValue<string>().ShouldBe("create");
+    }
+
+    [Fact]
+    public async Task A_lifetime_may_be_numeric_text_or_a_fraction_as_the_middleware_reads_it()
+    {
+        var desired = Desired.Replace("\"lifetime_value\": 14", "\"lifetime_value\": \" 14 \"", StringComparison.Ordinal);
+        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()))).Output)!["changes_needed"]!.AsArray().ShouldBeEmpty();
+        var fraction = Desired.Replace("\"lifetime_value\": 14", "\"lifetime_value\": 14.9", StringComparison.Ordinal);
+        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(fraction, SnapshotInputs.Live()))).Output)!["changes_needed"]!.AsArray().ShouldBeEmpty();
+        var missing = SnapshotInputs.Live().Replace("\"lifetime_value\":14,", string.Empty, StringComparison.Ordinal);
+        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, missing))).Output)!["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("lifetime_value");
+        var flag = Desired.Replace("\"lifetime_value\": 14", "\"lifetime_value\": true", StringComparison.Ordinal);
+        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(flag, SnapshotInputs.Live()))).Output)!["actions"]![0]!["action"]!.GetValue<string>().ShouldBe("update");
+    }
+
+    [Theory]
+    [InlineData("""{"desired": []}""", "The snapshot input lacks 'live'.")]
+    [InlineData("""{"live": []}""", "The snapshot input lacks 'desired'.")]
+    [InlineData("""{"desired": [], "live": [], "extra": 1}""", "The snapshot input has the unknown name 'extra'.")]
+    [InlineData("""{"desired": [5], "live": []}""", "A desired task must be a mapping.")]
+    [InlineData("""{"desired": [], "live": [5]}""", "A live task must be a mapping.")]
+    [InlineData("""{"desired": [{"dataset": "a"}], "live": [{"dataset": "a"}]}""", "A desired task lacks lifetime_value.")]
+    [InlineData("""{"desired": [{"dataset": "a", "lifetime_value": 1}], "live": [{"dataset": "a"}]}""", "A desired task lacks lifetime_unit.")]
+    [InlineData("""{"desired": [{"dataset": "a", "lifetime_value": [1], "lifetime_unit": "day"}], "live": [{"dataset": "a"}]}""", "A lifetime value must be a whole number.")]
+    [InlineData("""{"desired": [{"dataset": "a", "lifetime_value": "many", "lifetime_unit": "day"}], "live": [{"dataset": "a"}]}""", "A lifetime value must be a whole number.")]
+    [InlineData("[]", "The snapshot input must be a mapping.")]
+    [InlineData("{", "The file is not JSON with unique property names.")]
+    public async Task An_input_that_cannot_be_compared_is_refused_and_plan_prints_nothing(string payload, string message)
+    {
+        var result = await SnapshotInputs.Run("plan", payload);
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldContain("Invalid snapshot input: " + message, StringComparison.Ordinal);
+        result.Output.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_version_is_accepted_and_an_input_that_is_missing_is_refused_without_a_path()
+    {
+        (await SnapshotInputs.Run("plan", """{"version": 1, "desired": [], "live": []}""")).ExitCode.ShouldBe(0);
+        var missing = await Invoke("storage", "snapshots", "plan", "--input", "private-absent.json");
+        missing.ExitCode.ShouldBe(1);
+        missing.Error.ShouldContain("Invalid snapshot input: The file cannot be read.", StringComparison.Ordinal);
+        missing.Error.ShouldNotContain("private-absent", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Missing_and_null_fields_are_read_as_the_middleware_reads_them()
+    {
+        var notEnabled = Desired.Replace("\"enabled\": true", "\"enabled\": null", StringComparison.Ordinal);
+        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(notEnabled, SnapshotInputs.Live()))).Output)!["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("enabled");
+        var unscheduled = Desired.Replace("\"enabled\": true, ", string.Empty, StringComparison.Ordinal);
+        var live = JsonNode.Parse(SnapshotInputs.Live())!.AsObject();
+        live["schedule"] = "none";
+        live.Remove("id");
+        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(unscheduled, live.ToJsonString()))).Output)!;
+        plan["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("schedule.minute, schedule.hour, schedule.dom, schedule.month, schedule.dow");
+        plan["actions"]![0]!.AsObject().ContainsKey("id").ShouldBeTrue();
+        SnapshotPlanner.NormalizeUnit(null).ShouldBe(string.Empty);
+        SnapshotPlanner.NormalizeUnit(JsonValue.Create(0)).ShouldBe(string.Empty);
+        SnapshotPlanner.NormalizeUnit(JsonValue.Create(" Weeks ")).ShouldBe("WEEK");
+    }
+}

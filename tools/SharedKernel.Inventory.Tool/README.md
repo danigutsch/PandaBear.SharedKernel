@@ -728,6 +728,91 @@ links:
 - Links: each link, and every redirect hop of it, must be a DNS name inside `domain` and never an IP address, because a wildcard certificate never covers an address. Redirects are inspected one GET at a time and never followed by the client; a chain longer than `maxHops` fails. A 4xx or 5xx answer carries no redirect to leave on and passes this check unless a `status` is declared. `status`, `redirectTo` and `marker` apply to the first answer, so an ingress error page that answers 200 does not read as the service. Links that differ only by a trailing slash are requested once.
 - Exit codes: 0 when everything was proven, 1 when anything failed or could not be proven or the declaration is invalid, 2 when the census file cannot be read.
 
+## Check access policy, app configuration and snapshot tasks
+
+Four commands judge what a site publishes and what it has configured against what it declares. They read files only: no network, no credential, no process. Each exits 0 when everything was proven and 1 when anything failed or an input cannot be trusted. The product, the names of the apps and the layout of the site's own files are site data, so the declaration names them and none is built in. Output carries paths of values and verdicts, never a configuration value. An address or a bind is printed only when it is an IP address, `*` or `localhost` with an optional port; a value read from a name that looks like a credential (it contains `password`, `secret`, `token`, `credential`, `private`, `auth` or `key`) is never printed.
+
+Observed inputs are JSON written by the site's own adapter, in the shapes below. Declarations are version 1 YAML read up to 256 KiB, validated completely before any other file is read, with exact known names. Files that a declaration references are relative paths below its directory, at most 1 MiB, and symbolic links are not followed. Files named on the command line are at most 8 MiB and are not read through a symbolic link.
+
+### Apps: `inventory access-policy apps verify --site apps-policy.yml`
+
+```yaml
+version: 1
+observed: observed/apps.json     # the observation below
+schema:                          # how the observed values spell their bind settings
+  addresses: host_ips            # the list of addresses a port publishes on
+  mode: bind_mode                # the sibling setting that says whether the port is exposed
+  exposed: exposed               # its value that means "published by design": no entry required
+  hostNetwork: host_network      # true when the app binds the host's interfaces directly
+  path: path                     # a host path that the app binds
+serviceTypes:                    # the site's vocabulary, and what each type must state
+  browser: published-or-reason   # publishedAs (the name that serves it) or a reason
+  direct_protocol: reason        # a reason why it is not behind the ingress
+  metrics_scrape: none
+references: {coverage: rule-10, tier: rule-13, placement: rule-20}   # optional, appended to messages
+dataRoot: /srv/appdata           # optional: where an app's own data lives
+tiers: [1, 2, 3, 4]              # optional: allowed resilience tiers
+resilienceTier: {web: 1}         # the tier of each app
+placements: {appliance: free, pool_data: pinned, movable: travels, standby: moved}   # name: free | travels | pinned | moved
+placement: {web: movable}        # the placement of each app
+policy:
+  web_ui:
+    app: web
+    path: [network, web_port, host_ips]    # names and whole numbers into the app's values
+    expect: ["0.0.0.0"]
+    type: browser
+    publishedAs: web.example.test
+    remoteHumanAccess: vpn_only
+    publicIngress: disabled
+  probe_scrape:                  # an app on the host network is covered by a pin instead of a path
+    app: probe
+    type: metrics_scrape
+    pinnedBy: {file: compose/probe.yaml, arg: --web.listen-address, expected: "192.0.2.5:9100"}   # or env: NAME
+```
+
+The observation is `{"version": 1, "apps": [{"name", "values", "active"}], "standbyStacks": [...], "standbyExposed": [...], "replicationPrimaries": [...]}`. `values` is the app's configuration as an object, `active` (default true) says whether the site actively runs the app, and the three lists are optional names that the placement crosscheck reads.
+
+- Declared but not observed: each policy entry must state its type and what the type requires, name an observed app, and match. An app with published addresses compares the list at `path` with `expect` exactly, and fails with the place where the path stops (`missing key at`, `expected list at`, `list index out of range at`, `expected mapping at`). An app on the host network publishes nothing, so a `path` would be a green check over an unpinned listener and is refused; it declares `pinnedBy` instead, and the pin is read back out of the named file. The file is YAML in the compose layout: `arg` is looked up in every service's `command` list, and every `--flag=value` must equal `expected` (a repeated flag opens a second socket beside the pin, so it fails whatever the order), while `env` is looked up in the services' `environment` mappings, the last one winning. A pin that names both, names neither, is empty, is a wildcard (`[::]`, `::`, `0.0.0.0` or `*` anywhere in it) or names a file that is missing fails. A listener that must answer on every address says so with `everyAddressReason` and a reason that is not blank.
+- Observed but not declared: every address list in any app's values whose sibling mode is not the exposed value must be the `path` of some entry for that app. A list with no mode fails closed as published, because an empty list binds every address. Every app on the host network must be named by an entry that has `pinnedBy`, so that deleting its ports cannot delete the guard.
+- Tiers: with `tiers` declared, every observed app must have one of the allowed values (compared as written, so `"1"` is not `1`).
+- Placement: with `placements` declared, every observed app must have a known placement. A `travels` placement fails when the app binds a path outside `dataRoot` (a path that only shares the prefix is outside), and a `pinned` placement fails when it binds none, because a pin nothing binds is a claim and not a constraint. The crosscheck walks the declared placements, so a service that has moved and left the active apps is still seen: a `moved` placement needs the service to be inactive, in `standbyStacks` and in `standbyExposed`, and not in `replicationPrimaries` (moving a replication primary reverses the stream); any other placement needs the service to be an active app. A second standby stack is not evidence of a move.
+- An empty `policy` is refused rather than passing vacuously.
+
+### Standby host: `inventory access-policy standby verify --site standby-policy.yml`
+
+```yaml
+version: 1
+observed: observed/standby.json
+serviceTypes: {browser: published-or-reason, direct_protocol: reason, metrics_scrape: none}
+tlsModes: [own, none]            # the values an entry's tls may take
+bindKeys: {suffix: _BIND, numbered: true}    # which names in a stack's environment hold a published bind
+policy:
+  proxy_https:
+    stack: proxy                 # the bind is read from the stack's environment ...
+    envKey: PROXY_HTTPS_BIND
+    expectBind: "192.0.2.9:443"
+    type: browser
+    publishedAs: proxy.example.test
+    tls: own
+    remoteHumanAccess: vpn_only
+    publicIngress: disabled
+  node:
+    variable: node_bind          # ... or from a host variable ...
+  daemon:
+    file: launchd/daemon.plist   # ... or from a LaunchDaemon template
+    listenFlag: --listen
+```
+
+The observation is `{"version": 1, "stacks": [{"name", "env"}], "variables": {...}}`. Each entry must state a known type, a known `tls`, `remoteHumanAccess` and `publicIngress`, and what its type requires; then its bind is compared with `expectBind`, where a bare `:8000` means `0.0.0.0:8000`. A template with no `listenFlag` argument keeps the daemon's own default and is trusted for the declaration, but adding or changing the flag without updating the declaration fails. In the other direction every bind in a stack's environment whose name matches `bindKeys` must be the `stack` and `envKey` of an entry. An empty `policy` is refused.
+
+### App configuration: `inventory app-config plan|verify --desired desired.json --current live.json [--paths paths.json]`
+
+Compares the configuration that is desired for an app with the live one. The live document holds values that the desired one never sets, so `--paths` (a JSON list of paths, each a list of names and whole numbers) picks out what is compared; without it the whole documents are compared. `plan` prints one JSON document (`mode`, `equal`, `comparisons` with `path`, `pathString`, `equal` and, for a path that leads nowhere, `desiredError` or `currentError`, and `differingPaths`) and exits 0, so that a caller can decide what to apply. `verify` prints a line for each path and exits 1 when any path differs or is missing on either side. No value is printed by either.
+
+### Snapshot tasks: `inventory storage snapshots plan|verify --input tasks.json`
+
+Decides which periodic snapshot tasks truly need changing. A configuration module that reports a change on every run for a non-recursive task leaves a lane permanently dirty and breaks the zero-change replay gate, so the comparison happens here. The input is `{"desired": [...], "live": [...]}` (or `-` for standard input); a task is matched on its dataset together with its naming schema (`name_format` on the desired side, `naming_schema` on the live side). The desired fields `recursive`, `lifetime_value`, `lifetime_unit`, `enabled` (default true) and the optional `minute`, `hour`, `day`, `month` and `weekday` are compared with the live `recursive`, `lifetime_value`, `lifetime_unit`, `enabled` and `schedule.minute|hour|dom|month|dow`; the unit is compared singular and in upper case (`days` equals `DAY`), and schedule values as text. `plan` prints `{"actions": [...], "changes_needed": [...]}` with `create`, `update` or `noop` for each desired task and the fields that differ, and exits 0; `verify` prints a line for each task and exits 1 when any task needs a change.
+
 ## PostgreSQL TLS identity
 
 `inventory postgres tls mint --site pg.yml --output <dir> [--rotate]` mints the TLS identity that a PostgreSQL primary serves and a standby pins, and `inventory postgres tls verify --site pg.yml --material <dir>` proves, read-only, that the two files of one are still one identity. The identity is one P-256 key and one self-signed certificate over it (SHA-256 signature, a random serial, no authority, no client certificate), written as `server.crt` and `server.key`, which are the names PostgreSQL's `ssl_cert_file` and `ssl_key_file` default to. The declaration holds no key material and no credential.
