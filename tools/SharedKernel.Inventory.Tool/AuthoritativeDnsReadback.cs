@@ -42,11 +42,17 @@ internal sealed class AuthoritativeDnsReadback(string executable, IPAddress addr
     internal static bool Matches(string output, string zone, AuthoritativeDnsRecord record)
     {
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var header = lines.SingleOrDefault(line => line.StartsWith(";; ->>HEADER<<- opcode: QUERY,", StringComparison.Ordinal));
-        var flags = lines.SingleOrDefault(line => line.StartsWith(";; flags: ", StringComparison.Ordinal))?.Split(';', StringSplitOptions.RemoveEmptyEntries)[0]
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
-        if (header is null || !flags.Contains("aa", StringComparer.Ordinal) || !flags.Contains("qr", StringComparer.Ordinal)
-            || flags.Contains("tc", StringComparer.Ordinal))
+        var header = UniqueLine(lines, ";; ->>HEADER<<-");
+        var flagsLine = UniqueLine(lines, ";; flags: ");
+        if (header?.StartsWith(";; ->>HEADER<<- opcode: QUERY,", StringComparison.Ordinal) != true || flagsLine is null)
+        {
+            return false;
+        }
+
+        var flags = flagsLine.Split(';', StringSplitOptions.RemoveEmptyEntries)[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (!flags.Contains("aa", StringComparer.Ordinal) || !flags.Contains("qr", StringComparer.Ordinal) || flags.Contains("tc", StringComparer.Ordinal)
+            || Array.IndexOf(lines, ";; ANSWER SECTION:") != Array.LastIndexOf(lines, ";; ANSWER SECTION:")
+            || Array.IndexOf(lines, ";; AUTHORITY SECTION:") != Array.LastIndexOf(lines, ";; AUTHORITY SECTION:"))
         {
             return false;
         }
@@ -56,24 +62,68 @@ internal sealed class AuthoritativeDnsReadback(string executable, IPAddress addr
         if (record.Disabled)
         {
             return (noError || header.Contains("status: NXDOMAIN,", StringComparison.Ordinal)) && answer.Length == 0
-                && Section(lines, ";; AUTHORITY SECTION:").Any(fields => fields.Length >= 7 && fields[0].Equals(zone + ".", StringComparison.OrdinalIgnoreCase)
-                    && fields[2] == "CLASS1" && fields[3] == "TYPE6");
+                && HasZoneAuthority(Section(lines, ";; AUTHORITY SECTION:"), zone);
         }
 
         return noError && MatchesAnswer(answer, record);
     }
 
-    private static bool MatchesAnswer(string[][] answer, AuthoritativeDnsRecord record)
+    private static string? UniqueLine(string[] lines, string prefix) =>
+        lines.Where(line => line.StartsWith(prefix, StringComparison.Ordinal)).Take(2).ToArray() is [var line] ? line : null;
+
+    private static bool HasZoneAuthority(string[][] authority, string zone)
     {
-        if (answer is not [var row] || row.Length != 7 || !row[0].Equals(record.Name + ".", StringComparison.OrdinalIgnoreCase)
-            || !int.TryParse(row[1], CultureInfo.InvariantCulture, out var ttl) || ttl != record.Ttl || row[2] != "CLASS1" || row[4] != @"\#"
-            || !int.TryParse(row[5], CultureInfo.InvariantCulture, out var size) || size is < 0 or > 65_535 || row[6].Length != 2 * size)
+        var records = authority.Where(row => row.Length >= 4 && row[2] == "CLASS1" && row[3] == "TYPE6").ToArray();
+        if (records is not [var soa] || !soa[0].Equals(zone + ".", StringComparison.OrdinalIgnoreCase)
+            || !int.TryParse(soa[1], NumberStyles.None, CultureInfo.InvariantCulture, out _) || ReadData(soa) is not { } data)
         {
             return false;
         }
 
+        // dig expands the SOA to RFC 3597 wire form: two domain names and five unsigned 32-bit integers.
+        var remaining = (ReadOnlySpan<byte>)data;
+        return SkipName(ref remaining) && SkipName(ref remaining) && remaining.Length == 20;
+    }
+
+    private static bool SkipName(ref ReadOnlySpan<byte> data)
+    {
+        var length = 0;
+        while (!data.IsEmpty)
+        {
+            var label = data[0];
+            length += label + 1;
+            if (label > 63 || length > 255 || data.Length <= label)
+            {
+                return false;
+            }
+            data = data[(label + 1)..];
+            if (label == 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static byte[]? ReadData(string[] row)
+    {
+        if (row.Length != 7 || row[4] != @"\#" || !int.TryParse(row[5], NumberStyles.None, CultureInfo.InvariantCulture, out var size)
+            || size > 65_535 || row[6].Length != 2 * size)
+        {
+            return null;
+        }
         var data = new byte[size];
-        return Convert.FromHexString(row[6], data, out _, out _) == System.Buffers.OperationStatus.Done && record.Data switch
+        return Convert.FromHexString(row[6], data, out _, out _) == System.Buffers.OperationStatus.Done ? data : null;
+    }
+
+    private static bool MatchesAnswer(string[][] answer, AuthoritativeDnsRecord record)
+    {
+        if (answer is not [var row] || ReadData(row) is not { } data || !row[0].Equals(record.Name + ".", StringComparison.OrdinalIgnoreCase)
+            || !int.TryParse(row[1], NumberStyles.None, CultureInfo.InvariantCulture, out var ttl) || ttl != record.Ttl || row[2] != "CLASS1")
+        {
+            return false;
+        }
+        return record.Data switch
         {
             DnsAddressData a => row[3] == "TYPE1" && data.AsSpan().SequenceEqual(IPAddress.Parse(a.Address).GetAddressBytes()),
             DnsTextData text => row[3] == "TYPE16" && MatchesText(data, text.Text),

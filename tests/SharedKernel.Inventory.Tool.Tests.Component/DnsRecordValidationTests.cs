@@ -62,7 +62,7 @@ public sealed class DnsRecordValidationTests
     public void Disabled_records_require_authoritative_negative_evidence_for_the_selected_zone(string status, string authority, bool valid)
     {
         var record = new AuthoritativeDnsRecord("node.test", new DnsAddressData("192.0.2.11"), 360, true, null);
-        var text = $";; ->>HEADER<<- opcode: QUERY, status: {status}, id: 21\n;; flags: qr aa; QUERY: 1\n;; AUTHORITY SECTION:\n{authority} 360 CLASS1 TYPE6 \\# 4 ABCDABCD";
+        var text = $";; ->>HEADER<<- opcode: QUERY, status: {status}, id: 21\n;; flags: qr aa; QUERY: 1\n;; AUTHORITY SECTION:\n{authority} 360 CLASS1 TYPE6 \\# 28 026E7300027270000000000100000002000000030000000400000005";
 
         AuthoritativeDnsReadback.Matches(text, "test", record).ShouldBe(valid);
     }

@@ -160,6 +160,14 @@
     "ownership": {
       "owners": [
         { "tests": "SharedKernel.Inventory.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/TechnitiumRecordFile.cs",
+          "src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/TechnitiumRecordSchema.cs",
+          "src/SharedKernel/SharedKernel.InfrastructureInventory/AuthoritativeDnsRecord.cs",
+          "src/SharedKernel/SharedKernel.InfrastructureInventory/DnsAddressData.cs",
+          "src/SharedKernel/SharedKernel.InfrastructureInventory/DnsRecordData.cs",
+          "src/SharedKernel/SharedKernel.InfrastructureInventory/DnsServiceData.cs",
+          "src/SharedKernel/SharedKernel.InfrastructureInventory/DnsTextData.cs",
+          "src/SharedKernel/SharedKernel.InfrastructureInventory/PrimaryDnsZone.cs",
           "src/SharedKernel/SharedKernel.InfrastructureInventory/SyncthingDeviceId.cs",
           "src/SharedKernel/SharedKernel.ServiceRecovery/Ed25519RestoreKey.cs",
           "src/SharedKernel/SharedKernel.ServiceRecovery/RestoredSyncthingConfig.cs",

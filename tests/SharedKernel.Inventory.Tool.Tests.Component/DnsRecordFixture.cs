@@ -73,7 +73,7 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
         var answer = name == WrongOwner ? @"TYPE1 \# 4 C000020A" : rdata;
         var body = answer.Length > 0
             ? ";; ANSWER SECTION:\n" + name + " 360 CLASS1 " + answer
-            : ";; AUTHORITY SECTION:\nworkshop.test. 360 CLASS1 TYPE6 \\# 4 00000000";
+            : ";; AUTHORITY SECTION:\nworkshop.test. 360 CLASS1 TYPE6 \\# 28 026E7300027270000000000100000002000000030000000400000005";
         return Task.FromResult(new ProcessOutput(0, ";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 321\n;; flags: qr aa; QUERY: 1\n" + body));
     }
 
