@@ -1,12 +1,11 @@
 using System.Text;
 using System.Globalization;
-using SharpYaml;
-using SharpYaml.Events;
+using SharedKernel.ConfigurationFiles.Yaml;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
 
 /// <summary>Traverses one native variable mapping and replaces only explicit site reference nodes.</summary>
-internal sealed class VariableDocument(Inventory inventory, string source, EventReader reader)
+internal sealed class VariableDocument(Inventory inventory, string source)
 {
     private const int MaximumCharacters = 1_048_576;
     private readonly StringBuilder output = new();
@@ -23,19 +22,14 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
             throw new FormatException("The variable document exceeds the size limit.");
         }
 
-        using var input = new StringReader(source);
-        var reader = new EventReader(Parser.CreateParser(input, 32));
-        reader.Expect<StreamStart>();
-        reader.Expect<DocumentStart>();
-        if (!reader.Accept<MappingStart>())
+        var root = YamlDocument.Read(source);
+        if (root.Kind != YamlValueKind.Mapping)
         {
             throw new FormatException("A variable document must contain one YAML mapping.");
         }
 
-        var document = new VariableDocument(inventory, source, reader);
-        document.ReadValue();
-        reader.Expect<DocumentEnd>();
-        reader.Expect<StreamEnd>();
+        var document = new VariableDocument(inventory, source);
+        document.ReadValue(root);
         document.Append(source.AsSpan(document.copied));
         if (document.output.Length > 0 && document.output[^1] != '\n')
         {
@@ -45,12 +39,11 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
         return document.output.ToString();
     }
 
-    private MergeShape ReadValue()
+    private MergeShape ReadValue(YamlValue node)
     {
-        if (reader.Accept<AnchorAlias>())
+        if (node.Kind == YamlValueKind.Alias)
         {
-            var alias = reader.Expect<AnchorAlias>().Value;
-            if (!anchors.TryGetValue(alias, out var saved))
+            if (!anchors.TryGetValue(node.Text, out var saved))
             {
                 throw new FormatException("An alias must refer to an earlier complete variable value.");
             }
@@ -59,27 +52,21 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
             return saved.Shape;
         }
 
-        if (reader.Parser.Current is not NodeEvent node)
-        {
-            throw new FormatException("Expected a variable document value.");
-        }
-
-        var anchor = node.Anchor;
         var startSize = expandedSize;
         CountExpanded(1);
         if (node.Tag is not null)
         {
-            if (anchor is not null)
+            if (node.Anchor is not null)
             {
                 throw new FormatException("Place an anchor on a native variable value instead of a site reference.");
             }
 
-            Replace(node.Tag, node.Start.Index);
+            Replace(node);
             return MergeShape.Other;
         }
 
         var shape = ReadNativeValue(node);
-        if (anchor is not null && !anchors.TryAdd(anchor, (expandedSize - startSize, shape)))
+        if (node.Anchor is not null && !anchors.TryAdd(node.Anchor, (expandedSize - startSize, shape)))
         {
             throw new FormatException("Variable anchors must have distinct names.");
         }
@@ -87,66 +74,58 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
         return shape;
     }
 
-    private MergeShape ReadNativeValue(NodeEvent node)
+    private MergeShape ReadNativeValue(YamlValue node)
     {
-        switch (node)
+        switch (node.Kind)
         {
-            case Scalar:
-                CountExpanded(reader.Expect<Scalar>().Value.Length);
+            case YamlValueKind.Scalar:
+                CountExpanded(node.Text.Length);
                 return MergeShape.Other;
-            case SequenceStart:
-                reader.Expect<SequenceStart>();
+            case YamlValueKind.Sequence:
                 var mappingsOnly = true;
-                while (!reader.Accept<SequenceEnd>())
+                foreach (var item in node.Items)
                 {
-                    var item = ReadValue();
-                    mappingsOnly &= item == MergeShape.Mapping;
+                    mappingsOnly &= ReadValue(item) == MergeShape.Mapping;
                 }
 
-                reader.Expect<SequenceEnd>();
                 return mappingsOnly ? MergeShape.MappingSequence : MergeShape.Other;
-            case MappingStart:
-                ReadMapping();
+            case YamlValueKind.Mapping:
+                ReadMapping(node);
                 return MergeShape.Mapping;
             default:
                 throw new FormatException("Unsupported variable document node.");
         }
     }
 
-    private void ReadMapping()
+    private void ReadMapping(YamlValue node)
     {
-        reader.Expect<MappingStart>();
         var names = new HashSet<(string Key, bool Merge)>();
-        while (!reader.Accept<MappingEnd>())
+        foreach (var (keyNode, value) in node.Entries)
         {
-            var merge = reader.Parser.Current is Scalar { Style: ScalarStyle.Plain, Value: "<<" };
-            var key = Text();
+            var key = Text(keyNode);
+            var merge = keyNode.IsPlain && key == "<<";
             CountExpanded(key.Length);
             if (!names.Add((key, merge)))
             {
                 throw new FormatException("Variable mapping keys must be distinct and explicit.");
             }
 
-            var value = ReadValue();
-            if (merge && value == MergeShape.Other)
+            if (ReadValue(value) == MergeShape.Other && merge)
             {
                 throw new FormatException("A YAML merge requires a mapping or a sequence of mappings.");
             }
         }
-
-        reader.Expect<MappingEnd>();
     }
 
-    private void Replace(string tag, int start)
+    private void Replace(YamlValue node)
     {
-        Append(source.AsSpan(copied, start - copied));
-        if (tag == "!site/members" && reader.Accept<Scalar>())
+        Append(source.AsSpan(copied, node.Start - copied));
+        copied = node.End;
+        if (node.Tag == "!site/members" && node.Kind == YamlValueKind.Scalar)
         {
-            var scalar = reader.Expect<Scalar>();
-            copied = scalar.End.Index;
             Append("[");
             var separator = string.Empty;
-            foreach (var member in VariableReferences.Members(inventory, scalar.Value))
+            foreach (var member in VariableReferences.Members(inventory, node.Text))
             {
                 Append(separator);
                 AppendQuoted(member);
@@ -157,31 +136,22 @@ internal sealed class VariableDocument(Inventory inventory, string source, Event
             return;
         }
 
-        if (tag is not ("!site/fact" or "!site/address") || !reader.Accept<SequenceStart>())
+        if (node.Tag is not ("!site/fact" or "!site/address") || node.Kind != YamlValueKind.Sequence || !node.IsFlow || node.Items.Count != 2)
         {
-            throw new FormatException("Expected a supported site reference in the variable document.");
+            throw new FormatException("Use a supported site reference with a flow pair [host, field].");
         }
 
-        if (reader.Expect<SequenceStart>().Style != YamlStyle.Flow)
-        {
-            throw new FormatException("Use a flow pair [host, field] for a site reference.");
-        }
-
-        var hostId = Text();
-        var field = Text();
-        copied = reader.Expect<SequenceEnd>().End.Index;
-        AppendQuoted(VariableReferences.HostValue(inventory, hostId, field, tag));
+        AppendQuoted(VariableReferences.HostValue(inventory, Text(node.Items[0]), Text(node.Items[1]), node.Tag));
     }
 
-    private string Text()
+    private static string Text(YamlValue node)
     {
-        var text = reader.Expect<Scalar>();
-        if (text.Anchor is not null || text.Tag is not null || string.IsNullOrWhiteSpace(text.Value))
+        if (node.Kind != YamlValueKind.Scalar || node.Anchor is not null || node.Tag is not null || string.IsNullOrWhiteSpace(node.Text))
         {
             throw new FormatException("Expected a nonempty variable key or reference identifier.");
         }
 
-        return text.Value;
+        return node.Text;
     }
 
     private void AppendQuoted(string text)

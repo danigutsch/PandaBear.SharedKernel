@@ -49,3 +49,9 @@ internal sealed partial class K6ConfigurationJsonContext : JsonSerializerContext
 Package ID: `PandaBear.SharedKernel.ConfigurationFiles`. C# namespace: `SharedKernel.ConfigurationFiles`. Assembly/project identity: `SharedKernel.ConfigurationFiles`.
 
 Source is public; registry publication remains deferred. Consume a validated candidate from an explicitly configured local/private feed. This README does not imply availability on nuget.org.
+
+## Site YAML
+
+`SharedKernel.ConfigurationFiles.Yaml.YamlDocument.Read(source)` reads one configuration document of up to 1,048,576 UTF-16 code units. The default depth limit is 32. Each value carries its source offsets, decoded scalar text, and sequence members or mapping entries in source order. The reader retains duplicate keys, aliases, anchors and tags for the consuming schema to validate before acting on the data. It supports the site's block and flow collection syntax, quoted and plain scalars, and literal and folded blocks. It preserves original offsets across CRLF and LF input.
+
+Call `YamlDocument.ResolveAliases(root)` when the consuming format permits aliases. It binds references to earlier completed nodes, bounds the expanded size and depth, and preserves mapping keys in source order. The consuming schema enforces its duplicate-key and merge policy.

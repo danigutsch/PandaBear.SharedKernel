@@ -1,6 +1,25 @@
 #nullable enable
-const SharedKernel.ConfigurationFiles.JsonConfigurationFile.MaxBytes = 1048576 -> int
 SharedKernel.ConfigurationFiles.JsonConfigurationFile
+SharedKernel.ConfigurationFiles.Yaml.YamlDocument
+SharedKernel.ConfigurationFiles.Yaml.YamlValue
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.Anchor.get -> string?
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.End.get -> int
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.Entries.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<SharedKernel.ConfigurationFiles.Yaml.YamlValue!, SharedKernel.ConfigurationFiles.Yaml.YamlValue!>>!
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.IsFlow.get -> bool
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.IsPlain.get -> bool
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.Items.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.ConfigurationFiles.Yaml.YamlValue!>!
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.Kind.get -> SharedKernel.ConfigurationFiles.Yaml.YamlValueKind
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.Start.get -> int
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.Tag.get -> string?
+SharedKernel.ConfigurationFiles.Yaml.YamlValue.Text.get -> string!
+SharedKernel.ConfigurationFiles.Yaml.YamlValueKind
+SharedKernel.ConfigurationFiles.Yaml.YamlValueKind.Alias = 1 -> SharedKernel.ConfigurationFiles.Yaml.YamlValueKind
+SharedKernel.ConfigurationFiles.Yaml.YamlValueKind.Mapping = 3 -> SharedKernel.ConfigurationFiles.Yaml.YamlValueKind
+SharedKernel.ConfigurationFiles.Yaml.YamlValueKind.Scalar = 0 -> SharedKernel.ConfigurationFiles.Yaml.YamlValueKind
+SharedKernel.ConfigurationFiles.Yaml.YamlValueKind.Sequence = 2 -> SharedKernel.ConfigurationFiles.Yaml.YamlValueKind
+const SharedKernel.ConfigurationFiles.JsonConfigurationFile.MaxBytes = 1048576 -> int
 static SharedKernel.ConfigurationFiles.JsonConfigurationFile.Parse<T>(System.ReadOnlySpan<byte> content, string! description, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo) -> T!
 static SharedKernel.ConfigurationFiles.JsonConfigurationFile.Read<T>(string! root, string! relativePath, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T!>!
 static SharedKernel.ConfigurationFiles.JsonConfigurationFile.ReadOptional<T>(string! root, string! relativePath, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T?>!
+static SharedKernel.ConfigurationFiles.Yaml.YamlDocument.Read(string! source, int maximumDepth = 32) -> SharedKernel.ConfigurationFiles.Yaml.YamlValue!
+static SharedKernel.ConfigurationFiles.Yaml.YamlDocument.ResolveAliases(SharedKernel.ConfigurationFiles.Yaml.YamlValue! root, int maximumDepth = 32) -> SharedKernel.ConfigurationFiles.Yaml.YamlValue!

@@ -1,94 +1,61 @@
 using System.Text.Json.Nodes;
-using SharpYaml;
-using SharpYaml.Events;
+using SharedKernel.ConfigurationFiles.Yaml;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
 
-/// <summary>Reads untyped mappings, sequences, and scalar text without invoking object deserialization.</summary>
+/// <summary>Projects ordinary mappings, sequences and scalar text into the inventory schema.</summary>
 internal static class YamlDocumentReader
 {
-    private const int MaximumDepth = 32;
+    /// <summary>Reads untyped inventory data with the selected null policy.</summary>
+    /// <exception cref="FormatException">The document has an unsupported value or an ambiguous key.</exception>
+    internal static JsonNode Read(string yaml, bool allowNullValues = false) =>
+        Project(YamlDocument.Read(yaml), allowNullValues) ?? throw new FormatException("The document must have a root value.");
 
-    /// <summary>Parses one bounded YAML document and rejects ambiguous constructs.</summary>
-    /// <exception cref="FormatException">The document has no root value or uses an unsupported shape.</exception>
-    internal static JsonNode Read(string yaml, bool allowNullValues = false)
+    private static JsonNode? Project(YamlValue node, bool allowNullValues)
     {
-        using var input = new StringReader(yaml);
-        var reader = new EventReader(Parser.CreateParser(input, MaximumDepth));
-        reader.Expect<StreamStart>();
-        reader.Expect<DocumentStart>();
-        var root = ReadNode(reader, 0, allowNullValues) ?? throw new FormatException("The document must have a root value.");
-        reader.Expect<DocumentEnd>();
-        reader.Expect<StreamEnd>();
-        return root;
+        if (node.Tag is not null || node.Anchor is not null)
+        {
+            throw new FormatException("Inventory values cannot have anchors or tags.");
+        }
+
+        return node.Kind switch
+        {
+            YamlValueKind.Scalar => JsonValue.Create(Text(node, allowNullValues)),
+            YamlValueKind.Sequence => new JsonArray([.. node.Items.Select(item => Project(item, allowNullValues))]),
+            YamlValueKind.Mapping => Mapping(node, allowNullValues),
+            _ => throw new FormatException("Inventory aliases are unsupported.")
+        };
     }
 
-    private static JsonNode? ReadNode(EventReader reader, int depth, bool allowNullValues)
+    private static JsonObject Mapping(YamlValue node, bool allowNullValues)
     {
-        if (depth > MaximumDepth)
-        {
-            throw new FormatException("The inventory exceeds the maximum YAML nesting depth.");
-        }
-
-        if (reader.Parser.Current is not NodeEvent node || node.Anchor is not null || node.Tag is not null)
-        {
-            throw new FormatException("Inventory values must be ordinary scalars, mappings or sequences.");
-        }
-
-        switch (node)
-        {
-            case Scalar:
-                return JsonValue.Create(ReadText(reader, allowNullValues));
-            case MappingStart:
-                return ReadMapping(reader, depth, allowNullValues);
-            case SequenceStart:
-                reader.Expect<SequenceStart>();
-                var sequence = new JsonArray();
-                while (!reader.Accept<SequenceEnd>())
-                {
-                    sequence.Add(ReadNode(reader, depth + 1, allowNullValues));
-                }
-
-                reader.Expect<SequenceEnd>();
-                return sequence;
-            default:
-                throw new FormatException("Unexpected inventory YAML value.");
-        }
-    }
-
-    private static JsonObject ReadMapping(EventReader reader, int depth, bool allowNullValues)
-    {
-        reader.Expect<MappingStart>();
         var mapping = new JsonObject();
-        while (!reader.Accept<MappingEnd>())
+        foreach (var (keyNode, value) in node.Entries)
         {
-            var key = ReadText(reader, false);
+            var key = Text(keyNode, false);
             if (string.IsNullOrWhiteSpace(key) || key == "<<" || mapping.ContainsKey(key))
             {
                 throw new FormatException("Inventory mapping keys must be unique, nonempty names. Merge keys are unsupported.");
             }
 
-            mapping.Add(key, ReadNode(reader, depth + 1, allowNullValues));
+            mapping.Add(key, Project(value, allowNullValues));
         }
 
-        reader.Expect<MappingEnd>();
         return mapping;
     }
 
-    private static string? ReadText(EventReader reader, bool allowNullValues)
+    private static string? Text(YamlValue node, bool allowNullValues)
     {
-        var scalar = reader.Expect<Scalar>();
-        if (scalar.Anchor is not null || scalar.Tag is not null)
+        if (node.Kind != YamlValueKind.Scalar || node.Tag is not null || node.Anchor is not null)
         {
-            throw new FormatException("Inventory scalars cannot have an anchor or tag.");
+            throw new FormatException("Expected an inventory scalar.");
         }
 
-        var text = scalar.Value;
-        if (scalar.Style == ScalarStyle.Plain && text is "" or "~" or "null" or "Null" or "NULL")
+        if (node.IsPlain && node.Text is "" or "~" or "null" or "Null" or "NULL")
         {
             return allowNullValues ? null : throw new FormatException("Inventory values cannot be null.");
         }
 
-        return text;
+        return node.Text;
     }
 }

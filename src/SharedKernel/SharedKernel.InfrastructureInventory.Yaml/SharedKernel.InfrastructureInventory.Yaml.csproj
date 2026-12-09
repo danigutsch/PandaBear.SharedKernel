@@ -7,7 +7,7 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="SharpYaml" />
+        <ProjectReference Include="../SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj" />
         <ProjectReference Include="../SharedKernel.IO/SharedKernel.IO.csproj" />
         <ProjectReference Include="../SharedKernel.InfrastructureInventory/SharedKernel.InfrastructureInventory.csproj" />
         <None Include="README.md" Pack="true" PackagePath="\" />

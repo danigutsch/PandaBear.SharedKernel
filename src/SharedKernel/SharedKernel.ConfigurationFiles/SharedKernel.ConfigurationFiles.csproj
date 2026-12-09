@@ -3,8 +3,8 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.ConfigurationFiles</PackageId>
-        <Description>Reads the strict JSON configuration files that command-line tools take from a consuming repository: bounded size, repository-relative paths without symbolic links, source-generated deserialization, and errors that name the file and the JSON path.</Description>
-        <PackageTags>configuration;json;command-line;shared-kernel;dotnet</PackageTags>
+        <Description>Reads bounded JSON configuration using source-generated metadata and site YAML with original source offsets for inventory validation and template rendering.</Description>
+        <PackageTags>configuration;json;yaml;command-line;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 
