@@ -745,6 +745,56 @@ days: 3650                     # optional, 1 to 3650, default 3650; counted from
 - Verify: `server.key` and `server.crt` must both be present, non-empty and readable (a missing half is named: a half-entered pair strands every standby), symbolic links are not followed, and files are at most 1 MiB. On Unix the key must be owner-only. The certificate's public key must be the private key's (EC or RSA, unencrypted PEM). Then the validity window, every declared name in the subject alternative name, and that the certificate verifies under its own key and validates as its own pinned root, as a standby that uses it as `sslrootcert` does. A failed match ends the run, because nothing else can then be claimed.
 - Exit codes: 0 when everything was proven, 1 for any failure, refusal or invalid declaration.
 
+## Container image pins, published images and parity
+
+`inventory images pins verify|update`, `images published verify` and `images parity verify` check the image references and Compose stacks of a site from a private versioned declaration (`--site images.yml [--timeout 15]`). The declaration holds three optional sections and no credential; a command whose section is absent fails, because nothing was proven. The whole file is validated before any file it references is read or any registry is asked. Files are repository-relative paths under the declaration's directory, at most 1 MiB each, and symbolic links are never followed. The tool does not run docker or podman: it reads files and speaks the OCI distribution API over HTTP.
+
+```yaml
+version: 1
+pins:
+  exceptions:                    # optional: repositories whose tags carry no exact leading version, each with its reason
+    - repository: ghcr.io/example/postgres
+      reason: one tag per base major and extension versions
+  sources:
+    - kind: compose              # the image of each service in one Compose file
+      file: compose/app/compose.yaml
+    - kind: composeTree          # every file of that name below a directory (default name: compose.yaml)
+      directory: compose
+    - kind: catalog              # every mapping that holds a repository and a tag; the digest rides on the tag
+      file: inventory/apps.yml
+      repositoryKey: repository  # optional, these are the defaults
+      tagKey: tag
+    - kind: variables            # top-level variables named <prefix>...<suffix>
+      file: inventory/vars.yml
+      prefix: standby_
+      suffix: image              # optional, default image
+    - kind: containerfile        # the image of each FROM line
+      file: tools/Containerfile
+published:
+  file: tools/published-images.yml   # images: [{repository, tag, digest, ...}]
+parity:
+  composeRoot: compose           # every subdirectory is a stack with compose.yaml and .env.example
+  dataRootVariable: DATA_ROOT    # mounts must be ${DATA_ROOT}/..., documented relative paths, or the read-only /:/host
+  catalog:                       # optional: the site's own catalog says each counterpart's PostgreSQL major
+    file: inventory/apps.yml
+    list: apps                   # top-level key of the sequence of apps
+    name: name                   # optional key holding an app's name, default name
+    sections: values             # key of the app mapping whose values are searched
+    selector: db_version_hint    # key of a section whose scalar holds the major, as its first run of 1 to 4 digits
+    stackSuffix: -standby        # optional: a suffix of the stack directory that the app name lacks
+  configOnly:                    # optional: directories that hold configuration and no stack, each with its reason
+    - name: gatus
+      reason: catalog app, no standby stack
+```
+
+- Pin rule: a reference is pinned when it names an exact version tag and a lowercase `sha256:` digest of 64 hexadecimal digits. A tag without a digest, a digest without a tag, a floating tag (`latest`, `main`, `master`, `stable`, `edge`, `develop`), a bare major (`17`), a suffix with no version (`trixie`), a base-OS version in place of the software's (`9-alpine3.22`) and a tag built from a variable all fail, also beside a valid digest. The leading version component needs a dot (`18.4-alpine`, `v0.20.1`); a repository listed under `exceptions`, with its reason, needs a dotted version anywhere in the tag.
+- `pins verify` asks each tag once for the digest it serves and prints `OK`, or `FAIL` with `TAG`, `UNPINNED` (naming the served digest), `DRIFT` (naming both digests), `GONE` (the HTTP status), `UNREACHABLE` or `UNUSABLE`. `--offline` judges only the rule and conflicts and opens no connection. One image (repository and tag) that carries different digests in different places fails with `CONFLICT`, naming each place, even when each place is well formed alone. A walk that finds no reference, an empty tree and an unreadable source fail instead of passing quietly. Exit 1 on any failure or an invalid declaration, otherwise 0.
+- `pins update` is the only command that writes. It rewrites only the value of a reference in place (comments, ordering, quotes, line endings and a byte order mark stay, and the file keeps its permissions), writes the served digest for a reference that has none, never moves a tag, refuses a tag that is not an exact version, and refuses to overwrite a digest that differs (`DRIFT`) unless `--adopt-drift` is given after someone has looked. A file that changed since it was read is not overwritten.
+- The registry read is anonymous and a read only: `GET /v2/` to find out whether a bearer token is wanted, `GET` of the realm named by the `WWW-Authenticate` challenge with a pull scope, then `HEAD` of the manifest by tag. The `Accept` header names the index media types first, because without them a registry may answer with a per-architecture manifest whose digest is not what a pull of the tag resolves. The digest comes from `Docker-Content-Digest`, or from the (possibly weak) `ETag`, and must be a full `sha256:`; a success without one is `UNUSABLE`, never an empty match. Each request has its own `--timeout` (default 15 seconds), follows no redirect, and reads a bounded body (64 KiB for a token). A token realm must be `https` (`http` only on a loopback address) and carry no credential. Names are validated against the distribution grammar before any request. A token is never printed. A name without a host is Docker Hub, read from `registry-1.docker.io` under `library/`. A loopback registry is read over plain HTTP.
+- `published verify` re-reads the registry for each image of a record file and fails with `DRIFT` (both digests) or `GONE`, because a registry without immutable tags can replace what a tag serves without a word. A record that lists no image fails.
+- `parity verify` contacts nothing. Per stack: `compose.yaml` and `.env.example` exist (a directory without `compose.yaml` fails unless it is under `configOnly`); no top-level named volumes; no `build:`; every service has an image whose tag is not floating (a digest alone passes); every mount is `${dataRootVariable}/...`, a path that `.env.example` documents as relative or below the data root, or `/:/host:ro`; a PostgreSQL major equals the counterpart's in the declared catalog (an app whose selector holds no number fails by name); a stateful image (`postgres`, `valkey`, `redis`, `mariadb`, `mysql`, matched by the last path segment of the image) declares a `stop_grace_period` of at least 60 seconds (20 for valkey and redis) in a duration Compose reads, and declares no `stop_signal`. Comments, ordering and every `environment` value are not read; mount sources and example values are never resolved into the output.
+- YAML the in-house reader cannot read is reported by name, not worked around: an explicit tag (such as Compose's `!reset`), a merge key (`<<`) and a file with more than one document each fail that file. Anchors and aliases are read (a reference used through an alias is rewritten where the anchor is written).
+
 ## Authoritative secondary DNS
 
 `inventory dns-transfer describe --site pair.yaml` validates the version 1 pairing declaration before the site opens its referenced files. The declaration names repository-relative `records` and `secrets` paths and distinct `primary` and `secondary` entries with `api`, `address`, `user`, and `passwordRef`. The `transfer` entry supplies `keyName` and `secretRef`. The JSON result contains those validated fields and the three separate credential references.
