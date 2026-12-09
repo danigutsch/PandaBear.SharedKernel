@@ -13,7 +13,7 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
     /// only the lines of the test projects that own it, and the changed lines that only other test projects hit are listed.
     /// </summary>
     /// <exception cref="InvalidDataException">A report is invalid or, with ownership, is not in a <c>&lt;test project&gt;/&lt;target framework&gt;</c> directory.</exception>
-    public static OwnedCoverageReport Read(string root, string[] files, CoverageConfiguration coverage, Dictionary<string, HashSet<int>> changes)
+    public static OwnedCoverageReport Read(string root, string[] files, CoverageConfiguration coverage, Dictionary<string, HashSet<int>> changes, bool wholeRepository = false)
     {
         if (coverage.Ownership is not { } ownership)
         {
@@ -25,13 +25,13 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
         var incidental = new List<(string Path, int[] Lines)>();
         foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
         {
-            var (owned, others) = Split(root, path, ownership, byProject);
+            var (owned, others) = Split(root, path, ownership, byProject, wholeRepository);
             if (owned is not null)
             {
                 report.Add(path, owned);
             }
 
-            var onlyOthers = changedLines
+            var onlyOthers = (wholeRepository ? others : changedLines)
                 .Where(number => others.Contains(number) && !(owned is not null && owned.TryGetValue(number, out var line) && line.Hit))
                 .Order()
                 .ToArray();
@@ -44,21 +44,49 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
         return new OwnedCoverageReport(report, [.. incidental]);
     }
 
+    /// <summary>Counts the selected executable lines and conditions, requiring verified symbol evidence for each file absent from the owners' reports.</summary>
+    /// <exception cref="InvalidDataException">A source has no coverage report and its symbols do not establish that it has no executable code.</exception>
+    public ChangedFileCoverage[] Measure(string root, Dictionary<string, HashSet<int>> changes, CoverageConfiguration coverage,
+        string[] symbolFiles, bool wholeRepository, ref long covered, ref long total)
+    {
+        var documents = wholeRepository ? SymbolDocumentIndex.Read(root, changes.Keys.Except(Files.Keys), symbolFiles) : null;
+        var counted = new List<ChangedFileCoverage>();
+        foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
+        {
+            if (Files.TryGetValue(path, out var lines))
+            {
+                var file = ChangedFileCoverage.Measure(path, wholeRepository ? lines.Keys : changedLines, lines);
+                counted.Add(file);
+                covered += file.Covered;
+                total += file.Total;
+                continue;
+            }
+
+            if (!PortableSymbols.HasOnlyNonExecutableCode(root, path, documents is null ? symbolFiles : documents[path]))
+            {
+                throw new InvalidDataException(Unreported(coverage, path));
+            }
+        }
+
+        return CoverageDetails.Order(counted);
+    }
+
     /// <summary>Returns the failure message for the changed source file <paramref name="path"/> that the measured reports do not list.</summary>
     public static string Unreported(CoverageConfiguration coverage, string path) => coverage.Ownership is null
-        ? "The changed source file " + path + " is in no coverage report, and the symbols do not show it without executable code."
-        : "The changed source file " + path + " has no owning test project that reports it, and the symbols do not show it without executable code.";
+        ? "The source file " + path + " is in no coverage report, and the symbols do not show it without executable code."
+        : "The source file " + path + " has no owning test project that reports it, and the symbols do not show it without executable code.";
 
     /// <summary>
     /// Returns the merged lines of the test projects that own <paramref name="path"/>, or <see langword="null"/> when none
     /// reports it, and the lines that the other test projects hit.
     /// </summary>
     private static (Dictionary<int, LineCoverage>? Owned, HashSet<int> Others) Split(
-        string root, string path, CoverageOwnership ownership, Dictionary<string, Dictionary<string, Dictionary<int, LineCoverage>>> byProject)
+        string root, string path, CoverageOwnership ownership, Dictionary<string, Dictionary<string, Dictionary<int, LineCoverage>>> byProject, bool wholeRepository)
     {
         var sourceProject = TestOwnership.SourceProject(root, path);
         Dictionary<int, LineCoverage>? owned = null;
         var others = new HashSet<int>();
+        var opportunities = wholeRepository ? new Dictionary<int, int>() : null;
         foreach (var (testProject, reports) in byProject.OrderBy(static entry => entry.Key, StringComparer.Ordinal))
         {
             if (!reports.TryGetValue(path, out var lines))
@@ -68,7 +96,7 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
 
             if (!TestOwnership.Owns(ownership, testProject, path, sourceProject))
             {
-                others.UnionWith(lines.Where(static line => line.Value.Hit).Select(static line => line.Key));
+                ReadNonOwner(lines, others, opportunities);
                 continue;
             }
 
@@ -80,6 +108,29 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
             }
         }
 
+        if (owned is not null && opportunities is not null)
+        {
+            foreach (var (number, branches) in opportunities)
+            {
+                owned.TryGetValue(number, out var previous);
+                owned[number] = previous with { Branches = Math.Max(previous.Branches, branches) };
+            }
+        }
+
         return (owned, others);
+    }
+
+    private static void ReadNonOwner(Dictionary<int, LineCoverage> lines, HashSet<int> hits, Dictionary<int, int>? opportunities)
+    {
+        foreach (var (number, line) in lines)
+        {
+            if (line.Hit)
+            {
+                hits.Add(number);
+            }
+
+            // Targets can compile different code from the same source. Only owners supply covered counts.
+            opportunities?[number] = Math.Max(opportunities.GetValueOrDefault(number), line.Branches);
+        }
     }
 }

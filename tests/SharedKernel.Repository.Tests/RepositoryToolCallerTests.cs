@@ -64,6 +64,9 @@ public sealed class RepositoryToolCallerTests
                 "run --slice library",
                 "openapi refresh --target library",
                 "install-playwright --project <test-project> --browser chromium --with-dependencies",
+                "coverage record-symbols",
+                "coverage verify --whole-repository --report TestResults/whole --symbols TestResults/symbol-evidence.json"
+                    + " --output TestResults/whole-gate.json --details-output TestResults/whole-details.json",
                 "stage-candidate --pin <candidate.json> --library-root . --output <feed> --repository danigutsch/PandaBear.SharedKernel",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3",
                 "verify-commit-message --event <event.json>",

@@ -33,18 +33,16 @@ internal static class PortableSymbols
     {
         var checksum = SHA256.HashData(File.ReadAllBytes(RepositoryPath.Parse(path).ResolveUnder(root)));
         var found = false;
-        var signature = new byte[4];
         foreach (var file in symbolFiles)
         {
             using var stream = File.OpenRead(RepositoryPath.Parse(file).ResolveUnder(root));
 
             // Windows PDBs carry no portable document table, so they are not evidence.
-            if (stream.ReadAtLeast(signature, 4, throwOnEndOfStream: false) != 4 || !signature.AsSpan().SequenceEqual("BSJB"u8))
+            if (!IsPortable(stream))
             {
                 continue;
             }
 
-            stream.Position = 0;
             try
             {
                 using var provider = MetadataReaderProvider.FromPortablePdbStream(stream);
@@ -53,10 +51,7 @@ internal static class PortableSymbols
                 foreach (var handle in reader.Documents)
                 {
                     var document = reader.GetDocument(handle);
-                    var name = reader.GetString(document.Name).Replace('\\', '/');
-
-                    // Deterministic builds map the source root to /_/.
-                    if (CoberturaReport.Relative(name.StartsWith("/_/", StringComparison.Ordinal) ? name[3..] : name, root) != path)
+                    if (SymbolDocumentIndex.SourcePath(root, reader, document) != path)
                     {
                         continue;
                     }
@@ -100,6 +95,15 @@ internal static class PortableSymbols
         }
 
         return found;
+    }
+
+    /// <summary>Reads the portable PDB signature and rewinds the stream.</summary>
+    internal static bool IsPortable(FileStream stream)
+    {
+        Span<byte> signature = stackalloc byte[4];
+        var portable = stream.ReadAtLeast(signature, signature.Length, throwOnEndOfStream: false) == signature.Length && signature.SequenceEqual("BSJB"u8);
+        stream.Position = 0;
+        return portable;
     }
 
     /// <summary>
