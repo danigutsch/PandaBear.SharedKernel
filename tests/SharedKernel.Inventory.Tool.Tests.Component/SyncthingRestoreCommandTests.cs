@@ -100,6 +100,18 @@ public sealed class SyncthingRestoreCommandTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Refuses_a_truncated_child_inside_an_otherwise_complete_optional_attribute(bool nestedValue)
+    {
+        using var root = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.WriteEd25519(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        SyncthingRestoreFixture.WriteBrokenAttributes(root.Path, nestedValue);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+    }
+
+    [Theory]
     [InlineData("missing-member")]
     [InlineData("empty-key")]
     [InlineData("oversized-key")]

@@ -77,7 +77,7 @@ internal static class Ed25519RestoreKey
         var attributes = new Asn1Tag(TagClass.ContextSpecific, 0, isConstructed: true);
         if (key.HasData && key.PeekTag() == attributes)
         {
-            _ = key.ReadSetOf(attributes);
+            ReadAttributes(key.ReadSetOf(attributes));
         }
 
         if (!key.HasData)
@@ -87,5 +87,41 @@ internal static class Ed25519RestoreKey
 
         var publicKey = new Asn1Tag(TagClass.ContextSpecific, 1);
         return version == 1 && key.TryReadPrimitiveBitString(out var unused, out var encoded, publicKey) && unused == 0 && encoded.Length == Ed25519.PublicKeySize && !key.HasData;
+    }
+
+    private static void ReadAttributes(AsnReader attributes)
+    {
+        while (attributes.HasData)
+        {
+            var attribute = attributes.ReadSequence();
+            _ = attribute.ReadObjectIdentifier();
+            var values = attribute.ReadSetOf();
+            attribute.ThrowIfNotEmpty();
+            while (values.HasData)
+            {
+                CheckValueBounds(values.ReadEncodedValue());
+            }
+        }
+    }
+
+    private static void CheckValueBounds(ReadOnlyMemory<byte> encoded)
+    {
+        // Attribute values are defined by their OID. Validate the boundaries of every nested element while leaving
+        // their application-specific meanings alone. The heap stack permits deep, bounded input without recursion.
+        var pending = new Stack<ReadOnlyMemory<byte>>();
+        pending.Push(encoded);
+        while (pending.TryPop(out var elements))
+        {
+            while (!elements.IsEmpty)
+            {
+                var tag = AsnDecoder.ReadEncodedValue(elements.Span, AsnEncodingRules.DER, out var offset, out var length, out var consumed);
+                if (tag.IsConstructed)
+                {
+                    pending.Push(elements.Slice(offset, length));
+                }
+
+                elements = elements[consumed..];
+            }
+        }
     }
 }
