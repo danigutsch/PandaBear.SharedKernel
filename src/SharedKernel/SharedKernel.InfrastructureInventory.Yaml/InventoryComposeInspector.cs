@@ -36,13 +36,14 @@ public static class InventoryComposeInspector
 
             Dictionary<string, string> images = new(StringComparer.Ordinal);
             var applications = declared.OfType<AuthentikService>().ToArray();
-            if (!AuthentikComposeInspector.Add(applications, declared, host, services, images))
+            if (!AuthentikComposeInspector.Add(applications, declared, host, services, images)
+                || !PaperlessComposeInspector.Add(declared.OfType<PaperlessService>(), host, services, images))
             {
                 return Invalid();
             }
 
             var databases = applications.Select(app => app.Database).ToHashSet(StringComparer.Ordinal);
-            foreach (var service in declared.Where(service => service is not AuthentikService && !(service is PostgresService && databases.Contains(service.Id))))
+            foreach (var service in declared.Where(service => service is not (AuthentikService or PaperlessService) && !(service is PostgresService && databases.Contains(service.Id))))
             {
                 if (services[service.Id] is not JsonObject content || ComposeServiceImage.Read(inventory, host, service, content) is not { } image
                     || !images.TryAdd(service.Id, image))

@@ -21,7 +21,7 @@ internal sealed record GuestDeploymentState(string Digest, string Credentials, s
     internal IEnumerable<string> Differences(ServiceInputs inputs, InventoryService[] services)
     {
         if (Pending != "-" || (Digest == inputs.Digest && Verified != inputs.Digest + ":" + inputs.Credentials
-            && services.Any(service => service is VictoriaLogsService or AuthentikService)))
+            && services.Any(service => service is VictoriaLogsService or AuthentikService or PaperlessService)))
         {
             yield return "finish independent service readback";
         }
@@ -33,7 +33,7 @@ internal sealed record GuestDeploymentState(string Digest, string Credentials, s
 
         if (Credentials != "-" && Credentials != inputs.Credentials)
         {
-            yield return services.Any(service => service is PostgresService) ? "verify changed database credentials before apply" : "apply changed service credentials";
+            yield return services.Any(service => service is PostgresService or PaperlessService) ? "verify changed database credentials before apply" : "apply changed service credentials";
         }
     }
 }

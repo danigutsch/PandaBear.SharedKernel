@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class GuestServiceFiles
 {
     /// <summary>Defines the root ownership, safe directory traversal and Compose project checks shared by guest transactions.</summary>
-    internal const string Files = GuestStandbyFiles.Inspect + "\n" + """
+    internal const string Files = GuestStandbyFiles.Inspect + "\n" + GuestPaperlessFiles.Inspect + "\n" + """
         set -efu
         umask 077
         trusted_tree() (
@@ -66,6 +66,10 @@ internal static class GuestServiceFiles
           [ ! -L "$data" ] && { [ ! -e "$data" ] || [ -d "$data" ]; } || return 1
           layout=$(read_marker "$state/layout.$id") || return 1
           case "$kind" in
+            paperless-library:*)
+              paperless_library "$data" "${kind#paperless-library:}" || return 1
+              [ "$layout" = - ] || [ "$layout" = "$kind:$data" ] || return 1
+              return 0 ;;
             standby:*)
               standby_storage "$data" "${kind#standby:}" || return 1
               [ "$layout" = - ] || [ "$layout" = "$kind:$data" ] || return 1
@@ -84,6 +88,7 @@ internal static class GuestServiceFiles
           else
             [ "$layout" = "$kind:$data" ] && [ -d "$data" ] || return 1
             case "$kind" in
+              paperless) paperless_local "$data" || return 1 ;;
               forgejo|authentik)
                 trusted_tree "$data" no || return 1
                 children="data config"
@@ -106,6 +111,7 @@ internal static class GuestServiceFiles
             esac
           fi
         )
+        validate_layouts() { while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do check_layout "$1" "$2" "$3" || return 1; shift 4; done; }
         write_marker() (
           temporary=$(mktemp "$state/.marker.XXXXXXXXXX")
           trap 'rm -f -- "$temporary"' EXIT
@@ -146,12 +152,11 @@ internal static class GuestServiceFiles
         """;
 
     /// <summary>Revalidates the observed claims under lock, persists ownership and consumes a framed artifact and dotenv stream.</summary>
-    internal const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + GuestAssetFiles.Operations + "\n" + """
+    internal const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + GuestAssetFiles.Operations + "\n" + GuestPaperlessFiles.Prepare + "\n" + """
         state=$1; host=$2; project=$3; observed=$4; observed_credentials=$5; digest=$6; credentials=$7; length=$8; forced=$9; shift 9; roster=$1; helper=$2; observed_pending=$3; attempt=$4; shift 4
         check_state
         if [ "$active" != "$observed" ] || [ "$previous" != "$observed_credentials" ] || [ "$pending" != "$observed_pending" ]; then exit 75; fi
         check_project
-        validate_layouts() { while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do check_layout "$1" "$2" "$3" || return 1; shift 4; done; }
         validate_layouts "$@"
         [ "$(stat -f -c %T /dev/shm)" = tmpfs ]
         docker=/usr/bin/docker
@@ -178,6 +183,12 @@ internal static class GuestServiceFiles
         fi
         while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do
           id=$1; kind=$2; data=$3; shift 4
+          case "$kind" in
+            paperless-library:*)
+              paperless_library "$data" "${kind#paperless-library:}"
+              if [ ! -e "$state/layout.$id" ]; then write_marker "$state/layout.$id" "$kind:$data"; fi
+              continue ;;
+          esac
           trusted_tree "${data%/*}" yes
           if [ ! -d "$data" ]; then
             if [ "$kind" = syncthing ]; then
@@ -188,6 +199,7 @@ internal static class GuestServiceFiles
           fi
           if [ ! -e "$state/layout.$id" ]; then write_marker "$state/layout.$id" "$kind:$data"; fi
           case "$kind" in
+            paperless) paperless_prepare "$data" ;;
             forgejo|authentik)
               children="data config"
               if [ "$kind" = authentik ]; then
@@ -216,6 +228,7 @@ internal static class GuestServiceFiles
         check_state
         [ "$owner" = "$host/$project" ] && [ "$pending" = "$attempt" ] || exit 75
         check_project
+        validate_layouts "$@"
         artifact=$state/compose-$digest.yaml
         regular "$artifact" && [ "$(sha256sum -- "$artifact")" = "$digest  $artifact" ] || exit 75
         docker=/usr/bin/docker
@@ -224,6 +237,13 @@ internal static class GuestServiceFiles
           take_lease "site-operation-$project"
           reserve_databases "$@"
         fi
+        while [ "$#" -gt 0 ]; do
+          if [ "$2" = paperless ]; then
+            cluster=$(paperless_database_id "$3/postgres")
+            write_marker "$state/paperless-db.$1" "$cluster"
+          fi
+          shift 4
+        done
         write_marker "$state/credentials" "$credentials"
         write_marker "$state/active" "$digest"
         write_marker "$state/verified" "$digest:$credentials"

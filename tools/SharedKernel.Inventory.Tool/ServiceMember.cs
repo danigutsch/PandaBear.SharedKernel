@@ -27,6 +27,11 @@ internal sealed record ServiceMember(string Name, InventoryService Owner)
             {
                 yield return new(service.Id + "-worker", service);
             }
+            else if (service is PaperlessService)
+            {
+                yield return new(service.Id + "-db", service);
+                yield return new(service.Id + "-broker", service);
+            }
         }
     }
 }

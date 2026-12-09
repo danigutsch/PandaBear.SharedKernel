@@ -37,6 +37,10 @@ internal static class ServiceValidation
                     ValidateListener(identity.Http.Network, identity.Http.Port, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
                     AuthentikValidation.Validate(identity, inventory.Secrets, ids, field, errors);
                     break;
+                case PaperlessService archive:
+                    ValidateListener(archive.Http.Network, archive.Http.Port, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
+                    archive.Validate(inventory, ids, field, errors);
+                    break;
                 case RestServerService rest:
                     RestServerValidation.Validate(rest, host, inventory.Secrets, ids, listeners, field, errors);
                     break;
@@ -61,7 +65,7 @@ internal static class ServiceValidation
 
                     break;
                 default:
-                    Report(errors, field + ".type", "The service type has no supported provider.");
+                    errors.Add(field + ".type", "The service type has no supported provider.");
                     break;
             }
         }
@@ -72,13 +76,13 @@ internal static class ServiceValidation
     {
         if (!Name(service.Id) || !ids.Add(service.Id))
         {
-            Report(errors, field + ".id", "Expected a unique lower-case resource name.");
+            errors.Add(field + ".id", "Expected a unique lower-case resource name.");
         }
 
         var host = hosts.TryGetValue(service.Host, out var hostIndex) ? siteHosts[hostIndex] : null;
         if (host is null)
         {
-            Report(errors, field + ".host", "The service host is undeclared.");
+            errors.Add(field + ".host", "The service host is undeclared.");
         }
 
         return host;
@@ -88,7 +92,7 @@ internal static class ServiceValidation
     {
         if (days < 1)
         {
-            Report(errors, field + ".retentionDays", "The retention period must be at least one day.");
+            errors.Add(field + ".retentionDays", "The retention period must be at least one day.");
         }
 
         if (http is not null)
@@ -104,7 +108,7 @@ internal static class ServiceValidation
         if (!services.OfType<PostgresService>().Any(db => db.Id == database && db.Host == service.Host)
             || !consumers.Add(database))
         {
-            Report(errors, field + ".database", "Expected a dedicated PostgreSQL service on the same host.");
+            errors.Add(field + ".database", "Expected a dedicated PostgreSQL service on the same host.");
         }
     }
 
@@ -121,12 +125,12 @@ internal static class ServiceValidation
     {
         if (host is not null && host.Addresses.Count(address => address.NetworkId == network) != 1)
         {
-            Report(errors, networkField, "The host must have exactly one address on the endpoint network.");
+            errors.Add(networkField, "The host must have exactly one address on the endpoint network.");
         }
 
         if (port is < 1 or > 65535 || (host is not null && !listeners.Add((host.Id, port))))
         {
-            Report(errors, portField, "Expected a unique TCP port on the service host.");
+            errors.Add(portField, "Expected a unique TCP port on the service host.");
         }
     }
 
@@ -134,14 +138,14 @@ internal static class ServiceValidation
     {
         if (!PostgreSqlIdentifier.IsUnquoted(service.DatabaseName))
         {
-            Report(errors, field + ".databaseName", "Expected a PostgreSQL identifier.");
+            errors.Add(field + ".databaseName", "Expected a PostgreSQL identifier.");
         }
 
         ValidateSecret(service.PasswordSecret, secrets, field + ".passwordSecret", errors);
 
         if (!ids.Add(service.Id + "-db") || !Name(service.PasswordParameter) || !ids.Add(service.PasswordParameter))
         {
-            Report(errors, field + ".passwordParameter", "Database resources and secret parameters require unique resource names.");
+            errors.Add(field + ".passwordParameter", "Database resources and secret parameters require unique resource names.");
         }
     }
 
@@ -151,7 +155,7 @@ internal static class ServiceValidation
         ValidateSecret(binding.Secret, secrets, field + ".passwordSecret", errors);
         if (!Name(binding.Parameter) || !ids.Add(binding.Parameter))
         {
-            Report(errors, field + ".passwordParameter", "The password parameter requires a unique resource name.");
+            errors.Add(field + ".passwordParameter", "The password parameter requires a unique resource name.");
         }
     }
 
@@ -161,7 +165,7 @@ internal static class ServiceValidation
         var reference = SecretRef.Create(value);
         if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
         {
-            Report(errors, field, "Expected a selector in a declared encrypted file.");
+            errors.Add(field, "Expected a selector in a declared encrypted file.");
         }
     }
 
@@ -169,26 +173,27 @@ internal static class ServiceValidation
     {
         var service = services[index];
         var root = service.StorageRoot;
-        if (!root.StartsWith('/', StringComparison.Ordinal) || root.Split('/').Skip(1).Any(part =>
-                part is "" or "." or ".." || !part.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.')))
+        if (!AbsoluteDirectory(root))
         {
-            Report(errors, field + ".storageRoot", "Expected an absolute Linux directory with literal path segments.");
+            errors.Add(field + ".storageRoot", "Expected an absolute Linux directory with literal path segments.");
             return;
         }
 
-        if (services.Take(index).Any(other => other.Host == service.Host && (other.StorageRoot == root
-                || other.StorageRoot.StartsWith(root + "/", StringComparison.Ordinal)
-                || root.StartsWith(other.StorageRoot + "/", StringComparison.Ordinal))))
+        if (services.Take(index).Any(other => other.Host == service.Host && Overlaps(other.StorageRoot, root)))
         {
-            Report(errors, field + ".storageRoot", "Service storage directories on the same host must be disjoint.");
+            errors.Add(field + ".storageRoot", "Service storage directories on the same host must be disjoint.");
         }
     }
+
+    /// <summary>Checks a literal absolute Linux directory.</summary>
+    internal static bool AbsoluteDirectory(string root) => root.StartsWith('/', StringComparison.Ordinal) && root.Split('/').Skip(1).All(part =>
+        part is not ("" or "." or "..") && part.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.'));
+
+    /// <summary>Checks whether two normalized storage directories intersect.</summary>
+    internal static bool Overlaps(string left, string right) => left == right || left.StartsWith(right + "/", StringComparison.Ordinal) || right.StartsWith(left + "/", StringComparison.Ordinal);
 
     /// <summary>Checks a deterministic Aspire resource name.</summary>
     internal static bool Name(string value) => value.Length is > 0 and <= 48
         && value[0] is >= 'a' and <= 'z' && value[^1] != '-' && !value.Contains("--", StringComparison.Ordinal)
         && value.All(ch => ch is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
-
-    private static void Report(ValidationErrors errors, string field, string message) =>
-        errors.Add(Result.Invalid(detail: message, field: field, message: message));
 }

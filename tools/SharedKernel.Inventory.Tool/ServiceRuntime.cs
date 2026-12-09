@@ -102,6 +102,14 @@ internal static class ServiceRuntime
                 }
 
                 break;
+            case PaperlessService archive:
+                PaperlessRuntime.Mounts(archive, member, mounts);
+                if (member == archive.Id)
+                {
+                    AddHttp(archive.Http, "8000/tcp");
+                }
+
+                break;
             case PostgresService:
                 mounts.Add("/var/lib/postgresql", (service.StorageRoot, true));
                 break;

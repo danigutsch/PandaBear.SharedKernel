@@ -1,0 +1,175 @@
+{
+  "services": {
+    "archive-db": {
+      "image": "docker.io/library/postgres@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+      "environment": {
+        "POSTGRES_HOST_AUTH_METHOD": "scram-sha-256",
+        "POSTGRES_INITDB_ARGS": "--auth-host=scram-sha-256 --auth-local=scram-sha-256",
+        "POSTGRES_USER": "paperless",
+        "POSTGRES_PASSWORD": "${DOCS_DATABASE}",
+        "POSTGRES_DB": "paperless"
+      },
+      "expose": [
+        "5432"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "target": "/var/lib/postgresql/data",
+          "source": "/srv/grove/filing/postgres",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "aspire"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "pg_isready",
+          "-U",
+          "paperless",
+          "-d",
+          "paperless"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 10,
+        "start_period": "15s"
+      }
+    },
+    "archive-broker": {
+      "image": "docker.io/library/redis@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53",
+      "expose": [
+        "6379"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "target": "/data",
+          "source": "/srv/grove/filing/redis",
+          "read_only": false
+        }
+      ],
+      "networks": [
+        "aspire"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 10,
+        "start_period": "15s"
+      }
+    },
+    "archive": {
+      "image": "ghcr.io/paperless-ngx/paperless-ngx@sha256:d704e84f88300eb6ab001ab15720a2330ff99169cf9f94d6b8fcc44b63a84c84",
+      "command": [
+        "-eu",
+        "-c",
+        "test -f /run/paperless-library; actual=$$(sha256sum /run/paperless-library); test \"$${actual%% *}\" = \"$$1\"; exec /init",
+        "library-guard",
+        "683a9782ef9a0818157ee0fba2e16d65adb2808b29f1d9b89c550e156b682c86"
+      ],
+      "entrypoint": [
+        "/bin/sh"
+      ],
+      "environment": {
+        "PAPERLESS_DBHOST": "archive-db",
+        "PAPERLESS_DBPORT": "5432",
+        "PAPERLESS_DBNAME": "paperless",
+        "PAPERLESS_DBUSER": "paperless",
+        "PAPERLESS_DBPASS": "${DOCS_DATABASE}",
+        "PAPERLESS_REDIS": "redis://archive-broker:6379/0",
+        "PAPERLESS_URL": "https://archive.example.test",
+        "PAPERLESS_ADMIN_USER": "registrar",
+        "PAPERLESS_ADMIN_MAIL": "registrar@example.test",
+        "PAPERLESS_ADMIN_PASSWORD": "${DOCS_PASSWORD}",
+        "PAPERLESS_SECRET_KEY": "${DOCS_SIGNING}",
+        "PAPERLESS_CONSUMER_POLLING_INTERVAL": "30",
+        "PAPERLESS_CONSUMER_STABILITY_DELAY": "15",
+        "PAPERLESS_TASK_WORKERS": "1",
+        "PAPERLESS_THREADS_PER_WORKER": "1",
+        "PAPERLESS_OCR_LANGUAGE": "eng",
+        "PAPERLESS_APPS": "allauth.socialaccount.providers.openid_connect",
+        "PAPERLESS_SOCIALACCOUNT_PROVIDERS": "${DOCS_OIDC}"
+      },
+      "ports": [
+        "192.0.2.86:9420:8000"
+      ],
+      "expose": [
+        "8000"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "target": "/usr/src/paperless/data",
+          "source": "/srv/grove/filing/data",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "target": "/usr/src/paperless/media",
+          "source": "/mnt/grove-library/filing/media",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "target": "/usr/src/paperless/consume",
+          "source": "/mnt/grove-library/filing/consume",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "target": "/usr/src/paperless/export",
+          "source": "/mnt/grove-library/filing/export",
+          "read_only": false
+        },
+        {
+          "type": "bind",
+          "target": "/run/paperless-library",
+          "source": "/mnt/grove-library/filing/.paperless-library",
+          "read_only": true
+        }
+      ],
+      "depends_on": {
+        "archive-db": {
+          "condition": "service_healthy"
+        },
+        "archive-broker": {
+          "condition": "service_healthy"
+        }
+      },
+      "networks": [
+        "aspire"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "-o",
+          "/dev/null",
+          "http://localhost:8000/accounts/login/"
+        ],
+        "interval": "20s",
+        "timeout": "5s",
+        "retries": 8,
+        "start_period": "90s"
+      },
+      "stop_grace_period": "60s"
+    }
+  },
+  "networks": {
+    "aspire": {
+      "driver": "bridge"
+    }
+  }
+}

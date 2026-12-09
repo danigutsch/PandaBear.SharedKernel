@@ -11,14 +11,14 @@ internal static class AuthentikComposeInspector
         foreach (var application in applications)
         {
             var database = declared.OfType<PostgresService>().SingleOrDefault(item => item.Id == application.Database && item.Host == application.Host);
-            if (database is null || !Approve(application.Database, AuthentikDataServices.Database(database, application.StandbySystemIdentifier), native, images)
-                || !Approve(application.Id, AuthentikWriterContract.Render(application, database, host, "server"), native, images)
-                || !Approve(application.Id + "-worker", AuthentikWriterContract.Render(application, database, host, "worker"), native, images))
+            if (database is null || !ComposeResourceContract.Add(application.Database, AuthentikDataServices.Database(database, application.StandbySystemIdentifier), native, images)
+                || !ComposeResourceContract.Add(application.Id, AuthentikWriterContract.Render(application, database, host, "server"), native, images)
+                || !ComposeResourceContract.Add(application.Id + "-worker", AuthentikWriterContract.Render(application, database, host, "worker"), native, images))
             {
                 return false;
             }
 
-            if (application.StandbySystemIdentifier is not null && !Approve(application.Id + "-cache", AuthentikDataServices.Cache(application), native, images))
+            if (application.StandbySystemIdentifier is not null && !ComposeResourceContract.Add(application.Id + "-cache", AuthentikDataServices.Cache(application), native, images))
             {
                 return false;
             }
@@ -26,18 +26,4 @@ internal static class AuthentikComposeInspector
 
         return true;
     }
-
-    private static bool Approve(string name, JsonObject expected, JsonObject services, Dictionary<string, string> images)
-    {
-        if (services[name] is not JsonObject actual || actual.Count != expected.Count || !expected.All(field => field.Key == "volumes"
-            ? SameMounts(actual[field.Key], field.Value!.AsArray()) : JsonNode.DeepEquals(actual[field.Key], field.Value)))
-        {
-            return false;
-        }
-
-        return images.TryAdd(name, (string)expected["image"]!);
-    }
-
-    private static bool SameMounts(JsonNode? mounts, JsonArray expected) => mounts is JsonArray actual && actual.Count == expected.Count
-        && expected.All(required => actual.Any(candidate => JsonNode.DeepEquals(candidate, required)));
 }

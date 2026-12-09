@@ -55,7 +55,7 @@ public sealed class AuthentikArtifactTests
     {
         ArgumentNullException.ThrowIfNull(path);
         var (site, native) = await AuthentikArtifactFixture.Load(TestContext.Current.CancellationToken);
-        AuthentikArtifactFixture.Change(native, path, json);
+        ComposeArtifactMutation.Change(native, path, json);
 
         var approved = InventoryComposeInspector.Images(site, "lab-cedar", native.ToJsonString());
 

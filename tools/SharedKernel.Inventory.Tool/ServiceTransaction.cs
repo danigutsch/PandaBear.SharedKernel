@@ -13,7 +13,8 @@ internal sealed class ServiceTransaction(InventoryHost host, InventoryService[] 
 
     private string Roster => string.Join(' ', ServiceMember.Active(services).Select(member => member.Name));
 
-    private string Helper => services.OfType<PostgresService>().FirstOrDefault() is { } db ? inputs.Images[db.Id] : "-";
+    private string Helper => services.OfType<PostgresService>().FirstOrDefault() is { } db ? inputs.Images[db.Id]
+        : services.OfType<PaperlessService>().FirstOrDefault() is { } archive ? inputs.Images[archive.Id + "-db"] : "-";
 
     /// <summary>Runs the reviewed Compose project under the normal locks and leaves the attempt pending.</summary>
     internal async Task<Result> Start(ServiceObservation state, ServicePasswords passwords, CancellationToken token)
