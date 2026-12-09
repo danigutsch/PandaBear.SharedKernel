@@ -1,0 +1,15 @@
+schemaVersion: 1
+networks: []
+roles: []
+hosts: []
+monitoringPairs:
+  - id: workshop
+    statusIngress: https://uptime.workshop.example
+    authorizationEndpoint: https://accounts.workshop.example/application/o/authorize/
+    directStatus: http://192.0.2.83:8082
+    notifications: https://alerts.workshop.example
+    standbyStatus: https://watch.workshop.example
+    standbyNotifications: https://pager.workshop.example
+    topic: workshop-alerts
+    requiredErrorHeaders: [Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, X-Frame-Options]
+    forbiddenErrorHeaders: [Server]
