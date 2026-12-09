@@ -56,12 +56,13 @@ internal static class ServiceObservationFixture
 
             if (args[^1] == store)
             {
-                return new ProcessOutput(0, """[{"Type":"bind","RW":true,"Destination":"/var/lib/postgresql","Source":"/srv/test/database"}]""" + "\n{}");
+                return new ProcessOutput(0, """[{"Type":"bind","RW":true,"Destination":"/var/lib/postgresql","Source":"/srv/test/database"}]""" + "\n{}\n{\"site_aspire\":{}}");
             }
 
             const string runtime = """
                 [{"Type":"bind","RW":true,"Destination":"/etc/gitea","Source":"/srv/test/forge/config"},{"Type":"bind","RW":true,"Destination":"/var/lib/gitea","Source":"/srv/test/forge/data"}]
                 {"3000/tcp":[{"HostIp":"2001:db8::b","HostPort":"8181"}]}
+                {"site_aspire":{}}
                 """;
             return new ProcessOutput(0, scenario switch
             {

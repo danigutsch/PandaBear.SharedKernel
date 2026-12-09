@@ -10,13 +10,17 @@ namespace SharedKernel.SiteAppHost;
 internal static class SiteComposition
 {
     /// <summary>Projects the validated site services for one host into the AppHost.</summary>
-    internal static void Add(IDistributedApplicationBuilder builder, Inventory inventory, string host, bool disposable)
+    internal static void Add(IDistributedApplicationBuilder builder, Inventory inventory, string host, bool disposable,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? scrapeFiles = null, string? runDirectory = null)
     {
         var environment = builder.AddDockerComposeEnvironment("compose");
         environment.Resource.DashboardEnabled = false;
         var services = inventory.Services.Where(service => service.Host == host).OrderBy(service => service.Id, StringComparer.Ordinal).ToArray();
         var databases = services.OfType<PostgresService>().ToDictionary(service => service.Id, service => AddDatabase(builder, service, disposable), StringComparer.Ordinal);
         var addresses = inventory.Hosts.Single(item => item.Id == host).Addresses;
+        RestServerComposition.AddForHost(builder, services, addresses, disposable);
+        TelemetryComposition.AddForHost(builder, environment, services, addresses, disposable, scrapeFiles, runDirectory);
+
         foreach (var service in services.OfType<ForgejoService>())
         {
             AddForgejo(builder, databases[service.Database], service, addresses, disposable);
@@ -99,13 +103,15 @@ internal static class SiteComposition
         }
     }
 
-    private static string PublishedEndpoint(IReadOnlyList<InventoryAddress> addresses, string network, int port)
+    /// <summary>Formats the selected host address and port for the Compose publisher.</summary>
+    internal static string PublishedEndpoint(IReadOnlyList<InventoryAddress> addresses, string network, int port)
     {
         var address = addresses.Single(item => item.NetworkId == network).Value;
         var host = address.Contains(':', StringComparison.Ordinal) ? $"[{address}]" : address;
         return string.Create(CultureInfo.InvariantCulture, $"{host}:{port}");
     }
 
-    private static Volume Bind(string source, string target)
+    /// <summary>Creates a writable bind for a declared persistent directory.</summary>
+    internal static Volume Bind(string source, string target)
         => new() { Name = target, Type = "bind", Source = source, Target = target, ReadOnly = false };
 }

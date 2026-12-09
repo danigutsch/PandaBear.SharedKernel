@@ -6,3 +6,15 @@ SharedKernel.InfrastructureInventory.Yaml.InventoryVariableRenderer
 static SharedKernel.InfrastructureInventory.Yaml.InventoryVariableRenderer.Render(SharedKernel.InfrastructureInventory.Inventory! inventory, string! destination) -> SharedKernel.Results.Result<string!>
 SharedKernel.InfrastructureInventory.Yaml.InventoryComposeInspector
 static SharedKernel.InfrastructureInventory.Yaml.InventoryComposeInspector.Images(SharedKernel.InfrastructureInventory.Inventory! inventory, string! hostId, string! yaml) -> SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>
+SharedKernel.InfrastructureInventory.Yaml.MetricsScrapeFiles
+static SharedKernel.InfrastructureInventory.Yaml.MetricsScrapeFiles.Read(string! siteRoot, SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration! scrape, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>>!
+static SharedKernel.InfrastructureInventory.Yaml.MetricsScrapeFiles.PublishedDirectory(SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration! scrape) -> string!
+static SharedKernel.InfrastructureInventory.Yaml.MetricsScrapeFiles.PublishedFile(string! nativePath) -> string!
+const SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.Challenge = "(wget -S -O /dev/null http://127.0.0.1:8000/ 2>&1 || :) | grep -Eq 'HTTP/1[.]1 401'" -> string!
+const SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.Image = "docker.io/restic/rest-server@sha256:d2aff06f47eb38637dff580c3e6bce4af98f386c396a25d32eb6727ec96214a5" -> string!
+const SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.ImageDigest = "d2aff06f47eb38637dff580c3e6bce4af98f386c396a25d32eb6727ec96214a5" -> string!
+SharedKernel.InfrastructureInventory.Yaml.RestServerComposeInspector
+SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile
+static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeInspector.Matches(SharedKernel.InfrastructureInventory.RestServerService! service, SharedKernel.InfrastructureInventory.InventoryHost! host, System.Text.Json.Nodes.JsonObject! native) -> bool
+static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.Arguments(SharedKernel.InfrastructureInventory.RestServerService! service, bool compose) -> string![]!
+static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.EnvironmentName(int index) -> string!

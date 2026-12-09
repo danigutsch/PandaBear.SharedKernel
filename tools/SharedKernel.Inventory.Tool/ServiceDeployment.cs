@@ -21,13 +21,19 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
     {
         var services = host.Site.Services.Where(service => service.Host == host.Host.Id).OrderBy(static service => service.Id, StringComparer.Ordinal).ToArray();
         return await new ServiceDeployment(host.Host, services, ServiceGuest.Connect(host), inputs).Run(verb,
-            (databases, ct) => ServicePasswords.Read(databases, inputs.SecretRoot, identity!, ct), report, token).ConfigureAwait(false);
+            (selected, ct) => ServicePasswords.Read(selected, inputs.SecretRoot, identity!, ct), report, token).ConfigureAwait(false);
     }
 
     /// <summary>Executes a selected placement with the native observation, credential and apply boundaries supplied by its caller.</summary>
     internal async Task<Result> Run(string verb,
-        Func<PostgresService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, TextWriter report, CancellationToken token)
+        Func<InventoryService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, TextWriter report, CancellationToken token)
     {
+        if (await ServiceNetworkObservation.Unavailable(services, guest.Observer, token).ConfigureAwait(false) is { } network)
+        {
+            await report.WriteLineAsync(("provide existing Docker bridge " + network).AsMemory(), token).ConfigureAwait(false);
+            return verb == "plan" ? Result.Ok() : Result.Error("A declared external bridge is unavailable on the selected guest.");
+        }
+
         var state = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
         if (state.IsFailure)
         {
@@ -46,14 +52,15 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
             await report.WriteLineAsync(difference.AsMemory(), token).ConfigureAwait(false);
         }
 
-        if (verb == "plan" || state.Value.Changes.Count == 0)
+        if (verb != "apply")
         {
-            return Result.Ok();
+            return verb == "plan" || state.Value.Changes.Count == 0
+                ? Result.Ok() : Result.Error("Service verification found differences on the selected guest.");
         }
 
-        if (verb == "verify")
+        if (state.Value.Changes.Count == 0)
         {
-            return Result.Error("Service verification found differences on the selected guest.");
+            return await VerifyConverged(state.Value, openPasswords, token).ConfigureAwait(false);
         }
 
         if (state.Value.ExtraMembers)
@@ -61,7 +68,7 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
             return Result.Error("An existing service requires a reviewed removal or storage migration before this placement can be applied.");
         }
 
-        var opened = await openPasswords(databases, token).ConfigureAwait(false);
+        var opened = await openPasswords(services, token).ConfigureAwait(false);
         if (opened.IsFailure)
         {
             return opened.ToResult();
@@ -69,6 +76,24 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
 
         using var passwords = opened.Value;
         return await Apply(state.Value, passwords, databases, token).ConfigureAwait(false);
+    }
+
+    private async Task<Result> VerifyConverged(ServiceObservation state, Func<InventoryService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, CancellationToken token)
+    {
+        var logs = services.OfType<VictoriaLogsService>().ToArray();
+        if (logs.Length == 0)
+        {
+            return Result.Ok();
+        }
+
+        var opened = await openPasswords(logs, token).ConfigureAwait(false);
+        if (opened.IsFailure)
+        {
+            return opened.ToResult();
+        }
+
+        using var passwords = opened.Value;
+        return await VerifyCredentials(state, passwords, token).ConfigureAwait(false);
     }
 
     private async Task<Result> Apply(ServiceObservation state, ServicePasswords passwords, PostgresService[] databases, CancellationToken token)
@@ -83,10 +108,12 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
         }
 
         var management = selectedHost.Management!;
+        var assets = new ServiceAssets(inputs.Assets);
+        var helper = databases.Length == 0 ? "-" : inputs.Images[databases[0].Id];
         var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, selectedHost.Id, management.Project, GuestServiceFiles.Apply,
             state.Digest, state.Credentials, inputs.Digest, inputs.Credentials, inputs.Compose.Length.ToString(CultureInfo.InvariantCulture),
-            state.Digest == inputs.Digest ? string.Join(' ', state.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), inputs.Images[services[0].Id], .. ServiceGuest.Layout(services)]);
-        var framed = passwords.Frame(inputs.Compose);
+            state.Digest == inputs.Digest ? string.Join(' ', state.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), helper, .. ServiceGuest.Layout(services), "--assets", .. assets.Arguments]);
+        var framed = passwords.Frame(inputs.Compose, assets.Contents);
         try
         {
             var applied = await guest.Send(command, framed, token).ConfigureAwait(false);
@@ -101,7 +128,25 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
         }
 
         var after = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
-        return after.IsFailure ? after.ToResult() : after.Value.Changes.Count == 0 ? Result.Ok() : Result.Error("Independent Docker and application readback did not converge.");
+        if (after.IsFailure || after.Value.Changes.Count != 0)
+        {
+            return after.IsFailure ? after.ToResult() : Result.Error("Independent Docker and application readback did not converge.");
+        }
+
+        return await VerifyCredentials(after.Value, passwords, token).ConfigureAwait(false);
+    }
+
+    private async Task<Result> VerifyCredentials(ServiceObservation state, ServicePasswords passwords, CancellationToken token)
+    {
+        foreach (var logs in services.OfType<VictoriaLogsService>())
+        {
+            if (!await TelemetryReadback.Authenticate(guest, selectedHost, logs, state.Containers[logs.Id], passwords, token).ConfigureAwait(false))
+            {
+                return Result.Error("The approved VictoriaLogs credential did not pass protected readback.");
+            }
+        }
+
+        return Result.Ok();
     }
 
     private static async Task<Result> AuthenticateExisting(IProcessRunner observer, ServiceGuest guest, ServicePasswords passwords, PostgresService[] databases, IReadOnlyDictionary<string, string> members, CancellationToken token)

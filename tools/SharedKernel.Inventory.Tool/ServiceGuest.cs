@@ -25,7 +25,17 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
 
     /// <summary>Determines the native layout expected for each declared service.</summary>
     internal static string[] Layout(IEnumerable<InventoryService> services) =>
-        [.. services.SelectMany(static service => new[] { service.Id, service is PostgresService ? "postgres" : "forgejo", service.StorageRoot, service is PostgresService db ? db.DatabaseName : "-" })];
+        [.. services.SelectMany(static service => new[] { service.Id, Kind(service), service.StorageRoot, service is PostgresService db ? db.DatabaseName : "-" })];
+
+    private static string Kind(InventoryService service) => service switch
+    {
+        PostgresService => "postgres",
+        ForgejoService => "forgejo",
+        VictoriaMetricsService => "victoria-metrics",
+        VictoriaLogsService => "victoria-logs",
+        RestServerService => "rest-server",
+        _ => throw new ArgumentException("The selected service has no native storage layout.", nameof(service)),
+    };
 
     /// <summary>Runs a read-only guest process and returns only its selected public output.</summary>
     internal static async Task<Result<string>> Read(IProcessRunner observer, string command, string[] arguments, CancellationToken token)

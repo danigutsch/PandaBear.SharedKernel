@@ -60,3 +60,54 @@ After sign-in, read the owner account and a private repository through the prote
 curl --fail --user "$owner_login" "${external_url%/}/api/v1/user"
 curl --fail --user "$owner_login" "${external_url%/}/api/v1/repos/$owner_login/$repository"
 ```
+
+## Telemetry storage
+
+The `victoriametrics` and `victorialogs` service declarations select the single-node vendor images. Both retain data in the site’s `storageRoot` and use the declared retention period. Set `httpNetwork` and `httpPort` together to publish a listener on the selected host address. Omit them to keep the service on the Compose network. See the [synthetic telemetry site](../../../samples/homelab/apphost/telemetry.yaml).
+
+VictoriaMetrics accepts Prometheus and OpenTelemetry samples. Its container checks the native HTTP health endpoint. VictoriaLogs applies the byte limit and the journal stream fields declared by the site. Its secret Aspire parameter supplies HTTP basic authentication. Configure `systemd-journal-upload` with the base URL `/insert/journald`. A raw HTTP client posts journal export data to `/insert/journald/upload`. Readers query `/select/logsql/query`. Aspire checks `/health` over HTTP. The pinned VictoriaLogs image contains only the service executable, so its Compose deployment needs an HTTP probe from outside the container. [VictoriaLogs journald ingestion](https://docs.victoriametrics.com/victorialogs/data-ingestion/journald/)
+
+The AppHost configures both images through Aspire’s container API. The evaluated VictoriaLogs provider, `YMJake.Aspire.Hosting.VictoriaLogs` 0.1.0-alpha.1, published under Aspire 17.0.1. Its NuGet metadata supplied no licensing terms or source repository URL, and it generated a different data mount. The AppHost keeps the digest pins, native arguments, restart policy and site-owned bind mounts explicit. [Provider metadata](https://www.nuget.org/packages/YMJake.Aspire.Hosting.VictoriaLogs/0.1.0-alpha.1)
+
+A telemetry service can also declare `externalNetworks: [ingress]` to join an existing user-defined Docker bridge. The published project adds only the selected services to that bridge. The guest verifies bridge availability before apply and checks actual membership afterwards. For a disposable local run, resources share Aspire’s isolated network.
+
+### Prometheus scraping
+
+An optional `scrape` mapping on a VictoriaMetrics service declares a native Prometheus configuration, its file-discovery inputs and its credential selectors. Paths are relative to the site YAML. Each file carries its own SHA-256 digest. The publisher verifies the same bytes it renders, writes the reviewed files beside the Compose manifest under `site-config/<digest>/`, and mounts the configuration file and discovery directory read-only at `/etc/prometheus/scrape.yml` and `/etc/victoriametrics/targets`. The site’s authentication substitutions resolve through secret Aspire parameters.
+
+```yaml
+scrape:
+  config:
+    path: monitoring/scrape.yml
+    sha256: <SHA-256 of scrape.yml>
+  targets:
+    - path: monitoring/targets/applications.yml
+      sha256: <SHA-256 of applications.yml>
+  usernames: {EXPORTER_USER: monitor}
+  credentials:
+    - variable: EXPORTER_TOKEN
+      parameter: exporter-token
+      secret: monitoring.sops.yaml#token
+```
+
+A public `basic_auth.username` can reference `%{EXPORTER_USER}`. Passwords and bearer tokens use encrypted selectors. In this example the native scrape configuration uses `%{EXPORTER_TOKEN}` in its authorization credentials. VictoriaMetrics rereads its main configuration every minute and file-discovery targets every 15 seconds. Change the site’s digest and republish to deploy revised files.
+
+## Append-only restic repositories
+
+A `rest-server` declaration places the pinned rest-server 0.14.0 container on a host. Set `storageRoot` to the persistent repository directory mounted at `/data`. Each account declares a lowercase `username`, a unique secret Aspire parameter in `hashParameter`, and an encrypted bcrypt verifier in `hashSecret`. The selector must point into a declared SOPS file. The publisher orders accounts by username and writes Compose parameter references. For example, `hashParameter: archivist-verifier` produces `${ARCHIVIST_VERIFIER}`. [Synthetic site](../../../samples/homelab/apphost/rest-server.yaml)
+
+The AppHost uses Aspire 17’s container and parameter APIs to configure the upstream image. The integration gallery listed no restic hosting provider when this resource was selected. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [rest-server 0.14.0](https://github.com/restic/rest-server/blob/v0.14.0/README.md)
+
+The native server starts with `--private-repos --append-only`. It reads its account file from a mode-0600 file on the container’s memory filesystem. Docker administrators can inspect the verifier parameters in the container configuration. The client retains its HTTP password and its independent repository encryption password. Set `httpNetwork` and `httpPort` together to expose the HTTP listener on a selected host address. Omit both to keep traffic on the Compose network. Terminate HTTPS at the site’s trusted gateway before sending Basic credentials across an untrusted network. Anonymous requests return HTTP 401.
+
+On a client, select a repository beneath that client’s own username and supply credentials through its private environment or credential manager. Set `RESTIC_REST_USERNAME` and `RESTIC_REST_PASSWORD` for HTTP authentication. Set `RESTIC_PASSWORD_FILE` to the private file containing the repository encryption password. A client with valid HTTP credentials can append backups. The server rejects deletion of existing snapshots through that endpoint. Inspect a known snapshot and restore into a fresh directory to establish what is recoverable.
+
+```sh
+export RESTIC_REPOSITORY="rest:https://backup.example.net/$RESTIC_REST_USERNAME/workstation/"
+restic snapshots --json
+restic check --read-data
+restic restore "$snapshot_id" --target "$new_empty_directory"
+sha256sum "$new_empty_directory/$known_file"
+```
+
+Compare the digest with a receipt retained independently of the server. Select the historical snapshot by its full ID when newer backups exist. The Linux container uses the declared bind mount. The macOS provider still requires a separate native check that its removable repository volume is mounted before its service starts.
