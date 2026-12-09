@@ -220,6 +220,12 @@ inventory dns-records apply --records records.yml --api https://dns-admin.worksh
 
 For a self-test, stage a configuration containing an invalid integration setting and an independently invalid HTTP settings object, then add `--expect-rejection`. Both native validators must report their own schema failure. A missing image, schema import failure, timeout or interrupted check requires another run.
 
+### Controller WebSocket sessions
+
+`inventory websocket-session home-assistant --endpoint ws://localhost:8123/api/websocket` opens one Home Assistant controller session. Use `wss://` for TLS. For middleware use `inventory websocket-session truenas --endpoint wss://nas.example/api/current`. TLS uses Microsoft’s platform certificate chain and hostname checks. `--ca-bundle` selects a PEM file containing the controller’s trusted roots. `--timeout` sets the connection and per-command deadline in seconds, including time spent waiting for a matching response.
+
+The controller exchanges UTF-8 JSON objects over standard input and output. Prefix each object with its four-byte unsigned big-endian byte length. Each complete local or remote message may contain up to 16 MiB. A successful connection writes `{"ok":true,"ready":true}`. Home Assistant requires `{"op":"authenticate","token":"..."}` before `{"op":"call","method":"get_config","params":{}}`. TrueNAS uses `{"op":"call","method":"system.version","params":[]}` and the site's native authentication methods. Replies contain `ok` and either `result` or `error`. A rejected application call allows another request on the same connection. Closing input or sending `{"op":"close"}` ends the session. Supply credentials over the inherited pipe and keep its contents private.
+
 ### Offline bundle verification
 
 `inventory storage verify-bundle --archive bundle.tar.gz --manifest expected.json` compares a local, decrypted recovery archive with an independent UTF-8 manifest. A version 1 manifest records every expected regular file. A null value checks that the file exists. A 64-digit hexadecimal SHA-256 value also checks its contents.
