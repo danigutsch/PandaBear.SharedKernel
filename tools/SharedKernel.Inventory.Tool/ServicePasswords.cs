@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.InfrastructureInventory;
@@ -13,9 +14,14 @@ internal sealed class ServicePasswords : IDisposable
 {
     private readonly Dictionary<string, SecretBytes> values = new(StringComparer.Ordinal);
 
-    /// <summary>Resolves each distinct database variable from the verified encrypted snapshot.</summary>
-    internal static async Task<Result<ServicePasswords>> Read(IEnumerable<PostgresService> databases, string root, string identityPath, CancellationToken token)
+    /// <summary>Resolves each declared service parameter from the verified encrypted snapshot.</summary>
+    internal static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, string root, string identityPath, CancellationToken token)
     {
+        if (!services.Any(service => service.Credentials.Count != 0))
+        {
+            return Result.Ok(new ServicePasswords());
+        }
+
         var identity = AgeIdentityRef.Create(identityPath);
         var executable = PathExecutableResolver.Default.Find("sops");
         if (identity.IsFailure || executable is null)
@@ -24,27 +30,27 @@ internal sealed class ServicePasswords : IDisposable
         }
 
         var sops = new ProcessSopsTool(new SystemToolRunner(), executable);
-        return await Read(databases, (reference, ct) => sops.DecryptValue(root, reference, identity.Value, ct), token).ConfigureAwait(false);
+        return await Read(services, (reference, ct) => sops.DecryptValue(root, reference, identity.Value, ct), token).ConfigureAwait(false);
     }
 
     /// <summary>Validates decrypted scalar bytes before they can enter the native dotenv channel.</summary>
-    internal static async Task<Result<ServicePasswords>> Read(IEnumerable<PostgresService> databases, Func<SecretRef, CancellationToken, Task<Result<SecretBytes>>> decrypt, CancellationToken token)
+    internal static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, Func<SecretRef, CancellationToken, Task<Result<SecretBytes>>> decrypt, CancellationToken token)
     {
         ServicePasswords? passwords = new();
         try
         {
-            foreach (var db in databases)
+            foreach (var binding in services.SelectMany(service => service.Credentials))
             {
-                var value = await decrypt(SecretRef.Create(db.PasswordSecret).Value, token).ConfigureAwait(false);
+                var value = await decrypt(SecretRef.Create(binding.Secret).Value, token).ConfigureAwait(false);
                 if (value.IsFailure)
                 {
-                    return Result.Error<ServicePasswords>("A declared database credential could not be decrypted.");
+                    return Result.Error<ServicePasswords>("A declared service credential could not be decrypted.");
                 }
 
-                passwords.values.Add(db.ComposePasswordVariable, value.Value);
+                passwords.values.Add(binding.ComposeVariable, value.Value);
                 if (!Valid(value.Value))
                 {
-                    return Result.Error<ServicePasswords>("A database password must be a nonempty UTF-8 scalar with supported control characters.");
+                    return Result.Error<ServicePasswords>("A service credential must be a nonempty UTF-8 scalar with supported control characters.");
                 }
             }
 
@@ -61,13 +67,44 @@ internal sealed class ServicePasswords : IDisposable
     /// <summary>Copies one password into caller-owned memory for a single authentication probe.</summary>
     internal byte[] ForDatabase(PostgresService database) => values[database.ComposePasswordVariable].AsSpan().ToArray();
 
-    /// <summary>Frames the exact Compose bytes followed by a double-quoted native dotenv stream.</summary>
-    internal byte[] Frame(ReadOnlySpan<byte> compose)
+    /// <summary>Builds a curl configuration carrying one HTTP basic credential over the private input pipe.</summary>
+    internal byte[] ForLogs(VictoriaLogsService service)
     {
-        var size = compose.Length + values.Sum(static pair => Encoding.ASCII.GetByteCount(pair.Key) + 4 + pair.Value.Length * 2);
+        var password = values[service.Password.ComposeVariable].AsSpan();
+        var userLength = Encoding.UTF8.GetByteCount(service.Username);
+        var pair = GC.AllocateUninitializedArray<byte>(userLength + 1 + password.Length, pinned: true);
+        try
+        {
+            Encoding.UTF8.GetBytes(service.Username, pair.AsSpan());
+            pair[userLength] = (byte)':';
+            password.CopyTo(pair.AsSpan(userLength + 1));
+            ReadOnlySpan<byte> prefix = "header = \"Authorization: Basic "u8;
+            var config = GC.AllocateUninitializedArray<byte>(prefix.Length + Base64.GetMaxEncodedToUtf8Length(pair.Length) + 2, pinned: true);
+            prefix.CopyTo(config);
+            Base64.EncodeToUtf8(pair, config.AsSpan(prefix.Length), out _, out var count);
+            config[prefix.Length + count] = (byte)'"';
+            config[^1] = (byte)'\n';
+            return config;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(pair);
+        }
+    }
+
+    /// <summary>Frames the exact Compose bytes followed by a double-quoted native dotenv stream.</summary>
+    internal byte[] Frame(ReadOnlySpan<byte> compose, IReadOnlyList<byte[]>? assets = null)
+    {
+        var size = checked(compose.Length + (assets?.Sum(static bytes => bytes.Length) ?? 0)) + values.Sum(static pair => Encoding.ASCII.GetByteCount(pair.Key) + 4 + pair.Value.Length * 2);
         var result = GC.AllocateUninitializedArray<byte>(size, pinned: true);
         compose.CopyTo(result);
         var offset = compose.Length;
+        foreach (var asset in assets ?? [])
+        {
+            asset.CopyTo(result, offset);
+            offset += asset.Length;
+        }
+
         foreach (var (name, value) in values)
         {
             offset += Encoding.ASCII.GetBytes(name, result.AsSpan(offset));

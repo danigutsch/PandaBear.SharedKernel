@@ -25,24 +25,26 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
             return Result.Error<ServiceObservation>("The guest deployment state or data directories do not match the selected host's ownership.");
         }
 
-        var members = await ServiceGuest.Read(observer, "/usr/bin/docker", ["ps", "-a", "--filter", "label=com.docker.compose.project=" + management.Project, "--format", "{{.ID}}|{{.Label \"com.docker.compose.service\"}}"], token).ConfigureAwait(false);
+        var members = await Members(observer, management.Project, token).ConfigureAwait(false);
         if (members.IsFailure)
         {
             return Result<ServiceObservation>.FromError(members.ErrorDetails);
         }
 
-        Dictionary<string, string> containers = new(StringComparer.Ordinal);
-        foreach (var member in members.Value.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (member.Split('|') is not [var id, var name] || id.Length is < 12 or > 64 || !id.All(char.IsAsciiHexDigit)
-                || name.Length is 0 or > 63 || !name.All(static c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '-' or '_') || !containers.TryAdd(name, id))
-            {
-                return Result.Error<ServiceObservation>("The guest reported ambiguous Compose project membership.");
-            }
-        }
-
+        var containers = members.Value;
         List<string> changes = [];
         List<string> recreate = [];
+        var assets = await new ServiceAssets(inputs.Assets).Ready(observer, management.StateRoot, token).ConfigureAwait(false);
+        if (assets.IsFailure)
+        {
+            return Result<ServiceObservation>.FromError(assets.ErrorDetails);
+        }
+
+        if (!assets.Value)
+        {
+            changes.Add("install approved scrape configuration");
+        }
+
         if (digest != inputs.Digest)
         {
             changes.Add("apply reviewed Compose artifact " + inputs.Digest);
@@ -50,15 +52,11 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
 
         if (credentials != "-" && credentials != inputs.Credentials)
         {
-            changes.Add("verify changed database credentials before apply");
+            changes.Add(services.Any(service => service is PostgresService) ? "verify changed database credentials before apply" : "apply changed service credentials");
         }
 
-        var extra = false;
-        foreach (var name in containers.Keys.Except(inputs.Images.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
-        {
-            extra = true;
-            changes.Add("review removal or relocation of service " + name);
-        }
+        var extra = containers.Keys.Except(inputs.Images.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        changes.AddRange(extra.Select(static name => "review removal or relocation of service " + name));
 
         foreach (var service in services)
         {
@@ -68,30 +66,73 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
                 continue;
             }
 
-            var properties = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.Image}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{.HostConfig.RestartPolicy.Name}}", container], token).ConfigureAwait(false);
-            var expected = inputs.Images[service.Id];
-            var image = await ServiceGuest.Read(observer, "/usr/bin/docker", ["image", "inspect", "--format", "{{.Id}}", expected], token).ConfigureAwait(false);
-            if (properties.IsFailure || image.IsFailure || properties.Value.Split('|') is not [var reference, var actual, "running", "healthy", "unless-stopped"] || reference != expected || actual != image.Value
-                || !await ServiceRuntime.Matches(observer, host, service, container, token).ConfigureAwait(false))
+            if (!await MatchesContainer(observer, host, service, container, inputs.Images[service.Id], token).ConfigureAwait(false))
             {
                 changes.Add("reconcile service " + service.Id);
                 recreate.Add(service.Id);
                 continue;
             }
 
-            if (service is ForgejoService forge)
+            var difference = await Readiness(observer, host, service, container, token).ConfigureAwait(false);
+            if (difference is not null)
             {
-                var ip = host.Addresses.Single(entry => entry.NetworkId == forge.HttpNetwork).Value;
-                var url = new UriBuilder("http", ip, forge.HttpPort, "api/v1/version").Uri.AbsoluteUri;
-                var response = await ServiceGuest.Read(observer, "/usr/bin/curl", ["--noproxy", "*", "--fail", "--silent", "--max-time", "10", url], token).ConfigureAwait(false);
-                if (response.IsFailure || !VersionAvailable(response.Value))
-                {
-                    changes.Add("restore Forgejo API readiness for " + forge.Id);
-                }
+                changes.Add(difference);
             }
         }
 
-        return Result.Ok(new ServiceObservation(digest, credentials, containers, changes, recreate, extra));
+        return Result.Ok(new ServiceObservation(digest, credentials, containers, changes, recreate, extra.Length != 0));
+    }
+
+    private static async Task<Result<IReadOnlyDictionary<string, string>>> Members(IProcessRunner observer, string project, CancellationToken token)
+    {
+        var members = await ServiceGuest.Read(observer, "/usr/bin/docker", ["ps", "-a", "--filter", "label=com.docker.compose.project=" + project, "--format", "{{.ID}}|{{.Label \"com.docker.compose.service\"}}"], token).ConfigureAwait(false);
+        if (members.IsFailure)
+        {
+            return Result<IReadOnlyDictionary<string, string>>.FromError(members.ErrorDetails);
+        }
+
+        Dictionary<string, string> containers = new(StringComparer.Ordinal);
+        foreach (var member in members.Value.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (member.Split('|') is not [var id, var name] || id.Length is < 12 or > 64 || !id.All(char.IsAsciiHexDigit)
+                || name.Length is 0 or > 63 || !name.All(static c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '-' or '_') || !containers.TryAdd(name, id))
+            {
+                return Result.Error<IReadOnlyDictionary<string, string>>("The guest reported ambiguous Compose project membership.");
+            }
+        }
+
+        return Result.Ok<IReadOnlyDictionary<string, string>>(containers);
+    }
+
+    private static async Task<bool> MatchesContainer(IProcessRunner observer, InventoryHost host, InventoryService service, string container, string expected, CancellationToken token)
+    {
+        var properties = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.Image}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{.HostConfig.RestartPolicy.Name}}", container], token).ConfigureAwait(false);
+        var image = await ServiceGuest.Read(observer, "/usr/bin/docker", ["image", "inspect", "--format", "{{.Id}}", expected], token).ConfigureAwait(false);
+        if (properties.IsFailure || image.IsFailure || properties.Value.Split('|') is not [var reference, var actual, "running", var health, "unless-stopped"]
+            || reference != expected || string.IsNullOrEmpty(actual) || actual != image.Value)
+        {
+            return false;
+        }
+
+        var expectedHealth = service is VictoriaLogsService ? string.Empty : "healthy";
+        return health == expectedHealth && await ServiceRuntime.Matches(observer, host, service, container, token).ConfigureAwait(false);
+    }
+
+    private static async Task<string?> Readiness(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)
+        => service switch
+        {
+            ForgejoService forge => await ForgejoReady(observer, host, forge, token).ConfigureAwait(false) ? null : "restore Forgejo API readiness for " + service.Id,
+            RestServerService rest => await RestServerReadback.Check(observer, host, rest, container, token).ConfigureAwait(false) ? null : "restore protected REST repository readiness for " + service.Id,
+            VictoriaMetricsService or VictoriaLogsService => await TelemetryReadback.Check(observer, host, service, container, token).ConfigureAwait(false) ? null : "restore telemetry API readiness for " + service.Id,
+            _ => null,
+        };
+
+    private static async Task<bool> ForgejoReady(IProcessRunner observer, InventoryHost host, ForgejoService forge, CancellationToken token)
+    {
+        var ip = host.Addresses.Single(entry => entry.NetworkId == forge.HttpNetwork).Value;
+        var url = new UriBuilder("http", ip, forge.HttpPort, "api/v1/version").Uri.AbsoluteUri;
+        var response = await ServiceGuest.Read(observer, "/usr/bin/curl", ["--noproxy", "*", "--fail", "--silent", "--max-time", "10", url], token).ConfigureAwait(false);
+        return response.IsSuccess && VersionAvailable(response.Value);
     }
 
     private static bool VersionAvailable(string response)

@@ -54,7 +54,7 @@ internal static class GuestRecoveryInterlock
           "$docker" exec "$1" sh -ec 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -X -qwAt -v ON_ERROR_STOP=1 -U postgres -d postgres -c "SELECT system_identifier FROM pg_control_system()"'
         }
         reserve_databases() {
-          while [ "$#" -gt 0 ]; do
+          while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do
             id=$1; kind=$2; data=$3; database=$4; shift 4
             [ "$kind" = postgres ] || continue
             container=$("$docker" ps -aq --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=$id") || return 1

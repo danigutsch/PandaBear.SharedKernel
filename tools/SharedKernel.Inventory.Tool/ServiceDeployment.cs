@@ -7,7 +7,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Plans, explicitly applies and independently verifies one host's declared service placement.</summary>
-internal static class ServiceDeployment
+internal sealed class ServiceDeployment(InventoryHost selectedHost, InventoryService[] services, ServiceGuest guest, ServiceInputs inputs)
 {
     // A sentinel after cat preserves trailing newlines in the exact password across POSIX command substitution.
     private const string Authenticate = """
@@ -20,15 +20,15 @@ internal static class ServiceDeployment
     internal static async Task<Result> Run(ManagedHost host, ServiceInputs inputs, string verb, string? identity, TextWriter report, CancellationToken token)
     {
         var services = host.Site.Services.Where(service => service.Host == host.Host.Id).OrderBy(static service => service.Id, StringComparer.Ordinal).ToArray();
-        return await Run(host.Host, services, ServiceGuest.Connect(host), inputs, verb,
-            (databases, ct) => ServicePasswords.Read(databases, inputs.SecretRoot, identity!, ct), report, token).ConfigureAwait(false);
+        return await new ServiceDeployment(host.Host, services, ServiceGuest.Connect(host), inputs).Run(verb,
+            (selected, ct) => ServicePasswords.Read(selected, inputs.SecretRoot, identity!, ct), report, token).ConfigureAwait(false);
     }
 
     /// <summary>Executes a selected placement with the native observation, credential and apply boundaries supplied by its caller.</summary>
-    internal static async Task<Result> Run(InventoryHost host, InventoryService[] services, ServiceGuest guest, ServiceInputs inputs, string verb,
-        Func<PostgresService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, TextWriter report, CancellationToken token)
+    internal async Task<Result> Run(string verb,
+        Func<InventoryService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, TextWriter report, CancellationToken token)
     {
-        var state = await ServiceObservation.Read(host, guest.Observer, inputs, services, token).ConfigureAwait(false);
+        var state = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
         if (state.IsFailure)
         {
             return state.ToResult();
@@ -46,14 +46,15 @@ internal static class ServiceDeployment
             await report.WriteLineAsync(difference.AsMemory(), token).ConfigureAwait(false);
         }
 
-        if (verb == "plan" || state.Value.Changes.Count == 0)
+        if (verb != "apply")
         {
-            return Result.Ok();
+            return verb == "plan" || state.Value.Changes.Count == 0
+                ? Result.Ok() : Result.Error("Service verification found differences on the selected guest.");
         }
 
-        if (verb == "verify")
+        if (state.Value.Changes.Count == 0)
         {
-            return Result.Error("Service verification found differences on the selected guest.");
+            return await VerifyConverged(state.Value, openPasswords, token).ConfigureAwait(false);
         }
 
         if (state.Value.ExtraMembers)
@@ -61,27 +62,52 @@ internal static class ServiceDeployment
             return Result.Error("An existing service requires a reviewed removal or storage migration before this placement can be applied.");
         }
 
-        var opened = await openPasswords(databases, token).ConfigureAwait(false);
+        var opened = await openPasswords(services, token).ConfigureAwait(false);
         if (opened.IsFailure)
         {
             return opened.ToResult();
         }
 
         using var passwords = opened.Value;
-        if (state.Value.Credentials != inputs.Credentials)
+        return await Apply(state.Value, passwords, databases, token).ConfigureAwait(false);
+    }
+
+    private async Task<Result> VerifyConverged(ServiceObservation state, Func<InventoryService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, CancellationToken token)
+    {
+        var logs = services.OfType<VictoriaLogsService>().ToArray();
+        if (logs.Length == 0)
         {
-            var authentication = await AuthenticateExisting(guest.Observer, guest, passwords, databases, state.Value.Containers, token).ConfigureAwait(false);
+            return Result.Ok();
+        }
+
+        var opened = await openPasswords(logs, token).ConfigureAwait(false);
+        if (opened.IsFailure)
+        {
+            return opened.ToResult();
+        }
+
+        using var passwords = opened.Value;
+        return await VerifyCredentials(state, passwords, token).ConfigureAwait(false);
+    }
+
+    private async Task<Result> Apply(ServiceObservation state, ServicePasswords passwords, PostgresService[] databases, CancellationToken token)
+    {
+        if (state.Credentials != inputs.Credentials)
+        {
+            var authentication = await AuthenticateExisting(guest.Observer, guest, passwords, databases, state.Containers, token).ConfigureAwait(false);
             if (authentication.IsFailure)
             {
                 return authentication;
             }
         }
 
-        var management = host.Management!;
-        var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, host.Id, management.Project, GuestServiceFiles.Apply,
-            state.Value.Digest, state.Value.Credentials, inputs.Digest, inputs.Credentials, inputs.Compose.Length.ToString(CultureInfo.InvariantCulture),
-            state.Value.Digest == inputs.Digest ? string.Join(' ', state.Value.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), inputs.Images[services[0].Id], .. ServiceGuest.Layout(services)]);
-        var framed = passwords.Frame(inputs.Compose);
+        var management = selectedHost.Management!;
+        var assets = new ServiceAssets(inputs.Assets);
+        var helper = databases.Length == 0 ? "-" : inputs.Images[databases[0].Id];
+        var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, selectedHost.Id, management.Project, GuestServiceFiles.Apply,
+            state.Digest, state.Credentials, inputs.Digest, inputs.Credentials, inputs.Compose.Length.ToString(CultureInfo.InvariantCulture),
+            state.Digest == inputs.Digest ? string.Join(' ', state.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), helper, .. ServiceGuest.Layout(services), "--assets", .. assets.Arguments]);
+        var framed = passwords.Frame(inputs.Compose, assets.Contents);
         try
         {
             var applied = await guest.Send(command, framed, token).ConfigureAwait(false);
@@ -95,8 +121,26 @@ internal static class ServiceDeployment
             CryptographicOperations.ZeroMemory(framed);
         }
 
-        var after = await ServiceObservation.Read(host, guest.Observer, inputs, services, token).ConfigureAwait(false);
-        return after.IsFailure ? after.ToResult() : after.Value.Changes.Count == 0 ? Result.Ok() : Result.Error("Independent Docker and application readback did not converge.");
+        var after = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
+        if (after.IsFailure || after.Value.Changes.Count != 0)
+        {
+            return after.IsFailure ? after.ToResult() : Result.Error("Independent Docker and application readback did not converge.");
+        }
+
+        return await VerifyCredentials(after.Value, passwords, token).ConfigureAwait(false);
+    }
+
+    private async Task<Result> VerifyCredentials(ServiceObservation state, ServicePasswords passwords, CancellationToken token)
+    {
+        foreach (var logs in services.OfType<VictoriaLogsService>())
+        {
+            if (!await TelemetryReadback.Authenticate(guest, selectedHost, logs, state.Containers[logs.Id], passwords, token).ConfigureAwait(false))
+            {
+                return Result.Error("The approved VictoriaLogs credential did not pass protected readback.");
+            }
+        }
+
+        return Result.Ok();
     }
 
     private static async Task<Result> AuthenticateExisting(IProcessRunner observer, ServiceGuest guest, ServicePasswords passwords, PostgresService[] databases, IReadOnlyDictionary<string, string> members, CancellationToken token)

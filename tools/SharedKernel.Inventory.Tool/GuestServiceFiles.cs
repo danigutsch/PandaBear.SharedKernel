@@ -3,8 +3,8 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Fixed guest-side I/O primitives for claims, safe directory traversal and one locked native Compose transaction.</summary>
 internal static class GuestServiceFiles
 {
-    // All paths, project IDs, data directories and digests arrive as argv from the typed, validated inventory.
-    private const string Files = """
+    /// <summary>Defines the root ownership, safe directory traversal and Compose project checks shared by guest transactions.</summary>
+    internal const string Files = """
         set -efu
         umask 077
         trusted_tree() (
@@ -88,7 +88,7 @@ internal static class GuestServiceFiles
             [ "$owner" != - ] || return 1
             working=$(/usr/bin/docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$container") || return 1
             [ "$working" = "$state" ] || return 1
-            if [ -n "${roster:-}" ]; then
+            if [ "${roster+x}" = x ]; then
               service=$(/usr/bin/docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$container") || return 1
               case " $roster " in *" $service "*) ;; *) return 1 ;; esac
             fi
@@ -111,22 +111,25 @@ internal static class GuestServiceFiles
         check_state
         check_project
         trusted_tree "$state" yes
-        exec /usr/bin/flock -n "$state" /bin/sh -eu -c "$transaction" service-deploy "$state" "$host" "$project" "$@"
+        trusted_tree /run/site-deployment-locks yes
+        exec /usr/bin/flock -n "/run/site-deployment-locks/$project" /usr/bin/flock -n "$state" /bin/sh -eu -c "$transaction" service-deploy "$state" "$host" "$project" "$@"
         """;
 
     /// <summary>Revalidates the observed claims under lock, persists ownership and consumes a framed artifact and dotenv stream.</summary>
-    internal const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + """
+    internal const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + GuestAssetFiles.Operations + "\n" + """
         state=$1; host=$2; project=$3; observed=$4; observed_credentials=$5; digest=$6; credentials=$7; length=$8; forced=$9; shift 9; roster=$1; helper=$2; shift 2
         check_state
         if [ "$active" != "$observed" ] || [ "$previous" != "$observed_credentials" ]; then exit 75; fi
         check_project
-        validate_layouts() { while [ "$#" -gt 0 ]; do check_layout "$1" "$2" "$3" || return 1; shift 4; done; }
+        validate_layouts() { while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do check_layout "$1" "$2" "$3" || return 1; shift 4; done; }
         validate_layouts "$@"
         [ "$(stat -f -c %T /dev/shm)" = tmpfs ]
         docker=/usr/bin/docker
         prepare_leases
-        take_lease "site-operation-$project"
-        reserve_databases "$@"
+        if [ "$helper" != - ]; then
+          take_lease "site-operation-$project"
+          reserve_databases "$@"
+        fi
         if [ "$owner" = - ]; then
           claim=$(mktemp "${state%/*}/.compose-owner.XXXXXXXXXX")
           printf '%s' "$host/$project" > "$claim"
@@ -143,7 +146,7 @@ internal static class GuestServiceFiles
         else
           ln -- "$tmp" "$artifact"
         fi
-        while [ "$#" -gt 0 ]; do
+        while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do
           id=$1; kind=$2; data=$3; shift 4
           trusted_tree "${data%/*}" yes
           if [ ! -d "$data" ]; then mkdir -m 0755 -- "$data"; fi
@@ -154,6 +157,7 @@ internal static class GuestServiceFiles
             done
           fi
         done
+        if [ "$#" -gt 0 ]; then shift; install_assets "$@"; fi
         write_marker "$state/credentials" "$credentials"
         private=$(mktemp /dev/shm/compose.XXXXXXXXXX)
         exec 3<>"$private"
