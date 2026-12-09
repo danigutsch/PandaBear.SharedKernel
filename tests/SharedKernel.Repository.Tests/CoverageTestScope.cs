@@ -43,6 +43,9 @@ internal sealed class CoverageTestScope : IDisposable
     /// <summary>Gets or sets the output of <c>git diff</c>; <see langword="null"/> makes it fail.</summary>
     public string? Patch { get; set; }
 
+    /// <summary>Gets or sets the repository-relative paths in the committed tree for a whole-repository check.</summary>
+    public string[] TrackedFiles { get; set; } = ["src/Core.cs"];
+
     /// <summary>Gets a new log that answers <c>rev-parse HEAD</c>, <c>rev-parse HEAD^@</c>, and <c>diff</c>.</summary>
     public ProcessLog Processes => new(Answer);
 
@@ -72,6 +75,7 @@ internal sealed class CoverageTestScope : IDisposable
     {
         ["rev-parse", "HEAD"] => Task.FromResult(Revision + "\n"),
         ["rev-parse", "HEAD^@"] => Task.FromResult(Parents),
+        ["ls-tree", "-r", "-z", "--name-only", "HEAD", "--"] => Task.FromResult(string.Join('\0', TrackedFiles) + '\0'),
         _ when !arguments.Contains("diff") => Task.FromResult(string.Empty),
         _ when Patch is null => Task.FromException<string>(new InvalidOperationException("Command failed (128): git diff")),
         _ => Task.FromResult(Patch),
@@ -104,6 +108,18 @@ internal sealed class CoverageTestScope : IDisposable
                 "--base", BaseRevision, "--symbols", "TestResults/symbol-evidence.json", .. options],
             processes.Run,
             TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Records the Release symbols and verifies all selected committed sources from the per-project reports.</summary>
+    public async Task<RepositoryToolResult> RecordAndVerifyRepository()
+    {
+        var processes = Processes;
+        var ct = TestContext.Current.CancellationToken;
+        var symbols = await RepositoryToolInvocation.Run(Root, ["coverage", "record-symbols"], processes.Run, ct);
+        symbols.ExitCode.ShouldBe(0, symbols.Error);
+        return await RepositoryToolInvocation.Run(Root,
+            ["coverage", "verify", "--whole-repository", "--report", "results", "--symbols", "TestResults/symbol-evidence.json", "--details-output", "TestResults/full-details.json"],
+            processes.Run, ct);
     }
 
     /// <summary>Runs <c>coverage verify</c> with <paramref name="processes"/> against the given report paths, or <c>coverage.xml</c> when none is given, using <see cref="BaseRevision"/> and the recorded symbol evidence.</summary>

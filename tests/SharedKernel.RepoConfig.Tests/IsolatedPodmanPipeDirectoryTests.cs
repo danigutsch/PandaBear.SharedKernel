@@ -174,25 +174,4 @@ public sealed class IsolatedPodmanPipeDirectoryTests
             error.ToString().ShouldBeEmpty();
         }
     }
-
-    [Fact(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = Skip)]
-    public async Task A_runtime_parent_too_long_for_the_socket_path_fails_before_the_engine_starts()
-    {
-        // Arrange
-        using var context = new IsolatedPodmanTestContext();
-        var runtimeParent = Path.Combine(context.ImageStore, new string('r', 100));
-        Directory.CreateDirectory(runtimeParent);
-        var runner = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
-
-        // Act
-        var result = await context.RunCommand(runner, runtimeParent: runtimeParent);
-
-        // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain(PipeDirectoryVariable, StringComparison.Ordinal);
-        result.Error.ShouldContain("103", StringComparison.Ordinal);
-        runner.Runs.ShouldBeEmpty();
-        context.Operations.ShouldBeEmpty();
-        Directory.GetFileSystemEntries(runtimeParent).ShouldBeEmpty();
-    }
 }

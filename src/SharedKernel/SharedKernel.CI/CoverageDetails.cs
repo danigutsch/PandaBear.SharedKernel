@@ -15,15 +15,15 @@ internal static class CoverageDetails
         [.. files.Where(static file => file.Total > 0).OrderByDescending(static file => file.Uncovered).ThenBy(static file => file.Path, StringComparer.Ordinal)];
 
     /// <summary>Writes one summary line per file of <paramref name="files"/>, followed by its uncovered lines and partly covered conditions.</summary>
-    public static async Task Print(IReadOnlyList<ChangedFileCoverage> files, TextWriter output)
+    public static async Task Print(IReadOnlyList<ChangedFileCoverage> files, TextWriter output, bool wholeRepository = false)
     {
         if (files.Count == 0)
         {
-            await output.WriteLineAsync("No changed executable lines or conditions.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            await output.WriteLineAsync((wholeRepository ? "No repository executable lines or conditions." : "No changed executable lines or conditions.").AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return;
         }
 
-        await output.WriteLineAsync("Uncovered changed code by file, most uncovered first:".AsMemory(), CancellationToken.None).ConfigureAwait(false);
+        await output.WriteLineAsync((wholeRepository ? "Uncovered repository code by file, most uncovered first:" : "Uncovered changed code by file, most uncovered first:").AsMemory(), CancellationToken.None).ConfigureAwait(false);
         foreach (var file in files)
         {
             var text = new StringBuilder();
