@@ -64,10 +64,6 @@ public sealed class WholeRepositoryCoverageTests
         using var scope = CoverageOwnershipScenarios.Scope(ownership ? "{}" : null);
         scope.WriteSymbols(symbols);
         scope.WriteFile("results/Core.Tests/net10.0_linux-x64/coverage.cobertura.xml", CoverageTestScope.Report("src/Core.cs", []));
-        if (ownership && expected == 2)
-        {
-            CoverageOwnershipScenarios.Write(scope, "Other.Tests", [1, 2, 3, 4, 5]);
-        }
 
         // Act
         var result = await scope.RecordAndVerifyRepository();
@@ -82,6 +78,29 @@ public sealed class WholeRepositoryCoverageTests
         {
             result.Error.ShouldContain("symbols do not show it without executable code", StringComparison.Ordinal);
         }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task An_interface_only_symbol_cannot_excuse_executable_code_reported_by_another_target(bool emptyOwner, bool hit)
+    {
+        // Arrange
+        using var scope = CoverageOwnershipScenarios.Scope();
+        scope.WriteSymbols("interface-symbols");
+        if (emptyOwner)
+        {
+            scope.WriteFile("results/Core.Tests/net10.0_linux-x64/coverage.cobertura.xml", CoverageTestScope.Report("src/Core.cs", []));
+        }
+
+        scope.WriteFile("results/Other.Tests/net11.0_linux-x64/coverage.cobertura.xml", CoverageTestScope.Report("src/Core.cs", [(1, hit, null)]));
+
+        // Act
+        var result = await scope.RecordAndVerifyRepository();
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Output);
+        result.Error.ShouldContain("src/Core.cs has no owning test project", StringComparison.Ordinal);
     }
 
     [Theory]
