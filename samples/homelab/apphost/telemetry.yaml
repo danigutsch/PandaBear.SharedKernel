@@ -18,6 +18,8 @@ services:
     host: lab-opal
     storageRoot: /srv/opal/metrics
     retentionDays: 180
+    observations:
+      queue_depth: 'queue_items{job="warehouse"}'
     httpNetwork: transport
     httpPort: 8431
   - id: journal

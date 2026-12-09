@@ -67,6 +67,14 @@ inventory services verify --site site/site.yaml --host forge-host --compose-file
 
 An empty plan indicates convergence. Verification checks container identity, image, mount sources, bound ports, restart policy, native health and the Forgejo version API. Apply claims the dedicated guest state and data roots, makes fresh rootless Forgejo data and configuration directories owned by UID and GID 1000, and serializes the Compose transaction with a guest kernel lock. A retry reuses the recorded ownership and exact approved artifact. Existing unclaimed data or a project owned by a different deployment blocks application.
 
+A VictoriaMetrics service can declare an `observations` mapping from names to MetricsQL expressions. Use the site’s published HTTP listener to read them.
+
+```sh
+inventory metrics read --site samples/homelab/apphost/telemetry.yaml --service timeseries
+```
+
+Each JSON entry contains the value and the source sample’s Unix timestamp in seconds. Exit code 0 means every reading has one matching series. Exit code 2 includes a `null` entry for each missing, ambiguous or non-finite reading. Exit code 1 reports a site or query failure. The caller decides how old a sample may be for its operation.
+
 Apply takes a local snapshot of the declared encrypted files, checks the complete recipient sets and decrypts the selected values with SOPS. The pinned SSH connection carries password bytes through standard input. A reopened descriptor in guest tmpfs supplies the dotenv data to Compose. Docker stores the resulting service environment in its daemon state. Restrict access to that daemon and its data.
 
 Changing encrypted credential inputs on an initialized PostgreSQL volume requires the selected password to authenticate against the existing database before application. A separately managed database password rotation must finish before deploying the corresponding credential change. Removing a service or relocating its data requires an explicit migration. The plan reports extra project members for review.

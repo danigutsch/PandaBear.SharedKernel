@@ -183,6 +183,8 @@ SharedKernel.InfrastructureInventory.VictoriaMetricsService.Deconstruct(out stri
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.Equals(SharedKernel.InfrastructureInventory.VictoriaMetricsService? other) -> bool
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.Http.get -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint?
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.Http.init -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Observations.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Observations.init -> void
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.RetentionDays.get -> int
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.RetentionDays.init -> void
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.Scrape.get -> SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration?

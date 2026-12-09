@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <None Include="../../samples/homelab/apphost/telemetry.yaml" Link="Sites/telemetry.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/paperless-lab.sops.yaml" Link="Sites/paperless-lab.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/paperless-operations.sops.yaml" Link="Sites/paperless-operations.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/paperless.yaml" Link="Sites/paperless.yaml" CopyToOutputDirectory="PreserveNewest" />

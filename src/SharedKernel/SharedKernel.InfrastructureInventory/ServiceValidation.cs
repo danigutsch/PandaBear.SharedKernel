@@ -49,6 +49,7 @@ internal static class ServiceValidation
                     break;
                 case VictoriaMetricsService metrics:
                     ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);
+                    TelemetryValidation.ValidateObservations(metrics, field, errors);
                     if (metrics.Scrape is { } scrape)
                     {
                         MetricsScrapeValidation.Validate(scrape, field + ".scrape", errors);

@@ -35,8 +35,16 @@ internal static class TelemetrySchema
         if (type == "victoriametrics")
         {
             var scrape = service.Remove("scrape", out var declaration) ? ReadScrape(declaration) : null;
+            var observations = service.Remove("observations", out var selected)
+                ? ReadObservations(selected) : new Dictionary<string, string>(StringComparer.Ordinal);
             Fields(service, "VictoriaMetrics service", "id", "type", "host", "storageRoot", "retentionDays");
-            return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays")) { Http = http, Scrape = scrape, ExternalNetworks = networks };
+            return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays"))
+            {
+                Http = http,
+                Scrape = scrape,
+                ExternalNetworks = networks,
+                Observations = observations
+            };
         }
 
         Fields(service, "VictoriaLogs service", "id", "type", "host", "storageRoot", "retentionDays", "maxDiskBytes", "username", "passwordParameter", "passwordSecret", "journalStreamFields");
@@ -53,6 +61,10 @@ internal static class TelemetrySchema
             JournalStreamFields = Sequence(service, "journalStreamFields", item => Text(item, "journal stream field"))
         };
     }
+
+    private static Dictionary<string, string> ReadObservations(JsonNode? node) =>
+        node is JsonObject entries ? entries.ToDictionary(entry => entry.Key, entry => Text(entry.Value, "observation selector"), StringComparer.Ordinal)
+            : throw new FormatException("Expected a mapping of observation names to MetricsQL selectors.");
 
     private static MetricsScrapeConfiguration ReadScrape(JsonNode? node)
     {
