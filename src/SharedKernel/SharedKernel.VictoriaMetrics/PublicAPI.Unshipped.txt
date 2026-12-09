@@ -86,3 +86,5 @@ static SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.operator !=(SharedKer
 static SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.operator ==(SharedKernel.VictoriaMetrics.GrafanaMetricDashboard? left, SharedKernel.VictoriaMetrics.GrafanaMetricDashboard? right) -> bool
 static SharedKernel.VictoriaMetrics.GrafanaMetricQuery.operator !=(SharedKernel.VictoriaMetrics.GrafanaMetricQuery? left, SharedKernel.VictoriaMetrics.GrafanaMetricQuery? right) -> bool
 static SharedKernel.VictoriaMetrics.GrafanaMetricQuery.operator ==(SharedKernel.VictoriaMetrics.GrafanaMetricQuery? left, SharedKernel.VictoriaMetrics.GrafanaMetricQuery? right) -> bool
+SharedKernel.VictoriaMetrics.ArchiveMetricSamples
+static SharedKernel.VictoriaMetrics.ArchiveMetricSamples.Read(System.Text.Json.JsonElement data, string! name, string? label, System.Collections.Generic.IReadOnlySet<string!>! required) -> SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, double>!>

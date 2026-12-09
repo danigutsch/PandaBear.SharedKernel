@@ -25,6 +25,9 @@ public sealed record VictoriaMetricsService(string Id, string Host, string Stora
     /// <summary>Gets the native alert rules and liveness expression used for operator inspection.</summary>
     public MetricRuleSource? Rules { get; init; }
 
+    /// <summary>Gets the site-defined archive producers and their independent native evidence.</summary>
+    public IReadOnlyList<ArchiveMetricSource> ArchiveChecks { get; init; } = [];
+
     /// <summary>Gets the optional file-provisioned dashboards whose queries are verified against this store.</summary>
     public MetricDashboardSource? Dashboards { get; init; }
 

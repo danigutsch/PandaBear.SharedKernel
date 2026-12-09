@@ -21,6 +21,8 @@ internal static class MetricInspectionCommands
         var top = new Option<int>("--top") { DefaultValueFactory = _ => 10, Description = "Number of leading series counts." };
         var name = new Option<string?>("--name") { Description = "Keep rules whose name contains this text." };
 
+        MetricInspectionCommand.Add(parent, new Command("archives", "Verify each enabled archive against its own producer's completion and item counts."),
+            _ => new("archives"), transport, allowJson: false);
         MetricInspectionCommand.Add(parent, new Command("dashboards", "Check provisioned dashboard targets against their native metrics store."),
             _ => new("dashboards"), transport, allowJson: false);
         MetricInspectionCommand.Add(parent, new Command("query", "Read an instant measurement.") { expression, step },

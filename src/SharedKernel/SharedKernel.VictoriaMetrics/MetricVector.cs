@@ -47,7 +47,8 @@ internal static class MetricVector
             ? new MetricSample(value, seconds) : null;
     }
 
-    private static double? Number(JsonElement row)
+    /// <summary>Reads a finite native measurement from its timestamp and value pair.</summary>
+    internal static double? Number(JsonElement row)
     {
         var pair = row.GetProperty("value");
         if (pair.GetArrayLength() != 2)

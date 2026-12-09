@@ -1,0 +1,30 @@
+schemaVersion: 1
+networks: [{id: transport}]
+roles: []
+hosts:
+  - id: workshop
+    roles: []
+    addresses: [{network: transport, value: 192.0.2.44}]
+    hardwareFacts: {}
+services:
+  - id: metrics
+    type: victoriametrics
+    host: workshop
+    storageRoot: /srv/workshop/metrics
+    retentionDays: 60
+    httpNetwork: transport
+    httpPort: 8433
+    archiveChecks:
+      - name: nightly
+        step: 48h
+        maxAgeSeconds: 172800
+        age: time() - workshop_archive_completed_seconds
+        count: workshop_archive_items
+        roster: {file: sources.yaml, field: archives, member: id, enabled: active, label: archive}
+      - name: monthly
+        step: 1080h
+        maxAgeSeconds: 3888000
+        age: time() - max(workshop_export_completed_seconds)
+        count: max(workshop_export_items)
+        unfinished: max(workshop_export_started_seconds) - max(workshop_export_completed_seconds)
+        roster: {file: sources.yaml, field: monthly_export}

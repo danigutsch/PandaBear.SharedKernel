@@ -39,6 +39,14 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
                 return 0;
             }
 
+            if (view.View == "archives")
+            {
+                return await new ArchiveVerification(output, error).Run(service, root,
+                    (expression, window) => origin is null
+                        ? Task.FromResult(Result.Error<JsonElement>("Select a VictoriaMetrics service with an operator HTTP endpoint."))
+                        : Read(MetricQuery.Instant(expression, window), origin, token), token).ConfigureAwait(false);
+            }
+
             if (origin is null)
             {
                 return Fail("Select a VictoriaMetrics service with an operator HTTP endpoint.", 1);
