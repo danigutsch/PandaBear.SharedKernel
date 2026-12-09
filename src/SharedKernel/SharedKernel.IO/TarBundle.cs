@@ -10,7 +10,7 @@ public static class TarBundle
     /// <summary>Reads all regular members through the gzip trailer, accepting only plain paths and directories.</summary>
     /// <param name="archive">The gzip stream positioned at its start. The stream stays open.</param>
     /// <param name="files">Canonical relative paths mapped to an expected SHA-256 hex digest or null for a name-only check.</param>
-    /// <param name="maxBytes">Maximum compressed and expanded bytes, including tar headers and padding.</param>
+    /// <param name="maxBytes">Maximum compressed bytes, decompressed tar bytes including framing, and cumulative logical regular-file bytes.</param>
     /// <param name="maxEntries">Maximum number of manifest paths and physical tar headers, including extended headers.</param>
     /// <param name="ct">Cancels the verification.</param>
     /// <returns>Ordinally ordered per-name comparisons, or null if a repeated regular member makes the result ambiguous.</returns>
@@ -74,6 +74,7 @@ public static class TarBundle
     {
         var members = new Dictionary<string, bool>(StringComparer.Ordinal);
         var duplicate = false;
+        long remainingBytes = maxBytes;
         while (await reader.GetNextEntryAsync(copyData: false, ct).ConfigureAwait(false) is { } entry)
         {
             if (entry.EntryType == TarEntryType.GlobalExtendedAttributes)
@@ -82,7 +83,7 @@ public static class TarBundle
             }
 
             bool directory = entry.EntryType == TarEntryType.Directory;
-            if (entry.Name.Length > 4096 || (!directory && !TarContent.IsRegularFile(entry)) || entry.Length > maxBytes || (directory && entry.Length != 0))
+            if (entry.Name.Length > 4096 || (!directory && !TarContent.IsRegularFile(entry)) || entry.Length > remainingBytes || (directory && entry.Length != 0))
             {
                 throw new InvalidDataException("Unsupported archive member.");
             }
@@ -100,6 +101,8 @@ public static class TarBundle
 
             if (!directory)
             {
+                // Sparse formats can describe more logical content than the physical tar payload.
+                remainingBytes -= entry.Length;
                 verdicts[name] = await CompareFile(entry, expected, name, ct).ConfigureAwait(false);
             }
         }

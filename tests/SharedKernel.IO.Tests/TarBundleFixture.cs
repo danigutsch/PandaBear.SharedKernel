@@ -1,3 +1,4 @@
+using System.Formats.Tar;
 using System.IO.Compression;
 
 namespace SharedKernel.IO.Tests;
@@ -22,6 +23,32 @@ internal static class TarBundleFixture
     {
         using var input = new NonSeekableStream(bytes);
         return await TarBundle.Compare(input, files ?? [], maxBytes, maxEntries, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Creates GNU sparse 1.0 maps with a single stored byte at offset 65535 in each regular file.</summary>
+    internal static byte[] SparsePair()
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new TarWriter(buffer, TarEntryFormat.Pax, leaveOpen: true))
+        {
+            foreach (var name in new[] { "left", "right" })
+            {
+                var attributes = new Dictionary<string, string>
+                {
+                    ["GNU.sparse.major"] = "1",
+                    ["GNU.sparse.minor"] = "0",
+                    ["GNU.sparse.name"] = name,
+                    ["GNU.sparse.realsize"] = "65536",
+                };
+                var bytes = new byte[513];
+                "2\n65535\n1\n65536\n0\n"u8.CopyTo(bytes);
+                bytes[^1] = 42;
+                using var data = new MemoryStream(bytes);
+                writer.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "stored-" + name, attributes) { DataStream = data });
+            }
+        }
+
+        return Gzip(buffer.ToArray());
     }
 
     /// <summary>Produces a physically malformed tar or gzip member from a valid PAX fixture.</summary>

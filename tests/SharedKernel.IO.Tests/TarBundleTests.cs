@@ -82,6 +82,17 @@ public sealed class TarBundleTests
     }
 
     [Fact]
+    public async Task Bounds_the_combined_logical_contents_of_sparse_files_even_when_their_tar_representation_is_small()
+    {
+        var bytes = TarBundleFixture.SparsePair();
+        var expected = new Dictionary<string, string?> { ["left"] = null, ["right"] = null };
+        var exact = await TarBundleFixture.Compare(bytes, expected, maxBytes: 131072);
+        exact.ShouldNotBeNull().Values.ToArray().ShouldBe([TarMemberVerdict.Match, TarMemberVerdict.Match]);
+        Func<Task> exceedsTotal = () => TarBundleFixture.Compare(bytes, expected, maxBytes: 100000);
+        await exceedsTotal.ShouldThrow<InvalidDataException>();
+    }
+
+    [Fact]
     public async Task Caps_compressed_and_expanded_bytes_and_counts_physical_headers_and_manifest_entries()
     {
         var archive = TarFixture.Gzip(new TarEntrySpec("small", "data"));

@@ -224,6 +224,6 @@ For a self-test, stage a configuration containing an invalid integration setting
 {"version":1,"files":{"restore/policy.json":null,"empty":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}
 ```
 
-Exit 0 means every expectation matched. Exit 1 means a file was missing, unexpected, changed or repeated. Exit 2 means the comparison could not be completed. Inputs are limited to 4 MiB of manifest JSON, 256 MiB each of compressed and expanded tar, and 8192 manifest entries and physical tar headers. Regular file contents are streamed in memory. Links, special files, conflicting directory paths and incomplete transport are refused.
+Exit 0 means every expectation matched. Exit 1 means a file was missing, unexpected, changed or repeated. Exit 2 means the comparison could not be completed. Inputs are limited to 4 MiB of manifest JSON, 256 MiB each of compressed archive, expanded tar and cumulative regular-file content (including sparse holes), and 8192 manifest entries and physical tar headers. Regular file contents are streamed in memory. Links, special files, conflicting directory paths and incomplete transport are refused.
 
 Add `--report-members` to receive a JSON array in ordinal path order on standard output. Each row has a `name` and a `verdict` of `ok`, `MISSING`, `CHANGED` or `UNEXPECTED`. A repeated regular path returns an empty array with exit 1. Incomplete comparisons return exit 2 with an empty standard output. The default comparison discloses no names, digests or payload bytes.
