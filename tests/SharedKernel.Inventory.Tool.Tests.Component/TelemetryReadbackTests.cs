@@ -15,6 +15,10 @@ public sealed class TelemetryReadbackTests
     [Theory]
     [InlineData(true, "OK", Vector, "92", true)]
     [InlineData(true, "OK", "{}", "92", false)]
+    [InlineData(true, "OK", """{"status":"error","data":{"resultType":"vector","result":[]}}""", "92", false)]
+    [InlineData(true, "OK", """{"status":"success","data":{"resultType":"scalar","result":[]}}""", "92", false)]
+    [InlineData(true, "OK", """{"status":"success","data":{"resultType":"vector","result":[]}}""", "92", false)]
+    [InlineData(true, "OK", """{"status":"success","data":{"resultType":"vector","result":[{"value":[0,"1"]}]}}""", "92", false)]
     [InlineData(true, "OK", "invalid", "92", false)]
     [InlineData(true, "OK", Vector, "93", false)]
     [InlineData(false, "OK", "401", "92", true)]
@@ -72,6 +76,28 @@ public sealed class TelemetryReadbackTests
 
         result.ShouldBe(success);
         retained.All(value => value == 0).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(0, "1")]
+    [InlineData(0, "stale")]
+    [InlineData(1, "93")]
+    public async Task Private_listener_refuses_an_unusable_container_pid_before_starting_any_query(int status, string pid)
+    {
+        var host = ServiceArtifactFixture.Site().Hosts[0];
+        var service = new VictoriaLogsService("journal", "site", "/data", 10, 1_000_000_000, "reader", new("logs-password", "site.sops.yaml#password"));
+        var observer = ScriptedProcessRunner.Answering(_ => new ProcessOutput(status, pid));
+        var guest = new ServiceGuest(observer, (_, _, _) => throw new InvalidOperationException("No authenticated query may be sent."));
+        var token = TestContext.Current.CancellationToken;
+        var empty = await ServicePasswords.Read([], "missing-snapshot", "missing-identity", token);
+        using var passwords = empty.ShouldBeSuccess();
+
+        var anonymous = await TelemetryReadback.Check(observer, host, service, "0123456789ab", token);
+        var authenticated = await TelemetryReadback.Authenticate(guest, host, service, "0123456789ab", passwords, token);
+
+        anonymous.ShouldBeFalse();
+        authenticated.ShouldBeFalse();
+        observer.Runs.ShouldAllSatisfy(run => run.FileName.ShouldBe("/usr/bin/docker"));
     }
 
     [Fact]
