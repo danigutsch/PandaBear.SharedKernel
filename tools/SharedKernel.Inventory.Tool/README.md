@@ -524,6 +524,56 @@ The token is delivered only to the owner-only file named by `--output`. The file
 
 `verify` checks a stored token without any administrator access. It reads the token from the environment variable named by `--token-env`, which defaults to `TECHNITIUM_METRICS_TOKEN`, and applies the same two proofs. A token that cannot read metrics or can reach Settings or Administration fails.
 
+## Technitium DHCP scope
+
+`inventory technitium dhcp summary|plan|verify|apply --site dhcp.yml` reconciles one DHCP scope and its reserved leases on a Technitium v15 server with a private declaration. The declaration is validated in full before the administrator credential is read or the server is contacted.
+
+```yaml
+version: 1
+endpoint: https://dns-admin.example.test
+admin:
+  username: admin
+  passwordRef: TECHNITIUM_ADMIN_PASSWORD
+cutover: false
+listener:
+  hostNetwork: true
+  publishedUdp67: false
+scope:
+  name: lan
+  startingAddress: 192.0.2.100
+  endingAddress: 192.0.2.199
+  subnetMask: 255.255.255.0
+  routerAddress: 192.0.2.1
+  domainName: lan.example.test
+  dnsServers: [192.0.2.53]
+  leaseTimeDays: 2
+  reservations:
+    - {mac: "00:11:22:33:44:56", ip: 192.0.2.10, hostName: printer, comments: office}
+```
+
+`cutover`, `listener` and the scope keys `name`, `startingAddress`, `endingAddress`, `subnetMask`, `routerAddress`, `domainName` and `dnsServers` are required. `dnsUpdates` (default `false`), `leaseTimeDays` (default 1, at most 365), `allowOnlyReservedLeases` (default `false`) and `reservations` are optional, and a reservation may add `hostName` and `comments`. The declaration never advertises the server's own detected address (`useThisDnsServer` is always sent and compared as `false`), so name the resolvers in `dnsServers`. A reservation must not use a hardware address with the locally-administered bit set, because a device that randomises its address rotates it and the reservation silently stops matching. It must not sit inside the dynamic pool, and a hardware address or an address cannot be reserved twice.
+
+Creating a Technitium scope builds it enabled, and that makes this server the network's DHCP server, so the declaration gates it. With `cutover: false` the scope must be absent: `verify` fails when it exists, and `apply` is refused with exit code 2 before any credential is read or request is sent. With `cutover: true` the `listener` section must state that clients can reach the server, either `hostNetwork: true` or `publishedUdp67: true`. The tool cannot observe this from the administration API, so the declaration states it, and `apply` is refused with exit code 2 when neither is true. Two DHCP servers on one segment race, so switch the other server off first.
+
+`summary` prints the validated declaration and contacts nothing. `plan` and `verify` only read. `plan` lists each action `apply` would take and exits 0 when the read succeeded; `verify` fails on a missing or differing scope field, a missing or differing declared reservation, or a scope that exists before the cutover. `apply` creates the scope or updates only the fields the declaration owns, then adds each missing reservation with its own call. A changed reservation is one remove and one add for that hardware address, because the native API has no update call. It never sends the whole reservation list, which the native scope update would clear when empty. A reservation that is on the server but not declared is reported as unmanaged and is never removed; remove it in the administration console. Finally `apply` reads the scope again and succeeds only when the readback matches. The report is JSON with scope fields, addresses, hardware addresses and counts, and the scope's `enabled_as_reported` state as the API gives it. It never contains the password or a session.
+
+## Technitium administrator password
+
+`inventory technitium admin-password verify|apply --site password.yml` changes the administrator password from a previous value to the declared one. Technitium reads its initial password once, so redeploying an application never changes an existing password; the change needs the current one.
+
+```yaml
+version: 1
+endpoint: https://dns-admin.example.test
+admin:
+  username: admin
+  passwordRef: TECHNITIUM_ADMIN_PASSWORD
+previous: [TECHNITIUM_ADMIN_PASSWORD_OLD]
+```
+
+`passwordRef` names the environment variable that holds the desired password. `previous` lists one or two environment variables that hold values the server may still have, tried in order; they must differ from `passwordRef` and from each other. Passwords are only ever read from the environment and sent in a form body, and are never printed.
+
+`apply` first tries the desired value. When it authenticates nothing is sent and the run succeeds. Otherwise it tries each previous value that is set, differs from the desired one and is not empty, with at most two further login attempts. When none authenticates it refuses with exit code 2, changes nothing and does not guess further, because Technitium locks the account after repeated failures. Otherwise it changes the password with the value that worked, then requires that the desired value logs in and the replaced value no longer does. Every session is closed. `verify` only requires that the desired value authenticates and exits 1 when it does not. Output is one line that names no value.
+
 ## WebDAV collection readback
 
 `inventory webdav verify --collection https://files.example/dav/ --account reader=DAV_READER_TOKEN` verifies an HTTPS WebDAV collection using the platform trust store. Supply the collection from the site's service settings and an app token through the named environment variable. Repeat `--account` for every account in the site's roster. The anonymous collection request must return 401 and the authenticated depth-zero PROPFIND must return 207 for each account.
