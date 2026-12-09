@@ -20,6 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing.Http/SharedKernel.Testing.Http.csproj" />
         <Compile Include="..\SharedKernel.InfrastructureInventory.Yaml.Tests.Unit\ServiceArtifactFixture.cs" Link="ServiceArtifactFixture.cs" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />

@@ -1,0 +1,57 @@
+schemaVersion: 1
+networks:
+- id: transport
+roles: []
+hosts:
+- id: lab-cedar
+  roles: []
+  addresses:
+  - network: transport
+    value: 192.0.2.69
+  hardwareFacts: {}
+recipientGroups:
+- id: identity-owners
+  shared: false
+  admins: []
+  owners:
+  - age1dksh84lpw64556ru7pyhmw0msy8ah3t9cwuv42tgccz6qx7l6fuqswa56d
+secrets:
+- path: authentik-lab.sops.yaml
+  recipientGroup: identity-owners
+services:
+- id: identity-db
+  type: postgres
+  host: lab-cedar
+  storageRoot: /srv/cedar/id-database
+  databaseName: identity_store
+  passwordParameter: identity-db-password
+  passwordSecret: authentik-lab.sops.yaml#db
+- id: identity
+  type: authentik
+  host: lab-cedar
+  storageRoot: /srv/cedar/identity
+  database: identity-db
+  externalUrl: https://identity.example.test/
+  httpNetwork: transport
+  httpPort: 9215
+  adminEmail: owner@example.test
+  signingKey:
+    parameter: identity-signing
+    secret: authentik-lab.sops.yaml#signing
+  blueprints:
+  - path: authentik/lab-identity.yaml
+    sha256: 219dabca7fca1d8a845437ad4ca5fc24a9d9c468eaae3557805dc9963343ce39
+  bindings:
+  - variable: AK_ADMIN_PASSWORD
+    parameter: identity-password
+    secret: authentik-lab.sops.yaml#password
+  - variable: AK_ADMIN_TOKEN
+    parameter: identity-token
+    secret: authentik-lab.sops.yaml#token
+  - variable: AK_NOTEBOOK_SECRET
+    parameter: identity-notebook
+    secret: authentik-lab.sops.yaml#notebook
+  applications:
+  - slug: notebook
+    clientId: notebook-client
+    redirectUri: https://notebook.example.test/signin

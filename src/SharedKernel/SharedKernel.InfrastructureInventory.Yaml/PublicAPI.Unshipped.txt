@@ -18,3 +18,5 @@ SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile
 static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeInspector.Matches(SharedKernel.InfrastructureInventory.RestServerService! service, SharedKernel.InfrastructureInventory.InventoryHost! host, System.Text.Json.Nodes.JsonObject! native) -> bool
 static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.Arguments(SharedKernel.InfrastructureInventory.RestServerService! service, bool compose) -> string![]!
 static SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.EnvironmentName(int index) -> string!
+SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles
+static SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.Read(string! siteRoot, SharedKernel.InfrastructureInventory.AuthentikService! service, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>>!

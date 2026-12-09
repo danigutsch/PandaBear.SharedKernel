@@ -405,3 +405,88 @@ SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Usernames.get ->
 SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Usernames.init -> void
 SharedKernel.InfrastructureInventory.InventoryService.ExternalNetworks.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.InfrastructureInventory.InventoryService.ExternalNetworks.init -> void
+override SharedKernel.InfrastructureInventory.AuthentikApplication.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.AuthentikApplication.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.AuthentikApplication.ToString() -> string!
+override SharedKernel.InfrastructureInventory.AuthentikBinding.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.AuthentikBinding.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.AuthentikBinding.ToString() -> string!
+override SharedKernel.InfrastructureInventory.AuthentikBlueprint.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.AuthentikBlueprint.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.AuthentikBlueprint.ToString() -> string!
+override SharedKernel.InfrastructureInventory.AuthentikConfiguration.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.AuthentikConfiguration.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.AuthentikConfiguration.ToString() -> string!
+SharedKernel.InfrastructureInventory.AuthentikApplication
+SharedKernel.InfrastructureInventory.AuthentikApplication.<Clone>$() -> SharedKernel.InfrastructureInventory.AuthentikApplication!
+SharedKernel.InfrastructureInventory.AuthentikApplication.AuthentikApplication(string! Slug, string! ClientId, System.Uri! RedirectUri) -> void
+SharedKernel.InfrastructureInventory.AuthentikApplication.ClientId.get -> string!
+SharedKernel.InfrastructureInventory.AuthentikApplication.ClientId.init -> void
+SharedKernel.InfrastructureInventory.AuthentikApplication.Deconstruct(out string! Slug, out string! ClientId, out System.Uri! RedirectUri) -> void
+SharedKernel.InfrastructureInventory.AuthentikApplication.Equals(SharedKernel.InfrastructureInventory.AuthentikApplication? other) -> bool
+SharedKernel.InfrastructureInventory.AuthentikApplication.RedirectUri.get -> System.Uri!
+SharedKernel.InfrastructureInventory.AuthentikApplication.RedirectUri.init -> void
+SharedKernel.InfrastructureInventory.AuthentikApplication.Slug.get -> string!
+SharedKernel.InfrastructureInventory.AuthentikApplication.Slug.init -> void
+SharedKernel.InfrastructureInventory.AuthentikBinding
+SharedKernel.InfrastructureInventory.AuthentikBinding.<Clone>$() -> SharedKernel.InfrastructureInventory.AuthentikBinding!
+SharedKernel.InfrastructureInventory.AuthentikBinding.AuthentikBinding(string! Variable, SharedKernel.InfrastructureInventory.ServicePassword! Password) -> void
+SharedKernel.InfrastructureInventory.AuthentikBinding.Deconstruct(out string! Variable, out SharedKernel.InfrastructureInventory.ServicePassword! Password) -> void
+SharedKernel.InfrastructureInventory.AuthentikBinding.Equals(SharedKernel.InfrastructureInventory.AuthentikBinding? other) -> bool
+SharedKernel.InfrastructureInventory.AuthentikBinding.Password.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.AuthentikBinding.Password.init -> void
+SharedKernel.InfrastructureInventory.AuthentikBinding.Variable.get -> string!
+SharedKernel.InfrastructureInventory.AuthentikBinding.Variable.init -> void
+SharedKernel.InfrastructureInventory.AuthentikBlueprint
+SharedKernel.InfrastructureInventory.AuthentikBlueprint.<Clone>$() -> SharedKernel.InfrastructureInventory.AuthentikBlueprint!
+SharedKernel.InfrastructureInventory.AuthentikBlueprint.AuthentikBlueprint(string! Path, string! Sha256) -> void
+SharedKernel.InfrastructureInventory.AuthentikBlueprint.Deconstruct(out string! Path, out string! Sha256) -> void
+SharedKernel.InfrastructureInventory.AuthentikBlueprint.Equals(SharedKernel.InfrastructureInventory.AuthentikBlueprint? other) -> bool
+SharedKernel.InfrastructureInventory.AuthentikBlueprint.Path.get -> string!
+SharedKernel.InfrastructureInventory.AuthentikBlueprint.Path.init -> void
+SharedKernel.InfrastructureInventory.AuthentikBlueprint.Sha256.get -> string!
+SharedKernel.InfrastructureInventory.AuthentikBlueprint.Sha256.init -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.<Clone>$() -> SharedKernel.InfrastructureInventory.AuthentikConfiguration!
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.AdminEmail.get -> string!
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.AdminEmail.init -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Applications.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikApplication!>!
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Applications.init -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.AuthentikConfiguration(string! AdminEmail, SharedKernel.InfrastructureInventory.ServicePassword! SigningKey, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBinding!>! Bindings, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBlueprint!>! Blueprints, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikApplication!>! Applications) -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Bindings.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBinding!>!
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Bindings.init -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Blueprints.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBlueprint!>!
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Blueprints.init -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Deconstruct(out string! AdminEmail, out SharedKernel.InfrastructureInventory.ServicePassword! SigningKey, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBinding!>! Bindings, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBlueprint!>! Blueprints, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikApplication!>! Applications) -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Equals(SharedKernel.InfrastructureInventory.AuthentikConfiguration? other) -> bool
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.SigningKey.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.SigningKey.init -> void
+SharedKernel.InfrastructureInventory.AuthentikService
+SharedKernel.InfrastructureInventory.AuthentikService.AuthentikService(string! Id, string! Host, string! StorageRoot, string! Database, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint! Http, System.Uri! ExternalUrl, SharedKernel.InfrastructureInventory.AuthentikConfiguration! Identity) -> void
+SharedKernel.InfrastructureInventory.AuthentikService.Database.get -> string!
+SharedKernel.InfrastructureInventory.AuthentikService.Database.init -> void
+SharedKernel.InfrastructureInventory.AuthentikService.ExternalUrl.get -> System.Uri!
+SharedKernel.InfrastructureInventory.AuthentikService.ExternalUrl.init -> void
+SharedKernel.InfrastructureInventory.AuthentikService.Http.get -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint!
+SharedKernel.InfrastructureInventory.AuthentikService.Http.init -> void
+SharedKernel.InfrastructureInventory.AuthentikService.Identity.get -> SharedKernel.InfrastructureInventory.AuthentikConfiguration!
+SharedKernel.InfrastructureInventory.AuthentikService.Identity.init -> void
+SharedKernel.InfrastructureInventory.AuthentikService.StandbySystemIdentifier.get -> string?
+SharedKernel.InfrastructureInventory.AuthentikService.StandbySystemIdentifier.init -> void
+static SharedKernel.InfrastructureInventory.AuthentikApplication.operator !=(SharedKernel.InfrastructureInventory.AuthentikApplication? left, SharedKernel.InfrastructureInventory.AuthentikApplication? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikApplication.operator ==(SharedKernel.InfrastructureInventory.AuthentikApplication? left, SharedKernel.InfrastructureInventory.AuthentikApplication? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikBinding.operator !=(SharedKernel.InfrastructureInventory.AuthentikBinding? left, SharedKernel.InfrastructureInventory.AuthentikBinding? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikBinding.operator ==(SharedKernel.InfrastructureInventory.AuthentikBinding? left, SharedKernel.InfrastructureInventory.AuthentikBinding? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikBlueprint.operator !=(SharedKernel.InfrastructureInventory.AuthentikBlueprint? left, SharedKernel.InfrastructureInventory.AuthentikBlueprint? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikBlueprint.operator ==(SharedKernel.InfrastructureInventory.AuthentikBlueprint? left, SharedKernel.InfrastructureInventory.AuthentikBlueprint? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikConfiguration.operator !=(SharedKernel.InfrastructureInventory.AuthentikConfiguration? left, SharedKernel.InfrastructureInventory.AuthentikConfiguration? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikConfiguration.operator ==(SharedKernel.InfrastructureInventory.AuthentikConfiguration? left, SharedKernel.InfrastructureInventory.AuthentikConfiguration? right) -> bool
+SharedKernel.InfrastructureInventory.AuthentikService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out string! Database, out SharedKernel.InfrastructureInventory.ServiceHttpEndpoint! Http, out System.Uri! ExternalUrl, out SharedKernel.InfrastructureInventory.AuthentikConfiguration! Identity) -> void
+SharedKernel.InfrastructureInventory.AuthentikService.Equals(SharedKernel.InfrastructureInventory.AuthentikService? other) -> bool
+override SharedKernel.InfrastructureInventory.AuthentikService.<Clone>$() -> SharedKernel.InfrastructureInventory.AuthentikService!
+override SharedKernel.InfrastructureInventory.AuthentikService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.AuthentikService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.AuthentikService.ToString() -> string!
+override sealed SharedKernel.InfrastructureInventory.AuthentikService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikService.operator !=(SharedKernel.InfrastructureInventory.AuthentikService? left, SharedKernel.InfrastructureInventory.AuthentikService? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthentikService.operator ==(SharedKernel.InfrastructureInventory.AuthentikService? left, SharedKernel.InfrastructureInventory.AuthentikService? right) -> bool
