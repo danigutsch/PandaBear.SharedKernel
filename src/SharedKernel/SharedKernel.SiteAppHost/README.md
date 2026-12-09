@@ -124,3 +124,28 @@ inventory identity verify --site "$site" --service "$service" --age-identity "$i
 For standby Compose, declare `standby: {systemIdentifier: '...'}` using the independently recorded PostgreSQL cluster identifier. Supply an already seeded PostgreSQL 18 physical replica with its `standby.signal`. The database starts without an application profile after validating that replica. The server, worker and compatibility Valkey run under the explicit `app` profile. A switch requires independently fencing the old writers, promoting the correct replica and verifying that both replacement writers finish their work. Update the site's active-role declaration before a promoted database needs to restart. The TrueNAS catalog app, external ingress, offline MFA material and physical switch still require their platform-specific operator procedures.
 
 The Aspire integration gallery listed no Authentik hosting integration when this resource was selected. The AppHost uses Aspire's native container, PostgreSQL, parameter and Compose APIs. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [Authentik 2026.8 release contract](https://docs.goauthentik.io/releases/2026.8/)
+
+## Paperless document archive
+
+A `paperless` service publishes Paperless-ngx 3.4.2 with a dedicated PostgreSQL 17.11 database and Redis 8.10.3 broker. Both dependencies listen inside the project. `httpNetwork` and `httpPort` select the archive's published address. `externalUrl` supplies its browser origin. Declare a local break-glass owner, database password and signing key as separate encrypted selectors. The optional `oidcProviders` selector contains the site's native allauth OpenID Connect provider JSON, including its confidential client secret. The AppHost renders secret parameter names. [Example site](../../../samples/homelab/apphost/paperless.yaml) · [Paperless authentication configuration](https://docs.paperless-ngx.com/configuration/#authentication)
+
+`storageRoot` holds the local `data`, `postgres` and `redis` directories. Search and classifier files need local filesystem locking. `libraryRoot` contains `media`, `consume` and `export`. Mount the intended library first, create `.paperless-library` on that filesystem, then record its SHA-256 as `libraryMarkerSha256`. Persistent runs and published containers verify this read-only marker before starting Paperless. The example uses the exact bytes `lab-grove document library` followed by a newline. Prepare the writable directories for the container users or their rootless namespace mappings. The example's `consumer` sets polling, stability delay, worker count and threads per worker. Allow incoming files enough time to finish writing and bound OCR concurrency to the host's available resources. Additional OCR languages outside the pinned image's bundled set require its package source during initialization.
+
+An operator retains one original document's ID, byte count and SHA-256 independently of the archive. The synthetic example includes the exact 68-byte original for its receipt. Ingest it as the first document in a clean installation, grant a dedicated reader access to that document and store its native Paperless API token at `readback.tokenSecret`. `inventory documents verify` first checks the endpoint's anonymous challenge, then streams the authenticated original and verifies its size and digest. [Example original](../../../samples/homelab/apphost/paperless/receipt.txt) · [Paperless REST API](https://docs.paperless-ngx.com/api/)
+
+```sh
+inventory documents verify --site site.yaml --service archive --age-identity /private/operator.age
+```
+
+### Native export and recovery
+
+Use `document_exporter` with the separately held `exportPassphraseSecret` when recording a native backup. The passphrase protects sensitive fields such as mail credentials. Original documents and other exported data still require protected backup storage. Keep the passphrase version associated with each snapshot. Run the exporter against a readable, non-empty source and use a fresh destination when taking an independent snapshot. Retain the source document-record count and SHA-256 values of `manifest.json` and `metadata.json` separately from that destination. [Paperless export and import](https://docs.paperless-ngx.com/administration/#document-exporter)
+
+Recover the complete export into a quiescent, operator-controlled directory and compare it with those source receipts. `verify-export` checks the native version and encryption metadata, counts unique document records, verifies original and OCR archive bytes, and matches the site's independent document receipt. The supported format is the native, monolithic 3.4.2 manifest with the originals included.
+
+```sh
+inventory documents verify-export --site site.yaml --service archive --directory /private/recovered-export \
+  --manifest-sha256 "$SOURCE_MANIFEST_SHA256" --metadata-sha256 "$SOURCE_METADATA_SHA256" --expected-count "$SOURCE_DOCUMENT_COUNT"
+```
+
+Run `document_importer` with the snapshot's passphrase on a separate, empty installation of the same version. The native exporter omits API tokens. Issue a new target reader token, store it under that site's independently declared selector and run `inventory documents verify` against its own origin. Restore qualification includes recovered metadata, OCR text, protected originals, and a second read after restart. Site-specific taxonomy, mailbox automation, scanner ACLs, macOS mount ownership and off-site backup custody follow their respective site procedures.

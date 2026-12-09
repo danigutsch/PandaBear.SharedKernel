@@ -461,3 +461,115 @@ override SharedKernel.InfrastructureInventory.AuthentikService.ToString() -> str
 override sealed SharedKernel.InfrastructureInventory.AuthentikService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 static SharedKernel.InfrastructureInventory.AuthentikService.operator !=(SharedKernel.InfrastructureInventory.AuthentikService? left, SharedKernel.InfrastructureInventory.AuthentikService? right) -> bool
 static SharedKernel.InfrastructureInventory.AuthentikService.operator ==(SharedKernel.InfrastructureInventory.AuthentikService? left, SharedKernel.InfrastructureInventory.AuthentikService? right) -> bool
+SharedKernel.InfrastructureInventory.PaperlessConsumer
+SharedKernel.InfrastructureInventory.PaperlessConsumer.<Clone>$() -> SharedKernel.InfrastructureInventory.PaperlessConsumer!
+SharedKernel.InfrastructureInventory.PaperlessConsumer.Deconstruct(out int PollingSeconds, out int StabilitySeconds, out int Workers, out int ThreadsPerWorker) -> void
+SharedKernel.InfrastructureInventory.PaperlessConsumer.Equals(SharedKernel.InfrastructureInventory.PaperlessConsumer? other) -> bool
+SharedKernel.InfrastructureInventory.PaperlessConsumer.PaperlessConsumer(int PollingSeconds, int StabilitySeconds, int Workers, int ThreadsPerWorker) -> void
+SharedKernel.InfrastructureInventory.PaperlessConsumer.PollingSeconds.get -> int
+SharedKernel.InfrastructureInventory.PaperlessConsumer.PollingSeconds.init -> void
+SharedKernel.InfrastructureInventory.PaperlessConsumer.StabilitySeconds.get -> int
+SharedKernel.InfrastructureInventory.PaperlessConsumer.StabilitySeconds.init -> void
+SharedKernel.InfrastructureInventory.PaperlessConsumer.ThreadsPerWorker.get -> int
+SharedKernel.InfrastructureInventory.PaperlessConsumer.ThreadsPerWorker.init -> void
+SharedKernel.InfrastructureInventory.PaperlessConsumer.Workers.get -> int
+SharedKernel.InfrastructureInventory.PaperlessConsumer.Workers.init -> void
+SharedKernel.InfrastructureInventory.PaperlessLibrary
+SharedKernel.InfrastructureInventory.PaperlessLibrary.<Clone>$() -> SharedKernel.InfrastructureInventory.PaperlessLibrary!
+SharedKernel.InfrastructureInventory.PaperlessLibrary.Deconstruct(out string! Root, out string! MarkerSha256, out string! ExportPassphraseSecret, out SharedKernel.InfrastructureInventory.PaperlessReceipt! Readback) -> void
+SharedKernel.InfrastructureInventory.PaperlessLibrary.Equals(SharedKernel.InfrastructureInventory.PaperlessLibrary? other) -> bool
+SharedKernel.InfrastructureInventory.PaperlessLibrary.ExportPassphraseSecret.get -> string!
+SharedKernel.InfrastructureInventory.PaperlessLibrary.ExportPassphraseSecret.init -> void
+SharedKernel.InfrastructureInventory.PaperlessLibrary.MarkerSha256.get -> string!
+SharedKernel.InfrastructureInventory.PaperlessLibrary.MarkerSha256.init -> void
+SharedKernel.InfrastructureInventory.PaperlessLibrary.PaperlessLibrary(string! Root, string! MarkerSha256, string! ExportPassphraseSecret, SharedKernel.InfrastructureInventory.PaperlessReceipt! Readback) -> void
+SharedKernel.InfrastructureInventory.PaperlessLibrary.Readback.get -> SharedKernel.InfrastructureInventory.PaperlessReceipt!
+SharedKernel.InfrastructureInventory.PaperlessLibrary.Readback.init -> void
+SharedKernel.InfrastructureInventory.PaperlessLibrary.Root.get -> string!
+SharedKernel.InfrastructureInventory.PaperlessLibrary.Root.init -> void
+SharedKernel.InfrastructureInventory.PaperlessOwner
+SharedKernel.InfrastructureInventory.PaperlessOwner.<Clone>$() -> SharedKernel.InfrastructureInventory.PaperlessOwner!
+SharedKernel.InfrastructureInventory.PaperlessOwner.Deconstruct(out string! Username, out string! Email, out SharedKernel.InfrastructureInventory.ServicePassword! Password) -> void
+SharedKernel.InfrastructureInventory.PaperlessOwner.Email.get -> string!
+SharedKernel.InfrastructureInventory.PaperlessOwner.Email.init -> void
+SharedKernel.InfrastructureInventory.PaperlessOwner.Equals(SharedKernel.InfrastructureInventory.PaperlessOwner? other) -> bool
+SharedKernel.InfrastructureInventory.PaperlessOwner.PaperlessOwner(string! Username, string! Email, SharedKernel.InfrastructureInventory.ServicePassword! Password) -> void
+SharedKernel.InfrastructureInventory.PaperlessOwner.Password.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.PaperlessOwner.Password.init -> void
+SharedKernel.InfrastructureInventory.PaperlessOwner.Username.get -> string!
+SharedKernel.InfrastructureInventory.PaperlessOwner.Username.init -> void
+SharedKernel.InfrastructureInventory.PaperlessReceipt
+SharedKernel.InfrastructureInventory.PaperlessReceipt.<Clone>$() -> SharedKernel.InfrastructureInventory.PaperlessReceipt!
+SharedKernel.InfrastructureInventory.PaperlessReceipt.Deconstruct(out string! TokenSecret, out int DocumentId, out int OriginalBytes, out string! OriginalSha256) -> void
+SharedKernel.InfrastructureInventory.PaperlessReceipt.DocumentId.get -> int
+SharedKernel.InfrastructureInventory.PaperlessReceipt.DocumentId.init -> void
+SharedKernel.InfrastructureInventory.PaperlessReceipt.Equals(SharedKernel.InfrastructureInventory.PaperlessReceipt? other) -> bool
+SharedKernel.InfrastructureInventory.PaperlessReceipt.OriginalBytes.get -> int
+SharedKernel.InfrastructureInventory.PaperlessReceipt.OriginalBytes.init -> void
+SharedKernel.InfrastructureInventory.PaperlessReceipt.OriginalSha256.get -> string!
+SharedKernel.InfrastructureInventory.PaperlessReceipt.OriginalSha256.init -> void
+SharedKernel.InfrastructureInventory.PaperlessReceipt.PaperlessReceipt(string! TokenSecret, int DocumentId, int OriginalBytes, string! OriginalSha256) -> void
+SharedKernel.InfrastructureInventory.PaperlessReceipt.TokenSecret.get -> string!
+SharedKernel.InfrastructureInventory.PaperlessReceipt.TokenSecret.init -> void
+SharedKernel.InfrastructureInventory.PaperlessService
+SharedKernel.InfrastructureInventory.PaperlessService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out SharedKernel.InfrastructureInventory.PaperlessLibrary! Library, out SharedKernel.InfrastructureInventory.ServiceHttpEndpoint! Http, out System.Uri! ExternalUrl, out SharedKernel.InfrastructureInventory.PaperlessSettings! Settings) -> void
+SharedKernel.InfrastructureInventory.PaperlessService.Equals(SharedKernel.InfrastructureInventory.PaperlessService? other) -> bool
+SharedKernel.InfrastructureInventory.PaperlessService.ExternalUrl.get -> System.Uri!
+SharedKernel.InfrastructureInventory.PaperlessService.ExternalUrl.init -> void
+SharedKernel.InfrastructureInventory.PaperlessService.Http.get -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint!
+SharedKernel.InfrastructureInventory.PaperlessService.Http.init -> void
+SharedKernel.InfrastructureInventory.PaperlessService.Library.get -> SharedKernel.InfrastructureInventory.PaperlessLibrary!
+SharedKernel.InfrastructureInventory.PaperlessService.Library.init -> void
+SharedKernel.InfrastructureInventory.PaperlessService.PaperlessService(string! Id, string! Host, string! StorageRoot, SharedKernel.InfrastructureInventory.PaperlessLibrary! Library, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint! Http, System.Uri! ExternalUrl, SharedKernel.InfrastructureInventory.PaperlessSettings! Settings) -> void
+SharedKernel.InfrastructureInventory.PaperlessService.Settings.get -> SharedKernel.InfrastructureInventory.PaperlessSettings!
+SharedKernel.InfrastructureInventory.PaperlessService.Settings.init -> void
+SharedKernel.InfrastructureInventory.PaperlessSettings
+SharedKernel.InfrastructureInventory.PaperlessSettings.<Clone>$() -> SharedKernel.InfrastructureInventory.PaperlessSettings!
+SharedKernel.InfrastructureInventory.PaperlessSettings.Consumer.get -> SharedKernel.InfrastructureInventory.PaperlessConsumer!
+SharedKernel.InfrastructureInventory.PaperlessSettings.Consumer.init -> void
+SharedKernel.InfrastructureInventory.PaperlessSettings.DatabasePassword.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.PaperlessSettings.DatabasePassword.init -> void
+SharedKernel.InfrastructureInventory.PaperlessSettings.Deconstruct(out SharedKernel.InfrastructureInventory.PaperlessOwner! Owner, out SharedKernel.InfrastructureInventory.ServicePassword! SigningKey, out SharedKernel.InfrastructureInventory.ServicePassword! DatabasePassword, out SharedKernel.InfrastructureInventory.ServicePassword? OidcProviders, out System.Collections.Generic.IReadOnlyList<string!>! OcrLanguages, out SharedKernel.InfrastructureInventory.PaperlessConsumer! Consumer) -> void
+SharedKernel.InfrastructureInventory.PaperlessSettings.Equals(SharedKernel.InfrastructureInventory.PaperlessSettings? other) -> bool
+SharedKernel.InfrastructureInventory.PaperlessSettings.OcrLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.PaperlessSettings.OcrLanguages.init -> void
+SharedKernel.InfrastructureInventory.PaperlessSettings.OidcProviders.get -> SharedKernel.InfrastructureInventory.ServicePassword?
+SharedKernel.InfrastructureInventory.PaperlessSettings.OidcProviders.init -> void
+SharedKernel.InfrastructureInventory.PaperlessSettings.Owner.get -> SharedKernel.InfrastructureInventory.PaperlessOwner!
+SharedKernel.InfrastructureInventory.PaperlessSettings.Owner.init -> void
+SharedKernel.InfrastructureInventory.PaperlessSettings.PaperlessSettings(SharedKernel.InfrastructureInventory.PaperlessOwner! Owner, SharedKernel.InfrastructureInventory.ServicePassword! SigningKey, SharedKernel.InfrastructureInventory.ServicePassword! DatabasePassword, SharedKernel.InfrastructureInventory.ServicePassword? OidcProviders, System.Collections.Generic.IReadOnlyList<string!>! OcrLanguages, SharedKernel.InfrastructureInventory.PaperlessConsumer! Consumer) -> void
+SharedKernel.InfrastructureInventory.PaperlessSettings.SigningKey.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.PaperlessSettings.SigningKey.init -> void
+override SharedKernel.InfrastructureInventory.PaperlessConsumer.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.PaperlessConsumer.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.PaperlessConsumer.ToString() -> string!
+override SharedKernel.InfrastructureInventory.PaperlessLibrary.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.PaperlessLibrary.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.PaperlessLibrary.ToString() -> string!
+override SharedKernel.InfrastructureInventory.PaperlessOwner.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.PaperlessOwner.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.PaperlessOwner.ToString() -> string!
+override SharedKernel.InfrastructureInventory.PaperlessReceipt.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.PaperlessReceipt.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.PaperlessReceipt.ToString() -> string!
+override SharedKernel.InfrastructureInventory.PaperlessService.<Clone>$() -> SharedKernel.InfrastructureInventory.PaperlessService!
+override SharedKernel.InfrastructureInventory.PaperlessService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.PaperlessService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.PaperlessService.ToString() -> string!
+override SharedKernel.InfrastructureInventory.PaperlessSettings.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.PaperlessSettings.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.PaperlessSettings.ToString() -> string!
+override sealed SharedKernel.InfrastructureInventory.PaperlessService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessConsumer.operator !=(SharedKernel.InfrastructureInventory.PaperlessConsumer? left, SharedKernel.InfrastructureInventory.PaperlessConsumer? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessConsumer.operator ==(SharedKernel.InfrastructureInventory.PaperlessConsumer? left, SharedKernel.InfrastructureInventory.PaperlessConsumer? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessLibrary.operator !=(SharedKernel.InfrastructureInventory.PaperlessLibrary? left, SharedKernel.InfrastructureInventory.PaperlessLibrary? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessLibrary.operator ==(SharedKernel.InfrastructureInventory.PaperlessLibrary? left, SharedKernel.InfrastructureInventory.PaperlessLibrary? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessOwner.operator !=(SharedKernel.InfrastructureInventory.PaperlessOwner? left, SharedKernel.InfrastructureInventory.PaperlessOwner? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessOwner.operator ==(SharedKernel.InfrastructureInventory.PaperlessOwner? left, SharedKernel.InfrastructureInventory.PaperlessOwner? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessReceipt.operator !=(SharedKernel.InfrastructureInventory.PaperlessReceipt? left, SharedKernel.InfrastructureInventory.PaperlessReceipt? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessReceipt.operator ==(SharedKernel.InfrastructureInventory.PaperlessReceipt? left, SharedKernel.InfrastructureInventory.PaperlessReceipt? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessService.operator !=(SharedKernel.InfrastructureInventory.PaperlessService? left, SharedKernel.InfrastructureInventory.PaperlessService? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessService.operator ==(SharedKernel.InfrastructureInventory.PaperlessService? left, SharedKernel.InfrastructureInventory.PaperlessService? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessSettings.operator !=(SharedKernel.InfrastructureInventory.PaperlessSettings? left, SharedKernel.InfrastructureInventory.PaperlessSettings? right) -> bool
+static SharedKernel.InfrastructureInventory.PaperlessSettings.operator ==(SharedKernel.InfrastructureInventory.PaperlessSettings? left, SharedKernel.InfrastructureInventory.PaperlessSettings? right) -> bool
+const SharedKernel.InfrastructureInventory.PaperlessService.NativeVersion = "3.4.2" -> string!

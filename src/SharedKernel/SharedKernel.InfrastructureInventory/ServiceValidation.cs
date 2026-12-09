@@ -34,6 +34,10 @@ internal static partial class ServiceValidation
                     ValidateListener(identity.Http.Network, identity.Http.Port, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
                     AuthentikValidation.Validate(identity, inventory.Secrets, ids, field, errors);
                     break;
+                case PaperlessService archive:
+                    ValidateListener(archive.Http.Network, archive.Http.Port, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
+                    archive.Validate(inventory, ids, field, errors);
+                    break;
                 case RestServerService rest:
                     ValidateRestServer(rest, host, inventory.Secrets, ids, listeners, field, errors);
                     break;
@@ -170,7 +174,8 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static void ValidatePasswordReference(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
+    /// <summary>Checks an encrypted file selector without adding a deployment parameter.</summary>
+    internal static void ValidatePasswordReference(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
     {
         var reference = SecretRef.Create(value);
         if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
@@ -183,20 +188,24 @@ internal static partial class ServiceValidation
     {
         var service = services[index];
         var root = service.StorageRoot;
-        if (!root.StartsWith('/', StringComparison.Ordinal) || root.Split('/').Skip(1).Any(part =>
-                part is "" or "." or ".." || !part.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.')))
+        if (!AbsoluteDirectory(root))
         {
             Report(errors, field + ".storageRoot", "Expected an absolute Linux directory with literal path segments.");
             return;
         }
 
-        if (services.Take(index).Any(other => other.Host == service.Host && (other.StorageRoot == root
-                || other.StorageRoot.StartsWith(root + "/", StringComparison.Ordinal)
-                || root.StartsWith(other.StorageRoot + "/", StringComparison.Ordinal))))
+        if (services.Take(index).Any(other => other.Host == service.Host && Overlaps(other.StorageRoot, root)))
         {
             Report(errors, field + ".storageRoot", "Service storage directories on the same host must be disjoint.");
         }
     }
+
+    /// <summary>Checks a literal absolute Linux directory.</summary>
+    internal static bool AbsoluteDirectory(string root) => root.StartsWith('/', StringComparison.Ordinal) && root.Split('/').Skip(1).All(part =>
+        part is not ("" or "." or "..") && part.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.'));
+
+    /// <summary>Checks whether two normalized storage directories intersect.</summary>
+    internal static bool Overlaps(string left, string right) => left == right || left.StartsWith(right + "/", StringComparison.Ordinal) || right.StartsWith(left + "/", StringComparison.Ordinal);
 
     /// <summary>Checks a deterministic Aspire resource name.</summary>
     internal static bool Name(string value) => value.Length is > 0 and <= 48

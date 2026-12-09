@@ -1,0 +1,57 @@
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using SharedKernel.InfrastructureInventory;
+using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.Testing;
+
+namespace SharedKernel.SiteAppHost.Tests;
+
+/// <summary>Checks the actual published archive, both private dependencies and the selected host binding.</summary>
+public sealed class PaperlessPublishTests
+{
+    [Fact]
+    public async Task Publishes_separate_index_library_and_database_roots_without_export_credentials()
+    {
+        using var output = new TemporaryDirectory();
+        var site = Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml");
+
+        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-grove"]);
+
+        exit.ShouldBe(0);
+        var native = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        native.ShouldContain("ghcr.io/paperless-ngx/paperless-ngx@sha256:", StringComparison.Ordinal);
+        native.ShouldContain("ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f", StringComparison.Ordinal);
+        native.ShouldContain("192.0.2.86:9420:8000", StringComparison.Ordinal);
+        native.ShouldContain("/srv/grove/filing/data", StringComparison.Ordinal);
+        native.ShouldContain("/mnt/grove-library/filing/media", StringComparison.Ordinal);
+        native.ShouldNotContain("passphrase", StringComparison.OrdinalIgnoreCase);
+        native.ShouldNotContain("token", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Local_persistent_resources_bind_the_expected_library_and_private_databases(bool disposable)
+    {
+        var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
+        var site = loaded.ShouldBeSuccess();
+        var declared = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
+        var archive = declared with { Settings = declared.Settings with { OcrLanguages = ["eng", "por"], OidcProviders = null } };
+        var builder = DistributedApplication.CreateBuilder([]);
+
+        SiteComposition.Add(builder, site with { Services = [archive] }, archive.Host, disposable);
+
+        var web = builder.Resources.OfType<ContainerResource>().ShouldHaveSingleItem(resource => resource.Name == archive.Id);
+        var mounts = web.Annotations.OfType<ContainerMountAnnotation>().ToArray();
+        if (disposable)
+        {
+            mounts.ShouldBeEmpty();
+        }
+        else
+        {
+            mounts.ShouldHaveSingleItem(mount => mount.Target == "/run/paperless-library").IsReadOnly.ShouldBeTrue();
+            mounts.ShouldHaveSingleItem(mount => mount.Target == "/usr/src/paperless/data").Source.ShouldBe(archive.StorageRoot + "/data");
+            mounts.ShouldHaveSingleItem(mount => mount.Target == "/usr/src/paperless/media").Source.ShouldBe(archive.Library.Root + "/media");
+        }
+    }
+}

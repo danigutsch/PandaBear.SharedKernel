@@ -82,6 +82,7 @@ internal static class InventorySchema
         return type switch
         {
             "rest-server" => RestServerSchema.Read(service),
+            "paperless" => PaperlessSchema.Read(service),
             "authentik" => AuthentikSchema.Read(service),
             _ => TelemetrySchema.Read(type, service)
         };

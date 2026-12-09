@@ -1,6 +1,7 @@
 using System.Globalization;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Docker;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using SharedKernel.InfrastructureInventory;
 
@@ -9,6 +10,25 @@ namespace SharedKernel.SiteAppHost;
 /// <summary>Configures the vendor containers, HTTP listeners and retention settings for telemetry storage.</summary>
 internal static class TelemetryComposition
 {
+    /// <summary>Projects the selected telemetry stores and their native files.</summary>
+    internal static void AddForHost(IDistributedApplicationBuilder builder, IResourceBuilder<DockerComposeEnvironmentResource> environment,
+        InventoryService[] services, IReadOnlyList<InventoryAddress> addresses, bool disposable, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? siteFiles)
+    {
+        foreach (var service in services.OfType<VictoriaMetricsService>())
+        {
+            var metrics = AddMetrics(builder, service, addresses, disposable);
+            if (service.Scrape is { } scrape)
+            {
+                MetricsScraping.Configure(metrics, environment, scrape, siteFiles![service.Id]);
+            }
+        }
+
+        foreach (var service in services.OfType<VictoriaLogsService>())
+        {
+            AddLogs(builder, service, addresses, disposable);
+        }
+    }
+
     /// <summary>Adds a VictoriaMetrics node that accepts Prometheus and OpenTelemetry samples.</summary>
     internal static IResourceBuilder<ContainerResource> AddMetrics(IDistributedApplicationBuilder builder, VictoriaMetricsService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
