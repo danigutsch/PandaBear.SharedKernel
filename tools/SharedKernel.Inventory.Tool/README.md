@@ -592,6 +592,23 @@ links:
 - Links: each link, and every redirect hop of it, must be a DNS name inside `domain` and never an IP address, because a wildcard certificate never covers an address. Redirects are inspected one GET at a time and never followed by the client; a chain longer than `maxHops` fails. A 4xx or 5xx answer carries no redirect to leave on and passes this check unless a `status` is declared. `status`, `redirectTo` and `marker` apply to the first answer, so an ingress error page that answers 200 does not read as the service. Links that differ only by a trailing slash are requested once.
 - Exit codes: 0 when everything was proven, 1 when anything failed or could not be proven or the declaration is invalid, 2 when the census file cannot be read.
 
+## PostgreSQL TLS identity
+
+`inventory postgres tls mint --site pg.yml --output <dir> [--rotate]` mints the TLS identity that a PostgreSQL primary serves and a standby pins, and `inventory postgres tls verify --site pg.yml --material <dir>` proves, read-only, that the two files of one are still one identity. The identity is one P-256 key and one self-signed certificate over it (SHA-256 signature, a random serial, no authority, no client certificate), written as `server.crt` and `server.key`, which are the names PostgreSQL's `ssl_cert_file` and `ssl_key_file` default to. The declaration holds no key material and no credential.
+
+```yaml
+version: 1
+subject: pg-primary            # the certificate's common name (letters, digits, - _ .; at most 64)
+names:                         # subject alternative names: one to sixteen DNS names or canonical IP addresses
+  - 192.0.2.34                 # what a client with sslmode=verify-full dials
+  - db.example.test
+days: 3650                     # optional, 1 to 3650, default 3650; counted from the moment of minting
+```
+
+- Mint: the declaration is validated first. Without `--rotate` the command refuses, exits 1 and touches nothing when `server.crt` or `server.key` already exists, because replacing the pair strands every standby that pins the old certificate until it is re-seeded. With `--rotate` both halves are replaced. The pair is generated in memory and checked there (the certificate's public key must be the key's) before anything is written; then the certificate is written first and the private key last, each atomically and owner-only on Unix (the directory is created owner-only too), and the written files are proven by the same checks as `verify`. The files are not encrypted: encrypting or staging them is left to the site. Nothing printed holds key material or a path.
+- Verify: `server.key` and `server.crt` must both be present, non-empty and readable (a missing half is named: a half-entered pair strands every standby), symbolic links are not followed, and files are at most 1 MiB. On Unix the key must be owner-only. The certificate's public key must be the private key's (EC or RSA, unencrypted PEM). Then the validity window, every declared name in the subject alternative name, and that the certificate verifies under its own key and validates as its own pinned root, as a standby that uses it as `sslrootcert` does. A failed match ends the run, because nothing else can then be claimed.
+- Exit codes: 0 when everything was proven, 1 for any failure, refusal or invalid declaration.
+
 ## Authoritative secondary DNS
 
 `inventory dns-transfer describe --site pair.yaml` validates the version 1 pairing declaration before the site opens its referenced files. The declaration names repository-relative `records` and `secrets` paths and distinct `primary` and `secondary` entries with `api`, `address`, `user`, and `passwordRef`. The `transfer` entry supplies `keyName` and `secretRef`. The JSON result contains those validated fields and the three separate credential references.
