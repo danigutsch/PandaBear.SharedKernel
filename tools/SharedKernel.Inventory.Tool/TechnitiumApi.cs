@@ -116,7 +116,9 @@ internal sealed class TechnitiumApi(HttpClient http)
         }
     }
 
-    private async Task<JsonObject> Post(string path, Dictionary<string, string> fields, CancellationToken ct)
+    /// <summary>Posts a bounded authenticated form request without including native responses in diagnostics.</summary>
+    /// <exception cref="InvalidDataException">The native administration response is incomplete or invalid.</exception>
+    internal async Task<JsonObject> Post(string path, Dictionary<string, string> fields, CancellationToken ct)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(20));
