@@ -2,6 +2,26 @@ version: 1
 metadata:
   name: Lab identity and notebook client
 entries:
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers: {path: system/bootstrap.yaml}
+      required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers: {path: system/providers-oauth2.yaml}
+      required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers: {path: default/flow-default-authentication-flow.yaml}
+      required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers: {path: default/flow-default-provider-authorization-implicit-consent.yaml}
+      required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers: {path: default/flow-default-provider-invalidation.yaml}
+      required: true
   - model: authentik_core.group
     id: operators
     identifiers: {name: archive-operators}
