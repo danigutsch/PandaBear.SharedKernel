@@ -146,7 +146,8 @@ internal sealed class FakeHomeAssistant : IDisposable
     {
         while (!stop.IsCancellationRequested)
         {
-            var context = await listener.GetContextAsync().ConfigureAwait(false);
+            // A close that races the start of an accept can leave that accept pending forever, so the wait also ends on the stop signal.
+            var context = await listener.GetContextAsync().WaitAsync(stop.Token).ConfigureAwait(false);
             _ = Task.Run(() => Handle(context));
         }
     }
