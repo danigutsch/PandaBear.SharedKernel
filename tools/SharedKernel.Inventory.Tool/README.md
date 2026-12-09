@@ -240,7 +240,7 @@ location:
   time_zone: America/Chicago
 ```
 
-Every field is required. The username is lowercase, coordinates carry at least four decimal places, the country is an uppercase two-letter code and the time zone is an IANA name. `passwordRef` names the environment variable that supplies the owner password. The declaration is validated in full before the credential is read or the appliance is contacted.
+Every field is required. The username is lowercase, coordinates carry at least four decimal places, the country is an uppercase two-letter code and the time zone is an IANA name. `passwordRef` names the environment variable that supplies the owner password. The endpoint is the appliance origin without a path. Plain `http` is accepted for appliances that serve only a trusted local network; the password and login grants then cross that network unencrypted, so prefer `https`. The declaration is validated in full before the credential is read or the appliance is contacted.
 
 `plan` lists the pending onboarding steps and each location field that differs, then exits successfully. `verify` performs the same reads and fails when anything is pending. Neither sends a write. `apply` creates the owner when the appliance has none, completes the remaining steps in their native order and sends the declared location over the authenticated WebSocket API after the session confirms the owner. It then logs in again and requires a second read of the onboarding state and `/api/config` to match before reporting success. A repeated run reports `No changes.`
 
