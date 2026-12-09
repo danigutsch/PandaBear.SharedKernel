@@ -14,7 +14,7 @@ internal sealed class OpenCloudRestoreFixture : IDisposable
     /// <summary>Creates a populated instance: a login that works, drives and the sentinel file.</summary>
     internal OpenCloudRestoreFixture()
     {
-        System.IO.Directory.CreateDirectory(ConfigDirectory);
+        Directory.CreateDirectory(ConfigDirectory);
         File.WriteAllText(Path.Join(ConfigDirectory, "opencloud.yaml"), Configuration(FakeOpenCloud.AdminPassword));
         inner.Server.Files["Documents/sentinel.txt"] = Sentinel;
     }

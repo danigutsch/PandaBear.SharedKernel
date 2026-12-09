@@ -145,11 +145,13 @@ public sealed class OpenCloudMintTests
     public async Task An_absolute_switch_command_is_used_as_declared_without_a_search()
     {
         using var fixture = new OpenCloudFixture();
+        // What counts as absolute differs by platform, so the path is built here and quoted for the declaration.
+        var command = Path.Join(fixture.InDirectory("ops"), "switchctl");
 
-        var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("[switchctl, restart]", "[/opt/ops/switchctl, restart]", StringComparison.Ordinal));
+        var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("[switchctl, restart]", $"['{command}', restart]", StringComparison.Ordinal));
 
         result.Exit.ShouldBe(0, result.Error);
-        fixture.Switch.Starts.Select(start => start.FileName).ShouldContain("/opt/ops/switchctl");
+        fixture.Switch.Starts.Select(start => start.FileName).ShouldContain(command);
     }
 
     [Fact]
