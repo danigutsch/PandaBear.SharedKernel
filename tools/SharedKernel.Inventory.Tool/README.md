@@ -368,6 +368,50 @@ Access:
 - A declared person with no account yet is reported as pending first login and is not an error.
 - People in the team who are not declared are reported and never removed. `apply` adds the missing people, then reads again and requires a match.
 
+## Audit and re-apply Authentik
+
+`inventory authentik audit verify|export --site authentik.yml` lists the live Authentik objects and reports the ones that nothing accounts for. `inventory authentik blueprints plan|apply|verify --site authentik.yml` re-applies the blueprint instances that the site stages and reads each one back. Both read one private, versioned declaration. The declaration names the API token by environment variable and never holds it. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token. Every request carries the token as a bearer credential, and the client follows no redirect and keeps no cookie.
+
+```yaml
+version: 1
+server: https://auth.example
+tokenRef: AUTHENTIK_TOKEN
+audit:
+  declared:                           # kinds: flow, application, group, provider, policy, stage, propertyMapping,
+    group:                            # outpost, brand, notificationRule, notificationTransport
+      - ops-team
+    application:
+      - wiki
+    provider:
+      - wiki-provider
+  liveOnly:                           # optional: objects that live only in the database, each with its reason
+    - kind: brand
+      identity: legacy.example
+      reason: made in the console before blueprints existed
+blueprints:
+  pathPrefix: custom/                 # default: custom/
+  instances:
+    - custom/groups.yaml
+    - custom/apps.yaml
+```
+
+`server` is an HTTPS origin; plain HTTP is accepted only for a loopback address. Each command needs its own section, and every key is checked exactly. A declared identity is the value that Authentik lists in the kind's identifying field: `slug` for flows and applications, `domain` for brands, `name` for the rest. Property mappings and outposts also match on their `managed` value.
+
+Audit:
+
+- Every request is a `GET` list. The tool walks every page of each audited kind, and fails rather than report from a partial list.
+- Each object is classified once, in this order: declared, recorded live-only, managed by Authentik (its `managed` field names an owner), or unaccounted.
+- `verify` prints the live-only, managed and unaccounted objects and a count line. It exits 1 when any object is unaccounted. Resolve each one by declaring it in a blueprint or by recording it under `liveOnly` with the reason it exists only in the database. An entry without a reason fails the declaration.
+- `export` writes a JSON array of `kind`, `identity`, `managed` and `verdict` for every object, to standard output or to `--output`. It never writes a listed object, because a provider carries its client secret. The file is replaced atomically and is readable only by its owner. `export` exits 0 whatever the verdicts.
+- The audit does not cover tokens, users, policy bindings or flow stage bindings. Accounts and tokens are reconciled by their own commands, and a binding has no name that the declaration and the listing share.
+
+Blueprints:
+
+- Authentik imports a blueprint only when its file hash changes, so a rotated `!Env` secret leaves the file byte-identical and the import is skipped. `apply` posts the re-apply call for each declared instance, then reads every instance back, and exits 1 unless each one ended `successful`.
+- `plan` and `verify` only read. `plan` exits 1 only for a declared instance that does not exist. `verify` also exits 1 for any declared instance whose last import did not end `successful`.
+- A declared instance that does not exist is a failure, and `apply` still applies the others. An apply that Authentik refuses is reported with its HTTP status and does not stop the others.
+- Instances beneath `pathPrefix` that the declaration does not name are reported and never touched. Other instances, such as Authentik's own `system/` blueprints, are neither reported nor touched.
+
 ### Controller WebSocket sessions
 
 `inventory websocket-session home-assistant --endpoint ws://localhost:8123/api/websocket` opens one Home Assistant controller session. Use `wss://` for TLS. For middleware use `inventory websocket-session truenas --endpoint wss://nas.example/api/current`. TLS uses Microsoft’s platform certificate chain and hostname checks. `--ca-bundle` selects a PEM file containing the controller’s trusted roots. `--timeout` sets the connection and per-command deadline in seconds, including time spent waiting for a matching response.
