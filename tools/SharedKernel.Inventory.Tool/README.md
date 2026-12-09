@@ -277,11 +277,50 @@ location:
   time_zone: America/Chicago
 ```
 
-Every field is required. The username is lowercase, coordinates carry at least four decimal places, the country is an uppercase two-letter code and the time zone is an IANA name. `passwordRef` names the environment variable that supplies the owner password. The endpoint is the appliance origin without a path. Plain `http` is accepted for appliances that serve only a trusted local network; the password and login grants then cross that network unencrypted, so prefer `https`. The declaration is validated in full before the credential is read or the appliance is contacted.
+Every field of these four sections is required; the optional `people` and `camera` sections are described below. The username is lowercase, coordinates carry at least four decimal places, the country is an uppercase two-letter code and the time zone is an IANA name. `passwordRef` names the environment variable that supplies the owner password. The endpoint is the appliance origin without a path. Plain `http` is accepted for appliances that serve only a trusted local network; the password and login grants then cross that network unencrypted, so prefer `https`. The declaration is validated in full before the credential is read or the appliance is contacted.
 
 `plan` lists the pending onboarding steps and each location field that differs, then exits successfully. `verify` performs the same reads and fails when anything is pending. Neither sends a write. `apply` creates the owner when the appliance has none, completes the remaining steps in their native order and sends the declared location over the authenticated WebSocket API after the session confirms the owner. It then logs in again and requires a second read of the onboarding state and `/api/config` to match before reporting success. A repeated run reports `No changes.`
 
 After a restart a fully onboarded appliance removes its onboarding route. The tool then requires an owner login and the loaded onboarding component instead. An interrupted or refused run changes nothing further and can be repeated. Every login grant obtained during a run is revoked before exit, and a failed revocation fails the run. Output names steps and field names only.
+
+### Reconcile personal Home Assistant accounts
+
+`inventory home-assistant accounts plan --site home-assistant.yml`, `apply` and `verify` give each declared person a personal administrator account with a login in Home Assistant's `homeassistant` auth provider. The owner account created by onboarding is the break-glass login and never becomes a person. Add a `people` section to the same site declaration that the owner and location commands read:
+
+```yaml
+people:
+  - username: alex
+    name: Alex Example
+    passwordRef: HOME_ASSISTANT_ALEX_PASSWORD
+  - username: blake
+    name: Blake Example
+    passwordRef: HOME_ASSISTANT_BLAKE_PASSWORD
+```
+
+Logins are lowercase without spaces, and neither a login nor a `passwordRef` may repeat or equal the owner's. Up to 50 people are accepted. The tool reads no roster of its own; the site decides who is listed.
+
+The tool signs in as the owner and uses the native WebSocket commands, which have no REST equivalent and no stability guarantee. `plan` lists `create`, `promote` (an existing person lacking the administrator group) and, with `--reset-password`, `set-password`, then the logins of undeclared accounts and a count. It exits successfully. `verify` reads the same state and fails when anything is pending. Neither sends a write. `apply` reads every needed password before the first write, so one missing variable changes nothing. It creates the account and its credential with the declared password. It then signs in again as the owner and requires the fresh listing to match, and signs in as each created or reset person with the declared password. Every login grant is revoked before exit.
+
+A password is set only when the account is created, because Home Assistant lets each person change their own. `--reset-password` forces the declared password back onto existing accounts and is intended for a rotation. Accounts that the declaration does not name are reported as `undeclared:` and are never changed or deleted, and the owner is never modified. A declared login that already belongs to the owner is reported as `refuse-owner`, fails `verify`, and makes `apply` stop before any change because ownership cannot be moved. If the credential step is refused after an account was created in the same run, that one new account is removed again so a retry does not create a duplicate. Output names logins and actions only.
+
+### Reconcile the Home Assistant camera entry
+
+`inventory home-assistant camera plan --site home-assistant.yml`, `apply` and `verify` create the configuration entry of an MJPEG camera through the REST config flow of the `mjpeg` handler. Add a `camera` section to the site declaration:
+
+```yaml
+camera:
+  name: Hall camera
+  address: camera.example
+  username: viewer
+  passwordRef: HOME_ASSISTANT_CAMERA_PASSWORD
+  port: 4444
+  streamPath: /video/mjpeg
+  stillPath: /video/snapshot
+```
+
+`name`, `address`, `username` and `passwordRef` are required. `port`, `streamPath` and `stillPath` are optional and default to the values shown. The address is a pinned host name or IPv4 address, because an entry pointed at a DHCP lease breaks silently on the next reconnect. The tool never discovers or defaults it, and it refuses to run without the application password, because an entry created before the application has a password publishes the room to the network. The camera application serves HTTPS with a certificate of its own, so the entry is created without certificate verification.
+
+The tool reads the existing entries of the `mjpeg` handler and does nothing when one already carries the declared name, so a rerun is a no-op and no second entity appears. It never lists, resumes or aborts flows that it did not start. `plan` reports `create: camera entry` and exits successfully, `verify` fails while the entry is missing, and `apply` creates it and then reads the entries again with a fresh login. Home Assistant answers a camera it cannot reach with a form and an error rather than an exception. The tool treats that as failure, aborts only the flow it started and creates nothing. The address and application password never appear in output. The declaration is validated in full before any credential is read.
 
 ## Govern a Forgejo instance
 

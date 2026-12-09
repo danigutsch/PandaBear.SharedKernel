@@ -1,0 +1,60 @@
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that the people and camera sections are validated completely before any credential is read or request is sent.</summary>
+public sealed class HomeAssistantAccountDeclarationTests
+{
+    [Theory]
+    [InlineData("username: alex", "username: Alex")]
+    [InlineData("username: alex", "username: emergency")]
+    [InlineData("username: alex", "username: blake")]
+    [InlineData("username: alex", "username: 'a lex'")]
+    [InlineData("passwordRef: PERSON_ALEX", "passwordRef: PERSON_BLAKE")]
+    [InlineData("passwordRef: PERSON_ALEX", "passwordRef: OWNER_CREDENTIAL")]
+    [InlineData("passwordRef: PERSON_ALEX", "passwordRef: A=B")]
+    [InlineData("name: Alex Example", "name: ' Alex'")]
+    [InlineData("name: Alex Example", "name: Alex Example\n    extra: field")]
+    [InlineData("passwordRef: PERSON_ALEX", "password: literal")]
+    [InlineData("people:", "people: !tagged")]
+    [InlineData("people:", "people: []")]
+    [InlineData("people:", "people: alex")]
+    public async Task An_unusable_people_declaration_is_refused_before_any_credential_or_request(string source, string replacement)
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        var people = HomeAssistantApplianceFixture.People.Replace(source, replacement, StringComparison.Ordinal);
+        (await f.Run("accounts", "apply", f.Declaration(people))).ExitCode.ShouldBe(1);
+        f.SecretReads.ShouldBeEmpty();
+        f.Appliance.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task More_than_fifty_people_are_refused()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        var people = "people:\n" + string.Concat(Enumerable.Range(0, 51).Select(static i => $"  - username: p{i}\n    name: P {i}\n    passwordRef: REF_{i}\n"));
+        (await f.Run("accounts", "plan", f.Declaration(people))).ExitCode.ShouldBe(1);
+        f.Appliance.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_site_without_a_people_section_is_refused_by_the_account_commands_only()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        var declaration = f.Declaration(people: string.Empty);
+        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(1);
+        f.Appliance.Requests.ShouldBeEmpty();
+        (await f.Run("camera", "plan", declaration)).ExitCode.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_extended_declaration_still_reads_as_an_owner_and_location_site()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        using var directory = new TemporaryDirectory();
+        var path = Path.Join(directory.Path, "site.yml");
+        await File.WriteAllTextAsync(path, f.Declaration(), TestContext.Current.CancellationToken);
+        var site = await HomeAssistantSite.Read(path, TestContext.Current.CancellationToken);
+        site.Username.ShouldBe("emergency");
+        site.People.ShouldNotBeNull().Count.ShouldBe(2);
+        site.Camera.ShouldNotBeNull().Port.ShouldBe(4444);
+    }
+}

@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static partial class HomeAssistantCommandLine
 {
     /// <summary>Builds the Home Assistant validator command.</summary>
-    internal static Command Create(HomeAssistantPodman? podman = null)
+    internal static Command Create(HomeAssistantPodman? podman = null, HomeAssistantAppliance? appliance = null)
     {
         var image = new Option<string>("--image") { Required = true, Description = "Locally available Home Assistant image pinned by registry digest." };
         var file = new Option<string>("--configuration") { Required = true, Description = "Staged appliance configuration.yaml file." };
@@ -18,8 +18,11 @@ internal static partial class HomeAssistantCommandLine
         var validate = new Command("validate", "Run both native validators in separate local containers without networking.") { image, file, http, rejection };
         validate.SetAction((p, ct) => Run(p.InvocationConfiguration, p.GetRequiredValue(image), p.GetRequiredValue(file), p.GetRequiredValue(http),
             p.GetValue(rejection), podman, ct));
-        var root = new Command("home-assistant", "Validate configuration and reconcile the declared Home Assistant owner and location.") { validate };
+        var root = new Command("home-assistant", "Validate configuration and reconcile the declared Home Assistant owner, location, accounts and camera.") { validate };
         HomeAssistantOnboarding.AddCommands(root);
+        var native = appliance ?? new HomeAssistantAppliance();
+        root.Subcommands.Add(HomeAssistantAccountsCommandLine.Create(native));
+        root.Subcommands.Add(HomeAssistantCameraCommandLine.Create(native));
         return root;
     }
 
