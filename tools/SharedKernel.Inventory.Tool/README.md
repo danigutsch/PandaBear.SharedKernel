@@ -220,6 +220,32 @@ inventory dns-records apply --records records.yml --api https://dns-admin.worksh
 
 For a self-test, stage a configuration containing an invalid integration setting and an independently invalid HTTP settings object, then add `--expect-rejection`. Both native validators must report their own schema failure. A missing image, schema import failure, timeout or interrupted check requires another run.
 
+### Reconcile the Home Assistant owner and location
+
+`inventory home-assistant plan --site home-assistant.yml`, `apply` and `verify` reconcile the appliance's first account, its four onboarding steps and the core location with a private site declaration. The first account Home Assistant creates is its permanent owner, so the declaration names that login and the tool never accepts it as an argument.
+
+```yaml
+version: 1
+endpoint: https://home.example
+owner:
+  username: emergency
+  name: Site owner
+  language: en
+  passwordRef: HOME_ASSISTANT_OWNER_PASSWORD
+location:
+  latitude: 42.34567
+  longitude: -98.45678
+  elevation: 35
+  country: US
+  time_zone: America/Chicago
+```
+
+Every field is required. The username is lowercase, coordinates carry at least four decimal places, the country is an uppercase two-letter code and the time zone is an IANA name. `passwordRef` names the environment variable that supplies the owner password. The declaration is validated in full before the credential is read or the appliance is contacted.
+
+`plan` lists the pending onboarding steps and each location field that differs, then exits successfully. `verify` performs the same reads and fails when anything is pending. Neither sends a write. `apply` creates the owner when the appliance has none, completes the remaining steps in their native order and sends the declared location over the authenticated WebSocket API after the session confirms the owner. It then logs in again and requires a second read of the onboarding state and `/api/config` to match before reporting success. A repeated run reports `No changes.`
+
+After a restart a fully onboarded appliance removes its onboarding route. The tool then requires an owner login and the loaded onboarding component instead. An interrupted or refused run changes nothing further and can be repeated. Every login grant obtained during a run is revoked before exit, and a failed revocation fails the run. Output names steps and field names only.
+
 ### Controller WebSocket sessions
 
 `inventory websocket-session home-assistant --endpoint ws://localhost:8123/api/websocket` opens one Home Assistant controller session. Use `wss://` for TLS. For middleware use `inventory websocket-session truenas --endpoint wss://nas.example/api/current`. TLS uses Microsoft’s platform certificate chain and hostname checks. `--ca-bundle` selects a PEM file containing the controller’s trusted roots. `--timeout` sets the connection and per-command deadline in seconds, including time spent waiting for a matching response.
