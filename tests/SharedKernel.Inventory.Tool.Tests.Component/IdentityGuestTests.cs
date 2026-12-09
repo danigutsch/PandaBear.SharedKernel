@@ -46,4 +46,62 @@ public sealed class IdentityGuestTests
             observation.Changes.ShouldContain("review removal or relocation of service identity-worker");
         }
     }
+
+    [Fact]
+    public async Task Healthy_writers_without_the_declared_OIDC_provider_do_not_verify()
+    {
+        var site = ServiceArtifactFixture.Site();
+        var host = site.Hosts[0];
+        var address = host.Addresses[0];
+        var identity = new AuthentikService("identity", host.Id, "/srv/test/identity", "store",
+            new(address.NetworkId, 9000), new Uri("https://id.example.invalid"), new("admin@example.invalid", new("sign", "vault.yaml#sign"), [], [],
+                [new("notebook", "notebook", new Uri("https://notebook.example.invalid/callback"))]));
+        var observer = ScriptedProcessRunner.Answering(run =>
+        {
+            if (run.FileName == "/bin/sh")
+            {
+                return new(0, "digest\ncredentials");
+            }
+
+            var args = run.Arguments;
+            if (run.FileName == "/usr/bin/curl")
+            {
+                return new(0, "{}");
+            }
+
+            if (args[0] == "ps")
+            {
+                return new(0, "0123456789ab|identity\n1123456789ab|identity-worker");
+            }
+
+            if (args[0] == "image")
+            {
+                return new(0, "sha");
+            }
+
+            if (!args[2].Contains(".Mounts", StringComparison.Ordinal))
+            {
+                return new(0, "authentik|sha|running|healthy|unless-stopped");
+            }
+
+            var configuration = host.Management!.StateRoot + "/" + SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.PublishedDirectory(identity) + "/blueprints";
+            var mounts = new[]
+            {
+                new { Type = "bind", RW = true, Destination = "/data", Source = identity.StorageRoot + "/data" },
+                new { Type = "bind", RW = true, Destination = "/templates", Source = identity.StorageRoot + "/templates" },
+                new { Type = "bind", RW = false, Destination = "/certs", Source = identity.StorageRoot + "/certs" },
+                new { Type = "bind", RW = false, Destination = "/blueprints/local", Source = configuration }
+            };
+            var ports = args[^1] == "0123456789ab" ? "{\"9000/tcp\":[{\"HostIp\":\"" + address.Value + "\",\"HostPort\":\"9000\"}]}" : "{}";
+            return new(0, System.Text.Json.JsonSerializer.Serialize(mounts) + "\n" + ports + "\n{\"site_aspire\":{}}");
+        });
+        var images = new Dictionary<string, string>(StringComparer.Ordinal) { [identity.Id] = "authentik", [identity.Id + "-worker"] = "authentik" };
+        using var inputs = new ServiceInputs(Directory.CreateTempSubdirectory(), [], "digest", images, "credentials");
+
+        var result = await ServiceObservation.Read(host, observer, inputs, [identity], TestContext.Current.CancellationToken);
+
+        var observation = result.ShouldBeSuccess();
+        observation.Changes.ShouldHaveSingleItem().ShouldBe("restore OIDC discovery for identity");
+        observation.Recreate.ShouldBeEmpty();
+    }
 }

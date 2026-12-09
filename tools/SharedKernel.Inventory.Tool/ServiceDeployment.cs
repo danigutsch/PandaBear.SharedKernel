@@ -80,13 +80,13 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
 
     private async Task<Result> VerifyConverged(ServiceObservation state, Func<InventoryService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, CancellationToken token)
     {
-        var logs = services.OfType<VictoriaLogsService>().ToArray();
-        if (logs.Length == 0)
+        var protectedServices = services.Where(service => service is VictoriaLogsService or AuthentikService { StandbySystemIdentifier: null }).ToArray();
+        if (protectedServices.Length == 0)
         {
             return Result.Ok();
         }
 
-        var opened = await openPasswords(logs, token).ConfigureAwait(false);
+        var opened = await openPasswords(protectedServices, token).ConfigureAwait(false);
         if (opened.IsFailure)
         {
             return opened.ToResult();
@@ -129,6 +129,14 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
             CryptographicOperations.ZeroMemory(framed);
         }
 
+        foreach (var service in services.OfType<AuthentikService>().Where(identity => identity.StandbySystemIdentifier is null))
+        {
+            if (!await GuestIdentityReadback.Wait(guest.Observer, selectedHost, service, token).ConfigureAwait(false))
+            {
+                return Result.Error("The requested OIDC provider did not finish commissioning.");
+            }
+        }
+
         var after = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
         if (after.IsFailure || after.Value.Changes.Count != 0)
         {
@@ -161,6 +169,15 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
             if (!await TelemetryReadback.Authenticate(guest, selectedHost, logs, state.Containers[logs.Id], passwords, token).ConfigureAwait(false))
             {
                 return Result.Error("The approved VictoriaLogs credential did not pass protected readback.");
+            }
+        }
+
+        foreach (var identity in services.OfType<AuthentikService>().Where(service => service.StandbySystemIdentifier is null))
+        {
+            var verified = await AuthentikReadback.Check(identity, passwords.OperatorToken(identity), token).ConfigureAwait(false);
+            if (verified.IsFailure)
+            {
+                return verified;
             }
         }
 

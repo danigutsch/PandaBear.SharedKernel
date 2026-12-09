@@ -110,6 +110,12 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
             return ("reconcile service " + member.Name, true);
         }
 
+        if (member.Owner is AuthentikService identity && member.Name == identity.Id)
+        {
+            var ready = await GuestIdentityReadback.Check(observer, host, identity, token).ConfigureAwait(false);
+            return (ready ? null : "restore OIDC discovery for " + identity.Id, false);
+        }
+
         var difference = await Readiness(observer, host, member.Owner, container, token).ConfigureAwait(false);
         return (difference, difference is not null && member.Owner is SyncthingService);
     }

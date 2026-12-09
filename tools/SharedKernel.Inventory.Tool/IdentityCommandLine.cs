@@ -19,7 +19,7 @@ internal static class IdentityCommandLine
         var service = new System.CommandLine.Option<string>("--service") { Required = true, Description = "Selected Authentik service ID." };
         var identity = new System.CommandLine.Option<string>("--age-identity") { Required = true, Description = "Age identity file for the protected operator readback." };
         var verify = new Command("verify", "Verify the operator's token, discovery and the declared authorization-code clients.") { site, service, identity };
-        verify.SetAction((parsed, token) => Verify(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), parsed.GetRequiredValue(identity), readToken ?? ReadToken, handler ?? OpenHandler, token));
+        verify.SetAction((parsed, token) => Verify(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), parsed.GetRequiredValue(identity), readToken ?? ReadToken, handler ?? AuthentikReadback.OpenHandler, token));
         return new Command("identity", "Observe the declared identity provider through its published origin.") { verify };
     }
 
@@ -56,7 +56,7 @@ internal static class IdentityCommandLine
 
         using var secret = decrypted.Value;
         using var handler = openHandler();
-        using var http = new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 512 * 1024 };
+        using var http = AuthentikReadback.Open(handler);
         var verified = await AuthentikReadback.Check(http, service, secret, token).ConfigureAwait(false);
         if (verified.TryGetError(out var failure))
         {
@@ -66,8 +66,6 @@ internal static class IdentityCommandLine
         await parsed.InvocationConfiguration.Output.WriteLineAsync("Operator identity, issuer discovery and authorization-code clients verified.".AsMemory(), token).ConfigureAwait(false);
         return 0;
     }
-
-    private static HttpClientHandler OpenHandler() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, CheckCertificateRevocationList = true };
 
     private static Task<Result<SecretBytes>> ReadToken(string root, SecretRef reference, string identityFile, CancellationToken token)
     {

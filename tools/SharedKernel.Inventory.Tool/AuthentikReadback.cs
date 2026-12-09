@@ -12,6 +12,14 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Verifies the protected operator without sending its bearer credential to a discovered endpoint or a redirect.</summary>
 internal static class AuthentikReadback
 {
+    /// <summary>Verifies the approved credential against the exact audience from the site declaration.</summary>
+    internal static async Task<Result> Check(AuthentikService service, SecretBytes secret, CancellationToken token)
+    {
+        using var handler = OpenHandler();
+        using var client = Open(handler);
+        return await Check(client, service, secret, token).ConfigureAwait(false);
+    }
+
     /// <summary>Checks a selected origin using a bounded client configured with redirects and cookies disabled.</summary>
     internal static async Task<Result> Check(HttpClient client, AuthentikService service, SecretBytes secret, CancellationToken token)
     {
@@ -64,11 +72,8 @@ internal static class AuthentikReadback
         }
 
         using var json = JsonDocument.Parse(await discovery.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false));
-        var metadata = json.RootElement;
         var authorize = new Uri(origin, "/application/o/authorize/");
-        if (metadata.GetProperty("issuer").GetString() != issuer.AbsoluteUri || metadata.GetProperty("authorization_endpoint").GetString() != authorize.AbsoluteUri
-            || metadata.GetProperty("token_endpoint").GetString() != new Uri(origin, "/application/o/token/").AbsoluteUri
-            || metadata.GetProperty("jwks_uri").GetString() != new Uri(issuer, "jwks/").AbsoluteUri)
+        if (!DiscoveryMatches(json.RootElement, origin, application.Slug))
         {
             return false;
         }
@@ -78,4 +83,21 @@ internal static class AuthentikReadback
         using var grant = await client.GetAsync(new Uri(authorize, query), token).ConfigureAwait(false);
         return AuthentikAuthorization.Accepted(origin, application.RedirectUri, grant.StatusCode, grant.Headers.Location, state);
     }
+
+    /// <summary>Compares the provider, token endpoint and signing key set to the declared origin.</summary>
+    internal static bool DiscoveryMatches(JsonElement metadata, Uri origin, string slug)
+    {
+        var issuer = new Uri(origin, "/application/o/" + slug + "/");
+        return metadata.GetProperty("issuer").GetString() == issuer.AbsoluteUri
+            && metadata.GetProperty("authorization_endpoint").GetString() == new Uri(origin, "/application/o/authorize/").AbsoluteUri
+            && metadata.GetProperty("token_endpoint").GetString() == new Uri(origin, "/application/o/token/").AbsoluteUri
+            && metadata.GetProperty("jwks_uri").GetString() == new Uri(issuer, "jwks/").AbsoluteUri;
+    }
+
+    /// <summary>Creates the bounded HTTP transport used for a protected operator observation.</summary>
+    internal static HttpClient Open(HttpMessageHandler handler) =>
+        new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 512 * 1024 };
+
+    /// <summary>Prevents credentials from following an HTTP redirect or being retained in a cookie.</summary>
+    internal static HttpClientHandler OpenHandler() => new() { AllowAutoRedirect = false, UseCookies = false, CheckCertificateRevocationList = true };
 }
