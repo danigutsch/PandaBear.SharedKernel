@@ -15,6 +15,8 @@ internal sealed class FakeForgejo
     private readonly Dictionary<string, JsonObject> repositories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<JsonObject>> rules = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string[]> pulls = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<JsonObject>> merges = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<JsonObject>> keys = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<(string Method, string Fragment, HttpStatusCode Status)> failures = [];
     private readonly List<(string Fragment, string Json)> replacements = [];
 
@@ -76,9 +78,48 @@ internal sealed class FakeForgejo
     /// <summary>Gets the live rules of a repository.</summary>
     internal List<JsonObject> Rules(string fullName) => rules[fullName];
 
-    /// <summary>Adds a live rule as the instance reports it.</summary>
-    internal void AddRule(string fullName, string branch, int approvals = 1, string[]? contexts = null)
-        => rules[fullName].Add(RuleObject(branch, new JsonObject { ["required_approvals"] = approvals, ["status_check_contexts"] = new JsonArray([.. (contexts ?? [Reported]).Select(static c => (JsonNode)c)]) }));
+    /// <summary>Adds a live rule as the instance reports it, optionally with the time it was created.</summary>
+    internal void AddRule(string fullName, string branch, int approvals = 1, string[]? contexts = null, string? createdAt = null)
+    {
+        var rule = RuleObject(branch, new JsonObject { ["required_approvals"] = approvals, ["status_check_contexts"] = new JsonArray([.. (contexts ?? [Reported]).Select(static c => (JsonNode)c)]) });
+        if (createdAt is not null)
+        {
+            rule["created_at"] = createdAt;
+        }
+
+        rules[fullName].Add(rule);
+    }
+
+    /// <summary>Adds a closed pull request, merged at <paramref name="mergedAt"/> or closed unmerged when that is null, whose head commit carries the statuses.</summary>
+    internal void AddMerge(string fullName, int number, string? mergedAt, string sha, params JsonObject[] statuses)
+    {
+        if (!merges.TryGetValue(fullName, out var list))
+        {
+            merges[fullName] = list = [];
+        }
+
+        list.Add(new JsonObject { ["number"] = number, ["merged_at"] = mergedAt, ["head"] = new JsonObject { ["sha"] = sha }, ["statuses"] = new JsonArray([.. statuses.Select(static s => (JsonNode)s)]) });
+    }
+
+    /// <summary>Builds one commit status as the instance reports it.</summary>
+    internal static JsonObject Status(string context, string state, string createdAt) => new() { ["context"] = context, ["status"] = state, ["created_at"] = createdAt };
+
+    /// <summary>Gives an account an SSH key that the instance reports as stored.</summary>
+    internal void AddKey(string login, string key)
+    {
+        if (!keys.TryGetValue(login, out var list))
+        {
+            keys[login] = list = [];
+        }
+
+        list.Add(new JsonObject { ["id"] = list.Count + 1, ["key"] = key, ["title"] = "existing" });
+    }
+
+    /// <summary>Returns the keys that an account holds.</summary>
+    internal IEnumerable<string> KeysOf(string login) => keys.TryGetValue(login, out var list) ? list.Select(static k => k["key"]!.GetValue<string>()) : [];
+
+    /// <summary>Returns the titles that an account's keys were stored under.</summary>
+    internal IEnumerable<string> KeyTitles(string login) => keys.TryGetValue(login, out var list) ? list.Select(static k => k["title"]!.GetValue<string>()) : [];
 
     /// <summary>Makes the next request whose method and path match fail with the status.</summary>
     internal void Fail(string method, string fragment, HttpStatusCode status) => failures.Add((method, fragment, status));
@@ -136,8 +177,13 @@ internal sealed class FakeForgejo
             ["orgs", _, "teams"] => Page([new JsonObject { ["id"] = TeamId, ["name"] = TeamName }], limit, page),
             ["teams", _, "members"] => Page(Owners.Select(static name => new JsonObject { ["login"] = name }), limit, page),
             ["repos", var owner, var name, "branch_protections"] => new JsonArray([.. rules[$"{owner}/{name}"].Select(static r => r.DeepClone())]),
-            ["repos", var owner, var name, "pulls"] => Pulls($"{owner}/{name}"),
-            ["repos", var owner, var name, "commits", _, "statuses"] => new JsonArray([.. pulls[$"{owner}/{name}"].Select(static c => (JsonNode)new JsonObject { ["context"] = c, ["status"] = "success" })]),
+            ["users", var login, "keys"] => Page((keys.TryGetValue(login, out var held) ? held : []).Select(static k => (JsonNode)k), limit, page),
+            ["repos", var owner, var name, "pulls"] => query.Contains("state=closed", StringComparison.Ordinal) && merges.TryGetValue($"{owner}/{name}", out var closed)
+                ? new JsonArray([.. closed.Select(static m => (JsonNode)m.DeepClone())])
+                : Pulls($"{owner}/{name}"),
+            ["repos", var owner, var name, "commits", var sha, "statuses"] => merges.GetValueOrDefault($"{owner}/{name}")?.FirstOrDefault(m => m["head"]!["sha"]!.GetValue<string>() == sha) is { } merged
+                ? Page(merged["statuses"]!.AsArray().Select(static s => s!), limit, page)
+                : new JsonArray([.. pulls[$"{owner}/{name}"].Select(static c => (JsonNode)new JsonObject { ["context"] = c, ["status"] = "success" })]),
             _ => throw new InvalidOperationException("Unexpected read " + string.Join('/', segments))
         };
         return Reply(HttpStatusCode.OK, result.ToJsonString());
@@ -173,6 +219,8 @@ internal sealed class FakeForgejo
                 }
 
                 return Reply(HttpStatusCode.OK, "{}");
+            case ["admin", "users", var login, "keys"] when method == "POST":
+                return AddKeyTo(login, data);
             case ["teams", _, "members", var login] when method == "PUT":
                 if (!IgnoreWrites)
                 {
@@ -183,6 +231,32 @@ internal sealed class FakeForgejo
             default:
                 throw new InvalidOperationException("Unexpected write " + method + " " + string.Join('/', segments));
         }
+    }
+
+    private HttpResponseMessage AddKeyTo(string login, JsonObject data)
+    {
+        var blob = string.Join(' ', data["key"]!.GetValue<string>().Split(' ').Take(2));
+        if (!Accounts.Contains(login, StringComparer.OrdinalIgnoreCase))
+        {
+            return Reply(HttpStatusCode.NotFound, "{}");
+        }
+
+        if (keys.Values.SelectMany(static list => list).Any(k => string.Join(' ', k["key"]!.GetValue<string>().Split(' ').Take(2)) == blob))
+        {
+            return Reply(HttpStatusCode.UnprocessableEntity, "{}");
+        }
+
+        if (!IgnoreWrites)
+        {
+            if (!keys.TryGetValue(login, out var list))
+            {
+                keys[login] = list = [];
+            }
+
+            list.Add(new JsonObject { ["id"] = list.Count + 1, ["key"] = data["key"]!.GetValue<string>(), ["title"] = data["title"]!.GetValue<string>() });
+        }
+
+        return Reply(HttpStatusCode.Created, "{}");
     }
 
     private JsonArray Pulls(string repository)

@@ -11,9 +11,10 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="TokenReference">The name of the environment variable that holds the API token; the declaration never holds the token.</param>
 /// <param name="Rules">The declared branch protection, or <see langword="null"/> when the declaration has no <c>protection</c> section.</param>
 /// <param name="Unprotected">Repositories that are exempt from protection, each with its reason.</param>
-/// <param name="Owners">The declared team membership, or <see langword="null"/> when the declaration has no <c>access</c> section.</param>
+/// <param name="Owners">The declared team membership and SSH keys, or <see langword="null"/> when the declaration has no <c>access</c> section.</param>
+/// <param name="KnownOverrides">The merges that were looked at and explained, which the override audit excuses.</param>
 internal sealed record ForgejoSite(Uri Server, string TokenReference, IReadOnlyList<ForgejoRule>? Rules,
-    IReadOnlyList<ForgejoUnprotectedRepository> Unprotected, ForgejoOwnersDeclaration? Owners)
+    IReadOnlyList<ForgejoUnprotectedRepository> Unprotected, ForgejoOwnersDeclaration? Owners, IReadOnlyList<ForgejoKnownOverride> KnownOverrides)
 {
     private const int MaxLength = 128;
 
@@ -37,18 +38,19 @@ internal sealed record ForgejoSite(Uri Server, string TokenReference, IReadOnlyL
 
         var rules = default(IReadOnlyList<ForgejoRule>);
         IReadOnlyList<ForgejoUnprotectedRepository> unprotected = [];
+        IReadOnlyList<ForgejoKnownOverride> known = [];
         if (root.TryGetValue("protection", out var protection))
         {
-            (rules, unprotected) = ReadProtection(protection);
+            (rules, unprotected, known) = ReadProtection(protection);
         }
 
         var owners = root.TryGetValue("access", out var access) ? ReadOwners(access) : null;
-        return new(Origin(Text(root["server"])), reference, rules, unprotected, owners);
+        return new(Origin(Text(root["server"])), reference, rules, unprotected, owners, known);
     }
 
-    private static (IReadOnlyList<ForgejoRule>, IReadOnlyList<ForgejoUnprotectedRepository>) ReadProtection(YamlValue node)
+    private static (IReadOnlyList<ForgejoRule>, IReadOnlyList<ForgejoUnprotectedRepository>, IReadOnlyList<ForgejoKnownOverride>) ReadProtection(YamlValue node)
     {
-        var section = Fields(node, ["repos"], ["unprotected"]);
+        var section = Fields(node, ["repos"], ["unprotected", "knownOverrides"]);
         var rules = new List<ForgejoRule>();
         foreach (var entry in Items(section["repos"]))
         {
@@ -68,7 +70,7 @@ internal sealed record ForgejoSite(Uri Server, string TokenReference, IReadOnlyL
             throw Invalid("protection.repos must list at least one repository, and no repository may appear twice or be both protected and exempt.");
         }
 
-        return (rules, exempt);
+        return (rules, exempt, section.TryGetValue("knownOverrides", out var known) ? ForgejoKnownOverride.Read(known) : []);
     }
 
     private static ForgejoRule ReadRule(YamlValue node)
@@ -101,29 +103,36 @@ internal sealed record ForgejoSite(Uri Server, string TokenReference, IReadOnlyL
 
     private static ForgejoOwnersDeclaration ReadOwners(YamlValue node)
     {
-        var fields = Fields(node, ["organization", "admins"], ["team"]);
+        var fields = Fields(node, ["organization", "admins"], ["team", "keys"]);
         var members = Items(fields["admins"]).Select(static item => Login(item)).ToArray();
         if (members.Length == 0 || members.Distinct(StringComparer.OrdinalIgnoreCase).Count() != members.Length)
         {
             throw Invalid("access.admins must list at least one login, each once.");
         }
 
-        return new(Login(fields["organization"]), fields.TryGetValue("team", out var team) ? Login(team) : "Owners", members);
+        return new(Login(fields["organization"]), fields.TryGetValue("team", out var team) ? Login(team) : "Owners", members,
+            fields.TryGetValue("keys", out var keys) ? ForgejoPersonKeys.Read(keys) : []);
     }
 
     private static bool Option(Dictionary<string, YamlValue> fields, string name, bool fallback) => fields.TryGetValue(name, out var value) ? Flag(value) : fallback;
 
-    private static string RepositoryName(YamlValue value)
+    /// <summary>Reads an <c>owner/name</c> repository name.</summary>
+    /// <exception cref="FormatException">The value is not a repository name.</exception>
+    internal static string RepositoryName(YamlValue value)
         => ForgejoRepositoryName.TryParse(Text(value), out _, out _) && Text(value).Length <= MaxLength ? Text(value) : throw Invalid("A repository must be owner/name.");
 
     private static string Branch(YamlValue value)
         => Text(value) is { Length: <= MaxLength } name && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_' or '/') && !name.StartsWith('/', StringComparison.Ordinal)
             && !name.EndsWith('/', StringComparison.Ordinal) && !name.Contains("..", StringComparison.Ordinal) ? name : throw Invalid("A branch name is invalid.");
 
-    private static string Login(YamlValue value)
+    /// <summary>Reads a login, organization or team name.</summary>
+    /// <exception cref="FormatException">The value is not a valid name.</exception>
+    internal static string Login(YamlValue value)
         => Text(value) is { Length: <= 40 } name && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_') ? name : throw Invalid("A login, organization or team name is invalid.");
 
-    private static string Bounded(YamlValue value, string message) => Text(value) is { Length: <= 256 } text && text == text.Trim() ? text : throw Invalid(message);
+    /// <summary>Reads a trimmed text of at most 256 characters.</summary>
+    /// <exception cref="FormatException">The value is empty, padded or too long; the message is <paramref name="message"/>.</exception>
+    internal static string Bounded(YamlValue value, string message) => Text(value) is { Length: <= 256 } text && text == text.Trim() ? text : throw Invalid(message);
 
     private static Uri Origin(string value)
         => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Host.Length > 0 && uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0

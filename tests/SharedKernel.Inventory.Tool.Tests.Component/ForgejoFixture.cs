@@ -47,7 +47,8 @@ internal sealed class ForgejoFixture : IDisposable
         {
             ForgejoCommandLine.Create(
                 new ForgejoProtectionOperator(Open, Secret),
-                new ForgejoAccessOperator(Open, Secret))
+                new ForgejoAccessOperator(Open, Secret),
+                new ForgejoAuditOperator(Open, Secret))
         };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
