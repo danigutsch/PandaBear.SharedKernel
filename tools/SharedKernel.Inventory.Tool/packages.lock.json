@@ -14,6 +14,14 @@
         "resolved": "3.0.1",
         "contentHash": "lkqtQZGPFAeKvizrKh+j8VXebU3eKAPLx/Va1mgWuljZ5960DzoaqSoX6rSLxANFAboA0J2Le0Y0We1gXh1Lyw=="
       },
+      "PandaBear.SharedKernel.BuildingBlocks": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.ConfigurationFiles": {
         "type": "Project",
         "dependencies": {
@@ -113,14 +121,6 @@
         "requested": "[3.18.0, )",
         "resolved": "3.18.0",
         "contentHash": "UKnmu8eacY4SL5CGZKeIirF0JTFNG+861MffpiwnAreJmqXHhqT0t5KcnrJ+uCiWpjVh7jmBj6eyGump7jfzGg=="
-      },
-      "PandaBear.SharedKernel.BuildingBlocks": {
-        "type": "Project",
-        "dependencies": {
-          "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
-        }
       }
     }
   }

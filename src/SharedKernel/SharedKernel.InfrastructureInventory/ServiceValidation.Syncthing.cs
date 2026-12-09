@@ -22,7 +22,7 @@ internal static partial class ServiceValidation
 
         foreach (var binding in new[] { identity.Certificate, identity.PrivateKey })
         {
-            ValidatePasswordReference(binding.Secret, inventory.Secrets, field, errors);
+            ValidateSecret(binding.Secret, inventory.Secrets, field + ".passwordSecret", errors);
             if (!Name(binding.Parameter) || !ids.Add(binding.Parameter))
             {
                 Report(errors, field + ".identity", "The identity bindings require unique secret parameter names.");

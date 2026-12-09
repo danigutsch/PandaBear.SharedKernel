@@ -491,6 +491,14 @@
           "Aspire.Hosting.PostgreSQL": "[17.0.1, )"
         }
       },
+      "PandaBear.SharedKernel.BuildingBlocks": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.ConfigurationFiles": {
         "type": "Project",
         "dependencies": {
@@ -503,9 +511,16 @@
       "PandaBear.SharedKernel.Encodings": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Forgejo": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.InfrastructureInventory": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
@@ -533,6 +548,7 @@
       "PandaBear.SharedKernel.Inventory.Tool": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Sops": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Yaml": "[0.1.0-alpha.0, )",
