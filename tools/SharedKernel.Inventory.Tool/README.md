@@ -170,3 +170,31 @@ The version 1 input contains `desired` pool declarations, the result arrays of `
 ```
 
 For an active pool, the result records the observed GUID as `match_guid` and preserves native vdev child order. It checks the declared GUID, allocation classes, vdev types and declared member counts. For an importable pool, it records `import_guid` and resolves the declared disk identifiers or expected device facts in declaration order. Supported allocation classes are `data`, `cache`, `log`, `special` and `dedup`. Ambiguous or incomplete observations require a fresh snapshot or a corrected declaration.
+
+## Authoritative DNS records
+
+Supply the site-owned native `technitium_dns` declaration to `dns-records`. The operator supports primary Technitium v15 zones with one managed A, TXT or SRV record for each owner and type. Each record can set a TTL, an administrative comment and a disabled flag. A zone can declare externally owned records with an owner glob, a type and a reason.
+
+```yaml
+technitium_dns:
+  default_record_ttl: 600
+  zones:
+    - name: workshop.test
+      records:
+        - {name: storage.workshop.test, ip: 192.0.2.43}
+        - {name: _dav._tcp.workshop.test, type: SRV, priority: 0, weight: 5, port: 8443, target: storage.workshop.test}
+        - {name: _dav._tcp.workshop.test, type: TXT, text: path=/calendar}
+      allow_unmanaged:
+        - {name: "lease-*.workshop.test", type: A, reason: DHCP registrations}
+```
+
+```sh
+inventory dns-records summary --records records.yml
+inventory dns-records plan --records records.yml --api https://dns-admin.workshop.test --password-env SITE_DNS_PASSWORD
+inventory dns-records verify --records records.yml --api https://dns-admin.workshop.test --password-env SITE_DNS_PASSWORD --dns-server 192.0.2.53
+inventory dns-records apply --records records.yml --api https://dns-admin.workshop.test --password-env SITE_DNS_PASSWORD --dns-server 192.0.2.53
+```
+
+`plan` reports pending changes without writing. `apply` creates missing primary zones and records and updates the exact current record data. An unexpected zone type or multiple live records at a managed owner and type prevents writes across the plan. External records stay in place and appear in the report. An unexpected external record causes `verify` to fail.
+
+`verify` and `apply` use BIND `dig` on PATH to query the supplied authoritative listener directly over TCP. Set `--dns-port` when the listener uses a port other than 53. Success requires matching authoritative TTL and record data. A disabled owner requires an authoritative negative response with the selected zone's SOA. The administration API uses a short-lived bearer session. Its password comes from the environment variable named by `--password-env`, which defaults to `TECHNITIUM_PASSWORD`.
