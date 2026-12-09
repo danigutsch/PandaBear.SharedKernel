@@ -8,6 +8,63 @@ namespace SharedKernel.Processes.Tests;
 public sealed class BoundedProcessRunnerTransferTests
 {
     [Fact]
+    public async Task Supplied_input_reaches_the_child_unchanged_while_its_diagnostics_are_discarded()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        byte[] source = [0, 0xFF, 0x41, 10];
+        using var output = new MemoryStream();
+        var command = ShellStartInfo.Create("cat; printf private >&2; exit 9");
+        var result = await new BoundedProcessRunner().RunToStreams(command, source, output, source.Length, Stream.Null, 7, ct);
+        result.ShouldBe(9);
+        output.ToArray().ShouldBe(source);
+        output.CanWrite.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_child_that_does_not_read_input_is_stopped_at_the_deadline()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        using var directory = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        var pidFile = Path.Combine(directory.Path, "pid");
+        var command = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(pidFile)}; exec sleep 600");
+        var runner = new BoundedProcessRunner(TimeSpan.FromSeconds(2));
+        Func<Task> run = () => runner.RunToStreams(command, new byte[2 * 1024 * 1024], Stream.Null, 32, Stream.Null, 32, ct);
+
+        await run.ShouldThrow<TimeoutException>();
+        var stopped = await LinuxProcessState.WaitUntilStopped(ProcessIdFile.Read(pidFile), TimeSpan.FromSeconds(10), ct);
+        stopped.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Discarding_both_outputs_preserves_the_native_exit_code_and_enforces_each_limit()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var runner = new BoundedProcessRunner();
+        var command = ShellStartInfo.Create("printf 123; printf abcd >&2; exit 7");
+        var result = await runner.RunToStreams(command, Stream.Null, 3, Stream.Null, 4, ct);
+        result.ShouldBe(7);
+        Func<Task> excessOutput = () => runner.RunToStreams(command, Stream.Null, 2, Stream.Null, 4, ct);
+        Func<Task> excessError = () => runner.RunToStreams(command, Stream.Null, 3, Stream.Null, 3, ct);
+        await excessOutput.ShouldThrow<InvalidOperationException>();
+        await excessError.ShouldThrow<InvalidOperationException>();
+    }
+
+    [Fact]
     public async Task A_write_failure_stops_the_child_before_the_process_deadline()
     {
         // Arrange
