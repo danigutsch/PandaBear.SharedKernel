@@ -400,3 +400,4 @@ virtual SharedKernel.InfrastructureInventory.InventoryService.Credentials.get ->
 override SharedKernel.InfrastructureInventory.PostgresService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
 override SharedKernel.InfrastructureInventory.VictoriaMetricsService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
 override SharedKernel.InfrastructureInventory.VictoriaLogsService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
+override SharedKernel.InfrastructureInventory.RestServerService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!

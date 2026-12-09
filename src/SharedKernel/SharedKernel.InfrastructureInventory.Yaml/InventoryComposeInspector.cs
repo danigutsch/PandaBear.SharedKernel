@@ -65,6 +65,11 @@ public static class InventoryComposeInspector
 
     private static bool Matches(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content, string repository, string image)
     {
+        if (service is RestServerService rest)
+        {
+            return RestServerComposeInspector.Matches(rest, host, content);
+        }
+
         if (service is VictoriaMetricsService or VictoriaLogsService)
         {
             return TelemetryComposeInspector.Matches(host, service, content, image);

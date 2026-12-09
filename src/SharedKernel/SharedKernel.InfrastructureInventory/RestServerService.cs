@@ -8,6 +8,9 @@ namespace SharedKernel.InfrastructureInventory;
 public sealed record RestServerService(string Id, string Host, string StorageRoot, IReadOnlyList<RestServerAccount> Accounts)
     : InventoryService(Id, Host, StorageRoot)
 {
+    /// <inheritdoc />
+    public override IReadOnlyList<ServicePassword> Credentials => [.. Accounts.OrderBy(account => account.Username, StringComparer.Ordinal).Select(account => account.Hash)];
+
     /// <summary>Gets the optional host listener. Without it, the service is only reachable on the Compose network.</summary>
     public ServiceHttpEndpoint? Http { get; init; }
 }

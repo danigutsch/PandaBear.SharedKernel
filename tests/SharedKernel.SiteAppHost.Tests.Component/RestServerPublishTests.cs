@@ -58,5 +58,10 @@ public sealed class RestServerPublishTests
         compose.ShouldContain("${ARCHIVIST_VERIFIER}", StringComparison.Ordinal);
         compose.ShouldContain("${LAPTOP_VERIFIER}", StringComparison.Ordinal);
         compose.ShouldNotContain("--no-auth", StringComparison.Ordinal);
+        var parsed = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
+        var inventory = parsed.ShouldBeSuccess();
+        var service = (RestServerService)inventory.Services.ShouldHaveSingleItem();
+        InventoryComposeInspector.Images(inventory, service.Host, compose).ShouldBeSuccess().Keys.ShouldContain(service.Id);
+        service.Credentials.Select(item => item.Parameter).ToArray().ShouldBe(["archivist-verifier", "laptop-verifier"]);
     }
 }
