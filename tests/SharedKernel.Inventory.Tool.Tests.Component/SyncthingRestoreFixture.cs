@@ -1,6 +1,12 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Xml.Linq;
+using Org.BouncyCastle.Asn1;
+using Org.BouncyCastle.Asn1.Pkcs;
+using Org.BouncyCastle.Asn1.X509;
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Pkcs;
+using Org.BouncyCastle.X509;
 using SharedKernel.Encodings;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
@@ -16,6 +22,46 @@ internal static class SyncthingRestoreFixture
         using var certificate = request.CreateSelfSigned(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddYears(2));
         File.WriteAllText(Path.Join(directory, "key.pem"), key.ExportECPrivateKeyPem());
         File.WriteAllText(Path.Join(directory, "cert.pem"), certificate.ExportCertificatePem());
+        return DeviceId(certificate);
+    }
+
+    /// <summary>Writes an ephemeral RSA TLS pair for installations carrying an older identity.</summary>
+    internal static string WriteRsa(string directory)
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest("CN=syncthing", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddYears(2));
+        File.WriteAllText(Path.Join(directory, "key.pem"), key.ExportRSAPrivateKeyPem());
+        File.WriteAllText(Path.Join(directory, "cert.pem"), certificate.ExportCertificatePem());
+        return DeviceId(certificate);
+    }
+
+    /// <summary>Writes an RFC 8410 subject key in an independently signed synthetic certificate.</summary>
+    internal static string WriteEd25519(string directory)
+    {
+        var key = new Ed25519PrivateKeyParameters(RandomNumberGenerator.GetBytes(32));
+        var publicInfo = SubjectPublicKeyInfoFactory.CreateSubjectPublicKeyInfo(key.GeneratePublicKey()).GetEncoded();
+        var subject = new X500DistinguishedName("CN=syncthing");
+        var request = new CertificateRequest(subject, PublicKey.CreateFromSubjectPublicKeyInfo(publicInfo, out _), HashAlgorithmName.SHA256);
+        using var issuer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var certificate = request.Create(subject, X509SignatureGenerator.CreateForECDsa(issuer), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddYears(2), [1]);
+        var encoded = PrivateKeyInfoFactory.CreatePrivateKeyInfo(key).GetEncoded();
+        File.WriteAllText(Path.Join(directory, "key.pem"), PemEncoding.WriteString("PRIVATE KEY", encoded));
+        File.WriteAllText(Path.Join(directory, "cert.pem"), certificate.ExportCertificatePem());
+        CryptographicOperations.ZeroMemory(encoded);
+        return DeviceId(certificate);
+    }
+
+    /// <summary>Writes a syntactically valid PKCS#8 envelope containing a truncated Ed25519 seed.</summary>
+    internal static void WriteShortSeed(string path)
+    {
+        var algorithm = new AlgorithmIdentifier(new DerObjectIdentifier("1.3.101.112"));
+        var info = new PrivateKeyInfo(algorithm, new DerOctetString(new byte[15]));
+        File.WriteAllText(path, PemEncoding.WriteString("PRIVATE KEY", info.GetEncoded()));
+    }
+
+    private static string DeviceId(X509Certificate2 certificate)
+    {
         var hash = Base32.Encode(SHA256.HashData(certificate.RawData));
         var blocks = hash.Chunk(13).Select(chars => new string(chars) + CheckDigit(chars));
         return string.Join('-', string.Concat(blocks).Chunk(7).Select(chars => new string(chars)));

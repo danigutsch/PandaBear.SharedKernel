@@ -3,10 +3,11 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Xml;
+using SharedKernel.InfrastructureInventory;
 using SharedKernel.IO;
 using SharedKernel.Results;
 
-namespace SharedKernel.InfrastructureInventory;
+namespace SharedKernel.ServiceRecovery;
 
 /// <summary>Verifies a quiesced native Syncthing restore against independently retained device and folder expectations.</summary>
 public static class SyncthingRestore
@@ -72,8 +73,20 @@ public static class SyncthingRestore
         var privatePem = Encoding.ASCII.GetChars(key);
         try
         {
-            using var pair = X509Certificate2.CreateFromPem(Encoding.ASCII.GetString(certificate), privatePem);
-            return SyncthingDeviceId.MatchesFingerprint(device, pair.GetCertHash(HashAlgorithmName.SHA256));
+            var publicPem = Encoding.ASCII.GetString(certificate);
+            using var signingCertificate = X509Certificate2.CreateFromPem(publicPem);
+            if (!SyncthingDeviceId.MatchesFingerprint(device, signingCertificate.GetCertHash(HashAlgorithmName.SHA256)))
+            {
+                return false;
+            }
+
+            if (signingCertificate.PublicKey.Oid.Value == Ed25519RestoreKey.Algorithm)
+            {
+                return Ed25519RestoreKey.Matches(privatePem, signingCertificate.GetPublicKey());
+            }
+
+            using var pair = X509Certificate2.CreateFromPem(publicPem, privatePem);
+            return pair.HasPrivateKey;
         }
         finally
         {

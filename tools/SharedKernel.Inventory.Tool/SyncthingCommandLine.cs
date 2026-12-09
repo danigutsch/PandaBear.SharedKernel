@@ -1,6 +1,6 @@
 using System.CommandLine;
 using System.Globalization;
-using SharedKernel.InfrastructureInventory;
+using SharedKernel.ServiceRecovery;
 
 namespace SharedKernel.Inventory.Tool;
 

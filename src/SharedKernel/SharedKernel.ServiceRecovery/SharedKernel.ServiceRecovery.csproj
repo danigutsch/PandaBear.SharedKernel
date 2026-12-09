@@ -2,11 +2,12 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.ServiceRecovery</PackageId>
-        <Description>Back up, fence, restore and independently verify a configured Forgejo and PostgreSQL service.</Description>
+        <Description>Back up, fence, restore and independently verify a configured Forgejo and PostgreSQL service, and verify offline Syncthing device and folder recovery.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>forgejo;postgresql;recovery;age</PackageTags>
+        <PackageTags>forgejo;postgresql;syncthing;recovery;age</PackageTags>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="BouncyCastle.Cryptography" />
         <InternalsVisibleTo Include="SharedKernel.ServiceRecovery.Tool.Tests.Component" />
         <ProjectReference Include="../SharedKernel.InfrastructureInventory/SharedKernel.InfrastructureInventory.csproj" />
         <ProjectReference Include="../SharedKernel.Secrets.Age/SharedKernel.Secrets.Age.csproj" />

@@ -1,4 +1,4 @@
-using SharedKernel.InfrastructureInventory;
+using SharedKernel.ServiceRecovery;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
@@ -26,6 +26,47 @@ public sealed class SyncthingRestoreCommandTests
         await SyncthingRestoreFixture.Refused(root.Path, device, "photos", "unrestored");
         await SyncthingRestoreFixture.Refused(root.Path, device[..^1] + (device[^1] == 'A' ? 'B' : 'A'), "photos");
         await SyncthingRestoreFixture.Refused(root.Path, "short", "photos");
+    }
+
+    [Fact]
+    public async Task Platform_tls_verifies_an_older_rsa_identity_and_rejects_another_rsa_key()
+    {
+        using var root = new TemporaryDirectory();
+        using var other = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.WriteRsa(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        var verified = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        verified.ExitCode.ShouldBe(0);
+        verified.Output.Trim().ShouldBe("{\"folders\":3}");
+        _ = SyncthingRestoreFixture.WriteRsa(other.Path);
+        File.Copy(Path.Join(other.Path, "key.pem"), Path.Join(root.Path, "key.pem"), true);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+    }
+
+    [Fact]
+    public async Task Native_ed25519_seed_must_derive_the_certificate_key()
+    {
+        using var root = new TemporaryDirectory();
+        using var other = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.WriteEd25519(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        var success = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        success.ExitCode.ShouldBe(0);
+        success.Output.Trim().ShouldBe("{\"folders\":3}");
+        _ = SyncthingRestoreFixture.WriteEd25519(other.Path);
+        var key = Path.Join(root.Path, "key.pem");
+        File.Copy(Path.Join(other.Path, "key.pem"), key, true);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        _ = SyncthingRestoreFixture.Write(other.Path);
+        File.Copy(Path.Join(other.Path, "key.pem"), key, true);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        using var stale = System.Security.Cryptography.ECDsa.Create();
+        await File.WriteAllTextAsync(key, stale.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        SyncthingRestoreFixture.WriteShortSeed(key);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        await File.WriteAllTextAsync(key, System.Security.Cryptography.PemEncoding.WriteString("PRIVATE KEY", [1, 2]), TestContext.Current.CancellationToken);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
     }
 
     [Theory]

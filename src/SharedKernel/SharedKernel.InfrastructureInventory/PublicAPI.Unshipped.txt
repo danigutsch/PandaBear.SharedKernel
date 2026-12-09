@@ -714,5 +714,3 @@ const SharedKernel.InfrastructureInventory.PaperlessService.NativeVersion = "3.4
 override SharedKernel.InfrastructureInventory.PaperlessService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.Assessment.get -> SharedKernel.VictoriaMetrics.MetricAssessmentPolicy?
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.Assessment.init -> void
-SharedKernel.InfrastructureInventory.SyncthingRestore
-static SharedKernel.InfrastructureInventory.SyncthingRestore.Verify(string! directory, string! expectedDeviceId, System.Collections.Generic.IReadOnlyList<string!>! expectedFolders, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<int>>!

@@ -1,6 +1,7 @@
 using System.Xml;
+using SharedKernel.InfrastructureInventory;
 
-namespace SharedKernel.InfrastructureInventory;
+namespace SharedKernel.ServiceRecovery;
 
 /// <summary>Reads only the device registration and folder witnesses from the native XML.</summary>
 internal static class RestoredSyncthingConfig
