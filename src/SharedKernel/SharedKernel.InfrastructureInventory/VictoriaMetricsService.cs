@@ -8,6 +8,9 @@ namespace SharedKernel.InfrastructureInventory;
 public sealed record VictoriaMetricsService(string Id, string Host, string StorageRoot, int RetentionDays)
     : InventoryService(Id, Host, StorageRoot)
 {
+    /// <inheritdoc />
+    public override IReadOnlyList<ServicePassword> Credentials => Scrape?.Credentials.Select(binding => binding.Password).ToArray() ?? [];
+
     /// <summary>Gets the optional checked scrape configuration and discovery files.</summary>
     public MetricsScrapeConfiguration? Scrape { get; init; }
 

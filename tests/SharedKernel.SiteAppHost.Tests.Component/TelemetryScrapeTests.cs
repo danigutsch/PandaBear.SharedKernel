@@ -48,8 +48,13 @@ public sealed class TelemetryScrapeTests
         {
             var yaml = await File.ReadAllTextAsync(Path.Join(output, "docker-compose.yaml"), token);
             yaml.ShouldContain("/etc/prometheus/scrape.yml", StringComparison.Ordinal);
-            yaml.ShouldContain("/etc/victoriametrics/targets/sources.yml", StringComparison.Ordinal);
-            yaml.ShouldContain("job_name: journal", StringComparison.Ordinal);
+            yaml.ShouldContain("/etc/victoriametrics/targets", StringComparison.Ordinal);
+            yaml.Split("read_only: true", StringSplitOptions.None).Length.ShouldBe(3);
+            var published = Directory.GetDirectories(Path.Join(output, "site-config")).ShouldHaveSingleItem();
+            var config = await File.ReadAllTextAsync(Path.Join(published, "scrape.yml"), token);
+            config.ShouldContain("%{SITE_SCRAPE_PROBE_TOKEN}", StringComparison.Ordinal);
+            var publishedTargets = await File.ReadAllTextAsync(Path.Join(published, "targets", "sources.yml"), token);
+            publishedTargets.ShouldBe(Targets);
             yaml.ShouldContain("${PROBE_TOKEN}", StringComparison.Ordinal);
         }
     }

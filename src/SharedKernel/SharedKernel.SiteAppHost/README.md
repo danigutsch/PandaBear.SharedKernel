@@ -71,7 +71,7 @@ The AppHost configures both images through Aspire’s container API. The evaluat
 
 ### Prometheus scraping
 
-An optional `scrape` mapping on a VictoriaMetrics service declares a native Prometheus configuration, its file-discovery inputs and its credential selectors. Paths are relative to the site YAML. Each file carries its own SHA-256 digest. The publisher verifies the same bytes it renders, embeds the checked native inputs as Compose configs, and mounts them at `/etc/prometheus/scrape.yml` and `/etc/victoriametrics/targets/<filename>`. The site’s authentication substitutions resolve through secret Aspire parameters.
+An optional `scrape` mapping on a VictoriaMetrics service declares a native Prometheus configuration, its file-discovery inputs and its credential selectors. Paths are relative to the site YAML. Each file carries its own SHA-256 digest. The publisher verifies the same bytes it renders, writes the reviewed files beside the Compose manifest under `site-config/<digest>/`, and mounts the configuration file and discovery directory read-only at `/etc/prometheus/scrape.yml` and `/etc/victoriametrics/targets`. The site’s authentication substitutions resolve through secret Aspire parameters.
 
 ```yaml
 scrape:

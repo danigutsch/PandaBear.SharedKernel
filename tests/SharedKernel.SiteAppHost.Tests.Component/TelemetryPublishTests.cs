@@ -1,3 +1,4 @@
+using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Testing;
 
 namespace SharedKernel.SiteAppHost.Tests;
@@ -24,5 +25,8 @@ public sealed class TelemetryPublishTests
         compose.ShouldContain("-retention.maxDiskSpaceUsageBytes=3000000000", StringComparison.Ordinal);
         compose.ShouldContain("-journald.streamFields=SYSLOG_IDENTIFIER,_SYSTEMD_UNIT", StringComparison.Ordinal);
         compose.ShouldContain("${JOURNAL_PASSWORD}", StringComparison.Ordinal);
+        var selected = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
+        var images = InventoryComposeInspector.Images(selected.ShouldBeSuccess(), "lab-opal", compose).ShouldBeSuccess();
+        images.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["journal", "timeseries"]);
     }
 }

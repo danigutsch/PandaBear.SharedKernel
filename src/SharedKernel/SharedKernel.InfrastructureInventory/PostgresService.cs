@@ -10,6 +10,9 @@ namespace SharedKernel.InfrastructureInventory;
 public sealed record PostgresService(string Id, string Host, string StorageRoot, string DatabaseName, string PasswordParameter, string PasswordSecret)
     : InventoryService(Id, Host, StorageRoot)
 {
+    /// <inheritdoc />
+    public override IReadOnlyList<ServicePassword> Credentials => [new(PasswordParameter, PasswordSecret)];
+
     /// <summary>Gets the variable the Compose publisher uses for the password parameter.</summary>
     public string ComposePasswordVariable => PasswordParameter.Replace('-', '_').ToUpperInvariant();
 }

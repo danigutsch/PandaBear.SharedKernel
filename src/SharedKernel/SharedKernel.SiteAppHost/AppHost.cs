@@ -50,10 +50,18 @@ public static class AppHost
         }
 
         var disposable = !string.Equals(builder.Configuration["disposable"], "false", StringComparison.OrdinalIgnoreCase);
-        SiteComposition.Add(builder, inventory, host, disposable && builder.ExecutionContext.IsRunMode, scrapeFiles);
-        var application = builder.Build();
-        await using var lifetime = application.ConfigureAwait(false);
-        await application.RunAsync().ConfigureAwait(false);
-        return 0;
+        var runDirectory = builder.ExecutionContext.IsRunMode && scrapeFiles.Count > 0 ? Directory.CreateTempSubdirectory("site-scraping-") : null;
+        try
+        {
+            SiteComposition.Add(builder, inventory, host, disposable && builder.ExecutionContext.IsRunMode, scrapeFiles, runDirectory?.FullName);
+            var application = builder.Build();
+            await using var lifetime = application.ConfigureAwait(false);
+            await application.RunAsync().ConfigureAwait(false);
+            return 0;
+        }
+        finally
+        {
+            runDirectory?.Delete(recursive: true);
+        }
     }
 }

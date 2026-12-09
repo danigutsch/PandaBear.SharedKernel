@@ -11,6 +11,9 @@ namespace SharedKernel.InfrastructureInventory;
 public sealed record VictoriaLogsService(string Id, string Host, string StorageRoot, int RetentionDays, long MaxDiskBytes, string Username, ServicePassword Password)
     : InventoryService(Id, Host, StorageRoot)
 {
+    /// <inheritdoc />
+    public override IReadOnlyList<ServicePassword> Credentials => [Password];
+
     /// <summary>Gets the optional host listener. Without a listener the service is available within the Compose network.</summary>
     public ServiceHttpEndpoint? Http { get; init; }
 

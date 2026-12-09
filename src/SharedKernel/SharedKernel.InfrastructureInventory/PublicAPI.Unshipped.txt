@@ -367,3 +367,7 @@ override SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.GetHashCode() 
 override SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.ToString() -> string!
 static SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.operator !=(SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? left, SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? right) -> bool
 static SharedKernel.InfrastructureInventory.ForgejoBackupPolicy.operator ==(SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? left, SharedKernel.InfrastructureInventory.ForgejoBackupPolicy? right) -> bool
+virtual SharedKernel.InfrastructureInventory.InventoryService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
+override SharedKernel.InfrastructureInventory.PostgresService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
+override SharedKernel.InfrastructureInventory.VictoriaMetricsService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
+override SharedKernel.InfrastructureInventory.VictoriaLogsService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!

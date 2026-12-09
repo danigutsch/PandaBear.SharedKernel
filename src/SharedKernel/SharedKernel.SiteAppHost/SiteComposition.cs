@@ -11,7 +11,7 @@ internal static class SiteComposition
 {
     /// <summary>Projects the validated site services for one host into the AppHost.</summary>
     internal static void Add(IDistributedApplicationBuilder builder, Inventory inventory, string host, bool disposable,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? scrapeFiles = null)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? scrapeFiles = null, string? runDirectory = null)
     {
         var environment = builder.AddDockerComposeEnvironment("compose");
         environment.Resource.DashboardEnabled = false;
@@ -23,8 +23,13 @@ internal static class SiteComposition
             var metrics = TelemetryComposition.AddMetrics(builder, service, addresses, disposable);
             if (service.Scrape is { } scrape)
             {
-                MetricsScraping.Configure(metrics, environment, scrape, scrapeFiles![service.Id]);
+                MetricsScraping.Configure(metrics, scrape, runDirectory);
             }
+        }
+
+        if (scrapeFiles is { Count: > 0 })
+        {
+            MetricsScraping.WriteFiles(environment, services.OfType<VictoriaMetricsService>().Where(service => service.Scrape is not null).ToArray(), scrapeFiles, runDirectory);
         }
 
         foreach (var service in services.OfType<VictoriaLogsService>())

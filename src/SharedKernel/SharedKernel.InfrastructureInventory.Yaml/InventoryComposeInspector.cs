@@ -43,12 +43,11 @@ public static class InventoryComposeInspector
             foreach (var service in declared)
             {
                 if (services[service.Id] is not JsonObject content
-                    || !Keys(content, "image", "restart", "environment", "expose", "volumes", "networks", "healthcheck", "ports", "depends_on")
                     || content["image"] is not JsonValue imageValue || !imageValue.TryGetValue<string>(out var image)
                     || image.Split("@sha256:", StringSplitOptions.None) is not [var repository, { Length: 64 } digest] || !digest.All(char.IsAsciiHexDigit)
-                    || (string?)content["restart"] != "unless-stopped" || content["environment"] is not JsonObject environment
+                    || (string?)content["restart"] != "unless-stopped"
                     || content["networks"] is not JsonArray { Count: 1 } attached || (string?)attached[0] != "aspire"
-                    || !Matches(inventory, host, service, content, environment, repository))
+                    || !Matches(inventory, host, service, content, repository, image))
                 {
                     return Invalid();
                 }
@@ -64,8 +63,19 @@ public static class InventoryComposeInspector
         }
     }
 
-    private static bool Matches(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content, JsonObject environment, string repository)
+    private static bool Matches(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content, string repository, string image)
     {
+        if (service is VictoriaMetricsService or VictoriaLogsService)
+        {
+            return TelemetryComposeInspector.Matches(host, service, content, image);
+        }
+
+        if (!Keys(content, "image", "restart", "environment", "expose", "volumes", "networks", "healthcheck", "ports", "depends_on")
+            || content["environment"] is not JsonObject environment)
+        {
+            return false;
+        }
+
         if (service is PostgresService database)
         {
             return repository == "docker.io/library/postgres" && content["ports"] is null && environment.Count == 5
@@ -126,14 +136,16 @@ public static class InventoryComposeInspector
         return true;
     }
 
-    private static string Bind(InventoryHost host, string network, int port)
+    /// <summary>Formats the selected public socket using the declared network interface.</summary>
+    internal static string Bind(InventoryHost host, string network, int port)
     {
         var address = host.Addresses.Single(entry => entry.NetworkId == network).Value;
         var listen = address.Contains(':', StringComparison.Ordinal) ? "[" + address + "]" : address;
         return string.Create(CultureInfo.InvariantCulture, $"{listen}:{port}");
     }
 
-    private static bool Keys(JsonObject value, params string[] keys) => value.All(pair => keys.Contains(pair.Key, StringComparer.Ordinal));
+    /// <summary>Rejects native fields outside the provider contract.</summary>
+    internal static bool Keys(JsonObject value, params string[] keys) => value.All(pair => keys.Contains(pair.Key, StringComparer.Ordinal));
 
     private static Result<IReadOnlyDictionary<string, string>> Invalid() =>
         Result.Error<IReadOnlyDictionary<string, string>>("The reviewed Compose file must match this host's declared services, credentials, storage, listeners and restart policy.");

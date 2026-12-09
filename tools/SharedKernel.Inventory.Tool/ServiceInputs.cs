@@ -15,17 +15,21 @@ internal sealed class ServiceInputs : IDisposable
     private readonly DirectoryInfo snapshot;
 
     /// <summary>Retains the verified immutable inputs for the duration of a command.</summary>
-    internal ServiceInputs(DirectoryInfo snapshot, byte[] compose, string digest, IReadOnlyDictionary<string, string> images, string credentials)
+    internal ServiceInputs(DirectoryInfo snapshot, byte[] compose, string digest, IReadOnlyDictionary<string, string> images, string credentials, IReadOnlyDictionary<string, byte[]>? assets = null)
     {
         this.snapshot = snapshot;
         Compose = compose;
         Digest = digest;
         Images = images;
         Credentials = credentials;
+        Assets = assets ?? new Dictionary<string, byte[]>(StringComparer.Ordinal);
     }
 
     /// <summary>Approved public bytes used for the native invocation.</summary>
     internal byte[] Compose { get; }
+
+    /// <summary>Verified companion files relative to the native Compose project.</summary>
+    internal IReadOnlyDictionary<string, byte[]> Assets { get; }
 
     /// <summary>SHA-256 of the approved artifact.</summary>
     internal string Digest { get; }
@@ -63,6 +67,22 @@ internal sealed class ServiceInputs : IDisposable
                 return Result<ServiceInputs>.FromError(invalid);
             }
 
+            Dictionary<string, byte[]> assets = new(StringComparer.Ordinal);
+            foreach (var service in site.Services.OfType<VictoriaMetricsService>().Where(service => service.Host == hostId && service.Scrape is not null))
+            {
+                var files = await MetricsScrapeFiles.Read(siteRoot, service.Scrape!, token).ConfigureAwait(false);
+                if (files.TryGetError(out var invalidFiles))
+                {
+                    return Result<ServiceInputs>.FromError(invalidFiles);
+                }
+
+                var directory = MetricsScrapeFiles.PublishedDirectory(service.Scrape!);
+                foreach (var (target, contents) in files.Value)
+                {
+                    assets[directory + "/" + MetricsScrapeFiles.PublishedFile(target)] = Encoding.UTF8.GetBytes(contents);
+                }
+            }
+
             temporary = Directory.CreateTempSubdirectory("inventory-services-");
             Dictionary<string, string> cipherHashes = new(StringComparer.Ordinal);
             foreach (var secret in site.Secrets)
@@ -92,9 +112,11 @@ internal sealed class ServiceInputs : IDisposable
                 return Result<ServiceInputs>.FromError(policy);
             }
 
-            var references = site.Services.OfType<PostgresService>().Where(db => db.Host == hostId).OrderBy(static db => db.Id, StringComparer.Ordinal);
-            var fingerprint = string.Join('\n', references.Select(db => db.Id + "\t" + db.PasswordSecret + "\t" + cipherHashes[SecretRef.Create(db.PasswordSecret).Value.File.Value]));
-            var content = new ServiceInputs(temporary, bytes, actual, inspected.Value, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint))));
+            var references = site.Services.Where(service => service.Host == hostId).OrderBy(static service => service.Id, StringComparer.Ordinal)
+                .SelectMany(service => service.Credentials.OrderBy(binding => binding.Parameter, StringComparer.Ordinal)
+                    .Select(binding => service.Id + "\t" + binding.Secret + "\t" + cipherHashes[SecretRef.Create(binding.Secret).Value.File.Value]));
+            var fingerprint = string.Join('\n', references);
+            var content = new ServiceInputs(temporary, bytes, actual, inspected.Value, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint))), assets);
             temporary = null;
             return Result.Ok(content);
         }
