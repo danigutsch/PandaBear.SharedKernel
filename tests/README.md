@@ -89,4 +89,6 @@ Redis. Their fixtures start nothing until a test needs the service, and then bor
   container runtime as an `-e` argument, so other local users of a shared machine can read it in the process list for about a
   second while the container is created.
 
+The `SharedKernel.SiteAppHost.Tests.Integration` suite borrows two pinned Syncthing peers from the shared service host. It checks refusal with the wrong identity, two-way transfers, and content and device identity after replacing both containers.
+
 The `SharedKernel.ServiceRecovery.Tests.Integration` suite borrows two independent Compose projects from the shared service host. It checks encrypted capture, the durable source fence, restoration and independent readback with the normal recovery command.

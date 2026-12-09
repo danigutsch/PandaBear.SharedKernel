@@ -20,11 +20,11 @@ internal static class AuthentikWriterContract
             ["networks"] = new JsonArray("aspire"),
             ["restart"] = "unless-stopped",
             ["stop_grace_period"] = "30s",
-            ["healthcheck"] = AuthentikDataServices.Health(["CMD", "ak", "healthcheck"], "15s", "8s", "8", "120s"),
-            ["volumes"] = new JsonArray(AuthentikDataServices.Bind(service.StorageRoot + "/data", "/data", false),
-                AuthentikDataServices.Bind(service.StorageRoot + "/templates", "/templates", false),
-                AuthentikDataServices.Bind(service.StorageRoot + "/certs", "/certs", true),
-                AuthentikDataServices.Bind(blueprint, "/blueprints/local", true))
+            ["healthcheck"] = ComposeResourceContract.Health(["CMD", "ak", "healthcheck"], "15s", "8s", "8", "120s"),
+            ["volumes"] = new JsonArray(ComposeResourceContract.Bind(service.StorageRoot + "/data", "/data", false),
+                ComposeResourceContract.Bind(service.StorageRoot + "/templates", "/templates", false),
+                ComposeResourceContract.Bind(service.StorageRoot + "/certs", "/certs", true),
+                ComposeResourceContract.Bind(blueprint, "/blueprints/local", true))
         };
         if (role == "server")
         {

@@ -902,6 +902,13 @@
           "SharedKernel.Aspire.Hosting.Forgejo.Testing": "[0.1.0-alpha.0, )"
         }
       },
+      "sharedkernel.siteapphost.testing": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.SiteAppHost": "[0.1.0-alpha.0, )"
+        }
+      },
       "sharedkernel.testservices.host": {
         "type": "Project",
         "dependencies": {
@@ -911,7 +918,8 @@
           "SharedKernel.Aspire.Hosting.Forgejo.Testing": "[0.1.0-alpha.0, )",
           "SharedKernel.Aspire.Hosting.Umami.Testing": "[0.1.0-alpha.0, )",
           "SharedKernel.Redis.Testing": "[0.1.0-alpha.0, )",
-          "SharedKernel.ServiceRecovery.Testing": "[0.1.0-alpha.0, )"
+          "SharedKernel.ServiceRecovery.Testing": "[0.1.0-alpha.0, )",
+          "SharedKernel.SiteAppHost.Testing": "[0.1.0-alpha.0, )"
         }
       },
       "Aspire.Hosting": {
