@@ -868,3 +868,41 @@ virtual SharedKernel.InfrastructureInventory.DnsRecordData.EqualityContract.get 
 virtual SharedKernel.InfrastructureInventory.DnsRecordData.Equals(SharedKernel.InfrastructureInventory.DnsRecordData? other) -> bool
 virtual SharedKernel.InfrastructureInventory.DnsRecordData.PrintMembers(System.Text.StringBuilder! builder) -> bool
 SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Matches(string! owner, string! recordType) -> bool
+SharedKernel.InfrastructureInventory.MetricDashboardSource
+SharedKernel.InfrastructureInventory.MetricDashboardSource.<Clone>$() -> SharedKernel.InfrastructureInventory.MetricDashboardSource!
+SharedKernel.InfrastructureInventory.MetricDashboardSource.Deconstruct(out string! Directory, out string! DefaultWindow, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricPanelExpectation!>! EmptyUntilPopulated, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricPanelExpectation!>! QuietWhenHealthy) -> void
+SharedKernel.InfrastructureInventory.MetricDashboardSource.DefaultWindow.get -> string!
+SharedKernel.InfrastructureInventory.MetricDashboardSource.DefaultWindow.init -> void
+SharedKernel.InfrastructureInventory.MetricDashboardSource.Directory.get -> string!
+SharedKernel.InfrastructureInventory.MetricDashboardSource.Directory.init -> void
+SharedKernel.InfrastructureInventory.MetricDashboardSource.EmptyUntilPopulated.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricPanelExpectation!>!
+SharedKernel.InfrastructureInventory.MetricDashboardSource.EmptyUntilPopulated.init -> void
+SharedKernel.InfrastructureInventory.MetricDashboardSource.Equals(SharedKernel.InfrastructureInventory.MetricDashboardSource? other) -> bool
+SharedKernel.InfrastructureInventory.MetricDashboardSource.MetricDashboardSource(string! Directory, string! DefaultWindow, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricPanelExpectation!>! EmptyUntilPopulated, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricPanelExpectation!>! QuietWhenHealthy) -> void
+SharedKernel.InfrastructureInventory.MetricDashboardSource.QuietWhenHealthy.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MetricPanelExpectation!>!
+SharedKernel.InfrastructureInventory.MetricDashboardSource.QuietWhenHealthy.init -> void
+SharedKernel.InfrastructureInventory.MetricPanelExpectation
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.<Clone>$() -> SharedKernel.InfrastructureInventory.MetricPanelExpectation!
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Board.get -> string!
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Board.init -> void
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Deconstruct(out string! Board, out string! Title, out string! Expression, out string! Reason) -> void
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Equals(SharedKernel.InfrastructureInventory.MetricPanelExpectation? other) -> bool
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Expression.get -> string!
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Expression.init -> void
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.MetricPanelExpectation(string! Board, string! Title, string! Expression, string! Reason) -> void
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Reason.get -> string!
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Reason.init -> void
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Title.get -> string!
+SharedKernel.InfrastructureInventory.MetricPanelExpectation.Title.init -> void
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Dashboards.get -> SharedKernel.InfrastructureInventory.MetricDashboardSource?
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Dashboards.init -> void
+override SharedKernel.InfrastructureInventory.MetricDashboardSource.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.MetricDashboardSource.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.MetricDashboardSource.ToString() -> string!
+override SharedKernel.InfrastructureInventory.MetricPanelExpectation.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.MetricPanelExpectation.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.MetricPanelExpectation.ToString() -> string!
+static SharedKernel.InfrastructureInventory.MetricDashboardSource.operator !=(SharedKernel.InfrastructureInventory.MetricDashboardSource? left, SharedKernel.InfrastructureInventory.MetricDashboardSource? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricDashboardSource.operator ==(SharedKernel.InfrastructureInventory.MetricDashboardSource? left, SharedKernel.InfrastructureInventory.MetricDashboardSource? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricPanelExpectation.operator !=(SharedKernel.InfrastructureInventory.MetricPanelExpectation? left, SharedKernel.InfrastructureInventory.MetricPanelExpectation? right) -> bool
+static SharedKernel.InfrastructureInventory.MetricPanelExpectation.operator ==(SharedKernel.InfrastructureInventory.MetricPanelExpectation? left, SharedKernel.InfrastructureInventory.MetricPanelExpectation? right) -> bool

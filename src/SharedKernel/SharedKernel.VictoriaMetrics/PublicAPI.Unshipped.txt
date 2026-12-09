@@ -52,3 +52,37 @@ static SharedKernel.VictoriaMetrics.MetricQuery.LabelValues(string! label, strin
 static SharedKernel.VictoriaMetrics.MetricQuery.Labels(string? selector = null) -> SharedKernel.VictoriaMetrics.MetricQuery!
 static SharedKernel.VictoriaMetrics.MetricQuery.Range(string! expression, string! start, string! end, string! step) -> SharedKernel.VictoriaMetrics.MetricQuery!
 static SharedKernel.VictoriaMetrics.MetricQuery.Series(string! selector) -> SharedKernel.VictoriaMetrics.MetricQuery!
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.<Clone>$() -> SharedKernel.VictoriaMetrics.GrafanaMetricDashboard!
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.Deconstruct(out string! Window, out System.Collections.Generic.IReadOnlyList<SharedKernel.VictoriaMetrics.GrafanaMetricQuery!>! Queries) -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.Equals(SharedKernel.VictoriaMetrics.GrafanaMetricDashboard? other) -> bool
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.GrafanaMetricDashboard(string! Window, System.Collections.Generic.IReadOnlyList<SharedKernel.VictoriaMetrics.GrafanaMetricQuery!>! Queries) -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.Queries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.VictoriaMetrics.GrafanaMetricQuery!>!
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.Queries.init -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.Window.get -> string!
+SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.Window.init -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.<Clone>$() -> SharedKernel.VictoriaMetrics.GrafanaMetricQuery!
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Deconstruct(out string! Title, out string! Expression, out string! Resolved, out System.Collections.Generic.IReadOnlyList<string!>! Unresolved) -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Equals(SharedKernel.VictoriaMetrics.GrafanaMetricQuery? other) -> bool
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Expression.get -> string!
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Expression.init -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.GrafanaMetricQuery(string! Title, string! Expression, string! Resolved, System.Collections.Generic.IReadOnlyList<string!>! Unresolved) -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Resolved.get -> string!
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Resolved.init -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Title.get -> string!
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Title.init -> void
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Unresolved.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Unresolved.init -> void
+override SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.Equals(object? obj) -> bool
+override SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.GetHashCode() -> int
+override SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.ToString() -> string!
+override SharedKernel.VictoriaMetrics.GrafanaMetricQuery.Equals(object? obj) -> bool
+override SharedKernel.VictoriaMetrics.GrafanaMetricQuery.GetHashCode() -> int
+override SharedKernel.VictoriaMetrics.GrafanaMetricQuery.ToString() -> string!
+static SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.IsWindow(string? value) -> bool
+static SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.Read(System.ReadOnlyMemory<byte> json, string! defaultWindow, System.TimeSpan scrapeInterval) -> SharedKernel.Results.Result<SharedKernel.VictoriaMetrics.GrafanaMetricDashboard!>
+static SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.operator !=(SharedKernel.VictoriaMetrics.GrafanaMetricDashboard? left, SharedKernel.VictoriaMetrics.GrafanaMetricDashboard? right) -> bool
+static SharedKernel.VictoriaMetrics.GrafanaMetricDashboard.operator ==(SharedKernel.VictoriaMetrics.GrafanaMetricDashboard? left, SharedKernel.VictoriaMetrics.GrafanaMetricDashboard? right) -> bool
+static SharedKernel.VictoriaMetrics.GrafanaMetricQuery.operator !=(SharedKernel.VictoriaMetrics.GrafanaMetricQuery? left, SharedKernel.VictoriaMetrics.GrafanaMetricQuery? right) -> bool
+static SharedKernel.VictoriaMetrics.GrafanaMetricQuery.operator ==(SharedKernel.VictoriaMetrics.GrafanaMetricQuery? left, SharedKernel.VictoriaMetrics.GrafanaMetricQuery? right) -> bool

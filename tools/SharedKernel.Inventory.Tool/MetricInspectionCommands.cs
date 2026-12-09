@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Builds the application's read-only database and alert inspection commands.</summary>
 internal static class MetricInspectionCommands
 {
-    /// <summary>Adds the eight operator views to the existing metrics command.</summary>
+    /// <summary>Adds the operator views to the existing metrics command.</summary>
     internal static void Add(Command parent, Func<HttpMessageHandler>? transport)
     {
         var expression = new Argument<string>("expr") { Description = "MetricsQL expression." };
@@ -21,6 +21,8 @@ internal static class MetricInspectionCommands
         var top = new Option<int>("--top") { DefaultValueFactory = _ => 10, Description = "Number of leading series counts." };
         var name = new Option<string?>("--name") { Description = "Keep rules whose name contains this text." };
 
+        MetricInspectionCommand.Add(parent, new Command("dashboards", "Check provisioned dashboard targets against their native metrics store."),
+            _ => new("dashboards"), transport, allowJson: false);
         MetricInspectionCommand.Add(parent, new Command("query", "Read an instant measurement.") { expression, step },
             p => new("query", MetricQuery.Instant(p.GetRequiredValue(expression), p.GetValue(step)), DefaultWindow: p.GetValue(step) is null, Subject: p.GetRequiredValue(expression)), transport);
         MetricInspectionCommand.Add(parent, new Command("range", "Summarize a range of samples.") { expression, start, end, step },

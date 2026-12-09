@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MetricInspectionCommand
 {
     /// <summary>Binds a native read to one declared store and the requested output format.</summary>
-    internal static void Add(Command parent, Command command, Func<ParseResult, MetricInspection> getView, Func<HttpMessageHandler>? transport)
+    internal static void Add(Command parent, Command command, Func<ParseResult, MetricInspection> getView, Func<HttpMessageHandler>? transport, bool allowJson = true)
     {
         var site = new Option<string>("--site") { Required = true, Description = "Versioned site YAML." };
         var service = new Option<string?>("--service") { Description = "Select a VictoriaMetrics service when multiple stores are declared." };
@@ -16,9 +16,14 @@ internal static class MetricInspectionCommand
         var endpoint = new Option<string?>("--endpoint") { Description = "Explicit HTTP(S) transport endpoint for this invocation." };
         var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 15, Description = "Per-request timeout in seconds." };
         var json = new Option<bool>("--json") { Description = "Print the native result as JSON." };
-        foreach (var option in new Option[] { site, service, root, endpoint, timeout, json })
+        foreach (var option in new Option[] { site, service, root, endpoint, timeout })
         {
             command.Options.Add(option);
+        }
+
+        if (allowJson)
+        {
+            command.Options.Add(json);
         }
 
         command.SetAction(async (parsed, token) =>
@@ -49,7 +54,7 @@ internal static class MetricInspectionCommand
             var runner = new MetricInspectionRunner(client, TimeSpan.FromSeconds(seconds), parsed.InvocationConfiguration.Output, parsed.InvocationConfiguration.Error);
             return await runner.Run(() => getView(parsed), choices[0], origin,
                 parsed.GetValue(root) ?? Path.GetDirectoryName(Path.GetFullPath(file))!,
-                parsed.GetValue(json), token).ConfigureAwait(false);
+                allowJson && parsed.GetValue(json), token).ConfigureAwait(false);
         });
         parent.Add(command);
     }

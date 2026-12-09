@@ -1,0 +1,19 @@
+{
+  "title": "Workshop",
+  "time": { "from": "now-7d", "to": "now" },
+  "templating": { "list": [{ "name": "station", "current": { "value": "west" } }] },
+  "panels": [
+    {
+      "title": "Queue depth",
+      "targets": [{ "expr": "max_over_time(workshop_queue{station=\"$station\"}[$__range])" }]
+    },
+    {
+      "type": "row",
+      "title": "Events",
+      "panels": [
+        { "title": "First delivery", "targets": [{ "expr": "workshop_deliveries_total" }] },
+        { "title": "Active alarms", "targets": [{ "expr": "workshop_active_alarms" }] }
+      ]
+    }
+  ]
+}
