@@ -5,14 +5,16 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Builds the commands that converge Forgejo governance from a private declaration.</summary>
 internal static class ForgejoCommandLine
 {
-    /// <summary>Creates <c>forgejo protection</c> (with its <c>audit</c>) and <c>forgejo access</c>.</summary>
-    internal static Command Create(ForgejoProtectionOperator? protection = null, ForgejoAccessOperator? access = null, ForgejoAuditOperator? audit = null)
+    /// <summary>Creates <c>forgejo protection</c> (with its <c>audit</c>), <c>forgejo access</c> and <c>forgejo smoke</c>.</summary>
+    internal static Command Create(ForgejoProtectionOperator? protection = null, ForgejoAccessOperator? access = null, ForgejoAuditOperator? audit = null, ForgejoSmokeOperator? smoke = null)
     {
         var protect = new Command("protection", "Plan, apply and verify branch protection of the declared repositories.");
         ForgejoProtectionOperator.AddCommands(protect, protection);
         ForgejoAuditOperator.AddCommand(protect, audit);
         var team = new Command("access", "Plan, apply and verify the declared members of an organization team.");
         ForgejoAccessOperator.AddCommands(team, access);
-        return new Command("forgejo", "Govern a Forgejo instance from a private versioned declaration.") { protect, team };
+        var command = new Command("forgejo", "Govern a Forgejo instance from a private versioned declaration.") { protect, team };
+        ForgejoSmokeOperator.AddCommand(command, smoke);
+        return command;
     }
 }
