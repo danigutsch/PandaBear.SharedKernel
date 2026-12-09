@@ -59,7 +59,8 @@ public static class MetricSnapshotReader
         return MetricVector.Join(signals.Select(pair => pair.Key), values.Value, timestamps.Value);
     }
 
-    private static bool ValidName(string name) =>
+    /// <summary>Checks an observation name for use in selectors and health rules.</summary>
+    internal static bool ValidName(string name) =>
         name is { Length: > 0 and <= 128 } && (char.IsAsciiLetter(name[0]) || name[0] == '_') && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 
     private static string Expression(KeyValuePair<string, string>[] signals, bool timestamps)

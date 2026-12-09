@@ -16,3 +16,31 @@ override SharedKernel.VictoriaMetrics.MetricSample.ToString() -> string!
 static SharedKernel.VictoriaMetrics.MetricSample.operator !=(SharedKernel.VictoriaMetrics.MetricSample? left, SharedKernel.VictoriaMetrics.MetricSample? right) -> bool
 static SharedKernel.VictoriaMetrics.MetricSample.operator ==(SharedKernel.VictoriaMetrics.MetricSample? left, SharedKernel.VictoriaMetrics.MetricSample? right) -> bool
 static SharedKernel.VictoriaMetrics.MetricSnapshotReader.Read(System.Net.Http.HttpClient! client, System.Uri! origin, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! selectors, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricSample?>!>>!
+SharedKernel.VictoriaMetrics.MetricAssessment
+SharedKernel.VictoriaMetrics.MetricAssessment.Signals.get -> System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricStatus>!
+SharedKernel.VictoriaMetrics.MetricAssessment.Status.get -> SharedKernel.VictoriaMetrics.MetricStatus
+SharedKernel.VictoriaMetrics.MetricAssessmentPolicy
+SharedKernel.VictoriaMetrics.MetricAssessmentPolicy.Evaluate(System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricSample?>! samples, System.DateTimeOffset now) -> SharedKernel.VictoriaMetrics.MetricAssessment!
+SharedKernel.VictoriaMetrics.MetricAssessmentPolicy.FutureToleranceSeconds.get -> int
+SharedKernel.VictoriaMetrics.MetricAssessmentPolicy.MaxAgeSeconds.get -> int
+SharedKernel.VictoriaMetrics.MetricAssessmentPolicy.MetricAssessmentPolicy(int maxAgeSeconds, int futureToleranceSeconds, System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricHealthRule!>! signals) -> void
+SharedKernel.VictoriaMetrics.MetricAssessmentPolicy.Signals.get -> System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricHealthRule!>!
+SharedKernel.VictoriaMetrics.MetricComparison
+SharedKernel.VictoriaMetrics.MetricComparison.AtLeast = 2 -> SharedKernel.VictoriaMetrics.MetricComparison
+SharedKernel.VictoriaMetrics.MetricComparison.Below = 1 -> SharedKernel.VictoriaMetrics.MetricComparison
+SharedKernel.VictoriaMetrics.MetricComparison.Equal = 0 -> SharedKernel.VictoriaMetrics.MetricComparison
+SharedKernel.VictoriaMetrics.MetricDomain
+SharedKernel.VictoriaMetrics.MetricDomain.Binary = 2 -> SharedKernel.VictoriaMetrics.MetricDomain
+SharedKernel.VictoriaMetrics.MetricDomain.Finite = 0 -> SharedKernel.VictoriaMetrics.MetricDomain
+SharedKernel.VictoriaMetrics.MetricDomain.Nonnegative = 1 -> SharedKernel.VictoriaMetrics.MetricDomain
+SharedKernel.VictoriaMetrics.MetricHealthRule
+SharedKernel.VictoriaMetrics.MetricHealthRule.Comparison.get -> SharedKernel.VictoriaMetrics.MetricComparison
+SharedKernel.VictoriaMetrics.MetricHealthRule.Domain.get -> SharedKernel.VictoriaMetrics.MetricDomain
+SharedKernel.VictoriaMetrics.MetricHealthRule.MetricHealthRule(SharedKernel.VictoriaMetrics.MetricDomain domain, SharedKernel.VictoriaMetrics.MetricComparison comparison, double threshold) -> void
+SharedKernel.VictoriaMetrics.MetricHealthRule.Threshold.get -> double
+SharedKernel.VictoriaMetrics.MetricStatus
+SharedKernel.VictoriaMetrics.MetricStatus.Healthy = 3 -> SharedKernel.VictoriaMetrics.MetricStatus
+SharedKernel.VictoriaMetrics.MetricStatus.Invalid = 1 -> SharedKernel.VictoriaMetrics.MetricStatus
+SharedKernel.VictoriaMetrics.MetricStatus.Unhealthy = 2 -> SharedKernel.VictoriaMetrics.MetricStatus
+SharedKernel.VictoriaMetrics.MetricStatus.Unknown = 0 -> SharedKernel.VictoriaMetrics.MetricStatus
+static SharedKernel.VictoriaMetrics.MetricHealthRule.Parse(string! domain, string! comparison, string! threshold) -> SharedKernel.VictoriaMetrics.MetricHealthRule!

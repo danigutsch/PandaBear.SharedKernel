@@ -20,6 +20,11 @@ services:
     retentionDays: 180
     observations:
       queue_depth: 'queue_items{job="warehouse"}'
+    assessment:
+      maxAgeSeconds: 45
+      futureToleranceSeconds: 2
+      signals:
+        queue_depth: {domain: nonnegative, below: 12}
     httpNetwork: transport
     httpPort: 8431
   - id: journal

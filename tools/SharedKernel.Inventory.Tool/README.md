@@ -75,6 +75,14 @@ inventory metrics read --site samples/homelab/apphost/telemetry.yaml --service t
 
 Each JSON entry contains the value and the source sample’s Unix timestamp in seconds. Exit code 0 means every reading has one matching series. Exit code 2 includes a `null` entry for each missing, ambiguous or non-finite reading. Exit code 1 reports a site or query failure. The caller decides how old a sample may be for its operation.
 
+To assess health, declare `assessment.maxAgeSeconds`, `futureToleranceSeconds` and a `signals` mapping on the service. Each required name selects a declared observation. Its rule pairs a domain (`finite`, `nonnegative` or `binary`) with one comparison (`equal`, `below` or `atLeast`). The time bounds include both endpoints. In the sample site, a fresh queue depth of 12 is unhealthy.
+
+```sh
+inventory metrics assess --site samples/homelab/apphost/telemetry.yaml --service timeseries
+```
+
+The JSON report includes each required signal and the overall health. Exit code 0 means all required signals are healthy. Exit code 1 accompanies an unhealthy report or a site or query error on standard error. Exit code 2 means at least one required signal lacks timely, admissible evidence. A value outside its declared domain appears as `Invalid` in the signal report and makes the overall health `Unknown`.
+
 Apply takes a local snapshot of the declared encrypted files, checks the complete recipient sets and decrypts the selected values with SOPS. The pinned SSH connection carries password bytes through standard input. A reopened descriptor in guest tmpfs supplies the dotenv data to Compose. Docker stores the resulting service environment in its daemon state. Restrict access to that daemon and its data.
 
 Changing encrypted credential inputs on an initialized PostgreSQL volume requires the selected password to authenticate against the existing database before application. A separately managed database password rotation must finish before deploying the corresponding credential change. Removing a service or relocating its data requires an explicit migration. The plan reports extra project members for review.

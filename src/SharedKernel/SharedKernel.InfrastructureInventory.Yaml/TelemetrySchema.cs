@@ -37,13 +37,15 @@ internal static class TelemetrySchema
             var scrape = service.Remove("scrape", out var declaration) ? ReadScrape(declaration) : null;
             var observations = service.Remove("observations", out var selected)
                 ? ReadObservations(selected) : new Dictionary<string, string>(StringComparer.Ordinal);
+            var assessment = service.Remove("assessment", out var policy) ? AssessmentSchema.Read(policy) : null;
             Fields(service, "VictoriaMetrics service", "id", "type", "host", "storageRoot", "retentionDays");
             return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays"))
             {
                 Http = http,
                 Scrape = scrape,
                 ExternalNetworks = networks,
-                Observations = observations
+                Observations = observations,
+                Assessment = assessment
             };
         }
 

@@ -674,3 +674,5 @@ static SharedKernel.InfrastructureInventory.PaperlessSettings.operator !=(Shared
 static SharedKernel.InfrastructureInventory.PaperlessSettings.operator ==(SharedKernel.InfrastructureInventory.PaperlessSettings? left, SharedKernel.InfrastructureInventory.PaperlessSettings? right) -> bool
 const SharedKernel.InfrastructureInventory.PaperlessService.NativeVersion = "3.4.2" -> string!
 override SharedKernel.InfrastructureInventory.PaperlessService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Assessment.get -> SharedKernel.VictoriaMetrics.MetricAssessmentPolicy?
+SharedKernel.InfrastructureInventory.VictoriaMetricsService.Assessment.init -> void
