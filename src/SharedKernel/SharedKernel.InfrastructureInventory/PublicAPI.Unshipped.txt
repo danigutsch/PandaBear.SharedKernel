@@ -1,4 +1,5 @@
 #nullable enable
+override sealed SharedKernel.InfrastructureInventory.RestServerService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 override sealed SharedKernel.InfrastructureInventory.VictoriaLogsService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 override sealed SharedKernel.InfrastructureInventory.VictoriaMetricsService.Equals(SharedKernel.InfrastructureInventory.InventoryService? other) -> bool
 override SharedKernel.InfrastructureInventory.MetricsScrapeConfiguration.Equals(object? obj) -> bool
@@ -10,6 +11,13 @@ override SharedKernel.InfrastructureInventory.MetricsScrapeCredential.ToString()
 override SharedKernel.InfrastructureInventory.MetricsScrapeFile.Equals(object? obj) -> bool
 override SharedKernel.InfrastructureInventory.MetricsScrapeFile.GetHashCode() -> int
 override SharedKernel.InfrastructureInventory.MetricsScrapeFile.ToString() -> string!
+override SharedKernel.InfrastructureInventory.RestServerAccount.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.RestServerAccount.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.RestServerAccount.ToString() -> string!
+override SharedKernel.InfrastructureInventory.RestServerService.<Clone>$() -> SharedKernel.InfrastructureInventory.RestServerService!
+override SharedKernel.InfrastructureInventory.RestServerService.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.RestServerService.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.RestServerService.ToString() -> string!
 override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Equals(object? obj) -> bool
 override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.GetHashCode() -> int
 override SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.ToString() -> string!
@@ -118,6 +126,23 @@ SharedKernel.InfrastructureInventory.MetricsScrapeFile.Path.get -> string!
 SharedKernel.InfrastructureInventory.MetricsScrapeFile.Path.init -> void
 SharedKernel.InfrastructureInventory.MetricsScrapeFile.Sha256.get -> string!
 SharedKernel.InfrastructureInventory.MetricsScrapeFile.Sha256.init -> void
+SharedKernel.InfrastructureInventory.RestServerAccount
+SharedKernel.InfrastructureInventory.RestServerAccount.<Clone>$() -> SharedKernel.InfrastructureInventory.RestServerAccount!
+SharedKernel.InfrastructureInventory.RestServerAccount.Deconstruct(out string! Username, out SharedKernel.InfrastructureInventory.ServicePassword! Hash) -> void
+SharedKernel.InfrastructureInventory.RestServerAccount.Equals(SharedKernel.InfrastructureInventory.RestServerAccount? other) -> bool
+SharedKernel.InfrastructureInventory.RestServerAccount.Hash.get -> SharedKernel.InfrastructureInventory.ServicePassword!
+SharedKernel.InfrastructureInventory.RestServerAccount.Hash.init -> void
+SharedKernel.InfrastructureInventory.RestServerAccount.RestServerAccount(string! Username, SharedKernel.InfrastructureInventory.ServicePassword! Hash) -> void
+SharedKernel.InfrastructureInventory.RestServerAccount.Username.get -> string!
+SharedKernel.InfrastructureInventory.RestServerAccount.Username.init -> void
+SharedKernel.InfrastructureInventory.RestServerService
+SharedKernel.InfrastructureInventory.RestServerService.Accounts.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.RestServerAccount!>!
+SharedKernel.InfrastructureInventory.RestServerService.Accounts.init -> void
+SharedKernel.InfrastructureInventory.RestServerService.Deconstruct(out string! Id, out string! Host, out string! StorageRoot, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.RestServerAccount!>! Accounts) -> void
+SharedKernel.InfrastructureInventory.RestServerService.Equals(SharedKernel.InfrastructureInventory.RestServerService? other) -> bool
+SharedKernel.InfrastructureInventory.RestServerService.Http.get -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint?
+SharedKernel.InfrastructureInventory.RestServerService.Http.init -> void
+SharedKernel.InfrastructureInventory.RestServerService.RestServerService(string! Id, string! Host, string! StorageRoot, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.RestServerAccount!>! Accounts) -> void
 SharedKernel.InfrastructureInventory.ServiceHttpEndpoint
 SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.<Clone>$() -> SharedKernel.InfrastructureInventory.ServiceHttpEndpoint!
 SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.Deconstruct(out string! Network, out int Port) -> void
@@ -269,6 +294,10 @@ static SharedKernel.InfrastructureInventory.MetricsScrapeFile.operator !=(Shared
 static SharedKernel.InfrastructureInventory.MetricsScrapeFile.operator ==(SharedKernel.InfrastructureInventory.MetricsScrapeFile? left, SharedKernel.InfrastructureInventory.MetricsScrapeFile? right) -> bool
 static SharedKernel.InfrastructureInventory.PostgresService.operator !=(SharedKernel.InfrastructureInventory.PostgresService? left, SharedKernel.InfrastructureInventory.PostgresService? right) -> bool
 static SharedKernel.InfrastructureInventory.PostgresService.operator ==(SharedKernel.InfrastructureInventory.PostgresService? left, SharedKernel.InfrastructureInventory.PostgresService? right) -> bool
+static SharedKernel.InfrastructureInventory.RestServerAccount.operator !=(SharedKernel.InfrastructureInventory.RestServerAccount? left, SharedKernel.InfrastructureInventory.RestServerAccount? right) -> bool
+static SharedKernel.InfrastructureInventory.RestServerAccount.operator ==(SharedKernel.InfrastructureInventory.RestServerAccount? left, SharedKernel.InfrastructureInventory.RestServerAccount? right) -> bool
+static SharedKernel.InfrastructureInventory.RestServerService.operator !=(SharedKernel.InfrastructureInventory.RestServerService? left, SharedKernel.InfrastructureInventory.RestServerService? right) -> bool
+static SharedKernel.InfrastructureInventory.RestServerService.operator ==(SharedKernel.InfrastructureInventory.RestServerService? left, SharedKernel.InfrastructureInventory.RestServerService? right) -> bool
 static SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.operator !=(SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? left, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? right) -> bool
 static SharedKernel.InfrastructureInventory.ServiceHttpEndpoint.operator ==(SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? left, SharedKernel.InfrastructureInventory.ServiceHttpEndpoint? right) -> bool
 static SharedKernel.InfrastructureInventory.ServicePassword.operator !=(SharedKernel.InfrastructureInventory.ServicePassword? left, SharedKernel.InfrastructureInventory.ServicePassword? right) -> bool

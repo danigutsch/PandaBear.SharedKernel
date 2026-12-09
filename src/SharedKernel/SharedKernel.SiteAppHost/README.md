@@ -88,3 +88,23 @@ scrape:
 ```
 
 In this example the native scrape configuration uses `%{EXPORTER_TOKEN}` in its authorization credentials. VictoriaMetrics rereads its main configuration every minute and file-discovery targets every 15 seconds. Change the site’s digest and republish to deploy revised files.
+
+## Append-only restic repositories
+
+A `rest-server` declaration places the pinned rest-server 0.14.0 container on a host. Set `storageRoot` to the persistent repository directory mounted at `/data`. Each account declares a lowercase `username`, a unique secret Aspire parameter in `hashParameter`, and an encrypted bcrypt verifier in `hashSecret`. The selector must point into a declared SOPS file. The publisher orders accounts by username and writes Compose parameter references. For example, `hashParameter: archivist-verifier` produces `${ARCHIVIST_VERIFIER}`. [Synthetic site](../../../samples/homelab/apphost/rest-server.yaml)
+
+The AppHost uses Aspire 17’s container and parameter APIs to configure the upstream image. The integration gallery listed no restic hosting provider when this resource was selected. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [rest-server 0.14.0](https://github.com/restic/rest-server/blob/v0.14.0/README.md)
+
+The native server starts with `--private-repos --append-only`. It reads its account file from a mode-0600 file on the container’s memory filesystem. Docker administrators can inspect the verifier parameters in the container configuration. The client retains its HTTP password and its independent repository encryption password. Set `httpNetwork` and `httpPort` together to expose the HTTP listener on a selected host address. Omit both to keep traffic on the Compose network. Terminate HTTPS at the site’s trusted gateway before sending Basic credentials across an untrusted network. Anonymous requests return HTTP 401.
+
+On a client, select a repository beneath that client’s own username and supply credentials through its private environment or credential manager. Set `RESTIC_REST_USERNAME` and `RESTIC_REST_PASSWORD` for HTTP authentication. Set `RESTIC_PASSWORD_FILE` to the private file containing the repository encryption password. A client with valid HTTP credentials can append backups. The server rejects deletion of existing snapshots through that endpoint. Inspect a known snapshot and restore into a fresh directory to establish what is recoverable.
+
+```sh
+export RESTIC_REPOSITORY="rest:https://backup.example.net/$RESTIC_REST_USERNAME/workstation/"
+restic snapshots --json
+restic check --read-data
+restic restore "$snapshot_id" --target "$new_empty_directory"
+sha256sum "$new_empty_directory/$known_file"
+```
+
+Compare the digest with a receipt retained independently of the server. Select the historical snapshot by its full ID when newer backups exist. The Linux container uses the declared bind mount. The macOS provider still requires a separate native check that its removable repository volume is mounted before its service starts.

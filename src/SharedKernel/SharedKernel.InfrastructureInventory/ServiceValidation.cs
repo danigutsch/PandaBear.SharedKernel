@@ -6,7 +6,7 @@ using SharedKernel.Secrets;
 namespace SharedKernel.InfrastructureInventory;
 
 /// <summary>Checks placement, dependency order, storage isolation, secret parameter references and port ownership.</summary>
-internal static class ServiceValidation
+internal static partial class ServiceValidation
 {
     /// <summary>Validates service declarations before any platform provider reads them.</summary>
     internal static void Validate(Inventory inventory, Dictionary<string, int> hosts, ValidationErrors errors)
@@ -19,17 +19,7 @@ internal static class ServiceValidation
         {
             var service = services[index];
             var field = string.Create(CultureInfo.InvariantCulture, $"services[{index}]");
-            if (!Name(service.Id) || !ids.Add(service.Id))
-            {
-                Report(errors, field + ".id", "Expected a unique lower-case resource name.");
-            }
-
-            var host = hosts.TryGetValue(service.Host, out var hostIndex) ? inventory.Hosts[hostIndex] : null;
-            if (host is null)
-            {
-                Report(errors, field + ".host", "The service host is undeclared.");
-            }
-
+            var host = ValidatePlacement(service, hosts, inventory.Hosts, ids, field, errors);
             ValidateStorage(services, index, field, errors);
             switch (service)
             {
@@ -38,6 +28,9 @@ internal static class ServiceValidation
                     break;
                 case ForgejoService forgejo:
                     ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
+                    break;
+                case RestServerService rest:
+                    ValidateRestServer(rest, host, inventory.Secrets, ids, listeners, field, errors);
                     break;
                 case VictoriaMetricsService metrics:
                     ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);
@@ -61,6 +54,23 @@ internal static class ServiceValidation
                     break;
             }
         }
+    }
+
+    private static InventoryHost? ValidatePlacement(InventoryService service, Dictionary<string, int> hosts, IReadOnlyList<InventoryHost> siteHosts,
+        HashSet<string> ids, string field, ValidationErrors errors)
+    {
+        if (!Name(service.Id) || !ids.Add(service.Id))
+        {
+            Report(errors, field + ".id", "Expected a unique lower-case resource name.");
+        }
+
+        var host = hosts.TryGetValue(service.Host, out var hostIndex) ? siteHosts[hostIndex] : null;
+        if (host is null)
+        {
+            Report(errors, field + ".host", "The service host is undeclared.");
+        }
+
+        return host;
     }
 
     private static void ValidateTelemetry(int days, ServiceHttpEndpoint? http, InventoryHost? host, HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)

@@ -1,0 +1,24 @@
+schemaVersion: 1
+networks: [{id: transport}]
+roles: []
+hosts:
+  - id: lab-hazel
+    roles: []
+    addresses: [{network: transport, value: 192.0.2.67}]
+    hardwareFacts: {}
+recipientGroups:
+  - id: vault-owners
+    shared: false
+    admins: []
+    owners: [age13fuwjllumh4a7z0wkklwqflj2dn487hcclr696dcz3pjgr7mm94s4sce4w]
+secrets: [{path: rest-server.sops.yaml, recipientGroup: vault-owners}]
+services:
+  - id: archives
+    type: rest-server
+    host: lab-hazel
+    storageRoot: /srv/hazel/archives
+    httpNetwork: transport
+    httpPort: 8342
+    accounts:
+      - {username: laptop, hashParameter: laptop-verifier, hashSecret: 'rest-server.sops.yaml#laptop'}
+      - {username: archivist, hashParameter: archivist-verifier, hashSecret: 'rest-server.sops.yaml#archivist'}
