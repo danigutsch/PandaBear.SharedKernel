@@ -215,3 +215,17 @@ inventory dns-records apply --records records.yml --api https://dns-admin.worksh
 `inventory home-assistant validate --image <registry/repository@sha256:digest> --configuration <staged-configuration.yaml> --http-settings <http-settings.json>` runs the image's `check_config` command and its separate HTTP storage schema. The site supplies the exact configuration assembled by its delivery workflow and the HTTP settings object that the appliance stores. Preload the pinned image on the local Linux Podman controller. The validator takes a private snapshot of the YAML (up to 1 MiB) and passes the HTTP settings (up to 128 KiB) over standard input to a second isolated container. Each process has a two-minute deadline. Both results are reported with configuration values omitted.
 
 For a self-test, stage a configuration containing an invalid integration setting and an independently invalid HTTP settings object, then add `--expect-rejection`. Both native validators must report their own schema failure. A missing image, schema import failure, timeout or interrupted check requires another run.
+
+### Offline bundle verification
+
+`inventory storage verify-bundle --archive bundle.tar.gz --manifest expected.json` compares a local, decrypted recovery archive with an independent UTF-8 manifest. A version 1 manifest records every expected regular file. A null value checks that the file exists. A 64-digit hexadecimal SHA-256 value also checks its contents.
+
+```json
+{"version":1,"files":{"restore/policy.json":null,"empty":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}
+```
+
+Exit 0 means every expectation matched. Exit 1 means a file was missing, unexpected, changed or repeated. Exit 2 means the comparison could not be completed. Inputs are limited to 4 MiB of manifest JSON, 256 MiB each of compressed archive, expanded tar and cumulative regular-file content (including sparse holes), and 8192 manifest entries and physical tar headers. Regular file contents are streamed in memory. Links, special files, conflicting directory paths and incomplete transport are refused.
+
+Add `--report-members` to receive a JSON array in ordinal path order on standard output. Each row has a `name` and a `verdict` of `ok`, `MISSING`, `CHANGED` or `UNEXPECTED`. A repeated regular path returns an empty array with exit 1. Incomplete comparisons return exit 2 with an empty standard output. The default comparison discloses no names, digests or payload bytes.
+
+The operator accepts descriptive global POSIX headers and GNU PAX 1.0 sparse regular files. Unsupported GNU PAX sparse formats and unproven global fields that affect member interpretation return exit 2.

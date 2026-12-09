@@ -216,3 +216,7 @@ delivery. A failed send leaves that batch available after source rotation. On su
 single-line `cursor` and retires the batch. Restarting after acknowledgment but before that cursor replacement can
 deliver the same bytes twice. Choose a receiver that tolerates at-least-once delivery. A damaged batch or a mismatched
 predecessor stops delivery and preserves the evidence. The state directory can contain sensitive source data.
+
+`TarBundle.Compare` reads a gzip-compressed tar stream once and compares its regular files with a caller-provided manifest. It accepts a SHA-256 hex digest or null for each canonical relative path. The result contains ordinally ordered per-file verdicts. A repeated regular member yields null because its contents are ambiguous. Malformed gzip or tar, unsafe entries, links and exceeded limits raise `InvalidDataException`. The byte limit applies independently to the compressed archive, the decompressed tar including its framing, and the sum of logical regular-file sizes, including sparse holes. The original stream stays open. No archive member is extracted.
+
+POSIX global headers may describe ownership, timestamps and comments. Other global fields can change how a subsequent member is interpreted and make the readback unproven. GNU PAX 1.0 sparse files require .NET 11 or later to verify their logical contents. Earlier runtimes and other GNU PAX sparse encodings return `InvalidDataException`.

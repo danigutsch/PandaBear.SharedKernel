@@ -57,27 +57,8 @@ internal sealed class TarExtractionTree(string root, TarExtraction options)
 
     private string[] EntryPath(TarEntry entry, bool isDirectory)
     {
-        var name = isDirectory && entry.Name.Length != 0 && entry.Name[^1] == '/' ? entry.Name[..^1] : entry.Name;
-        var segments = name.Split('/');
-        var firstName = Array.FindIndex(segments, static segment => segment != ".");
-        if (firstName < 0 && isDirectory)
-        {
-            return [];
-        }
-
-        if (firstName < 0 || !segments.Skip(firstName).All(IsPlainName) || (options.Root is { } top && !string.Equals(segments[firstName], top, StringComparison.Ordinal)))
-        {
-            throw new InvalidDataException($"Archive entry '{entry.Name}' has an unsafe path.");
-        }
-
-        var start = Math.Max(firstName, options.StripComponents);
-        if (segments.Length <= start)
-        {
-            return [];
-        }
-
-        segments = segments[start..];
-        if (Enumerable.Range(1, segments.Length - 1).Any(length => _links.ContainsKey(string.Join('/', segments[..length]))))
+        var segments = TarPath.Parts(entry.Name, isDirectory, options.StripComponents, options.Root);
+        if (segments.Length > 0 && Enumerable.Range(1, segments.Length - 1).Any(length => _links.ContainsKey(string.Join('/', segments[..length]))))
         {
             throw new InvalidDataException($"Archive entry '{entry.Name}' is below a link.");
         }
@@ -157,7 +138,7 @@ internal sealed class TarExtractionTree(string root, TarExtraction options)
 
                 resolved.RemoveAt(resolved.Count - 1);
             }
-            else if (IsPlainName(segment))
+            else if (TarPath.IsPlainName(segment))
             {
                 resolved.Add(segment);
                 if (index < target.Length - 1)
@@ -175,8 +156,4 @@ internal sealed class TarExtractionTree(string root, TarExtraction options)
         return crossed;
     }
 
-    private static bool IsPlainName(string segment) =>
-        segment.Length > 0
-        && segment is not ("." or "..")
-        && !segment.Any(static character => character is '\\' or ':' || char.IsControl(character));
 }
