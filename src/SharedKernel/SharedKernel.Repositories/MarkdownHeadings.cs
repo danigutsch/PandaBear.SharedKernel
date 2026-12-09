@@ -40,41 +40,49 @@ internal static partial class MarkdownHeadings
     /// </summary>
     public static IEnumerable<(int Number, string Line)> NonFencedLines(IReadOnlyList<string> lines)
     {
-        var inFence = false;
-        var fenceMarker = string.Empty;
+        (char Marker, int Length)? fence = null;
         for (var index = 0; index < lines.Count; index++)
         {
-            if (IsFence(lines[index], ref inFence, ref fenceMarker))
+            if (IsFence(lines[index], ref fence))
             {
                 continue;
             }
 
-            if (!inFence)
+            if (fence is null)
             {
                 yield return (index + 1, lines[index]);
             }
         }
     }
 
-    private static bool IsFence(string line, ref bool inFence, ref string fenceMarker)
+    private static bool IsFence(string line, ref (char Marker, int Length)? openFence)
     {
-        var stripped = TrimStartSpace(line);
-        if (!stripped.StartsWith("```", StringComparison.Ordinal) && !stripped.StartsWith("~~~", StringComparison.Ordinal))
+        var content = line.AsSpan().TrimStart(' ');
+        if (line.Length - content.Length > 3 || content.Length < 3 || content[0] is not ('`' or '~'))
         {
             return false;
         }
 
-        var marker = stripped[..3];
-        if (!inFence)
+        var marker = content[0];
+        var suffix = content.TrimStart(marker);
+        var length = content.Length - suffix.Length;
+        if (openFence is not { } opening)
         {
-            inFence = true;
-            fenceMarker = marker;
-        }
-        else if (marker == fenceMarker)
-        {
-            inFence = false;
+            if (length < 3 || (marker == '`' && suffix.Contains('`')))
+            {
+                return false;
+            }
+
+            openFence = (marker, length);
+            return true;
         }
 
+        if (marker != opening.Marker || length < opening.Length || !suffix.Trim(" \t").IsEmpty)
+        {
+            return false;
+        }
+
+        openFence = null;
         return true;
     }
 
