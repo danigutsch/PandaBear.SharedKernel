@@ -12,7 +12,7 @@ public static class InventoryComposeInspector
     /// <param name="inventory">Validated inventory whose services the artifact must deploy.</param>
     /// <param name="hostId">Selected host.</param>
     /// <param name="yaml">Reviewed native Compose document.</param>
-    /// <returns>Service IDs and images, or a redacted diagnostic.</returns>
+    /// <returns>Every native service name and image, including generated application roles, or a redacted diagnostic.</returns>
     /// <exception cref="ArgumentNullException">The inventory or YAML is null.</exception>
     public static Result<IReadOnlyDictionary<string, string>> Images(Inventory inventory, string hostId, string yaml)
     {
@@ -34,23 +34,24 @@ public static class InventoryComposeInspector
                 return Invalid();
             }
 
-            if (services.Count != declared.Length || services.Count == 0)
+            Dictionary<string, string> images = new(StringComparer.Ordinal);
+            var applications = declared.OfType<AuthentikService>().ToArray();
+            if (!AuthentikComposeInspector.Add(applications, declared, host, services, images))
             {
                 return Invalid();
             }
 
-            Dictionary<string, string> images = new(StringComparer.Ordinal);
-            foreach (var service in declared)
+            var databases = applications.Select(app => app.Database).ToHashSet(StringComparer.Ordinal);
+            foreach (var service in declared.Where(service => service is not AuthentikService && !(service is PostgresService && databases.Contains(service.Id))))
             {
-                if (services[service.Id] is not JsonObject content || ApprovedImage(inventory, host, service, content) is not { } image)
+                if (services[service.Id] is not JsonObject content || ApprovedImage(inventory, host, service, content) is not { } image
+                    || !images.TryAdd(service.Id, image))
                 {
                     return Invalid();
                 }
-
-                images.Add(service.Id, image);
             }
 
-            return Result.Ok<IReadOnlyDictionary<string, string>>(images);
+            return images.Count > 0 && images.Count == services.Count ? Result.Ok<IReadOnlyDictionary<string, string>>(images) : Invalid();
         }
         catch (Exception exception) when (exception is YamlException or FormatException or InvalidOperationException)
         {

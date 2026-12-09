@@ -63,6 +63,36 @@ public sealed class AuthentikPublishTests
         compose.ShouldContain("5917538123951982639", StringComparison.Ordinal);
         compose.ShouldContain("identity-cache:", StringComparison.Ordinal);
         compose.ShouldContain("profiles:", StringComparison.Ordinal);
+        var parsed = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
+        var inventory = parsed.ShouldBeSuccess();
+        var inspected = InventoryComposeInspector.Images(inventory, "lab-cedar", compose);
+        inspected.ShouldBeSuccess().Keys.Order(StringComparer.Ordinal).ToArray()
+            .ShouldBe(["identity", "identity-cache", "identity-db", "identity-worker"]);
+    }
+
+    [Fact]
+    public async Task Preserves_a_literal_dollar_in_the_declared_operator_email()
+    {
+        using var output = new TemporaryDirectory();
+        var original = Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml");
+        var site = Path.Join(output.Path, "literal-email.yaml");
+        var description = await File.ReadAllTextAsync(original, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(site, description.Replace("owner@example.test", "ops$ACCOUNT@example.test", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        var directory = Directory.CreateDirectory(Path.Join(output.Path, "authentik"));
+        File.Copy(Path.Join(AppContext.BaseDirectory, "Sites", "authentik", "lab-identity.yaml"), Path.Join(directory.FullName, "lab-identity.yaml"));
+        var result = Path.Join(output.Path, "published");
+
+        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", result, "--site", site, "--site-host", "lab-cedar"]);
+
+        exit.ShouldBe(0);
+        var compose = await File.ReadAllTextAsync(Path.Join(result, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        compose.ShouldContain("ops$$ACCOUNT@example.test", StringComparison.Ordinal);
+        var loaded = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
+        var inventory = loaded.ShouldBeSuccess();
+        var approved = InventoryComposeInspector.Images(inventory, "lab-cedar", compose);
+        approved.ShouldBeSuccess();
+        var interpolated = compose.Replace("ops$$ACCOUNT@example.test", "ops$ACCOUNT@example.test", StringComparison.Ordinal);
+        InventoryComposeInspector.Images(inventory, "lab-cedar", interpolated).IsFailure.ShouldBeTrue();
     }
 
     [Fact]
@@ -80,7 +110,11 @@ public sealed class AuthentikPublishTests
         compose.ShouldContain("192.0.2.69:9215:9000", StringComparison.Ordinal);
         var loaded = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
         var inventory = loaded.ShouldBeSuccess();
+        var inspected = InventoryComposeInspector.Images(inventory, "lab-cedar", compose);
+        inspected.ShouldBeSuccess().Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["identity", "identity-db", "identity-worker"]);
         var identity = inventory.Services.OfType<AuthentikService>().ShouldHaveSingleItem();
+        var standby = inventory with { Services = [.. inventory.Services.OfType<PostgresService>(), identity with { StandbySystemIdentifier = "5917538123951982639" }] };
+        InventoryComposeInspector.Images(standby, "lab-cedar", compose).IsFailure.ShouldBeTrue();
         identity.Credentials.Select(item => item.Parameter).ToArray().ShouldBe(
             new[] { identity.Identity.SigningKey.Parameter }.Concat(identity.Identity.Bindings.Select(item => item.Password.Parameter)).ToArray());
         var blueprint = Directory.EnumerateFiles(output.Path, "lab-identity.yaml", SearchOption.AllDirectories).ShouldHaveSingleItem();
