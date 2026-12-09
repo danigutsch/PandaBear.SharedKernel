@@ -30,6 +30,17 @@ public sealed class DnsTransferDeclarationTests
         config["transfer"]!["keyName"]!.GetValue<string>().ShouldBe("example-transfer");
     }
 
+    [Fact]
+    public async Task Accepts_a_utf8_byte_order_mark_and_refuses_a_document_above_the_native_limit()
+    {
+        var (valid, _) = await DnsTransferDeclarationFixture.Describe("\uFEFF" + Document);
+        var (oversized, output) = await DnsTransferDeclarationFixture.Describe(Document + "\n#" + new string('x', 1_048_576));
+
+        valid.ShouldBe(0);
+        oversized.ShouldBe(1);
+        output.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("version: 1", "version: 2")]
     [InlineData("version: 1", "version: 1\\nversion: 1")]

@@ -11,6 +11,34 @@ public sealed class DnsTransferStateTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Only_owned_configured_zones_can_be_refreshed_for_a_pending_or_failed_transfer()
+    {
+        using var handler = new TestHttpMessageHandler();
+        using var http = Client(handler);
+        var healthy = new DnsTransferZone("healthy.test", false, false, false, false, false, false);
+        var zones = new[]
+        {
+            healthy,
+            healthy with { Name = "stale.test", Resync = true },
+            healthy with { Name = "pending.test" },
+            healthy with { Name = "blocked.test", Blocked = true },
+            healthy with { Name = "missing.test", CreateSecondary = true },
+            healthy with { Name = "wrong-source.test", ConfigureSecondary = true },
+            healthy with { Name = "wrong-primary.test", ConfigurePrimary = true }
+        };
+        var pending = zones.Skip(2).Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
+        var plan = new DnsTransferPlan(true, true, zones);
+        handler.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
+        handler.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
+
+        var changed = await plan.Resync(new TechnitiumApi(http), pending, Cancellation);
+
+        changed.ShouldBeTrue();
+        handler.Requests.Select(x => x.PathAndQuery).ShouldBe(["/api/zones/resync", "/api/zones/resync"]);
+        handler.Requests.Select(x => x.Body).ShouldBe(["zone=stale.test", "zone=pending.test"]);
+    }
+
+    [Fact]
     public async Task Key_rotation_preserves_the_native_other_key_and_skips_a_matching_key()
     {
         using var handler = new TestHttpMessageHandler();
@@ -37,6 +65,8 @@ public sealed class DnsTransferStateTests
     [InlineData("missing")]
     [InlineData("duplicate")]
     [InlineData("redacted")]
+    [InlineData("emptyDecodedKey")]
+    [InlineData("missingSecret")]
     [InlineData("delimiter")]
     public async Task Incomplete_native_key_custody_refuses_to_replace_other_keys(string condition)
     {
@@ -50,6 +80,13 @@ public sealed class DnsTransferStateTests
                 break;
             case "duplicate":
                 Keys(handler, existing, existing);
+                break;
+            case "emptyDecodedKey":
+                Keys(handler, Key("external", " ", "hmac-sha256"));
+                break;
+            case "missingSecret":
+                existing.Remove("sharedSecret");
+                Keys(handler, existing);
                 break;
             case "redacted":
                 Keys(handler, Key("external", "********", "hmac-sha256"));

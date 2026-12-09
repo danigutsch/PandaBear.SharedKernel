@@ -26,6 +26,8 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
 
     /// <summary>Selects one wire observation to disagree on the secondary.</summary>
     internal string? WrongData { get; set; }
+    /// <summary>Makes secondary wire data current only after its native refresh request.</summary>
+    internal bool RecoverAfterResync { get; set; }
     /// <summary>Makes only the secondary login fail.</summary>
     internal bool BadSecondaryCredential { get; set; }
     /// <summary>Simulates a missing independent authoritative client.</summary>
@@ -47,7 +49,7 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
     {
         var type = startInfo.ArgumentList[startInfo.ArgumentList.IndexOf("-t") + 1];
         var isCopy = startInfo.ArgumentList.Contains("@" + _pair.SecondaryAddress);
-        var mismatched = isCopy && WrongData == type;
+        var mismatched = isCopy && WrongData == type && !(RecoverAfterResync && SecondaryRequests.Contains("/api/zones/resync", StringComparer.Ordinal));
         var answer = type == "SOA"
             ? "lab.test. 900 CLASS1 TYPE6 \\# 22 0000" + (mismatched ? "00000013" : "00000012") + new string('0', 32)
             : "node.lab.test. 480 CLASS1 TYPE1 \\# 4 " + (mismatched ? "C000020F" : "C0000215");
@@ -86,6 +88,9 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
             DnsTransferStateFixture.Queue(_secondary, secondary);
         }
     }
+
+    /// <summary>Queues acceptance of a secondary transfer refresh.</summary>
+    internal void Resync() => _secondary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
 
     /// <summary>Queues the owned secondary settings update.</summary>
     internal void InstallSecondary() => _secondary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");

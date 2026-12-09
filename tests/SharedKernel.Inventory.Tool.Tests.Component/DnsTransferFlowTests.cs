@@ -41,6 +41,29 @@ public sealed class DnsTransferFlowTests
         f.SecondaryRequests.ShouldNotContain("/api/zones/resync");
     }
 
+    [Theory]
+    [InlineData("A")]
+    [InlineData("SOA")]
+    public async Task Apply_refreshes_the_owned_copy_once_and_waits_for_matching_wire_data(string type)
+    {
+        using var f = new DnsTransferFlowFixture { WrongData = type, RecoverAfterResync = true };
+        f.Login();
+        f.Snapshot();
+        f.Snapshot();
+        f.Resync();
+        f.Snapshot();
+        f.Logout();
+
+        var (exit, report, _) = await f.Invoke("apply");
+
+        exit.ShouldBe(0);
+        report["verified"]!.GetValue<bool>().ShouldBeTrue();
+        report["changed"]!.GetValue<bool>().ShouldBeTrue();
+        report["authoritative_zones_pending"]!.GetValue<int>().ShouldBe(0);
+        f.SecondaryRequests.Count(x => x == "/api/zones/resync").ShouldBe(1);
+        f.PrimaryRequests.ShouldNotContain("/api/zones/options/set");
+    }
+
     [Fact]
     public async Task Incorrect_upstream_is_reported_even_when_previous_zone_data_still_matches()
     {
