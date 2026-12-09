@@ -38,14 +38,9 @@ internal static class ServiceRuntime
                 expectedMounts.Add("/var/lib/postgresql", service.StorageRoot);
             }
 
-            foreach (var item in storage.RootElement.EnumerateArray())
+            if (!MatchStorage(storage.RootElement, expectedMounts))
             {
-                if (item.GetProperty("Type").GetString() != "bind" || !item.GetProperty("RW").GetBoolean()
-                    || !expectedMounts.Remove(item.GetProperty("Destination").GetString()!, out var source)
-                    || item.GetProperty("Source").GetString() != source)
-                {
-                    return false;
-                }
+                return false;
             }
 
             if (published.RootElement.ValueKind == JsonValueKind.Object)
@@ -65,12 +60,27 @@ internal static class ServiceRuntime
                 return false;
             }
 
-            return expectedMounts.Count == 0 && expectedPorts.Count == 0;
+            return expectedPorts.Count == 0;
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException)
         {
             return false;
         }
+    }
+
+    private static bool MatchStorage(JsonElement storage, Dictionary<string, string> expectedMounts)
+    {
+        foreach (var item in storage.EnumerateArray())
+        {
+            if (item.GetProperty("Type").GetString() != "bind" || !item.GetProperty("RW").GetBoolean()
+                || !expectedMounts.Remove(item.GetProperty("Destination").GetString()!, out var source)
+                || item.GetProperty("Source").GetString() != source)
+            {
+                return false;
+            }
+        }
+
+        return expectedMounts.Count == 0;
     }
 
     private static (string Address, string Port) Binding(InventoryHost host, string network, int port) =>

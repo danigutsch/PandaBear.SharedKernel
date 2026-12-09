@@ -58,7 +58,7 @@ public sealed class ServiceDeploymentTests
             return Task.FromResult(scenario == "native-failure" ? Result.Error("failed") : Result.Ok());
         });
         using var report = new InvariantStringWriter();
-        var result = await ServiceDeployment.Run(site.Hosts[0], [.. site.Services], guest, inputs, verb,
+        var result = await new ServiceDeployment(site.Hosts[0], [.. site.Services], guest, inputs).Run(verb,
             (databases, ct) => ServicePasswords.Read(databases, (_, _) => Task.FromResult(scenario == "refused-secret"
                 ? Result.Error<SecretBytes>("fixture$credential") : Result.Ok(SecretBytes.CopyOf("fixture$credential"u8))), ct), report, TestContext.Current.CancellationToken);
 

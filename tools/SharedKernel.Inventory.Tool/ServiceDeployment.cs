@@ -7,7 +7,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Plans, explicitly applies and independently verifies one host's declared service placement.</summary>
-internal static class ServiceDeployment
+internal sealed class ServiceDeployment(InventoryHost selectedHost, InventoryService[] services, ServiceGuest guest, ServiceInputs inputs)
 {
     // A sentinel after cat preserves trailing newlines in the exact password across POSIX command substitution.
     private const string Authenticate = """
@@ -20,15 +20,15 @@ internal static class ServiceDeployment
     internal static async Task<Result> Run(ManagedHost host, ServiceInputs inputs, string verb, string? identity, TextWriter report, CancellationToken token)
     {
         var services = host.Site.Services.Where(service => service.Host == host.Host.Id).OrderBy(static service => service.Id, StringComparer.Ordinal).ToArray();
-        return await Run(host.Host, services, ServiceGuest.Connect(host), inputs, verb,
+        return await new ServiceDeployment(host.Host, services, ServiceGuest.Connect(host), inputs).Run(verb,
             (databases, ct) => ServicePasswords.Read(databases, inputs.SecretRoot, identity!, ct), report, token).ConfigureAwait(false);
     }
 
     /// <summary>Executes a selected placement with the native observation, credential and apply boundaries supplied by its caller.</summary>
-    internal static async Task<Result> Run(InventoryHost host, InventoryService[] services, ServiceGuest guest, ServiceInputs inputs, string verb,
+    internal async Task<Result> Run(string verb,
         Func<PostgresService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, TextWriter report, CancellationToken token)
     {
-        var state = await ServiceObservation.Read(host, guest.Observer, inputs, services, token).ConfigureAwait(false);
+        var state = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
         if (state.IsFailure)
         {
             return state.ToResult();
@@ -68,19 +68,24 @@ internal static class ServiceDeployment
         }
 
         using var passwords = opened.Value;
-        if (state.Value.Credentials != inputs.Credentials)
+        return await Apply(state.Value, passwords, databases, token).ConfigureAwait(false);
+    }
+
+    private async Task<Result> Apply(ServiceObservation state, ServicePasswords passwords, PostgresService[] databases, CancellationToken token)
+    {
+        if (state.Credentials != inputs.Credentials)
         {
-            var authentication = await AuthenticateExisting(guest.Observer, guest, passwords, databases, state.Value.Containers, token).ConfigureAwait(false);
+            var authentication = await AuthenticateExisting(guest.Observer, guest, passwords, databases, state.Containers, token).ConfigureAwait(false);
             if (authentication.IsFailure)
             {
                 return authentication;
             }
         }
 
-        var management = host.Management!;
-        var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, host.Id, management.Project, GuestServiceFiles.Apply,
-            state.Value.Digest, state.Value.Credentials, inputs.Digest, inputs.Credentials, inputs.Compose.Length.ToString(CultureInfo.InvariantCulture),
-            state.Value.Digest == inputs.Digest ? string.Join(' ', state.Value.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), inputs.Images[services[0].Id], .. ServiceGuest.Layout(services)]);
+        var management = selectedHost.Management!;
+        var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, selectedHost.Id, management.Project, GuestServiceFiles.Apply,
+            state.Digest, state.Credentials, inputs.Digest, inputs.Credentials, inputs.Compose.Length.ToString(CultureInfo.InvariantCulture),
+            state.Digest == inputs.Digest ? string.Join(' ', state.Recreate) : string.Empty, string.Join(' ', services.Select(static service => service.Id)), inputs.Images[services[0].Id], .. ServiceGuest.Layout(services)]);
         var framed = passwords.Frame(inputs.Compose);
         try
         {
@@ -95,7 +100,7 @@ internal static class ServiceDeployment
             CryptographicOperations.ZeroMemory(framed);
         }
 
-        var after = await ServiceObservation.Read(host, guest.Observer, inputs, services, token).ConfigureAwait(false);
+        var after = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
         return after.IsFailure ? after.ToResult() : after.Value.Changes.Count == 0 ? Result.Ok() : Result.Error("Independent Docker and application readback did not converge.");
     }
 
