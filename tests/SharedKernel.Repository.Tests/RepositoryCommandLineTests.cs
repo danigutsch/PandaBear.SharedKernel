@@ -64,7 +64,8 @@ public sealed class RepositoryCommandLineTests
     [InlineData(
         "coverage verify",
         "--report <path> (REQUIRED)",
-        "--base <object-id> (REQUIRED)",
+        "--base <object-id>",
+        "--whole-repository",
         "--symbols <file> (REQUIRED)",
         "--output <file>",
         "[default: TestResults/coverage-gate.json]",
@@ -182,6 +183,8 @@ public sealed class RepositoryCommandLineTests
     [InlineData("stage-candidate --pin pin.json --output feed --feed packages")]
     [InlineData("stage-candidate --pin pin.json --library-root sk --feed packages")]
     [InlineData("stage-candidate --pin pin.json --library-root sk --output feed --feed packages --base main")]
+    [InlineData("coverage verify --report coverage.xml --symbols symbols.json")]
+    [InlineData("coverage verify --report coverage.xml --symbols symbols.json --base 0123456789abcdef0123456789abcdef01234567 --whole-repository")]
     public async Task Invalid_command_lines_fail_with_the_parse_error_exit_code_before_running_processes(string commandLine)
     {
         // Arrange

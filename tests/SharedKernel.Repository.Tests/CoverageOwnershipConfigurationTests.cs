@@ -6,12 +6,16 @@ namespace SharedKernel.Repository.Tests;
 public sealed class CoverageOwnershipConfigurationTests
 {
     [Fact]
-    public void Every_owner_entry_names_an_existing_test_project_and_existing_source_projects()
+    public async Task Every_owner_entry_names_an_existing_test_project_and_tracked_production_sources()
     {
         // Arrange
+        var ct = TestContext.Current.CancellationToken;
         var root = RepositoryRoot.Locate("SharedKernel.slnx");
-        using var configuration = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "sharedkernel-ci.json")));
+        using var configuration = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(root, ".config", "sharedkernel-ci.json"), ct));
         var owners = configuration.RootElement.GetProperty("coverage").GetProperty("ownership").GetProperty("owners");
+
+        var tracked = await TestGit.Run(root, ["ls-files", "-z", "--", "src", "tools"], ct);
+        var sources = tracked.Split('\0', StringSplitOptions.RemoveEmptyEntries).Where(static path => path.EndsWith(".cs", StringComparison.Ordinal)).ToArray();
 
         // Act
         var stale = new List<string>();
@@ -25,9 +29,10 @@ public sealed class CoverageOwnershipConfigurationTests
 
             foreach (var pattern in owner.GetProperty("covers").EnumerateArray().Select(static cover => cover.GetString()!))
             {
-                // Each pattern is a project directory followed by "/*".
-                var directory = pattern.EndsWith("/*", StringComparison.Ordinal) ? pattern[..^2] : pattern;
-                if (!File.Exists(Path.Combine(root, directory, Path.GetFileName(directory) + ".csproj")))
+                var directory = Path.GetDirectoryName(Path.Combine(root, pattern))!;
+                var wholeProject = pattern.EndsWith("/*", StringComparison.Ordinal);
+                var missingProject = wholeProject && !File.Exists(Path.Combine(directory, Path.GetFileName(directory) + ".csproj"));
+                if (missingProject || !sources.Any(path => ProjectSelector.Match([pattern], path) is not null))
                 {
                     stale.Add(tests + " covers " + pattern);
                 }
@@ -37,5 +42,30 @@ public sealed class CoverageOwnershipConfigurationTests
         // Assert
         owners.GetArrayLength().ShouldBeGreaterThan(0);
         stale.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("SharedKernel.RepoConfig.Tests", "SharedKernel.Repositories", "NuGetAuditMinimum")]
+    [InlineData("SharedKernel.RepoConfig.Tests", "SharedKernel.Repositories.GitHub", "GitHubRoadmapIntake")]
+    [InlineData("SharedKernel.RepoConfig.Tests", "SharedKernel.DevContainers", "DevcontainerVerification")]
+    [InlineData("SharedKernel.Secrets.Tool.Tests", "SharedKernel.Secrets", "SopsFileReader")]
+    [InlineData("SharedKernel.VaultManager.Tool.Tests", "SharedKernel.Vault/Catalog", "CatalogBuilder")]
+    public void Audited_component_ownership_applies_to_the_reviewed_source(string testProject, string directory, string source)
+    {
+        // Arrange
+        var root = RepositoryRoot.Locate("SharedKernel.slnx");
+        using var configuration = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "sharedkernel-ci.json")));
+        var owners = configuration.RootElement.GetProperty("coverage").GetProperty("ownership").GetProperty("owners");
+        var owner = owners.EnumerateArray().Where(entry => entry.GetProperty("tests").GetString() == testProject).ShouldHaveSingleItem();
+        var patterns = owner.GetProperty("covers").EnumerateArray().Select(static item => item.GetString()!).ToArray();
+        var prefix = "src/SharedKernel/" + directory + "/" + source;
+
+        // Act
+        var reviewed = ProjectSelector.Match(patterns, prefix + ".cs");
+        var addedFile = ProjectSelector.Match(patterns, prefix + ".New.cs");
+
+        // Assert
+        reviewed.ShouldNotBeNull();
+        addedFile.ShouldBeNull("A new source must have its verified component assertions recorded before it can receive cross-project coverage.");
     }
 }

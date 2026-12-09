@@ -29,7 +29,7 @@ public static class SyncthingConfiguration
 
     private static XElement Folder(string local, SyncthingFolder folder) =>
         new("folder", new XAttribute("id", folder.Id), new XAttribute("path", "/var/syncthing/files/" + folder.Directory),
-            new XAttribute("type", "sendreceive"), new XAttribute("fsWatcherEnabled", true),
+            new XAttribute("type", folder.NativeMode), new XAttribute("fsWatcherEnabled", true),
             Device(local), folder.Devices.Order(StringComparer.Ordinal).Select(Device));
 
     private static XElement Device(string id) => new("device", new XAttribute("id", id));

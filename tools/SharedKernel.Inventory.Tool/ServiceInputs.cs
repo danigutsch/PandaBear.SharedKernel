@@ -44,6 +44,11 @@ internal sealed class ServiceInputs : IDisposable
     /// <summary>Reads the exact reviewed artifact and prepares encrypted snapshots before contacting a guest.</summary>
     internal static async Task<Result<ServiceInputs>> Read(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string path, string digest, CancellationToken token)
     {
+        if (site.Services.OfType<RetainedSyncthingService>().Any(service => service.Host == hostId))
+        {
+            return Result.Error<ServiceInputs>("The retained Syncthing writer requires an independently fenced activation. Publish and review its dormant profile.");
+        }
+
         if (digest is not { Length: 64 } || !digest.All(char.IsAsciiHexDigit) || !RepositoryPath.TryParse(path, out var relative))
         {
             return Result.Error<ServiceInputs>("Supply a site-relative Compose path and the reviewed SHA-256 digest.");

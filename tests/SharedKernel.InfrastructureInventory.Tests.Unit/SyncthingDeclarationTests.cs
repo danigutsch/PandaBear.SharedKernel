@@ -35,6 +35,7 @@ public sealed class SyncthingDeclarationTests
     [InlineData("empty-peers", "peers")]
     [InlineData("unknown-port", "peers")]
     [InlineData("empty-folders", "folders")]
+    [InlineData("invalid-mode", "folders")]
     [InlineData("empty-sharing", "folders")]
     [InlineData("undeclared-device", "folders")]
     [InlineData("repeated-device", "folders")]
@@ -55,6 +56,7 @@ public sealed class SyncthingDeclarationTests
             "empty-peers" => node with { Peers = [] },
             "unknown-port" => node with { Peers = [node.Peers[0] with { Address = "tcp://example.test" }] },
             "empty-folders" => node with { Folders = [] },
+            "invalid-mode" => node with { Folders = [folder with { Mode = (SyncthingFolderMode)100 }] },
             "empty-sharing" => node with { Folders = [folder with { Devices = [] }] },
             "undeclared-device" => node with { Folders = [folder with { Devices = [Local] }] },
             "repeated-device" => node with { Folders = [folder with { Devices = [Remote, Remote] }] },

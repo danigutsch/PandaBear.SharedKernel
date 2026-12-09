@@ -96,13 +96,37 @@ public sealed class CoverageVerifier
         TextWriter output,
         CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(reports);
         ArgumentNullException.ThrowIfNull(baseRevision);
         ArgumentNullException.ThrowIfNull(symbolEvidencePath);
         ArgumentNullException.ThrowIfNull(gateEvidencePath);
+        return Verify(root, reports, new CoverageVerificationOptions
+        {
+            BaseRevision = baseRevision,
+            SymbolEvidencePath = symbolEvidencePath,
+            GateEvidencePath = gateEvidencePath,
+            Details = details,
+            DetailsPath = detailsPath,
+        }, output, ct);
+    }
+
+    /// <summary>Verifies owner coverage of the committed sources selected by the options and the repository policy.</summary>
+    /// <param name="root">The clean repository root.</param>
+    /// <param name="reports">Cobertura reports or directories, relative to the root.</param>
+    /// <param name="options">The comparison revision or whole-tree selection, symbol evidence and desired outputs.</param>
+    /// <param name="output">Receives the measured coverage and optional detail.</param>
+    /// <param name="ct">Cancels Git and the evidence reads.</param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    /// <exception cref="InvalidDataException">An executable source has no owning report or supplied coverage or symbols are invalid.</exception>
+    /// <exception cref="InvalidOperationException">The measured coverage is below policy, the working tree is dirty, or Git failed.</exception>
+    public Task Verify(string root, IReadOnlyList<string> reports, CoverageVerificationOptions options, TextWriter output, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(reports);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(options.SymbolEvidencePath);
+        ArgumentNullException.ThrowIfNull(options.GateEvidencePath);
         ArgumentNullException.ThrowIfNull(output);
-        return CoverageGate.Verify(root, [.. reports], baseRevision, symbolEvidencePath, gateEvidencePath, details, detailsPath, _machine.Run, output, ct);
+        return CoverageGate.Verify(root, [.. reports], options, _machine.Run, output, ct);
     }
 
     /// <summary>Reports the changed executable lines and conditions in the Git index, using local Cobertura reports and Release symbols.</summary>
