@@ -35,6 +35,7 @@ the default .NET analyzer set.
 | `SKSTYLE018` | Warning | List every exception a documented, non-private method, constructor, or operator throws in an `<exception>` tag. |
 | `SKSTYLE019` | Disabled by default | Use `Result.Map` for a proven guarded success projection. |
 | `SKSTYLE021` | Warning | A method, local function, or block-bodied lambda that returns a task from another call must be `async` and await it. |
+| `SKSTYLE022` | Disabled; opt-in warning | Concrete types implementing `IIntegrationEvent` should end with `IntegrationEvent`. |
 
 ## Configuration
 
@@ -451,3 +452,35 @@ No maintained analyzer package was adopted for this rule. `Meziantou.Analyzer` `
 ([documentation](https://github.com/meziantou/Meziantou.Analyzer/blob/main/docs/Rules/MA0214.md), reviewed on 2026-12-08)
 is the closest existing rule; it is disabled by default and does not report a return inside `try`, `using`, or `lock`,
 where awaiting changes behavior the most. It is a research reference, not a dependency.
+
+## SKSTYLE022
+
+A concrete class, record, or struct that implements `SharedKernel.Messaging.IntegrationEvents.IIntegrationEvent`,
+directly or through a base type or another interface, must have a name that ends with `IntegrationEvent`. The suffix
+tells the contract that crosses a service boundary apart from domain events (`SKSTYLE008`) and other messages. The
+diagnostic points at the type name.
+
+```csharp
+public sealed record OrderPlaced(Guid OrderId) : IIntegrationEvent;                  // reported when enabled
+public sealed record OrderPlacedIntegrationEvent(Guid OrderId) : IIntegrationEvent;  // compliant
+```
+
+Not reported: abstract types and interfaces, which are not events themselves; nested types; generic types that only
+constrain a type parameter to `IIntegrationEvent`; types in a compilation that does not reference
+`SharedKernel.Messaging.IntegrationEvents`; and generated code.
+
+The rule is disabled by default, because an event name can belong to an external schema: protoc names a Protobuf
+message class after the message in the `.proto` contract. Enable it where the repository names its own events, and
+switch it off for the files whose names a schema fixes:
+
+```ini
+[*.cs]
+dotnet_diagnostic.SKSTYLE022.severity = warning
+
+[src/Orders.Contracts.Protobuf/**.cs]
+dotnet_diagnostic.SKSTYLE022.severity = none
+```
+
+`SharedKernel.Style.CodeFixes` offers "Rename to '...'": it appends `IntegrationEvent`, replacing a trailing `Event`
+(`OrderPlacedEvent` becomes `OrderPlacedIntegrationEvent`), and updates every reference in the solution. It is not
+offered when the namespace already holds a type with the new name. Fix All is not offered.

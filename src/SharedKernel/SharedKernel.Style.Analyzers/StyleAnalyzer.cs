@@ -132,6 +132,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             BroadOperationCanceledExceptionFilterRule,
             NonSourceGeneratedLoggingRule,
             DomainEventSuffixRule,
+            IntegrationEventSuffixRule,
             SuccessOnlyResultMethodRule,
             OptionalResultMethodRule,
             UnboundedWholeReadRule,
@@ -187,9 +188,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(AnalyzeMemberDocumentation, SymbolKind.NamedType, SymbolKind.Method, SymbolKind.Property, SymbolKind.Field, SymbolKind.Event);
         context.RegisterOperationBlockAction(AnalyzeExceptionDocumentation);
 
-        context.RegisterSymbolAction(
-            symbolContext => AnalyzeNamedType(symbolContext, domainEventType),
-            SymbolKind.NamedType);
+        RegisterNamedTypeRules(context, domainEventType);
 
         var serializerContextType = context.Compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonSerializerContext");
         var jsonOptionsAttributeType = context.Compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonSourceGenerationOptionsAttribute");
@@ -578,7 +577,18 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static void AnalyzeNamedType(SymbolAnalysisContext context, INamedTypeSymbol? domainEventType)
+    private static void RegisterNamedTypeRules(CompilationStartAnalysisContext context, INamedTypeSymbol? domainEventType)
+    {
+        var integrationEventType = context.Compilation.GetTypeByMetadataName(IntegrationEventTypeName);
+        context.RegisterSymbolAction(
+            symbolContext => AnalyzeNamedType(symbolContext, domainEventType, integrationEventType),
+            SymbolKind.NamedType);
+    }
+
+    private static void AnalyzeNamedType(
+        SymbolAnalysisContext context,
+        INamedTypeSymbol? domainEventType,
+        INamedTypeSymbol? integrationEventType)
     {
         if (context.Symbol is not INamedTypeSymbol type)
         {
@@ -586,6 +596,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         }
 
         AnalyzeDomainEventSuffix(context, type, domainEventType);
+        AnalyzeIntegrationEventSuffix(context, type, integrationEventType);
         AnalyzeGenericTypeNameSuffix(context, type);
     }
 

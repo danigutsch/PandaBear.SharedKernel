@@ -8,3 +8,4 @@ const SharedKernel.Domain.Analyzers.DomainDiagnosticIds.AmbientClock = "SKDOM003
 const SharedKernel.Domain.Analyzers.DomainDiagnosticIds.MutableCollectionExposure = "SKDOM002" -> string!
 const SharedKernel.Domain.Analyzers.DomainDiagnosticIds.NonPrivateSetter = "SKDOM001" -> string!
 SharedKernel.Domain.Analyzers.DomainDiagnosticIds
+const SharedKernel.Domain.Analyzers.DomainDiagnosticIds.ErrorClassSuffix = "SKDOM004" -> string!

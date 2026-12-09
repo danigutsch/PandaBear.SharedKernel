@@ -24,6 +24,7 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.BroadOperationCanceledExceptionFilter,
             StyleDiagnosticIds.NonSourceGeneratedLogging,
             StyleDiagnosticIds.DomainEventSuffix,
+            StyleDiagnosticIds.IntegrationEventSuffix,
             StyleDiagnosticIds.SuccessOnlyResultMethod,
             StyleDiagnosticIds.OptionalResultMethod,
             StyleDiagnosticIds.UnboundedWholeRead,

@@ -19,4 +19,9 @@ public static class DomainDiagnosticIds
     /// Diagnostic emitted when domain code reads the ambient clock instead of an injected time source.
     /// </summary>
     public const string AmbientClock = "SKDOM003";
+
+    /// <summary>
+    /// Diagnostic emitted when a static class that only creates results does not end with <c>Errors</c>.
+    /// </summary>
+    public const string ErrorClassSuffix = "SKDOM004";
 }

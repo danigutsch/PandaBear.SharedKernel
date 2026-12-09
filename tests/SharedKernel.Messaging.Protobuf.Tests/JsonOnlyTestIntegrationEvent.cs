@@ -5,7 +5,7 @@ namespace SharedKernel.Messaging.Protobuf.Tests;
 /// <summary>An integration event that is not a Protobuf message.</summary>
 /// <param name="EventId">The event identifier.</param>
 /// <param name="OccurredAt">The time the event occurred.</param>
-internal sealed record JsonOnlyTestEvent(Guid EventId, DateTimeOffset OccurredAt) : IIntegrationEvent
+internal sealed record JsonOnlyTestIntegrationEvent(Guid EventId, DateTimeOffset OccurredAt) : IIntegrationEvent
 {
     /// <summary>Gets the event type "test.json.created".</summary>
     public static string EventType => "test.json.created";

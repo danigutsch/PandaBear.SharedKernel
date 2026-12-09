@@ -32,3 +32,4 @@ SharedKernel.Style.Analyzers.RequireAsyncAnalyzer
 SharedKernel.Style.Analyzers.RequireAsyncAnalyzer.RequireAsyncAnalyzer() -> void
 override SharedKernel.Style.Analyzers.RequireAsyncAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override SharedKernel.Style.Analyzers.RequireAsyncAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.IntegrationEventSuffix = "SKSTYLE022" -> string!

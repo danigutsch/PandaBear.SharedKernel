@@ -13,8 +13,9 @@ Rich domain models keep invariants inside entities and aggregates: state changes
 intent-revealing methods, and collections are exposed as read-only views.
 
 Reference this package only from domain-model projects. The analyzer treats every property in the
-compilation as domain state, so the package reference is the activation boundary. Do not reference
-it from DTO, read-model, persistence, API, or test projects.
+compilation as domain state and every static class that only creates results as a domain error
+catalog, so the package reference is the activation boundary. Do not reference it from DTO,
+read-model, persistence, API, or test projects.
 
 ## Diagnostics
 
@@ -23,6 +24,7 @@ it from DTO, read-model, persistence, API, or test projects.
 | `SKDOM001` | Warning | Properties should not expose a non-private, non-`init` setter. |
 | `SKDOM002` | Warning | Properties visible outside the assembly should not expose mutable collection types. |
 | `SKDOM003` | Warning | Domain code should not read the ambient clock (`DateTime.Now`, `UtcNow`, `Today`, `DateTimeOffset.Now`, `UtcNow`). |
+| `SKDOM004` | Warning | Top-level static classes whose public methods all return `Result` or `Result<T>` should end with `Errors`. |
 
 ## Configuration
 
@@ -32,6 +34,7 @@ Use `.editorconfig` to tune analyzer behavior:
 dotnet_diagnostic.SKDOM001.severity = warning
 dotnet_diagnostic.SKDOM002.severity = warning
 dotnet_diagnostic.SKDOM003.severity = warning
+dotnet_diagnostic.SKDOM004.severity = warning
 ```
 
 ## SKDOM001
@@ -99,9 +102,36 @@ injected `TimeProvider`. There is no attribute opt-out; use `#pragma warning dis
 `.editorconfig` severity. Method groups or other indirect clock reads (for example `DateTime.Now.Date`
 is reported once at `DateTime.Now`) are the only forms detected; `TimeZoneInfo.Local` is not.
 
+## SKDOM004
+
+Reports a top-level static class whose public methods all return `SharedKernel.Results.Result` or
+`Result<T>` and whose name does not end with `Errors`. Such a class is a catalog of the failures a
+domain type can produce; the suffix makes each catalog easy to find beside its type. The diagnostic
+points at the class name.
+
+```csharp
+public static class OrderFailures // SKDOM004: rename to OrderErrors
+{
+    public static Result NotFound(Guid id) => Result.NotFound($"Order {id} was not found.");
+
+    public static Result<Order> AlreadyShipped() => Result.Conflict<Order>("The order has already shipped.");
+}
+```
+
+Only public ordinary methods decide: properties, fields, constructors, and `internal` or `private`
+methods are ignored. Not reported: a class with no public method; a class with a public method that
+returns anything else, including `Task<Result>` and `Result[]`; a class that declares a public
+extension method or only extension blocks, which is a helper and not a catalog; nested, non-static,
+and generated classes; and compilations that do not reference `SharedKernel.Results`.
+
+Fix: rename the class. `SharedKernel.Domain.CodeFixes` offers "Rename to '...'", which appends
+`Errors` (`OrderError` becomes `OrderErrors`) and updates every reference in the solution. There is
+no configuration option; the package reference is the opt-in, and an `.editorconfig` severity or
+`#pragma warning disable SKDOM004` handles a justified exception.
+
 ## Package boundary
 
-This package owns domain-model encapsulation diagnostics. Keep repository-wide style rules in
+This package owns domain-model encapsulation and naming diagnostics. Keep repository-wide style rules in
 `SharedKernel.Style.Analyzers`, test-only rules in `SharedKernel.Testing.Analyzers`, and model
 support generation in `SharedKernel.Domain.SourceGenerator`.
 

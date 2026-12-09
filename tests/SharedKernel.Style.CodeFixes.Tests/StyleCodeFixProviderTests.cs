@@ -1578,6 +1578,7 @@ public sealed class StyleCodeFixProviderTests
                 Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix,
                 Analyzers.StyleDiagnosticIds.BroadOperationCanceledExceptionFilter,
                 Analyzers.StyleDiagnosticIds.DomainEventSuffix,
+                Analyzers.StyleDiagnosticIds.IntegrationEventSuffix,
                 Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod,
                 Analyzers.StyleDiagnosticIds.DirectCurrentTime,
                 Analyzers.StyleDiagnosticIds.CaseInsensitiveJsonContext,
@@ -1756,6 +1757,87 @@ public sealed class StyleCodeFixProviderTests
         var workspace = CodeFixWorkspace.Create(source);
         var provider = new StyleCodeFixProvider();
         var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.DomainEventSuffix, "TourCreated(System.Guid TourId)");
+
+        // Act
+        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+
+        // Assert
+        codeActions.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("OrderPlaced", "OrderPlacedIntegrationEvent")]
+    [InlineData("OrderPlacedEvent", "OrderPlacedIntegrationEvent")]
+    [InlineData("OrderEventLog", "OrderEventLogIntegrationEvent")]
+    public async Task Integration_event_suffix_fix_renames_type_and_references(string name, string expectedName)
+    {
+        // Arrange
+        var source = $$"""
+            namespace SharedKernel.Messaging.IntegrationEvents
+            {
+                public interface IIntegrationEvent;
+            }
+
+            namespace Demo
+            {
+                public sealed record {{name}}(System.Guid OrderId) : SharedKernel.Messaging.IntegrationEvents.IIntegrationEvent;
+
+                public sealed class Consumer
+                {
+                    public {{name}} Create() => new(System.Guid.NewGuid());
+                }
+            }
+            """;
+        var workspace = CodeFixWorkspace.Create(source);
+        workspace.AddDocument(
+            $$"""
+            namespace Demo;
+
+            public sealed class Publisher
+            {
+                public object Publish() => new {{name}}(System.Guid.Empty);
+            }
+            """,
+            "Publisher.cs");
+        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(
+            new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer(),
+            Analyzers.StyleDiagnosticIds.IntegrationEventSuffix);
+        var provider = new StyleCodeFixProvider();
+        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.IntegrationEventSuffix);
+
+        // Act
+        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeAction = offeredActions.ShouldHaveSingleItem();
+        await workspace.ApplyCodeAction(codeAction);
+        var updatedText = await workspace.GetDocumentText();
+        var updatedPublisherText = await workspace.GetDocumentText("Publisher.cs");
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var compilationErrors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+
+        // Assert
+        codeAction.Title.ShouldBe($"Rename to '{expectedName}'");
+        codeAction.EquivalenceKey.ShouldBe($"RenameIntegrationEventType:{expectedName}");
+        updatedText.ShouldContain($"public sealed record {expectedName}(System.Guid OrderId) : SharedKernel.Messaging.IntegrationEvents.IIntegrationEvent;", StringComparison.Ordinal);
+        updatedText.ShouldContain($"public {expectedName} Create() => new(System.Guid.NewGuid());", StringComparison.Ordinal);
+        updatedPublisherText.ShouldContain($"new {expectedName}(System.Guid.Empty)", StringComparison.Ordinal);
+        compilationErrors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("public sealed record OrderPlaced(System.Guid OrderId); public sealed record OrderPlacedIntegrationEvent(System.Guid OrderId);", "OrderPlaced(System.Guid OrderId)")]
+    [InlineData("public sealed class OrderEvents { public sealed record Placed(System.Guid OrderId); }", "Placed(System.Guid OrderId)")]
+    [InlineData("public enum OrderPlaced { None }", "OrderPlaced")]
+    public async Task Integration_event_suffix_fix_is_not_offered_when_the_rename_is_unsafe(string declarations, string marker)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            {{declarations}}
+            """;
+        var workspace = CodeFixWorkspace.Create(source);
+        var provider = new StyleCodeFixProvider();
+        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.IntegrationEventSuffix, marker);
 
         // Act
         var codeActions = await workspace.GetCodeActions(provider, diagnostic);

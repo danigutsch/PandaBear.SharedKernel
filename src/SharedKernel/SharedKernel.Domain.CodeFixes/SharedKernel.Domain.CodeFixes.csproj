@@ -21,6 +21,8 @@
 
     <ItemGroup>
         <Compile Include="..\SharedKernel.Domain.Analyzers\DomainDiagnosticIds.cs" Link="DomainDiagnosticIds.cs" />
+        <Compile Include="..\SharedKernel.Style.CodeFixes\AllowListedFixAll.cs" Link="AllowListedFixAll.cs" />
+        <Compile Include="..\SharedKernel.Style.CodeFixes\TopLevelTypeRename.cs" Link="TopLevelTypeRename.cs" />
     </ItemGroup>
 
     <ItemGroup>

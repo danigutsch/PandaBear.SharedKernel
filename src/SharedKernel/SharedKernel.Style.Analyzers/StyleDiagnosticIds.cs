@@ -86,4 +86,9 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted when a function returns another call's task without awaiting it in an async function.</summary>
     public const string ElidedAwait = "SKSTYLE021";
+
+    /// <summary>
+    /// Diagnostic emitted when an integration event type does not end with <c>IntegrationEvent</c>.
+    /// </summary>
+    public const string IntegrationEventSuffix = "SKSTYLE022";
 }
