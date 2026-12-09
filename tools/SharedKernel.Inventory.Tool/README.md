@@ -461,6 +461,32 @@ Blueprints:
 - A declared instance that does not exist is a failure, and `apply` still applies the others. An apply that Authentik refuses is reported with its HTTP status and does not stop the others.
 - Instances beneath `pathPrefix` that the declaration does not name are reported and never touched. Other instances, such as Authentik's own `system/` blueprints, are neither reported nor touched.
 
+### People of an Authentik site
+
+`inventory authentik people plan|apply|verify|links|mfa-reset|offboard|posture --site authentik.yml` manages the Authentik accounts of the people that the `people` section declares. It reads the same declaration and uses the same token, session and client as `audit` and `blueprints`. Other services that a person has an account on, such as a forge or a home automation appliance, have their own commands (`forgejo access`, `home-assistant accounts`); this command knows only Authentik.
+
+```yaml
+people:
+  adminGroup: homelab-admins          # optional: its members must hold a confirmed second factor
+  defaultPath: users                  # optional: default users
+  handoff:                            # optional: further numbered steps on a set-password card; plain text, never a credential
+    - Open the vault and create your master password.
+  offboarding:                        # optional: steps in other services, printed as operator steps
+    - Delete their file-share account
+  members:
+    - username: alice
+      displayName: Alice Example
+      email: alice@example.test
+      groups: [family, homelab-admins]
+```
+
+- `plan` and `verify` only read. They report each difference (`DRIFT`), each declared person who has no password yet (`NOTE`), and each live account that nobody declared (`NOTE`, with `(superuser)` when it is one). Undeclared accounts are never changed. `verify` exits 1 on any difference. `verify --require-admin-mfa` also exits 1 while a declared member of `adminGroup` has no confirmed TOTP or passkey device; without the flag that is a note.
+- `apply` creates a missing person without a password and sets name, address and active state to the declared values; any other field of an account (superuser, attributes, path of an existing account, password) is left alone. Group membership converges exactly: undeclared memberships of a declared person are removed. It refuses, before any change, while a declared group is missing in Authentik. It deletes nothing, and reads everything back and exits 1 unless the live state matches.
+- No password is ever set, and no link or password is ever printed. A person who has not chosen a password gets a set-password link: Authentik emails it when it can (this needs an email stage, and the tool sends no stage, so a release that requires one answers 400 and the tool falls back), and otherwise the link is minted into the file named by `--links-file`, readable only by its owner, as one card per person that carries the login name. `apply` requires `--links-file` while anyone needs a link. `links --person a --person b --links-file f` mints fresh links on demand, for declared people with an account only. Minting needs a recovery flow on the active brand, which a stock release does not have; without one Authentik answers 400 and the run fails after the accounts were converged. Authentik stamps a password date even for an unusable password, so a person who was created without one is not noticed by a later run, and `links` is how they get a new link.
+- `mfa-reset --person alice [--ack]` deletes the authenticator devices of one declared person so that they enroll again at their next login. It is a dry run without `--ack`, and it refuses an undeclared account, and a person who owns a device of a class that it does not know. A device is deleted only after its own class listing confirms that it belongs to that person. It warns when the paper-code device goes too and when an administrator is left with no second factor.
+- `offboard --person alice [--ack]` reports every step in order, and with `--ack` disables the account first and then removes every group, and reads the result back. The account is never deleted, because its key is what the audit events naming the person refer to. Disabling first means that a failure halfway leaves an inert account and not an active one with half its access. Authentik rejects the tokens and sessions of a disabled account. It refuses `--ack`, before any change, while the declaration still declares the person (the next `apply` would enable the account again), and while the person is the owner of the API token in use. Their data is never touched; the report names what is left for the household to decide, and prints each `offboarding` step as an operator step.
+- `posture` reads and reports, worst first, each declared member of `adminGroup` without a confirmed second factor (`no_second_factor`), each paper-code set with no code left (`recovery_codes_exhausted`) and each with two or fewer left (`recovery_codes_uncounted`). Codes are counted and dropped, never printed. It exits 1 when there is any finding.
+
 ### Sign-in smoke check for Authentik
 
 `inventory authentik smoke --site authentik-smoke.yml [--timeout 10]` proves from outside what a person depends on to sign in. It needs no API token and makes no change. The declaration is its own small file, so the governance declarations stay valid:

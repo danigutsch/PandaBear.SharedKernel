@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
 
@@ -40,6 +41,31 @@ internal sealed class AuthentikApi
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
     }
+
+    /// <summary>Sends one request with an optional JSON body and returns the JSON document of the response, or <see langword="null"/> for an empty body.</summary>
+    /// <exception cref="HttpRequestException">Authentik did not answer, redirected, or refused the request.</exception>
+    /// <exception cref="InvalidDataException">The response is oversized or is not JSON.</exception>
+    internal async Task<JsonNode?> Send(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        if (body is not null)
+        {
+            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+        }
+
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        var bytes = await BoundedReader.ReadContent(response.Content, MaxBytes, ct).ConfigureAwait(false) ?? throw Malformed();
+        return bytes.Length == 0 ? null : JsonNode.Parse(bytes);
+    }
+
+    /// <summary>Reads a path whose answer is a JSON array of objects, without paging.</summary>
+    /// <exception cref="HttpRequestException">Authentik did not answer, redirected, or refused the request.</exception>
+    /// <exception cref="InvalidDataException">The response is oversized or is not an array of objects.</exception>
+    internal async Task<IReadOnlyList<JsonObject>> Array(string path, CancellationToken ct)
+        => await Send(HttpMethod.Get, path, null, ct).ConfigureAwait(false) is JsonArray items && items.All(static item => item is JsonObject)
+            ? [.. items.Select(static item => (JsonObject)item!)]
+            : throw Malformed();
 
     /// <summary>Reads every page of a list, or fails rather than return a partial list.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer, redirected, or refused a request.</exception>
