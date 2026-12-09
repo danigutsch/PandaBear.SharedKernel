@@ -1,0 +1,108 @@
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that token verification asks the WebDAV endpoint and reports a working token, or after a revoke a refused one.</summary>
+public sealed class OpenCloudVerifyTests
+{
+    [Fact]
+    public async Task A_working_token_authenticates_a_webdav_request_as_its_account()
+    {
+        using var fixture = new OpenCloudFixture();
+        var token = fixture.Server.Issue("alice");
+
+        var result = await fixture.Verify("alice", token);
+
+        result.Exit.ShouldBe(0, result.Error);
+        result.Output.ShouldContain("authenticates", StringComparison.Ordinal);
+        var request = fixture.Server.Requests.ShouldHaveSingleItem();
+        request.Method.ShouldBe("PROPFIND");
+        request.Account.ShouldBe("alice");
+        fixture.Switch.Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_token_of_another_account_does_not_authenticate()
+    {
+        using var fixture = new OpenCloudFixture();
+        var token = fixture.Server.Issue("bob");
+
+        var result = await fixture.Verify("alice", token);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("does not authenticate", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_revoked_token_is_required_to_be_refused()
+    {
+        using var fixture = new OpenCloudFixture();
+
+        var result = await fixture.Verify("alice", "revoked credential", revoked: true);
+
+        result.Exit.ShouldBe(0, result.Error);
+        result.Output.ShouldContain("is refused", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_token_that_still_works_fails_the_revoked_check()
+    {
+        using var fixture = new OpenCloudFixture();
+        var token = fixture.Server.Issue("alice");
+
+        var result = await fixture.Verify("alice", token, revoked: true);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("may still authenticate", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_lost_connection_is_never_read_as_a_refusal()
+    {
+        using var fixture = new OpenCloudFixture();
+        fixture.Server.Faults.Add("PROPFIND /remote.php/webdav/");
+
+        var result = await fixture.Verify("alice", "any", revoked: true);
+
+        result.Exit.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task A_missing_token_reference_is_reported_without_a_request(string? token)
+    {
+        using var fixture = new OpenCloudFixture();
+
+        var result = await fixture.Verify("alice", token);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("MISSING", StringComparison.Ordinal);
+        fixture.Server.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("alice", "9bad")]
+    [InlineData("alice", "has-dash")]
+    [InlineData("a:b", "OC_PROOF_TOKEN")]
+    public async Task An_invalid_account_or_reference_is_refused_without_a_request(string user, string reference)
+    {
+        using var fixture = new OpenCloudFixture();
+
+        var result = await fixture.Verify(user, "token", reference: reference);
+
+        result.Exit.ShouldBe(1);
+        fixture.Server.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Verification_needs_a_valid_declaration()
+    {
+        using var fixture = new OpenCloudFixture();
+        fixture.Environment["OC_PROOF_TOKEN"] = "token";
+
+        var result = await fixture.Run("token", "verify", "--site", await fixture.Write("bad.yml", "version: 2\n"), "--user", "alice", "--token-env", "OC_PROOF_TOKEN");
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("Invalid OpenCloud token declaration", StringComparison.Ordinal);
+        fixture.Server.Requests.ShouldBeEmpty();
+    }
+}

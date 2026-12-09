@@ -1,0 +1,208 @@
+using System.Net;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that restore verification logs in, counts drives and compares declared files, fails on a restore that is merely reachable, and only reads.</summary>
+public sealed class OpenCloudRestoreTests
+{
+    [Fact]
+    public async Task A_populated_instance_passes_and_the_check_only_reads()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(0, result.Error);
+        result.Output.ShouldContain("ok: admin authenticated, 2 drive(s) served, 1 declared file(s) verified", StringComparison.Ordinal);
+        fixture.Server.Requests.Select(request => request.Method).Distinct().ShouldBe(["GET"]);
+        fixture.Server.Requests.Select(request => request.Target).ShouldBe(["/graph/v1.0/me", "/graph/v1.0/drives", "/remote.php/webdav/Documents/sentinel.txt"]);
+        fixture.Server.Requests.All(request => request.Account == "admin").ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_declaration_without_files_checks_the_login_and_the_drives_alone()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+
+        var result = await fixture.Verify("version: 1\nserver: https://scratch.example.test/\nconfigDir: " + fixture.ConfigDirectory + "\naccount: admin\n");
+
+        result.Exit.ShouldBe(0, result.Error);
+        result.Output.ShouldContain("0 declared file(s) verified", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_reachable_but_empty_instance_fails_because_the_declared_file_is_gone()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Files.Clear();
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("answered 404", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_changed_file_fails_with_its_name()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Files["Documents/sentinel.txt"] = OpenCloudRestoreFixture.Bytes("tampered");
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("Documents/sentinel.txt", StringComparison.Ordinal);
+        result.Error.ShouldContain("declared content", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Every_failing_file_is_reported_not_only_the_first()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Files["Documents/other.txt"] = OpenCloudRestoreFixture.Bytes("other");
+        fixture.Server.Files.Remove("Documents/sentinel.txt");
+
+        var result = await fixture.Verify(fixture.Declaration(files: $"  - path: Documents/sentinel.txt\n    sha256: {new string('a', 64)}\n  - path: Documents/other.txt\n    sha256: {new string('b', 64)}"));
+
+        result.Exit.ShouldBe(1);
+        result.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_file_larger_than_the_limit_fails_without_being_hashed()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Files["Documents/sentinel.txt"] = new byte[OpenCloudGraph.MaxFile + 1];
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("larger than", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_path_with_spaces_and_non_ascii_characters_is_requested_encoded()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        var content = OpenCloudRestoreFixture.Bytes("encoded");
+        fixture.Server.Files["My Files/été.txt"] = content;
+
+        var result = await fixture.Verify(fixture.Declaration(files: $"  - path: \"My Files/été.txt\"\n    sha256: {OpenCloudRestoreFixture.Digest(content)}"));
+
+        result.Exit.ShouldBe(0, result.Error);
+        fixture.Server.Requests[^1].Target.ShouldContain("My%20Files", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fewer_drives_than_declared_means_the_storage_half_did_not_come_back()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Drives = 0;
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("listed 0 drive(s)", StringComparison.Ordinal);
+        result.Error.ShouldContain("storage half", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_declared_minimum_of_drives_is_enforced()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+
+        var result = await fixture.Verify(fixture.Declaration(drives: "minimumDrives: 3"));
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("fewer than the 3 declared", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_login_that_is_refused_means_the_config_and_the_identity_store_disagree()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.AcceptPassword = false;
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("answered 401", StringComparison.Ordinal);
+        result.Error.ShouldContain("do not describe the same install", StringComparison.Ordinal);
+        fixture.Server.Requests.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task A_login_that_names_another_account_fails()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.ReportedName = "mallory";
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("was named 'mallory'", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_drive_listing_that_is_refused_to_an_account_that_just_logged_in_fails()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Overrides["GET /graph/v1.0/drives"] = (HttpStatusCode.Forbidden, "");
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("answered 403", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("""{"value":"no list"}""")]
+    public async Task A_drive_listing_of_the_wrong_shape_fails(string body)
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Overrides["GET /graph/v1.0/drives"] = (HttpStatusCode.OK, body);
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("drives", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_redirect_is_an_answer_that_is_not_followed()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Overrides["GET /graph/v1.0/me"] = (HttpStatusCode.Found, "");
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("answered 302", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_instance_that_does_not_answer_proves_nothing()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.Faults.Add("GET /graph/v1.0/me");
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("nothing was proven", StringComparison.Ordinal);
+        result.Error.ShouldNotContain("private transport failure", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_timeout_that_is_not_positive_is_refused()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+
+        var result = await fixture.Verify(fixture.Declaration(), "--timeout", "0");
+
+        result.Exit.ShouldBe(1);
+        fixture.Server.Requests.ShouldBeEmpty();
+    }
+}

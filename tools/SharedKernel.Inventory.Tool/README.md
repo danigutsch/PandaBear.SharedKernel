@@ -719,3 +719,51 @@ previous: [TECHNITIUM_ADMIN_PASSWORD_OLD]
 `inventory webdav verify --collection https://files.example/dav/ --account reader=DAV_READER_TOKEN` verifies an HTTPS WebDAV collection using the platform trust store. Supply the collection from the site's service settings and an app token through the named environment variable. Repeat `--account` for every account in the site's roster. The anonymous collection request must return 401 and the authenticated depth-zero PROPFIND must return 207 for each account.
 
 The check conditionally creates two uniquely named XBEL files, moves the staged file over the reserved target and reads back the exact bytes for this run. A refused overwrite triggers one retry after deletion of the reserved target. Cleanup requests both names and checks that subsequent reads return 404. Any failed account, unexpected content or unverified cleanup produces a nonzero exit. The `--timeout` option bounds each request, including the response body and cleanup, in seconds.
+
+## OpenCloud app tokens
+
+`inventory opencloud token mint|revoke|verify --site opencloud.yml` manages the WebDAV app tokens of an OpenCloud server. A DAV client cannot run an OIDC flow, so each person authenticates with an app token, and an app token keeps working after the person is disabled in the identity provider until it expires. Use `inventory webdav verify` for the collection readback; these commands create and remove the tokens it consumes.
+
+```yaml
+version: 1
+server: https://cloud.example.test/
+admin:
+  username: admin
+  tokenRef: OPENCLOUD_ADMIN_APP_TOKEN
+roster: [alice, bob]
+expiry: 8760h
+impersonation:
+  enable:
+    - [make, apply, IMPERSONATE=true]
+    - [make, restart]
+  disable:
+    - [make, apply, IMPERSONATE=false]
+    - [make, restart]
+```
+
+`tokenRef` names the environment variable that holds an app token of the administrator, created once by hand in the web interface; the declaration never holds it. `roster` lists the accounts `mint` may serve. `expiry` is a whole number of minutes or hours and defaults to `8760h`. The server is HTTPS, or HTTP only on a loopback address. The whole declaration is validated before any credential is read, any command run or any request sent.
+
+An administrator can create a token for another account only while the service runs with `AUTH_APP_ENABLE_IMPERSONATION` on, and while it is on, any administrator session can mint a token as any account. The declaration therefore carries the commands that turn it on and back off: each is a list of steps, every step a command followed by its arguments, run without a shell and without the administrator's token in their environment. Their output is never shown. Before it turns anything on, the tool checks that the administrator's token is accepted. It turns impersonation on, makes one request, and turns it off again whatever happens. If the first enable step fails nothing changed. If a later step fails the stored value is put back. If the tool cannot put the switch back it exits with `IMPERSONATION IS STILL ON` and the declared disable steps to run by hand, and keeps no token.
+
+`mint --user alice --output alice.token` creates a token for a rostered account and writes it, only after the switch is back off, to the new owner-only file named by `--output`. The file must not exist and its directory must; an existing file is never replaced. The token never appears on standard output, standard error or in a URL, and a response of an unexpected shape is described without quoting it. Minting always creates a new token: running it again adds another one, and nothing is replaced or expired. Verify the result with `verify`.
+
+`revoke --user alice` deletes every token the account holds, by identifier, and does not need the account to be on the roster. OpenCloud lists and deletes tokens only for the account that authenticates and ignores the account a request names, so the sweep turns impersonation on for one request to mint a 15 minute token for the account, signs in as the account with it, deletes the others, checks that only its own token is left, deletes that last and requires its own WebDAV request to be refused with 401. A failed delete reports `INCOMPLETE` and the number that remain. The administrator's own tokens are never touched.
+
+`verify --user alice --token-env ALICE_TOKEN` sends a depth-zero PROPFIND with the token and requires 207. With `--revoked` it requires 401, which is how a revoked token is shown not to authenticate; a lost connection never counts as a refusal. The `--timeout` option bounds each request in seconds.
+
+## OpenCloud restore verification
+
+`inventory opencloud restore verify --site restored.yml` logs in to a restored instance and reports what it can actually serve. A restored instance can answer its status endpoint while it authenticates nobody, because the configuration and the identity store came from different installs, and it can authenticate while no storage stands behind the login.
+
+```yaml
+version: 1
+server: http://127.0.0.1:9200/
+configDir: /srv/restore/opencloud-config
+account: admin
+minimumDrives: 1
+files:
+  - path: Documents/sentinel.txt
+    sha256: 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
+```
+
+The check runs on the host that restored the bytes, so the password never leaves it. It reads `idm.service_user_passwords.admin_password` out of `opencloud.yaml` in `configDir`, or, when `appTokenFile` names one, a private app token instead; that file must be a regular file, not a link, readable by its owner only, at most 4096 bytes and not empty. It then requires `/graph/v1.0/me` to answer 200 and name `account`, `/graph/v1.0/drives` to answer 200 with at least `minimumDrives` drives, and every declared file to be served by WebDAV with exactly the declared SHA-256. An instance restored with the same configuration but without its files still logs in and lists drives, so the declared files are what tell a restore from an empty instance. Every failing file is reported. The command only sends GET requests and never prints the credential; success prints `ok: admin authenticated, N drive(s) served, M declared file(s) verified`.
