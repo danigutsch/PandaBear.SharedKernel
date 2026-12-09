@@ -22,13 +22,22 @@ internal sealed record HomeAssistantSite(Uri Origin, string Username, string Nam
     /// <summary>Gets the declared camera, or null when the site declares none.</summary>
     internal HomeAssistantCameraSite? Camera { get; init; }
 
+    /// <summary>Gets the declared configuration files, or null when the site declares none.</summary>
+    internal HomeAssistantConfigurationSite? Configuration { get; init; }
+
+    /// <summary>Gets the declared backup mount, or null when the site declares none.</summary>
+    internal HomeAssistantBackupTargetSite? BackupTarget { get; init; }
+
+    /// <summary>Gets the declared restore drill location, or null when the site declares none.</summary>
+    internal HomeAssistantRestoreSite? Restore { get; init; }
+
     /// <summary>Reads and validates the entire site before opening credentials or contacting the appliance.</summary>
     /// <exception cref="FormatException">The declaration is missing, oversized, incomplete or contains an unsupported value.</exception>
     internal static async Task<HomeAssistantSite> Read(string path, CancellationToken ct)
     {
         var bytes = await BoundedReader.ReadFile(path, 65_536, ct).ConfigureAwait(false) ?? throw Invalid();
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "endpoint", "owner", "location"], ["people", "camera"]);
+        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "endpoint", "owner", "location"], ["people", "camera", "configuration", "backupTarget", "restore"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         { throw Invalid(); }
         var owner = Fields(root["owner"], "username", "name", "language", "passwordRef");
@@ -39,11 +48,17 @@ internal sealed record HomeAssistantSite(Uri Origin, string Username, string Nam
             throw Invalid();
         }
 
-        return new(Endpoint(Text(root["endpoint"])), username, Text(owner["name"]), Text(owner["language"]), reference, ReadLocation(root["location"]))
+        var site = new HomeAssistantSite(Endpoint(Text(root["endpoint"])), username, Text(owner["name"]), Text(owner["language"]), reference, ReadLocation(root["location"]))
         {
             People = root.TryGetValue("people", out var people) ? HomeAssistantPeople.Read(people, username, reference) : null,
-            Camera = root.TryGetValue("camera", out var camera) ? HomeAssistantCameraSite.Read(camera) : null
+            Camera = root.TryGetValue("camera", out var camera) ? HomeAssistantCameraSite.Read(camera) : null,
+            Configuration = root.TryGetValue("configuration", out var configuration)
+                ? HomeAssistantConfigurationSite.Read(configuration, Path.GetDirectoryName(Path.GetFullPath(path))!) : null,
+            BackupTarget = root.TryGetValue("backupTarget", out var target) ? HomeAssistantBackupTargetSite.Read(target) : null,
+            Restore = root.TryGetValue("restore", out var restore) ? HomeAssistantRestoreSite.Read(restore) : null
         };
+        // The drill must never write to the location that the archive came from: that would overwrite the archive with a copy of itself and prove nothing.
+        return site.Restore is not null && site.BackupTarget is not null && site.Restore.AgentId == "hassio." + site.BackupTarget.Name ? throw Invalid() : site;
     }
 
     private static Uri Endpoint(string value)

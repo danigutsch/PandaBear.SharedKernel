@@ -333,7 +333,7 @@ location:
   time_zone: America/Chicago
 ```
 
-Every field of these four sections is required; the optional `people` and `camera` sections are described below. The username is lowercase, coordinates carry at least four decimal places, the country is an uppercase two-letter code and the time zone is an IANA name. `passwordRef` names the environment variable that supplies the owner password. The endpoint is the appliance origin without a path. Plain `http` is accepted for appliances that serve only a trusted local network; the password and login grants then cross that network unencrypted, so prefer `https`. The declaration is validated in full before the credential is read or the appliance is contacted.
+Every field of these four sections is required; the optional `people`, `camera`, `configuration`, `backupTarget` and `restore` sections are described below. The username is lowercase, coordinates carry at least four decimal places, the country is an uppercase two-letter code and the time zone is an IANA name. `passwordRef` names the environment variable that supplies the owner password. The endpoint is the appliance origin without a path. Plain `http` is accepted for appliances that serve only a trusted local network; the password and login grants then cross that network unencrypted, so prefer `https`. The declaration is validated in full before the credential is read or the appliance is contacted.
 
 `plan` lists the pending onboarding steps and each location field that differs, then exits successfully. `verify` performs the same reads and fails when anything is pending. Neither sends a write. `apply` creates the owner when the appliance has none, completes the remaining steps in their native order and sends the declared location over the authenticated WebSocket API after the session confirms the owner. It then logs in again and requires a second read of the onboarding state and `/api/config` to match before reporting success. A repeated run reports `No changes.`
 
@@ -377,6 +377,50 @@ camera:
 `name`, `address`, `username` and `passwordRef` are required. `port`, `streamPath` and `stillPath` are optional and default to the values shown. The address is a pinned host name or IPv4 address, because an entry pointed at a DHCP lease breaks silently on the next reconnect. The tool never discovers or defaults it, and it refuses to run without the application password, because an entry created before the application has a password publishes the room to the network. The camera application serves HTTPS with a certificate of its own, so the entry is created without certificate verification.
 
 The tool reads the existing entries of the `mjpeg` handler and does nothing when one already carries the declared name, so a rerun is a no-op and no second entity appears. It never lists, resumes or aborts flows that it did not start. `plan` reports `create: camera entry` and exits successfully, `verify` fails while the entry is missing, and `apply` creates it and then reads the entries again with a fresh login. Home Assistant answers a camera it cannot reach with a form and an error rather than an exception. The tool treats that as failure, aborts only the flow it started and creates nothing. The address and application password never appear in output. The declaration is validated in full before any credential is read.
+
+### Deliver Home Assistant configuration and HTTP settings
+
+`inventory home-assistant config stage|check|plan|apply|verify --site home-assistant.yml` stages, checks and delivers the declared configuration files. Add a `configuration` section to the site declaration:
+
+```yaml
+configuration:
+  directory: homeassistant                    # relative to the declaration; every *.yaml file in it is declared
+  ingress: https://home.example/              # optional; the published name that proves the settings
+  beginMarker: "# >>> managed, do not edit"   # optional; the lines that bound the region this tool owns
+  endMarker: "# <<< managed"
+```
+
+The directory holds one file per top-level key of `configuration.yaml`, plus `http.yaml`. The files other than `http.yaml` belong between two marker lines of `configuration.yaml`, verbatim, in name order. Everything outside the markers is left as it is. `http:` is read from `http.yaml` and travels a different road, because from Home Assistant 2026.8 the appliance migrates `http:` out of `configuration.yaml` once and then ignores it. Its settings go to the appliance's HTTP store through the native `http/config`, `http/config/configure` and `http/config/promote` WebSocket commands.
+
+This tool never writes a file on the appliance, and it neither opens SSH nor reaches the Supervisor. `stage` therefore only reads and writes local files: `--current` is a copy of the appliance's `configuration.yaml` (without it the stock file of a fresh appliance is used), `--output` receives the merged file and `--http-settings-output` receives the `http:` settings as JSON. Those are the exact inputs of `inventory home-assistant validate`, so the validated bytes are the delivered bytes. `--selftest` stages two deliberately invalid inputs instead, to run `validate --expect-rejection`. Staging refuses a declared key that `configuration.yaml` already declares outside the region, a region whose markers are not closed exactly once, a rewrite that would not keep what was already in the file, a directory without `http.yaml` and a directory without any other file. Whoever can write the file on the appliance delivers the staged file; the tool cannot.
+
+`check` asks the appliance to validate the configuration it holds (`POST /api/config/core/check_config`) and fails on anything but `valid`. It prints nothing of the appliance's explanation. `plan` and `verify` read the check, the stored HTTP configurations and, when `ingress` is declared, the status of the published name. They report `pending:` items: `http-settings` (the stored settings lack a declared key; an address and the network the appliance normalises it into count as the same), `promote-http` (a staged trial waits for its confirmation), `configuration.yaml` (only when `--appliance-configuration <copy>` is supplied and lacks the declared region) and `ingress` (the published name answers 400, which is how Home Assistant refuses a forwarded-for header from a proxy it does not trust). `plan` exits successfully, and `verify` also fails when the check fails.
+
+`apply` runs the check first. A configuration that the appliance rejects blocks everything: nothing is staged and nothing restarts, even with `--restart`. A supplied copy that lacks the region also blocks it, because this tool cannot write that file and the restart that follows would only prove nothing. Then it stages the whole HTTP configuration, with the declared keys laid over the stored ones, because the command replaces rather than patches. The appliance restarts itself into a staged trial, so one restart loads the files and the settings. When nothing is staged but the published name disagrees with what is stored, or `--restart` is given because the file was delivered another way, the tool calls the appliance's own restart service. It requires the appliance to stop answering, which proves the restart began, then requires it to answer again, then confirms the trial before its five-minute automatic revert and finally reads everything again with a fresh login. `--restart` is the only full restart; no reload service is called. Every wait is bounded and a slower appliance is a failure. A published name that answers 502, 503 or 504, or does not answer, proves nothing and stops every verb before any change.
+
+### Compare the declared Home Assistant backup mount
+
+`inventory home-assistant backup-target plan|verify|confirm --site home-assistant.yml --live mounts.json` compares the mount that the appliance must write its backups to with the Supervisor's mount listing that you supply. The Supervisor does not listen on the network and a plain Home Assistant container has none, so this command reads files only: it needs no credential and sends no request. Whoever can reach the Supervisor saves the answer of `GET /mounts` and applies the changes. Add a `backupTarget` section:
+
+```yaml
+backupTarget:
+  name: nas_backups
+  server: nas.example
+  path: /export/ha-backups
+```
+
+The mount is an NFS mount with the usage `backup`, which is what makes it a backup target and not a folder that backs up nothing. `plan` reports `create`, `update` (the mount exists with another type, usage, server or path, which sends backups where nothing pushes them off the box) and `set-default` (the mount is not the default backup location, so the appliance keeps writing to its own storage) and exits successfully. `verify` fails on any of them. `confirm` also requires the mount's `state` to be `active`, because a declared but dead target is worse than none.
+
+### Prove a Home Assistant restore
+
+`inventory home-assistant restore verify|confirm --site home-assistant.yml` proves that an archive restored from the off-box repository is one that the appliance accepts and lists. Add a `restore` section:
+
+```yaml
+restore:
+  agentId: hassio.local
+```
+
+The agent is the appliance's own storage and must not be the location the archive came from; a declaration whose `agentId` is `hassio.<backupTarget name>` is refused. `verify --archive-root <directory>` takes the newest `.tar` below the directory (an empty tree is a restore that did not happen, not a site without backups), checks locally that it holds `backup.json` with a usable slug and a `homeassistant` payload, and only then signs in and uploads it to the agent through `/api/backup/upload`. It reports the `backup_id` and the archive's date. `confirm <backup_id>` fails unless the appliance's `backup/info` lists the backup at the declared agent, so an appliance that is reachable but holds nothing fails, and so does an upload that core recorded as a failure at that agent. `--remove-drill-copy` deletes the backup afterwards, but only when the declared agent is the only location that holds it, because core's delete takes the backup from every location; the scoped delete of the legacy flow needs the Supervisor and is not available. A delete that reports no error and removes nothing fails.
 
 ## Govern a Forgejo instance
 
