@@ -19,6 +19,7 @@
     <PackageVersion Include="Aspire.Npgsql" Version="17.0.1" />
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.1" />
     <PackageVersion Include="Aspire.StackExchange.Redis.OutputCaching" Version="17.0.1" />
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.k6" Version="17.0.0" />
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector" Version="17.0.0" />
     <!-- ASP.NET Core and web packages -->

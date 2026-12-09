@@ -26,6 +26,7 @@
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Processes.OpenSsh/SharedKernel.Processes.OpenSsh.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Secrets.Sops/SharedKernel.Secrets.Sops.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.InfrastructureInventory.Sops/SharedKernel.InfrastructureInventory.Sops.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj" />

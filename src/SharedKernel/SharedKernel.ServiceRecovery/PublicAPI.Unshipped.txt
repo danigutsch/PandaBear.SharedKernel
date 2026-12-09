@@ -10,3 +10,5 @@ SharedKernel.ServiceRecovery.RecoveryException
 SharedKernel.ServiceRecovery.RecoveryException.RecoveryException() -> void
 SharedKernel.ServiceRecovery.RecoveryException.RecoveryException(string! message) -> void
 SharedKernel.ServiceRecovery.RecoveryException.RecoveryException(string! message, System.Exception! innerException) -> void
+SharedKernel.ServiceRecovery.SyncthingRestore
+static SharedKernel.ServiceRecovery.SyncthingRestore.Verify(string! directory, string! expectedDeviceId, System.Collections.Generic.IReadOnlyList<string!>! expectedFolders, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<int>>!

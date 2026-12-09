@@ -1,0 +1,165 @@
+using SharedKernel.ServiceRecovery;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Exercises the offline restore proof through the operator command tree.</summary>
+public sealed class SyncthingRestoreCommandTests
+{
+    [Fact]
+    public async Task Empty_restore_refuses_without_disclosing_the_device_or_folder()
+    {
+        using var root = new TemporaryDirectory();
+        await SyncthingRestoreFixture.Refused(root.Path, "missing-device", "offline-witness");
+    }
+
+    [Fact]
+    public async Task Restored_pair_registration_and_every_folder_are_verified_without_disclosing_them()
+    {
+        using var root = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.Write(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        var compact = string.Join(' ', device.Split('-')).Replace('A', 'a').Replace('B', 'b');
+        var result = await SyncthingRestoreFixture.Invoke(root.Path, compact, "photos", "Archive", "/sync/mail");
+        result.ExitCode.ShouldBe(0);
+        result.Error.ShouldBeEmpty();
+        result.Output.Trim().ShouldBe("{\"folders\":3}");
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos", "unrestored");
+        await SyncthingRestoreFixture.Refused(root.Path, device[..^1] + (device[^1] == 'A' ? 'B' : 'A'), "photos");
+        await SyncthingRestoreFixture.Refused(root.Path, "short", "photos");
+    }
+
+    [Fact]
+    public async Task Platform_tls_verifies_an_older_rsa_identity_and_rejects_another_rsa_key()
+    {
+        using var root = new TemporaryDirectory();
+        using var other = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.WriteRsa(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        var verified = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        verified.ExitCode.ShouldBe(0);
+        verified.Output.Trim().ShouldBe("{\"folders\":3}");
+        _ = SyncthingRestoreFixture.WriteRsa(other.Path);
+        File.Copy(Path.Join(other.Path, "key.pem"), Path.Join(root.Path, "key.pem"), true);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+    }
+
+    [Fact]
+    public async Task Native_ed25519_seed_must_derive_the_certificate_key()
+    {
+        using var root = new TemporaryDirectory();
+        using var other = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.WriteEd25519(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        var success = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        success.ExitCode.ShouldBe(0);
+        success.Output.Trim().ShouldBe("{\"folders\":3}");
+        _ = SyncthingRestoreFixture.WriteEd25519(other.Path);
+        var key = Path.Join(root.Path, "key.pem");
+        File.Copy(Path.Join(other.Path, "key.pem"), key, true);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        _ = SyncthingRestoreFixture.Write(other.Path);
+        File.Copy(Path.Join(other.Path, "key.pem"), key, true);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        using var stale = System.Security.Cryptography.ECDsa.Create();
+        await File.WriteAllTextAsync(key, stale.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        SyncthingRestoreFixture.WriteShortSeed(key);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        await File.WriteAllTextAsync(key, System.Security.Cryptography.PemEncoding.WriteString("PRIVATE KEY", [1, 2]), TestContext.Current.CancellationToken);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+    }
+
+    [Theory]
+    [InlineData("missing-member")]
+    [InlineData("empty-key")]
+    [InlineData("oversized-key")]
+    [InlineData("invalid-key")]
+    [InlineData("unpaired-key")]
+    [InlineData("foreign-identity")]
+    [InlineData("no-registration")]
+    [InlineData("nested-folder")]
+    [InlineData("unexpected-root")]
+    [InlineData("invalid-xml")]
+    [InlineData("doctype")]
+    public async Task Incomplete_or_foreign_restore_refuses_without_disclosing_native_values(string fault)
+    {
+        using var root = new TemporaryDirectory();
+        using var foreign = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.Write(root.Path);
+        var foreignDevice = SyncthingRestoreFixture.Write(foreign.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        var key = Path.Join(root.Path, "key.pem");
+        var config = Path.Join(root.Path, "config.xml");
+        switch (fault)
+        {
+            case "missing-member":
+                File.Delete(config);
+                break;
+            case "empty-key":
+                await File.WriteAllBytesAsync(key, [], TestContext.Current.CancellationToken);
+                break;
+            case "oversized-key":
+                await File.WriteAllBytesAsync(key, new byte[65537], TestContext.Current.CancellationToken);
+                break;
+            case "invalid-key":
+                await File.WriteAllTextAsync(key, "invalid", TestContext.Current.CancellationToken);
+                break;
+            case "unpaired-key":
+                File.Copy(Path.Join(foreign.Path, "key.pem"), key, true);
+                break;
+            case "foreign-identity":
+                device = foreignDevice;
+                break;
+            case "no-registration":
+                SyncthingRestoreFixture.WriteConfig(root.Path, foreignDevice);
+                break;
+            case "nested-folder":
+                await File.WriteAllTextAsync(config, $"<configuration><device id='{device}'><folder id='photos'/></device></configuration>", TestContext.Current.CancellationToken);
+                break;
+            case "unexpected-root":
+                await File.WriteAllTextAsync(config, "<other/>", TestContext.Current.CancellationToken);
+                break;
+            case "invalid-xml":
+                await File.AppendAllTextAsync(config, "<bad>", TestContext.Current.CancellationToken);
+                break;
+            case "doctype":
+                await File.WriteAllTextAsync(config, "<!DOCTYPE configuration [<!ENTITY x 'test'>]><configuration/>", TestContext.Current.CancellationToken);
+                break;
+        }
+
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+    }
+
+    [Fact]
+    public async Task Linked_member_or_ancestor_refuses_an_otherwise_valid_restored_pair()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using var root = new TemporaryDirectory();
+        var original = Directory.CreateDirectory(Path.Join(root.Path, "original", "config")).FullName;
+        var device = SyncthingRestoreFixture.Write(original);
+        SyncthingRestoreFixture.WriteConfig(original, device);
+        var linked = Directory.CreateSymbolicLink(Path.Join(root.Path, "linked"), Path.GetDirectoryName(original)!);
+        await SyncthingRestoreFixture.Refused(Path.Join(linked.FullName, "config"), device, "photos");
+        var key = Path.Join(original, "key.pem");
+        File.Move(key, key + ".retained");
+        File.CreateSymbolicLink(key, key + ".retained");
+        await SyncthingRestoreFixture.Refused(original, device, "photos");
+    }
+
+    [Fact]
+    public async Task Cancellation_and_empty_folder_declarations_refuse_verification()
+    {
+        using var root = new TemporaryDirectory();
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        Func<Task> canceled = () => SyncthingRestore.Verify(root.Path, "device", [], cancellation.Token);
+        await canceled.ShouldThrowAssignableTo<OperationCanceledException>();
+        var invalid = await SyncthingRestore.Verify(root.Path, "device", [], TestContext.Current.CancellationToken);
+        invalid.TryGetError(out _).ShouldBeTrue();
+        await SyncthingRestoreFixture.Refused(root.Path, "device", " ");
+    }
+}

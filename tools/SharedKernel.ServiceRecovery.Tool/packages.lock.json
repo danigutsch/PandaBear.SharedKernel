@@ -35,6 +35,7 @@
       "PandaBear.SharedKernel.InfrastructureInventory": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.Encodings": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
@@ -88,6 +89,7 @@
       "PandaBear.SharedKernel.ServiceRecovery": {
         "type": "Project",
         "dependencies": {
+          "BouncyCastle.Cryptography": "[2.7.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Secrets.Age": "[0.1.0-alpha.0, )"
         }
@@ -98,6 +100,12 @@
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
+      },
+      "BouncyCastle.Cryptography": {
+        "type": "CentralTransitive",
+        "requested": "[2.7.0, )",
+        "resolved": "2.7.0",
+        "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
       },
       "SharpYaml": {
         "type": "CentralTransitive",
