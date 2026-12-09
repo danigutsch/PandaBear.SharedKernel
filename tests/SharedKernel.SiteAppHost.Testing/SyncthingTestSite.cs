@@ -4,7 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using SharedKernel.Processes;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Testing;
 
 /// <summary>Renders independent site projects with the same operator-facing publisher.</summary>
 internal static class SyncthingTestSite
@@ -46,11 +46,18 @@ internal static class SyncthingTestSite
             }
 
             var result = await new SystemProcessRunner().Run(start, null, ct);
-            result.ExitCode.ShouldBe(0);
+            if (result.ExitCode != 0)
+            {
+                throw new InvalidOperationException("The installed AppHost failed to publish the synthetic site.");
+            }
+
             return;
         }
 
         var exit = await AppHost.Run(publish);
-        exit.ShouldBe(0);
+        if (exit != 0)
+        {
+            throw new InvalidOperationException("The AppHost failed to publish the synthetic site.");
+        }
     }
 }

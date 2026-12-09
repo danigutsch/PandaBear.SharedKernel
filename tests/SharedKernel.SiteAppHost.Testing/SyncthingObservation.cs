@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Testing;
 
 /// <summary>Reads native peer state and independent file contents.</summary>
 internal static class SyncthingObservation

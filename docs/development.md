@@ -13,7 +13,7 @@ The [production C# metrics policy](ci/code-metrics.md) describes the repository 
 ## Shared test services
 
 Every service that tests need runs once per test run, and every test assembly that needs it borrows that one instance;
-a service can consist of several containers. The host runs PostgreSQL, Redis, an Umami test website and a Forgejo recovery fixture. Umami and Forgejo use separate databases on the same PostgreSQL server. No kind of container gets a CI slice or a convention
+a service can consist of several containers. The host runs PostgreSQL, Redis, an Umami website, Forgejo and site recovery fixtures, and paired Syncthing peers. Umami and Forgejo use separate databases on the same PostgreSQL server. No kind of container gets a CI slice or a convention
 exception of its own.
 
 The preview workflow runs its prebuilt solution under the same service host, so the preview SDK validates every test project against one set of services.
@@ -25,6 +25,8 @@ Each service has a helper that its test assemblies reference, and the helper rea
 | PostgreSQL server | `tests/SharedKernel.Npgsql.Testing` | `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING` | `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests`, `SharedKernel.EntityFrameworkCore.Tests` |
 | Redis server | `tests/SharedKernel.Redis.Testing` | `SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING` | `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` |
 | Forgejo repository recovery | `tests/SharedKernel.Aspire.Hosting.Forgejo.Testing` | `SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION` | `SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` |
+| Site recovery | `tests/SharedKernel.ServiceRecovery.Testing` | `SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION` | `SharedKernel.ServiceRecovery.Tests.Integration` |
+| Syncthing peers | `tests/SharedKernel.SiteAppHost.Testing` | `SHAREDKERNEL_TESTING_SYNCTHING_CONNECTION` | `SharedKernel.SiteAppHost.Tests.Integration` |
 | Umami website | `tests/SharedKernel.Aspire.Hosting.Umami.Testing` | `SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING` | `SharedKernel.Aspire.Hosting.Umami.Tests` |
 
 The assemblies stay separate. Each fixture starts nothing until a test needs its service, and then:
@@ -66,8 +68,8 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run --slice servic
 ```
 
 `select` without `--base` selects every test project and writes the plan to `TestResults/selection`. `run` restores and
-builds the slice, runs the host, runs the six projects with the values, and stops the host. The evidence is in
-`TestResults/selection/execution-services`. A change under `tests/SharedKernel.TestServices.Host` selects the six projects
+builds the slice, runs the host, runs the selected test projects with the values, and stops the host. The evidence is in
+`TestResults/selection/execution-services`. A change under `tests/SharedKernel.TestServices.Host` selects every project in the services slice
 through `selection.testPaths`, because only `SharedKernel.Npgsql.Tests` references the host. So does a change to
 `ServiceHost.cs` or `ServiceConfiguration.cs` of the CI tool, which also selects the tests of the tool, because only a run
 through the real tool and host proves the start, the hand-over, and the stop of the services.

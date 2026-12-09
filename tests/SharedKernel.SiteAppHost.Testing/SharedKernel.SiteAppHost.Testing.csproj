@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <None Include="../../samples/homelab/apphost/syncthing.yaml" Link="Sites/syncthing.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj" />
+        <InternalsVisibleTo Include="SharedKernel.SiteAppHost.Tests.Integration" />
+        <InternalsVisibleTo Include="SharedKernel.TestServices.Host" />
+    </ItemGroup>
+</Project>

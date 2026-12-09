@@ -195,6 +195,7 @@ public sealed class CiConfigurationConventionTests
             "tests/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration/SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration.csproj",
             "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
             "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
+            "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj",
             "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj",
             "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
             "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj",
@@ -204,7 +205,7 @@ public sealed class CiConfigurationConventionTests
         service.Project.ShouldBe("tests/SharedKernel.TestServices.Host/SharedKernel.TestServices.Host.csproj");
         service.ReadyFileVariable.ShouldBe("SHAREDKERNEL_TESTING_SERVICES_READY_FILE", "The names are the contract between the CI tool, the host, and the test assemblies.");
         service.ValueVariables.ShouldBe(
-            ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION", "SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION"],
+            ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING", "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING", "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING", "SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION", "SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION", "SHAREDKERNEL_TESTING_SYNCTHING_CONNECTION"],
             "The names are the contract between the CI tool, the host, and the test assemblies.");
         service.ReadyTimeoutSeconds.ShouldBe(
             600,
@@ -212,6 +213,20 @@ public sealed class CiConfigurationConventionTests
         service.StopTimeoutSeconds.ShouldBe(
             180,
             "The stop timeout outlasts the two minutes that the container runtime may take to remove the containers, because the host removes them while it exits and a kill earlier would interrupt that.");
+    }
+
+    [Fact]
+    public async Task A_change_to_the_syncthing_sample_selects_only_its_native_fixture_in_the_services_slice()
+    {
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var configuration = await CiConfigurationFile.Read(root, TestContext.Current.CancellationToken);
+        var graph = SolutionGraph.Load(root, configuration.Solution);
+        var plan = ProjectSelector.Select(configuration, graph, ["samples/homelab/apphost/syncthing.yaml"], null, null);
+
+        plan.FullValidation.ShouldBeFalse();
+        var native = plan.Slices.ShouldHaveSingleItem(slice => slice.Name == "services");
+        native.Tests.Select(test => test.Project).ShouldBe(
+            ["tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj"]);
     }
 
     [Fact]
