@@ -126,6 +126,71 @@ public sealed class FileTreePublicationTests : IDisposable
     }
 
     [Fact]
+    public async Task Competing_first_publishers_leave_exactly_one_complete_generation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var target = Path.Join(_directory.Path, "deployment");
+        var receipt = Path.Join(target, "receipt");
+        const int candidates = 8;
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = Enumerable.Range(0, candidates).Select(async index =>
+        {
+            await start.Task.WaitAsync(ct);
+            var candidate = $"candidate-{index}";
+            var published = false;
+            var error = await Record.ExceptionAsync(async () =>
+            {
+                published = await FileTree.CreateIfAbsent(target, async (stage, token) =>
+                {
+                    await File.WriteAllTextAsync(Path.Join(stage, "identity"), candidate, token);
+                    await File.WriteAllTextAsync(Path.Join(stage, "receipt"), candidate, token);
+                }, ct);
+            });
+            return (Candidate: candidate, Published: published, Error: error);
+        }).ToArray();
+
+        start.SetResult();
+        var completed = await Task.WhenAll(attempts);
+        completed.Where(attempt => attempt.Error != null).ShouldAllSatisfy(attempt => attempt.Error.ShouldBeOfType<IOException>());
+        var winner = completed.Where(attempt => attempt.Published).ShouldHaveSingleItem().Candidate;
+        var identity = await File.ReadAllTextAsync(Path.Join(target, "identity"), ct);
+        var contents = await File.ReadAllTextAsync(receipt, ct);
+        identity.ShouldBe(winner);
+        contents.ShouldBe(winner);
+        Directory.GetDirectories(_directory.Path).ShouldHaveSingleItem().ShouldBe(target);
+    }
+
+    [Fact]
+    public async Task A_link_at_the_generation_path_preserves_the_linked_directory_on_retry()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var target = Path.Join(_directory.Path, "deployment");
+        var foreign = Directory.CreateDirectory(Path.Join(_directory.Path, "existing")).FullName;
+        var file = Path.Join(foreign, "receipt");
+        await File.WriteAllTextAsync(file, "retained", ct);
+        string? pending = null;
+        Func<Task> replaced = () => FileTree.CreateIfAbsent(target, (stage, _) =>
+        {
+            pending = stage;
+            Directory.Delete(stage);
+            Directory.CreateSymbolicLink(stage, foreign);
+            return Task.CompletedTask;
+        }, ct);
+        await replaced.ShouldThrow<IOException>();
+        Func<Task> retry = () => FileTree.CreateIfAbsent(target, (_, _) => Task.CompletedTask, ct);
+        await retry.ShouldThrow<IOException>();
+        var contents = await File.ReadAllTextAsync(file, ct);
+        contents.ShouldBe("retained");
+        new DirectoryInfo(pending.ShouldNotBeNull()).LinkTarget.ShouldBe(foreign);
+        Directory.Exists(target).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Damaged_identity_leaves_the_reserved_generation_untouched()
     {
         var ct = TestContext.Current.CancellationToken;
