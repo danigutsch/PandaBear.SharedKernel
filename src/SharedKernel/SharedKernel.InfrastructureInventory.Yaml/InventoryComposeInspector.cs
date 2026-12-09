@@ -42,12 +42,7 @@ public static class InventoryComposeInspector
             Dictionary<string, string> images = new(StringComparer.Ordinal);
             foreach (var service in declared)
             {
-                if (services[service.Id] is not JsonObject content
-                    || content["image"] is not JsonValue imageValue || !imageValue.TryGetValue<string>(out var image)
-                    || image.Split("@sha256:", StringSplitOptions.None) is not [var repository, { Length: 64 } digest] || !digest.All(char.IsAsciiHexDigit)
-                    || (string?)content["restart"] != "unless-stopped"
-                    || content["networks"] is not JsonArray { Count: 1 } attached || (string?)attached[0] != "aspire"
-                    || !Matches(inventory, host, service, content, repository, image))
+                if (services[service.Id] is not JsonObject content || ApprovedImage(inventory, host, service, content) is not { } image)
                 {
                     return Invalid();
                 }
@@ -63,66 +58,26 @@ public static class InventoryComposeInspector
         }
     }
 
-    private static bool Matches(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content, string repository, string image)
+    private static string? ApprovedImage(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content)
     {
-        if (service is RestServerService rest)
+        if (content["image"] is not JsonValue imageValue || !imageValue.TryGetValue<string>(out var image)
+            || image.Split("@sha256:", StringSplitOptions.None) is not [var repository, { Length: 64 } digest] || !digest.All(char.IsAsciiHexDigit)
+            || (string?)content["restart"] != "unless-stopped" || content["networks"] is not JsonArray { Count: 1 } attached || (string?)attached[0] != "aspire")
         {
-            return RestServerComposeInspector.Matches(rest, host, content);
+            return null;
         }
 
-        if (service is VictoriaMetricsService or VictoriaLogsService)
+        var matches = service switch
         {
-            return TelemetryComposeInspector.Matches(host, service, content, image);
-        }
-
-        if (!Keys(content, "image", "restart", "environment", "expose", "volumes", "networks", "healthcheck", "ports", "depends_on")
-            || content["environment"] is not JsonObject environment)
-        {
-            return false;
-        }
-
-        if (service is PostgresService database)
-        {
-            return repository == "docker.io/library/postgres" && content["ports"] is null && environment.Count == 5
-                && ProviderHealth.Matches(content, ["CMD", "pg_isready", "-U", "postgres", "-d", database.DatabaseName]) && (string?)environment["POSTGRES_DB"] == database.DatabaseName
-                && (string?)environment["POSTGRES_USER"] == "postgres" && (string?)environment["POSTGRES_HOST_AUTH_METHOD"] == "scram-sha-256"
-                && (string?)environment["POSTGRES_INITDB_ARGS"] == "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
-                && (string?)environment["POSTGRES_PASSWORD"] == "${" + database.ComposePasswordVariable + "}"
-                && Mounts(content, (database.StorageRoot, "/var/lib/postgresql"));
-        }
-
-        if (service is not ForgejoService forge || inventory.Services.OfType<PostgresService>().SingleOrDefault(db => db.Id == forge.Database && db.Host == host.Id) is not { } db)
-        {
-            return false;
-        }
-
-        var http = Bind(host, forge.HttpNetwork, forge.HttpPort);
-        var external = forge.ExternalUrl is null ? "http://" + http + "/" : forge.ExternalUrl.AbsoluteUri.TrimEnd('/') + "/";
-        List<string> ports = [http + ":3000"];
-        if (forge.Ssh is { } ssh)
-        {
-            ports.Add(Bind(host, ssh.Network, ssh.Port) + ":2222");
-            if ((string?)environment["FORGEJO__server__SSH_LISTEN_PORT"] != "2222" || (string?)environment["FORGEJO__server__SSH_DOMAIN"] != ssh.Host
-                || (string?)environment["FORGEJO__server__SSH_PORT"] != ssh.Port.ToString(CultureInfo.InvariantCulture))
-            {
-                return false;
-            }
-        }
-
-        return environment.Count == (forge.Ssh is null ? 9 : 12)
-            && ProviderHealth.Matches(content, ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3000/api/healthz"])
-            && (string?)environment["FORGEJO__server__ROOT_URL"] == external
-            && (string?)environment["FORGEJO__server__DISABLE_SSH"] == (forge.Ssh is null ? "true" : "false")
-            && (string?)environment["FORGEJO__security__INSTALL_LOCK"] == "true" && (string?)environment["FORGEJO__service__DISABLE_REGISTRATION"] == "true"
-            && (string?)environment["FORGEJO__database__DB_TYPE"] == "postgres" && (string?)environment["FORGEJO__database__USER"] == "postgres"
-            && content["depends_on"] is JsonObject { Count: 1 } dependencies && dependencies[db.Id] is JsonObject dependency && (string?)dependency["condition"] == "service_healthy"
-            && repository == "codeberg.org/forgejo/forgejo" && (string?)environment["FORGEJO__database__HOST"] == db.Id + ":5432"
-            && (string?)environment["FORGEJO__database__NAME"] == db.DatabaseName && (string?)environment["FORGEJO__database__PASSWD"] == "${" + db.ComposePasswordVariable + "}"
-            && content["ports"] is JsonArray published && published.Select(static item => (string?)item).Order(StringComparer.Ordinal).SequenceEqual(ports.Order(StringComparer.Ordinal))
-            && Mounts(content, (forge.StorageRoot + "/data", "/var/lib/gitea"), (forge.StorageRoot + "/config", "/etc/gitea"));
+            RestServerService rest => RestServerComposeInspector.Matches(rest, host, content),
+            VictoriaMetricsService or VictoriaLogsService => TelemetryComposeInspector.Matches(host, service, content, image),
+            _ => ForgejoComposeContract.Matches(inventory, host, service, content, repository)
+        };
+        return matches ? image : null;
     }
 
-    private static bool Mounts(JsonObject service, params ReadOnlySpan<(string Source, string Target)> expected)
+    /// <summary>Requires precisely the writable data binds supplied by the provider.</summary>
+    internal static bool Mounts(JsonObject service, params ReadOnlySpan<(string Source, string Target)> expected)
     {
         if (service["volumes"] is not JsonArray mounts || mounts.Count != expected.Length)
         {
