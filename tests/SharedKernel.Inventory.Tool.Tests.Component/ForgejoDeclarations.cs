@@ -28,4 +28,29 @@ internal static class ForgejoDeclarations
     /// <summary>Returns a known override list item for a pull request of <c>acme/widgets</c>.</summary>
     internal static string Override(int pull, string? reason = "runner was down; every check passed afterwards")
         => $"    - repo: acme/widgets\n      pull: {pull}\n" + (reason is null ? string.Empty : $"      reason: {reason}\n");
+
+    /// <summary>The runners section of the synthetic declaration: an organization runner and a user runner, and a host that must never mint.</summary>
+    internal const string Runners = """
+
+        runners:
+          refuseOnHosts:
+            - runner-host
+          registrations:
+            - owner: acme
+              name: ci
+              labels:
+                - docker
+              serves:
+                - acme/widgets
+            - owner: dave
+              name: personal
+              kind: user
+              labels:
+                - docker
+              serves:
+                - dave/notes
+        """;
+
+    /// <summary>Appends <paramref name="section"/> to the synthetic declaration, which is the runners section unless another one is given.</summary>
+    internal static string WithRunners(string? section = null) => ForgejoFixture.Declaration + (section ?? Runners);
 }

@@ -32,6 +32,12 @@ internal sealed class ForgejoFixture : IDisposable
     /// <summary>Gets the instance that answers the tool.</summary>
     internal FakeForgejo Forge { get; } = new();
 
+    /// <summary>Gets the environment variables other than the token that the tool can read, such as the markers of a CI job.</summary>
+    internal Dictionary<string, string> Environment { get; } = [];
+
+    /// <summary>Gets or sets the name of the machine that the tool believes it runs on, or <see langword="null"/> to use the real one.</summary>
+    internal string? HostName { get; set; } = "operator-laptop";
+
     /// <summary>Gets how many times the tool asked for the credential.</summary>
     internal int SecretReads { get; private set; }
 
@@ -39,7 +45,7 @@ internal sealed class ForgejoFixture : IDisposable
     internal int Transports { get; private set; }
 
     /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false)
+    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null)
     {
         var path = Path.Join(directory.Path, "private-forge.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? System.Text.Encoding.UTF8.Preamble.ToArray() : []), .. System.Text.Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);
@@ -48,22 +54,25 @@ internal sealed class ForgejoFixture : IDisposable
             ForgejoCommandLine.Create(
                 new ForgejoProtectionOperator(Open, Secret),
                 new ForgejoAccessOperator(Open, Secret),
-                new ForgejoAuditOperator(Open, Secret))
+                new ForgejoAuditOperator(Open, Secret),
+                runners: new ForgejoRunnersOperator(Open, Secret, HostName is null ? null : () => HostName))
         };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var result = await root.Parse(["forgejo", group, verb, "--site", path]).InvokeAsync(
+        var result = await root.Parse(["forgejo", group, verb, "--site", path, .. arguments ?? []]).InvokeAsync(
             new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         var transcript = output.ToString() + error;
         transcript.ShouldNotContain(FakeForgejo.Token, StringComparison.Ordinal);
         transcript.ShouldNotContain("wrong-token", StringComparison.Ordinal);
         transcript.ShouldNotContain("private-forge", StringComparison.Ordinal);
+        transcript.ShouldNotContain("registration-token-", StringComparison.Ordinal);
+        transcript.ShouldNotContain("temporary-user-token-", StringComparison.Ordinal);
         return (result, transcript);
 
         string? Secret(string reference)
         {
             SecretReads++;
-            return reference == "FORGE_TOKEN_REF" ? token : null;
+            return reference == "FORGE_TOKEN_REF" ? token : Environment.GetValueOrDefault(reference);
         }
 
         HttpMessageHandler Open()

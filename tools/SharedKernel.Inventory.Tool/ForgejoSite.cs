@@ -13,8 +13,10 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="Unprotected">Repositories that are exempt from protection, each with its reason.</param>
 /// <param name="Owners">The declared team membership and SSH keys, or <see langword="null"/> when the declaration has no <c>access</c> section.</param>
 /// <param name="KnownOverrides">The merges that were looked at and explained, which the override audit excuses.</param>
+/// <param name="Runners">The declared Actions runner registrations, or <see langword="null"/> when the declaration has no <c>runners</c> section.</param>
 internal sealed record ForgejoSite(Uri Server, string TokenReference, IReadOnlyList<ForgejoRule>? Rules,
-    IReadOnlyList<ForgejoUnprotectedRepository> Unprotected, ForgejoOwnersDeclaration? Owners, IReadOnlyList<ForgejoKnownOverride> KnownOverrides)
+    IReadOnlyList<ForgejoUnprotectedRepository> Unprotected, ForgejoOwnersDeclaration? Owners, IReadOnlyList<ForgejoKnownOverride> KnownOverrides,
+    ForgejoRunnersDeclaration? Runners = null)
 {
     private const int MaxLength = 128;
 
@@ -24,7 +26,7 @@ internal sealed record ForgejoSite(Uri Server, string TokenReference, IReadOnlyL
     {
         var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw Invalid("The declaration is larger than 256 KiB.");
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server", "tokenRef"], ["protection", "access"]);
+        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server", "tokenRef"], ["protection", "access", "runners"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         {
             throw Invalid("Only version 1 is supported.");
@@ -45,7 +47,8 @@ internal sealed record ForgejoSite(Uri Server, string TokenReference, IReadOnlyL
         }
 
         var owners = root.TryGetValue("access", out var access) ? ReadOwners(access) : null;
-        return new(Origin(Text(root["server"])), reference, rules, unprotected, owners, known);
+        var runners = root.TryGetValue("runners", out var runnerNode) ? ForgejoRunnersDeclaration.Read(runnerNode) : null;
+        return new(Origin(Text(root["server"])), reference, rules, unprotected, owners, known, runners);
     }
 
     private static (IReadOnlyList<ForgejoRule>, IReadOnlyList<ForgejoUnprotectedRepository>, IReadOnlyList<ForgejoKnownOverride>) ReadProtection(YamlValue node)
