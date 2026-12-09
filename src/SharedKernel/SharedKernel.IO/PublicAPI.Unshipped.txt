@@ -93,3 +93,10 @@ SharedKernel.IO.DeliveryBatch.Payload.get -> System.ReadOnlyMemory<byte>
 static SharedKernel.IO.CheckpointedDelivery.Run(string! directory, int maximumPayload, bool apply, System.Func<string?, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.IO.DeliveryBatch?>!>! read, System.Func<System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! send, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 SharedKernel.IO.LinuxRegularFile
 static SharedKernel.IO.LinuxRegularFile.OpenRead(string! path, bool requireOwnerOnly = false) -> Microsoft.Win32.SafeHandles.SafeFileHandle!
+SharedKernel.IO.TarBundle
+SharedKernel.IO.TarMemberVerdict
+SharedKernel.IO.TarMemberVerdict.Match = 0 -> SharedKernel.IO.TarMemberVerdict
+SharedKernel.IO.TarMemberVerdict.Missing = 1 -> SharedKernel.IO.TarMemberVerdict
+SharedKernel.IO.TarMemberVerdict.Changed = 2 -> SharedKernel.IO.TarMemberVerdict
+SharedKernel.IO.TarMemberVerdict.Unexpected = 3 -> SharedKernel.IO.TarMemberVerdict
+static SharedKernel.IO.TarBundle.Compare(System.IO.Stream! archive, System.Collections.Generic.IReadOnlyDictionary<string!, string?>! files, long maxBytes, int maxEntries, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.IO.TarMemberVerdict>?>!

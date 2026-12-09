@@ -1,0 +1,108 @@
+using System.Formats.Tar;
+using System.Security.Cryptography;
+
+namespace SharedKernel.IO.Tests;
+
+/// <summary>Checks bounded stream verification, member policies and transport completeness.</summary>
+public sealed class TarBundleTests
+{
+    [Fact]
+    public async Task Compares_empty_and_nested_files_by_ordinal_path_and_independent_digest()
+    {
+        var contents = new string('x', 74000);
+        var packed = TarFixture.Gzip(new("./", Type: TarEntryType.Directory), new("././sub/", Type: TarEntryType.Directory), new("././sub/member", contents), new("empty", ""));
+        var digest = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(contents)));
+        var expected = new Dictionary<string, string?> { ["empty"] = Convert.ToHexStringLower(SHA256.HashData([])), ["sub/member"] = digest };
+        var observed = await TarBundleFixture.Compare(packed, expected);
+        observed.ShouldNotBeNull();
+        observed.Keys.ToArray().ShouldBe(["empty", "sub/member"]);
+        observed.Values.ToArray().ShouldBe([TarMemberVerdict.Match, TarMemberVerdict.Match]);
+    }
+
+    [Theory]
+    [InlineData("gzip footer")]
+    [InlineData("gzip crc")]
+    [InlineData("trailing garbage")]
+    [InlineData("trailing footer")]
+    [InlineData("tar checksum")]
+    [InlineData("invalid size")]
+    [InlineData("partial header")]
+    [InlineData("partial data")]
+    [InlineData("no terminator")]
+    [InlineData("one end block")]
+    [InlineData("nonzero tail")]
+    [InlineData("partial padding")]
+    [InlineData("nonzero file padding")]
+    public async Task Fails_closed_on_damaged_transport_even_if_the_manifest_already_differs(string defect)
+    {
+        var bytes = TarBundleFixture.Damaged(defect);
+        Func<Task> compare = () => TarBundleFixture.Compare(bytes);
+        await compare.ShouldThrow<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData(TarEntryType.HardLink)]
+    [InlineData(TarEntryType.SymbolicLink)]
+    [InlineData(TarEntryType.Fifo)]
+    public async Task Refuses_non_file_members(TarEntryType type)
+    {
+        var link = type is TarEntryType.HardLink or TarEntryType.SymbolicLink ? "ordinary" : null;
+        var bytes = TarFixture.Gzip(new TarEntrySpec("member", Type: type, LinkName: link));
+        Func<Task> compare = () => TarBundleFixture.Compare(bytes);
+        await compare.ShouldThrow<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData("../outside")]
+    [InlineData("sub/../outside")]
+    [InlineData("/absolute")]
+    [InlineData("C:/absolute")]
+    public async Task Refuses_unsafe_archive_and_manifest_names(string name)
+    {
+        var unsafeArchive = TarFixture.Gzip(new TarEntrySpec(name, "x"));
+        var safeArchive = TarFixture.Gzip(new TarEntrySpec("safe", "x"));
+        Func<Task> member = () => TarBundleFixture.Compare(unsafeArchive);
+        Func<Task> manifest = () => TarBundleFixture.Compare(safeArchive, new() { [name] = null });
+        await member.ShouldThrow<InvalidDataException>();
+        await manifest.ShouldThrow<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData("folder/")]
+    [InlineData("folder/child")]
+    public async Task Refuses_a_file_used_as_a_directory_in_any_order(string name)
+    {
+        var directory = name[^1] == '/';
+        var other = directory ? new TarEntrySpec(name, Type: TarEntryType.Directory) : new TarEntrySpec(name, "data");
+        foreach (var entries in new[] { new[] { new TarEntrySpec("folder", "file"), other }, new[] { other, new TarEntrySpec("folder", "file") } })
+        {
+            Func<Task> compare = () => TarBundleFixture.Compare(TarFixture.Gzip(entries));
+            await compare.ShouldThrow<InvalidDataException>();
+        }
+    }
+
+    [Fact]
+    public async Task Caps_compressed_and_expanded_bytes_and_counts_physical_headers_and_manifest_entries()
+    {
+        var archive = TarFixture.Gzip(new TarEntrySpec("small", "data"));
+        Func<Task> compressed = () => TarBundleFixture.Compare(archive, maxBytes: 1);
+        Func<Task> blocks = () => TarBundleFixture.Compare(archive, maxBytes: 600);
+        Func<Task> padding = () => TarBundleFixture.Compare(TarBundleFixture.Gzip(new byte[1536]), maxBytes: 1024);
+        Func<Task> files = () => TarBundleFixture.Compare(archive, new() { ["item"] = null }, maxEntries: 0);
+        Func<Task> headers = () => TarBundleFixture.Compare(archive, maxEntries: 1);
+        await compressed.ShouldThrow<InvalidDataException>();
+        await blocks.ShouldThrow<InvalidDataException>();
+        await padding.ShouldThrow<InvalidDataException>();
+        await files.ShouldThrow<InvalidDataException>();
+        await headers.ShouldThrow<InvalidDataException>();
+    }
+
+    [Fact]
+    public async Task Accepts_a_complete_empty_archive_and_keeps_the_callers_stream_open()
+    {
+        using var input = new MemoryStream(TarBundleFixture.Gzip(new byte[8192]));
+        var observed = await TarBundle.Compare(input, new Dictionary<string, string?>(), 8192, 0, TestContext.Current.CancellationToken);
+        observed.ShouldNotBeNull().ShouldBeEmpty();
+        input.CanRead.ShouldBeTrue();
+    }
+}

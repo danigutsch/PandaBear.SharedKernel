@@ -216,3 +216,5 @@ delivery. A failed send leaves that batch available after source rotation. On su
 single-line `cursor` and retires the batch. Restarting after acknowledgment but before that cursor replacement can
 deliver the same bytes twice. Choose a receiver that tolerates at-least-once delivery. A damaged batch or a mismatched
 predecessor stops delivery and preserves the evidence. The state directory can contain sensitive source data.
+
+`TarBundle.Compare` reads a gzip-compressed tar stream once and compares its regular files with a caller-provided manifest. It accepts a SHA-256 hex digest or null for each canonical relative path. The result contains ordinally ordered per-file verdicts. A repeated regular member yields null because its contents are ambiguous. Malformed gzip or tar, unsafe entries, links and exceeded limits raise `InvalidDataException`. The original stream stays open. No archive member is extracted.
