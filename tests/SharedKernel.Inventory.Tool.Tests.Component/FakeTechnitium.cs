@@ -50,7 +50,7 @@ internal abstract class FakeTechnitium : IDisposable
 
     private static bool IsWrite(string path)
         => path is "user/login" or "user/createToken" || path.EndsWith("/add", StringComparison.Ordinal) || path.EndsWith("/set", StringComparison.Ordinal)
-            || path.EndsWith("/create", StringComparison.Ordinal) || path.EndsWith("/delete", StringComparison.Ordinal) || path == "settings/forceUpdateBlockLists";
+            || path.EndsWith("/create", StringComparison.Ordinal) || path.EndsWith("/delete", StringComparison.Ordinal) || path.EndsWith("ReservedLease", StringComparison.Ordinal) || path == "settings/forceUpdateBlockLists";
 
     private async Task<HttpResponseMessage> Handle(HttpRequestMessage message, CancellationToken ct)
     {
