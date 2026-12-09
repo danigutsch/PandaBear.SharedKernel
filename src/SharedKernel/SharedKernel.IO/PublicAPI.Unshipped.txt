@@ -84,3 +84,9 @@ static SharedKernel.IO.TarContent.CopyFile(System.IO.Stream! archive, string! me
 static SharedKernel.IO.TarContent.Extract(System.IO.Stream! archive, string! directory, SharedKernel.IO.TarExtraction! options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.IO.TarContent.ReadSingleFile(System.IO.Stream! archive, string! member, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<byte[]!>!
 static SharedKernel.IO.ZipContent.ReadSingleFile(System.IO.Stream! archive, string! member, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<byte[]!>!
+SharedKernel.IO.CheckpointedDelivery
+SharedKernel.IO.DeliveryBatch
+SharedKernel.IO.DeliveryBatch.Cursor.get -> string!
+SharedKernel.IO.DeliveryBatch.DeliveryBatch(string! cursor, System.ReadOnlyMemory<byte> payload) -> void
+SharedKernel.IO.DeliveryBatch.Payload.get -> System.ReadOnlyMemory<byte>
+static SharedKernel.IO.CheckpointedDelivery.Run(string! directory, int maximumPayload, bool apply, System.Func<string?, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.IO.DeliveryBatch?>!>! read, System.Func<System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! send, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

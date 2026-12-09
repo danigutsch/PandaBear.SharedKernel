@@ -193,3 +193,16 @@ never followed.
 `FileTree.Matches`, then publish it with `FileTree.Replace`, and delete the staging directory on failure. The
 [Dev Container CLI bootstrap](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.DevContainers/DevcontainerCliBootstrap.cs)
 uses the download, member and extraction operations.
+
+## Checkpointed delivery
+
+Use `CheckpointedDelivery.Run` for one bounded batch from a source with an opaque cursor. Supply a private directory
+for each independent source and receiver. The source callback receives the last acknowledged cursor and returns a
+`DeliveryBatch`, or null when caught up. The receiver callback completes after it accepts the supplied bytes.
+
+Preview reports the available byte count without creating state or contacting the receiver. Apply takes an exclusive
+lease, writes the exact payload and its cursor lineage to `pending.batch`, then verifies the stored bytes before
+delivery. A failed send leaves that batch available after source rotation. On success it atomically replaces the
+single-line `cursor` and retires the batch. Restarting after acknowledgment but before that cursor replacement can
+deliver the same bytes twice. Choose a receiver that tolerates at-least-once delivery. A damaged batch or a mismatched
+predecessor stops delivery and preserves the evidence. The state directory can contain sensitive source data.
