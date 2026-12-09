@@ -233,3 +233,15 @@ Exit 0 means every expectation matched. Exit 1 means a file was missing, unexpec
 Add `--report-members` to receive a JSON array in ordinal path order on standard output. Each row has a `name` and a `verdict` of `ok`, `MISSING`, `CHANGED` or `UNEXPECTED`. A repeated regular path returns an empty array with exit 1. Incomplete comparisons return exit 2 with an empty standard output. The default comparison discloses no names, digests or payload bytes.
 
 The operator accepts descriptive global POSIX headers and GNU PAX 1.0 sparse regular files. Unsupported GNU PAX sparse formats and unproven global fields that affect member interpretation return exit 2.
+
+## Authoritative secondary DNS
+
+`inventory dns-transfer describe --site pair.yaml` validates the version 1 pairing declaration before the site opens its referenced files. The declaration names repository-relative `records` and `secrets` paths and distinct `primary` and `secondary` entries with `api`, `address`, `user`, and `passwordRef`. The `transfer` entry supplies `keyName` and `secretRef`. The JSON result contains those validated fields and the three separate credential references.
+
+A Technitium v15 primary and secondary can replicate the declared zones over TCP on port 53. Provide distinct administration credentials in `DNS_TRANSFER_PRIMARY_PASSWORD` and `DNS_TRANSFER_SECONDARY_PASSWORD`. Provide the site's raw TSIG secret in `DNS_TRANSFER_TSIG_SECRET`. The operator encodes it for the native HMAC-SHA256 setting. BIND `dig` must be available on the controller.
+
+```sh
+inventory dns-transfer verify --records records.yml --primary-api https://primary.workshop.test --secondary-api https://secondary.workshop.test --primary-address 192.0.2.10 --secondary-address 192.0.2.12 --key-name workshop-transfer
+```
+
+Use `apply` with the same arguments to converge the transfer key, primary transfer and NOTIFY settings, and the secondary's source, transport and key. Verification requires matching administrative ownership, independent authoritative SOA serials and the declared A, TXT and SRV records on both listeners. A prior NOTIFY failure produces a warning when the data are current. A failed operation can be retried after the identified problem is resolved. Both commands return nonzero when verification fails.

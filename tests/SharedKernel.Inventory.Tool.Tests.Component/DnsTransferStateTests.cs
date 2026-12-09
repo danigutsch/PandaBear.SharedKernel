@@ -1,0 +1,130 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using SharedKernel.Testing.Http;
+using static SharedKernel.Inventory.Tool.Tests.Component.DnsTransferStateFixture;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Exercises the native settings checked before or during a declared transfer.</summary>
+public sealed class DnsTransferStateTests
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Key_rotation_preserves_the_native_other_key_and_skips_a_matching_key()
+    {
+        using var handler = new TestHttpMessageHandler();
+        using var http = Client(handler);
+        var api = new TechnitiumApi(http);
+        var previous = Key("other-key", "cHJldmlvdXM=", "hmac-sha512");
+        var selected = Key(Pair.KeyName, "bmV3", "hmac-sha256");
+        Keys(handler, previous, selected);
+        var matching = await DnsTransferKeys.Replacement(api, Pair.KeyName, "bmV3", Cancellation);
+        matching.ShouldBeNull();
+
+        Keys(handler, previous, selected);
+        var rotation = await DnsTransferKeys.Replacement(api, Pair.KeyName, "cm90YXRlZA==", Cancellation);
+        rotation.ShouldBe(
+            $"other-key|cHJldmlvdXM=|hmac-sha512|{Pair.KeyName}|cm90YXRlZA==|hmac-sha256");
+
+        Keys(handler, previous);
+        handler.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
+        await DnsTransferKeys.Ensure(api, Pair.KeyName, "bmV3", Cancellation);
+        handler.Requests[^1].PathAndQuery.ShouldBe("/api/settings/set");
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("duplicate")]
+    [InlineData("redacted")]
+    [InlineData("delimiter")]
+    public async Task Incomplete_native_key_custody_refuses_to_replace_other_keys(string condition)
+    {
+        using var handler = new TestHttpMessageHandler();
+        using var http = Client(handler);
+        var existing = Key("external", "c2FmZQ==", "hmac-sha256");
+        switch (condition)
+        {
+            case "missing":
+                handler.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","response":{}}""");
+                break;
+            case "duplicate":
+                Keys(handler, existing, existing);
+                break;
+            case "redacted":
+                Keys(handler, Key("external", "********", "hmac-sha256"));
+                break;
+            default:
+                Keys(handler, Key("external", "c2FmZQ==", "hmac|sha512"));
+                break;
+        }
+
+        var error = await Record.ExceptionAsync(() => DnsTransferKeys.Ensure(new(http), Pair.KeyName, "bmV3", Cancellation));
+        error.ShouldNotBeNull();
+        handler.Requests.Select(x => x.PathAndQuery).ShouldBe(["/api/settings/get"]);
+    }
+
+    [Theory]
+    [InlineData("primaryNameServerAddresses", "192.0.2.100")]
+    [InlineData("primaryZoneTransferProtocol", "Udp")]
+    [InlineData("primaryZoneTransferTsigKeyName", "another")]
+    public async Task A_stored_copy_with_the_wrong_source_protocol_or_key_is_drift(string property, string value)
+    {
+        using var left = new TestHttpMessageHandler();
+        using var right = new TestHttpMessageHandler();
+        using var primary = Client(left);
+        using var secondary = Client(right);
+        var options = Secondary();
+        options[property] = property == "primaryNameServerAddresses" ? new JsonArray(value) : JsonValue.Create(value);
+        Queue(left, Primary());
+        Queue(right, options);
+        var plan = await DnsTransferZone.Read("lab.test", Pair, new(primary), new(secondary), Index("Primary"), Index("Secondary"), Cancellation);
+        plan.ConfigureSecondary.ShouldBeTrue();
+        plan.Blocked.ShouldBeFalse();
+
+        right.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
+        await plan.Apply(Pair, new(primary), new(secondary), Cancellation);
+        right.Requests[^1].PathAndQuery.ShouldBe("/api/zones/options/set");
+        left.Requests.Count.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("zoneTransfer")]
+    [InlineData("zoneTransferNetworkACL")]
+    [InlineData("zoneTransferTsigKeyNames")]
+    [InlineData("notify")]
+    [InlineData("notifyNameServers")]
+    public async Task Previews_and_reconciles_every_primary_transfer_setting(string field)
+    {
+        using var left = new TestHttpMessageHandler();
+        using var right = new TestHttpMessageHandler();
+        using var primary = Client(left);
+        using var secondary = Client(right);
+        var options = Primary();
+        options[field] = field is "zoneTransfer" or "notify" ? JsonValue.Create("None") : new JsonArray("192.0.2.120");
+        Queue(left, options);
+        var plan = await DnsTransferZone.Read("lab.test", Pair, new(primary), new(secondary), Index("Primary"), new Dictionary<string, JsonNode>(), Cancellation);
+        plan.ConfigurePrimary.ShouldBeTrue();
+        plan.CreateSecondary.ShouldBeTrue();
+
+        left.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
+        right.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
+        await plan.Apply(Pair, new(primary), new(secondary), Cancellation);
+        right.Requests[^1].PathAndQuery.ShouldBe("/api/zones/create");
+    }
+
+    [Fact]
+    public async Task Non_owned_zone_types_and_disabled_zones_block_writes_before_the_first_settings_call()
+    {
+        using var handler = new TestHttpMessageHandler();
+        using var http = Client(handler);
+        var api = new TechnitiumApi(http);
+        foreach (var (left, right) in new[] { (Index("Forwarder"), Index("Secondary")), (Index("Primary"), Index("Primary")), (Index("Primary", true), Index("Secondary")), (Index("Primary"), Index("Secondary", true)) })
+        {
+            (await DnsTransferZone.Read("lab.test", Pair, api, api, left, right, Cancellation)).Blocked.ShouldBeTrue();
+        }
+
+        handler.Requests.ShouldBeEmpty();
+    }
+
+}

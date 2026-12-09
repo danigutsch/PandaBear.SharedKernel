@@ -61,16 +61,19 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
         }
     }
 
-    private static Uri? Origin(string? value)
+    /// <summary>Validates an administration origin before sending its credential.</summary>
+    internal static Uri? Origin(string? value)
         => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && uri.AbsolutePath == "/"
             && uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0 ? uri : null;
 
     private string? Password(string? reference)
         => string.IsNullOrWhiteSpace(reference) || reference.Contains('=', StringComparison.Ordinal) ? null : (readSecret ?? Environment.GetEnvironmentVariable)(reference);
 
-    private static HttpClientHandler Transport() => new() { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, CheckCertificateRevocationList = true };
+    /// <summary>Creates a direct, nonredirecting transport for one independent administration session.</summary>
+    internal static HttpClientHandler Transport() => new() { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, CheckCertificateRevocationList = true };
 
-    private static bool IsOperationFailure(Exception error, CancellationToken ct)
+    /// <summary>Identifies bounded native or protocol failures while preserving external cancellation.</summary>
+    internal static bool IsOperationFailure(Exception error, CancellationToken ct)
         => error is HttpRequestException or InvalidDataException or IOException or JsonException or InvalidOperationException or ArgumentException or
             FormatException or OverflowException or TimeoutException || (error is OperationCanceledException && !ct.IsCancellationRequested);
 }

@@ -19,6 +19,19 @@ internal sealed class AuthoritativeDnsReadback(string executable, IPAddress addr
     /// <summary>Queries the independent listener for one declared owner and type.</summary>
     internal async Task<bool> Verify(string zone, AuthoritativeDnsRecord record, CancellationToken ct)
     {
+        var answer = await Query(record.Name, record.Data.Type, ct).ConfigureAwait(false);
+        return answer is not null && Matches(answer, zone, record);
+    }
+
+    /// <summary>Reads the serial from an independent nonrecursive TCP query to this authority.</summary>
+    internal async Task<uint?> Serial(string zone, CancellationToken ct)
+    {
+        var answer = await Query(zone, "SOA", ct).ConfigureAwait(false);
+        return answer is null ? null : DnsSoaAnswer.Serial(answer, zone);
+    }
+
+    private async Task<string?> Query(string owner, string type, CancellationToken ct)
+    {
         var info = new ProcessStartInfo(executable) { UseShellExecute = false };
         info.Environment.Clear();
         if (OperatingSystem.IsWindows())
@@ -27,7 +40,7 @@ internal sealed class AuthoritativeDnsReadback(string executable, IPAddress addr
         }
 
         info.Environment["LC_ALL"] = "C";
-        string[] args = ["-r", "@" + address, "-p", port.ToString(CultureInfo.InvariantCulture), "-q", record.Name + ".", "-t", record.Data.Type,
+        string[] args = ["-r", "@" + address, "-p", port.ToString(CultureInfo.InvariantCulture), "-q", owner + ".", "-t", type,
             "+tcp", "+norecurse", "+noedns", "+time=3", "+tries=1", "+noall", "+comments", "+answer", "+authority", "+unknownformat", "+split=0"];
         foreach (var argument in args)
         {
@@ -35,7 +48,7 @@ internal sealed class AuthoritativeDnsReadback(string executable, IPAddress addr
         }
 
         var output = await runner.Run(info, null, ct).ConfigureAwait(false);
-        return output.ExitCode == 0 && Matches(output.StandardOutput, zone, record);
+        return output.ExitCode == 0 ? output.StandardOutput : null;
     }
 
     /// <summary>Compares an authoritative BIND RFC 3597 answer to the expected record and TTL.</summary>
