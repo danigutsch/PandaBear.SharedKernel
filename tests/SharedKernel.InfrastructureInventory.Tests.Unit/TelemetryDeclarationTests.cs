@@ -1,4 +1,5 @@
 using SharedKernel.Results;
+using SharedKernel.VictoriaMetrics;
 
 namespace SharedKernel.InfrastructureInventory.Tests;
 
@@ -10,6 +11,24 @@ public sealed class TelemetryDeclarationTests
     { JournalStreamFields = ["SYSLOG_IDENTIFIER"] };
 
     private static VictoriaMetricsService Metrics => new("metrics", "example-1", "/srv/metrics", 180) { Http = new("example-net", 8428) };
+
+    [Theory]
+    [InlineData("depth", true)]
+    [InlineData("absent", false)]
+    public void Requires_a_native_selector_for_each_assessed_signal(string selected, bool valid)
+    {
+        var rules = new Dictionary<string, MetricHealthRule>(StringComparer.Ordinal)
+        {
+            [selected] = new(MetricDomain.Nonnegative, MetricComparison.Below, 2)
+        };
+        var metrics = Metrics with
+        {
+            Observations = new Dictionary<string, string>(StringComparer.Ordinal) { ["depth"] = "queue_items" },
+            Assessment = new MetricAssessmentPolicy(4, 0, rules)
+        };
+
+        InventoryValidator.Validate(InventoryFixture.WithServices(metrics)).IsSuccess.ShouldBe(valid);
+    }
 
     [Theory]
     [InlineData("edge.demo-1", true)]

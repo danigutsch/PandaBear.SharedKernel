@@ -26,6 +26,38 @@ public sealed class TelemetrySiteTests
     }
 
     [Fact]
+    public async Task Accepts_site_specific_freshness_and_health_limits_for_declared_signals()
+    {
+        var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+        var loaded = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+        var site = loaded.ShouldBeSuccess();
+        var policy = site.Services.OfType<VictoriaMetricsService>().ShouldHaveSingleItem().Assessment!;
+
+        policy.MaxAgeSeconds.ShouldBe(45);
+        policy.FutureToleranceSeconds.ShouldBe(2);
+        policy.Signals["queue_depth"].Threshold.ShouldBe(12);
+    }
+
+    [Theory]
+    [InlineData("maxAgeSeconds: 45", "maxAgeSeconds: -2")]
+    [InlineData("futureToleranceSeconds: 2", "futureToleranceSeconds: 0.1")]
+    [InlineData("signals:", "rules:")]
+    [InlineData("queue_depth: {domain", "unselected: {domain")]
+    [InlineData("domain: nonnegative, below: 12", "domain: many, below: 12")]
+    [InlineData("domain: nonnegative, below: 12", "below: 12")]
+    [InlineData("domain: nonnegative, below: 12", "domain: finite, equal: -1, below: 12")]
+    [InlineData("below: 12", "above: 5")]
+    [InlineData("below: 12", "atLeast: NaN")]
+    [InlineData("below: 12", "equal: not-a-number")]
+    [InlineData("queue_depth: {domain: nonnegative, below: 12}", "{}")]
+    [InlineData("queue_depth: {domain: nonnegative, below: 12}", "[]")]
+    public async Task Refuses_unknown_or_ambiguous_policy_before_contacting_the_store(string from, string to)
+    {
+        var yaml = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), TestContext.Current.CancellationToken);
+        InventoryYamlReader.Read(yaml.Replace(from, to, StringComparison.Ordinal)).IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Accepts_reviewed_scrape_configuration_and_separate_credentials()
     {
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
