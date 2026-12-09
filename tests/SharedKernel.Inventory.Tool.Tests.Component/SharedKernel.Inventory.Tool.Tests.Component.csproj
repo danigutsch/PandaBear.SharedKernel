@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <None Include="../../samples/homelab/apphost/paperless*.yaml" Link="Sites/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/authentik.yaml" Link="Sites/authentik.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/authentik-lab.sops.yaml" Link="Sites/authentik-lab.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/authentik/*.yaml" Link="Sites/authentik/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

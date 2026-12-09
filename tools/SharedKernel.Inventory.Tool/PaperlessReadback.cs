@@ -1,0 +1,76 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using SharedKernel.BuildingBlocks;
+using SharedKernel.InfrastructureInventory;
+using SharedKernel.Results;
+using SharedKernel.Secrets;
+
+namespace SharedKernel.Inventory.Tool;
+
+/// <summary>Checks an original's bytes through the application's protected download, with an independent size and digest.</summary>
+internal static class PaperlessReadback
+{
+    /// <summary>Requires an anonymous challenge and streams the exact original for the declared read credential.</summary>
+    internal static async Task<Result> Check(HttpClient client, PaperlessService service, SecretBytes secret, CancellationToken token)
+    {
+        var receipt = service.Library.Readback;
+        var uri = new Uri(service.ExternalUrl, string.Create(CultureInfo.InvariantCulture, $"/api/documents/{receipt.DocumentId}/download/?original=true"));
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromMinutes(5));
+            var ct = timeout.Token;
+            using var challenge = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (challenge.StatusCode is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
+            {
+                return Result.Error("The document endpoint did not require a credential.");
+            }
+
+            var credential = secret.RevealUtf8();
+            if (credential.Length != 40 || !credential.All(char.IsAsciiHexDigit))
+            {
+                return Result.Error("The supplied document-read token is invalid.");
+            }
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Token", credential);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (response.StatusCode != HttpStatusCode.OK || (response.Content.Headers.ContentLength is { } size && size != receipt.OriginalBytes))
+            {
+                return Result.Error("The protected original was unavailable or its length differed.");
+            }
+
+            var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            await using (source.ConfigureAwait(false))
+            {
+                return await Matches(source, receipt, ct).ConfigureAwait(false) ? Result.Ok() : Result.Error("The protected original disagreed with the retained receipt.");
+            }
+        }
+        catch (Exception exception) when (exception.ShouldHandleAsFailure(token) && exception is HttpRequestException or IOException or OperationCanceledException)
+        {
+            return Result.Error("The protected original could not be verified.");
+        }
+    }
+
+    private static async Task<bool> Matches(Stream source, PaperlessReceipt receipt, CancellationToken token)
+    {
+        var buffer = new byte[32768];
+        long length = 0;
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        int read;
+        while ((read = await source.ReadAsync(buffer, token).ConfigureAwait(false)) != 0)
+        {
+            length += read;
+            if (length > receipt.OriginalBytes)
+            {
+                return false;
+            }
+
+            digest.AppendData(buffer.AsSpan(0, read));
+        }
+
+        return length == receipt.OriginalBytes && Convert.ToHexStringLower(digest.GetHashAndReset()) == receipt.OriginalSha256;
+    }
+}
