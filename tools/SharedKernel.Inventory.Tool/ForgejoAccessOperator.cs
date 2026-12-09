@@ -6,7 +6,9 @@ namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Converges the declared people into one organization team. A declared person who has never logged in has no account yet and is reported as
-/// pending first login, not as an error. People in the team who are not declared are reported and never removed.
+/// pending first login, not as an error. People in the team who are not declared are reported and never removed. Declared SSH keys are added to
+/// existing accounts and compared by type and body; live keys that are not declared are reported and never removed, and a key that another
+/// account already holds is refused by Forgejo and fails the run without moving it.
 /// </summary>
 internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
 {
@@ -41,11 +43,13 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
         var members = (await api.List($"teams/{id.ToString(CultureInfo.InvariantCulture)}/members", ct).ConfigureAwait(false)).Select(static user => ForgejoApi.Text(user, "login")).ToArray();
         var memberSet = members.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var declared = declaration.Members.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var keys = declaration.Keys.Count > 0 ? await ForgejoKeyPlanner.Build(api, declaration.Keys, accounts, ct).ConfigureAwait(false) : null;
         return new(id,
             [.. declaration.Members.Where(login => accounts.Contains(login) && !memberSet.Contains(login))],
             [.. declaration.Members.Where(login => !accounts.Contains(login))],
             [.. declaration.Members.Where(memberSet.Contains)],
-            [.. members.Where(login => !declared.Contains(login)).Order(StringComparer.OrdinalIgnoreCase)]);
+            [.. members.Where(login => !declared.Contains(login)).Order(StringComparer.OrdinalIgnoreCase)],
+            keys);
     }
 
     private static async Task<int> Execute(TextWriter output, ForgejoApi api, ForgejoOwnersDeclaration declaration, string verb, CancellationToken ct)
@@ -63,9 +67,30 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
             await output.WriteLineAsync($"OK {login}: added to {declaration.Organization}/{declaration.Team}".AsMemory(), ct).ConfigureAwait(false);
         }
 
+        foreach (var entry in plan.Keys?.Add ?? [])
+        {
+            await AddKey(output, api, entry, ct).ConfigureAwait(false);
+        }
+
         await output.WriteLineAsync("--- re-verify ---".AsMemory(), ct).ConfigureAwait(false);
         var final = await Build(api, declaration, ct).ConfigureAwait(false);
         await final.Report(output, declaration, ct).ConfigureAwait(false);
         return final.Converged ? 0 : 1;
+    }
+
+    private static async Task AddKey(TextWriter output, ForgejoApi api, ForgejoKeyEntry entry, CancellationToken ct)
+    {
+        var body = new JsonObject { ["title"] = ForgejoKeyMaterial.Title(entry.Login, entry.Key), ["key"] = entry.Key };
+        try
+        {
+            await api.Send(HttpMethod.Post, $"admin/users/{Uri.EscapeDataString(entry.Login)}/keys", body, ct).ConfigureAwait(false);
+        }
+        catch (HttpRequestException)
+        {
+            await output.WriteLineAsync($"FAIL {entry.Login}: ssh key {ForgejoKeyMaterial.Fingerprint(entry.Key)} was refused by Forgejo and nothing was moved. A key that another account already holds is refused this way.".AsMemory(), ct).ConfigureAwait(false);
+            throw;
+        }
+
+        await output.WriteLineAsync($"OK {entry.Login}: ssh key {ForgejoKeyMaterial.Fingerprint(entry.Key)} added".AsMemory(), ct).ConfigureAwait(false);
     }
 }

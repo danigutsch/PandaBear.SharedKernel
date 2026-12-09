@@ -324,7 +324,7 @@ The tool reads the existing entries of the `mjpeg` handler and does nothing when
 
 ## Govern a Forgejo instance
 
-`inventory forgejo protection plan|apply|verify --site forgejo.yml` converges the branch protection of declared repositories. `inventory forgejo access plan|apply|verify --site forgejo.yml` converges the members of one organization team. Both read one private, versioned declaration. The declaration names the API token by environment variable and never holds it. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token.
+`inventory forgejo protection plan|apply|verify --site forgejo.yml` converges the branch protection of declared repositories. `inventory forgejo protection audit --site forgejo.yml` finds merges that landed before their required checks were green. `inventory forgejo access plan|apply|verify --site forgejo.yml` converges the members of one organization team and the SSH keys of declared people. All read one private, versioned declaration. The declaration names the API token by environment variable and never holds it. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token.
 
 ```yaml
 version: 1
@@ -343,12 +343,21 @@ protection:
   unprotected:
     - repo: acme/scratch
       reason: scratch space with no merge gate
+  knownOverrides:                     # optional: merges that were looked at; see Audit
+    - repo: acme/widgets
+      pull: 12
+      reason: the runner was down, every check passed afterwards   # optional
+      mergedAt: 2026-03-01T10:00:00Z                               # optional, informational
 access:
   organization: acme
   team: Owners                        # default: Owners
   admins:
     - alice
     - bob
+  keys:                               # optional; public keys are declared inline
+    - login: alice
+      publicKeys:
+        - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... alice@laptop"
 ```
 
 `server` is an HTTPS origin; plain HTTP is accepted only for a loopback address. Each command needs its own section, and every key is checked exactly. Use a token with site administrator scope: the tool lists `/admin/orgs`, `/admin/users` and their repositories so that a repository nobody declared cannot read as protected.
@@ -362,11 +371,22 @@ Protection:
 - `apply` is refused when a required status context was never reported on the last five pull requests of the repository, or the repository has no pull request: such a context would block every pull request forever while the settings page still looks correct. It is also refused for a listed repository that is neither declared nor exempt, a declared or exempt repository that is not listed, an exempt repository that still has a rule, a rule on a branch that is not the default branch, and an empty listing.
 - Rules that the declaration does not mention are reported and never deleted.
 
+Audit:
+
+- `audit` only reads. For every declared repository with required status checks it reads the last 30 closed pull requests (most recently updated first), keeps the merged ones that were merged after the branch rule was created, and reads each head commit's statuses. A check counts against a merge when its first `success` came after the merge and either the head carries a status for that context or the repository was already reporting the context by the merge time. Any state counts as proof that a context was being reported. A context that did not exist yet does not make older merges look forced.
+- Times are compared as instants. A green at exactly the merge time is not late.
+- A merge that no `knownOverrides` entry (matched by repository and pull request number) explains is printed as `OVERRIDE` and makes the audit exit 1. An explained merge is printed as `ACKNOWLEDGED` with its reason and does not fail the audit. Nothing can stop a site administrator merging past a check and Forgejo keeps no audit log, so the audit is detection, not restriction. Run it next to `verify`; `verify` does not repeat it.
+- A known override needs `repo` and `pull`. `reason` and `mergedAt` are optional and are not used to match. The same pull request may not be listed twice.
+
 Access:
 
 - `plan` reports who `apply` would add. `verify` exits 1 when a declared person who has an account is missing from the team.
 - A declared person with no account yet is reported as pending first login and is not an error.
 - People in the team who are not declared are reported and never removed. `apply` adds the missing people, then reads again and requires a match.
+- `keys` declares SSH public keys per login; the person need not be in `admins`. A key is identified by its type and base64 body, never by its comment. `plan` and `verify` report a declared key that the account lacks as `DRIFT`; `apply` adds it under the first word of its comment as title, or `<login>-declared`, then reads the keys again and requires a match.
+- A person with no account yet is reported as `declared ssh keys wait for first login` and is not an error. A live key of a declared person that is not declared is reported and never removed.
+- A key that another account already holds is not detected in advance. Forgejo refuses to add it, `apply` prints `FAIL`, exits 1 and stops, and nothing is moved or removed.
+- Keys are validated before any request: one line, a type starting `ssh-`, `ecdsa-` or `sk-`, a base64 body, and an optional comment word of at most 128 characters. A person or key body may be declared only once.
 
 ## Audit and re-apply Authentik
 
