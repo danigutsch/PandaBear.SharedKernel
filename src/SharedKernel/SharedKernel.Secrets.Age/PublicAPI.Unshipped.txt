@@ -7,3 +7,6 @@ SharedKernel.Secrets.Age.ProcessAgeTool.GenerateIdentity(SharedKernel.Secrets.Ag
 SharedKernel.Secrets.Age.ProcessAgeTool.ProcessAgeTool(SharedKernel.Secrets.IToolRunner! runner, string! agePath, string! ageKeygenPath) -> void
 SharedKernel.Secrets.Age.ProcessAgeTool.DecryptFile(SharedKernel.Secrets.AgeIdentityRef! identity, string! source, string! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
 SharedKernel.Secrets.Age.ProcessAgeTool.EncryptFile(SharedKernel.Secrets.AgeRecipientSet! recipients, string! source, string! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Secrets.Age.NativeIdentityReader
+SharedKernel.Secrets.Age.NativeIdentityReader.NativeIdentityReader(SharedKernel.Secrets.IToolRunner! runner, string! ageKeygenPath) -> void
+SharedKernel.Secrets.Age.NativeIdentityReader.Read(System.ReadOnlyMemory<byte> identity, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.AgeRecipient!>>!

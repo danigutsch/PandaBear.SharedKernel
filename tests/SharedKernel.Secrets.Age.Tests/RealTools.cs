@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using SharedKernel.Results;
+
 namespace SharedKernel.Secrets.Age.Tests;
 
 /// <summary>Finds the real age and age-keygen programs in the absolute directories of PATH, so integration tests can skip when they are absent.</summary>
@@ -19,6 +22,26 @@ internal static class RealTools
         var recipientResult = await Age().GenerateIdentity(identity, cancellationToken);
         var recipient = recipientResult.ShouldBeSuccess();
         return (identity, recipient);
+    }
+
+    /// <summary>Reads one or more generated keys through the recipient inspector and clears the input buffer.</summary>
+    internal static async Task<Result<AgeRecipient>> ReadFiles(NativeIdentityReader reader, CancellationToken ct, params string[] paths)
+    {
+        using var bytes = new MemoryStream(checked((int)paths.Sum(path => new FileInfo(path).Length)));
+        try
+        {
+            foreach (var path in paths)
+            {
+                using var source = File.OpenRead(path);
+                await source.CopyToAsync(bytes, ct);
+            }
+
+            return await reader.Read(bytes.GetBuffer().AsMemory(0, (int)bytes.Length), ct);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes.GetBuffer());
+        }
     }
 
     private static string? Find(string command)

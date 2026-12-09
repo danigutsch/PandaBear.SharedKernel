@@ -91,3 +91,5 @@ SharedKernel.IO.DeliveryBatch.Cursor.get -> string!
 SharedKernel.IO.DeliveryBatch.DeliveryBatch(string! cursor, System.ReadOnlyMemory<byte> payload) -> void
 SharedKernel.IO.DeliveryBatch.Payload.get -> System.ReadOnlyMemory<byte>
 static SharedKernel.IO.CheckpointedDelivery.Run(string! directory, int maximumPayload, bool apply, System.Func<string?, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.IO.DeliveryBatch?>!>! read, System.Func<System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! send, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+SharedKernel.IO.LinuxRegularFile
+static SharedKernel.IO.LinuxRegularFile.OpenRead(string! path, bool requireOwnerOnly = false) -> Microsoft.Win32.SafeHandles.SafeFileHandle!

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using SharedKernel.IO;
 
 namespace SharedKernel.Secrets;
 
@@ -10,15 +11,15 @@ internal static unsafe partial class MoveNative
     /// <exception cref="IOException">The entry cannot be opened with the required type.</exception>
     internal static SafeFileHandle OpenUnix(int parent, string name, bool directory)
     {
-        const int linuxNoFollowCloseOnExec = 0x20000 | 0x80000;
+        if (OperatingSystem.IsLinux())
+        {
+            return LinuxFileEntry.OpenAt(parent, name, directory, requireInode: !directory);
+        }
+
         const int macNoFollowCloseOnExec = 0x100 | 0x01000000;
-        const int linuxDirectory = 0x10000;
         const int macDirectory = 0x00100000;
-        const int linuxNonBlockingNoControllingTerminal = 0x800 | 0x100;
         const int macNonBlockingNoControllingTerminal = 4 | 0x20000;
-        int flags = OperatingSystem.IsMacOS()
-            ? macNoFollowCloseOnExec | (directory ? macDirectory : macNonBlockingNoControllingTerminal)
-            : linuxNoFollowCloseOnExec | (directory ? linuxDirectory : linuxNonBlockingNoControllingTerminal);
+        int flags = macNoFollowCloseOnExec | (directory ? macDirectory : macNonBlockingNoControllingTerminal);
         var handle = OpenAt(parent, name, flags);
         try
         {
@@ -51,21 +52,14 @@ internal static unsafe partial class MoveNative
 
     private static (ushort Mode, ulong Device, ulong Inode) Status(SafeFileHandle file)
     {
-        // statx is 256 bytes. Darwin's 64-bit struct stat also fits in this buffer.
-        byte* info = stackalloc byte[256];
         if (OperatingSystem.IsLinux())
         {
-            // AT_EMPTY_PATH asks about this descriptor. Request STATX_TYPE | STATX_INO.
-            if (Statx(file, "", 0x1000, 0x101, info) != 0 || (*(uint*)info & 0x101) != 0x101)
-            {
-                throw new IOException("The identity of a held repository entry could not be read.");
-            }
-
-            ulong device = ((ulong)*(uint*)(info + 136) << 32) | *(uint*)(info + 140);
-            return (*(ushort*)(info + 28), device, *(ulong*)(info + 32));
+            var status = LinuxFileEntry.ReadStatus(file, LinuxFileEntry.Type | LinuxFileEntry.Inode);
+            return (status.Mode, status.Device, status.Inode);
         }
 
         // Darwin arm64 uses the 64-bit inode layout; x64 exports that ABI with a suffix.
+        byte* info = stackalloc byte[256];
         int result = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? MacStat(file, info) : MacStat64(file, info);
         return result == 0
             ? (*(ushort*)(info + 4), *(uint*)info, *(ulong*)(info + 8))
@@ -118,10 +112,6 @@ internal static unsafe partial class MoveNative
     [LibraryImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetFileAttributes(SafeFileHandle file, int informationClass, uint* attributes, uint size);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8)]
-    private static partial int Statx(SafeFileHandle fd, string path, int flags, uint mask, byte* status);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("libSystem.B.dylib", EntryPoint = "fstat")]
