@@ -1,0 +1,8 @@
+groups:
+  - name: workshop
+    rules:
+      - alert: QueueBacklog
+        expr: queue_items > 12
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: The workshop queue is growing.}

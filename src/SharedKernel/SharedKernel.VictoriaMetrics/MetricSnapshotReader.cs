@@ -1,6 +1,4 @@
-using System.Net;
 using System.Text.Json;
-using SharedKernel.IO;
 using SharedKernel.Results;
 
 namespace SharedKernel.VictoriaMetrics;
@@ -32,8 +30,7 @@ public static class MetricSnapshotReader
         ArgumentNullException.ThrowIfNull(origin);
         ArgumentNullException.ThrowIfNull(selectors);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!origin.IsAbsoluteUri || origin.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(origin.UserInfo)
-            || !string.IsNullOrEmpty(origin.Query) || !string.IsNullOrEmpty(origin.Fragment))
+        if (!MetricQuery.ValidOrigin(origin))
         {
             return Result.Error<IReadOnlyDictionary<string, MetricSample?>>("Supply a metrics endpoint without user information, query or fragment.");
         }
@@ -74,42 +71,18 @@ public static class MetricSnapshotReader
 
     private static async Task<Result<JsonElement>> Query(HttpClient client, Uri origin, string expression, CancellationToken token)
     {
-        try
+        var response = await MetricQuery.Instant(expression).Read(client, origin, token).ConfigureAwait(false);
+        if (response.IsFailure)
         {
-            var url = new UriBuilder(origin) { Path = origin.AbsolutePath.TrimEnd('/') + "/api/v1/query", Query = "query=" + Uri.EscapeDataString(expression) }.Uri;
-            using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
-            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            {
-                return Result.Forbidden<JsonElement>("Metrics authorization was refused.");
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return Result.Unavailable<JsonElement>("The metrics query could not be completed.");
-            }
-
-            var bytes = await BoundedReader.ReadContent(response.Content, 2 * 1024 * 1024, token).ConfigureAwait(false);
-            if (bytes is null)
-            {
-                return Result.Unavailable<JsonElement>("The metrics response exceeded the supported size.");
-            }
-
-            using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false });
-            var root = document.RootElement;
-            if (root.GetProperty("status").GetString() == "success" && root.TryGetProperty("data", out var data)
-                && data.GetProperty("resultType").GetString() == "vector" && data.GetProperty("result") is { ValueKind: JsonValueKind.Array } vector)
-            {
-                return Result.Ok(vector.Clone());
-            }
+            return response.Status == ResultStatus.Forbidden ? Result.Forbidden<JsonElement>("Metrics authorization was refused.")
+                : Result.Unavailable<JsonElement>("The metrics query could not be completed.");
         }
-        catch (OperationCanceledException)
+
+        var data = response.Value;
+        if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("resultType", out var type) && type.ValueKind == JsonValueKind.String
+            && type.GetString() == "vector" && data.TryGetProperty("result", out var vector) && vector.ValueKind == JsonValueKind.Array)
         {
-            token.ThrowIfCancellationRequested();
-            return Result.Unavailable<JsonElement>("The metrics query timed out.");
-        }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException or InvalidOperationException or KeyNotFoundException or UriFormatException)
-        {
-            return Result.Unavailable<JsonElement>("The metrics query could not be completed.");
+            return Result.Ok(vector);
         }
 
         return Result.Unavailable<JsonElement>("The metrics store did not return an instant vector.");

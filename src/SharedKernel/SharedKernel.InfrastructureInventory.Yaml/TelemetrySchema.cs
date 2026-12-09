@@ -38,6 +38,7 @@ internal static class TelemetrySchema
             var observations = service.Remove("observations", out var selected)
                 ? ReadObservations(selected) : new Dictionary<string, string>(StringComparer.Ordinal);
             var assessment = service.Remove("assessment", out var policy) ? AssessmentSchema.Read(policy) : null;
+            var rules = service.Remove("rules", out var source) ? ReadRules(source) : null;
             Fields(service, "VictoriaMetrics service", "id", "type", "host", "storageRoot", "retentionDays");
             return new VictoriaMetricsService(Field("id"), Field("host"), Field("storageRoot"), Integer(service, "retentionDays"))
             {
@@ -45,7 +46,8 @@ internal static class TelemetrySchema
                 Scrape = scrape,
                 ExternalNetworks = networks,
                 Observations = observations,
-                Assessment = assessment
+                Assessment = assessment,
+                Rules = rules
             };
         }
 
@@ -62,6 +64,12 @@ internal static class TelemetrySchema
             Http = http,
             JournalStreamFields = Sequence(service, "journalStreamFields", item => Text(item, "journal stream field"))
         };
+    }
+
+    private static MetricRuleSource ReadRules(JsonNode? node)
+    {
+        var fields = Fields(node, "metrics rule source", "directory", "evaluatorQuery");
+        return new MetricRuleSource(Text(fields["directory"], "directory"), Text(fields["evaluatorQuery"], "evaluatorQuery"));
     }
 
     private static Dictionary<string, string> ReadObservations(JsonNode? node) =>

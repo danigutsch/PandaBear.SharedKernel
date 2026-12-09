@@ -44,3 +44,11 @@ SharedKernel.VictoriaMetrics.MetricStatus.Invalid = 1 -> SharedKernel.VictoriaMe
 SharedKernel.VictoriaMetrics.MetricStatus.Unhealthy = 2 -> SharedKernel.VictoriaMetrics.MetricStatus
 SharedKernel.VictoriaMetrics.MetricStatus.Unknown = 0 -> SharedKernel.VictoriaMetrics.MetricStatus
 static SharedKernel.VictoriaMetrics.MetricHealthRule.Parse(string! domain, string! comparison, string! threshold) -> SharedKernel.VictoriaMetrics.MetricHealthRule!
+SharedKernel.VictoriaMetrics.MetricQuery
+SharedKernel.VictoriaMetrics.MetricQuery.Read(System.Net.Http.HttpClient! client, System.Uri! origin, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Text.Json.JsonElement>>!
+static SharedKernel.VictoriaMetrics.MetricQuery.Cardinality(int top, string? label = null) -> SharedKernel.VictoriaMetrics.MetricQuery!
+static SharedKernel.VictoriaMetrics.MetricQuery.Instant(string! expression, string? step = null) -> SharedKernel.VictoriaMetrics.MetricQuery!
+static SharedKernel.VictoriaMetrics.MetricQuery.LabelValues(string! label, string? selector = null) -> SharedKernel.VictoriaMetrics.MetricQuery!
+static SharedKernel.VictoriaMetrics.MetricQuery.Labels(string? selector = null) -> SharedKernel.VictoriaMetrics.MetricQuery!
+static SharedKernel.VictoriaMetrics.MetricQuery.Range(string! expression, string! start, string! end, string! step) -> SharedKernel.VictoriaMetrics.MetricQuery!
+static SharedKernel.VictoriaMetrics.MetricQuery.Series(string! selector) -> SharedKernel.VictoriaMetrics.MetricQuery!
