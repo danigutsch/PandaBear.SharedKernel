@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SharedKernel.Results;
@@ -16,18 +17,33 @@ internal static class MetricAlertOutput
             return;
         }
 
-        var data = health.Value;
-        if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.Array
-            || result.GetArrayLength() != 1 || !result[0].TryGetProperty("value", out var point) || point.ValueKind != JsonValueKind.Array || point.GetArrayLength() < 2)
+        var reading = Liveness(health.Value);
+        if (reading is null)
         {
             output.WriteLine("NOTE  The evaluator has no unambiguous liveness reading. An empty alert list proves nothing.");
-            return;
         }
-
-        if (MetricQueryOutput.Number(point[1].GetString()!) != 1)
+        else if (reading == 0)
         {
             output.WriteLine("NOTE  The evaluator is DOWN. The alert list is its last written state.");
         }
+    }
+
+    private static double? Liveness(JsonElement data)
+    {
+        if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("result", out var rows)
+            || rows.ValueKind != JsonValueKind.Array || rows.GetArrayLength() != 1)
+        {
+            return null;
+        }
+
+        var row = rows[0];
+        if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty("value", out var point)
+            || point.ValueKind != JsonValueKind.Array || point.GetArrayLength() != 2 || point[1].ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        return double.TryParse(point[1].GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var reading) && reading is 0 or 1 ? reading : null;
     }
 
     /// <summary>Displays alert labels and corresponding rule expressions in state and name order.</summary>

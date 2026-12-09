@@ -1,3 +1,4 @@
+using SharedKernel.IO;
 using SharedKernel.Results;
 using SharedKernel.VictoriaMetrics;
 
@@ -29,7 +30,7 @@ internal static class TelemetryValidation
     /// <summary>Checks the optional native query set before the site can be used.</summary>
     internal static void ValidateObservations(VictoriaMetricsService service, string field, ValidationErrors errors)
     {
-        if (service.Rules is { } rules && (!SharedKernel.IO.RepositoryPath.IsValid(rules.Directory) || rules.Directory.Any(char.IsControl)
+        if (service.Rules is { } rules && (!RepositoryPath.IsValid(rules.Directory) || rules.Directory.Any(char.IsControl)
             || string.IsNullOrWhiteSpace(rules.EvaluatorQuery)))
         {
             errors.Add(field + ".rules", "Declare a site-relative rule directory and a nonempty evaluator query.");

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.InputNormalization;
 using SharedKernel.Results;
 using SharedKernel.VictoriaMetrics;
 
@@ -46,7 +47,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
             var read = await Read(view.Query!, origin, token).ConfigureAwait(false);
             if (read.IsFailure)
             {
-                var subject = view.Subject is null ? view.View : SharedKernel.InputNormalization.ControlCharacters.Escape(view.Subject);
+                var subject = view.Subject is null ? view.View : ControlCharacters.Escape(view.Subject);
                 return Fail(subject + " — " + read.ErrorDetails.Detail, read.Status == ResultStatus.Unavailable ? 2 : 1);
             }
 

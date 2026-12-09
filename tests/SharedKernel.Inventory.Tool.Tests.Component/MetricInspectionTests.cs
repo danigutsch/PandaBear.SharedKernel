@@ -78,6 +78,35 @@ public sealed class MetricInspectionTests
     }
 
     [Theory]
+    [InlineData("""{"result":[null]}""")]
+    [InlineData("""{"result":[{"value":[12,"unknown"]}]}""")]
+    [InlineData("""{"result":[{"value":[12,"NaN"]}]}""")]
+    [InlineData("""{"result":[{"value":[12,"2"]}]}""")]
+    public async Task An_unreadable_evaluator_keeps_the_observed_alerts_and_marks_their_freshness_unknown(string health)
+    {
+        using var native = new TestHttpMessageHandler();
+        native.Enqueue(MetricInspectionFixture.Reply(Alerts));
+        native.Enqueue(MetricInspectionFixture.Reply(health));
+        var result = await MetricInspectionFixture.Invoke(native, ["alerts"]);
+        result.Exit.ShouldBe(0, result.Error);
+        result.Output.ShouldContain("no unambiguous liveness reading", StringComparison.Ordinal);
+        result.Output.ShouldContain("QueueBacklog", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("is DOWN", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_empty_alert_list_reports_whether_the_evaluator_is_down()
+    {
+        using var native = new TestHttpMessageHandler();
+        native.Enqueue(MetricInspectionFixture.Reply("""{"result":[]}"""));
+        native.Enqueue(MetricInspectionFixture.Reply("""{"result":[{"value":[12,"0.0"]}]}"""));
+        var result = await MetricInspectionFixture.Invoke(native, ["alerts"]);
+        result.Exit.ShouldBe(0, result.Error);
+        result.Output.ShouldContain("The evaluator is DOWN", StringComparison.Ordinal);
+        result.Output.ShouldContain("no ALERTS series", StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(false, "QueueBacklog", "severity: warning")]
     [InlineData(true, "QueueBacklog", "warehouse.yml")]
     [InlineData(true, "missing", "[]")]
