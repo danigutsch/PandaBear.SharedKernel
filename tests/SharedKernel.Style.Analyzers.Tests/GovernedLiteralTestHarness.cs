@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.CSharp;
+using SharedKernel.Testing.Roslyn;
 
 namespace SharedKernel.Style.Analyzers.Tests;
 
@@ -19,9 +19,12 @@ internal static class GovernedLiteralTestHarness
     {
         var compilation = AnalyzerTestHarness.CreateCompilation(source, assemblyName: "Production")
             .RemoveAllSyntaxTrees().AddSyntaxTrees(CSharpSyntaxTree.ParseText(source, path: "Consumer.cs"));
-        var options = new AnalyzerOptions(catalog is null ? [] : [new CatalogText(catalog)]);
-        return await compilation.WithAnalyzers([new StyleAnalyzer()], options)
-            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+        ImmutableArray<AdditionalText> additionalFiles = catalog is null ? [] : [new TestAdditionalText("GovernedLiterals.txt", catalog)];
+        return await AnalyzerRun.GetDiagnostics(
+            compilation,
+            new StyleAnalyzer(),
+            additionalFiles,
+            cancellationToken: TestContext.Current.CancellationToken);
     }
 
 }

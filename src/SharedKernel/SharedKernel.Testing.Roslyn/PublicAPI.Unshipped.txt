@@ -58,3 +58,8 @@ SharedKernel.Testing.Roslyn.CodeFixWorkspaceOptions.DocumentPath.get -> string!
 SharedKernel.Testing.Roslyn.CodeFixWorkspaceOptions.DocumentPath.init -> void
 SharedKernel.Testing.Roslyn.CodeFixWorkspaceOptions.NullableContextOptions.get -> Microsoft.CodeAnalysis.NullableContextOptions
 SharedKernel.Testing.Roslyn.CodeFixWorkspaceOptions.NullableContextOptions.init -> void
+static SharedKernel.Testing.Roslyn.AnalyzerRun.GetDiagnostics(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer! analyzer, System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.AdditionalText!> additionalFiles, Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptionsProvider? optionsProvider = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.Diagnostic!>>!
+SharedKernel.Testing.Roslyn.TestAdditionalText
+SharedKernel.Testing.Roslyn.TestAdditionalText.TestAdditionalText(string! path, string! content) -> void
+override SharedKernel.Testing.Roslyn.TestAdditionalText.Path.get -> string!
+override SharedKernel.Testing.Roslyn.TestAdditionalText.GetText(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Microsoft.CodeAnalysis.Text.SourceText!
