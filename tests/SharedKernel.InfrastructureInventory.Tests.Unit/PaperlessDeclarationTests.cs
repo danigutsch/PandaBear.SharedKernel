@@ -9,6 +9,8 @@ public sealed class PaperlessDeclarationTests
     [InlineData("bind-source", false)]
     [InlineData("relative-library", false)]
     [InlineData("foreign-root", false)]
+    [InlineData("stage-overlap", false)]
+    [InlineData("state-overlap", false)]
     [InlineData("other-library", false)]
     [InlineData("db-collision", false)]
     [InlineData("broker-collision", false)]
@@ -48,6 +50,14 @@ public sealed class PaperlessDeclarationTests
         var site = fault == "other-library"
             ? InventoryFixture.WithServices(archive, archive with { Id = "other", StorageRoot = "/srv/other", Library = library with { Root = library.Root + "/child" } })
             : InventoryFixture.WithServices(colocated, archive);
+
+        if (fault is "stage-overlap" or "state-overlap")
+        {
+            var access = new ManagementSsh("example-net", 22, "operator", "pins/host", "SITE_KEY");
+            var management = new HostManagement(access, "documents", fault == "stage-overlap" ? root + "/stage" : "/srv/stage",
+                fault == "state-overlap" ? root + "/state" : "/srv/deployment");
+            site = site with { Hosts = [site.Hosts[0] with { Management = management }] };
+        }
 
         InventoryValidator.Validate(site).IsSuccess.ShouldBe(allowed);
     }

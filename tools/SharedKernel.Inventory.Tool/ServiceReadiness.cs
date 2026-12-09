@@ -11,6 +11,7 @@ internal static class ServiceReadiness
     internal static async Task<string?> Check(IProcessRunner observer, InventoryHost host, ServiceMember member, string container, CancellationToken token)
         => member.Owner switch
         {
+            PaperlessService archive when member.Name == archive.Id => await GuestPaperlessReadback.Check(observer, host, archive, container, token).ConfigureAwait(false) ? null : "restore protected document original for " + archive.Id,
             AuthentikService identity when member.Name == identity.Id => await GuestIdentityReadback.Check(observer, host, identity, token).ConfigureAwait(false) ? null : "restore OIDC discovery for " + identity.Id,
             ForgejoService forge => await ForgejoReady(observer, host, forge, token).ConfigureAwait(false) ? null : "restore Forgejo API readiness for " + member.Name,
             SyncthingService sync => await SyncthingReadback.Check(observer, sync, container, token).ConfigureAwait(false) ? null : "restore Syncthing control settings for " + member.Name,

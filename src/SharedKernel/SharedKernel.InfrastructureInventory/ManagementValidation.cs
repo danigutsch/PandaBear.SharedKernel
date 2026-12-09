@@ -54,10 +54,12 @@ internal static class ManagementValidation
         {
             errors.Add(field, "Guest working directories require absolute paths with literal directory names.");
         }
-        else if (Overlaps(stage, state) || services.Any(service => Overlaps(service.StorageRoot, stage) || Overlaps(service.StorageRoot, state)))
+        else if (Overlaps(stage, state) || services.Any(service => Conflicts(service.StorageRoot) || service is PaperlessService archive && Conflicts(archive.Library.Root)))
         {
             errors.Add(field, "Staging, deployment state and service data require disjoint directories.");
         }
+
+        bool Conflicts(string root) => Overlaps(root, stage) || Overlaps(root, state);
     }
 
     private static bool GuestPath(string path) => path.StartsWith('/', StringComparison.Ordinal)

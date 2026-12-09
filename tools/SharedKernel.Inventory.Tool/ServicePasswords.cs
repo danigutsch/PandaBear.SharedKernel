@@ -69,7 +69,7 @@ internal sealed class ServicePasswords : IDisposable
         values[service.Identity.Bindings.Single(binding => binding.Variable == "AK_ADMIN_TOKEN").Password.ComposeVariable];
 
     /// <summary>Copies one password into caller-owned memory for a single authentication probe.</summary>
-    internal byte[] ForDatabase(PostgresService database) => values[database.ComposePasswordVariable].AsSpan().ToArray();
+    internal byte[] Copy(ServicePassword credential) => values[credential.ComposeVariable].AsSpan().ToArray();
 
     /// <summary>Builds a curl configuration carrying one HTTP basic credential over the private input pipe.</summary>
     internal byte[] ForLogs(VictoriaLogsService service)

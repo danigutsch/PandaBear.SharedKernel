@@ -1,4 +1,3 @@
-using System.Globalization;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Docker.Resources.ComposeNodes;
@@ -31,7 +30,7 @@ internal static class PaperlessComposition
                     env["PAPERLESS_DBPASS"] = database.Resource.PasswordParameter;
                     env["PAPERLESS_REDIS"] = ReferenceExpression.Create($"redis://{endpoint.Property(EndpointProperty.Host)}:{endpoint.Property(EndpointProperty.Port)}/0");
                 });
-            Configure(builder, web, service);
+            PaperlessEnvironment.Configure(builder, web, service);
             PaperlessStorage.Attach(web, service, disposable);
             web.PublishAsDockerComposeService((_, node) =>
             {
@@ -43,33 +42,6 @@ internal static class PaperlessComposition
                 node.DependsOn[broker.Resource.Name] = new ServiceDependency { Condition = "service_healthy" };
                 node.Healthcheck = new Healthcheck { Test = ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/accounts/login/"], Interval = "20s", Timeout = "5s", Retries = 8, StartPeriod = "90s" };
             });
-        }
-    }
-
-    private static void Configure(IDistributedApplicationBuilder builder, IResourceBuilder<ContainerResource> web, PaperlessService service)
-    {
-        var settings = service.Settings;
-        var email = builder.ExecutionContext.IsPublishMode ? settings.Owner.Email.Replace("$", "$$", StringComparison.Ordinal) : settings.Owner.Email;
-        web.WithEnvironment("PAPERLESS_URL", service.ExternalUrl.GetLeftPart(UriPartial.Authority))
-            .WithEnvironment("PAPERLESS_ADMIN_USER", settings.Owner.Username).WithEnvironment("PAPERLESS_ADMIN_MAIL", email)
-            .WithEnvironment("PAPERLESS_ADMIN_PASSWORD", builder.AddParameter(settings.Owner.Password.Parameter, secret: true))
-            .WithEnvironment("PAPERLESS_SECRET_KEY", builder.AddParameter(settings.SigningKey.Parameter, secret: true))
-            .WithEnvironment("PAPERLESS_CONSUMER_POLLING_INTERVAL", settings.Consumer.PollingSeconds.ToString(CultureInfo.InvariantCulture))
-            .WithEnvironment("PAPERLESS_CONSUMER_STABILITY_DELAY", settings.Consumer.StabilitySeconds.ToString(CultureInfo.InvariantCulture))
-            .WithEnvironment("PAPERLESS_TASK_WORKERS", settings.Consumer.Workers.ToString(CultureInfo.InvariantCulture))
-            .WithEnvironment("PAPERLESS_THREADS_PER_WORKER", settings.Consumer.ThreadsPerWorker.ToString(CultureInfo.InvariantCulture))
-            .WithEnvironment("PAPERLESS_OCR_LANGUAGE", string.Join('+', settings.OcrLanguages));
-        string[] bundled = ["eng", "deu", "fra", "ita", "spa", "osd"];
-        var additional = settings.OcrLanguages.Except(bundled, StringComparer.Ordinal).ToArray();
-        if (additional.Length > 0)
-        {
-            web.WithEnvironment("PAPERLESS_OCR_LANGUAGES", string.Join(' ', additional));
-        }
-
-        if (settings.OidcProviders is { } oidc)
-        {
-            web.WithEnvironment("PAPERLESS_APPS", "allauth.socialaccount.providers.openid_connect")
-                .WithEnvironment("PAPERLESS_SOCIALACCOUNT_PROVIDERS", builder.AddParameter(oidc.Parameter, secret: true));
         }
     }
 }
