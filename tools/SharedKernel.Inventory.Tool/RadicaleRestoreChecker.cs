@@ -7,9 +7,10 @@ internal static class RadicaleRestoreChecker
     /// <param name="root">The restored collection root.</param>
     /// <param name="canaryUid">The UID of the event that the configuration lane plants in the shared collection.</param>
     /// <param name="expect">The collections that must be present.</param>
+    /// <param name="linkNames">The file names of the links that the site declares; such a link is accepted when it is relative and stays inside the root, and is never followed.</param>
     /// <param name="ct">Cancels the walk.</param>
     /// <returns>What was found, with no failure when the restore is proven.</returns>
-    internal static async Task<RadicaleRestoreResult> Check(string root, string canaryUid, IReadOnlyList<string> expect, CancellationToken ct)
+    internal static async Task<RadicaleRestoreResult> Check(string root, string canaryUid, IReadOnlyList<string> expect, IReadOnlyList<string> linkNames, CancellationToken ct)
     {
         var result = new RadicaleRestoreResult();
         var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
@@ -27,7 +28,7 @@ internal static class RadicaleRestoreChecker
             return result;
         }
 
-        await RadicaleRestoreWalker.Walk(full, result, ct).ConfigureAwait(false);
+        await RadicaleRestoreWalker.Walk(full, result, new(linkNames.ToHashSet(StringComparer.Ordinal), full), ct).ConfigureAwait(false);
         if (result.Collections.Count == 0)
         {
             result.Failures.Add($"not one directory holds a {RadicaleProps.FileName} - this is an empty restore, not a calendar");

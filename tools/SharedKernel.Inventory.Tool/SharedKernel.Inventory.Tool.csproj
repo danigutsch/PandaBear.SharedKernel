@@ -10,7 +10,19 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageTags>inventory;ansible;yaml;dotnet-tool</PackageTags>
         <IsAotCompatible>true</IsAotCompatible>
+        <!-- The runtimes of the SQLite native library that the packed tool carries. SQLitePCLRaw ships about forty; the repository supports these five. Set the property to widen or narrow the list. -->
+        <InventoryNativeRuntimeIdentifiers Condition="'$(InventoryNativeRuntimeIdentifiers)' == ''">linux-x64;linux-arm64;win-x64;osx-arm64;osx-x64</InventoryNativeRuntimeIdentifiers>
     </PropertyGroup>
+
+    <Target Name="RestrictNativeRuntimes" AfterTargets="ComputeResolvedFilesToPublishList">
+        <ItemGroup>
+            <_NativeAsset Include="@(ResolvedFileToPublish)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '^runtimes[\\/]'))">
+                <Rid>$([System.Text.RegularExpressions.Regex]::Match('%(ResolvedFileToPublish.RelativePath)', '^runtimes[\\/]([^\\/]+)[\\/]').Groups[1].Value)</Rid>
+            </_NativeAsset>
+            <_UnsupportedNativeAsset Include="@(_NativeAsset)" Condition="!$([MSBuild]::ValueOrDefault(';$(InventoryNativeRuntimeIdentifiers);', '').Contains(';%(_NativeAsset.Rid);'))" />
+            <ResolvedFileToPublish Remove="@(_UnsupportedNativeAsset)" />
+        </ItemGroup>
+    </Target>
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Inventory.Tool.Tests.Component" />
@@ -18,6 +30,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microsoft.Data.Sqlite" />
         <PackageReference Include="System.CommandLine" />
     </ItemGroup>
 

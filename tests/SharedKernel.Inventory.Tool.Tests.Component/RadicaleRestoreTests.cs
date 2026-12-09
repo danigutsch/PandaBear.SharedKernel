@@ -242,6 +242,50 @@ public sealed class RadicaleRestoreTests
     }
 
     [Fact(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    public async Task A_declared_relative_link_inside_the_root_is_accepted_and_never_followed()
+    {
+        using var tree = RadicaleTree.Healthy();
+        Directory.CreateDirectory(Path.Join(tree.Root, "users/alice"));
+        Directory.CreateSymbolicLink(Path.Join(tree.Root, "users/alice/family"), "../../shared/family");
+
+        var run = await tree.VerifyWithLinks(["family"], RadicaleTree.Canary, "shared/family");
+
+        run.ExitCode.ShouldBe(0, run.Error);
+        run.Output.ShouldBe("OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family\n");
+        (await tree.Verify(RadicaleTree.Canary, "shared/family")).Error.ShouldBe("FAIL users/alice/family: is a symbolic link, which a restore is not followed through\n");
+    }
+
+    [Theory(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    [InlineData("../../../escape", "family")]
+    [InlineData("/etc", "family")]
+    [InlineData("../../shared/family", "other")]
+    public async Task A_link_is_still_refused_when_its_target_leaves_the_root_is_absolute_or_its_name_is_not_declared(string target, string name)
+    {
+        using var tree = RadicaleTree.Healthy();
+        Directory.CreateDirectory(Path.Join(tree.Root, "users/alice"));
+        Directory.CreateSymbolicLink(Path.Join(tree.Root, "users/alice/family"), target);
+
+        var run = await tree.VerifyWithLinks([name], RadicaleTree.Canary, "shared/family");
+
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe("FAIL users/alice/family: is a symbolic link, which a restore is not followed through\n");
+    }
+
+    [Theory]
+    [InlineData("a/b")]
+    [InlineData("..")]
+    [InlineData("")]
+    public async Task A_link_name_that_is_not_one_file_name_is_refused(string name)
+    {
+        using var tree = RadicaleTree.Healthy();
+
+        var run = await tree.VerifyWithLinks([name], RadicaleTree.Canary, "shared/family");
+
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldContain("a link name is one file name", StringComparison.Ordinal);
+    }
+
+    [Fact(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
     public async Task A_root_that_is_a_link_is_refused()
     {
         using var tree = RadicaleTree.Healthy();
@@ -370,5 +414,15 @@ public sealed class RadicaleRestoreTests
 
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldStartWith("The canary UID", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_name_that_is_not_a_link_is_never_allowed()
+    {
+        using var tree = RadicaleTree.Healthy();
+        var plain = new FileInfo(Path.Join(tree.Root, "shared/family/.Radicale.props"));
+        var policy = new RadicaleLinkPolicy(new HashSet<string>([plain.Name], StringComparer.Ordinal), tree.Root);
+
+        policy.Allows(plain).ShouldBeFalse();
     }
 }
