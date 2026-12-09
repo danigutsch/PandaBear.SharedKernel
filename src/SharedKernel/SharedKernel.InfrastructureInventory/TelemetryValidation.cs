@@ -33,6 +33,11 @@ internal static class TelemetryValidation
         {
             errors.Add(field + ".observations", "Supply up to 128 named MetricsQL selectors with nonempty expressions.");
         }
+
+        if (service.Assessment is { } policy && policy.Signals.Keys.Any(name => !service.Observations.ContainsKey(name)))
+        {
+            errors.Add(field + ".assessment", "Each required signal must have a declared observation selector.");
+        }
     }
 
     /// <summary>Checks the storage cap, HTTP username and systemd journal field names.</summary>

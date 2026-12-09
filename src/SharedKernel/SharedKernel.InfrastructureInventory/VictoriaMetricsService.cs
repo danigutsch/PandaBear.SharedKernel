@@ -1,3 +1,5 @@
+using SharedKernel.VictoriaMetrics;
+
 namespace SharedKernel.InfrastructureInventory;
 
 /// <summary>Places a single-node VictoriaMetrics time series database on a site host.</summary>
@@ -16,6 +18,9 @@ public sealed record VictoriaMetricsService(string Id, string Host, string Stora
 
     /// <summary>Gets the site-owned MetricsQL selectors keyed by observation name.</summary>
     public IReadOnlyDictionary<string, string> Observations { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>Gets the optional site policy for assessing the freshness and health of required observations.</summary>
+    public MetricAssessmentPolicy? Assessment { get; init; }
 
     /// <summary>Gets the optional host listener. Without a listener the service is available within the Compose network.</summary>
     public ServiceHttpEndpoint? Http { get; init; }

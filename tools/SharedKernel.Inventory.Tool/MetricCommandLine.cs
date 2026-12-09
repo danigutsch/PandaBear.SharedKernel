@@ -10,16 +10,25 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MetricCommandLine
 {
     /// <summary>Builds the read-only metric observation command.</summary>
-    internal static Command Create(Func<HttpMessageHandler>? openTransport = null)
+    internal static Command Create(Func<HttpMessageHandler>? openTransport = null, TimeProvider? clock = null)
+    {
+        return new Command("metrics", "Read evidence from a site's declared metrics store.")
+        {
+            Operation("read", "Print each named reading and its source timestamp as JSON.", false, openTransport, clock),
+            Operation("assess", "Assess the site's required observations against its freshness and health rules.", true, openTransport, clock)
+        };
+    }
+
+    private static Command Operation(string name, string description, bool assess, Func<HttpMessageHandler>? openTransport, TimeProvider? clock)
     {
         var site = new Option<string>("--site") { Required = true, Description = "Path to the versioned site YAML." };
         var service = new Option<string>("--service") { Required = true, Description = "VictoriaMetrics service ID." };
-        var read = new Command("read", "Print each named reading and its source timestamp as JSON.") { site, service };
-        read.SetAction((parsed, token) => Read(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), openTransport, token));
-        return new Command("metrics", "Read evidence from a site's declared metrics store.") { read };
+        var command = new Command(name, description) { site, service };
+        command.SetAction((parsed, token) => Read(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), assess, openTransport, clock, token));
+        return command;
     }
 
-    private static async Task<int> Read(ParseResult parsed, string site, string selected, Func<HttpMessageHandler>? openTransport, CancellationToken token)
+    private static async Task<int> Read(ParseResult parsed, string site, string selected, bool assess, Func<HttpMessageHandler>? openTransport, TimeProvider? clock, CancellationToken token)
     {
         var output = parsed.InvocationConfiguration;
         var loaded = await InventoryYamlReader.ReadFile(site, token).ConfigureAwait(false);
@@ -35,6 +44,12 @@ internal static class MetricCommandLine
             return 1;
         }
 
+        if (assess && service.Assessment is null)
+        {
+            await output.Error.WriteLineAsync("Declare an assessment policy for the selected metrics service.".AsMemory(), token).ConfigureAwait(false);
+            return 1;
+        }
+
         var host = loaded.Value.Hosts.Single(item => item.Id == service.Host);
         var address = host.Addresses.Single(entry => entry.NetworkId == http.Network);
         var origin = new UriBuilder("http", address.Value, http.Port).Uri;
@@ -47,6 +62,14 @@ internal static class MetricCommandLine
         }
 
         var readings = snapshot.Value;
+        if (assess)
+        {
+            var result = service.Assessment!.Evaluate(readings, (clock ?? TimeProvider.System).GetUtcNow());
+            var report = JsonSerializer.Serialize(result, MetricCommandJsonContext.Default.MetricAssessment);
+            await output.Output.WriteLineAsync(report.AsMemory(), token).ConfigureAwait(false);
+            return result.Status switch { MetricStatus.Healthy => 0, MetricStatus.Unhealthy => 1, _ => 2 };
+        }
+
         var json = JsonSerializer.Serialize(readings, MetricCommandJsonContext.Default.Samples);
         await output.Output.WriteLineAsync(json.AsMemory(), token).ConfigureAwait(false);
         return readings.Values.Any(sample => sample is null) ? 2 : 0;
