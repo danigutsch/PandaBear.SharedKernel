@@ -352,7 +352,7 @@ public sealed class OnDemandResourceTests
     }
 
     [Fact]
-    public async Task Get_after_disposal_throws_without_starting_again()
+    public async Task Get_after_disposal_refuses_the_entry_before_returning_a_task()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -363,8 +363,8 @@ public sealed class OnDemandResourceTests
         await resource.DisposeAsync();
 
         // Act
-        Func<Task> get = () => resource.Get(ct);
-        _ = await get.ShouldThrow<ObjectDisposedException>();
+        Action get = () => _ = resource.Get(ct);
+        _ = get.ShouldThrow<ObjectDisposedException>();
 
         // Assert
         start.Calls.ShouldBe(1, "a disposed resource must never start again");

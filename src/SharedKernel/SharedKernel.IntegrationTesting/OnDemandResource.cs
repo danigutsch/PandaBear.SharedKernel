@@ -71,11 +71,12 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
     /// Thrown when <paramref name="ct"/> is already cancelled, before anything is started, and reported through the
     /// returned task when it is cancelled while the caller waits.
     /// </exception>
-    /// <exception cref="ObjectDisposedException">Thrown when the resource is disposed; nothing is started.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown before a task is returned when the resource is disposed.</exception>
     /// <exception cref="InvalidOperationException">
     /// Thrown when the start delegate calls this method on the same instance from its synchronous part.
     /// </exception>
-    public async Task<T> Get(CancellationToken ct)
+    [SuppressMessage("Style", "SKSTYLE021", Justification = "A keyed demand retries synchronous refusal of a released entry. Failures from the start delegate must stay on the returned task.")]
+    public Task<T> Get(CancellationToken ct)
     {
         // Lock is recursive and nothing is published until the delegate returns, so a nested call would start again, forever.
         if (_gate.IsHeldByCurrentThread)
@@ -96,7 +97,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
             started = _started ??= Begin(_start, _startCancellation.Token);
         }
 
-        return await Wait(started, ct).ConfigureAwait(false);
+        return Wait(started, ct);
     }
 
     /// <summary>
