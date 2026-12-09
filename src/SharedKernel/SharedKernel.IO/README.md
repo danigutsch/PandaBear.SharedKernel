@@ -27,6 +27,10 @@ NativeAOT analyzers are enabled; packed NativeAOT and Windows execution are not 
 To hand bytes you already hold to a `Stream` API without copying, use .NET's `System.IO.ReadOnlyMemoryStream`, which
 replaced this package's type of the same name in .NET 11.
 
+## Opening existing Linux files
+
+`LinuxRegularFile.OpenRead(path)` returns a caller-owned read-only handle for a regular file. It refuses final symbolic links, directories and special files. Reading through the handle continues to use the verified file if its name changes. Set `requireOwnerOnly: true` for one hard link, ownership by the process's effective user and no group or other permissions. Callers that restrict ancestor directories or the contents of a file enforce those policies separately.
+
 ## Atomic streaming writes
 
 `AtomicFile.CreateIfAbsent` publishes a new file and returns whether this call won publication.

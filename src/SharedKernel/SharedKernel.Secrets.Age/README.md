@@ -32,3 +32,8 @@ var recipient = (await age.GenerateIdentity(identity, ct)).Value;
 
 The process rules (no shell, no inherited environment, output limits, a time limit) are those of
 `SystemToolRunner` in the core library.
+
+`NativeIdentityReader` inspects existing identity bytes during recovery. Pass a bounded input and the absolute path of `age-keygen`.
+The reader checks the key lines before invoking the program, passes the snapshot on standard input and clears the snapshot after use.
+Repeated copies of one identity yield its public recipient. Plugin identities and files with different recipients fail. Recovery callers compare
+the returned recipient with their independently trusted address before installing or rotating an identity. Diagnostics omit the program's output.
