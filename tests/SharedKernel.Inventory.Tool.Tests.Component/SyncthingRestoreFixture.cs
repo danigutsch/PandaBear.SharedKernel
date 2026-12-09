@@ -1,3 +1,4 @@
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Xml.Linq;
@@ -50,6 +51,70 @@ internal static class SyncthingRestoreFixture
         File.WriteAllText(Path.Join(directory, "cert.pem"), certificate.ExportCertificatePem());
         CryptographicOperations.ZeroMemory(encoded);
         return DeviceId(certificate);
+    }
+
+    /// <summary>Reencodes a generated short PKCS#8 envelope using an indefinite BER length.</summary>
+    internal static void WriteIndefiniteKey(string directory)
+    {
+        var path = Path.Join(directory, "key.pem");
+        var pem = File.ReadAllText(path);
+        var fields = PemEncoding.Find(pem);
+        var original = Convert.FromBase64String(pem[fields.Base64Data]);
+        byte[] encoded = [0x30, 0x80, .. original.AsSpan(2), 0x00, 0x00];
+        File.WriteAllText(path, PemEncoding.WriteString("PRIVATE KEY", encoded));
+        CryptographicOperations.ZeroMemory(original);
+        CryptographicOperations.ZeroMemory(encoded);
+    }
+
+    /// <summary>Writes an RFC 5958 envelope around the generated seed with independent optional public and attribute fields.</summary>
+    internal static void WriteOptionalKey(string directory, int version, bool attributes, bool publicKey, bool replaceSeed)
+    {
+        var path = Path.Join(directory, "key.pem");
+        var pem = File.ReadAllText(path);
+        var der = Convert.FromBase64String(pem[PemEncoding.Find(pem).Base64Data]);
+        var wrapped = PrivateKeyInfo.GetInstance(der).ParsePrivateKey().GetEncoded();
+        if (replaceSeed)
+        {
+            wrapped[^1] ^= 1;
+        }
+
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            writer.WriteInteger(version);
+            using (writer.PushSequence())
+            {
+                writer.WriteObjectIdentifier("1.3.101.112");
+            }
+
+            writer.WriteOctetString(wrapped);
+            if (attributes)
+            {
+                using (writer.PushSetOf(new Asn1Tag(TagClass.ContextSpecific, 0)))
+                {
+                    using (writer.PushSequence())
+                    {
+                        writer.WriteObjectIdentifier("1.2.840.113549.1.9.20");
+                        using (writer.PushSetOf())
+                        {
+                            writer.WriteCharacterString(UniversalTagNumber.BMPString, "fixture");
+                        }
+                    }
+                }
+            }
+
+            if (publicKey)
+            {
+                using var cert = X509Certificate2.CreateFromPem(File.ReadAllText(Path.Join(directory, "cert.pem")));
+                writer.WriteBitString(cert.GetPublicKey(), tag: new Asn1Tag(TagClass.ContextSpecific, 1));
+            }
+        }
+
+        var encoded = writer.Encode();
+        File.WriteAllText(path, PemEncoding.WriteString("PRIVATE KEY", encoded));
+        CryptographicOperations.ZeroMemory(der);
+        CryptographicOperations.ZeroMemory(wrapped);
+        CryptographicOperations.ZeroMemory(encoded);
     }
 
     /// <summary>Writes a syntactically valid PKCS#8 envelope containing a truncated Ed25519 seed.</summary>

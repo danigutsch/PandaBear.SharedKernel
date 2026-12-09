@@ -1,6 +1,5 @@
+using System.Formats.Asn1;
 using System.Security.Cryptography;
-using Org.BouncyCastle.Asn1;
-using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Math.EC.Rfc8032;
 
 namespace SharedKernel.ServiceRecovery;
@@ -27,32 +26,66 @@ internal static class Ed25519RestoreKey
                 return false;
             }
 
-            var info = PrivateKeyInfo.GetInstance(der);
-            if (info.PrivateKeyAlgorithm.Algorithm.Id != Algorithm || info.PrivateKeyAlgorithm.Parameters is not null)
+            var seed = ReadSeed(der);
+            if (seed.Length != Ed25519.SecretKeySize)
             {
                 return false;
             }
 
-            var seed = Asn1OctetString.GetInstance(info.ParsePrivateKey()).GetOctets();
-            try
-            {
-                if (seed.Length != Ed25519.SecretKeySize)
-                {
-                    return false;
-                }
-
-                Span<byte> derived = stackalloc byte[Ed25519.PublicKeySize];
-                Ed25519.GeneratePublicKey(seed, derived);
-                return CryptographicOperations.FixedTimeEquals(derived, expectedPublicKey);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(seed);
-            }
+            Span<byte> derived = stackalloc byte[Ed25519.PublicKeySize];
+            Ed25519.GeneratePublicKey(seed.Span, derived);
+            return CryptographicOperations.FixedTimeEquals(derived, expectedPublicKey);
+        }
+        catch (AsnContentException)
+        {
+            return false;
         }
         finally
         {
             CryptographicOperations.ZeroMemory(der);
         }
+    }
+
+    private static ReadOnlyMemory<byte> ReadSeed(byte[] der)
+    {
+        var root = new AsnReader(der, AsnEncodingRules.DER);
+        var key = root.ReadSequence();
+        root.ThrowIfNotEmpty();
+        if (!key.TryReadInt32(out var version) || version is not (0 or 1))
+        {
+            return default;
+        }
+
+        var algorithm = key.ReadSequence();
+        if (algorithm.ReadObjectIdentifier() != Algorithm || algorithm.HasData || !key.TryReadPrimitiveOctetString(out var wrapped))
+        {
+            return default;
+        }
+
+        // RFC 8410 wraps CurvePrivateKey inside the PKCS#8 privateKey OCTET STRING. Both views borrow the DER buffer.
+        var inner = new AsnReader(wrapped, AsnEncodingRules.DER);
+        if (!inner.TryReadPrimitiveOctetString(out var seed) || inner.HasData || !ValidOptionalFields(key, version))
+        {
+            return default;
+        }
+
+        return seed;
+    }
+
+    private static bool ValidOptionalFields(AsnReader key, int version)
+    {
+        var attributes = new Asn1Tag(TagClass.ContextSpecific, 0, isConstructed: true);
+        if (key.HasData && key.PeekTag() == attributes)
+        {
+            _ = key.ReadSetOf(attributes);
+        }
+
+        if (!key.HasData)
+        {
+            return true;
+        }
+
+        var publicKey = new Asn1Tag(TagClass.ContextSpecific, 1);
+        return version == 1 && key.TryReadPrimitiveBitString(out var unused, out var encoded, publicKey) && unused == 0 && encoded.Length == Ed25519.PublicKeySize && !key.HasData;
     }
 }

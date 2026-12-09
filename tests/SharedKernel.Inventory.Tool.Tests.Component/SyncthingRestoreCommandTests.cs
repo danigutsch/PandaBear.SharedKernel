@@ -69,6 +69,36 @@ public sealed class SyncthingRestoreCommandTests
         await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
     }
 
+    [Fact]
+    public async Task Refuses_a_matching_private_key_encoded_with_an_indefinite_length_that_the_native_service_cannot_load()
+    {
+        using var root = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.WriteEd25519(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        SyncthingRestoreFixture.WriteIndefiniteKey(root.Path);
+
+        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+    }
+
+    [Theory]
+    [InlineData(0, true, false, false, 0)]
+    [InlineData(1, false, true, false, 0)]
+    [InlineData(1, true, true, false, 0)]
+    [InlineData(1, false, true, true, 1)]
+    [InlineData(0, false, true, false, 1)]
+    [InlineData(2, false, false, false, 1)]
+    public async Task Validates_optional_private_key_fields_and_always_proves_the_seed(int version, bool attributes, bool publicKey, bool replaceSeed, int expected)
+    {
+        using var root = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.WriteEd25519(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        SyncthingRestoreFixture.WriteOptionalKey(root.Path, version, attributes, publicKey, replaceSeed);
+
+        var result = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        result.ExitCode.ShouldBe(expected);
+        result.Error.ShouldNotContain(device, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("missing-member")]
     [InlineData("empty-key")]
