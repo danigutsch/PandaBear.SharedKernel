@@ -33,8 +33,10 @@ public sealed class OpenCloudDefaultsTests
     public async Task Mint_searches_the_path_for_the_declared_command_and_stops_when_it_is_absent()
     {
         using var fixture = new OpenCloudFixture();
-        using var variable = new ScopedEnvironmentVariable("OC_ADMIN_TOKEN", "fixture-admin");
-        var site = await fixture.Write("token.yml", OpenCloudFixture.Declaration.Replace("switchctl", "no-such-switch-command-here", StringComparison.Ordinal));
+        // A variable of its own: the process environment is shared with every test that runs in parallel.
+        using var variable = new ScopedEnvironmentVariable("OPENCLOUD_DEFAULTS_ADMIN_TOKEN", "fixture-admin");
+        var site = await fixture.Write("token.yml", OpenCloudFixture.Declaration.Replace("switchctl", "no-such-switch-command-here", StringComparison.Ordinal)
+            .Replace("OC_ADMIN_TOKEN", "OPENCLOUD_DEFAULTS_ADMIN_TOKEN", StringComparison.Ordinal));
 
         var (exit, _, error) = await InventoryCommandHarness.Invoke("opencloud", "token", "mint", "--site", site, "--user", "alice", "--output", fixture.InDirectory("a.token"));
 
