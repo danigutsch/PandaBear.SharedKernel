@@ -79,7 +79,12 @@ internal static class InventorySchema
             };
         }
 
-        return type == "rest-server" ? RestServerSchema.Read(service) : TelemetrySchema.Read(type, service);
+        return type switch
+        {
+            "rest-server" => RestServerSchema.Read(service),
+            "authentik" => AuthentikSchema.Read(service),
+            _ => TelemetrySchema.Read(type, service)
+        };
     }
 
     private static InventoryNetwork ReadNetwork(JsonNode? node)

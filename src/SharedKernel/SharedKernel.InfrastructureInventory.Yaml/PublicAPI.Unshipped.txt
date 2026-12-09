@@ -2,10 +2,12 @@
 const SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.Challenge = "(wget -S -O /dev/null http://127.0.0.1:8000/ 2>&1 || :) | grep -Eq 'HTTP/1[.]1 401'" -> string!
 const SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.Image = "docker.io/restic/rest-server@sha256:d2aff06f47eb38637dff580c3e6bce4af98f386c396a25d32eb6727ec96214a5" -> string!
 const SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile.ImageDigest = "d2aff06f47eb38637dff580c3e6bce4af98f386c396a25d32eb6727ec96214a5" -> string!
+SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles
 SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader
 SharedKernel.InfrastructureInventory.Yaml.MetricsScrapeFiles
 SharedKernel.InfrastructureInventory.Yaml.RestServerComposeInspector
 SharedKernel.InfrastructureInventory.Yaml.RestServerComposeProfile
+static SharedKernel.InfrastructureInventory.Yaml.AuthentikBlueprintFiles.Read(string! siteRoot, SharedKernel.InfrastructureInventory.AuthentikService! service, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>>!
 static SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader.Read(string! yaml) -> SharedKernel.Results.Result<SharedKernel.InfrastructureInventory.Inventory!>
 static SharedKernel.InfrastructureInventory.Yaml.InventoryYamlReader.ReadFile(string! path, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.InfrastructureInventory.Inventory!>>!
 SharedKernel.InfrastructureInventory.Yaml.InventoryVariableRenderer

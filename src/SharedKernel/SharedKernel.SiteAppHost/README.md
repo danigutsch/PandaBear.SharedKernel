@@ -108,3 +108,19 @@ sha256sum "$new_empty_directory/$known_file"
 ```
 
 Compare the digest with a receipt retained independently of the server. Select the historical snapshot by its full ID when newer backups exist. The Linux container uses the declared bind mount. The macOS provider still requires a separate native check that its removable repository volume is mounted before its service starts.
+
+## Authentik identity provider
+
+An `authentik` declaration places the pinned 2026.8.5 server and its background worker on the host of a dedicated PostgreSQL 18 service. Both writers use the same persistent `data`, `templates` and read-only `certs` directories under `storageRoot`. Prepare the application directories for the image UID 1000 and the PostgreSQL directory for UID 999 in the daemon’s user namespace. Only the server publishes port 9000 on the selected host address. Both processes run the upstream `ak healthcheck`. The external HTTPS origin identifies the site’s issuer. A loopback HTTP origin is supported for a local rehearsal. [Synthetic site](../../../samples/homelab/apphost/authentik.yaml)
+
+The site supplies native blueprint files, each with a site-relative path and SHA-256. The AppHost reads those exact bytes and attaches them read-only to both writers. Keep site policy in the blueprint and refer to credentials using its `!Env` tags. Declare each authorized `AK_` variable with its own secret Aspire parameter and SOPS selector. The sample uses separate session-signing, operator-password, operator-token and relying-party credentials. The blueprint initializes the local operator and confidential client. The worker needs access to its database and blueprint files. The Compose container receives no Docker socket. [Sample native blueprint](../../../samples/homelab/apphost/authentik/lab-identity.yaml) · [Upstream blueprint lifecycle](https://docs.goauthentik.io/customize/blueprints/)
+
+Run the read-only verification against the selected origin after publishing and starting the service. It verifies the authenticated local superuser, each declared issuer and the actual authorization-code response for each registered client. It rejects OAuth errors in the query and fragment, a changed endpoint and a redirect outside the intended origin or registered client. The CLI disables redirects on credential-bearing requests.
+
+```sh
+inventory identity verify --site "$site" --service "$service" --age-identity "$identity_file"
+```
+
+For standby Compose, declare `standby: {systemIdentifier: '...'}` using the independently recorded PostgreSQL cluster identifier. Supply an already seeded PostgreSQL 18 physical replica with its `standby.signal`. The database starts without an application profile after validating that replica. The server, worker and compatibility Valkey run under the explicit `app` profile. A switch requires independently fencing the old writers, promoting the correct replica and verifying that both replacement writers finish their work. Update the site's active-role declaration before a promoted database needs to restart. The TrueNAS catalog app, external ingress, offline MFA material and physical switch still require their platform-specific operator procedures.
+
+The Aspire integration gallery listed no Authentik hosting integration when this resource was selected. The AppHost uses Aspire's native container, PostgreSQL, parameter and Compose APIs. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [Authentik 2026.8 release contract](https://docs.goauthentik.io/releases/2026.8/)

@@ -29,6 +29,11 @@ internal static partial class ServiceValidation
                 case ForgejoService forgejo:
                     ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
                     break;
+                case AuthentikService identity:
+                    ValidateDatabaseConsumer(identity, identity.Database, services, databaseConsumers, field, errors);
+                    ValidateListener(identity.Http.Network, identity.Http.Port, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
+                    AuthentikValidation.Validate(identity, inventory.Secrets, ids, field, errors);
+                    break;
                 case RestServerService rest:
                     ValidateRestServer(rest, host, inventory.Secrets, ids, listeners, field, errors);
                     break;
@@ -90,11 +95,7 @@ internal static partial class ServiceValidation
         ForgejoService service, InventoryHost? host, IReadOnlyList<InventoryService> services, HashSet<string> databaseConsumers,
         HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
     {
-        if (!services.OfType<PostgresService>().Any(db => db.Id == service.Database && db.Host == service.Host)
-            || !databaseConsumers.Add(service.Database))
-        {
-            Report(errors, field + ".database", "Expected a dedicated PostgreSQL service on the same host.");
-        }
+        ValidateDatabaseConsumer(service, service.Database, services, databaseConsumers, field, errors);
 
         if (service.ExternalUrl is { } externalUrl && !PublicHttpUrl(externalUrl))
         {
@@ -113,7 +114,18 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static bool PublicHttpUrl(Uri uri) => uri.IsAbsoluteUri
+    private static void ValidateDatabaseConsumer(InventoryService service, string database, IReadOnlyList<InventoryService> services, HashSet<string> consumers,
+        string field, ValidationErrors errors)
+    {
+        if (!services.OfType<PostgresService>().Any(db => db.Id == database && db.Host == service.Host)
+            || !consumers.Add(database))
+        {
+            Report(errors, field + ".database", "Expected a dedicated PostgreSQL service on the same host.");
+        }
+    }
+
+    /// <summary>Checks an absolute HTTP endpoint used in native published configuration.</summary>
+    internal static bool PublicHttpUrl(Uri uri) => uri.IsAbsoluteUri
         && uri.IsWellFormedOriginalString() && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
         && uri.Host.Length > 0 && uri.Port > 0 && uri.UserInfo.Length == 0
         && !uri.OriginalString.Any(ch => ch is '$' or '?' or '#' || char.IsWhiteSpace(ch) || char.IsControl(ch));
@@ -148,7 +160,8 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static void ValidatePassword(ServicePassword binding, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
+    /// <summary>Reserves the parameter and verifies the site's declared encrypted file for a credential.</summary>
+    internal static void ValidatePassword(ServicePassword binding, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
     {
         ValidatePasswordReference(binding.Secret, secrets, field, errors);
         if (!Name(binding.Parameter) || !ids.Add(binding.Parameter))
@@ -185,7 +198,8 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static bool Name(string value) => value.Length is > 0 and <= 48
+    /// <summary>Checks a deterministic Aspire resource name.</summary>
+    internal static bool Name(string value) => value.Length is > 0 and <= 48
         && value[0] is >= 'a' and <= 'z' && value[^1] != '-' && !value.Contains("--", StringComparison.Ordinal)
         && value.All(ch => ch is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
 
