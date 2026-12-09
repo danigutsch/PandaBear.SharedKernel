@@ -1253,3 +1253,55 @@ The roster is validated completely before it is reported: every device needs `de
 It refuses to call a restore: an absent directory, or one in which no directory holds a `.Radicale.props`, because `restic restore --include` exits 0 having written nothing when the path or tag matches no snapshot; a missing `--expect` collection; a properties file that is unreadable, not a JSON object or holds a non-string value, which the server rejects on read; an item (`.ics` or `.vcf`) that is not a whole iCalendar or vCard object, is empty, stops mid-object or has no `UID`; and a tree that lacks the canary. The canary is a fixed-UID event that the configuration lane plants in the shared collection, because before any client has synced an empty household calendar restores perfectly and the drill would pass on a repository that carries no item data. Obtain the canary UID independently of the restored tree. Long UIDs folded over several lines are unfolded before they are compared. Files whose names start with a dot, and files that are not `.ics` or `.vcf`, are not items.
 
 Success prints one line to standard output, for example `OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family`. Every finding is a `FAIL` line on standard error and the exit code is 1.
+
+## Jellyfin startup wizard, administrator and settings
+
+`inventory jellyfin plan|apply|verify --site jellyfin.yml` completes the Jellyfin startup wizard, makes sure the declared administrator is the one that owns the server, and converges the declared network and encoding settings, ordinary accounts and libraries. Jellyfin keeps no configuration file, so everything is reached through its API. One private, versioned declaration names each password by environment variable and never holds it. The tool reads the whole declaration before it reads a password or sends a request, and no output or error contains a password or an access token.
+
+```yaml
+version: 1
+endpoint: https://media.example.test      # https, or http on a loopback address only
+deviceId: inventory-tool                  # optional; how the tool's sessions are listed on the server
+administrator:
+  name: keeper
+  passwordRef: JELLYFIN_ADMIN_PASSWORD
+  previousPasswordRef: JELLYFIN_ADMIN_PASSWORD_PREVIOUS   # optional; only while a rotation is in flight
+wizard:                                   # the answers the one-way wizard needs
+  serverName: media
+  uiCulture: en-US
+  metadataCountryCode: DE
+  preferredMetadataLanguage: en
+  enableRemoteAccess: true
+  enableAutomaticPortMapping: false
+network:                                  # optional; only the members named here are read, compared or written
+  knownProxies: [192.0.2.10]
+  localNetworkSubnets: [192.0.2.0/24, 100.64.0.0/10]
+  enableRemoteAccess: true
+  enableUpnp: false
+  autoDiscovery: false
+encoding:                                 # optional; same rule
+  enableThrottling: true
+  enableSegmentDeletion: true
+  hardwareAccelerationType: qsv
+  qsvDevice: /dev/dri/renderD128
+  enableHardwareEncoding: true
+  hardwareDecodingCodecs: [h264, hevc]
+users:                                    # optional; leave out to leave accounts alone
+  lockout: 5                              # failed sign-ins before the server disables an ordinary account
+  disableUnlisted: true                   # disable (never delete) an enabled account that is not listed and is not the administrator
+  accounts:
+    - name: alice
+      passwordRef: JELLYFIN_ALICE_PASSWORD
+libraries:                                # optional
+  - name: Films
+    collectionType: movies
+    path: /media/Films
+```
+
+- `plan` prints one `PENDING` line per difference and exits 0; `verify` prints `DRIFT` lines and exits 1; `apply` prints `CONVERGED` lines, then signs in afresh with the declared password, reads everything again and requires a match (`Jellyfin verified.`). A nonempty difference after `apply` is a failure.
+- Plan and verify send only GET requests plus the sign-ins that prove a credential. A sign-in creates a session entry on the server under the declared `deviceId`; nothing else is written.
+- The wizard is a one-way door. Before it is complete, `plan` and `verify` need no credential and report it as pending. `apply` runs its four POST steps in order; `/Startup/Complete` is a POST with no body (a GET is answered with 405 after the administrator exists). The user step is accepted once: a run interrupted after it resumes only when the declared administrator already signs in, and a wizard that somebody else started is refused and never completed. A server that was set up by another administrator fails at the sign-in, before anything is written.
+- A wrong or missing administrator credential fails with no change. While `previousPasswordRef` is set and only the previous generation is live, `plan` and `verify` report the rotation, and `apply` signs in with the previous password, changes the live password, and signs in with the declared one. A password that matches neither generation is a failure, never a reset.
+- Configuration documents are replaced as a whole by the API, so a write carries every undeclared member over from what the server holds. Lists are compared without regard to order; an extra or duplicated entry is drift.
+- Accounts are matched without regard to case. An ordinary account is never an administrator, is enabled, locks out after `lockout` failed sign-ins and signs in with its declared password (an account whose password no longer works is reset). The administrator is never judged. Unlisted enabled accounts are disabled, never deleted, only when `disableUnlisted` is true.
+- A missing library is created; a library of another type or folder is reported and left for a person, because changing a type deletes the library and its metadata, so `apply` then fails its readback. Undeclared libraries are not judged.
