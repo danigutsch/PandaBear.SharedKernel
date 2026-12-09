@@ -59,17 +59,24 @@ internal sealed class TarExtractionTree(string root, TarExtraction options)
     {
         var name = isDirectory && entry.Name.Length != 0 && entry.Name[^1] == '/' ? entry.Name[..^1] : entry.Name;
         var segments = name.Split('/');
-        if (!segments.All(IsPlainName) || (options.Root is { } top && !string.Equals(segments[0], top, StringComparison.Ordinal)))
-        {
-            throw new InvalidDataException($"Archive entry '{entry.Name}' has an unsafe path.");
-        }
-
-        if (segments.Length <= options.StripComponents)
+        var firstName = Array.FindIndex(segments, static segment => segment != ".");
+        if (firstName < 0 && isDirectory)
         {
             return [];
         }
 
-        segments = segments[options.StripComponents..];
+        if (firstName < 0 || !segments.Skip(firstName).All(IsPlainName) || (options.Root is { } top && !string.Equals(segments[firstName], top, StringComparison.Ordinal)))
+        {
+            throw new InvalidDataException($"Archive entry '{entry.Name}' has an unsafe path.");
+        }
+
+        var start = Math.Max(firstName, options.StripComponents);
+        if (segments.Length <= start)
+        {
+            return [];
+        }
+
+        segments = segments[start..];
         if (Enumerable.Range(1, segments.Length - 1).Any(length => _links.ContainsKey(string.Join('/', segments[..length]))))
         {
             throw new InvalidDataException($"Archive entry '{entry.Name}' is below a link.");

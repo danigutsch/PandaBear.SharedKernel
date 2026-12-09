@@ -145,6 +145,30 @@ public sealed class TarContentTests : IDisposable
     }
 
     [Theory]
+    [InlineData("./release/docs/readme", 0, "release/docs/readme")]
+    [InlineData("./release/docs/readme", 1, "release/docs/readme")]
+    [InlineData("./release/docs/readme", 2, "docs/readme")]
+    [InlineData("././release/docs/readme", 1, "release/docs/readme")]
+    [InlineData("././release/docs/readme", 2, "release/docs/readme")]
+    [InlineData("././release/docs/readme", 3, "docs/readme")]
+    public async Task Leading_current_directory_components_count_toward_the_strip_depth(string name, int depth, string expected)
+    {
+        // Arrange
+        var target = Path.Combine(_directory.Path, "tree");
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        await TarFixture.Extract(target, new TarExtraction(16, 3) { StripComponents = depth, Root = "release" }, ct,
+            new("./", Type: TarEntryType.Directory), new("././", Type: TarEntryType.Directory), new(name, "content"));
+        var content = await File.ReadAllTextAsync(Path.Combine(target, expected), ct);
+
+        // Assert
+        content.ShouldBe("content");
+    }
+
+    [Theory]
+    [InlineData(".")]
+    [InlineData("./.")]
     [InlineData("../escape")]
     [InlineData("/escape")]
     [InlineData("tree/../../escape")]
@@ -153,6 +177,7 @@ public sealed class TarContentTests : IDisposable
     [InlineData("tree\\file")]
     [InlineData("C:file")]
     [InlineData("other/file")]
+    [InlineData("./other/file")]
     public async Task Entry_with_an_unsafe_path_is_rejected_and_nothing_leaves_the_directory(string name)
     {
         // Arrange
