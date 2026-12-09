@@ -24,6 +24,11 @@ internal static class MetricsScraping
             metrics.WithEnvironment("SITE_SCRAPE_" + binding.Password.ComposeVariable, credential);
         }
 
+        foreach (var (name, value) in scrape.Usernames)
+        {
+            metrics.WithEnvironment("SITE_USERNAME_" + name, value);
+        }
+
         var relative = MetricsScrapeFiles.PublishedDirectory(scrape);
         AddBind("scrape.yml", "/etc/prometheus/scrape.yml");
         AddBind("targets", "/etc/victoriametrics/targets");

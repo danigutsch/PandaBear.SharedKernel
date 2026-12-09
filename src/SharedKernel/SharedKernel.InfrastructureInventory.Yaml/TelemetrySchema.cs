@@ -48,12 +48,22 @@ internal static class TelemetrySchema
 
     private static MetricsScrapeConfiguration ReadScrape(JsonNode? node)
     {
+        IReadOnlyDictionary<string, string> usernames = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (node is JsonObject mapping && mapping.Remove("usernames", out var declared))
+        {
+            usernames = declared is JsonObject entries ? entries.ToDictionary(entry => entry.Key, entry => Text(entry.Value, "username"), StringComparer.Ordinal)
+                : throw new FormatException("Expected public username substitutions to form a mapping.");
+        }
+
         var scrape = Fields(node, "scrape", "config", "targets", "credentials");
         return new MetricsScrapeConfiguration(ReadFile(scrape["config"]), Sequence(scrape, "targets", ReadFile), Sequence(scrape, "credentials", item =>
         {
             var fields = Fields(item, "scrape credential", "variable", "parameter", "secret");
             return new MetricsScrapeCredential(Text(fields["variable"], "variable"), new ServicePassword(Text(fields["parameter"], "parameter"), Text(fields["secret"], "secret")));
-        }));
+        }))
+        {
+            Usernames = usernames
+        };
     }
 
     private static MetricsScrapeFile ReadFile(JsonNode? node)

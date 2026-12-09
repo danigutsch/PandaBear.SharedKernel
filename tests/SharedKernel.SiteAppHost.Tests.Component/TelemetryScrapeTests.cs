@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Testing;
 
 namespace SharedKernel.SiteAppHost.Tests;
@@ -11,7 +12,7 @@ public sealed class TelemetryScrapeTests
         scrape_configs:
           - job_name: journal
             basic_auth:
-              username: log-writer
+              username: '%{EXPORTER_USER}'
               password: '%{EXPORTER_TOKEN}'
             file_sd_configs:
               - files: [/etc/victoriametrics/targets/*.yml]
@@ -32,6 +33,7 @@ public sealed class TelemetryScrapeTests
                 scrape:
                   config: {path: scrape.yml, sha256: {{configHash}}}
                   targets: [{path: sources.yml, sha256: {{targetHash}}}]
+                  usernames: {EXPORTER_USER: log-writer}
                   credentials: [{variable: EXPORTER_TOKEN, parameter: probe-token, secret: telemetry.sops.yaml#journal}]
                 httpNetwork: transport
             """;
@@ -53,6 +55,10 @@ public sealed class TelemetryScrapeTests
             var published = Directory.GetDirectories(Path.Join(output, "site-config")).ShouldHaveSingleItem();
             var config = await File.ReadAllTextAsync(Path.Join(published, "scrape.yml"), token);
             config.ShouldContain("%{SITE_SCRAPE_PROBE_TOKEN}", StringComparison.Ordinal);
+            config.ShouldContain("%{SITE_USERNAME_EXPORTER_USER}", StringComparison.Ordinal);
+            yaml.ShouldContain("SITE_USERNAME_EXPORTER_USER:", StringComparison.Ordinal);
+            var parsed = await InventoryYamlReader.ReadFile(file, token);
+            InventoryComposeInspector.Images(parsed.ShouldBeSuccess(), "lab-opal", yaml).IsSuccess.ShouldBeTrue();
             var publishedTargets = await File.ReadAllTextAsync(Path.Join(published, "targets", "sources.yml"), token);
             publishedTargets.ShouldBe(Targets);
             yaml.ShouldContain("${PROBE_TOKEN}", StringComparison.Ordinal);

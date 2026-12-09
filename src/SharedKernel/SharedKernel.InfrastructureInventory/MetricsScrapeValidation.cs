@@ -25,6 +25,12 @@ internal static class MetricsScrapeValidation
         {
             errors.Add(field + ".credentials", "Supply distinct uppercase credential substitution names.");
         }
+
+        if (scrape.Usernames.Count > 64 || scrape.Usernames.Any(entry => !Variable(entry.Key) || !variables.Add(entry.Key)
+            || entry.Value is not { Length: > 0 and <= 256 } || entry.Value.Any(ch => ch is ':' or '$' or '%' || char.IsControl(ch))))
+        {
+            errors.Add(field + ".usernames", "Supply distinct substitution names and literal HTTP basic authentication usernames.");
+        }
     }
 
     private static bool FileValid(MetricsScrapeFile file) => RepositoryPath.IsValid(file.Path)

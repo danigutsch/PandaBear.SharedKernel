@@ -33,6 +33,23 @@ public sealed class TelemetrySiteTests
         result.IsSuccess.ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task Allows_a_declared_public_scrape_username_alongside_encrypted_password_selectors()
+    {
+        var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+        var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        var scrape = """
+                scrape:
+                  config: {path: monitoring/scrape.yml, sha256: HEX}
+                  targets: []
+                  usernames: {JOURNAL_USER: journal-reader}
+                  credentials: [{variable: JOURNAL_KEY, parameter: probe-token, secret: telemetry.sops.yaml#probe}]
+                httpNetwork: transport
+            """.Replace("HEX", new string('a', 64), StringComparison.Ordinal);
+
+        InventoryYamlReader.Read(yaml.Replace("    httpNetwork: transport", scrape, StringComparison.Ordinal)).IsSuccess.ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData("retentionDays: 180", "retentionDays: 180.5")]
     [InlineData("httpNetwork: transport", "httpNetwork: missing")]

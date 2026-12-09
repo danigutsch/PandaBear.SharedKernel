@@ -11,6 +11,26 @@ public sealed class TelemetryDeclarationTests
 
     private static VictoriaMetricsService Metrics => new("metrics", "example-1", "/srv/metrics", 180) { Http = new("example-net", 8428) };
 
+    [Theory]
+    [InlineData("MONITOR_USER", "reader", true)]
+    [InlineData("API_KEY", "reader", false)]
+    [InlineData("lower", "reader", false)]
+    [InlineData("MONITOR_USER", "", false)]
+    [InlineData("MONITOR_USER", "reader:other", false)]
+    [InlineData("MONITOR_USER", "%{VALUE}", false)]
+    public void Scrape_usernames_are_literal_and_separate_from_encrypted_bindings(string name, string user, bool valid)
+    {
+        var scrape = new MetricsScrapeConfiguration(new MetricsScrapeFile("scrape.yml", new string('a', 64)), [],
+            [new MetricsScrapeCredential("API_KEY", new ServicePassword("probe-token", "account.sops.yaml#token"))])
+        {
+            Usernames = new Dictionary<string, string>(StringComparer.Ordinal) { [name] = user }
+        };
+
+        var result = InventoryValidator.Validate(InventoryFixture.WithServices(Metrics with { Scrape = scrape }));
+
+        result.IsSuccess.ShouldBe(valid);
+    }
+
     [Fact]
     public void Internal_logs_and_exposed_metrics_can_share_a_host()
     {

@@ -31,6 +31,11 @@ public static class MetricsScrapeFiles
             inputs.Append('%').Append(binding.Variable).Append(' ').Append(binding.Password.ComposeVariable).Append('\n');
         }
 
+        foreach (var name in scrape.Usernames.Keys.Order(StringComparer.Ordinal))
+        {
+            inputs.Append("user ").Append(name).Append('\n');
+        }
+
         return "site-config/" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(inputs.ToString())));
     }
 
@@ -75,8 +80,8 @@ public static class MetricsScrapeFiles
                 throw new FormatException("Expected a scrape configuration.");
             }
 
-            ScrapeSubstitutions.Validate(root, variables);
-            contents.Add("/etc/prometheus/scrape.yml", ScrapeSubstitutions.Expand(config, variables));
+            ScrapeSubstitutions.Validate(root, variables, scrape.Usernames);
+            contents.Add("/etc/prometheus/scrape.yml", ScrapeSubstitutions.Expand(config, variables, scrape.Usernames));
             foreach (var target in scrape.Targets)
             {
                 var value = await ReadText(target).ConfigureAwait(false);

@@ -8,6 +8,30 @@ namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
 public sealed class MetricsScrapeFilesTests
 {
     [Theory]
+    [InlineData("username: '%{PUBLIC_USER}'", true)]
+    [InlineData("password: '%{PUBLIC_USER}'", false)]
+    [InlineData("username: 'prefix%{PUBLIC_USER}'", false)]
+    [InlineData("credentials: '%{PUBLIC_USER}'", false)]
+    [InlineData("bearer_token: '%{PUBLIC_USER}'", false)]
+    public async Task Public_substitutions_may_only_supply_usernames(string authField, bool valid)
+    {
+        using var root = new TemporaryDirectory();
+        var token = TestContext.Current.CancellationToken;
+        var source = "scrape_configs:\n  - job_name: probe\n    basic_auth: {" + authField + "}\n";
+        var path = Path.Join(root.Path, "scrape.yml");
+        await File.WriteAllTextAsync(path, source, token);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
+        var scrape = new MetricsScrapeConfiguration(new MetricsScrapeFile("scrape.yml", hash), [], [])
+        {
+            Usernames = new Dictionary<string, string>(StringComparer.Ordinal) { ["PUBLIC_USER"] = "reader" }
+        };
+
+        var result = await MetricsScrapeFiles.Read(root.Path, scrape, token);
+
+        result.IsSuccess.ShouldBe(valid);
+    }
+
+    [Theory]
     [InlineData("'%{API_KEY}'", true)]
     [InlineData("'%{UNKNOWN_KEY}'", false)]
     [InlineData("literal", false)]

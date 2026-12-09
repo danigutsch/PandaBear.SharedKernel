@@ -81,13 +81,14 @@ scrape:
   targets:
     - path: monitoring/targets/applications.yml
       sha256: <SHA-256 of applications.yml>
+  usernames: {EXPORTER_USER: monitor}
   credentials:
     - variable: EXPORTER_TOKEN
       parameter: exporter-token
       secret: monitoring.sops.yaml#token
 ```
 
-In this example the native scrape configuration uses `%{EXPORTER_TOKEN}` in its authorization credentials. VictoriaMetrics rereads its main configuration every minute and file-discovery targets every 15 seconds. Change the site’s digest and republish to deploy revised files.
+A public `basic_auth.username` can reference `%{EXPORTER_USER}`. Passwords and bearer tokens use encrypted selectors. In this example the native scrape configuration uses `%{EXPORTER_TOKEN}` in its authorization credentials. VictoriaMetrics rereads its main configuration every minute and file-discovery targets every 15 seconds. Change the site’s digest and republish to deploy revised files.
 
 ## Append-only restic repositories
 

@@ -34,7 +34,8 @@ internal static class TelemetryComposeInspector
             return image == "docker.io/victoriametrics/victoria-metrics@sha256:f60dc268b54ecf87f6e09d740c2b732838aa9193090cc741417c9f6386a130df"
                 && mounts.Count == (scrape is null ? 1 : 3) && Bind(mounts, service.StorageRoot, data, "false")
                 && List(node["command"], args) && Ports(node, host, metrics.Http, "8428")
-                && Environment(node, [.. metrics.Credentials.Select(item => ("SITE_SCRAPE_" + item.ComposeVariable, item.ComposeVariable))])
+                && Environment(node, [.. metrics.Credentials.Select(item => ("SITE_SCRAPE_" + item.ComposeVariable, "${" + item.ComposeVariable + "}")),
+                    .. scrape?.Usernames.Select(entry => ("SITE_USERNAME_" + entry.Key, entry.Value)) ?? []])
                 && node["healthcheck"] is JsonObject { Count: 5 } health && List(health["test"], ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8428/health"])
                 && (string?)health["interval"] == "30s" && (string?)health["timeout"] == "5s" && (string?)health["retries"] == "3" && (string?)health["start_period"] == "0s";
         }
@@ -42,7 +43,7 @@ internal static class TelemetryComposeInspector
         var logs = (VictoriaLogsService)service;
         return image == "docker.io/victoriametrics/victoria-logs@sha256:251121fa882af99b95ba0c230a4a2f412ea602d2698c64a96c58dc9842bb755d"
             && mounts.Count == 1 && Bind(mounts, logs.StorageRoot, "/victoria-logs-data", "false") && node["healthcheck"] is null
-            && Ports(node, host, logs.Http, "9428") && Environment(node, [("VL_PASSWORD", logs.Password.ComposeVariable)])
+            && Ports(node, host, logs.Http, "9428") && Environment(node, [("VL_PASSWORD", "${" + logs.Password.ComposeVariable + "}")])
             && List(node["command"], ["-storageDataPath=/victoria-logs-data", Days(logs.RetentionDays),
                 "-retention.maxDiskSpaceUsageBytes=" + logs.MaxDiskBytes.ToString(CultureInfo.InvariantCulture),
                 "-httpAuth.username=" + logs.Username, "-httpAuth.password=%{VL_PASSWORD}", "-journald.streamFields=" + string.Join(',', logs.JournalStreamFields)]);
@@ -51,14 +52,14 @@ internal static class TelemetryComposeInspector
     private static bool Ports(JsonObject node, InventoryHost host, ServiceHttpEndpoint? http, string port) =>
         List(node["expose"], [port]) && (http is null ? node["ports"] is null : List(node["ports"], [InventoryComposeInspector.Bind(host, http.Network, http.Port) + ":" + port]));
 
-    private static bool Environment(JsonObject node, (string Name, string Variable)[] expected)
+    private static bool Environment(JsonObject node, (string Name, string Value)[] expected)
     {
         if (node["environment"] is not JsonObject environment)
         {
             return node["environment"] is null && expected.Length == 0;
         }
 
-        return environment.Count == expected.Length && expected.All(item => (string?)environment[item.Name] == "${" + item.Variable + "}");
+        return environment.Count == expected.Length && expected.All(item => (string?)environment[item.Name] == item.Value);
     }
 
     private static bool Bind(JsonArray mounts, string source, string target, string readOnly) =>
