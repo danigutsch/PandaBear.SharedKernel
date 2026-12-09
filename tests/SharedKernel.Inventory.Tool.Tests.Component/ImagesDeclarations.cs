@@ -20,7 +20,7 @@ internal static class ImagesDeclarations
     internal static string Published(string file) => $"version: 1\npublished:\n  file: {file}\n";
 
     /// <summary>Declares the parity contract over <c>compose</c>.</summary>
-    internal static string Parity(string extra = "") => $"version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: DATA_ROOT\n{extra}";
+    internal static string Parity(string extra = "") => $"version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: DATA_ROOT\n  stopGraceSeconds: {{postgres: 60, valkey: 20, redis: 20, mariadb: 60, mysql: 60}}\n{extra}";
 
     /// <summary>Writes a compose file with one service per <c>name=image</c> pair, a comment, and a secret in the environment.</summary>
     internal static string Compose(params string[] services)

@@ -39,7 +39,7 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
     private Command QueueCommand()
     {
         var site = Site();
-        var refuse = new Option<bool>("--refuse-if-busy") { Description = "Exit 1 while any job is waiting or running, so that a script stops before it stops a runner." };
+        var refuse = new Option<bool>("--refuse-if-busy") { Description = "Exit 1 while any job is waiting or running, so that a caller stops before it stops a runner." };
         var command = new Command("queue", "List the jobs waiting or running on the whole instance. Only reads; exits 0 unless --refuse-if-busy is given and a job exists, or the list cannot be read.") { site, refuse };
         command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("queue", static _ => true),
             (api, _, token) => ForgejoRunnerQueue.Run(args.InvocationConfiguration.Output, new(api), args.GetValue(refuse), token), ct));

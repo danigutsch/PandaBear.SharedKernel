@@ -15,6 +15,7 @@ internal sealed class HeartbeatFixture : IDisposable
         endpoint: https://status.example.test
         tokenRef: HEARTBEAT_TEST_TOKEN
         services: [vaultwarden, authentik]
+        group: recovery
         """;
 
     private readonly TemporaryDirectory directory = new();

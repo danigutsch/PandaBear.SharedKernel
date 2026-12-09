@@ -35,7 +35,7 @@ internal static class SnapshotPlanner
     /// <summary>Returns <c>day</c> and <c>days</c> alike, as the upper-case unit that the middleware stores.</summary>
     internal static string NormalizeUnit(JsonNode? value)
     {
-        var text = (PolicyNodes.Truthy(value) ? PolicyNodes.PythonText(value) : string.Empty).Trim().ToUpperInvariant();
+        var text = (PolicyNodes.Truthy(value) ? PolicyNodes.ComparableText(value) : string.Empty).Trim().ToUpperInvariant();
         return text.Length > 0 && text[^1] == 'S' ? text[..^1] : text;
     }
 
@@ -86,7 +86,7 @@ internal static class SnapshotPlanner
 
         var schedule = PolicyNodes.Get(live, "schedule") as JsonObject ?? new JsonObject();
         differences.AddRange(ScheduleFields
-            .Where(field => desired.ContainsKey(field.Desired) && PolicyNodes.PythonText(PolicyNodes.Get(desired, field.Desired)) != PolicyNodes.PythonText(PolicyNodes.Get(schedule, field.Live)))
+            .Where(field => desired.ContainsKey(field.Desired) && PolicyNodes.ComparableText(PolicyNodes.Get(desired, field.Desired)) != PolicyNodes.ComparableText(PolicyNodes.Get(schedule, field.Live)))
             .Select(field => $"schedule.{field.Live}"));
         return differences;
     }
@@ -94,12 +94,10 @@ internal static class SnapshotPlanner
     private static JsonNode? Required(JsonObject task, string name)
         => task.ContainsKey(name) ? PolicyNodes.Get(task, name) : throw new FormatException($"A desired task lacks {name}.");
 
-    // Python's int(): whole numbers and numeric text, with a fraction cut off.
+    // A whole number, or text of one. A fraction or a flag is refused: a lifetime that was silently rounded would compare equal to a different one.
     private static long Whole(JsonNode? value) => PolicyNodes.Kind(value) switch
     {
-        JsonValueKind.Number => (long)Math.Truncate(PolicyNodes.Number(value)),
-        JsonValueKind.True => 1,
-        JsonValueKind.False => 0,
+        JsonValueKind.Number when PolicyNodes.Number(value) is var number && Math.Floor(number) == number && Math.Abs(number) < 1e15 => (long)number,
         JsonValueKind.String when long.TryParse(value!.GetValue<string>().Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) => number,
         _ => throw new FormatException("A lifetime value must be a whole number.")
     };

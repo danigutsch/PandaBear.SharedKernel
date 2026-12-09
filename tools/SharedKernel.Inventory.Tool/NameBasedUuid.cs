@@ -2,7 +2,7 @@ using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>Creates the stable payload identifiers of a profile: UUID version 5 in the DNS namespace, written in upper case, as Apple tooling and the legacy generator write them.</summary>
+/// <summary>Creates the stable payload identifiers of a profile: UUID version 5 in the DNS namespace, written in upper case, as Apple tooling writes them.</summary>
 internal static class NameBasedUuid
 {
     private static readonly byte[] DnsNamespace = [0x6B, 0xA7, 0xB8, 0x10, 0x9D, 0xAD, 0x11, 0xD1, 0x80, 0xB4, 0x00, 0xC0, 0x4F, 0xD4, 0x30, 0xC8];

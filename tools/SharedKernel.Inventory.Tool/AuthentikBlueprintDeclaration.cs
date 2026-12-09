@@ -14,8 +14,8 @@ internal sealed record AuthentikBlueprintDeclaration(string Prefix, IReadOnlyLis
     /// <exception cref="FormatException">The section is incomplete, ambiguous, unknown, or names a path outside the prefix.</exception>
     internal static AuthentikBlueprintDeclaration Read(YamlValue node)
     {
-        var fields = Fields(node, ["instances"], ["pathPrefix"]);
-        var prefix = fields.TryGetValue("pathPrefix", out var value) ? Text(value) : "custom/";
+        var fields = Fields(node, ["instances", "pathPrefix"], []);
+        var prefix = Text(fields["pathPrefix"]);
         if (!IsPath(prefix) || !prefix.EndsWith('/', StringComparison.Ordinal) || prefix.StartsWith('/', StringComparison.Ordinal))
         {
             throw new FormatException("blueprints.pathPrefix must be a relative path that ends in a slash.");

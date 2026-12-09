@@ -33,7 +33,7 @@ internal sealed class FakeAuthentik
         Add("provider", new JsonObject { ["pk"] = 1, ["name"] = "wiki-provider", ["client_id"] = "wiki", ["client_secret"] = ClientSecret });
         Add("outpost", new JsonObject { ["pk"] = "o1", ["name"] = "Embedded Outpost", ["managed"] = "authentik.io/outposts/embedded", ["token_identifier"] = ClientSecret });
         Add("propertyMapping", new JsonObject { ["pk"] = "m1", ["name"] = "Default email scope", ["managed"] = "authentik.io/providers/oauth2/scope-email" });
-        Add("brand", new JsonObject { ["pk"] = "b1", ["domain"] = "legacy.test" });
+        Add("brand", new JsonObject { ["pk"] = "b1", ["domain"] = "console.test" });
         AddBlueprint("custom/groups.yaml");
         AddBlueprint("custom/apps.yaml");
         AddBlueprint("system/bootstrap.yaml");

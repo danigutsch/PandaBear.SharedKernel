@@ -35,7 +35,7 @@ internal static class PolicyNodes
     /// <summary>Returns whether a node is text with something other than white space in it, which is what a stated reason or name is.</summary>
     internal static bool Stated(JsonNode? node) => Text(node) is { } text && text.Trim().Length > 0;
 
-    /// <summary>Returns the way Python reads a value in a condition: false, null, zero and empty values are not truthy.</summary>
+    /// <summary>Returns whether a value counts as set in a condition: false, null, zero and empty values do not.</summary>
     internal static bool Truthy(JsonNode? node) => Kind(node) switch
     {
         JsonValueKind.True => true,
@@ -53,12 +53,12 @@ internal static class PolicyNodes
     /// <summary>Returns the member of an object, or <see langword="null"/> when it is absent or null.</summary>
     internal static JsonNode? Get(JsonObject owner, string name) => owner.TryGetPropertyValue(name, out var value) ? value : null;
 
-    /// <summary>Returns a node as the text that Python's <c>str()</c> gives it, so that a number and its text compare as the middleware stores them.</summary>
-    internal static string PythonText(JsonNode? node) => Kind(node) switch
+    /// <summary>Returns a node as text in its JSON spelling (<c>null</c>, <c>true</c>, <c>false</c>, a string unquoted), so that a number and its text compare as one value.</summary>
+    internal static string ComparableText(JsonNode? node) => Kind(node) switch
     {
-        JsonValueKind.Null or JsonValueKind.Undefined => "None",
-        JsonValueKind.True => "True",
-        JsonValueKind.False => "False",
+        JsonValueKind.Null or JsonValueKind.Undefined => "null",
+        JsonValueKind.True => "true",
+        JsonValueKind.False => "false",
         JsonValueKind.String => node!.GetValue<string>(),
         _ => node!.ToJsonString()
     };

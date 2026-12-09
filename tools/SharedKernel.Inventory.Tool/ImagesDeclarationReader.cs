@@ -28,12 +28,32 @@ internal static partial class ImagesDeclarationReader
     /// <exception cref="FormatException">The section is incomplete, holds an unknown key, or names an invalid path, variable or allowance.</exception>
     internal static ImageParitySection Parity(YamlValue node)
     {
-        var fields = Fields(node, ["composeRoot", "dataRootVariable"], ["catalog", "configOnly"]);
+        var fields = Fields(node, ["composeRoot", "dataRootVariable", "stopGraceSeconds"], ["catalog", "configOnly"]);
         var variable = Text(fields["dataRootVariable"]);
         return !VariableName().IsMatch(variable)
             ? throw new FormatException("dataRootVariable must name an environment variable.")
-            : new(FileReference(fields["composeRoot"]), variable, Optional(fields, "catalog", ParityCatalog),
+            : new(FileReference(fields["composeRoot"]), variable, Optional(fields, "catalog", ParityCatalog), StopGrace(fields["stopGraceSeconds"]),
                 fields.TryGetValue("configOnly", out var listed) ? Bounded(Items(listed).Select(item => Allowance(item, "name")).ToArray()) : []);
+    }
+
+    private static Dictionary<string, int> StopGrace(YamlValue node)
+    {
+        if (node.Kind != YamlValueKind.Mapping || node.Tag is not null || node.Anchor is not null)
+        {
+            throw new FormatException("stopGraceSeconds must be a mapping from an image name to seconds; {} names no stateful image.");
+        }
+
+        var floors = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in node.Entries)
+        {
+            var seconds = Count(value, 3600);
+            if (seconds == 0 || Text(key).Contains('/', StringComparison.Ordinal) || !floors.TryAdd(Text(key), seconds))
+            {
+                throw new FormatException("stopGraceSeconds names each image once, by the last segment of its repository, with 1 to 3600 seconds.");
+            }
+        }
+
+        return floors;
     }
 
     private static ImageCatalog ParityCatalog(YamlValue node)

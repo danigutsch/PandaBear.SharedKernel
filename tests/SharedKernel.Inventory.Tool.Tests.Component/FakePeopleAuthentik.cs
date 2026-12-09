@@ -26,7 +26,7 @@ internal sealed class FakePeopleAuthentik
     {
         AddGroup("family");
         AddGroup("admins");
-        AddGroup("legacy");
+        AddGroup("archive");
         Me = AddUser("root", "Root", "root@example.test", [], superuser: true, password: true);
     }
 

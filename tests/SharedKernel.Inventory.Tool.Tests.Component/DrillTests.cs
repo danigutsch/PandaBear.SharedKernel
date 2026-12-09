@@ -127,6 +127,15 @@ public sealed class DrillTests
     }
 
     [Fact]
+    public async Task A_report_without_a_lookback_is_refused_because_the_lookback_is_the_sites_choice()
+    {
+        using var f = new DrillFixture();
+        var result = await f.Run(["report"], withoutWindow: true);
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldContain("--window", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_quiet_window_is_not_a_pass()
     {
         using var f = new DrillFixture();

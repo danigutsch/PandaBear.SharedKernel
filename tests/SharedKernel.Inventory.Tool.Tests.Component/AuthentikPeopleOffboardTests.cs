@@ -75,7 +75,7 @@ public sealed class AuthentikPeopleOffboardTests
     public async Task An_already_disabled_account_still_has_its_groups_removed()
     {
         using var f = new AuthentikPeopleFixture();
-        f.Server.AddUser("dave", "Dave", "dave@example.test", ["family", "legacy"], active: false);
+        f.Server.AddUser("dave", "Dave", "dave@example.test", ["family", "archive"], active: false);
         var result = await f.Run("offboard", Gone, ["--person", "dave", "--ack"]);
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("already disabled", StringComparison.Ordinal);
@@ -108,12 +108,12 @@ public sealed class AuthentikPeopleOffboardTests
     public async Task A_group_that_cannot_be_resolved_is_left_in_place_and_fails_the_read_back()
     {
         using var f = new AuthentikPeopleFixture();
-        f.Server.AddUser("dave", "Dave", "dave@example.test", ["family", "legacy"]);
-        f.Server.ForgetGroup("legacy");
+        f.Server.AddUser("dave", "Dave", "dave@example.test", ["family", "archive"]);
+        f.Server.ForgetGroup("archive");
         var result = await f.Run("offboard", Gone, ["--person", "dave", "--ack"]);
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("WARN dave: unknown group legacy, left in place", StringComparison.Ordinal);
-        f.Server.GroupsOf("dave").ShouldBe(["legacy"]);
+        result.Output.ShouldContain("WARN dave: unknown group archive, left in place", StringComparison.Ordinal);
+        f.Server.GroupsOf("dave").ShouldBe(["archive"]);
     }
 
     [Fact]

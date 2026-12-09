@@ -9,7 +9,7 @@ public sealed class AuthentikPeopleReconcileTests
     public async Task Plan_reports_the_pending_work_and_never_writes()
     {
         using var f = new AuthentikPeopleFixture();
-        f.Server.AddUser("carol", "Carol", "carol@example.test", ["legacy"]);
+        f.Server.AddUser("carol", "Carol", "carol@example.test", ["archive"]);
         var result = await f.Run("plan");
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("DRIFT alice: missing (would create)", StringComparison.Ordinal);
@@ -73,9 +73,9 @@ public sealed class AuthentikPeopleReconcileTests
     public async Task Apply_sets_only_the_managed_fields_converges_groups_exactly_and_leaves_undeclared_accounts_untouched()
     {
         using var f = new AuthentikPeopleFixture();
-        f.Server.AddUser("alice", "Old Name", "old@example.test", ["family", "legacy"], active: false);
+        f.Server.AddUser("alice", "Old Name", "old@example.test", ["family", "archive"], active: false);
         f.Server.AddUser("bob", "Bob Example", "bob@example.test", ["family"]);
-        f.Server.AddUser("carol", "Carol", "carol@example.test", ["legacy"]);
+        f.Server.AddUser("carol", "Carol", "carol@example.test", ["archive"]);
         var carol = f.Server.User("carol").ToJsonString();
         var root = f.Server.User("root").ToJsonString();
         var result = await f.Run("apply");

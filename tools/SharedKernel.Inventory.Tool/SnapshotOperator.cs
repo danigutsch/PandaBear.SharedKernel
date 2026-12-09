@@ -28,7 +28,7 @@ internal static class SnapshotOperator
         var report = new SmokeReport(io, ct);
         foreach (var action in plan["actions"]!.AsArray())
         {
-            var label = $"snapshot {PolicyNodes.PythonText(action!["dataset"])} {PolicyNodes.PythonText(action["name_format"])}";
+            var label = $"snapshot {PolicyNodes.ComparableText(action!["dataset"])} {PolicyNodes.ComparableText(action["name_format"])}";
             var kind = action["action"]!.GetValue<string>();
             var reason = action["reason"]!.GetValue<string>();
             await report.Add(kind == "noop" ? SmokeVerdict.Pass($"{label}: {reason}") : SmokeVerdict.Fail($"{label}: {kind} needed ({reason})")).ConfigureAwait(false);

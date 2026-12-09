@@ -1,6 +1,6 @@
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Proves that a one-line string is written as PyYAML's <c>safe_dump</c> writes it: the expected text of every row was produced by PyYAML 6.0.3.</summary>
+/// <summary>Proves that a one-line string is written plain when that cannot change its meaning and quoted otherwise, row by row.</summary>
 public sealed class YamlScalarStyleTests
 {
     [Theory]

@@ -7,14 +7,12 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Reads the <c>certificates</c> section of an endpoint declaration.</summary>
 internal static class EndpointCertificateReader
 {
-    private const int DefaultMinimumDays = 21;
-
     /// <summary>Reads and validates the section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or holds an invalid value.</exception>
     internal static EndpointCertificateSection Read(YamlValue node)
     {
-        var fields = Fields(node, ["endpoints"], ["minDays", "warnDays", "trust"]);
-        var minimum = fields.TryGetValue("minDays", out var min) ? Count(min, 3650) : DefaultMinimumDays;
+        var fields = Fields(node, ["endpoints", "minDays"], ["warnDays", "trust"]);
+        var minimum = Count(fields["minDays"], 3650);
         int? warning = fields.TryGetValue("warnDays", out var warn) ? Count(warn, 3650) : null;
         var targets = Items(fields["endpoints"]).Select(Target).ToArray();
         if (targets.Length == 0 || warning < minimum || targets.Select(static t => $"{t.Host}|{t.Port}|{t.Name}").Distinct(StringComparer.OrdinalIgnoreCase).Count() != targets.Length)
@@ -35,9 +33,11 @@ internal static class EndpointCertificateReader
 
     private static EndpointRenewerLog RenewerLog(YamlValue node)
     {
-        var fields = Fields(node, ["file"], ["decisions", "errors"]);
+        var fields = Fields(node, ["file", "decisions", "errors"], []);
         var decisions = List(fields, "decisions", static value => Text(value));
         var errors = List(fields, "errors", static value => Text(value));
-        return new(FileReference(fields["file"]), decisions.Count > 0 ? decisions : EndpointRenewerLog.DefaultDecisions, errors.Count > 0 ? errors : EndpointRenewerLog.DefaultErrors);
+        return decisions.Count > 0 && errors.Count > 0
+            ? new(FileReference(fields["file"]), decisions, errors)
+            : throw new FormatException("renewerLog needs at least one decision fragment and one error fragment.");
     }
 }

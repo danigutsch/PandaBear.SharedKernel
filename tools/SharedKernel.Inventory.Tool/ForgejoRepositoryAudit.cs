@@ -23,7 +23,7 @@ internal sealed record ForgejoRepositoryAudit(string Repository, int Audited, Da
         {
             var greens = string.Join(", ", found.NotGreen.Select(context => $"'{context}' green {Stamp(found.GreenAt[context])}"));
             var line = found.Acknowledged
-                ? $"ACKNOWLEDGED {Repository}#{found.Pull}: merged {Stamp(found.MergedAt)} before required checks were green ({greens}){(found.Reason.Length > 0 ? $": {found.Reason}" : string.Empty)}"
+                ? $"ACKNOWLEDGED {Repository}#{found.Pull}: merged {Stamp(found.MergedAt)} before required checks were green ({greens}): {found.Reason}"
                 : $"OVERRIDE {Repository}#{found.Pull}: merged {Stamp(found.MergedAt)} before required checks were green ({greens}) and is not declared under knownOverrides";
             await output.WriteLineAsync(line.AsMemory(), ct).ConfigureAwait(false);
         }

@@ -38,14 +38,14 @@ public sealed class EndpointRenewerLogTests
     }
 
     [Fact]
-    public async Task Declared_fragments_replace_the_defaults_and_only_the_last_200_lines_are_judged()
+    public async Task Declared_fragments_decide_and_only_the_last_200_lines_are_judged()
     {
         using var f = new EndpointsFixture();
         using var pki = new EndpointPki("Lab CA", f.Now);
         using var server = new TlsEndpoint(pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), "app.example.test"));
         f.Write("pki/ca.pem", pki.AuthorityPem);
         f.Write("logs/renewer.log", "cycle complete\n" + string.Concat(Enumerable.Repeat("idle\n", 200)));
-        var declaration = EndpointDeclarations.Certificate(server.Port, extra: Renewer + "\n        decisions: [cycle complete]\n        errors: [boom]");
+        var declaration = EndpointDeclarations.Certificate(server.Port, extra: EndpointRenewerHarness.RenewerFile + "\n        decisions: [cycle complete]\n        errors: [boom]");
         var result = await f.Run("certificates", declaration);
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("no renewer decision in the last 200 log lines", StringComparison.Ordinal);
@@ -64,5 +64,18 @@ public sealed class EndpointRenewerLogTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("the renewer log logs/renewer.log could not be read", StringComparison.Ordinal);
         result.Output.ShouldContain("the renewal loop is unproven", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\n        decisions: [done]")]
+    [InlineData("\n        errors: [boom]")]
+    [InlineData("\n        decisions: []\n        errors: [boom]")]
+    [InlineData("\n        decisions: [done]\n        errors: []")]
+    public async Task A_renewer_log_without_its_decision_and_error_fragments_is_refused_before_any_connection(string fragments)
+    {
+        using var f = new EndpointsFixture();
+        var result = await f.Run("certificates", EndpointDeclarations.Certificate(1, extra: EndpointRenewerHarness.RenewerFile + fragments));
+        result.ExitCode.ShouldBe(1);
     }
 }

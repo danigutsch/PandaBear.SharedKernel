@@ -35,6 +35,7 @@ internal sealed class ImagePublishedCheck(string directory, string file, Registr
         return answer.Outcome switch
         {
             RegistryOutcome.Gone => SmokeVerdict.Fail($"GONE {name}: registry answered {answer.Detail}. The recorded digest {digest} is no longer reachable under this tag, so a job that pulls it fails at container creation."),
+            RegistryOutcome.Denied => SmokeVerdict.Fail($"DENIED {name}: registry answered {answer.Detail}; the anonymous reader may not see this repository, so the recorded digest {digest} is neither confirmed nor refuted."),
             RegistryOutcome.Unreachable => SmokeVerdict.Fail($"UNREACHABLE {name}: {answer.Detail}"),
             RegistryOutcome.Unusable => SmokeVerdict.Fail($"UNUSABLE {name}: {answer.Detail}"),
             _ when answer.Detail == digest => SmokeVerdict.Pass(name),

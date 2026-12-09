@@ -1,6 +1,6 @@
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>A synthetic site: the declaration and catalogs that the generators read, and the exact files that the legacy scripts wrote for them.</summary>
+/// <summary>A synthetic site: the declaration and catalogs that the generators read, and the exact files that the generators write for them.</summary>
 /// <param name="Name">The site's name.</param>
 /// <param name="Person">A declared member of the profile group.</param>
 /// <param name="Second">Another declared person.</param>

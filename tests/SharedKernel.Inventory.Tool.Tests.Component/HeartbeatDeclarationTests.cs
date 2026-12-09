@@ -12,6 +12,8 @@ public sealed class HeartbeatDeclarationTests
     [InlineData("services: [vaultwarden, authentik]", "services: [vaultwarden, vaultwarden]")]
     [InlineData("services: [vaultwarden, authentik]", "services: [vault_warden]")]
     [InlineData("version: 1", "version: 2")]
+    [InlineData("group: recovery", "group: bad_group")]
+    [InlineData("\ngroup: recovery", "")]
     public async Task A_malformed_declaration_sends_nothing(string original, string replacement)
     {
         using var fixture = new HeartbeatFixture();
@@ -24,7 +26,6 @@ public sealed class HeartbeatDeclarationTests
     }
 
     [Theory]
-    [InlineData("group: bad_group")]
     [InlineData("address: 192.0.2.033")]
     [InlineData("address: not-an-address")]
     [InlineData("extra: 1")]

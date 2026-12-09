@@ -3,7 +3,7 @@ using System.Xml;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>Writes an Apple property list in the layout of the legacy generator: one tab per level, keys in ordinal order, the declaration and document type written but never processed, and a line feed after every line.</summary>
+/// <summary>Writes an Apple property list in a fixed, deterministic layout: one tab per level, keys in ordinal order, the declaration and document type written but never processed, and a line feed after every line.</summary>
 internal static class PlistWriter
 {
     private const string PublicId = "-//Apple//DTD PLIST 1.0//EN";

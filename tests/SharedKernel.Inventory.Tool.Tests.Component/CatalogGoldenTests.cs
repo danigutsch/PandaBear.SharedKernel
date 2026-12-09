@@ -1,6 +1,6 @@
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Proves that each generated page is exactly what the legacy generator wrote for two synthetic sites.</summary>
+/// <summary>Proves that each generated page is exactly the golden file for two synthetic sites.</summary>
 public sealed class CatalogGoldenTests
 {
     [Theory]

@@ -35,6 +35,21 @@ public sealed class ImagePublishedTests
     }
 
     [Theory]
+    [InlineData(401)]
+    [InlineData(403)]
+    public async Task A_registry_that_refuses_the_reader_is_denied_and_not_gone(int status)
+    {
+        using var f = new ImagesFixture();
+        f.Registry.Serve(Shell, "2026.08.12-a9b3100", Digest('a'));
+        f.Registry.ManifestStatus = status;
+        f.Write("record.yml", Record(Digest('a')));
+        var result = await f.Run("published verify", Published("record.yml"));
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain($"FAIL DENIED {Shell}:2026.08.12-a9b3100: registry answered {status}", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("GONE", StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("images: []\n")]
     [InlineData("images:\n  - repository: x\n")]

@@ -39,7 +39,7 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
         var report = new SmokeReport(io, ct);
         using (var identity = create(declaration, clock.GetUtcNow()))
         {
-            // The identity is checked in memory before anything is written, as the script checks it before it stores it.
+            // The identity is checked in memory before anything is written, so that a pair that does not match is never stored.
             using var certificate = X509Certificate2.CreateFromPem(Encoding.ASCII.GetString(identity.Certificate));
             if (PostgresTlsPair.Matches(identity.Key, certificate) is not true)
             {

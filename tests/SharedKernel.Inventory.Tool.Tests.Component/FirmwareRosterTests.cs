@@ -32,10 +32,11 @@ public sealed class FirmwareRosterTests
     }
 
     [Theory]
-    [InlineData("version: 2\ndevices: []\n")]
+    [InlineData("version: 2\nstaleAfterDays: 90\ndevices: []\n")]
     [InlineData("version: 1\n")]
-    [InlineData("version: 1\ndevices: []\nextra: 1\n")]
-    [InlineData("version: 1\ndevices: {a: b}\n")]
+    [InlineData("version: 1\ndevices: []\n")]
+    [InlineData("version: 1\nstaleAfterDays: 90\ndevices: []\nextra: 1\n")]
+    [InlineData("version: 1\nstaleAfterDays: 90\ndevices: {a: b}\n")]
     [InlineData("version: 1\nstaleAfterDays: soon\ndevices: []\n")]
     [InlineData("version: 1\nstaleAfterDays: -1\ndevices: []\n")]
     [InlineData("not: [a mapping")]

@@ -9,8 +9,8 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="Days">The days the certificate is valid for, counted from the moment it is minted.</param>
 internal sealed record PostgresTlsDeclaration(string Subject, IReadOnlyList<string> Names, int Days)
 {
-    /// <summary>The validity of the certificate that the tool replaces: ten years.</summary>
-    internal const int DefaultDays = 3650;
+    /// <summary>The longest validity that a declaration may ask for: ten years.</summary>
+    internal const int MaximumDays = 3650;
 
     /// <summary>Reads and validates the whole declaration before any file is read or written.</summary>
     /// <param name="path">The declaration file.</param>
@@ -18,14 +18,14 @@ internal sealed record PostgresTlsDeclaration(string Subject, IReadOnlyList<stri
     /// <exception cref="FormatException">A field is missing, unknown or malformed.</exception>
     internal static async Task<PostgresTlsDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "subject", "names"], ["days"], ct).ConfigureAwait(false);
+        var root = await SmokeDeclaration.Root(path, ["version", "subject", "names", "days"], [], ct).ConfigureAwait(false);
         var names = Items(root["names"]).Select(static node => Name(Text(node))).ToList();
         if (names.Count is 0 or > 16 || names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Count)
         {
             throw new FormatException("Declare between one and sixteen distinct names.");
         }
 
-        var days = root.TryGetValue("days", out var value) ? Count(value, DefaultDays) : DefaultDays;
+        var days = Count(root["days"], MaximumDays);
         return days == 0 ? throw new FormatException("days must be at least 1.") : new(CommonName(Text(root["subject"])), names, days);
     }
 

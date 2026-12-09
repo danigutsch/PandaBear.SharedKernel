@@ -55,9 +55,10 @@ internal sealed class DrillFixture : IDisposable
     /// <summary>Builds the arguments of a plan at a given local time.</summary>
     internal static string[] PlanArguments(string at, params string[] more) => ["plan", "--at", at, .. more];
 
-    /// <summary>Runs one command and returns the exit code and both streams.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> Run(string[] arguments, string declaration = Declaration, bool missing = false)
+    /// <summary>Runs one command and returns the exit code and both streams; a report gets a lookback of 12h unless it names one or <c>withoutWindow</c> is set.</summary>
+    internal async Task<(int ExitCode, string Output, string Error)> Run(string[] arguments, string declaration = Declaration, bool missing = false, bool withoutWindow = false)
     {
+        string[] given = arguments is ["report", ..] && !withoutWindow && !arguments.Contains("--window") ? [.. arguments, "--window", "12h"] : arguments;
         var path = Path.Join(directory.Path, "private-drill.yml");
         if (!missing)
         {
@@ -67,7 +68,7 @@ internal sealed class DrillFixture : IDisposable
         var root = new RootCommand { MetricCommandLine.Create(RealTransport ? null : () => handler, SystemClock ? null : new FixedLocalClock(Now)) };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["metrics", "drill", .. arguments, "--site", path]).InvokeAsync(
+        var exit = await root.Parse(["metrics", "drill", .. given, "--site", path]).InvokeAsync(
             new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         var transcript = output.ToString() + error;
         transcript.ShouldNotContain("private-drill", StringComparison.Ordinal);

@@ -34,7 +34,7 @@ public sealed class HomeAssistantConfigDeclarationTests
     }
 
     [Fact]
-    public async Task A_command_needs_its_own_section_and_the_legacy_declaration_stays_valid()
+    public async Task A_command_needs_its_own_section_and_a_declaration_without_it_stays_valid()
     {
         using var f = new HomeAssistantApplianceFixture();
         foreach (var group in new[] { "config", "backup-target", "restore" })

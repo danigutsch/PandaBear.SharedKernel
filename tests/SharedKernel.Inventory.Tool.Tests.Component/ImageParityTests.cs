@@ -99,8 +99,9 @@ public sealed class ImageParityTests
     [InlineData("registry.example.test/team/postgres:18.4-alpine", "    stop_grace_period: 1m\n")]
     [InlineData("registry.example.test/team/valkey:9.0.1", "    stop_grace_period: 30\n")]
     [InlineData("registry.example.test/prometheuscommunity/postgres-exporter:v0.20.1", "")]
+    [InlineData("registry.example.test/team/mongo:7.0.1", "")]
     [InlineData("registry.example.test/team/postgres:18.4-alpine", "    stop_grace_period: 1m30s\n    stop_signal: ~\n")]
-    public async Task A_stateful_service_with_enough_time_and_a_stateless_exporter_that_only_looks_like_one_pass(string image, string body)
+    public async Task A_stateful_service_with_enough_time_and_an_image_without_a_declared_floor_pass(string image, string body)
     {
         using var f = new ImagesFixture();
         var result = await f.CheckStack(ImagesDeclarations.Service(body, image));

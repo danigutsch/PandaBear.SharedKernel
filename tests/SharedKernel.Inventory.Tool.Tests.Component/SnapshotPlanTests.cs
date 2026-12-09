@@ -81,16 +81,25 @@ public sealed class SnapshotPlanTests
     }
 
     [Fact]
-    public async Task A_lifetime_may_be_numeric_text_or_a_fraction_as_the_middleware_reads_it()
+    public async Task A_lifetime_may_be_whole_numeric_text_and_a_missing_live_one_is_a_difference()
     {
         var desired = Desired.Replace("\"lifetime_value\": 14", "\"lifetime_value\": \" 14 \"", StringComparison.Ordinal);
         JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()))).Output)!["changes_needed"]!.AsArray().ShouldBeEmpty();
-        var fraction = Desired.Replace("\"lifetime_value\": 14", "\"lifetime_value\": 14.9", StringComparison.Ordinal);
-        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(fraction, SnapshotInputs.Live()))).Output)!["changes_needed"]!.AsArray().ShouldBeEmpty();
         var missing = SnapshotInputs.Live().Replace("\"lifetime_value\":14,", string.Empty, StringComparison.Ordinal);
         JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, missing))).Output)!["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("lifetime_value");
-        var flag = Desired.Replace("\"lifetime_value\": 14", "\"lifetime_value\": true", StringComparison.Ordinal);
-        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(flag, SnapshotInputs.Live()))).Output)!["actions"]![0]!["action"]!.GetValue<string>().ShouldBe("update");
+    }
+
+    [Theory]
+    [InlineData("14.9")]
+    [InlineData("true")]
+    [InlineData("\"14.9\"")]
+    public async Task A_lifetime_that_is_not_a_whole_number_is_refused_and_never_rounded(string value)
+    {
+        var desired = Desired.Replace("\"lifetime_value\": 14", $"\"lifetime_value\": {value}", StringComparison.Ordinal);
+        var result = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()));
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldContain("A lifetime value must be a whole number.", StringComparison.Ordinal);
+        result.Output.ShouldBeEmpty();
     }
 
     [Theory]

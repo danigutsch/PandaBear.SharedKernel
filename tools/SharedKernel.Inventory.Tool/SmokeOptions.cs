@@ -8,7 +8,7 @@ internal static class SmokeOptions
     /// <summary>Creates <c>--site</c>.</summary>
     internal static Option<string> Site(string description) => new("--site") { Required = true, Description = description };
 
-    /// <summary>Creates <c>--timeout</c>, which defaults to the ten seconds of the scripts it replaces.</summary>
+    /// <summary>Creates <c>--timeout</c>, which defaults to ten seconds for each request.</summary>
     internal static Option<double> Timeout() => new("--timeout") { DefaultValueFactory = _ => 10, Description = "Deadline in seconds for each request." };
 
     /// <summary>Returns whether the deadline is finite, positive and inside the supported timer range.</summary>

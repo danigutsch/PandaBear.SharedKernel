@@ -12,12 +12,6 @@ internal sealed record EndpointRenewerLog(string File, IReadOnlyList<string> Dec
     /// <summary>The number of lines at the end of the log that are judged, enough for a half-day sleep and a crash loop's noise.</summary>
     internal const int Tail = 200;
 
-    /// <summary>Gets the fragments of the renewer that the declaration was written for.</summary>
-    internal static IReadOnlyList<string> DefaultDecisions { get; } = ["server responded with a certificate", ": no renewal.", "renewal is not needed"];
-
-    /// <summary>Gets the fragments of a renewer that crash-loops with a shell error.</summary>
-    internal static IReadOnlyList<string> DefaultErrors { get; } = ["not found", "permission denied", "no such file"];
-
     /// <summary>
     /// Judges a log. Position matters: an error line that the loop has since recovered from is not a failure, and a decision line that predates
     /// the breakage is not a pass.

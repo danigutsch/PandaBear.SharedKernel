@@ -23,13 +23,17 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
             name: Blake Example
             passwordRef: PERSON_BLAKE
         """;
-    /// <summary>The declared camera with its optional fields left out.</summary>
+    /// <summary>The declared camera.</summary>
     internal const string Camera = """
         camera:
           name: Hall camera
           address: camera.fixture.test
           username: viewer
           passwordRef: CAMERA_CREDENTIAL
+          port: 4444
+          streamPath: /video/mjpeg
+          stillPath: /video/snapshot
+          verifyCertificate: false
         """;
     private readonly TemporaryDirectory directory = new();
 

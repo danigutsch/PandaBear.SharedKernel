@@ -37,12 +37,13 @@ internal sealed class DnsRecoveryFixture : IDisposable
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
     /// <param name="verb">The verb.</param>
     /// <param name="service">The service key.</param>
-    /// <param name="target">The target key, or <see langword="null"/> for the default.</param>
+    /// <param name="target">The target key, or <see langword="null"/> for <c>standby</c>.</param>
     /// <param name="ack">Whether <c>--ack</c> is passed.</param>
     /// <param name="declaration">The declaration text.</param>
     /// <param name="password">The credential the environment holds.</param>
+    /// <param name="omitTarget">Whether <c>--target</c> is left out altogether.</param>
     internal async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string service = "vault", string? target = null, bool ack = false,
-        string declaration = Declaration, string? password = FakeTechnitium.AdminPassword)
+        string declaration = Declaration, string? password = FakeTechnitium.AdminPassword, bool omitTarget = false)
     {
         var path = Path.Join(directory.Path, "private-recovery.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -53,9 +54,9 @@ internal sealed class DnsRecoveryFixture : IDisposable
         });
         var root = new RootCommand { DnsRecordCommandLine.Create(null, operation) };
         List<string> args = ["dns-records", "recovery", verb, "--site", path, "--service", service];
-        if (target is not null)
+        if (!omitTarget)
         {
-            args.AddRange(["--target", target]);
+            args.AddRange(["--target", target ?? "standby"]);
         }
 
         if (ack)
@@ -72,7 +73,9 @@ internal sealed class DnsRecoveryFixture : IDisposable
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        return (exit, output.ToString().Length == 0 ? null : JsonNode.Parse(output.ToString())!.AsObject(), error.ToString());
+        var text = output.ToString();
+        var isReport = text.Length > 0 && text[0] == '{';
+        return (exit, isReport ? JsonNode.Parse(text)!.AsObject() : null, isReport ? error.ToString() : text + error);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

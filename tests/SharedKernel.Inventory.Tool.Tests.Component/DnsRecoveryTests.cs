@@ -309,4 +309,19 @@ public sealed class DnsRecoveryTests
 
         result.Exit.ShouldBe(0, result.Error);
     }
+
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("verify")]
+    [InlineData("apply")]
+    public async Task A_run_without_a_target_is_refused_before_any_credential_or_request(string verb)
+    {
+        using var fixture = new DnsRecoveryFixture();
+
+        var result = await fixture.Run(verb, ack: true, omitTarget: true);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("--target", StringComparison.Ordinal);
+        fixture.Reads.ShouldBeEmpty();
+    }
 }

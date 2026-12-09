@@ -126,13 +126,13 @@ version: 1
 endpoint: https://status.example.test
 tokenRef: STATUS_PUSH_TOKEN
 services: [vaultwarden, authentik]
-group: recovery        # optional, default recovery
+group: recovery        # the Gatus endpoint group
 address: 192.0.2.33    # optional: connect here instead of resolving the host
 ```
 
 The token comes only from the environment variable `tokenRef` names, must be 32 to 256 characters of letters, digits and `._~+/=-`, and is sent only in the `Authorization` header of an empty POST. It is never printed and never part of a URL. A service that is not listed sends nothing. `address` dials that address while the certificate and SNI are still checked against the host, which binds the push to a surviving ingress without DNS. Redirects and proxies are never followed, and the request has a ten second deadline.
 
-The output is one JSON line, `{"Ok":true,"ObservedAt":<unix seconds>}` or `{"Ok":false,"ObservedAt":...,"Error":"watchdog_delivery_unproven"}`, and no raw error text is printed. The exit code reports delivery only: 0 when Gatus answered 2xx, 1 when delivery is not proven. A delivered `--result failure` therefore exits 0.
+The output is one JSON line, `{"Ok":true,"ObservedAt":<unix seconds>}` or `{"Ok":false,"ObservedAt":...,"Error":"delivery_unproven"}`, and no raw error text is printed. The exit code reports delivery only: 0 when Gatus answered 2xx, 1 when delivery is not proven. A delivered `--result failure` therefore exits 0.
 
 ## Verify ntfy devices
 
@@ -271,7 +271,7 @@ Conditions are `truthy`, `notFalse`, `all`, `any`, `not` and `ref`. A missing ma
 
 ### Plan and report an alert drill
 
-`inventory metrics drill plan --site drill.yml [--at 2026-09-01T12:00] [--refuse-outside-window]` prints clock times for a drill: when the source stops, when it must come back, the latest start that still fits the window, and a verdict. It changes nothing. `inventory metrics drill report --site drill.yml [--window 12h] [--timeout 10]` reads a VictoriaMetrics instant query of `ALERTS` and prints whether the drilled alert reached firing, what else fired, and, when declared, notifications sent and failed. A store that cannot be read exits 2 (`UNPROVEN`); a refused plan or invalid declaration exits 1.
+`inventory metrics drill plan --site drill.yml [--at 2026-09-01T12:00] [--refuse-outside-window]` prints clock times for a drill: when the source stops, when it must come back, the latest start that still fits the window, and a verdict. It changes nothing. `inventory metrics drill report --site drill.yml --window 12h [--timeout 10]` reads, over the required `--window` lookback (which has to reach back past the start of the drill), a VictoriaMetrics instant query of `ALERTS` and prints whether the drilled alert reached firing, what else fired, and, when declared, notifications sent and failed. A store that cannot be read exits 2 (`UNPROVEN`); a refused plan or invalid declaration exits 1.
 
 ```yaml
 version: 1
@@ -292,7 +292,7 @@ notificationIntegration: ntfy             # optional
 version: 1
 pushUrl: http://metrics.example.test:8428/api/v1/import/prometheus
 stateFile: state/apply-lanes.json   # relative to this file
-prefix: apply_lane                  # optional, default apply_lane
+prefix: apply_lane                  # the metric name every series starts with
 ```
 
 The series are `<prefix>_last_run_timestamp_seconds{lane}`, `<prefix>_last_success_timestamp_seconds{lane}` and `<prefix>_exit_code{lane}`, each stamped with the run's time in milliseconds. A failed run moves the last run and the exit code but keeps the last success, which is 0 for a lane that never worked, so a lane that fails every night and a lane nobody runs read differently. With `-- ansible-playbook ...` the lane is the playbook's stem and a check run (`--check`, `-C`, `--syntax-check`, `--list-tasks`, `--list-hosts`) or another program records nothing; arguments are matched one by one, so an extra-var value of `--check` does not silence a live apply. A lane is 1 to 64 letters, digits, `-`, `_` and `.` starting with a letter or digit, and the exit code is 0 to 255; anything else is refused before the state or the store is touched, so no value can break out of a label.
@@ -355,7 +355,7 @@ inventory dns-records apply --records records.yml --api https://dns-admin.worksh
 
 ### Scoped recovery overrides on a secondary server
 
-`inventory dns-records recovery plan|verify|apply --site recovery.yml --service <key> [--target standby|primary] [--ack]` repoints a few named services during recovery on a secondary Technitium server. It does not edit the secondary parent zone. Each override is a small child zone named exactly like the service name, and the server answers from that child zone while it exists. The declaration is validated in full before the credential is read or the server is contacted.
+`inventory dns-records recovery plan|verify|apply --site recovery.yml --service <key> --target standby|primary [--ack]` repoints a few named services during recovery on a secondary Technitium server. It does not edit the secondary parent zone. Each override is a small child zone named exactly like the service name, and the server answers from that child zone while it exists. The declaration is validated in full before the credential is read or the server is contacted.
 
 ```yaml
 version: 1
@@ -373,7 +373,7 @@ names:
   authentik: auth.example.test
 ```
 
-Only the names under `names` can be selected, and `--service` takes the key. `targets` must define exactly `standby` and `primary`; `--target` defaults to `standby`. The endpoint must be HTTPS, or HTTP on a loopback address for a tunnel. `apply` requires `--ack`: isolation of the primary and readiness of the replacement are the recovery controller's prerequisites, and this tool does not check them.
+Only the names under `names` can be selected, and `--service` takes the key. `targets` must define exactly `standby` and `primary`; `--target` is required, so that no run repoints a name by omission. The endpoint must be HTTPS, or HTTP on a loopback address for a tunnel. `apply` requires `--ack`: isolation of the primary and readiness of the replacement are the recovery controller's prerequisites, and this tool does not check them.
 
 `plan` and `verify` only read. `verify` exits 1 until the server holds exactly the declared record. `apply` creates the child zone as a Primary zone with one address record at its apex (declared `ttl`, comment `owner`, enabled), or replaces that record in place, then reads the server again and succeeds only when the readback matches. To release the override, run `apply --target primary`: that points the name back at the primary address. Nothing is ever deleted and a parent zone is never converted. The tool refuses, without a change, a child zone that is not an enabled Primary zone, holds a record type other than SOA, NS and A, holds more than one address record or one that is not at the apex, or whose address record does not carry the declared `owner` comment. Refusals and failures print fixed text, never anything the server said, and the report is JSON that never contains the password or a session.
 
@@ -442,9 +442,10 @@ camera:
   port: 4444
   streamPath: /video/mjpeg
   stillPath: /video/snapshot
+  verifyCertificate: false
 ```
 
-`name`, `address`, `username` and `passwordRef` are required. `port`, `streamPath` and `stillPath` are optional and default to the values shown. The address is a pinned host name or IPv4 address, because an entry pointed at a DHCP lease breaks silently on the next reconnect. The tool never discovers or defaults it, and it refuses to run without the application password, because an entry created before the application has a password publishes the room to the network. The camera application serves HTTPS with a certificate of its own, so the entry is created without certificate verification.
+Every field is required: `port`, `streamPath` and `stillPath` belong to the camera application, so none is assumed, and `verifyCertificate` states whether Home Assistant validates the application's certificate. The address is a pinned host name or IPv4 address, because an entry pointed at a DHCP lease breaks silently on the next reconnect. The tool never discovers or defaults it, and it refuses to run without the application password, because an entry created before the application has a password publishes the room to the network. A camera application that serves HTTPS with a certificate that no authority signs declares `verifyCertificate: false`, and the entry is then created without certificate verification; that weaker setting is a declared decision, never a default.
 
 The tool reads the existing entries of the `mjpeg` handler and does nothing when one already carries the declared name, so a rerun is a no-op and no second entity appears. It never lists, resumes or aborts flows that it did not start. `plan` reports `create: camera entry` and exits successfully, `verify` fails while the entry is missing, and `apply` creates it and then reads the entries again with a fresh login. Home Assistant answers a camera it cannot reach with a form and an error rather than an exception. The tool treats that as failure, aborts only the flow it started and creates nothing. The address and application password never appear in output. The declaration is validated in full before any credential is read.
 
@@ -490,7 +491,7 @@ restore:
   agentId: hassio.local
 ```
 
-The agent is the appliance's own storage and must not be the location the archive came from; a declaration whose `agentId` is `hassio.<backupTarget name>` is refused. `verify --archive-root <directory>` takes the newest `.tar` below the directory (an empty tree is a restore that did not happen, not a site without backups), checks locally that it holds `backup.json` with a usable slug and a `homeassistant` payload, and only then signs in and uploads it to the agent through `/api/backup/upload`. It reports the `backup_id` and the archive's date. `confirm <backup_id>` fails unless the appliance's `backup/info` lists the backup at the declared agent, so an appliance that is reachable but holds nothing fails, and so does an upload that core recorded as a failure at that agent. `--remove-drill-copy` deletes the backup afterwards, but only when the declared agent is the only location that holds it, because core's delete takes the backup from every location; the scoped delete of the legacy flow needs the Supervisor and is not available. A delete that reports no error and removes nothing fails.
+The agent is the appliance's own storage and must not be the location the archive came from; a declaration whose `agentId` is `hassio.<backupTarget name>` is refused. `verify --archive-root <directory>` takes the newest `.tar` below the directory (an empty tree is a restore that did not happen, not a site without backups), checks locally that it holds `backup.json` with a usable slug and a `homeassistant` payload, and only then signs in and uploads it to the agent through `/api/backup/upload`. It reports the `backup_id` and the archive's date. `confirm <backup_id>` fails unless the appliance's `backup/info` lists the backup at the declared agent, so an appliance that is reachable but holds nothing fails, and so does an upload that core recorded as a failure at that agent. `--remove-drill-copy` deletes the backup afterwards, but only when the declared agent is the only location that holds it, because core's delete takes the backup from every location; a delete scoped to one location needs the Supervisor and is not available. A delete that reports no error and removes nothing fails.
 
 ## Govern a Forgejo instance
 
@@ -516,7 +517,7 @@ protection:
   knownOverrides:                     # optional: merges that were looked at; see Audit
     - repo: acme/widgets
       pull: 12
-      reason: the runner was down, every check passed afterwards   # optional
+      reason: the runner was down, every check passed afterwards
       mergedAt: 2026-03-01T10:00:00Z                               # optional, informational
 access:
   organization: acme
@@ -546,7 +547,7 @@ Audit:
 - `audit` only reads. For every declared repository with required status checks it reads the last 30 closed pull requests (most recently updated first), keeps the merged ones that were merged after the branch rule was created, and reads each head commit's statuses. A check counts against a merge when its first `success` came after the merge and either the head carries a status for that context or the repository was already reporting the context by the merge time. Any state counts as proof that a context was being reported. A context that did not exist yet does not make older merges look forced.
 - Times are compared as instants. A green at exactly the merge time is not late.
 - A merge that no `knownOverrides` entry (matched by repository and pull request number) explains is printed as `OVERRIDE` and makes the audit exit 1. An explained merge is printed as `ACKNOWLEDGED` with its reason and does not fail the audit. Nothing can stop a site administrator merging past a check and Forgejo keeps no audit log, so the audit is detection, not restriction. Run it next to `verify`; `verify` does not repeat it.
-- A known override needs `repo` and `pull`. `reason` and `mergedAt` are optional and are not used to match. The same pull request may not be listed twice.
+- A known override needs `repo` and `pull`. `reason` is required, because an unexplained override is what the audit exists to show; `mergedAt` is optional and, like `reason`, is not used to match. The same pull request may not be listed twice.
 
 Access:
 
@@ -585,7 +586,7 @@ Mint:
 
 Queue:
 
-- `queue --site f.yml [--refuse-if-busy]` lists the jobs that the instance reports as waiting or running anywhere, not only for one owner, because work arrives through every registration. An empty list prints `OK` and exits 0. Without the flag a queue is news and the exit code is 0; with it, any job prints `REFUSING` and exits 1, so a script stops before it stops a runner.
+- `queue --site f.yml [--refuse-if-busy]` lists the jobs that the instance reports as waiting or running anywhere, not only for one owner, because work arrives through every registration. An empty list prints `OK` and exits 0. Without the flag a queue is news and the exit code is 0; with it, any job prints `REFUSING` and exits 1, so a caller stops before it stops a runner.
 - An answer that cannot be read (HTTP error, wrong token, a shape that is not a list of jobs) exits 1 in both modes and is never read as idle. Forgejo answers JSON `null` for an empty queue; that, and only that, means idle.
 
 Verify:
@@ -641,10 +642,10 @@ audit:
       - wiki-provider
   liveOnly:                           # optional: objects that live only in the database, each with its reason
     - kind: brand
-      identity: legacy.example
+      identity: console.example
       reason: made in the console before blueprints existed
 blueprints:
-  pathPrefix: custom/                 # default: custom/
+  pathPrefix: custom/                 # the path under which the site's own blueprints live
   instances:
     - custom/groups.yaml
     - custom/apps.yaml
@@ -748,7 +749,7 @@ The operator accepts descriptive global POSIX headers and GNU PAX 1.0 sparse reg
 ```yaml
 version: 1
 certificates:
-  minDays: 21          # fail below this many whole days left (default 21)
+  minDays: 21          # fail below this many whole days left
   warnDays: 45         # optional: pass with a WARNING below this many days
   trust: pki/ca.pem    # optional PEM bundle; the system store when absent
   endpoints:
@@ -757,8 +758,8 @@ certificates:
       name: app.example.test   # sent as the server name and required in the certificate
       renewerLog:              # optional: judge the renewer's recent log
         file: logs/renewer.log
-        decisions: [server responded with a certificate, ": no renewal."]   # optional, these are the defaults
-        errors: [not found, permission denied, no such file]                  # optional, these are the defaults
+        decisions: [renewed, "not due"]       # fragments of a line that shows the renewer decided
+        errors: [not found, permission denied]   # fragments of a line that shows it failed
 listeners:
   address: 10.0.0.5
   open: [22, 443]      # must accept a connection
@@ -793,7 +794,7 @@ links:
 ```
 
 - Certificates: the endpoint's certificate is read from one handshake. Whole days left (rounded down) below `minDays` fail, and the dates and days left are always printed; `warnDays` only warns. The certificate must cover `name`, and its chain must validate against the declared bundle or, without one, the system store; a chain from an undeclared issuer fails and says so. An expired certificate fails on its days and not on its chain, so each fault names one check. An endpoint that does not answer or does not speak TLS is unreachable and failed, never skipped.
-- Renewer log: a renewal job that crash-loops looks healthy from outside, and the certificate on disk keeps working until it expires. The last 200 lines of the declared log must hold a decision (issued, renewed or not needed) that no error line follows; an empty log, an error after the last decision and no decision at all are three distinct failures. A log that cannot be read leaves the renewer unproven.
+- Renewer log: a renewal job that crash-loops looks healthy from outside, and the certificate on disk keeps working until it expires. The last 200 lines of the declared log must hold a line with one of the declared `decisions` fragments (issued, renewed or not due) that no line with an `errors` fragment follows; both lists are required, because what a renewer writes is the site's own; an empty log, an error after the last decision and no decision at all are three distinct failures. A log that cannot be read leaves the renewer unproven.
 - Listeners: an `open` port must accept a connection and a `closed` port must not. A refusal is told apart from a missing answer, because a firewall that drops is not a port that is not listening: a closed port that does not answer passes with a note that it is filtered, and an open port that does not answer fails. Any other network failure leaves the port unproven and failed.
 - Census: with a `census` the host's own listing is judged. Loopback and tailnet sockets are skipped, a socket reachable from the segment must be in `declared` or `expected` (or `switched`), and an `expected` entry that nothing listens on is `stale`, because an allow-list that outlives its service forgives whatever binds that number next. A socket on `::` or a global IPv6 address is judged only against `expectedV6`, and it is always reported with when the edge was last attested. With `reach: true` the tool also connects to each census port, and a port that the census says is pinned to loopback or the tailnet but answers is `unpinned`. A segment port that does not answer is not a finding. An unreadable census exits with 2.
 - Links: each link, and every redirect hop of it, must be a DNS name inside `domain` and never an IP address, because a wildcard certificate never covers an address. Redirects are inspected one GET at a time and never followed by the client; a chain longer than `maxHops` fails. A 4xx or 5xx answer carries no redirect to leave on and passes this check unless a `status` is declared. `status`, `redirectTo` and `marker` apply to the first answer, so an ingress error page that answers 200 does not read as the service. Links that differ only by a trailing slash are requested once.
@@ -895,7 +896,7 @@ subject: pg-primary            # the certificate's common name (letters, digits,
 names:                         # subject alternative names: one to sixteen DNS names or canonical IP addresses
   - 192.0.2.34                 # what a client with sslmode=verify-full dials
   - db.example.test
-days: 3650                     # optional, 1 to 3650, default 3650; counted from the moment of minting
+days: 3650                     # 1 to 3650; counted from the moment of minting
 ```
 
 - Mint: the declaration is validated first. Without `--rotate` the command refuses, exits 1 and touches nothing when `server.crt` or `server.key` already exists, because replacing the pair strands every standby that pins the old certificate until it is re-seeded. With `--rotate` both halves are replaced. The pair is generated in memory and checked there (the certificate's public key must be the key's) before anything is written; then the certificate is written first and the private key last, each atomically and owner-only on Unix (the directory is created owner-only too), and the written files are proven by the same checks as `verify`. The files are not encrypted: encrypting or staging them is left to the site. Nothing printed holds key material or a path.
@@ -931,6 +932,7 @@ published:
   file: tools/published-images.yml   # images: [{repository, tag, digest, ...}]
 parity:
   composeRoot: compose           # every subdirectory is a stack with compose.yaml and .env.example
+  stopGraceSeconds: {postgres: 60, valkey: 20}   # the shortest stop_grace_period of an image, by the last segment of its repository; {} for none
   dataRootVariable: DATA_ROOT    # mounts must be ${DATA_ROOT}/..., documented relative paths, or the read-only /:/host
   catalog:                       # optional: the site's own catalog says each counterpart's PostgreSQL major
     file: inventory/apps.yml
@@ -945,11 +947,11 @@ parity:
 ```
 
 - Pin rule: a reference is pinned when it names an exact version tag and a lowercase `sha256:` digest of 64 hexadecimal digits. A tag without a digest, a digest without a tag, a floating tag (`latest`, `main`, `master`, `stable`, `edge`, `develop`), a bare major (`17`), a suffix with no version (`trixie`), a base-OS version in place of the software's (`9-alpine3.22`) and a tag built from a variable all fail, also beside a valid digest. The leading version component needs a dot (`18.4-alpine`, `v0.20.1`); a repository listed under `exceptions`, with its reason, needs a dotted version anywhere in the tag.
-- `pins verify` asks each tag once for the digest it serves and prints `OK`, or `FAIL` with `TAG`, `UNPINNED` (naming the served digest), `DRIFT` (naming both digests), `GONE` (the HTTP status), `UNREACHABLE` or `UNUSABLE`. `--offline` judges only the rule and conflicts and opens no connection. One image (repository and tag) that carries different digests in different places fails with `CONFLICT`, naming each place, even when each place is well formed alone. A walk that finds no reference, an empty tree and an unreadable source fail instead of passing quietly. Exit 1 on any failure or an invalid declaration, otherwise 0.
+- `pins verify` asks each tag once for the digest it serves and prints `OK`, or `FAIL` with `TAG`, `UNPINNED` (naming the served digest), `DRIFT` (naming both digests), `GONE` (the registry answered 404 or 410), `DENIED` (it answered 401 or 403: the anonymous reader may not see the repository, which says nothing about the tag), `UNREACHABLE` or `UNUSABLE` (a success without a digest, or any other status). `--offline` judges only the rule and conflicts and opens no connection. One image (repository and tag) that carries different digests in different places fails with `CONFLICT`, naming each place, even when each place is well formed alone. A walk that finds no reference, an empty tree and an unreadable source fail instead of passing quietly. Exit 1 on any failure or an invalid declaration, otherwise 0.
 - `pins update` is the only command that writes. It rewrites only the value of a reference in place (comments, ordering, quotes, line endings and a byte order mark stay, and the file keeps its permissions), writes the served digest for a reference that has none, never moves a tag, refuses a tag that is not an exact version, and refuses to overwrite a digest that differs (`DRIFT`) unless `--adopt-drift` is given after someone has looked. A file that changed since it was read is not overwritten.
 - The registry read is anonymous and a read only: `GET /v2/` to find out whether a bearer token is wanted, `GET` of the realm named by the `WWW-Authenticate` challenge with a pull scope, then `HEAD` of the manifest by tag. The `Accept` header names the index media types first, because without them a registry may answer with a per-architecture manifest whose digest is not what a pull of the tag resolves. The digest comes from `Docker-Content-Digest`, or from the (possibly weak) `ETag`, and must be a full `sha256:`; a success without one is `UNUSABLE`, never an empty match. Each request has its own `--timeout` (default 15 seconds), follows no redirect, and reads a bounded body (64 KiB for a token). A token realm must be `https` (`http` only on a loopback address) and carry no credential. Names are validated against the distribution grammar before any request. A token is never printed. A name without a host is Docker Hub, read from `registry-1.docker.io` under `library/`. A loopback registry is read over plain HTTP.
-- `published verify` re-reads the registry for each image of a record file and fails with `DRIFT` (both digests) or `GONE`, because a registry without immutable tags can replace what a tag serves without a word. A record that lists no image fails.
-- `parity verify` contacts nothing. Per stack: `compose.yaml` and `.env.example` exist (a directory without `compose.yaml` fails unless it is under `configOnly`); no top-level named volumes; no `build:`; every service has an image whose tag is not floating (a digest alone passes); every mount is `${dataRootVariable}/...`, a path that `.env.example` documents as relative or below the data root, or `/:/host:ro`; a PostgreSQL major equals the counterpart's in the declared catalog (an app whose selector holds no number fails by name); a stateful image (`postgres`, `valkey`, `redis`, `mariadb`, `mysql`, matched by the last path segment of the image) declares a `stop_grace_period` of at least 60 seconds (20 for valkey and redis) in a duration Compose reads, and declares no `stop_signal`. Comments, ordering and every `environment` value are not read; mount sources and example values are never resolved into the output.
+- `published verify` re-reads the registry for each image of a record file and fails with `DRIFT` (both digests), `GONE` or `DENIED`, because a registry without immutable tags can replace what a tag serves without a word. A record that lists no image fails.
+- `parity verify` contacts nothing. Per stack: `compose.yaml` and `.env.example` exist (a directory without `compose.yaml` fails unless it is under `configOnly`); no top-level named volumes; no `build:`; every service has an image whose tag is not floating (a digest alone passes); every mount is `${dataRootVariable}/...`, a path that `.env.example` documents as relative or below the data root, or `/:/host:ro`; a PostgreSQL major equals the counterpart's in the declared catalog (an app whose selector holds no number fails by name); an image named in `stopGraceSeconds` (matched by the last path segment of the image) declares a `stop_grace_period` of at least the declared seconds in a duration Compose reads, and declares no `stop_signal`. Comments, ordering and every `environment` value are not read; mount sources and example values are never resolved into the output.
 - YAML the in-house reader cannot read is reported by name, not worked around: an explicit tag (such as Compose's `!reset`), a merge key (`<<`) and a file with more than one document each fail that file. Anchors and aliases are read (a reference used through an alias is rewritten where the anchor is written).
 
 ## Authoritative secondary DNS
@@ -1101,7 +1103,7 @@ impersonation:
     - [make, restart]
 ```
 
-`tokenRef` names the environment variable that holds an app token of the administrator, created once by hand in the web interface; the declaration never holds it. `roster` lists the accounts `mint` may serve. `expiry` is a whole number of minutes or hours and defaults to `8760h`. The server is HTTPS, or HTTP only on a loopback address. The whole declaration is validated before any credential is read, any command run or any request sent.
+`tokenRef` names the environment variable that holds an app token of the administrator, created once by hand in the web interface; the declaration never holds it. `roster` lists the accounts `mint` may serve. `expiry` is required and is a whole number of minutes or hours. The server is HTTPS, or HTTP only on a loopback address. The whole declaration is validated before any credential is read, any command run or any request sent.
 
 An administrator can create a token for another account only while the service runs with `AUTH_APP_ENABLE_IMPERSONATION` on, and while it is on, any administrator session can mint a token as any account. The declaration therefore carries the commands that turn it on and back off: each is a list of steps, every step a command followed by its arguments, run without a shell and without the administrator's token in their environment. Their output is never shown. Before it turns anything on, the tool checks that the administrator's token is accepted. It turns impersonation on, makes one request, and turns it off again whatever happens. If the first enable step fails nothing changed. If a later step fails the stored value is put back. If the tool cannot put the switch back it exits with `IMPERSONATION IS STILL ON` and the declared disable steps to run by hand, and keeps no token.
 
@@ -1144,13 +1146,14 @@ dav:                      # profile dav
   hostLabel: cal
   organization: Example
   description: CalDAV and CardDAV accounts for the example server.
-  outputDirectory: tmp    # optional, default tmp
+  outputDirectory: tmp    # the repository-relative directory the profile is written to
 bookmarks:                # profile bookmarks
   group: family
   hostLabel: cloud
   label: Example bookmarks
-  webdavPath: remote.php/webdav/   # optional, this is the default
+  webdavPath: remote.php/webdav/   # the path of a person's own space on the server
   bookmarkFile: Bookmarks/bookmarks.xbel
+  outputDirectory: tmp
 portal:                   # catalog portal
   catalog: inventory/portal-catalog.yml
   header: |
@@ -1166,7 +1169,8 @@ clients:                  # catalog clients
   hosts: {nas: Appliance}
   appsFile: inventory/apps.yml
   standbyFile: inventory/standby.yml
-  tracker: 'tracker #'
+  acceptedMarker: 'Accepted.'                    # a gap's reason opens with this when the gap is accepted
+  trackerMarker: 'Tracked as tracker #'          # or with this and an issue number when it is tracked
   portalCatalog: inventory/portal-catalog.yml   # optional cross-check
   familyGroup: Family                           # optional
 interface:                # catalog interface
@@ -1182,7 +1186,7 @@ Every path is relative to the declaration's directory, at most 1 MiB, read witho
 
 `profile dav` writes `<outputDirectory>/<person>.mobileconfig`: an Apple configuration profile with a CalDAV and a CardDAV account, no password and no principal URL, so the device asks for the password when the profile is installed. The payload identifiers are version 5 UUIDs of the reverse-DNS identifiers in the namespace, so reinstalling a regenerated profile replaces the accounts. `profile bookmarks` writes `<person>.floccus.export.json` with an explicitly empty `password` and `passphrase`, because a missing password key resolves to the importer's placeholder. The person must belong to the declared group. Profiles name an account and a host, so they are written readable by their owner only; keep the directory out of version control.
 
-`catalog portal` renders the dashboard services page: sections in catalog order, a tile per tiled service with a link built from its host label and the domain, and every value written as a YAML scalar by the rules of PyYAML's `safe_dump`, which quotes any text that would read back as another type. `catalog clients` renders the per-platform coverage table, the declared gaps, the planned services and every install route; where a service runs is read back out of `truenas_apps` and `standby_stacks`, and `+ standby` marks a service that also has a running stack on the standby machine. The catalog is refused when a platform that the audience holds has neither an app nor a gap, when a platform has both, when a gap does not open with `Accepted.` or `Tracked as <tracker><n>`, when an install route is not one that the platform has (`play` is not one), when an app is deployed by neither file, and, with `portalCatalog`, when a live service is not published, a planned one is, or `reach` disagrees with the portal. `catalog interface` renders the domain, the resolvers of the DHCP scope and each declared endpoint with its URL and gate read from the portal catalog; a credential is a name (`sops_key` with `key` or `key_pattern`, `minted_token` with `mint`, or `ssh_key`), and anything that is not shaped like a name is refused.
+`catalog portal` renders the dashboard services page: sections in catalog order, a tile per tiled service with a link built from its host label and the domain, and every value written as a YAML scalar by the YAML 1.1 scalar rules, which quote any text that would read back as another type (`yes`, `on`, `~`, `12`, a date). `catalog clients` renders the per-platform coverage table, the declared gaps, the planned services and every install route; where a service runs is read back out of `truenas_apps` and `standby_stacks`, and `+ standby` marks a service that also has a running stack on the standby machine. The catalog is refused when a platform that the audience holds has neither an app nor a gap, when a platform has both, when a gap does not open with the declared `acceptedMarker` or with `trackerMarker` and an issue number, when an install route is not one that the platform has (`play` is not one), when an app is deployed by neither file, and, with `portalCatalog`, when a live service is not published, a planned one is, or `reach` disagrees with the portal. `catalog interface` renders the domain, the resolvers of the DHCP scope and each declared endpoint with its URL and gate read from the portal catalog; a credential is a name (`sops_key` with `key` or `key_pattern`, `minted_token` with `mint`, or `ssh_key`), and anything that is not shaped like a name is refused.
 
 Without `--check` the command writes the file atomically and prints `wrote <path>` or `unchanged <path>`; it does not touch a file whose bytes already match. With `--check` it writes nothing, prints `OK <path> matches the declarations` and exits 0, or says that the file is stale or missing and exits 1. Output is UTF-8 with line feeds only and a final line feed on every platform, so a render is byte-identical wherever it runs. Exit code 1 reports an invalid declaration or input, an unreadable file, or drift.
 
@@ -1226,7 +1230,7 @@ The gates are applied top to bottom and the first that answers wins: a storage p
 
 ```yaml
 version: 1
-staleAfterDays: 90
+staleAfterDays: 90            # how old a reading may be before it is stale
 devices:
   - device: nas-a
     what: mainboard UEFI
@@ -1242,9 +1246,9 @@ devices:
     neverReadBecause: No reader exists.
 ```
 
-A device has exactly five states, and the order is the design. `BEHIND` (a newer version is known) is the only call to action and prints first. `unknown` (nothing can say what it runs) comes next, because a device with no reader would otherwise disappear from the report and its absence look like health. `unchecked` is a version that was read with nothing to compare it against; knowing what runs is not knowing whether it is old. `stale` is a reading more than `staleAfterDays` (default 90) before today. `ok` is a fresh reading that matches the newest known version. A device that is behind and also old is `BEHIND`. Rows are ordered by state, then device, then part, each ordinally; the reason of an `unknown` or `unchecked` device is printed beneath it, and a last line counts the states.
+A device has exactly five states, and the order is the design. `BEHIND` (a newer version is known) is the only call to action and prints first. `unknown` (nothing can say what it runs) comes next, because a device with no reader would otherwise disappear from the report and its absence look like health. `unchecked` is a version that was read with nothing to compare it against; knowing what runs is not knowing whether it is old. `stale` is a reading more than `staleAfterDays` before today. `ok` is a fresh reading that matches the newest known version. A device that is behind and also old is `BEHIND`. Rows are ordered by state, then device, then part, each ordinally; the reason of an `unknown` or `unchecked` device is printed beneath it, and a last line counts the states.
 
-The roster is validated completely before it is reported: every device needs `device`, `what`, `updatePath` and `reader`; `reader: none` needs `noReaderBecause`; a device without `running` needs `neverReadBecause`; a running version needs a date and `readBy` of `lane` or `human`. `--today` defaults to the system clock's date. The exit code is 0 when the report is written, even when devices are behind, unknown or stale, because the report is a sweep and not a gate; add `--fail-on-behind` to exit 1 when a device is known to be behind. An invalid roster or date exits 1.
+The roster is validated completely before it is reported: `staleAfterDays` is required; every device needs `device`, `what`, `updatePath` and `reader`; `reader: none` needs `noReaderBecause`; a device without `running` needs `neverReadBecause`; a running version needs a date and `readBy` of `lane` or `human`. `--today` defaults to the system clock's date. The exit code is 0 when the report is written, even when devices are behind, unknown or stale, because the report is a sweep and not a gate; add `--fail-on-behind` to exit 1 when a device is known to be behind. An invalid roster or date exits 1.
 
 ## Radicale restore verification
 

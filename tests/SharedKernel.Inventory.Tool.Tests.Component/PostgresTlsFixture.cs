@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class PostgresTlsFixture : IDisposable
 {
     /// <summary>The default declaration: one address and one DNS name.</summary>
-    internal const string Declaration = "version: 1\nsubject: pg-primary\nnames:\n  - 192.0.2.34\n  - db.example.test\n";
+    internal const string Declaration = "version: 1\nsubject: pg-primary\nnames:\n  - 192.0.2.34\n  - db.example.test\ndays: 3650\n";
 
     private static readonly string[] RotateArgument = ["--rotate"];
 

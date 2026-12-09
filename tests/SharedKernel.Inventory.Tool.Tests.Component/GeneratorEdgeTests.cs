@@ -43,8 +43,8 @@ public sealed class GeneratorEdgeTests
     public async Task A_profile_can_be_written_to_another_declared_directory()
     {
         using var fixture = GeneratorFixture.For(AlphaSite.Create());
-        fixture.Edit("site.yaml", "dav:\n", "dav:\n  outputDirectory: out/profiles\n");
-        fixture.Edit("site.yaml", "bookmarks:\n", "bookmarks:\n  outputDirectory: out/marks\n");
+        fixture.Edit("site.yaml", "dav:\n  outputDirectory: tmp\n", "dav:\n  outputDirectory: out/profiles\n");
+        fixture.Edit("site.yaml", "bookmarks:\n  outputDirectory: tmp\n", "bookmarks:\n  outputDirectory: out/marks\n");
 
         (await fixture.Run("profile", "dav", "--person", "ada")).Exit.ShouldBe(0);
         (await fixture.Run("profile", "bookmarks", "--person", "ada")).Exit.ShouldBe(0);
@@ -139,16 +139,33 @@ public sealed class GeneratorEdgeTests
         text.ShouldContain("\t<key>a</key>\n\t<dict>\n\t</dict>\n\t<key>b</key>\n\t<array>\n\t</array>\n\t<key>c</key>\n\t<true/>\n", StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task The_default_webdav_path_and_bookmark_file_are_the_ones_the_legacy_generator_used()
+    [Theory]
+    [InlineData("  webdavPath: remote.php/webdav/\n", "bookmarks lacks the field 'webdavPath'")]
+    [InlineData("  bookmarkFile: Bookmarks/bookmarks.xbel\n", "bookmarks lacks the field 'bookmarkFile'")]
+    [InlineData("  outputDirectory: tmp\n", "lacks the field 'outputDirectory'")]
+    public async Task A_bookmark_target_is_declared_and_never_assumed(string removed, string message)
     {
         var site = SyntheticSites.Named("alpha");
         using var fixture = GeneratorFixture.For(site);
-        fixture.Edit("site.yaml", "  webdavPath: remote.php/webdav/\n  bookmarkFile: Bookmarks/bookmarks.xbel\n", string.Empty);
+        fixture.Edit("site.yaml", removed, string.Empty);
 
-        (await fixture.Run("profile", "bookmarks", "--person", site.Person)).Exit.ShouldBe(0);
+        var result = await fixture.Run("profile", "bookmarks", "--person", site.Person);
 
-        GeneratorCommands.ShouldMatchGolden(fixture, site, $"tmp/{site.Person}.floccus.export.json");
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain(message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_profile_directory_is_declared_for_the_dav_profile_too()
+    {
+        var site = SyntheticSites.Named("alpha");
+        using var fixture = GeneratorFixture.For(site);
+        fixture.Edit("site.yaml", "dav:\n  outputDirectory: tmp\n", "dav:\n");
+
+        var result = await fixture.Run("profile", "dav", "--person", site.Person);
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("dav lacks the field 'outputDirectory'", StringComparison.Ordinal);
     }
 
     [Fact]

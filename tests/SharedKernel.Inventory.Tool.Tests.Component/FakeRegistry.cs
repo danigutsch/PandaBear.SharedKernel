@@ -33,6 +33,9 @@ internal sealed class FakeRegistry
     /// <summary>Gets or sets a status for <c>/v2/</c> that replaces the default answer, or zero.</summary>
     internal int PingStatus { get; set; }
 
+    /// <summary>Gets or sets a status that every manifest request is answered with, or zero.</summary>
+    internal int ManifestStatus { get; set; }
+
     /// <summary>Gets or sets the complete <c>WWW-Authenticate</c> value, or <see langword="null"/> for the bearer challenge.</summary>
     internal string? ChallengeHeader { get; set; }
 
@@ -95,6 +98,11 @@ internal sealed class FakeRegistry
         if (RequireToken && !authorized)
         {
             return new(HttpStatusCode.Unauthorized);
+        }
+
+        if (ManifestStatus != 0)
+        {
+            return new((HttpStatusCode)ManifestStatus);
         }
 
         if (!served.TryGetValue(key, out var digest) || refused.Contains(key))

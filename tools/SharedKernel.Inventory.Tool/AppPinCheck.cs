@@ -54,7 +54,7 @@ internal sealed class AppPinCheck(string directory)
     {
         var found = Services(document)
             .SelectMany(service => PolicyNodes.Get(service, "command") is JsonArray command ? command : [])
-            .Select(PolicyNodes.PythonText)
+            .Select(PolicyNodes.ComparableText)
             .Where(text => text.StartsWith($"{flag}=", StringComparison.Ordinal))
             .Select(text => text[(flag.Length + 1)..])
             .ToArray();
@@ -88,7 +88,7 @@ internal sealed class AppPinCheck(string directory)
             return PinResult.Fail($"{app}: {file} does not set {variable}");
         }
 
-        var text = PolicyNodes.PythonText(actual);
+        var text = PolicyNodes.ComparableText(actual);
         var hidden = SecretNames.Looks(variable);
         return text == expected
             ? new(null, hidden ? null : AddressText.Of(text))

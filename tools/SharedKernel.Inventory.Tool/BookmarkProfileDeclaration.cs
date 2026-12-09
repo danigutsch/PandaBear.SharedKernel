@@ -16,16 +16,16 @@ internal sealed partial record BookmarkProfileDeclaration(string Group, string H
     /// <exception cref="FormatException">The section is incomplete, has an unknown field (a password or token included) or holds an invalid value.</exception>
     internal static BookmarkProfileDeclaration Read(YamlValue node)
     {
-        var fields = GeneratorMapping.Read(node, "bookmarks", ["group", "hostLabel", "label"], ["webdavPath", "bookmarkFile", "outputDirectory"]);
-        var path = fields.TryGetValue("webdavPath", out var webdav) ? GeneratorValues.Line(webdav, "bookmarks.webdavPath") : "remote.php/webdav/";
-        var file = fields.TryGetValue("bookmarkFile", out var bookmark) ? GeneratorValues.Path(bookmark, "bookmarks.bookmarkFile") : "Bookmarks/bookmarks.xbel";
+        var fields = GeneratorMapping.Read(node, "bookmarks", ["group", "hostLabel", "label", "webdavPath", "bookmarkFile", "outputDirectory"], []);
+        var path = GeneratorValues.Line(fields["webdavPath"], "bookmarks.webdavPath");
+        var file = GeneratorValues.Path(fields["bookmarkFile"], "bookmarks.bookmarkFile");
         if (!UrlPath().IsMatch(path) || !file.EndsWith(".xbel", StringComparison.Ordinal))
         {
             throw new FormatException("bookmarks.webdavPath must be a URL path without a leading slash and bookmarks.bookmarkFile must end in .xbel.");
         }
 
         return new(GeneratorValues.Line(fields["group"], "bookmarks.group"), GeneratorValues.Label(fields["hostLabel"], "bookmarks.hostLabel"), GeneratorValues.Line(fields["label"], "bookmarks.label"),
-            path, file, fields.TryGetValue("outputDirectory", out var directory) ? GeneratorValues.Path(directory, "bookmarks.outputDirectory") : "tmp");
+            path, file, GeneratorValues.Path(fields["outputDirectory"], "bookmarks.outputDirectory"));
     }
 
     [GeneratedRegex("^[A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*/?$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
