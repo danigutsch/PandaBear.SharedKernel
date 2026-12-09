@@ -324,6 +324,66 @@ inventory dns-transfer verify --records records.yml --primary-api https://primar
 
 Use `apply` with the same arguments to converge the transfer key, primary transfer and NOTIFY settings, and the secondary's source, transport and key. Verification requires matching administrative ownership, independent authoritative SOA serials and the declared A, TXT and SRV records on both listeners. A prior NOTIFY failure produces a warning when the data are current. A failed operation can be retried after the identified problem is resolved. Both commands return nonzero when verification fails.
 
+## Technitium blocking policy
+
+`inventory technitium adblock plan|verify|apply --site adblock.yml` reconciles a Technitium v15 server's ad-blocking settings with a private declaration. The declaration is validated in full before the administrator credential is read or the server is contacted.
+
+```yaml
+version: 1
+endpoint: https://dns-admin.example.test
+admin:
+  username: admin
+  passwordRef: TECHNITIUM_ADMIN_PASSWORD
+mode: enforce
+blocking:
+  enabled: true
+  type: AnyAddress
+  blocklistUrls: [https://lists.example.test/ads.txt]
+  bypass: [192.0.2.99]
+  allow: [media.example.test]
+  block: [tracker.example.test]
+  probe: ads.example.test
+prerequisites:
+  - Review the verify output
+```
+
+Every key is required and lists may be empty (`[]`). `mode` is `enforce` or `design_only`. `type` is a native blocking type: `AnyAddress`, `NxDomain` or `CustomAddress`. `allow` and `block` hold DNS names; the two lists must not overlap. `probe` is a name that the declared block lists contain and that the server would otherwise resolve; use a name that the upstream resolvers answer, because a name that never resolves proves nothing. `passwordRef` names the environment variable that holds the administrator password. URLs, bypass entries and names are comma-free, so no entry can split into several. Plain `http` endpoints send the password unencrypted; prefer `https`.
+
+`plan` and `verify` only read. `plan` lists each change that `apply` would make, and exits 0 when the read succeeded. `verify` fails on any of these:
+
+- A block-list URL or bypass entry that the declaration does not name. This is drift in every posture.
+- With `enabled: true`: blocking off, a different blocking type, or a missing URL, bypass entry, allow name or block name.
+- Blocking on with no block-list domain loaded. The report separates a URL that never produced a list from a download cycle that loaded nothing.
+- A declared allow name that does not resolve through the server, or answers only the `0.0.0.0` or `::` sinkhole.
+- Blocking declared and loaded, yet the `probe` still resolves normally.
+
+With `enabled: false` the declared URLs, names and bypass entries are informational and only undeclared URLs or bypass entries fail verification.
+
+`apply` refuses a `design_only` declaration with exit code 2 and prints `prerequisites`, before it reads a credential. In `enforce` mode it adds missing allowed and blocked names and never removes an undeclared one. It sets the blocking flag, type, URL list and bypass list from the declaration, which replaces the server's own lists, so an undeclared URL or bypass entry is removed. It then forces a block-list download when blocking is declared with URLs and the settings changed or no list is loaded, and waits up to three minutes for the domains to load. It reads everything again and succeeds only when the independent readback shows no drift and the resolution proof holds. To roll back, set `enabled: false`, `blocklistUrls: []` and `bypass: []` and run `apply` again. A failed run can be repeated.
+
+Output is JSON with names, counts and response codes. It never contains the administrator password, a session, a resolved address, or the query part of a block-list URL, which is replaced by `?<query omitted>`.
+
+## Technitium metrics token
+
+`inventory technitium metrics-token mint|verify --site metrics.yml` creates and checks the read-only API token that a metrics scrape presents. A Technitium API token never expires and carries every right of its user, so the token is minted under a dedicated user that holds Dashboard view only.
+
+```yaml
+version: 1
+endpoint: https://dns-admin.example.test
+admin:
+  username: admin
+  passwordRef: TECHNITIUM_ADMIN_PASSWORD
+metrics:
+  user: metrics
+  tokenName: scrape
+```
+
+The dedicated user is lowercase letters, digits, `.`, `_` or `-`, and can never be the administrator. `mint --output metrics.token` logs in as the administrator, refuses an existing user of that name, creates the user with a random password that is never kept, grants it Dashboard view only, and creates the token. The token is kept only after it reads `/api/dashboard/metrics/text` with a nonempty text body and is refused on `/api/settings/get` and `/api/admin/users/list`. Only an explicit access-denied answer counts as a refusal, so a timeout, a server error or an unrecognised reply fails the run. When any step fails, the token is revoked and the user that this run created is deleted, so a retry starts clean. A cleanup that cannot finish is reported with the user to remove in the console.
+
+The token is delivered only to the owner-only file named by `--output`. The file must not exist, its directory must, and an existing file is never replaced. The token never appears on standard output, standard error or in a URL.
+
+`verify` checks a stored token without any administrator access. It reads the token from the environment variable named by `--token-env`, which defaults to `TECHNITIUM_METRICS_TOKEN`, and applies the same two proofs. A token that cannot read metrics or can reach Settings or Administration fails.
+
 ## WebDAV collection readback
 
 `inventory webdav verify --collection https://files.example/dav/ --account reader=DAV_READER_TOKEN` verifies an HTTPS WebDAV collection using the platform trust store. Supply the collection from the site's service settings and an app token through the named environment variable. Repeat `--account` for every account in the site's roster. The anonymous collection request must return 401 and the authenticated depth-zero PROPFIND must return 207 for each account.
