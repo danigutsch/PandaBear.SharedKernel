@@ -519,7 +519,7 @@
       "register": "tests/README.md",
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Domain.Analyzers/SharedKernel.Domain.Analyzers.csproj","type":"Unit","dependency":"in-process","capabilities":["AmbientClockAnalyzer","DomainAnalyzer"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Domain.Analyzers/SharedKernel.Domain.Analyzers.csproj","type":"Unit","dependency":"in-process","capabilities":["AmbientClockAnalyzer","DomainAnalyzer","ErrorClassSuffixAnalyzer"],"lane":"library"}
       ]
     },
     {

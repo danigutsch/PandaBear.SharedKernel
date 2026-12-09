@@ -23,3 +23,4 @@ SKSTYLE018 | Style | Warning | Documented members should list each exception the
 SKSTYLE019 | Style | Disabled | An initialized Result can use Map for a guarded success projection
 SKSTYLE020 | Maintainability | Disabled | Review routines exceeding a configurable nesting-weighted complexity threshold
 SKSTYLE021 | Style | Warning | Functions returning a task from another call should be async and await it
+SKSTYLE022 | Style | Disabled | Integration event types implementing IIntegrationEvent should end with IntegrationEvent; enable warning severity where event names are repository-owned

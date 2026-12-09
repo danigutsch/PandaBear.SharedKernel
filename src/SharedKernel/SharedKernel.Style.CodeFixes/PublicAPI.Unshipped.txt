@@ -25,3 +25,4 @@ const SharedKernel.Style.Analyzers.StyleDiagnosticIds.UndocumentedMember = "SKST
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.UndocumentedThrownException = "SKSTYLE018" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.GuardedResultProjection = "SKSTYLE019" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.ElidedAwait = "SKSTYLE021" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.IntegrationEventSuffix = "SKSTYLE022" -> string!

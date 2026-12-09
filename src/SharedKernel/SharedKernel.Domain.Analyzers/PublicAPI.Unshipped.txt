@@ -7,3 +7,4 @@ SharedKernel.Domain.Analyzers.DomainAnalyzer
 SharedKernel.Domain.Analyzers.DomainAnalyzer.DomainAnalyzer() -> void
 override SharedKernel.Domain.Analyzers.DomainAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override SharedKernel.Domain.Analyzers.DomainAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+const SharedKernel.Domain.Analyzers.DomainDiagnosticIds.ErrorClassSuffix = "SKDOM004" -> string!

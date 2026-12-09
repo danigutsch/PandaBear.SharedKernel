@@ -28,6 +28,8 @@ This Roslyn component provides focused, safe code fixes for the diagnostics in
 - `SKSTYLE009` can convert a private command method that only returns `Result.Ok()` to `void`, `Task`,
   or `ValueTask` when all direct callers and result-composition callbacks can preserve the successful
   result.
+- `SKSTYLE022` can rename an integration event type to end with `IntegrationEvent`, replacing a trailing `Event`,
+  when the target name is available.
 - `SKSTYLE021` adds `async` and awaits every task the function returns, rewrites completed tasks returned beside them
   (`Task.CompletedTask`, `Task.FromResult(value)`), and appends `.ConfigureAwait(false)` where `CA2007` is reported for
   the file. It is not offered when a returned task can be `null`.

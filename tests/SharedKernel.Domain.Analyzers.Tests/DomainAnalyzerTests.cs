@@ -16,7 +16,20 @@ public sealed class DomainAnalyzerTests
         var diagnosticIds = analyzer.SupportedDiagnostics.Select(static descriptor => descriptor.Id).ToArray();
 
         // Assert
-        diagnosticIds.ShouldBe([DomainDiagnosticIds.NonPrivateSetter, DomainDiagnosticIds.MutableCollectionExposure, DomainDiagnosticIds.AmbientClock]);
+        diagnosticIds.ShouldBe([DomainDiagnosticIds.NonPrivateSetter, DomainDiagnosticIds.MutableCollectionExposure, DomainDiagnosticIds.AmbientClock, DomainDiagnosticIds.ErrorClassSuffix]);
+    }
+
+    [Fact]
+    public void Initialize_requires_a_context()
+    {
+        // Arrange
+        var analyzer = new DomainAnalyzer();
+
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Action)(() => analyzer.Initialize(null!)));
+
+        // Assert
+        exception.ParamName.ShouldBe("context");
     }
 
     [Theory]

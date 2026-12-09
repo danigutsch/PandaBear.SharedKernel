@@ -30,6 +30,7 @@ Reference `PandaBear.SharedKernel.Domain.Analyzers` (and `.CodeFixes`) from doma
 | `SKDOM001` | Non-private, non-`init` setter | Private setter plus an intent-revealing method (code fix available) |
 | `SKDOM002` | Mutable collection type visible outside the assembly | Private collection, expose `IReadOnlyCollection<T>` or `IReadOnlyList<T>` |
 | `SKDOM003` | `DateTime.Now`, `UtcNow`, `Today`, `DateTimeOffset.Now`, `UtcNow` | Pass the time in or inject `TimeProvider` |
+| `SKDOM004` | Top-level static class whose public methods all return `Result` or `Result<T>` and whose name lacks `Errors` | Rename it to end with `Errors` (code fix available) |
 
 Pair them with CA1002, CA1819, CA2227, and CA1051. In the application layer, `PandaBear.SharedKernel.Results.Analyzers` reports a discarded `Result` (`SKRES002`). Never suppress these diagnostics to get a build through; if an exception is justified, record it narrowly in the review.
 

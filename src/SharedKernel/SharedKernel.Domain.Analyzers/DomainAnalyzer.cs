@@ -10,10 +10,11 @@ namespace SharedKernel.Domain.Analyzers;
 /// </summary>
 /// <remarks>
 /// Reference this analyzer only from domain-model projects. Every property in the compilation is
-/// treated as domain state, so the project reference is the activation boundary.
+/// treated as domain state and every static class that only creates results as a domain error
+/// catalog, so the project reference is the activation boundary.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class DomainAnalyzer : DiagnosticAnalyzer
+public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
 {
     private static readonly SymbolDisplayFormat TypeDisplayFormat = SymbolDisplayFormat.MinimallyQualifiedFormat;
 
@@ -46,7 +47,7 @@ public sealed class DomainAnalyzer : DiagnosticAnalyzer
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(NonPrivateSetterRule, MutableCollectionExposureRule, AmbientClockRule);
+        ImmutableArray.Create(NonPrivateSetterRule, MutableCollectionExposureRule, AmbientClockRule, ErrorClassSuffixRule);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -64,6 +65,15 @@ public sealed class DomainAnalyzer : DiagnosticAnalyzer
             compilationContext.RegisterSymbolAction(
                 symbolContext => AnalyzeProperty(symbolContext, collectionTypes),
                 SymbolKind.Property);
+
+            var result = compilationContext.Compilation.GetTypeByMetadataName("SharedKernel.Results.Result");
+            var genericResult = compilationContext.Compilation.GetTypeByMetadataName("SharedKernel.Results.Result`1");
+            if (result is not null && genericResult is not null)
+            {
+                compilationContext.RegisterSymbolAction(
+                    symbolContext => AnalyzeErrorClass(symbolContext, result, genericResult),
+                    SymbolKind.NamedType);
+            }
 
             var dateTime = compilationContext.Compilation.GetTypeByMetadataName("System.DateTime");
             var dateTimeOffset = compilationContext.Compilation.GetTypeByMetadataName("System.DateTimeOffset");

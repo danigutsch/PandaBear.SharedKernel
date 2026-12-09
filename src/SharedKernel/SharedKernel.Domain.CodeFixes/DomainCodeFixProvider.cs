@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
+using SharedKernel.CodeFixes;
 using SharedKernel.Domain.Analyzers;
 
 namespace SharedKernel.Domain.CodeFixes;
@@ -11,16 +12,19 @@ namespace SharedKernel.Domain.CodeFixes;
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(DomainCodeFixProvider))]
 public sealed class DomainCodeFixProvider : CodeFixProvider
 {
+    private static readonly AllowListedFixAll FixAll = new([DomainDiagnosticIds.NonPrivateSetter]);
+
     /// <inheritdoc />
     public override ImmutableArray<string> FixableDiagnosticIds =>
         [
-            DomainDiagnosticIds.NonPrivateSetter
+            DomainDiagnosticIds.NonPrivateSetter,
+            DomainDiagnosticIds.ErrorClassSuffix
         ];
 
     /// <inheritdoc />
     public override FixAllProvider? GetFixAllProvider()
     {
-        return WellKnownFixAllProviders.BatchFixer;
+        return FixAll;
     }
 
     /// <inheritdoc />
@@ -31,6 +35,10 @@ public sealed class DomainCodeFixProvider : CodeFixProvider
             if (diagnostic.Id == DomainDiagnosticIds.NonPrivateSetter)
             {
                 await MakeSetterPrivateCodeFix.Register(context, diagnostic).ConfigureAwait(false);
+            }
+            else if (diagnostic.Id == DomainDiagnosticIds.ErrorClassSuffix)
+            {
+                await RenameErrorClassCodeFix.Register(context, diagnostic).ConfigureAwait(false);
             }
         }
     }

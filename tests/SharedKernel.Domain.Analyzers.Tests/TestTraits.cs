@@ -7,4 +7,6 @@ internal static class TestTraits
     public const string DomainAnalyzersComponent = "SharedKernel.Domain.Analyzers";
     /// <summary>Capability trait value for the domain encapsulation rules.</summary>
     public const string DomainEncapsulationCapability = "DomainEncapsulation";
+    /// <summary>Capability trait value for the domain naming rules.</summary>
+    public const string DomainNamingCapability = "DomainNaming";
 }

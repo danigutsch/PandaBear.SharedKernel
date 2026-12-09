@@ -139,6 +139,7 @@ dotnet_diagnostic.SKSTYLE003.severity = suggestion
 dotnet_diagnostic.SKSTYLE004.severity = suggestion
 dotnet_diagnostic.SKSTYLE018.severity = warning
 dotnet_diagnostic.SKSTYLE021.severity = warning
+dotnet_diagnostic.SKSTYLE022.severity = warning
 dotnet_diagnostic.SKTEST001.severity = warning
 dotnet_diagnostic.SKTEST002.severity = warning
 dotnet_diagnostic.SKTEST003.severity = warning
@@ -274,6 +275,11 @@ dotnet_diagnostic.SKSTYLE018.severity = none
 [*]
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
+
+# protoc names these integration events after the messages of the .proto contracts (SKSTYLE022).
+# Owner: messaging maintainers. Remove when the test contracts no longer come from Protobuf schemas.
+[tests/SharedKernel.Messaging.Protobuf.TestContracts/**.cs]
+dotnet_diagnostic.SKSTYLE022.severity = none
 
 # GitHub API payloads must match property names case-insensitively (SKSTYLE015).
 [src/SharedKernel/SharedKernel.Repositories.GitHub/GitHubProjectJsonContext.cs]

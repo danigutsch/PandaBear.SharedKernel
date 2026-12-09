@@ -244,8 +244,82 @@ public sealed class DomainCodeFixProviderTests
         offeredActions.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("OrderFailures", "OrderFailuresErrors")]
+    [InlineData("OrderError", "OrderErrors")]
+    public async Task Error_class_fix_renames_the_class_and_its_references(string name, string expectedName)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            public static class {{name}}
+            {
+                public static string NotFound() => "order.not_found";
+            }
+
+            public static class Reader
+            {
+                public static string Read() => {{name}}.NotFound();
+            }
+            """;
+        var workspace = CodeFixWorkspace.Create(source);
+        workspace.AddDocument(
+            $$"""
+            namespace Demo;
+
+            public static class Writer
+            {
+                public static string Write() => {{name}}.NotFound();
+            }
+            """,
+            "Writer.cs");
+        var provider = new DomainCodeFixProvider();
+        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.ErrorClassSuffix, name);
+
+        // Act
+        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeAction = offeredActions.ShouldHaveSingleItem();
+        await workspace.ApplyCodeAction(codeAction);
+        var updatedText = await workspace.GetDocumentText();
+        var updatedWriterText = await workspace.GetDocumentText("Writer.cs");
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var compilationErrors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+
+        // Assert
+        codeAction.Title.ShouldBe($"Rename to '{expectedName}'");
+        codeAction.EquivalenceKey.ShouldBe($"RenameErrorClass:{expectedName}");
+        updatedText.ShouldContain($"public static class {expectedName}", StringComparison.Ordinal);
+        updatedText.ShouldContain($"public static string Read() => {expectedName}.NotFound();", StringComparison.Ordinal);
+        updatedWriterText.ShouldContain($"public static string Write() => {expectedName}.NotFound();", StringComparison.Ordinal);
+        compilationErrors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("public static class OrderFailures { } public static class OrderFailuresErrors { }", "OrderFailures")]
+    [InlineData("public static class OrderRules { public static class Failures { } }", "Failures")]
+    [InlineData("public enum OrderFailures { None }", "OrderFailures")]
+    public async Task Error_class_fix_is_not_offered_when_the_rename_is_unsafe(string declarations, string marker)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            {{declarations}}
+            """;
+        var workspace = CodeFixWorkspace.Create(source);
+        var provider = new DomainCodeFixProvider();
+        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.ErrorClassSuffix, marker);
+
+        // Act
+        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+
+        // Assert
+        offeredActions.ShouldBeEmpty();
+    }
+
     [Fact]
-    public void Provider_fixes_only_setter_diagnostics_with_batch_fix_all()
+    public void Provider_fixes_setter_and_error_class_diagnostics_and_batches_only_setter_fixes()
     {
         // Arrange
         var provider = new DomainCodeFixProvider();
@@ -253,11 +327,13 @@ public sealed class DomainCodeFixProviderTests
         // Act
         var fixableDiagnosticIds = provider.FixableDiagnosticIds;
         var fixAllProvider = provider.GetFixAllProvider().ShouldNotBeNull();
+        var fixAllDiagnosticIds = fixAllProvider.GetSupportedFixAllDiagnosticIds(provider).ToArray();
         var supportedScopes = fixAllProvider.GetSupportedFixAllScopes().ToArray();
         var batchScopes = WellKnownFixAllProviders.BatchFixer.GetSupportedFixAllScopes().ToArray();
 
         // Assert
-        fixableDiagnosticIds.ShouldHaveSingleItem().ShouldBe(DomainDiagnosticIds.NonPrivateSetter);
+        fixableDiagnosticIds.ShouldBe([DomainDiagnosticIds.NonPrivateSetter, DomainDiagnosticIds.ErrorClassSuffix]);
+        fixAllDiagnosticIds.ShouldBe([DomainDiagnosticIds.NonPrivateSetter], "A rename changes every document that names the class, so renames are applied one at a time.");
         supportedScopes.ShouldBe(batchScopes, "Each setter fix is independent, so the batch fixer can merge them.");
     }
 }

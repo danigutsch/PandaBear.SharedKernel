@@ -20,11 +20,15 @@ projects only.
   null-conditionally assigns the property anywhere in the solution. It is not offered for interface,
   abstract, virtual, override, explicit interface, or interface-implementing setters.
 - `SKDOM002` has no automatic fix: replacing an exposed collection type changes callers.
+- `SKDOM004` offers "Rename to '...'". The fix appends `Errors` to the class name, or `s` when the name
+  ends with `Error`, and renames every reference in the solution. It is not offered when the namespace
+  already holds a type with the new name.
 
 ## Fix All
 
 Fix All uses the batch fixer for `SKDOM001`. Each fix edits one setter and checks its own property,
-so the edits do not depend on each other.
+so the edits do not depend on each other. Fix All is not offered for `SKDOM004`: a rename changes every
+document that names the class, so renames are applied one at a time.
 
 ## Package boundary
 

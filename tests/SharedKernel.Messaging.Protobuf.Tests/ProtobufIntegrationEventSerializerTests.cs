@@ -45,7 +45,7 @@ public sealed class ProtobufIntegrationEventSerializerTests
         var serializer = new ProtobufIntegrationEventSerializer(new FixedJsonIntegrationEventSerializer());
 
         // Act
-        var payload = serializer.SerializePayload(new JsonOnlyTestEvent(Guid.NewGuid(), Occurred));
+        var payload = serializer.SerializePayload(new JsonOnlyTestIntegrationEvent(Guid.NewGuid(), Occurred));
 
         // Assert
         payload.Payload.ShouldBe("""{"fixed":true}""");
@@ -58,7 +58,7 @@ public sealed class ProtobufIntegrationEventSerializerTests
     {
         // Arrange
         var serializer = new ProtobufIntegrationEventSerializer();
-        Func<object?> act = () => serializer.SerializePayload(new JsonOnlyTestEvent(Guid.NewGuid(), Occurred));
+        Func<object?> act = () => serializer.SerializePayload(new JsonOnlyTestIntegrationEvent(Guid.NewGuid(), Occurred));
 
         // Act
         var exception = act.ShouldThrow<NotSupportedException>();
