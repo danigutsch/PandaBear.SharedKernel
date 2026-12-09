@@ -6,6 +6,12 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <None Include="../../samples/homelab/apphost/authentik.yaml" Link="Sites/authentik.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/authentik-lab.sops.yaml" Link="Sites/authentik-lab.sops.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/authentik/*.yaml" Link="Sites/authentik/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
         <Using Include="SharedKernel.Testing" />
         <Using Include="SharedKernel.Testing.Assertions" />
         <Using Include="SharedKernel.Inventory.Tool" />
