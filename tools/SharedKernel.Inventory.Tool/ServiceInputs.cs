@@ -1,11 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.InfrastructureInventory;
-using SharedKernel.InfrastructureInventory.Sops;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.IO;
 using SharedKernel.Results;
-using SharedKernel.Secrets;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -67,56 +65,20 @@ internal sealed class ServiceInputs : IDisposable
                 return Result<ServiceInputs>.FromError(invalid);
             }
 
-            Dictionary<string, byte[]> assets = new(StringComparer.Ordinal);
-            foreach (var service in site.Services.OfType<VictoriaMetricsService>().Where(service => service.Host == hostId && service.Scrape is not null))
+            var assets = await ReadAssets(site, hostId, siteRoot, token).ConfigureAwait(false);
+            if (assets.TryGetError(out var invalidFiles))
             {
-                var files = await MetricsScrapeFiles.Read(siteRoot, service.Scrape!, token).ConfigureAwait(false);
-                if (files.TryGetError(out var invalidFiles))
-                {
-                    return Result<ServiceInputs>.FromError(invalidFiles);
-                }
-
-                var directory = MetricsScrapeFiles.PublishedDirectory(service.Scrape!);
-                foreach (var (target, contents) in files.Value)
-                {
-                    assets[directory + "/" + MetricsScrapeFiles.PublishedFile(target)] = Encoding.UTF8.GetBytes(contents);
-                }
+                return Result<ServiceInputs>.FromError(invalidFiles);
             }
 
             temporary = Directory.CreateTempSubdirectory("inventory-services-");
-            Dictionary<string, string> cipherHashes = new(StringComparer.Ordinal);
-            foreach (var secret in site.Secrets)
-            {
-                var file = EncryptedFilePath.Create(secret.Path).Value;
-                var source = file.ResolveUnder(siteRoot);
-                if (source.IsFailure)
-                {
-                    return Result.Error<ServiceInputs>("An encrypted file is outside the site checkout.");
-                }
-
-                var cipher = await BoundedReader.ReadFile(source.Value, 16 * 1024 * 1024, token).ConfigureAwait(false);
-                if (cipher is null)
-                {
-                    return Result.Error<ServiceInputs>("An encrypted file exceeds the supported size.");
-                }
-
-                var destination = RepositoryPath.Parse(secret.Path).ResolveUnder(temporary.FullName);
-                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                await File.WriteAllBytesAsync(destination, cipher, token).ConfigureAwait(false);
-                cipherHashes.Add(secret.Path, Convert.ToHexStringLower(SHA256.HashData(cipher)));
-            }
-
-            var recipients = await InventorySecretVerifier.Verify(site, temporary.FullName, token).ConfigureAwait(false);
-            if (recipients.TryGetError(out var policy))
+            var credentials = await ServiceCredentialSnapshot.Capture(site, hostId, siteRoot, temporary.FullName, token).ConfigureAwait(false);
+            if (credentials.TryGetError(out var policy))
             {
                 return Result<ServiceInputs>.FromError(policy);
             }
 
-            var references = site.Services.Where(service => service.Host == hostId).OrderBy(static service => service.Id, StringComparer.Ordinal)
-                .SelectMany(service => service.Credentials.OrderBy(binding => binding.Parameter, StringComparer.Ordinal)
-                    .Select(binding => service.Id + "\t" + binding.Secret + "\t" + cipherHashes[SecretRef.Create(binding.Secret).Value.File.Value]));
-            var fingerprint = string.Join('\n', references);
-            var content = new ServiceInputs(temporary, bytes, actual, inspected.Value, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint))), assets);
+            var content = new ServiceInputs(temporary, bytes, actual, inspected.Value, credentials.Value, assets.Value);
             temporary = null;
             return Result.Ok(content);
         }
@@ -128,6 +90,27 @@ internal sealed class ServiceInputs : IDisposable
         {
             temporary?.Delete(true);
         }
+    }
+
+    private static async Task<Result<IReadOnlyDictionary<string, byte[]>>> ReadAssets(InfrastructureInventory.Inventory site, string hostId, string siteRoot, CancellationToken token)
+    {
+        Dictionary<string, byte[]> assets = new(StringComparer.Ordinal);
+        foreach (var service in site.Services.OfType<VictoriaMetricsService>().Where(service => service.Host == hostId && service.Scrape is not null))
+        {
+            var files = await MetricsScrapeFiles.Read(siteRoot, service.Scrape!, token).ConfigureAwait(false);
+            if (files.TryGetError(out var invalidFiles))
+            {
+                return Result<IReadOnlyDictionary<string, byte[]>>.FromError(invalidFiles);
+            }
+
+            var directory = MetricsScrapeFiles.PublishedDirectory(service.Scrape!);
+            foreach (var (target, contents) in files.Value)
+            {
+                assets[directory + "/" + MetricsScrapeFiles.PublishedFile(target)] = Encoding.UTF8.GetBytes(contents);
+            }
+        }
+
+        return Result.Ok<IReadOnlyDictionary<string, byte[]>>(assets);
     }
 
     /// <inheritdoc />

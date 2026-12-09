@@ -10,6 +10,54 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 public sealed class ServiceInputsTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Reads_only_the_verified_scrape_files_into_the_guest_transfer(bool changed)
+    {
+        using var root = new TemporaryDirectory();
+        var token = TestContext.Current.CancellationToken;
+        const string config = "scrape_configs: []\n";
+        const string discovery = "- targets: [example:8428]\n";
+        var source = new MetricsScrapeFile("scrape.yml", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(config))));
+        var target = new MetricsScrapeFile("app.yml", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(discovery))));
+        var scrape = new MetricsScrapeConfiguration(source, [target], []);
+        var metric = new VictoriaMetricsService("metrics", "host", "/srv/site/metrics", 7) { Scrape = scrape };
+        var site = ServiceArtifactFixture.Site() with { Services = [metric], Secrets = [] };
+        var directory = MetricsScrapeFiles.PublishedDirectory(scrape);
+        var compose = $$$"""
+            services:
+              metrics:
+                image: docker.io/victoriametrics/victoria-metrics@sha256:f60dc268b54ecf87f6e09d740c2b732838aa9193090cc741417c9f6386a130df
+                command: ['-storageDataPath=/victoria-metrics-data', '-retentionPeriod=7d', '-opentelemetry.usePrometheusNaming', '-promscrape.config=/etc/prometheus/scrape.yml', '-promscrape.configCheckInterval=1m', '-promscrape.fileSDCheckInterval=15s']
+                expose: ['8428']
+                volumes:
+                  - {type: bind, target: /victoria-metrics-data, source: /srv/site/metrics, read_only: false}
+                  - {type: bind, target: /etc/prometheus/scrape.yml, source: ./{{{directory}}}/scrape.yml, read_only: true}
+                  - {type: bind, target: /etc/victoriametrics/targets, source: ./{{{directory}}}/targets, read_only: true}
+                healthcheck: {test: [CMD, wget, -qO, /dev/null, 'http://127.0.0.1:8428/health'], interval: 30s, timeout: 5s, retries: 3, start_period: 0s}
+                restart: unless-stopped
+                stop_grace_period: 30s
+                networks: [aspire]
+            networks: {aspire: {driver: bridge}}
+            """;
+        await File.WriteAllTextAsync(Path.Join(root.Path, "compose.yaml"), compose, token);
+        await File.WriteAllTextAsync(Path.Join(root.Path, source.Path), config, token);
+        await File.WriteAllTextAsync(Path.Join(root.Path, target.Path), changed ? "[]\n" : discovery, token);
+        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(compose)));
+
+        var result = await ServiceInputs.Read(site, "host", root.Path, "compose.yaml", digest, token);
+
+        result.IsSuccess.ShouldBe(!changed);
+        if (!changed)
+        {
+            using var inputs = result.Value;
+            await File.WriteAllTextAsync(Path.Join(root.Path, target.Path), "[]\n", token);
+            Encoding.UTF8.GetString(inputs.Assets[directory + "/targets/app.yml"]).ShouldBe(discovery);
+            Encoding.UTF8.GetString(inputs.Assets[directory + "/scrape.yml"]).ShouldBe(config);
+        }
+    }
+
+    [Theory]
     [InlineData("matched")]
     [InlineData("wrong-digest")]
     [InlineData("unsafe-path")]
