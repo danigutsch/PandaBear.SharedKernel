@@ -1,0 +1,17 @@
+archivist: ENC[AES256_GCM,data:XDasEhgbp5DgEXQMz4Xczix5MprwGb1f5cSoR7qcTJ8QVQ2d0KhwMtryRynZbEmUyqtPIwPrczwCSkvu,iv:bElLd/bItI5K06tV7xRe79JLbuUQsfBM7es08+o7p9o=,tag:O7TUusWJUSMkK2kBctsr0A==,type:str]
+laptop: ENC[AES256_GCM,data:ZG3UZgMQsfrkF3z2VgiBpj20w5yl9yHV0IpeojZjwyBHoPVaSUJbWdtXxEc22FvS1OljRD6Qu+/uuK44,iv:3CTGzuK0htXsAP5IUM4StcJAOTCmNVl+ug997WvRoR4=,tag:75aOTWe/PHdpCFV9LoCEHA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4TmxPR0loQUg2SVBFUlZL
+            b2lNY3lEL2VBUjN4YXQ3dXp0N3M4b2M3U0RBCnNJVkN3YlFWYnJaMlYxWTA4RUdn
+            cVpMdEd2UVBlUDBJNk9Ob2hKVTQ1cGsKLS0tIE5URTZtclZwUVZNenZSZzVxaU8z
+            MVltWW80eEtjRzhCc2trRENUbVN1K0EKrKYQ+l8YzDeUCsmUN8qMRip0p+ys92lL
+            duTgf2tf/Sw7hmwJLLlwy33A3QOwCpEXR91PLPo+ZfKFyckPuyQCGQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age13fuwjllumh4a7z0wkklwqflj2dn487hcclr696dcz3pjgr7mm94s4sce4w
+    lastmodified: "2026-12-08T23:36:46Z"
+    mac: ENC[AES256_GCM,data:UtnsI0tFdfH1Pqa8aZsl0huoc9c/74gmEDC//ztzasDsuEAzpga3j8rvJ3Ikh2rq9OtPrbkcsctUjM+S1gkbBR//MdDX7arCyCdWBtiLmrE+/hncykudvNmWUdnpDKSSy/T/6Cl0HrmkhzBTYhrVTnmtxP9J7lc5+kO4tRWUDwk=,iv:0SdROHTkC0pzDpFDowWuV8wbVGmDCKDc7OJ0DrvuLHs=,tag:lQSjVw3hXS9wOC9B9yFxRw==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.0
