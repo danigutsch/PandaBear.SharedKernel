@@ -54,6 +54,37 @@ public sealed class WholeRepositoryCoverageTests
     }
 
     [Theory]
+    [InlineData(true, "executable-symbols", 2)]
+    [InlineData(false, "executable-symbols", 2)]
+    [InlineData(true, "interface-symbols", 0)]
+    [InlineData(false, "interface-symbols", 0)]
+    public async Task An_empty_class_needs_symbol_evidence_for_its_absent_executable_lines(bool ownership, string symbols, int expected)
+    {
+        // Arrange
+        using var scope = CoverageOwnershipScenarios.Scope(ownership ? "{}" : null);
+        scope.WriteSymbols(symbols);
+        scope.WriteFile("results/Core.Tests/net10.0_linux-x64/coverage.cobertura.xml", CoverageTestScope.Report("src/Core.cs", []));
+        if (ownership && expected == 2)
+        {
+            CoverageOwnershipScenarios.Write(scope, "Other.Tests", [1, 2, 3, 4, 5]);
+        }
+
+        // Act
+        var result = await scope.RecordAndVerifyRepository();
+
+        // Assert
+        result.ExitCode.ShouldBe(expected, result.Error);
+        if (expected == 0)
+        {
+            result.Output.ShouldContain("0/0", StringComparison.Ordinal);
+        }
+        else
+        {
+            result.Error.ShouldContain("symbols do not show it without executable code", StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
     [InlineData(true, 2)]
     [InlineData(false, 0)]
     public async Task A_nonowner_report_can_count_only_in_a_repository_without_ownership(bool ownership, int exitCode)

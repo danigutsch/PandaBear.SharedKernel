@@ -49,11 +49,13 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
     public ChangedFileCoverage[] Measure(string root, Dictionary<string, HashSet<int>> changes, CoverageConfiguration coverage,
         string[] symbolFiles, bool wholeRepository, ref long covered, ref long total)
     {
-        var documents = wholeRepository ? SymbolDocumentIndex.Read(root, changes.Keys.Except(Files.Keys), symbolFiles) : null;
+        // An empty class shell carries no executable line evidence for the source.
+        var reported = wholeRepository ? Files.Where(static item => item.Value.Count > 0).ToDictionary(StringComparer.Ordinal) : Files;
+        var documents = wholeRepository ? SymbolDocumentIndex.Read(root, changes.Keys.Except(reported.Keys), symbolFiles) : null;
         var counted = new List<ChangedFileCoverage>();
         foreach (var (path, changedLines) in changes.OrderBy(static change => change.Key, StringComparer.Ordinal))
         {
-            if (Files.TryGetValue(path, out var lines))
+            if (reported.TryGetValue(path, out var lines))
             {
                 var file = ChangedFileCoverage.Measure(path, wholeRepository ? lines.Keys : changedLines, lines);
                 counted.Add(file);
@@ -108,7 +110,7 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
             }
         }
 
-        if (owned is not null && opportunities is not null)
+        if (owned is { Count: > 0 } && opportunities is not null)
         {
             foreach (var (number, branches) in opportunities)
             {
