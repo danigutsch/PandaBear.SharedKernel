@@ -43,4 +43,29 @@ public sealed class CoverageOwnershipConfigurationTests
         owners.GetArrayLength().ShouldBeGreaterThan(0);
         stale.ShouldBeEmpty();
     }
+
+    [Theory]
+    [InlineData("SharedKernel.RepoConfig.Tests", "SharedKernel.Repositories", "NuGetAuditMinimum")]
+    [InlineData("SharedKernel.RepoConfig.Tests", "SharedKernel.Repositories.GitHub", "GitHubRoadmapIntake")]
+    [InlineData("SharedKernel.RepoConfig.Tests", "SharedKernel.DevContainers", "DevcontainerVerification")]
+    [InlineData("SharedKernel.Secrets.Tool.Tests", "SharedKernel.Secrets", "SopsFileReader")]
+    [InlineData("SharedKernel.VaultManager.Tool.Tests", "SharedKernel.Vault/Catalog", "CatalogBuilder")]
+    public void Audited_component_ownership_applies_to_the_reviewed_source(string testProject, string directory, string source)
+    {
+        // Arrange
+        var root = RepositoryRoot.Locate("SharedKernel.slnx");
+        using var configuration = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "sharedkernel-ci.json")));
+        var owners = configuration.RootElement.GetProperty("coverage").GetProperty("ownership").GetProperty("owners");
+        var owner = owners.EnumerateArray().Where(entry => entry.GetProperty("tests").GetString() == testProject).ShouldHaveSingleItem();
+        var patterns = owner.GetProperty("covers").EnumerateArray().Select(static item => item.GetString()!).ToArray();
+        var prefix = "src/SharedKernel/" + directory + "/" + source;
+
+        // Act
+        var reviewed = ProjectSelector.Match(patterns, prefix + ".cs");
+        var addedFile = ProjectSelector.Match(patterns, prefix + ".New.cs");
+
+        // Assert
+        reviewed.ShouldNotBeNull();
+        addedFile.ShouldBeNull("A new source must have its verified component assertions recorded before it can receive cross-project coverage.");
+    }
 }

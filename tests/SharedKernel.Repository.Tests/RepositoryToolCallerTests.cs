@@ -64,9 +64,6 @@ public sealed class RepositoryToolCallerTests
                 "run --slice library",
                 "openapi refresh --target library",
                 "install-playwright --project <test-project> --browser chromium --with-dependencies",
-                "coverage record-symbols",
-                "coverage verify --whole-repository --report TestResults/whole --symbols TestResults/symbol-evidence.json"
-                    + " --output TestResults/whole-gate.json --details-output TestResults/whole-details.json",
                 "stage-candidate --pin <candidate.json> --library-root . --output <feed> --repository danigutsch/PandaBear.SharedKernel",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3",
                 "verify-commit-message --event <event.json>",
@@ -81,6 +78,9 @@ public sealed class RepositoryToolCallerTests
                 "coverage measure-staged --evidence TestResults/selection/execution-library/results/coverage-evidence.json",
                 "coverage verify --report artifacts --base $BASE_SHA --symbols TestResults/symbol-evidence.json --details"
                     + " --details-output TestResults/coverage-details.json",
+                "coverage record-symbols",
+                "coverage verify --whole-repository --report TestResults/whole --symbols TestResults/symbol-evidence.json"
+                    + " --output TestResults/whole-gate.json --details-output TestResults/whole-details.json",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed"
                     + " --repository danigutsch/PandaBear.SharedKernel",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed"

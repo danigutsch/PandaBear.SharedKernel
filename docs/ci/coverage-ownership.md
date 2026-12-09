@@ -12,7 +12,7 @@ A named library owner receives credit for its unit and component tests. Some ope
 | `Secrets.Tool.Tests` | Age and SOPS operations | The encrypt, decrypt, keygen, recipients, verify and rewrite command suites check ciphertext envelopes, selected recipients, identity and on-disk results. `BaseRevisionTests`, `RealCiphertextMoveTests`, `ReviewedParentTests`, and the browser editor suites cover revision comparison, custody of inspected paths, native moves and edits. Configuration and output suites check operator settings and diagnostic escaping. |
 | `VaultManager.Tool.Tests` | Review, scan, attachment handling and merge | `ReviewSessionTests`, `ReviewSessionFileTests`, the brief and decision command suites assert masked fields, saved decisions, provenance and output bytes. `VaultPipelineTests`, `PipelineCancellationTests`, `AttachmentFindingLimitTests`, `VaultReportTests`, `CatalogCommandTests` and `ApplyPreviewCommandTests` verify native export inputs, retained attachment data, cancellation, placement and safe output. |
 
-Source ownership is configured in `.config/sharedkernel-ci.json`. Extend an existing rule when the named owner asserts the new behavior at its production boundary. A change to a validator or a protocol still needs an owner test that distinguishes the new behavior.
+Source ownership is configured in `.config/sharedkernel-ci.json`. Each cross-project component source in this audit has an exact path. Add a path when the component suite asserts its behavior at the production boundary. A change to a validator or a protocol still needs an owner test that distinguishes the new behavior.
 
 ## Measurement before the ownership audit
 
