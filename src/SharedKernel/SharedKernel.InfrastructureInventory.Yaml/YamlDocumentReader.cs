@@ -10,19 +10,20 @@ internal static class YamlDocumentReader
     private const int MaximumDepth = 32;
 
     /// <summary>Parses one bounded YAML document and rejects ambiguous constructs.</summary>
-    internal static JsonNode Read(string yaml)
+    /// <exception cref="FormatException">The document has no root value or uses an unsupported shape.</exception>
+    internal static JsonNode Read(string yaml, bool allowNullValues = false)
     {
         using var input = new StringReader(yaml);
         var reader = new EventReader(Parser.CreateParser(input, MaximumDepth));
         reader.Expect<StreamStart>();
         reader.Expect<DocumentStart>();
-        var root = ReadNode(reader, 0);
+        var root = ReadNode(reader, 0, allowNullValues) ?? throw new FormatException("The document must have a root value.");
         reader.Expect<DocumentEnd>();
         reader.Expect<StreamEnd>();
         return root;
     }
 
-    private static JsonNode ReadNode(EventReader reader, int depth)
+    private static JsonNode? ReadNode(EventReader reader, int depth, bool allowNullValues)
     {
         if (depth > MaximumDepth)
         {
@@ -37,15 +38,15 @@ internal static class YamlDocumentReader
         switch (node)
         {
             case Scalar:
-                return JsonValue.Create(ReadText(reader));
+                return JsonValue.Create(ReadText(reader, allowNullValues));
             case MappingStart:
-                return ReadMapping(reader, depth);
+                return ReadMapping(reader, depth, allowNullValues);
             case SequenceStart:
                 reader.Expect<SequenceStart>();
                 var sequence = new JsonArray();
                 while (!reader.Accept<SequenceEnd>())
                 {
-                    sequence.Add(ReadNode(reader, depth + 1));
+                    sequence.Add(ReadNode(reader, depth + 1, allowNullValues));
                 }
 
                 reader.Expect<SequenceEnd>();
@@ -55,26 +56,26 @@ internal static class YamlDocumentReader
         }
     }
 
-    private static JsonObject ReadMapping(EventReader reader, int depth)
+    private static JsonObject ReadMapping(EventReader reader, int depth, bool allowNullValues)
     {
         reader.Expect<MappingStart>();
         var mapping = new JsonObject();
         while (!reader.Accept<MappingEnd>())
         {
-            var key = ReadText(reader);
+            var key = ReadText(reader, false);
             if (string.IsNullOrWhiteSpace(key) || key == "<<" || mapping.ContainsKey(key))
             {
                 throw new FormatException("Inventory mapping keys must be unique, nonempty names. Merge keys are unsupported.");
             }
 
-            mapping.Add(key, ReadNode(reader, depth + 1));
+            mapping.Add(key, ReadNode(reader, depth + 1, allowNullValues));
         }
 
         reader.Expect<MappingEnd>();
         return mapping;
     }
 
-    private static string ReadText(EventReader reader)
+    private static string? ReadText(EventReader reader, bool allowNullValues)
     {
         var scalar = reader.Expect<Scalar>();
         if (scalar.Anchor is not null || scalar.Tag is not null)
@@ -85,7 +86,7 @@ internal static class YamlDocumentReader
         var text = scalar.Value;
         if (scalar.Style == ScalarStyle.Plain && text is "" or "~" or "null" or "Null" or "NULL")
         {
-            throw new FormatException("Inventory values cannot be null.");
+            return allowNullValues ? null : throw new FormatException("Inventory values cannot be null.");
         }
 
         return text;

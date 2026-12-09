@@ -754,3 +754,117 @@ override SharedKernel.InfrastructureInventory.MetricRuleSource.GetHashCode() -> 
 override SharedKernel.InfrastructureInventory.MetricRuleSource.ToString() -> string!
 static SharedKernel.InfrastructureInventory.MetricRuleSource.operator !=(SharedKernel.InfrastructureInventory.MetricRuleSource? left, SharedKernel.InfrastructureInventory.MetricRuleSource? right) -> bool
 static SharedKernel.InfrastructureInventory.MetricRuleSource.operator ==(SharedKernel.InfrastructureInventory.MetricRuleSource? left, SharedKernel.InfrastructureInventory.MetricRuleSource? right) -> bool
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.<Clone>$() -> SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord!
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.AuthoritativeDnsRecord(string! Name, SharedKernel.InfrastructureInventory.DnsRecordData! Data, int Ttl, bool Disabled, string? Comments) -> void
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Comments.get -> string?
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Comments.init -> void
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Data.get -> SharedKernel.InfrastructureInventory.DnsRecordData!
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Data.init -> void
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Deconstruct(out string! Name, out SharedKernel.InfrastructureInventory.DnsRecordData! Data, out int Ttl, out bool Disabled, out string? Comments) -> void
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Disabled.get -> bool
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Disabled.init -> void
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Equals(SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord? other) -> bool
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Name.get -> string!
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Name.init -> void
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Ttl.get -> int
+SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Ttl.init -> void
+SharedKernel.InfrastructureInventory.DnsAddressData
+SharedKernel.InfrastructureInventory.DnsAddressData.Address.get -> string!
+SharedKernel.InfrastructureInventory.DnsAddressData.Address.init -> void
+SharedKernel.InfrastructureInventory.DnsAddressData.Deconstruct(out string! Address) -> void
+SharedKernel.InfrastructureInventory.DnsAddressData.DnsAddressData(string! Address) -> void
+SharedKernel.InfrastructureInventory.DnsAddressData.Equals(SharedKernel.InfrastructureInventory.DnsAddressData? other) -> bool
+SharedKernel.InfrastructureInventory.DnsRecordData
+SharedKernel.InfrastructureInventory.DnsRecordData.Deconstruct(out string! Type) -> void
+SharedKernel.InfrastructureInventory.DnsRecordData.DnsRecordData(SharedKernel.InfrastructureInventory.DnsRecordData! original) -> void
+SharedKernel.InfrastructureInventory.DnsRecordData.DnsRecordData(string! Type) -> void
+SharedKernel.InfrastructureInventory.DnsRecordData.Type.get -> string!
+SharedKernel.InfrastructureInventory.DnsRecordData.Type.init -> void
+SharedKernel.InfrastructureInventory.DnsServiceData
+SharedKernel.InfrastructureInventory.DnsServiceData.Deconstruct(out ushort Priority, out ushort Weight, out ushort Port, out string! Target) -> void
+SharedKernel.InfrastructureInventory.DnsServiceData.DnsServiceData(ushort Priority, ushort Weight, ushort Port, string! Target) -> void
+SharedKernel.InfrastructureInventory.DnsServiceData.Equals(SharedKernel.InfrastructureInventory.DnsServiceData? other) -> bool
+SharedKernel.InfrastructureInventory.DnsServiceData.Port.get -> ushort
+SharedKernel.InfrastructureInventory.DnsServiceData.Port.init -> void
+SharedKernel.InfrastructureInventory.DnsServiceData.Priority.get -> ushort
+SharedKernel.InfrastructureInventory.DnsServiceData.Priority.init -> void
+SharedKernel.InfrastructureInventory.DnsServiceData.Target.get -> string!
+SharedKernel.InfrastructureInventory.DnsServiceData.Target.init -> void
+SharedKernel.InfrastructureInventory.DnsServiceData.Weight.get -> ushort
+SharedKernel.InfrastructureInventory.DnsServiceData.Weight.init -> void
+SharedKernel.InfrastructureInventory.DnsTextData
+SharedKernel.InfrastructureInventory.DnsTextData.Deconstruct(out string! Text) -> void
+SharedKernel.InfrastructureInventory.DnsTextData.DnsTextData(string! Text) -> void
+SharedKernel.InfrastructureInventory.DnsTextData.Equals(SharedKernel.InfrastructureInventory.DnsTextData? other) -> bool
+SharedKernel.InfrastructureInventory.DnsTextData.Text.get -> string!
+SharedKernel.InfrastructureInventory.DnsTextData.Text.init -> void
+SharedKernel.InfrastructureInventory.PrimaryDnsZone
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.<Clone>$() -> SharedKernel.InfrastructureInventory.PrimaryDnsZone!
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.AllowUnmanaged.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.UnmanagedDnsRule!>!
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.AllowUnmanaged.init -> void
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord!>! Records, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.UnmanagedDnsRule!>! AllowUnmanaged) -> void
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.Equals(SharedKernel.InfrastructureInventory.PrimaryDnsZone? other) -> bool
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.Name.get -> string!
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.Name.init -> void
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.PrimaryDnsZone(string! Name, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord!>! Records, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.UnmanagedDnsRule!>! AllowUnmanaged) -> void
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.Records.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord!>!
+SharedKernel.InfrastructureInventory.PrimaryDnsZone.Records.init -> void
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.<Clone>$() -> SharedKernel.InfrastructureInventory.UnmanagedDnsRule!
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Deconstruct(out string! Pattern, out string! Type, out string! Reason) -> void
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Equals(SharedKernel.InfrastructureInventory.UnmanagedDnsRule? other) -> bool
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Pattern.get -> string!
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Pattern.init -> void
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Reason.get -> string!
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Reason.init -> void
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Type.get -> string!
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Type.init -> void
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.UnmanagedDnsRule(string! Pattern, string! Type, string! Reason) -> void
+abstract SharedKernel.InfrastructureInventory.DnsRecordData.<Clone>$() -> SharedKernel.InfrastructureInventory.DnsRecordData!
+override SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.ToString() -> string!
+override SharedKernel.InfrastructureInventory.DnsAddressData.<Clone>$() -> SharedKernel.InfrastructureInventory.DnsAddressData!
+override SharedKernel.InfrastructureInventory.DnsAddressData.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.DnsAddressData.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.DnsAddressData.ToString() -> string!
+override SharedKernel.InfrastructureInventory.DnsRecordData.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.DnsRecordData.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.DnsRecordData.ToString() -> string!
+override SharedKernel.InfrastructureInventory.DnsServiceData.<Clone>$() -> SharedKernel.InfrastructureInventory.DnsServiceData!
+override SharedKernel.InfrastructureInventory.DnsServiceData.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.DnsServiceData.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.DnsServiceData.ToString() -> string!
+override SharedKernel.InfrastructureInventory.DnsTextData.<Clone>$() -> SharedKernel.InfrastructureInventory.DnsTextData!
+override SharedKernel.InfrastructureInventory.DnsTextData.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.DnsTextData.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.DnsTextData.ToString() -> string!
+override SharedKernel.InfrastructureInventory.PrimaryDnsZone.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.PrimaryDnsZone.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.PrimaryDnsZone.ToString() -> string!
+override SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Equals(object? obj) -> bool
+override SharedKernel.InfrastructureInventory.UnmanagedDnsRule.GetHashCode() -> int
+override SharedKernel.InfrastructureInventory.UnmanagedDnsRule.ToString() -> string!
+override sealed SharedKernel.InfrastructureInventory.DnsAddressData.Equals(SharedKernel.InfrastructureInventory.DnsRecordData? other) -> bool
+override sealed SharedKernel.InfrastructureInventory.DnsServiceData.Equals(SharedKernel.InfrastructureInventory.DnsRecordData? other) -> bool
+override sealed SharedKernel.InfrastructureInventory.DnsTextData.Equals(SharedKernel.InfrastructureInventory.DnsRecordData? other) -> bool
+static SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.operator !=(SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord? left, SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord? right) -> bool
+static SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord.operator ==(SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord? left, SharedKernel.InfrastructureInventory.AuthoritativeDnsRecord? right) -> bool
+static SharedKernel.InfrastructureInventory.DnsAddressData.operator !=(SharedKernel.InfrastructureInventory.DnsAddressData? left, SharedKernel.InfrastructureInventory.DnsAddressData? right) -> bool
+static SharedKernel.InfrastructureInventory.DnsAddressData.operator ==(SharedKernel.InfrastructureInventory.DnsAddressData? left, SharedKernel.InfrastructureInventory.DnsAddressData? right) -> bool
+static SharedKernel.InfrastructureInventory.DnsRecordData.operator !=(SharedKernel.InfrastructureInventory.DnsRecordData? left, SharedKernel.InfrastructureInventory.DnsRecordData? right) -> bool
+static SharedKernel.InfrastructureInventory.DnsRecordData.operator ==(SharedKernel.InfrastructureInventory.DnsRecordData? left, SharedKernel.InfrastructureInventory.DnsRecordData? right) -> bool
+static SharedKernel.InfrastructureInventory.DnsServiceData.operator !=(SharedKernel.InfrastructureInventory.DnsServiceData? left, SharedKernel.InfrastructureInventory.DnsServiceData? right) -> bool
+static SharedKernel.InfrastructureInventory.DnsServiceData.operator ==(SharedKernel.InfrastructureInventory.DnsServiceData? left, SharedKernel.InfrastructureInventory.DnsServiceData? right) -> bool
+static SharedKernel.InfrastructureInventory.DnsTextData.operator !=(SharedKernel.InfrastructureInventory.DnsTextData? left, SharedKernel.InfrastructureInventory.DnsTextData? right) -> bool
+static SharedKernel.InfrastructureInventory.DnsTextData.operator ==(SharedKernel.InfrastructureInventory.DnsTextData? left, SharedKernel.InfrastructureInventory.DnsTextData? right) -> bool
+static SharedKernel.InfrastructureInventory.PrimaryDnsZone.CanonicalName(string! value) -> string!
+static SharedKernel.InfrastructureInventory.PrimaryDnsZone.operator !=(SharedKernel.InfrastructureInventory.PrimaryDnsZone? left, SharedKernel.InfrastructureInventory.PrimaryDnsZone? right) -> bool
+static SharedKernel.InfrastructureInventory.PrimaryDnsZone.operator ==(SharedKernel.InfrastructureInventory.PrimaryDnsZone? left, SharedKernel.InfrastructureInventory.PrimaryDnsZone? right) -> bool
+static SharedKernel.InfrastructureInventory.UnmanagedDnsRule.operator !=(SharedKernel.InfrastructureInventory.UnmanagedDnsRule? left, SharedKernel.InfrastructureInventory.UnmanagedDnsRule? right) -> bool
+static SharedKernel.InfrastructureInventory.UnmanagedDnsRule.operator ==(SharedKernel.InfrastructureInventory.UnmanagedDnsRule? left, SharedKernel.InfrastructureInventory.UnmanagedDnsRule? right) -> bool
+virtual SharedKernel.InfrastructureInventory.DnsRecordData.EqualityContract.get -> System.Type!
+virtual SharedKernel.InfrastructureInventory.DnsRecordData.Equals(SharedKernel.InfrastructureInventory.DnsRecordData? other) -> bool
+virtual SharedKernel.InfrastructureInventory.DnsRecordData.PrintMembers(System.Text.StringBuilder! builder) -> bool
+SharedKernel.InfrastructureInventory.UnmanagedDnsRule.Matches(string! owner, string! recordType) -> bool

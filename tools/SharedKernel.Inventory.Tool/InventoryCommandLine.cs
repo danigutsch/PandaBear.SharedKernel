@@ -22,7 +22,7 @@ internal static class InventoryCommandLine
         validate.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, null, token));
         checkSecrets.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, null, token));
         render.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), parsed.GetValue(connection), parsed.GetValue(document), token));
-        var root = new RootCommand("Validate and render infrastructure inventories.") { validate, render, checkSecrets, list, HostCommandLine.Create(), ServiceCommandLine.Create(), IdentityCommandLine.Create(), PaperlessCommandLine.Create(), MetricCommandLine.Create(), MonitoringCommandLine.Create(), SyncthingCommandLine.Create(), StorageCommandLine.Create() };
+        var root = new RootCommand("Validate and render infrastructure inventories.") { validate, render, checkSecrets, list, HostCommandLine.Create(), ServiceCommandLine.Create(), IdentityCommandLine.Create(), PaperlessCommandLine.Create(), MetricCommandLine.Create(), MonitoringCommandLine.Create(), SyncthingCommandLine.Create(), DnsRecordCommandLine.Create(), StorageCommandLine.Create() };
         root.Directives.Add(new DiagramDirective());
         return root;
     }

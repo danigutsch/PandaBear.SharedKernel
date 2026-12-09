@@ -45,6 +45,14 @@ public sealed class CoverageOwnershipConfigurationTests
     }
 
     [Theory]
+    [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory.Yaml", "TechnitiumRecordFile")]
+    [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory.Yaml", "TechnitiumRecordSchema")]
+    [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory", "AuthoritativeDnsRecord")]
+    [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory", "DnsAddressData")]
+    [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory", "DnsRecordData")]
+    [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory", "DnsServiceData")]
+    [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory", "DnsTextData")]
+    [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory", "PrimaryDnsZone")]
     [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.InfrastructureInventory", "SyncthingDeviceId")]
     [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.ServiceRecovery", "Ed25519RestoreKey")]
     [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.ServiceRecovery", "RestoredSyncthingConfig")]
