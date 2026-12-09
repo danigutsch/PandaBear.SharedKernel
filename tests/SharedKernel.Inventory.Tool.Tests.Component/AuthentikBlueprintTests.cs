@@ -1,0 +1,178 @@
+using System.Net;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that apply re-applies each declared instance, reads each back, and fails unless every one ended successful.</summary>
+public sealed class AuthentikBlueprintTests
+{
+    [Fact]
+    public async Task Apply_posts_to_each_declared_instance_reads_it_back_and_leaves_the_rest_alone()
+    {
+        using var f = new AuthentikFixture();
+        f.Server.AddBlueprint("custom/undeclared.yaml");
+        var result = await f.Run("blueprints", "apply");
+        result.ExitCode.ShouldBe(0, result.Output);
+        f.Server.Applied.ShouldBe(["custom/groups.yaml", "custom/apps.yaml"]);
+        result.Output.ShouldContain("OK   custom/groups.yaml: successful", StringComparison.Ordinal);
+        result.Output.ShouldContain("OK   custom/apps.yaml: successful", StringComparison.Ordinal);
+        result.Output.ShouldContain("NOTE custom/undeclared.yaml: instance is not declared (left alone)", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("system/", StringComparison.Ordinal);
+        result.Output.ShouldContain("OK 2 blueprint(s) re-applied", StringComparison.Ordinal);
+        f.Server.Requests.Where(static r => r.Method == "POST").Select(static r => r.Path.Split('/')[^3]).Distinct().Count().ShouldBe(2);
+        f.Server.Requests.All(static r => r.Path.Contains("/managed/blueprints/", StringComparison.Ordinal)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_broken_blueprint_fails_the_run_after_the_others_were_applied()
+    {
+        using var f = new AuthentikFixture();
+        f.Server.EndWith("custom/groups.yaml", "error");
+        var result = await f.Run("blueprints", "apply");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL custom/groups.yaml: error", StringComparison.Ordinal);
+        result.Output.ShouldContain("OK   custom/apps.yaml: successful", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL 1 of 2 declared blueprint(s) did not end successful", StringComparison.Ordinal);
+        f.Server.Applied.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task An_acknowledged_apply_that_changed_nothing_is_caught_by_the_read_back()
+    {
+        using var f = new AuthentikFixture();
+        f.Server.IgnoreApply = true;
+        f.Server.AddBlueprint("custom/stale.yaml", "error");
+        var declaration = AuthentikFixture.Declaration.Replace("- custom/apps.yaml", "- custom/stale.yaml", StringComparison.Ordinal);
+        var result = await f.Run("blueprints", "apply", declaration);
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL custom/stale.yaml: error", StringComparison.Ordinal);
+        f.Server.StatusOf("custom/stale.yaml").ShouldBe("error");
+    }
+
+    [Fact]
+    public async Task A_missing_declared_instance_is_a_failure_that_does_not_stop_the_others()
+    {
+        using var f = new AuthentikFixture();
+        var declaration = AuthentikFixture.Declaration + "\n    - custom/absent.yaml\n";
+        var result = await f.Run("blueprints", "apply", declaration);
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL custom/absent.yaml: no such blueprint instance", StringComparison.Ordinal);
+        f.Server.Applied.ShouldBe(["custom/groups.yaml", "custom/apps.yaml"]);
+    }
+
+    [Fact]
+    public async Task A_refused_apply_is_reported_with_its_status_and_the_run_continues()
+    {
+        using var f = new AuthentikFixture();
+        f.Server.Refuse("custom/groups.yaml", HttpStatusCode.InternalServerError);
+        var result = await f.Run("blueprints", "apply");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL custom/groups.yaml: apply refused (HTTP 500)", StringComparison.Ordinal);
+        result.Output.ShouldContain("OK   custom/apps.yaml: successful", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_apply_that_fails_without_a_status_is_reported_without_one()
+    {
+        using var f = new AuthentikFixture();
+        f.Server.ApplyFault = new HttpRequestException("connection lost");
+        var result = await f.Run("blueprints", "apply");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL custom/groups.yaml: apply refused", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("(HTTP", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"pk":"00000000-0000-0000-0000-000000000001","status":"successful"}""")]
+    [InlineData("""{"path":"custom/groups.yaml","status":"successful"}""")]
+    [InlineData("""{"pk":"00000000-0000-0000-0000-000000000001","path":"  "}""")]
+    public async Task An_instance_without_an_identifier_or_a_path_is_not_in_the_documented_shape(string instance)
+    {
+        using var f = new AuthentikFixture();
+        f.Server.AddRawBlueprint(System.Text.Json.Nodes.JsonNode.Parse(instance)!.AsObject());
+        (await f.Run("blueprints", "plan")).ExitCode.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task An_instance_without_a_status_reads_as_unknown_and_fails_verify()
+    {
+        using var f = new AuthentikFixture();
+        f.Server.AddRawBlueprint(System.Text.Json.Nodes.JsonNode.Parse("""{"pk":"00000000-0000-0000-0000-000000000001","path":"custom/new.yaml"}""")!.AsObject());
+        var declaration = AuthentikFixture.Declaration.Replace("- custom/apps.yaml", "- custom/new.yaml", StringComparison.Ordinal);
+        var result = await f.Run("blueprints", "verify", declaration);
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL custom/new.yaml: unknown", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_wrong_token_applies_nothing_and_the_retry_succeeds()
+    {
+        using var f = new AuthentikFixture();
+        (await f.Run("blueprints", "apply", token: "wrong-token")).ExitCode.ShouldBe(1);
+        f.Server.Applied.ShouldBeEmpty();
+        f.Server.Requests.Count.ShouldBe(1);
+        (await f.Run("blueprints", "apply")).ExitCode.ShouldBe(0);
+        f.Server.Applied.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Plan_and_verify_never_post_and_differ_only_in_how_they_treat_a_failed_import()
+    {
+        using var f = new AuthentikFixture();
+        f.Server.AddBlueprint("custom/broken.yaml", "error");
+        var declaration = AuthentikFixture.Declaration.Replace("- custom/apps.yaml", "- custom/broken.yaml", StringComparison.Ordinal);
+        var plan = await f.Run("blueprints", "plan", declaration);
+        plan.ExitCode.ShouldBe(0, plan.Output);
+        plan.Output.ShouldContain("FOUND custom/broken.yaml: error", StringComparison.Ordinal);
+        plan.Output.ShouldContain("OK 2 blueprint(s) present", StringComparison.Ordinal);
+        var verify = await f.Run("blueprints", "verify", declaration);
+        verify.ExitCode.ShouldBe(1);
+        verify.Output.ShouldContain("FAIL custom/broken.yaml: error", StringComparison.Ordinal);
+        (await f.Run("blueprints", "verify")).Output.ShouldContain("OK 2 blueprint(s) verified", StringComparison.Ordinal);
+        f.Server.Requests.ShouldNotContain(static r => r.Method == "POST");
+    }
+
+    [Fact]
+    public async Task Plan_fails_for_a_missing_declared_instance()
+    {
+        using var f = new AuthentikFixture();
+        var result = await f.Run("blueprints", "plan", AuthentikFixture.Declaration.Replace("- custom/apps.yaml", "- custom/absent.yaml", StringComparison.Ordinal));
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL custom/absent.yaml: no such blueprint instance", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_status_that_could_carry_control_text_is_not_echoed()
+    {
+        using var f = new AuthentikFixture();
+        f.Server.AddBlueprint("custom/odd.yaml", "bad\u001b[31m status");
+        f.Server.AddBlueprint("custom/long.yaml", new string('x', 40));
+        var declaration = AuthentikFixture.Declaration.Replace("- custom/apps.yaml", "- custom/odd.yaml\n    - custom/long.yaml", StringComparison.Ordinal);
+        var result = await f.Run("blueprints", "plan", declaration);
+        result.ExitCode.ShouldBe(0);
+        result.Output.ShouldContain("custom/odd.yaml: unrecognized", StringComparison.Ordinal);
+        result.Output.ShouldContain("custom/long.yaml: unrecognized", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("custom/x.yaml", "not-a-guid")]
+    [InlineData("custom/x.yaml", "../../etc")]
+    public async Task An_instance_whose_identifier_is_not_a_GUID_is_never_placed_in_a_request_path(string path, string id)
+    {
+        using var f = new AuthentikFixture();
+        f.Server.AddBlueprint(path, id: id);
+        var result = await f.Run("blueprints", "apply");
+        result.ExitCode.ShouldBe(1);
+        f.Server.Applied.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_missing_blueprints_section_sends_nothing()
+    {
+        using var f = new AuthentikFixture();
+        var auditOnly = AuthentikFixture.Declaration[..AuthentikFixture.Declaration.IndexOf("blueprints:", StringComparison.Ordinal)];
+        var result = await f.Run("blueprints", "apply", auditOnly);
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("has no blueprints section", StringComparison.Ordinal);
+        f.Transports.ShouldBe(0);
+    }
+}
