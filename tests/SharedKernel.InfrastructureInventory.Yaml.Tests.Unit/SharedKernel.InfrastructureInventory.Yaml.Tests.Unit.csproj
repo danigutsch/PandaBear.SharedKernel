@@ -9,7 +9,7 @@
         <None Include="../../samples/homelab/apphost/paperless*.yaml" Link="Sites/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/authentik.yaml" Link="Sites/authentik.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Update="Fixtures/authentik-standby-compose.json" CopyToOutputDirectory="PreserveNewest" />
-        <None Include="../../samples/homelab/apphost/authentik/*.yaml" Link="Sites/authentik/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../samples/homelab/apphost/authentik/lab-identity.yaml" Link="Sites/authentik/lab-identity.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/rest-server.yaml" Link="Sites/rest-server.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/telemetry.yaml" Link="Sites/telemetry.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/apphost/syncthing.yaml" Link="Sites/syncthing.yaml" CopyToOutputDirectory="PreserveNewest" />

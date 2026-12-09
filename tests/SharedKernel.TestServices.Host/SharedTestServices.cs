@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Aspire.Hosting.Testing;
 using SharedKernel.Aspire.Hosting.Forgejo.Testing;
 using SharedKernel.ServiceRecovery.Testing;
+using SharedKernel.SiteAppHost.Testing;
 using SharedKernel.Aspire.Hosting.Umami.Testing;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Npgsql.Testing;
@@ -17,7 +18,7 @@ namespace SharedKernel.TestServices.Host;
 internal static class SharedTestServices
 {
     /// <summary>Gets the environment variables that the host hands over, in the order of its ready file and of the CI configuration.</summary>
-    internal static IReadOnlyList<string> Variables { get; } = [PostgreSqlTestServer.ConnectionStringVariable, RedisTestServer.ConnectionStringVariable, UmamiTestWebsite.ConnectionStringVariable, ForgejoRecovery.ConnectionVariable, SiteRecoveryTrial.ConnectionVariable];
+    internal static IReadOnlyList<string> Variables { get; } = [PostgreSqlTestServer.ConnectionStringVariable, RedisTestServer.ConnectionStringVariable, UmamiTestWebsite.ConnectionStringVariable, ForgejoRecovery.ConnectionVariable, SiteRecoveryTrial.ConnectionVariable, SyncthingTrial.ConnectionVariable];
 
     /// <summary>Adds the selected services and their dependencies, and returns the required health checks.</summary>
     /// <param name="builder">The builder.</param>
@@ -84,6 +85,7 @@ internal static class SharedTestServices
         ArgumentNullException.ThrowIfNull(builder);
         var recovery = variables.Contains(ForgejoRecovery.ConnectionVariable, StringComparer.Ordinal) ? new ForgejoRecovery() : null;
         var sites = variables.Contains(SiteRecoveryTrial.ConnectionVariable, StringComparer.Ordinal) ? new SiteRecoveryTrial() : null;
+        var sync = variables.Contains(SyncthingTrial.ConnectionVariable, StringComparer.Ordinal) ? new SyncthingTrial() : null;
         AspireTestApplication? app = null;
         try
         {
@@ -95,6 +97,7 @@ internal static class SharedTestServices
             }
 
             var siteHandover = sites is null ? null : await sites.Prepare(ct).ConfigureAwait(false);
+            var syncHandover = sync is null ? null : await sync.Prepare(ct).ConfigureAwait(false);
             if (containers.Count > 0)
             {
                 app = await AspireTestApplication.Start(builder, healthy, resourceStartupTimeout: null, ct).ConfigureAwait(false);
@@ -107,6 +110,7 @@ internal static class SharedTestServices
                 {
                     PostgreSqlTestServer.ConnectionStringVariable => await app!.GetConnectionString(PostgreSqlTestServer.ResourceName, ct).ConfigureAwait(false),
                     RedisTestServer.ConnectionStringVariable => await app!.GetConnectionString(RedisTestServer.ResourceName, ct).ConfigureAwait(false),
+                    SyncthingTrial.ConnectionVariable => syncHandover!,
                     SiteRecoveryTrial.ConnectionVariable => siteHandover!,
                     ForgejoRecovery.ConnectionVariable => await recovery!.Restore(app!, ct).ConfigureAwait(false),
                     _ => await UmamiTestWebsite.HandOver(app!, error, ct).ConfigureAwait(false),
@@ -114,13 +118,13 @@ internal static class SharedTestServices
                 values.Add((variable, value));
             }
 
-            return new StartedTestServices(values, () => Stop(app, recovery, sites)) { Containers = [.. containers, .. sites?.Containers ?? []] };
+            return new StartedTestServices(values, () => Stop(app, recovery, sites, sync)) { Containers = [.. containers, .. sites?.Containers ?? [], .. sync is null ? [] : SyncthingTrial.Containers] };
         }
         catch (Exception startFailure)
         {
             try
             {
-                await Stop(app, recovery, sites).ConfigureAwait(false);
+                await Stop(app, recovery, sites, sync).ConfigureAwait(false);
             }
             catch (Exception cleanupFailure)
             {
@@ -131,30 +135,20 @@ internal static class SharedTestServices
         }
     }
 
-    private static async ValueTask Stop(AspireTestApplication? application, ForgejoRecovery? recovery, SiteRecoveryTrial? sites)
+    private static async ValueTask Stop(params IAsyncDisposable?[] resources)
     {
         try
         {
-            if (application is not null)
+            if (resources[0] is { } resource)
             {
-                await application.DisposeAsync().ConfigureAwait(false);
+                await resource.DisposeAsync().ConfigureAwait(false);
             }
         }
         finally
         {
-            try
+            if (resources.Length > 1)
             {
-                if (recovery is not null)
-                {
-                    await recovery.DisposeAsync().ConfigureAwait(false);
-                }
-            }
-            finally
-            {
-                if (sites is not null)
-                {
-                    await sites.DisposeAsync().ConfigureAwait(false);
-                }
+                await Stop(resources[1..]).ConfigureAwait(false);
             }
         }
     }

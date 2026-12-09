@@ -1,5 +1,4 @@
 using System.Globalization;
-using SharedKernel.Forgejo;
 using SharedKernel.PostgreSql;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
@@ -7,13 +6,13 @@ using SharedKernel.Secrets;
 namespace SharedKernel.InfrastructureInventory;
 
 /// <summary>Checks placement, dependency order, storage isolation, secret parameter references and port ownership.</summary>
-internal static partial class ServiceValidation
+internal static class ServiceValidation
 {
     /// <summary>Validates service declarations before any platform provider reads them.</summary>
     internal static void Validate(Inventory inventory, Dictionary<string, int> hosts, ValidationErrors errors)
     {
         var services = inventory.Services;
-        ValidateSyncthingIdentities(services, errors);
+        SyncthingValidation.ValidateIdentities(services, errors);
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "compose" };
         var databaseConsumers = new HashSet<string>(StringComparer.Ordinal);
         var listeners = new HashSet<(string Host, int Port)>();
@@ -30,8 +29,8 @@ internal static partial class ServiceValidation
                     ValidateDatabase(postgres, inventory.Secrets, field, ids, errors);
                     break;
                 case ForgejoService forgejo:
-                    ValidateBackup(forgejo.Backup, inventory, field + ".backup", errors);
-                    ValidateForgejo(forgejo, host, services, databaseConsumers, listeners, field, errors);
+                    ForgejoValidation.ValidateBackup(forgejo.Backup, inventory, field + ".backup", errors);
+                    ForgejoValidation.Validate(forgejo, host, services, databaseConsumers, listeners, field, errors);
                     break;
                 case AuthentikService identity:
                     ValidateDatabaseConsumer(identity, identity.Database, services, databaseConsumers, field, errors);
@@ -43,10 +42,10 @@ internal static partial class ServiceValidation
                     archive.Validate(inventory, ids, field, errors);
                     break;
                 case RestServerService rest:
-                    ValidateRestServer(rest, host, inventory.Secrets, ids, listeners, field, errors);
+                    RestServerValidation.Validate(rest, host, inventory.Secrets, ids, listeners, field, errors);
                     break;
                 case SyncthingService sync:
-                    ValidateSyncthing(sync, host, inventory, ids, listeners, field, errors);
+                    SyncthingValidation.Validate(sync, host, inventory, ids, listeners, field, errors);
                     break;
                 case VictoriaMetricsService metrics:
                     ValidateTelemetry(metrics.RetentionDays, metrics.Http, host, listeners, field, errors);
@@ -102,60 +101,8 @@ internal static partial class ServiceValidation
         }
     }
 
-    private static void ValidateBackup(ForgejoBackupPolicy? policy, Inventory inventory, string field, ValidationErrors errors)
-    {
-        if (policy is null)
-        {
-            return;
-        }
-
-        if (!inventory.RecipientGroups.Any(group => group.Id == policy.RecipientGroup))
-        {
-            Report(errors, field + ".recipientGroup", "Expected a declared archive recipient group.");
-        }
-
-        if (!ForgejoRepositoryName.TryParse(policy.Repository, out _, out _))
-        {
-            Report(errors, field + ".repository", "Expected a repository in owner/name form.");
-        }
-
-        if (policy.Path.Length > 4096 || policy.Path.Split('/').Any(part => part is "" or "." or ".."
-            || part.Any(ch => char.IsControl(ch) || ch == '\\')))
-        {
-            Report(errors, field + ".path", "Expected a relative Git file path.");
-        }
-
-        ValidateSecret(policy.TokenSecret, inventory.Secrets, field + ".tokenSecret", errors);
-        if (inventory.Services.OfType<PostgresService>().Any(database => database.PasswordSecret == policy.TokenSecret))
-        {
-            Report(errors, field + ".tokenSecret", "The private API readback requires a credential separate from database passwords.");
-        }
-    }
-
-    private static void ValidateForgejo(
-        ForgejoService service, InventoryHost? host, IReadOnlyList<InventoryService> services, HashSet<string> databaseConsumers,
-        HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
-    {
-        ValidateDatabaseConsumer(service, service.Database, services, databaseConsumers, field, errors);
-
-        if (service.ExternalUrl is { } externalUrl && !PublicHttpUrl(externalUrl))
-        {
-            Report(errors, field + ".externalUrl", "Expected a public HTTP or HTTPS base URL without credentials, query, fragment or substitutions.");
-        }
-
-        ValidateListener(service.HttpNetwork, service.HttpPort, host, listeners, field + ".httpNetwork", field + ".httpPort", errors);
-        if (service.Ssh is { } ssh)
-        {
-            if (Uri.CheckHostName(ssh.Host) == UriHostNameType.Unknown)
-            {
-                Report(errors, field + ".ssh.host", "Expected a DNS name or IP address.");
-            }
-
-            ValidateListener(ssh.Network, ssh.Port, host, listeners, field + ".ssh.network", field + ".ssh.port", errors);
-        }
-    }
-
-    private static void ValidateDatabaseConsumer(InventoryService service, string database, IReadOnlyList<InventoryService> services, HashSet<string> consumers,
+    /// <summary>Requires a dedicated colocated database for each application.</summary>
+    internal static void ValidateDatabaseConsumer(InventoryService service, string database, IReadOnlyList<InventoryService> services, HashSet<string> consumers,
         string field, ValidationErrors errors)
     {
         if (!services.OfType<PostgresService>().Any(db => db.Id == database && db.Host == service.Host)
@@ -171,7 +118,8 @@ internal static partial class ServiceValidation
         && uri.Host.Length > 0 && uri.Port > 0 && uri.UserInfo.Length == 0
         && !uri.OriginalString.Any(ch => ch is '$' or '?' or '#' || char.IsWhiteSpace(ch) || char.IsControl(ch));
 
-    private static void ValidateListener(
+    /// <summary>Reserves the TCP socket and checks its unique network address.</summary>
+    internal static void ValidateListener(
         string network, int port, InventoryHost? host, HashSet<(string Host, int Port)> listeners,
         string networkField, string portField, ValidationErrors errors)
     {
@@ -211,7 +159,7 @@ internal static partial class ServiceValidation
         }
     }
 
-    /// <summary>Checks an encrypted file selector without adding a deployment parameter.</summary>
+    /// <summary>Checks that the inventory declares the encrypted file selected by a credential.</summary>
     internal static void ValidateSecret(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
     {
         var reference = SecretRef.Create(value);

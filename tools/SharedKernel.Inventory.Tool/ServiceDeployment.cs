@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.Results;
@@ -80,7 +79,8 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
 
     private async Task<Result> VerifyConverged(ServiceObservation state, Func<InventoryService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, CancellationToken token)
     {
-        var protectedServices = services.Where(service => service is VictoriaLogsService or AuthentikService { StandbySystemIdentifier: null }).ToArray();
+        var replicas = ServiceMember.Replicas(services);
+        var protectedServices = services.Where(service => service is VictoriaLogsService or AuthentikService { StandbySystemIdentifier: null } || replicas.ContainsKey(service.Id)).ToArray();
         if (protectedServices.Length == 0)
         {
             return Result.Ok();
@@ -109,24 +109,11 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
             }
         }
 
-        var management = selectedHost.Management!;
-        var assets = new ServiceAssets(inputs.Assets);
-        var helper = databases.Length == 0 ? "-" : inputs.Images[databases[0].Id];
-        var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, selectedHost.Id, management.Project, GuestServiceFiles.Apply,
-            state.Digest, state.Credentials, inputs.Digest, inputs.Credentials, inputs.Compose.Length.ToString(CultureInfo.InvariantCulture),
-            state.Digest == inputs.Digest ? string.Join(' ', state.Recreate) : string.Empty, string.Join(' ', ServiceMember.Active(services).Select(static member => member.Name)), helper, .. ServiceGuest.Layout(services), "--assets", .. assets.Arguments]);
-        var framed = passwords.Frame(inputs.Compose, assets.Contents);
-        try
+        var transaction = new ServiceTransaction(selectedHost, services, guest, inputs);
+        var started = await transaction.Start(state, passwords, token).ConfigureAwait(false);
+        if (started.IsFailure)
         {
-            var applied = await guest.Send(command, framed, token).ConfigureAwait(false);
-            if (applied.IsFailure)
-            {
-                return applied;
-            }
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(framed);
+            return started;
         }
 
         foreach (var service in services.OfType<AuthentikService>().Where(identity => identity.StandbySystemIdentifier is null))
@@ -137,33 +124,34 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
             }
         }
 
-        var after = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
+        var after = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token, transaction.Attempt).ConfigureAwait(false);
         if (after.IsFailure || after.Value.Changes.Count != 0)
         {
             return after.IsFailure ? after.ToResult() : Result.Error("Independent Docker and application readback did not converge.");
         }
 
+        var checkedCredentials = await VerifyCredentials(after.Value, passwords, token).ConfigureAwait(false);
+        return checkedCredentials.IsFailure ? checkedCredentials : await transaction.Accept(token).ConfigureAwait(false);
+    }
+
+    private async Task<Result> VerifyCredentials(ServiceObservation state, ServicePasswords passwords, CancellationToken token)
+    {
         var standby = ServiceMember.Replicas(services);
         if (standby.Count > 0)
         {
-            var replicas = databases.Where(db => standby.ContainsKey(db.Id)).ToArray();
-            if (await GuestRecoveryInterlock.BlockedDatabase(replicas, after.Value.Containers, guest.Observer, token, standby).ConfigureAwait(false) is not null)
+            var replicas = services.OfType<PostgresService>().Where(db => standby.ContainsKey(db.Id)).ToArray();
+            if (await GuestRecoveryInterlock.BlockedDatabase(replicas, state.Containers, guest.Observer, token, standby).ConfigureAwait(false) is not null)
             {
                 return Result.Error("A declared PostgreSQL replica failed its recovery-role or system identifier readback.");
             }
 
-            var verified = await AuthenticateExisting(guest.Observer, guest, passwords, replicas, after.Value.Containers, token).ConfigureAwait(false);
+            var verified = await AuthenticateExisting(guest.Observer, guest, passwords, replicas, state.Containers, token).ConfigureAwait(false);
             if (verified.IsFailure)
             {
                 return verified;
             }
         }
 
-        return await VerifyCredentials(after.Value, passwords, token).ConfigureAwait(false);
-    }
-
-    private async Task<Result> VerifyCredentials(ServiceObservation state, ServicePasswords passwords, CancellationToken token)
-    {
         foreach (var logs in services.OfType<VictoriaLogsService>())
         {
             if (!await TelemetryReadback.Authenticate(guest, selectedHost, logs, state.Containers[logs.Id], passwords, token).ConfigureAwait(false))
@@ -213,7 +201,7 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
                 var result = await guest.Send(probe, password, token).ConfigureAwait(false);
                 if (result.IsFailure)
                 {
-                    return Result.Error("The changed credential could not authenticate against the existing database. The deployment has not been changed.");
+                    return Result.Error("The approved credential could not authenticate against the existing database.");
                 }
             }
             finally

@@ -3,29 +3,31 @@ using SharedKernel.Results;
 
 namespace SharedKernel.InfrastructureInventory;
 
-internal static partial class ServiceValidation
+/// <summary>Validates Syncthing devices, folders and certificate bindings.</summary>
+internal static class SyncthingValidation
 {
-    private static void ValidateSyncthing(SyncthingService service, InventoryHost? host, Inventory inventory, HashSet<string> ids,
+    /// <summary>Checks this peer against the site's secrets and allocated listeners.</summary>
+    internal static void Validate(SyncthingService service, InventoryHost? host, Inventory inventory, HashSet<string> ids,
         HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
     {
-        ValidateListener(service.SyncNetwork, service.SyncPort, host, listeners, field + ".syncNetwork", field + ".syncPort", errors);
+        ServiceValidation.ValidateListener(service.SyncNetwork, service.SyncPort, host, listeners, field + ".syncNetwork", field + ".syncPort", errors);
         var identity = service.Identity;
         if (!SyncthingDeviceId.IsValid(identity.DeviceId))
         {
-            Report(errors, field + ".deviceId", "Supply a canonical Syncthing device ID.");
+            errors.Add(field + ".deviceId", "Supply a canonical Syncthing device ID.");
         }
 
         if (identity.Certificate.Secret == identity.PrivateKey.Secret)
         {
-            Report(errors, field + ".identity", "The certificate and private key require different encrypted fields.");
+            errors.Add(field + ".identity", "The certificate and private key require different encrypted fields.");
         }
 
         foreach (var binding in new[] { identity.Certificate, identity.PrivateKey })
         {
-            ValidateSecret(binding.Secret, inventory.Secrets, field + ".passwordSecret", errors);
-            if (!Name(binding.Parameter) || !ids.Add(binding.Parameter))
+            ServiceValidation.ValidateSecret(binding.Secret, inventory.Secrets, field + ".passwordSecret", errors);
+            if (!ServiceValidation.Name(binding.Parameter) || !ids.Add(binding.Parameter))
             {
-                Report(errors, field + ".identity", "The identity bindings require unique secret parameter names.");
+                errors.Add(field + ".identity", "The identity bindings require unique secret parameter names.");
             }
         }
 
@@ -33,20 +35,21 @@ internal static partial class ServiceValidation
         if (service.Peers.Count == 0 || service.Peers.Any(peer => !peers.Add(peer.DeviceId) || peer.DeviceId == identity.DeviceId
             || !SyncthingDeviceId.IsValid(peer.DeviceId) || !StaticTcpAddress(peer.Address)))
         {
-            Report(errors, field + ".peers", "Supply distinct remote device IDs and explicit TCP addresses.");
+            errors.Add(field + ".peers", "Supply distinct remote device IDs and explicit TCP addresses.");
         }
 
         ValidateSyncFolders(service.Folders, peers, field, errors);
     }
 
-    private static void ValidateSyncthingIdentities(IReadOnlyList<InventoryService> services, ValidationErrors errors)
+    /// <summary>Requires globally distinct device identities across all service placements.</summary>
+    internal static void ValidateIdentities(IReadOnlyList<InventoryService> services, ValidationErrors errors)
     {
         var devices = new HashSet<string>(StringComparer.Ordinal);
         for (var index = 0; index < services.Count; index++)
         {
             if (services[index] is SyncthingService sync && !devices.Add(sync.Identity.DeviceId))
             {
-                Report(errors, string.Create(CultureInfo.InvariantCulture, $"services[{index}].deviceId"), "Each running resource requires its own device identity.");
+                errors.Add(string.Create(CultureInfo.InvariantCulture, $"services[{index}].deviceId"), "Each running resource requires its own device identity.");
             }
         }
     }
@@ -63,7 +66,7 @@ internal static partial class ServiceValidation
         if (folders.Count == 0 || folders.Any(folder => !SyncFolderName(folder.Id) || !ids.Add(folder.Id)
             || !SyncFolderName(folder.Directory) || !directories.Add(folder.Directory) || !ValidMembers(folder.Devices, peers)))
         {
-            Report(errors, field + ".folders", "Supply distinct folder IDs and directory names, each with a nonempty selection of unique declared peers.");
+            errors.Add(field + ".folders", "Supply distinct folder IDs and directory names, each with a nonempty selection of unique declared peers.");
         }
     }
 
