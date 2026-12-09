@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.IO;
+using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -71,32 +72,6 @@ internal static class DnsTransferDeclaration
         var fields = Fields(node, "api", "address", "user", "passwordRef");
         return new JsonObject { ["api"] = Text(fields["api"]), ["address"] = Text(fields["address"]), ["user"] = Text(fields["user"]), ["passwordRef"] = Text(fields["passwordRef"]) };
     }
-
-    /// <exception cref="FormatException">The mapping is tagged, incomplete, duplicated or contains an unknown name.</exception>
-    private static Dictionary<string, YamlValue> Fields(YamlValue node, params ReadOnlySpan<string> keys)
-    {
-        if (node.Kind != YamlValueKind.Mapping || node.Tag is not null || node.Anchor is not null || node.Entries.Count != keys.Length)
-        {
-            throw Invalid();
-        }
-
-        var result = new Dictionary<string, YamlValue>(StringComparer.Ordinal);
-        foreach (var (key, value) in node.Entries)
-        {
-            var name = Text(key);
-            if (!keys.Contains(name) || !result.TryAdd(name, value))
-            {
-                throw Invalid();
-            }
-        }
-
-        return result;
-    }
-
-    /// <exception cref="FormatException">A declaration field must contain a usable scalar value.</exception>
-    private static string Text(YamlValue value)
-        => value.Kind == YamlValueKind.Scalar && value.Tag is null && value.Anchor is null && !string.IsNullOrWhiteSpace(value.Text)
-            && !value.Text.Any(char.IsControl) && !(value.IsPlain && value.Text is "~" or "null" or "Null" or "NULL") ? value.Text : throw Invalid();
 
     private static FormatException Invalid() => new("Invalid transfer declaration.");
 }

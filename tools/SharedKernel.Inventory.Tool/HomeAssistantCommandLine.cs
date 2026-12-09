@@ -18,7 +18,9 @@ internal static partial class HomeAssistantCommandLine
         var validate = new Command("validate", "Run both native validators in separate local containers without networking.") { image, file, http, rejection };
         validate.SetAction((p, ct) => Run(p.InvocationConfiguration, p.GetRequiredValue(image), p.GetRequiredValue(file), p.GetRequiredValue(http),
             p.GetValue(rejection), podman, ct));
-        return new Command("home-assistant", "Check the configuration a site supplies to Home Assistant.") { validate };
+        var root = new Command("home-assistant", "Validate configuration and reconcile the declared Home Assistant owner and location.") { validate };
+        HomeAssistantOnboarding.AddCommands(root);
+        return root;
     }
 
     private static async Task<int> Run(InvocationConfiguration io, string image, string file, string http, bool rejection, HomeAssistantPodman? podman, CancellationToken ct)
