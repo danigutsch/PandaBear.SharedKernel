@@ -105,7 +105,19 @@ The provider claims an empty local storage root and creates private index, Postg
 
 A fresh archive initially has no documents. After the first start, ingest the independently witnessed original or import the verified site export into the fresh installation. Repeat `inventory services apply`. The two-phase deployment remains pending until the guest's published socket challenges anonymous access and its native document record resolves to the retained length and SHA-256. `inventory services verify` and a subsequent empty plan repeat that observation. Run `inventory documents verify --site site.yaml --service archive --age-identity /private/operator.age` to verify the protected original through the external origin using the site's separate read token. A healthy login page alone cannot establish that the document library is available.
 
-### Offline Syncthing restore proof
+## Verify a monitoring pair
+
+Declare the primary and standby Gatus and ntfy origins, the direct primary Gatus origin, the authorization endpoint, the managed topic and the response-header policy in a version 1 site file. The primary browser, standby browser, authorization and notification origins use HTTPS. The direct application origin supports HTTP and HTTPS.
+
+```sh
+inventory monitoring verify --site samples/homelab/apphost/monitoring.yaml --pair workshop --timeout 10
+```
+
+The operator makes nine anonymous application requests. It verifies the primary authorization redirect, primary and standby ntfy health, primary direct Gatus health and protected statuses, standby Gatus health and its protected browser response, and the refusal of a fixed canary notification on each declared topic. The standby browser challenge must carry each required error header and omit each forbidden header. An accepted canary reaches the managed topic and the command reports a failure.
+
+Health checks follow up to ten same-origin redirects. The browser challenge, the status listing and the publication checks inspect the response from the declared endpoint. Each operation has its own deadline. A mismatch or unavailable application produces a failing exit code after the remaining checks run.
+
+## Verify an offline Syncthing restore
 
 Run `inventory syncthing verify-restore --config-dir /private/restored-config --expect-device-id "$known_device" --expect-folder photos --expect-folder archive` on the host that holds the quiesced restored directory. Obtain the device ID and folder expectations independently from the paired peers or retained site declarations. Each expected folder can identify a native folder by ID, label or path. The command checks that `cert.pem` matches `key.pem`, that the certificate derives the expected Syncthing ID, and that `config.xml` registers the device and contains every expected folder. On success it prints the total number of native folders as JSON, for example `{"folders":3}`. A failed verification exits 1 and omits the identity, filenames and folder names from the diagnostic.
 

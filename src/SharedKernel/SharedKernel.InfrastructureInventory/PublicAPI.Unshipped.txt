@@ -714,3 +714,27 @@ const SharedKernel.InfrastructureInventory.PaperlessService.NativeVersion = "3.4
 override SharedKernel.InfrastructureInventory.PaperlessService.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.ServicePassword!>!
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.Assessment.get -> SharedKernel.VictoriaMetrics.MetricAssessmentPolicy?
 SharedKernel.InfrastructureInventory.VictoriaMetricsService.Assessment.init -> void
+SharedKernel.InfrastructureInventory.Inventory.MonitoringPairs.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.MonitoringPair!>!
+SharedKernel.InfrastructureInventory.Inventory.MonitoringPairs.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair
+SharedKernel.InfrastructureInventory.MonitoringPair.AuthorizationEndpoint.get -> System.Uri!
+SharedKernel.InfrastructureInventory.MonitoringPair.AuthorizationEndpoint.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.DirectStatus.get -> System.Uri!
+SharedKernel.InfrastructureInventory.MonitoringPair.DirectStatus.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.ForbiddenErrorHeaders.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.MonitoringPair.ForbiddenErrorHeaders.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.Id.get -> string!
+SharedKernel.InfrastructureInventory.MonitoringPair.Id.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.MonitoringPair() -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.Notifications.get -> System.Uri!
+SharedKernel.InfrastructureInventory.MonitoringPair.Notifications.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.RequiredErrorHeaders.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.InfrastructureInventory.MonitoringPair.RequiredErrorHeaders.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.StandbyNotifications.get -> System.Uri!
+SharedKernel.InfrastructureInventory.MonitoringPair.StandbyNotifications.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.StandbyStatus.get -> System.Uri!
+SharedKernel.InfrastructureInventory.MonitoringPair.StandbyStatus.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.StatusIngress.get -> System.Uri!
+SharedKernel.InfrastructureInventory.MonitoringPair.StatusIngress.init -> void
+SharedKernel.InfrastructureInventory.MonitoringPair.Topic.get -> string!
+SharedKernel.InfrastructureInventory.MonitoringPair.Topic.init -> void
