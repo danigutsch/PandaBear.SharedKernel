@@ -173,9 +173,9 @@ if (!await InstalledExecutable.Matches(path, asset.InstalledSha256, ct))
   member. For a strict installer, `ReadSingleFile` checks the entry count, exact file name, type and expanded byte limit
   before returning bytes. Both readers leave the input open. Pass an uncompressed stream for tar and a bounded ZIP
   archive for ZIP. Verify the archive pin before reading and the executable pin before installation. `Extract` needs an absent or empty directory, stops at `TarExtraction.MaxBytes` expanded bytes or `MaxEntries`
-  entries, and rejects a repeated path and every path that is not made of plain names (`..`, `.`, empty, rooted, or with
-  `\` or `:`), so no entry is written outside the directory. `StripComponents` drops leading segments as
-  `tar --strip-components` does, and `Root` requires one top-level directory.
+  entries, and requires plain path segments after any leading `./` components. Repeated paths, interior `.` components,
+  `..`, empty segments, rooted paths and names containing `\` or `:` are rejected. `StripComponents` counts each leading
+  `./` as one segment, as GNU tar does. `Root` matches the first named directory.
 - **Links.** Hard links, devices and FIFOs are always rejected, and symbolic links are rejected unless
   `TarExtraction.SymbolicLinks` is set. An allowed link must be relative, stay inside the directory and not pass through
   another link, and no entry may be written below a link.

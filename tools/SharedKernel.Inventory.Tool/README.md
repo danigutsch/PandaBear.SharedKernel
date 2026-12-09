@@ -144,3 +144,29 @@ alert from the mounted YAML. `metrics rules` reads `rules.directory` beneath
 the site file's directory or an explicit `--root` and can run offline. `--name`
 filters both rule output formats. A refused query exits 1 with `REJECTED`.
 An unavailable store or unreadable native result exits 2 with `UNPROVEN`.
+
+## Resolve TrueNAS pool discovery
+
+Use `inventory storage resolve-pools --input snapshot.json` to reconcile a declaration with observations from the selected appliance. Use `--input -` to stream private inventory on standard input. The command accepts up to 8 MiB of UTF-8 JSON. It writes one JSON document after every pool has resolved successfully. A diagnostic and exit code 1 indicate that the snapshot needs review.
+
+Read the boot devices with `boot.get_disks` and supply its nonempty result under `bootDisks`. Request `disk.query` with `extra.pools` set to `true` and include `pool` in the selected fields. Each selected disk needs an explicit pool name or JSON null. Boot devices and disks reserved by another active pool are rejected, including spares.
+
+The version 1 input contains `desired` pool declarations, the result arrays of `disk.query` and `pool.query` under `disks` and `active`, and the completed `pool.import_find` result under `importable`. A site adapter can supply these arrays and render the returned `pools` as its native variables. The following declaration selects an importable mirror by its expected serials.
+
+```json
+{
+  "version": 1,
+  "desired": [{"name": "backups", "topology": {"data": [{"type": "MIRROR", "disk_identifiers": [
+    {"expected_serial": "sample-left"}, {"expected_serial": "sample-right"}
+  ]}]}}],
+  "bootDisks": ["vdc"],
+  "disks": [
+    {"identifier": "sample-bay-1", "serial": "sample-left", "devname": "vda", "pool": null},
+    {"identifier": "sample-bay-2", "serial": "sample-right", "devname": "vdb", "pool": null}
+  ],
+  "active": [],
+  "importable": [{"name": "backups", "guid": "3271"}]
+}
+```
+
+For an active pool, the result records the observed GUID as `match_guid` and preserves native vdev child order. It checks the declared GUID, allocation classes, vdev types and declared member counts. For an importable pool, it records `import_guid` and resolves the declared disk identifiers or expected device facts in declaration order. Supported allocation classes are `data`, `cache`, `log`, `special` and `dedup`. Ambiguous or incomplete observations require a fresh snapshot or a corrected declaration.

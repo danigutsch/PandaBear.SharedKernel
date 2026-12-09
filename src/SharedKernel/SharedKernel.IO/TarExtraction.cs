@@ -12,14 +12,15 @@ public sealed class TarExtraction(long maxBytes, int maxEntries)
     public int MaxEntries { get; } = maxEntries;
 
     /// <summary>
-    /// The number of leading path segments removed from every entry, as <c>tar --strip-components</c> does; an entry with
-    /// no more segments than this is skipped. The default keeps every segment.
+    /// The number of leading path segments removed from every entry, as <c>tar --strip-components</c> does.
+    /// An entry with no remaining name is skipped. Each leading <c>./</c> counts as one segment.
+    /// The default preserves the archive layout.
     /// </summary>
     public int StripComponents { get; init; }
 
     /// <summary>
-    /// The top-level directory every entry must be in, checked before segments are stripped, or <see langword="null"/>
-    /// (the default) to accept any top-level name.
+    /// The top-level directory after any leading <c>./</c> components, checked before segments are stripped,
+    /// or <see langword="null"/> (the default) to accept any top-level name.
     /// </summary>
     public string? Root { get; init; }
 
