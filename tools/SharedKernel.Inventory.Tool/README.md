@@ -227,3 +227,5 @@ For a self-test, stage a configuration containing an invalid integration setting
 Exit 0 means every expectation matched. Exit 1 means a file was missing, unexpected, changed or repeated. Exit 2 means the comparison could not be completed. Inputs are limited to 4 MiB of manifest JSON, 256 MiB each of compressed archive, expanded tar and cumulative regular-file content (including sparse holes), and 8192 manifest entries and physical tar headers. Regular file contents are streamed in memory. Links, special files, conflicting directory paths and incomplete transport are refused.
 
 Add `--report-members` to receive a JSON array in ordinal path order on standard output. Each row has a `name` and a `verdict` of `ok`, `MISSING`, `CHANGED` or `UNEXPECTED`. A repeated regular path returns an empty array with exit 1. Incomplete comparisons return exit 2 with an empty standard output. The default comparison discloses no names, digests or payload bytes.
+
+The operator accepts descriptive global POSIX headers and GNU PAX 1.0 sparse regular files. Unsupported GNU PAX sparse formats and unproven global fields that affect member interpretation return exit 2.

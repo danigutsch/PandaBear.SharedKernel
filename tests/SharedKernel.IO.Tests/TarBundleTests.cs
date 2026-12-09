@@ -92,6 +92,35 @@ public sealed class TarBundleTests
         await exceedsTotal.ShouldThrow<InvalidDataException>();
     }
 
+    [Theory]
+    [InlineData("1", "1")]
+    [InlineData("2", "0")]
+    public async Task Refuses_sparse_format_versions_without_a_verified_logical_reader(string major, string minor)
+    {
+        var bytes = TarBundleFixture.SparsePair(major, minor);
+        Func<Task> compare = () => TarBundleFixture.Compare(bytes);
+        await compare.ShouldThrow<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData("path", "logical")]
+    [InlineData("size", "16")]
+    [InlineData("GNU.sparse.name", "sparse")]
+    public async Task Refuses_global_fields_that_can_change_the_interpretation_of_a_physical_regular_member(string field, string value)
+    {
+        var bytes = TarBundleFixture.GlobalEntry(field, value);
+        Func<Task> compare = () => TarBundleFixture.Compare(bytes, new() { ["stored"] = null });
+        await compare.ShouldThrow<InvalidDataException>();
+    }
+
+    [Fact]
+    public async Task Accepts_global_descriptive_metadata_that_does_not_change_members()
+    {
+        var bytes = TarBundleFixture.GlobalEntry("comment", "fixture");
+        var observed = await TarBundleFixture.Compare(bytes, new() { ["stored"] = null });
+        observed.ShouldNotBeNull()["stored"].ShouldBe(TarMemberVerdict.Match);
+    }
+
     [Fact]
     public async Task Caps_compressed_and_expanded_bytes_and_counts_physical_headers_and_manifest_entries()
     {

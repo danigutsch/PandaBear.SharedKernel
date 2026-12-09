@@ -26,7 +26,7 @@ internal static class TarBundleFixture
     }
 
     /// <summary>Creates GNU sparse 1.0 maps with a single stored byte at offset 65535 in each regular file.</summary>
-    internal static byte[] SparsePair()
+    internal static byte[] SparsePair(string major = "1", string minor = "0")
     {
         using var buffer = new MemoryStream();
         using (var writer = new TarWriter(buffer, TarEntryFormat.Pax, leaveOpen: true))
@@ -35,8 +35,8 @@ internal static class TarBundleFixture
             {
                 var attributes = new Dictionary<string, string>
                 {
-                    ["GNU.sparse.major"] = "1",
-                    ["GNU.sparse.minor"] = "0",
+                    ["GNU.sparse.major"] = major,
+                    ["GNU.sparse.minor"] = minor,
                     ["GNU.sparse.name"] = name,
                     ["GNU.sparse.realsize"] = "65536",
                 };
@@ -46,6 +46,19 @@ internal static class TarBundleFixture
                 using var data = new MemoryStream(bytes);
                 writer.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "stored-" + name, attributes) { DataStream = data });
             }
+        }
+
+        return Gzip(buffer.ToArray());
+    }
+
+    /// <summary>Writes a tar with global POSIX metadata preceding a physical regular member.</summary>
+    internal static byte[] GlobalEntry(string field, string value)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new TarWriter(buffer, TarEntryFormat.Pax, leaveOpen: true))
+        {
+            writer.WriteEntry(new PaxGlobalExtendedAttributesTarEntry(new Dictionary<string, string> { [field] = value }));
+            writer.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "stored"));
         }
 
         return Gzip(buffer.ToArray());

@@ -77,7 +77,7 @@ public static class TarBundle
         long remainingBytes = maxBytes;
         while (await reader.GetNextEntryAsync(copyData: false, ct).ConfigureAwait(false) is { } entry)
         {
-            if (entry.EntryType == TarEntryType.GlobalExtendedAttributes)
+            if (!TarReadbackMetadata.IsMember(entry))
             {
                 continue;
             }
