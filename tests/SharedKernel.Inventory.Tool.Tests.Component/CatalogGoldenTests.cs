@@ -1,0 +1,60 @@
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that each generated page is exactly what the legacy generator wrote for two synthetic sites.</summary>
+public sealed class CatalogGoldenTests
+{
+    [Theory]
+    [InlineData("alpha", 0)]
+    [InlineData("alpha", 1)]
+    [InlineData("alpha", 2)]
+    [InlineData("bravo", 0)]
+    [InlineData("bravo", 1)]
+    [InlineData("bravo", 2)]
+    public async Task Each_page_is_the_golden_text(string name, int index)
+    {
+        var site = SyntheticSites.Named(name);
+        var (command, output) = GeneratorCommands.Catalogs[index];
+        using var fixture = GeneratorFixture.For(site);
+
+        var run = await fixture.Run(command);
+
+        run.Exit.ShouldBe(0, run.Transcript);
+        run.Output.ShouldBe($"wrote {output}\n");
+        GeneratorCommands.ShouldMatchGolden(fixture, site, output);
+    }
+
+    [Fact]
+    public async Task A_second_render_changes_nothing()
+    {
+        var site = SyntheticSites.Named("alpha");
+        using var fixture = GeneratorFixture.For(site);
+        foreach (var (command, _) in GeneratorCommands.Catalogs)
+        {
+            await fixture.Run(command);
+        }
+
+        var first = fixture.Snapshot();
+        foreach (var (command, _) in GeneratorCommands.Catalogs)
+        {
+            var again = await fixture.Run(command);
+            again.Output.ShouldStartWith("unchanged", StringComparison.Ordinal);
+        }
+
+        fixture.Snapshot().ShouldBe(first);
+    }
+
+    [Fact]
+    public async Task A_service_with_a_stack_on_the_standby_is_marked_and_a_disabled_fallback_or_absent_stack_is_not()
+    {
+        var site = SyntheticSites.Named("alpha");
+        using var fixture = GeneratorFixture.For(site);
+        await fixture.Run("catalog", "clients");
+        fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Files (OpenCloud) | TrueNAS + standby |", StringComparison.Ordinal);
+        fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Photos (Immich) | TrueNAS |", StringComparison.Ordinal);
+
+        fixture.Edit("inventory/group_vars/nas/client-catalog.yml", "app: opencloud", "app: fallback");
+        await fixture.Run("catalog", "clients");
+
+        fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Files (OpenCloud) | TrueNAS |", StringComparison.Ordinal);
+    }
+}

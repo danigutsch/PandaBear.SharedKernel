@@ -920,3 +920,61 @@ files:
 ```
 
 The check runs on the host that restored the bytes, so the password never leaves it. It reads `idm.service_user_passwords.admin_password` out of `opencloud.yaml` in `configDir`, or, when `appTokenFile` names one, a private app token instead; that file must be a regular file, not a link, readable by its owner only, at most 4096 bytes and not empty. It then requires `/graph/v1.0/me` to answer 200 and name `account`, `/graph/v1.0/drives` to answer 200 with at least `minimumDrives` drives, and every declared file to be served by WebDAV with exactly the declared SHA-256. An instance restored with the same configuration but without its files still logs in and lists drives, so the declared files are what tell a restore from an empty instance. Every failing file is reported. The command only sends GET requests and never prints the credential; success prints `ok: admin authenticated, N drive(s) served, M declared file(s) verified`.
+
+## Client profiles and generated pages
+
+`inventory profile dav|bookmarks --site generate.yml --person ada [--check]` renders one declared person's client configuration, and `inventory catalog portal|clients|interface --site generate.yml [--check]` renders the pages that a site generates from its catalogs. Nothing is read from a network and no credential is read at all: the declaration holds no credential field, and an unknown field such as `password` or `token` is refused by name, never dropped.
+
+```yaml
+version: 1
+domain: {file: inventory/apps.yml, key: public_domain}  # the one file that already decides the domain
+people:                                                  # the Authentik people section
+  members:
+    - {username: ada, displayName: Ada Alpha, email: ada@example.test, groups: [family]}
+dav:                      # profile dav
+  group: family
+  namespace: test.example.dav
+  hostLabel: cal
+  organization: Example
+  description: CalDAV and CardDAV accounts for the example server.
+  outputDirectory: tmp    # optional, default tmp
+bookmarks:                # profile bookmarks
+  group: family
+  hostLabel: cloud
+  label: Example bookmarks
+  webdavPath: remote.php/webdav/   # optional, this is the default
+  bookmarkFile: Bookmarks/bookmarks.xbel
+portal:                   # catalog portal
+  catalog: inventory/portal-catalog.yml
+  header: |
+    GENERATED from portal-catalog.yml. Edit the catalog, then render again.
+  output: compose/homepage/services.yaml
+clients:                  # catalog clients
+  catalog: inventory/client-catalog.yml
+  header: |
+    <!-- GENERATED from client-catalog.yml -->
+
+    # Client matrix
+  output: docs/client-matrix.md
+  hosts: {nas: Appliance}
+  appsFile: inventory/apps.yml
+  standbyFile: inventory/standby.yml
+  tracker: 'tracker #'
+  portalCatalog: inventory/portal-catalog.yml   # optional cross-check
+  familyGroup: Family                           # optional
+interface:                # catalog interface
+  endpoints: inventory/lab-interface.yml
+  portalCatalog: inventory/portal-catalog.yml
+  dhcpFile: inventory/dhcp.yml
+  generatedBy: inventory catalog interface
+  source: inventory/lab-interface.yml
+  output: docs/lab-interface.json
+```
+
+Every path is relative to the declaration's directory, at most 1 MiB, read without following a symbolic link. Only the sections that a command uses need to be present, but every present section is validated before any file is read, and every catalog is validated before any file is written.
+
+`profile dav` writes `<outputDirectory>/<person>.mobileconfig`: an Apple configuration profile with a CalDAV and a CardDAV account, no password and no principal URL, so the device asks for the password when the profile is installed. The payload identifiers are version 5 UUIDs of the reverse-DNS identifiers in the namespace, so reinstalling a regenerated profile replaces the accounts. `profile bookmarks` writes `<person>.floccus.export.json` with an explicitly empty `password` and `passphrase`, because a missing password key resolves to the importer's placeholder. The person must belong to the declared group. Profiles name an account and a host, so they are written readable by their owner only; keep the directory out of version control.
+
+`catalog portal` renders the dashboard services page: sections in catalog order, a tile per tiled service with a link built from its host label and the domain, and every value written as a YAML scalar by the rules of PyYAML's `safe_dump`, which quotes any text that would read back as another type. `catalog clients` renders the per-platform coverage table, the declared gaps, the planned services and every install route; where a service runs is read back out of `truenas_apps` and `standby_stacks`, and `+ standby` marks a service that also has a running stack on the standby machine. The catalog is refused when a platform that the audience holds has neither an app nor a gap, when a platform has both, when a gap does not open with `Accepted.` or `Tracked as <tracker><n>`, when an install route is not one that the platform has (`play` is not one), when an app is deployed by neither file, and, with `portalCatalog`, when a live service is not published, a planned one is, or `reach` disagrees with the portal. `catalog interface` renders the domain, the resolvers of the DHCP scope and each declared endpoint with its URL and gate read from the portal catalog; a credential is a name (`sops_key` with `key` or `key_pattern`, `minted_token` with `mint`, or `ssh_key`), and anything that is not shaped like a name is refused.
+
+Without `--check` the command writes the file atomically and prints `wrote <path>` or `unchanged <path>`; it does not touch a file whose bytes already match. With `--check` it writes nothing, prints `OK <path> matches the declarations` and exits 0, or says that the file is stale or missing and exits 1. Output is UTF-8 with line feeds only and a final line feed on every platform, so a render is byte-identical wherever it runs. Exit code 1 reports an invalid declaration or input, an unreadable file, or drift.
