@@ -2,7 +2,6 @@ using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
 using SharedKernel.Results;
-using SharpYaml;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
 
@@ -40,7 +39,7 @@ public static class MetricRuleCatalog
             return Result.Ok(rows);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or ArgumentException
-            or InvalidOperationException or YamlException)
+            or InvalidOperationException)
         {
             return Result.Error<JsonArray>("The declared native alert rules could not be read.");
         }

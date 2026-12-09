@@ -1,6 +1,5 @@
 using System.Text.Json;
-using SharpYaml;
-using SharpYaml.Events;
+using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.Results;
 
 namespace SharedKernel.Installer;
@@ -29,32 +28,26 @@ internal static class UbuntuDiskGuard
     {
         try
         {
-            using var input = new StringReader(seed);
-            var reader = new EventReader(Parser.CreateParser(input, 128));
-            reader.Expect<StreamStart>();
-            reader.Expect<DocumentStart>();
-            var (offset, prefix, suffix) = Position(reader, seed, root: true);
-            reader.Expect<DocumentEnd>();
-            reader.Expect<StreamEnd>();
+            var document = YamlDocument.Read(seed, 128);
+            var (offset, prefix, suffix) = Position(document, seed, root: true);
             var command = "[" + string.Join(", ", new[] { "/bin/sh", "-eu", "-c", Check, "disk-identity", serial }
                 .Select(static value => "\"" + JsonEncodedText.Encode(value) + "\"")) + "]";
             return Result.Ok(seed.Insert(offset, prefix + command + suffix));
         }
-        catch (Exception error) when (error is YamlException or FormatException or InvalidOperationException)
+        catch (Exception error) when (error is FormatException or InvalidOperationException)
         {
             return SeedTemplate.Invalid("template", "Supply one unambiguous autoinstall mapping with an early-commands sequence.");
         }
     }
 
-    private static (int Offset, string Prefix, string Suffix) Position(EventReader reader, string text, bool root)
+    private static (int Offset, string Prefix, string Suffix) Position(YamlValue map, string text, bool root)
     {
-        var map = reader.Expect<MappingStart>();
-        if (map.Anchor is not null || map.Tag is not null || !reader.Accept<Scalar>())
+        if (map.Kind != YamlValueKind.Mapping || map.Anchor is not null || map.Tag is not null || map.Entries.Count == 0)
         {
             throw new FormatException();
         }
 
-        var first = reader.Peek<Scalar>()!.Start.Index;
+        var first = map.Entries[0].Key.Start;
         var start = LineStart(text, first);
         var indent = text[start..first];
         if (indent.Any(static c => c != ' '))
@@ -65,24 +58,23 @@ internal static class UbuntuDiskGuard
         var insert = (start, indent + "early-commands:\n" + indent + "  - ", "\n");
         (int, string, string)? nested = null;
         HashSet<string> keys = new(StringComparer.Ordinal);
-        while (!reader.Accept<MappingEnd>())
+        foreach (var (key, value) in map.Entries)
         {
-            var key = ReadKey(reader, keys);
-            if (root && key == "autoinstall")
+            if (key.Kind != YamlValueKind.Scalar || key.Tag is not null || key.Anchor is not null || key.Text == "<<" || !keys.Add(key.Text))
             {
-                nested = Position(reader, text, root: false);
+                throw new FormatException();
             }
-            else if (key == "early-commands")
+
+            if (root && key.Text == "autoinstall")
             {
-                insert = SequencePosition(reader, text);
+                nested = Position(value, text, root: false);
             }
-            else
+            else if (key.Text == "early-commands")
             {
-                reader.Skip();
+                insert = SequencePosition(value, text);
             }
         }
 
-        reader.Expect<MappingEnd>();
         if (root && nested is null && text.StartsWith("#cloud-config", StringComparison.Ordinal))
         {
             throw new FormatException();
@@ -91,36 +83,17 @@ internal static class UbuntuDiskGuard
         return nested ?? insert;
     }
 
-    private static string ReadKey(EventReader reader, HashSet<string> keys)
+    private static (int Offset, string Prefix, string Suffix) SequencePosition(YamlValue sequence, string text)
     {
-        var key = reader.Expect<Scalar>();
-        if (!keys.Add(key.Value) || key.Value == "<<" || key.Tag is not null || key.Anchor is not null)
+        if (sequence.Kind != YamlValueKind.Sequence || sequence.Anchor is not null || sequence.Tag is not null)
         {
             throw new FormatException();
         }
 
-        return key.Value;
-    }
-
-    private static (int Offset, string Prefix, string Suffix) SequencePosition(EventReader reader, string text)
-    {
-        if (reader.Parser.Current is not SequenceStart { Tag: null, Anchor: null } sequence)
+        var index = sequence.Start;
+        if (sequence.IsFlow)
         {
-            throw new FormatException();
-        }
-
-        var index = sequence.Start.Index;
-        if (text[index] == '[')
-        {
-            reader.Expect<SequenceStart>();
-            var empty = reader.Accept<SequenceEnd>();
-            while (!reader.Accept<SequenceEnd>())
-            {
-                reader.Skip();
-            }
-
-            reader.Expect<SequenceEnd>();
-            return (index + 1, "", empty ? "" : ", ");
+            return (index + 1, "", sequence.Items.Count == 0 ? "" : ", ");
         }
 
         var line = LineStart(text, index);
@@ -130,7 +103,6 @@ internal static class UbuntuDiskGuard
             throw new FormatException();
         }
 
-        reader.Skip();
         return (line, spaces + "- ", "\n");
     }
 

@@ -1,5 +1,4 @@
 using System.Text;
-using SharpYaml;
 using SharedKernel.IO;
 using SharedKernel.Results;
 
@@ -28,7 +27,7 @@ public static class TechnitiumRecordFile
             var root = YamlDocumentReader.Read(Encoding.GetString(bytes, offset, bytes.Length - offset), allowNullValues: true);
             return Result.Ok(TechnitiumRecordSchema.Read(root));
         }
-        catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException or FormatException or YamlException)
+        catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException or FormatException)
         {
             return Result.Error<IReadOnlyList<PrimaryDnsZone>>("Invalid DNS declaration. Check the schema, names, unique records, native data and TTLs.");
         }

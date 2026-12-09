@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using SharpYaml;
 using SharedKernel.Results;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
@@ -54,7 +53,7 @@ public static class InventoryComposeInspector
 
             return images.Count > 0 && images.Count == services.Count ? Result.Ok<IReadOnlyDictionary<string, string>>(images) : Invalid();
         }
-        catch (Exception exception) when (exception is YamlException or FormatException or InvalidOperationException)
+        catch (Exception exception) when (exception is FormatException or InvalidOperationException)
         {
             return Invalid();
         }

@@ -1,4 +1,3 @@
-using SharpYaml;
 using SharedKernel.Results;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
@@ -23,10 +22,6 @@ public static class InventoryVariableRenderer
         try
         {
             return Result.Ok(VariableDocument.Render(inventory, template));
-        }
-        catch (YamlException exception)
-        {
-            return Invalid(FormattableString.Invariant($"Invalid variable document at line {exception.Start.Line}, column {exception.Start.Column}."));
         }
         catch (FormatException exception)
         {

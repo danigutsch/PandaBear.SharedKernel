@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
-using SharpYaml;
 using SharedKernel.IO;
 using SharedKernel.Results;
 
@@ -102,7 +101,7 @@ public static class MetricsScrapeFiles
                 return StrictUtf8.GetString(bytes.Span);
             }
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or FormatException or YamlException)
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or FormatException)
         {
             return Result.Error<IReadOnlyDictionary<string, string>>("The reviewed scrape inputs or their credential references could not be verified.");
         }

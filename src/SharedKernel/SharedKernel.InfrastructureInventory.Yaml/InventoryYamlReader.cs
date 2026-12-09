@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using SharpYaml;
 using SharedKernel.IO;
 using SharedKernel.Results;
 
@@ -52,10 +51,6 @@ public static class InventoryYamlReader
         try
         {
             root = YamlDocumentReader.Read(yaml);
-        }
-        catch (YamlException error)
-        {
-            return Invalid(FormattableString.Invariant($"Invalid inventory YAML at line {error.Start.Line}, column {error.Start.Column}."));
         }
         catch (FormatException)
         {

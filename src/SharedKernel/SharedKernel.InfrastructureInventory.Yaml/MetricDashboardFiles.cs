@@ -1,7 +1,6 @@
 using SharedKernel.IO;
 using SharedKernel.Results;
 using SharedKernel.VictoriaMetrics;
-using SharpYaml;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
 
@@ -57,7 +56,7 @@ public static class MetricDashboardFiles
             return Result.Ok<IReadOnlyDictionary<string, GrafanaMetricDashboard>>(boards);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or FormatException
-            or InvalidOperationException or YamlException or OverflowException)
+            or InvalidOperationException or OverflowException)
         {
             return Result.Error<IReadOnlyDictionary<string, GrafanaMetricDashboard>>("The reviewed scrape interval or provisioned dashboard files could not be read.");
         }

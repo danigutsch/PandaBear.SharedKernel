@@ -62,9 +62,9 @@
       "PandaBear.SharedKernel.InfrastructureInventory.Yaml": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )",
-          "SharpYaml": "[3.18.0, )"
+          "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.InputNormalization": {
@@ -145,12 +145,6 @@
         "requested": "[2.7.0, )",
         "resolved": "2.7.0",
         "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
-      },
-      "SharpYaml": {
-        "type": "CentralTransitive",
-        "requested": "[3.18.0, )",
-        "resolved": "3.18.0",
-        "contentHash": "UKnmu8eacY4SL5CGZKeIirF0JTFNG+861MffpiwnAreJmqXHhqT0t5KcnrJ+uCiWpjVh7jmBj6eyGump7jfzGg=="
       }
     }
   }
