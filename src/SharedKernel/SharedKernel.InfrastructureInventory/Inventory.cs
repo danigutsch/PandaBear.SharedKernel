@@ -9,6 +9,9 @@ public sealed record Inventory(
     IReadOnlyList<InventoryNetwork> Networks,
     IReadOnlyList<InventoryRole> Roles)
 {
+    /// <summary>Gets the monitoring pairs whose application responses the operator can verify.</summary>
+    public IReadOnlyList<MonitoringPair> MonitoringPairs { get; init; } = [];
+
     /// <summary>Gets the recipient groups available to secret references.</summary>
     public IReadOnlyList<InventoryRecipientGroup> RecipientGroups { get; init; } = [];
 

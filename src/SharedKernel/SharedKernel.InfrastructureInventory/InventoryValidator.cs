@@ -21,6 +21,12 @@ public static class InventoryValidator
         var networks = Index(inventory.Networks, static network => network.Id, "networks", errors);
         var roles = Index(inventory.Roles, static role => role.Id, "roles", errors);
         var hosts = Index(inventory.Hosts, static host => host.Id, "hosts", errors);
+        _ = Index(inventory.MonitoringPairs, static pair => pair.Id, "monitoringPairs", errors);
+        foreach (var pair in inventory.MonitoringPairs)
+        {
+            MonitoringPairValidation.Validate(pair, errors);
+        }
+
         ServiceValidation.Validate(inventory, hosts, errors);
         ValidateSecrets(inventory, errors);
         ValidateRoleDefinitions(inventory.Roles, errors);
