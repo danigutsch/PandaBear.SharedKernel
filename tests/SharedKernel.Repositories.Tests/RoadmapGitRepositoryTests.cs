@@ -1,13 +1,15 @@
 using System.Diagnostics;
 using System.Text;
+using SharedKernel.Processes.Tests;
 
-namespace SharedKernel.RepoConfig.Tests;
+namespace SharedKernel.Repositories.Tests;
 
 /// <summary>Tests how the roadmap Git repository starts <c>git</c>, handles its failures, and passes cancellation through.</summary>
-[Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
-[Collection(RepoConfigToolEnvironmentGroup.Name)]
+[Collection(GitEnvironmentGroup.Name)]
 public sealed class RoadmapGitRepositoryTests
 {
+    private const string HeadRevision = "1111111111111111111111111111111111111111";
+
     [Fact]
     public async Task Git_queries_use_fixed_noninteractive_arguments_without_credentials()
     {
@@ -20,7 +22,7 @@ public sealed class RoadmapGitRepositoryTests
             captured = startInfo;
             return Task.FromResult(new RoadmapGitCommandResult(
                 0,
-                Encoding.UTF8.GetBytes(RoadmapAutomationTestPlan.BaseSha + "\n"),
+                Encoding.UTF8.GetBytes(HeadRevision + "\n"),
                 string.Empty,
                 OutputLimitExceeded: false,
                 ErrorLimitExceeded: false));
@@ -31,7 +33,7 @@ public sealed class RoadmapGitRepositoryTests
         var startInfo = captured.ShouldNotBeNull();
 
         // Assert
-        head.ShouldBe(RoadmapAutomationTestPlan.BaseSha);
+        head.ShouldBe(HeadRevision);
         Path.IsPathFullyQualified(startInfo.FileName).ShouldBeTrue("A bare name would let .NET run a git from the application or current directory before PATH.");
         Path.GetFileNameWithoutExtension(startInfo.FileName).ShouldBe("git");
         startInfo.ArgumentList.ToArray().ShouldBe(["rev-parse", "--verify", "HEAD"]);
@@ -55,7 +57,7 @@ public sealed class RoadmapGitRepositoryTests
             started = true;
             return Task.FromResult(new RoadmapGitCommandResult(
                 0,
-                Encoding.UTF8.GetBytes(RoadmapAutomationTestPlan.BaseSha + "\n"),
+                Encoding.UTF8.GetBytes(HeadRevision + "\n"),
                 string.Empty,
                 OutputLimitExceeded: false,
                 ErrorLimitExceeded: false));
@@ -88,6 +90,38 @@ public sealed class RoadmapGitRepositoryTests
         // Assert
         exception.Message.ShouldBe("Roadmap automation Git inspection failed.");
         exception.Message.ShouldNotContain("diagnostic-credential-marker", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("FF", "Roadmap automation Git inspection returned invalid output.")]
+    [InlineData("31", "Roadmap automation Git inspection returned an invalid HEAD SHA.")]
+    public async Task A_successful_exit_still_requires_a_valid_utf8_commit_identifier(string hex, string expected)
+    {
+        // Arrange
+        var repository = new RoadmapGitRepository((_, _) => Task.FromResult(new RoadmapGitCommandResult(
+            0, Convert.FromHexString(hex), string.Empty, OutputLimitExceeded: false, ErrorLimitExceeded: false)));
+
+        // Act
+        Func<Task> read = async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken);
+
+        // Assert
+        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Truncated_git_output_cannot_qualify_a_commit_even_when_the_visible_sha_is_valid(bool stdout, bool stderr)
+    {
+        // Arrange
+        var repository = new RoadmapGitRepository((_, _) => Task.FromResult(new RoadmapGitCommandResult(
+            0, Encoding.UTF8.GetBytes(HeadRevision), "diagnostic-marker", OutputLimitExceeded: stdout, ErrorLimitExceeded: stderr)));
+
+        // Act
+        Func<Task> read = async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken);
+
+        // Assert
+        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe("Roadmap automation Git inspection failed.");
     }
 
     [Fact]
