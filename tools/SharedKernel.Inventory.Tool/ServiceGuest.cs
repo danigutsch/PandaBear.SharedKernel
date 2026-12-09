@@ -41,6 +41,7 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
         VictoriaMetricsService => "victoria-metrics",
         VictoriaLogsService => "victoria-logs",
         RestServerService => "rest-server",
+        SyncthingService => "syncthing",
         _ => throw new ArgumentException("The selected service has no native storage layout.", nameof(service)),
     };
 

@@ -12,6 +12,11 @@ internal static class ServiceRuntime
     /// <summary>Reads selected, non-secret Docker inspect fields.</summary>
     internal static async Task<bool> Matches(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token, string? member = null)
     {
+        if (service is SyncthingService && !await RunsAsPeer(observer, container, token).ConfigureAwait(false))
+        {
+            return false;
+        }
+
         var native = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{json .Mounts}}\n{{json .HostConfig.PortBindings}}\n{{json .NetworkSettings.Networks}}", container], token).ConfigureAwait(false);
         if (native.IsFailure || native.Value.Split('\n') is not [var mounts, var ports, var networks])
         {
@@ -60,6 +65,12 @@ internal static class ServiceRuntime
         {
             return false;
         }
+    }
+
+    private static async Task<bool> RunsAsPeer(IProcessRunner observer, string container, CancellationToken token)
+    {
+        var user = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.User}}", container], token).ConfigureAwait(false);
+        return user.IsSuccess && user.Value == "1000:1000";
     }
 
     private static bool MatchStorage(JsonElement storage, Dictionary<string, (string Source, bool Writable)> mounts)
@@ -119,6 +130,10 @@ internal static class ServiceRuntime
                     AddHttp(identity.Http, "9000/tcp");
                 }
 
+                break;
+            case SyncthingService sync:
+                mounts.Add("/var/syncthing", (sync.StorageRoot, true));
+                ports.Add("22000/tcp", Binding(host, sync.SyncNetwork, sync.SyncPort));
                 break;
             case RestServerService rest:
                 mounts.Add("/data", (rest.StorageRoot, true));

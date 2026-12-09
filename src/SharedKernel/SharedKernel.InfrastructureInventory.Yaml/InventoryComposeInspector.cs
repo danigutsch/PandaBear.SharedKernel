@@ -70,6 +70,7 @@ public static class InventoryComposeInspector
         var matches = service switch
         {
             RestServerService rest => RestServerComposeInspector.Matches(rest, host, content),
+            SyncthingService sync => SyncthingComposeInspector.Matches(sync, host, content),
             VictoriaMetricsService or VictoriaLogsService => TelemetryComposeInspector.Matches(host, service, content, image),
             _ => ForgejoComposeContract.Matches(inventory, host, service, content, repository)
         };

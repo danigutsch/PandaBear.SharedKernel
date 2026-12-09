@@ -69,8 +69,16 @@ internal static class GuestServiceFiles
               [ "$layout" = - ] || [ "$layout" = "$kind:$data" ] || return 1
               return 0 ;;
           esac
+          if [ "$kind" = syncthing ] && [ -d "$data" ]; then
+            [ "$(stat -c '%u:%g' -- "$data")" = '1000:1000' ] || return 1
+            mode=$(stat -c %a -- "$data") || return 1
+            [ "$((0$mode & 0700))" -eq "$((0700))" ] || return 1
+          fi
           if [ "$layout" = - ]; then
-            if [ -e "$data" ]; then trusted_tree "$data" no && is_empty "$data" || return 1; fi
+            if [ -e "$data" ]; then
+              if [ "$kind" != syncthing ]; then trusted_tree "$data" no || return 1; fi
+              is_empty "$data" || return 1
+            fi
           else
             [ "$layout" = "$kind:$data" ] && [ -d "$data" ] || return 1
             case "$kind" in
@@ -169,7 +177,13 @@ internal static class GuestServiceFiles
         while [ "$#" -gt 0 ] && [ "$1" != --assets ]; do
           id=$1; kind=$2; data=$3; shift 4
           trusted_tree "${data%/*}" yes
-          if [ ! -d "$data" ]; then mkdir -m 0755 -- "$data"; fi
+          if [ ! -d "$data" ]; then
+            if [ "$kind" = syncthing ]; then
+              install -d -m 0750 -o 1000 -g 1000 -- "$data"
+            else
+              mkdir -m 0755 -- "$data"
+            fi
+          fi
           if [ ! -e "$state/layout.$id" ]; then write_marker "$state/layout.$id" "$kind:$data"; fi
           case "$kind" in
             forgejo|authentik)
