@@ -68,6 +68,7 @@ internal static class RepoConfigCommandLine
             CreateVerifyGherkinCommand(environment, root),
             CreateVerifyActionPinsCommand(environment, root),
             CreateVerifyDependabotCommand(environment, root),
+            CreateVerifyMsBuildOverridesCommand(root),
             CreateVerifyTestTaxonomyCommand(environment, root),
             CreateVerifyTargetFrameworksCommand(environment, root),
             CreateVerifyPodmanDnsCommand(environment),
@@ -624,6 +625,14 @@ internal static class RepoConfigCommandLine
         Command command = new("verify-dependabot", "Verify that every Dependabot ignore entry names update-types, so ignored dependencies still receive security updates.") { root };
         SetGuardedAction(command, (parseResult, output, error, ct) =>
             RepoConfigToolApplication.VerifyDependabot(root.GetExistingDirectory(parseResult), output, error, ct));
+        return command;
+    }
+
+    private static Command CreateVerifyMsBuildOverridesCommand(RootOption root)
+    {
+        Command command = new("verify-msbuild-overrides", "Verify that the tracked MSBuild files take package versions from central package management and explain each NoWarn in a comment.") { root };
+        SetGuardedAction(command, (parseResult, output, error, ct) =>
+            RepoConfigToolApplication.VerifyMsBuildOverrides(root.GetExistingDirectory(parseResult), output, error, ct));
         return command;
     }
 

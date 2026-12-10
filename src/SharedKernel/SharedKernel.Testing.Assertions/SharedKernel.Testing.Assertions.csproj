@@ -8,6 +8,8 @@
         <PackageTags>testing;assertions;xunit;shared-kernel;dotnet</PackageTags>
         <IsAotCompatible>false</IsAotCompatible>
         <EnableTestingAnalyzers>true</EnableTestingAnalyzers>
+        <!-- Packed for consumers on any xUnit v3 4.x; the tests of this repository run the current version. -->
+        <UseXunitV3PackageFloor>true</UseXunitV3PackageFloor>
     </PropertyGroup>
 
     <ItemGroup>
@@ -15,7 +17,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="xunit.v3.assert" VersionOverride="4.0.0" />
+        <PackageReference Include="xunit.v3.assert" />
     </ItemGroup>
 
     <ItemGroup>

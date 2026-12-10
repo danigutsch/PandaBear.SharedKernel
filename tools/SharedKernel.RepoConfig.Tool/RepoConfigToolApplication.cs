@@ -400,6 +400,23 @@ internal static class RepoConfigToolApplication
     }
 
     /// <summary>
+    /// Verifies that the tracked MSBuild files take package versions from central package management and explain each
+    /// NoWarn, and returns 0 when they do, otherwise reports issues and returns 1.
+    /// </summary>
+    public static async Task<int> VerifyMsBuildOverrides(string rootPath, TextWriter output, TextWriter error, CancellationToken ct)
+    {
+        var issues = await MsBuildOverrideVerifier.Verify(rootPath, ct).ConfigureAwait(false);
+        if (issues.Count == 0)
+        {
+            await output.WriteLineAsync("MSBuild files take package versions from central package management and explain each NoWarn.".AsMemory(), ct).ConfigureAwait(false);
+            return 0;
+        }
+
+        WriteIssues(error, "MSBuild override verification failed:", issues);
+        return 1;
+    }
+
+    /// <summary>
     /// Verifies the links in the documentation files that the <c>links</c> section of the consumer configuration
     /// selects, or in <paramref name="paths"/> when any are given.
     /// </summary>

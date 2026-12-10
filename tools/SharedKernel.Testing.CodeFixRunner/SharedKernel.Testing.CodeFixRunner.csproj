@@ -9,7 +9,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" PrivateAssets="all" />
         <PackageReference Include="Microsoft.Build.Locator" />
-        <PackageReference Include="Microsoft.NET.StringTools" VersionOverride="$(CodeFixStringToolsVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+        <PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
         <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
         <PackageReference Include="System.CommandLine" />
@@ -29,6 +29,8 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <!-- MSBuildLocator and MSBuildWorkspace load MSBuild and Roslyn workspace services through reflection at run time. -->
         <IsAotCompatible>false</IsAotCompatible>
+        <!-- Compiles against the StringTools of the SDK's MSBuild, which MSBuildLocator loads at run time. -->
+        <UseSdkMSBuildStringTools>true</UseSdkMSBuildStringTools>
     </PropertyGroup>
 
     <ItemGroup>

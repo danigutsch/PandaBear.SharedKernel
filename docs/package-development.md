@@ -94,6 +94,27 @@ The `repository-quality` job of the validation workflow enforces the same rule o
 restores and builds the whole solution, `dotnet release verify-lock-coverage` reads the restored assets of every lock-free library and
 fails, naming `project: package@version`, for a pair that no committed lock resolves, or when a lock-free library has no restored assets.
 
+### Central package versions
+
+Every package version is declared in `Directory.Packages.props`. Project files reference packages without a version,
+and `CentralPackageVersionOverrideEnabled` is `false`, so NuGet rejects a `VersionOverride` at restore. When a group of
+projects needs another version than the rest, `Directory.Packages.props` declares both versions as conditional
+`PackageVersion` items, as the
+[central package management documentation](https://learn.microsoft.com/nuget/consume-packages/central-package-management#using-different-versions-for-different-target-frameworks)
+does for target frameworks, and the project sets the property that selects its version. Items evaluate after every
+property, so the condition sees properties that the project file sets
+([MSBuild evaluation](https://learn.microsoft.com/visualstudio/msbuild/build-process-overview#evaluation-phase)).
+
+| Property | Version | Why |
+| --- | --- | --- |
+| `UseXunitV3PackageFloor` | xUnit v3 4.0.0 | The packed xUnit extensions, `PandaBear.SharedKernel.Testing.Xunit` and `PandaBear.SharedKernel.Testing.Assertions`, keep 4.0.0 as their lowest supported xUnit v3 dependency, while the tests run the current version. |
+| `UseSdkMSBuildStringTools` | `Microsoft.NET.StringTools` 18.12.2 | The code-fix runner and its MSBuild workspace load the SDK's MSBuild at run time and compile against its StringTools; the Aspire test hosts keep their transitive 18.9.6. |
+| `UseNet10SdkRoslyn` | `Microsoft.CodeAnalysis.CSharp` 5.9.0 | When the repository builds for .NET 10, the Results generator compiles against a Roslyn that the .NET 10 SDK compiler loads. |
+
+`dotnet repo verify-msbuild-overrides` runs in the repository quality job and fails on a version on a
+`PackageReference`, or a `NoWarn` without an explaining comment directly above it; see the
+[repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#msbuild-overrides).
+
 ### Type placement
 
 Put a type in the package nearest to its callers and its subject. A package with no dependencies is not a home for a type just

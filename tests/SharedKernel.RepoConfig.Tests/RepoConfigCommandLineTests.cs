@@ -33,6 +33,7 @@ public sealed class RepoConfigCommandLineTests
         outputText.ShouldContain("  verify-gherkin ", StringComparison.Ordinal);
         outputText.ShouldContain("  verify-action-pins ", StringComparison.Ordinal);
         outputText.ShouldContain("  verify-target-frameworks ", StringComparison.Ordinal);
+        outputText.ShouldContain("  verify-msbuild-overrides ", StringComparison.Ordinal);
         outputText.ShouldContain("  security ", StringComparison.Ordinal);
         outputText.ShouldContain("  dependency ", StringComparison.Ordinal);
     }
@@ -178,6 +179,8 @@ public sealed class RepoConfigCommandLineTests
     [InlineData("verify-action-pins --manifest .github/action-pins.json --root .", "verify-action-pins")]
     [InlineData("verify-target-frameworks", "verify-target-frameworks")]
     [InlineData("verify-target-frameworks --root .", "verify-target-frameworks")]
+    [InlineData("verify-msbuild-overrides", "verify-msbuild-overrides")]
+    [InlineData("verify-msbuild-overrides --root .", "verify-msbuild-overrides")]
     [InlineData("verify-gherkin", "verify-gherkin")]
     [InlineData("verify-gherkin tests/Features tests/a.feature --root .", "verify-gherkin")]
     [InlineData("dependency submit --snapshot TestResults/dependency-snapshot.json --repository owner/repository", "submit")]
