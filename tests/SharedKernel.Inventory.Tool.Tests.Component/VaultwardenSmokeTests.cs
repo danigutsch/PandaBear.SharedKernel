@@ -1,0 +1,239 @@
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that the Vaultwarden smoke check passes a healthy vault with the declared requests only, and fails each fault by name without ever reporting an unproven check healthy.</summary>
+public sealed class VaultwardenSmokeTests
+{
+    [Fact]
+    public async Task A_healthy_vault_passes_and_only_the_registration_probe_is_a_post()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(0, result.Output);
+        foreach (var line in new[] { "OK https://vault.test/alive -> 200", "OK https://vault.test/ answers X-Frame-Options: DENY", "OK /webauthn-connector.html is framable: the two-step prompt can load",
+            "OK WebAuthn rp_id vault.test: the registered security keys still bind", "OK https://vault.test/identity/sso/prevalidate -> token issued (SSO on)", "OK self-registration refused",
+            "OK https://auth.test/application/o/vaultwarden/.well-known/openid-configuration issuer=https://auth.test/application/o/vaultwarden/" })
+        {
+            result.Output.ShouldContain(line, StringComparison.Ordinal);
+        }
+
+        f.Vault.Requests.Where(static request => request.Method != "GET").ShouldHaveSingleItem().ShouldBe(("POST", "/identity/accounts/register/send-verification-email"));
+        f.Provider.Requests.Select(static request => request.Method).Distinct().ShouldHaveSingleItem().ShouldBe("GET");
+    }
+
+    [Fact]
+    public async Task A_vault_that_answers_nothing_is_unproven_everywhere_and_never_reported_healthy()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.Down = true;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        foreach (var finding in new[] { "FAIL UNPROVEN: https://vault.test/alive", "FAIL UNPROVEN: https://vault.test/ answered no answer", "FAIL UNPROVEN: https://vault.test/webauthn-connector.html answered no answer",
+            "FAIL UNPROVEN: https://vault.test/api/config", "FAIL UNPROVEN: https://vault.test/identity/sso/prevalidate", "FAIL UNPROVEN: https://vault.test/identity/accounts/register/send-verification-email" })
+        {
+            result.Output.ShouldContain(finding, StringComparison.Ordinal);
+        }
+
+        result.Output.ShouldNotContain("OK https://vault.test", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("OK self-registration", StringComparison.Ordinal);
+        result.Output.ShouldContain("OK https://auth.test/application/o/vaultwarden/.well-known/openid-configuration", StringComparison.Ordinal);
+        f.Vault.Down = false;
+        (await f.Run()).ExitCode.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Open_registration_is_rejected_and_the_issued_token_is_not_printed()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.Signups = true;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL REJECTED: self-registration is open: https://vault.test/identity/accounts/register/send-verification-email accepted a registration request (200). Set SIGNUPS_ALLOWED=false", StringComparison.Ordinal);
+        f.Vault.Signups = false;
+        (await f.Run()).ExitCode.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(400, """{"message":"Invalid email"}""")]
+    [InlineData(404, "<html>not found</html>")]
+    [InlineData(422, """{"message":"unprocessable"}""")]
+    [InlineData(500, "boom")]
+    public async Task A_registration_answer_that_is_not_the_refusal_proves_neither_open_nor_closed(int status, string body)
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.RefusalStatus = (System.Net.HttpStatusCode)status;
+        f.Vault.RefusalBody = body;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/identity/accounts/register/send-verification-email: HTTP " + status, StringComparison.Ordinal);
+        result.Output.ShouldNotContain("OK self-registration", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_server_failure_on_the_single_sign_on_probe_is_unproven_not_off()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.SsoStatus = System.Net.HttpStatusCode.BadGateway;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/identity/sso/prevalidate: HTTP 502", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("single sign-on is off", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Single_sign_on_that_is_off_is_rejected_and_the_token_of_a_working_one_is_not_printed()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.Sso = false;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL REJECTED: https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
+        f.Vault.Sso = true;
+        (await f.Run()).ExitCode.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(null, "no X-Frame-Options at all")]
+    [InlineData("SAMEORIGIN", "X-Frame-Options: SAMEORIGIN")]
+    public async Task A_vault_that_can_be_framed_is_rejected_whichever_header_is_missing(string? header, string reading)
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.FrameGuard = header;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain($"FAIL REJECTED: https://vault.test/ answers {reading}, so the vault is framable", StringComparison.Ordinal);
+        result.Output.ShouldContain("OK /webauthn-connector.html is framable", StringComparison.Ordinal);
+        f.Vault.FrameGuard = "deny";
+        (await f.Run()).ExitCode.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("DENY")]
+    [InlineData("ALLOW-FROM https://elsewhere.test")]
+    public async Task A_framing_guard_that_returned_to_the_two_step_iframe_is_rejected(string header)
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.ConnectorGuard = header;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain($"FAIL REJECTED: https://vault.test/webauthn-connector.html answers X-Frame-Options: {header}. The two-step login prompt is a same-origin iframe", StringComparison.Ordinal);
+        result.Output.ShouldContain("OK https://vault.test/ answers X-Frame-Options: DENY", StringComparison.Ordinal);
+        f.Vault.ConnectorGuard = "SAMEORIGIN";
+        (await f.Run()).ExitCode.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_headers_of_an_error_page_prove_nothing_about_the_vault()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.RootStatus = System.Net.HttpStatusCode.BadGateway;
+        f.Vault.ConnectorStatus = System.Net.HttpStatusCode.NotFound;
+        f.Vault.AliveStatus = System.Net.HttpStatusCode.Found;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/ answered HTTP 502, expected 200: the clickjacking guard could not be checked", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/webauthn-connector.html answered HTTP 404, expected 200: the two-step iframe could not be checked", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL REJECTED: https://vault.test/alive: HTTP 302, expected 200", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_security_key_host_that_moved_is_rejected_and_an_unreadable_configuration_is_unproven()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.Domain = "https://vault-moved.test";
+        var moved = await f.Run();
+        moved.ExitCode.ShouldBe(1);
+        moved.Output.ShouldContain("FAIL REJECTED: WebAuthn rp_id moved: the server serves 'vault-moved.test', the security keys were enrolled against 'vault.test'", StringComparison.Ordinal);
+        f.Vault.ConfigIsHtml = true;
+        var html = await f.Run();
+        html.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/api/config: HTTP 200, no environment.vault in the answer", StringComparison.Ordinal);
+        html.Output.ShouldNotContain("OK WebAuthn", StringComparison.Ordinal);
+        f.Vault.ConfigIsHtml = false;
+        f.Vault.Domain = "https://vault.test";
+        (await f.Run()).ExitCode.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_discovery_issuer_that_is_not_the_declared_one_fails()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Provider.Issuer = "https://auth.test/application/o/other/";
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("issuer is 'https://auth.test/application/o/other/', not the declared 'https://auth.test/application/o/vaultwarden/'", StringComparison.Ordinal);
+        result.Output.ShouldContain("OK https://vault.test/alive -> 200", StringComparison.Ordinal);
+        f.Provider.Down = true;
+        (await f.Run()).Output.ShouldContain("FAIL https://auth.test/application/o/vaultwarden/.well-known/openid-configuration: discovery answered no answer", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_a_declared_security_key_host_that_check_is_not_made()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        var result = await f.Run(VaultwardenSmokeFixture.Declaration.Replace("webauthnRpId: vault.test\n", string.Empty, StringComparison.Ordinal));
+        result.ExitCode.ShouldBe(0, result.Output);
+        f.Vault.Requests.ShouldNotContain(static request => request.Path == "/api/config");
+    }
+
+    [Fact]
+    public async Task A_server_that_never_answers_is_cut_off_by_the_per_request_deadline()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Hang = true;
+        var result = await f.Run(timeout: "0.2");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/alive: no answer within the deadline", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("Infinity")]
+    public async Task An_unusable_timeout_is_refused_before_any_request(string timeout)
+    {
+        using var f = new VaultwardenSmokeFixture();
+        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(1);
+        f.Transports.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("version: 1", "version: 2")]
+    [InlineData("server: https://vault.test", "server: http://vault.test")]
+    [InlineData("server: https://vault.test", "server: https://vault.test/x")]
+    [InlineData("webauthnRpId: vault.test", "webauthnRpId: Vault.Test")]
+    [InlineData("webauthnRpId: vault.test", "webauthnRpId: https://vault.test")]
+    [InlineData("webauthnRpId: vault.test", "webauthnRpId: ~")]
+    [InlineData("provider: https://auth.test", "provider: http://auth.test")]
+    [InlineData("slug: vaultwarden", "slug: 'a b'")]
+    [InlineData("slug: vaultwarden", "slug: ../x")]
+    [InlineData("sso:", "sso: !tagged")]
+    [InlineData("sso:", "password: hunter2\nsso:")]
+    public async Task Invalid_declarations_never_start_the_transport(string source, string invalid)
+    {
+        using var f = new VaultwardenSmokeFixture();
+        var data = VaultwardenSmokeFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+        data.ShouldNotBe(VaultwardenSmokeFixture.Declaration);
+        var result = await f.Run(data);
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("Invalid Vaultwarden smoke declaration", StringComparison.Ordinal);
+        f.Transports.ShouldBe(0);
+        f.Vault.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_missing_file_and_an_oversized_file_are_refused_without_a_request()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        (await f.Run(missing: true)).Output.ShouldContain("Invalid Vaultwarden smoke declaration.", StringComparison.Ordinal);
+        (await f.Run("version: 1\n# " + new string('x', 300_000))).Output.ShouldContain("Invalid Vaultwarden smoke declaration", StringComparison.Ordinal);
+        f.Transports.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_real_transport_reports_a_refused_connection_as_unproven()
+    {
+        using var f = new VaultwardenSmokeFixture();
+        var result = await f.Run(VaultwardenSmokeFixture.Declaration.Replace("https://vault.test", "http://127.0.0.1:1", StringComparison.Ordinal).Replace("https://auth.test", "http://127.0.0.1:1", StringComparison.Ordinal), real: true);
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL UNPROVEN: http://127.0.0.1:1/alive", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
+    }
+}
