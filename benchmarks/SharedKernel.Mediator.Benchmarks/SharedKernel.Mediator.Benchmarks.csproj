@@ -18,6 +18,7 @@
     <ItemGroup>
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.AspNetCore.Analyzers/SharedKernel.AspNetCore.Analyzers.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Blazor.Analyzers/SharedKernel.Blazor.Analyzers.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.CommandLine.Analyzers/SharedKernel.CommandLine.Analyzers.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Domain.Analyzers/SharedKernel.Domain.Analyzers.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.EntityFrameworkCore.Analyzers/SharedKernel.EntityFrameworkCore.Analyzers.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.IO.Analyzers/SharedKernel.IO.Analyzers.csproj" />
