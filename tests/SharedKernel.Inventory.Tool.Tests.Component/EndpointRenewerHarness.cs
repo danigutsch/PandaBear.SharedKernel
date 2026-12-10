@@ -4,7 +4,10 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class EndpointRenewerHarness
 {
     /// <summary>The declaration fragment that names the renewer log.</summary>
-    internal const string Renewer = "\n      renewerLog:\n        file: logs/renewer.log";
+    internal const string RenewerFile = "\n      renewerLog:\n        file: logs/renewer.log";
+
+    /// <summary>The declared renewer log with the fragments that these tests judge by.</summary>
+    internal const string Renewer = RenewerFile + "\n        decisions: [server responded with a certificate, \": no renewal.\", renewal is not needed]\n        errors: [not found, permission denied, no such file]";
 
     /// <summary>Serves a healthy certificate, writes <paramref name="log"/> as the renewer log and runs the check.</summary>
     /// <param name="log">The renewer log.</param>

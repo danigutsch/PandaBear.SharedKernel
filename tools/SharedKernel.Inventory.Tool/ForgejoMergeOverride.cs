@@ -7,6 +7,6 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="NotGreen">The required contexts that were not green at the merge, in ordinal order.</param>
 /// <param name="GreenAt">For each such context, when it first succeeded, or <see langword="null"/> when it never did.</param>
 /// <param name="Acknowledged">Whether the declaration lists the merge as a known override.</param>
-/// <param name="Reason">The reason the declaration gives for a known override; empty when it gives none.</param>
+/// <param name="Reason">The reason the declaration gives for a known override; empty for a merge that no declaration excuses.</param>
 internal sealed record ForgejoMergeOverride(string Repository, long Pull, DateTimeOffset MergedAt, IReadOnlyList<string> NotGreen,
     IReadOnlyDictionary<string, DateTimeOffset?> GreenAt, bool Acknowledged, string Reason);

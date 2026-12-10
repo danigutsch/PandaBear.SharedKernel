@@ -53,8 +53,7 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
             ["still_image_url"] = still,
             ["username"] = camera.Username,
             ["password"] = password,
-            // The application serves a certificate of its own that no authority signs.
-            ["verify_ssl"] = false
+            ["verify_ssl"] = camera.VerifyCertificate
         };
         if (!await entries.Finish(flow, values, ct).ConfigureAwait(false))
         {

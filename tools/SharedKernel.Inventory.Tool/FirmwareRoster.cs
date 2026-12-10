@@ -7,16 +7,13 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="Devices">The devices, in declaration order.</param>
 internal sealed record FirmwareRoster(int StaleAfterDays, IReadOnlyList<FirmwareDevice> Devices)
 {
-    /// <summary>The window of a quarterly rhythm.</summary>
-    internal const int DefaultStaleAfterDays = 90;
-
     /// <summary>Reads and validates the whole roster before any report is written.</summary>
     /// <param name="path">The roster file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">A key is missing or unknown, or a device is incomplete or malformed; the message names the device by its position.</exception>
     internal static async Task<FirmwareRoster> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "devices"], ["staleAfterDays"], ct).ConfigureAwait(false);
+        var root = await SmokeDeclaration.Root(path, ["version", "devices", "staleAfterDays"], [], ct).ConfigureAwait(false);
         var devices = new List<FirmwareDevice>();
         foreach (var (index, item) in Items(root["devices"]).Index())
         {
@@ -30,6 +27,6 @@ internal sealed record FirmwareRoster(int StaleAfterDays, IReadOnlyList<Firmware
             }
         }
 
-        return new(root.TryGetValue("staleAfterDays", out var window) ? Count(window, 3650) : DefaultStaleAfterDays, devices);
+        return new(Count(root["staleAfterDays"], 3650), devices);
     }
 }

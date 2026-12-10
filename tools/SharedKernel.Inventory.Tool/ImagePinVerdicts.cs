@@ -8,6 +8,7 @@ internal static class ImagePinVerdicts
         => SmokeVerdict.Fail(answer.Outcome switch
         {
             RegistryOutcome.Gone => $"GONE {reference.Where}: registry answered {answer.Detail} for this tag",
+            RegistryOutcome.Denied => $"DENIED {reference.Where}: registry answered {answer.Detail}; the anonymous reader may not see this repository, so nothing is proven about the tag",
             RegistryOutcome.Unreachable => $"UNREACHABLE {reference.Where}: {answer.Detail}",
             _ => $"UNUSABLE {reference.Where}: {answer.Detail}"
         });

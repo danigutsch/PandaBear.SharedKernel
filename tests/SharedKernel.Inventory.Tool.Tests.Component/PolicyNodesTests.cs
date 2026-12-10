@@ -44,16 +44,16 @@ public sealed class PolicyNodesTests
     }
 
     [Theory]
-    [InlineData("null", "None")]
-    [InlineData("true", "True")]
-    [InlineData("false", "False")]
+    [InlineData("null", "null")]
+    [InlineData("true", "true")]
+    [InlineData("false", "false")]
     [InlineData("\"x\"", "x")]
     [InlineData("5", "5")]
     [InlineData("[1]", "[1]")]
-    public void A_value_is_text_as_the_str_function_gives_it(string json, string expected)
+    public void A_value_is_compared_as_its_JSON_text(string json, string expected)
     {
         ArgumentNullException.ThrowIfNull(json);
-        PolicyNodes.PythonText(JsonNode.Parse(json)).ShouldBe(expected);
+        PolicyNodes.ComparableText(JsonNode.Parse(json)).ShouldBe(expected);
     }
 
     [Fact]

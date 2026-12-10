@@ -1,6 +1,6 @@
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>A synthetic site named <c>bravo</c>: the declaration and catalogs that the generators read, and the exact files that the legacy scripts wrote for them.</summary>
+/// <summary>A synthetic site named <c>bravo</c>: the declaration and catalogs that the generators read, and the exact files that the generators write for them.</summary>
 internal static class BravoSite
 {
     /// <summary>Creates the site.</summary>
@@ -23,12 +23,14 @@ internal static class BravoSite
                   email: yan@bravo-lab.example.test
                   groups: ["bravo-people", "bravo-ops"]
             dav:
+              outputDirectory: tmp
               group: bravo-people
               namespace: test.bravo.profiles
               hostLabel: dav
               organization: Bravo
               description: "CalDAV and CardDAV accounts for the bravo server."
             bookmarks:
+              outputDirectory: tmp
               webdavPath: dav/files/
               bookmarkFile: Marks/b.xbel
               group: bravo-people
@@ -47,7 +49,8 @@ internal static class BravoSite
               output: docs/architecture/client-matrix.md
               appsFile: inventory/group_vars/nas/apps.yml
               standbyFile: inventory/group_vars/standby/main.yml
-              tracker: 'tracker #'
+              acceptedMarker: 'Accepted.'
+              trackerMarker: 'Tracked as tracker #'
               familyGroup: Family
               portalCatalog: inventory/group_vars/nas/portal-catalog.yml
               hosts:
@@ -63,7 +66,7 @@ internal static class BravoSite
               endpoints: inventory/group_vars/all/lab-interface.yml
               portalCatalog: inventory/group_vars/nas/portal-catalog.yml
               dhcpFile: inventory/group_vars/nas/technitium-dhcp.yml
-              generatedBy: scripts/lab_interface.py
+              generatedBy: inventory catalog interface
               source: inventory/group_vars/all/lab-interface.yml
               output: docs/architecture/lab-interface.json
 
@@ -323,7 +326,7 @@ internal static class BravoSite
             """,
             ["docs/architecture/lab-interface.json"] = """
             {
-              "generated_by": "scripts/lab_interface.py",
+              "generated_by": "inventory catalog interface",
               "source": "inventory/group_vars/all/lab-interface.yml",
               "domain": "bravo-lab.example.test",
               "resolvers": [

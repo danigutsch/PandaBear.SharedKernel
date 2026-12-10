@@ -45,15 +45,11 @@ public sealed class OpenCloudMintTests
     }
 
     [Fact]
-    public async Task The_expiry_defaults_to_a_year_when_the_declaration_names_none()
+    public async Task A_declaration_that_names_no_expiry_is_refused_before_any_request()
     {
         using var fixture = new OpenCloudFixture();
 
-        var result = await fixture.Mint("bob", declaration: OpenCloudFixture.Declaration.Replace("expiry: 24h\n", "", StringComparison.Ordinal));
-
-        result.Exit.ShouldBe(0, result.Error);
-        var post = fixture.Server.Requests.Where(request => request.Method == "POST").ShouldHaveSingleItem();
-        post.Target.ShouldContain("expiry=8760h", StringComparison.Ordinal);
+        await fixture.ShouldRefuse(OpenCloudFixture.Declaration.Replace("expiry: 24h\n", "", StringComparison.Ordinal));
     }
 
     [Fact]

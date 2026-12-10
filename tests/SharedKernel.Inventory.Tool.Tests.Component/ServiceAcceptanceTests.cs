@@ -3,7 +3,7 @@ using SharedKernel.InfrastructureInventory.Yaml.Tests;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Qualifies guest commissioning across legacy records, pending attempts and independently verified inputs.</summary>
+/// <summary>Qualifies guest commissioning across records that predate the second input, pending attempts and independently verified inputs.</summary>
 public sealed class ServiceAcceptanceTests
 {
     [Theory]

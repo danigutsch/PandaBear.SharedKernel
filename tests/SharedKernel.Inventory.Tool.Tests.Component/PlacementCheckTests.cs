@@ -215,7 +215,7 @@ public sealed class PlacementCheckTests
     }
 
     [Fact]
-    public async Task The_JSON_report_keeps_the_legacy_keys_in_ordinal_order_and_only_the_ones_that_apply()
+    public async Task The_JSON_report_keeps_its_keys_in_ordinal_order_and_only_the_ones_that_apply()
     {
         var facts = Row("held", "{household_facing: true, pending_move: alpha}") + Row("plain", "{essential: true}") + Row("bad", "{x: 1}");
         var declared = $"[{Declares("held", "beta")}, {Declares("plain", "alpha")}]";

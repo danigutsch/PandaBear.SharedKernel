@@ -81,14 +81,16 @@ public sealed class HomeAssistantCameraTests
     }
 
     [Fact]
-    public async Task Optional_fields_replace_the_application_defaults()
+    public async Task The_declared_port_paths_and_certificate_check_are_the_ones_submitted()
     {
         using var f = new HomeAssistantApplianceFixture();
-        var camera = HomeAssistantApplianceFixture.Camera + "\n  port: 8443\n  streamPath: /live\n  stillPath: /still.jpg";
+        var camera = HomeAssistantApplianceFixture.Camera.Replace("4444", "8443", StringComparison.Ordinal).Replace("/video/mjpeg", "/live", StringComparison.Ordinal)
+            .Replace("/video/snapshot", "/still.jpg", StringComparison.Ordinal).Replace("verifyCertificate: false", "verifyCertificate: true", StringComparison.Ordinal);
         (await f.Run("camera", "apply", f.Declaration(camera: camera))).ExitCode.ShouldBe(0);
         var values = f.Appliance.Submitted.ShouldHaveSingleItem();
         values["mjpeg_url"]!.GetValue<string>().ShouldBe("https://camera.fixture.test:8443/live");
         values["still_image_url"]!.GetValue<string>().ShouldBe("https://camera.fixture.test:8443/still.jpg");
+        values["verify_ssl"]!.GetValue<bool>().ShouldBeTrue();
     }
 
     [Theory]
@@ -98,17 +100,22 @@ public sealed class HomeAssistantCameraTests
     [InlineData("address: camera.fixture.test", "address: ~")]
     [InlineData("passwordRef: CAMERA_CREDENTIAL", "passwordRef: A=B")]
     [InlineData("  passwordRef: CAMERA_CREDENTIAL", "  password: literal")]
-    [InlineData("username: viewer", "username: viewer\n  port: 0")]
-    [InlineData("username: viewer", "username: viewer\n  port: 70000")]
-    [InlineData("username: viewer", "username: viewer\n  streamPath: video")]
-    [InlineData("username: viewer", "username: viewer\n  streamPath: //other.test/x")]
-    [InlineData("username: viewer", "username: viewer\n  stillPath: /a?b=c")]
+    [InlineData("port: 4444", "port: 0")]
+    [InlineData("port: 4444", "port: 70000")]
+    [InlineData("streamPath: /video/mjpeg", "streamPath: video")]
+    [InlineData("  port: 4444\n", "")]
+    [InlineData("  streamPath: /video/mjpeg\n", "")]
+    [InlineData("  stillPath: /video/snapshot\n", "")]
+    [InlineData("\n  verifyCertificate: false", "")]
+    [InlineData("verifyCertificate: false", "verifyCertificate: maybe")]
+    [InlineData("streamPath: /video/mjpeg", "streamPath: //other.test/x")]
+    [InlineData("stillPath: /video/snapshot", "stillPath: /a?b=c")]
     [InlineData("username: viewer", "username: viewer\n  extra: field")]
     [InlineData("address: camera.fixture.test", "address: '::1'")]
-    [InlineData("username: viewer", "username: viewer\n  streamPath: '/a b'")]
-    [InlineData("username: viewer", "username: viewer\n  streamPath: '/a#b'")]
-    [InlineData("username: viewer", "username: viewer\n  stillPath: /x\\y")]
-    [InlineData("username: viewer", "username: viewer\n  port: -1")]
+    [InlineData("streamPath: /video/mjpeg", "streamPath: '/a b'")]
+    [InlineData("streamPath: /video/mjpeg", "streamPath: '/a#b'")]
+    [InlineData("stillPath: /video/snapshot", "stillPath: /x\\y")]
+    [InlineData("port: 4444", "port: -1")]
     [InlineData("address: camera.fixture.test", "address: 'bad host'")]
     public async Task An_incomplete_or_unusable_camera_declaration_is_refused_before_any_credential_or_request(string source, string replacement)
     {

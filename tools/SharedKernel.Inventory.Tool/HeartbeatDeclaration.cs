@@ -17,14 +17,14 @@ internal sealed record HeartbeatDeclaration(Uri Origin, string TokenRef, string 
     /// <exception cref="FormatException">A field is missing, unknown, duplicated or malformed.</exception>
     internal static async Task<HeartbeatDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "endpoint", "tokenRef", "services"], ["group", "address"], ct).ConfigureAwait(false);
+        var root = await SmokeDeclaration.Root(path, ["version", "endpoint", "tokenRef", "services", "group"], ["address"], ct).ConfigureAwait(false);
         var services = Items(root["services"]).Select(static node => Segment(node, "A service")).ToList();
         if (services.Count is 0 or > 16 || services.Distinct(StringComparer.Ordinal).Count() != services.Count)
         {
             throw new FormatException("Declare between one and sixteen distinct services.");
         }
 
-        var group = root.TryGetValue("group", out var value) ? Segment(value, "group") : "recovery";
+        var group = Segment(root["group"], "group");
         var address = root.TryGetValue("address", out var pinned) ? ParseAddress(Text(pinned)) : null;
         return new(SmokeDeclaration.Origin(root["endpoint"]), SmokeDeclaration.Reference(root["tokenRef"]), group, services, address);
     }

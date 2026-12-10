@@ -1,6 +1,6 @@
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Proves that each profile is exactly what the legacy generator wrote for two synthetic sites, and carries no credential.</summary>
+/// <summary>Proves that each profile is exactly the golden file for two synthetic sites, and carries no credential.</summary>
 public sealed class ProfileGoldenTests
 {
     [Theory]
@@ -35,7 +35,7 @@ public sealed class ProfileGoldenTests
     }
 
     [Fact]
-    public async Task A_name_with_an_apostrophe_is_written_as_the_legacy_generator_wrote_it()
+    public async Task A_name_with_an_apostrophe_is_written_as_the_golden_file_has_it()
     {
         var site = SyntheticSites.Named("alpha");
         using var fixture = GeneratorFixture.For(site);

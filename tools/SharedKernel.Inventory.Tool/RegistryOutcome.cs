@@ -6,8 +6,11 @@ internal enum RegistryOutcome
     /// <summary>The registry served a usable digest.</summary>
     Served,
 
-    /// <summary>The registry answered with an HTTP status that is not success, such as a tag that no longer exists.</summary>
+    /// <summary>The registry answered that the tag does not exist (404 or 410).</summary>
     Gone,
+
+    /// <summary>The registry refused the anonymous reader (401 or 403), which says nothing about whether the tag exists.</summary>
+    Denied,
 
     /// <summary>The registry did not answer within the deadline, or the connection failed.</summary>
     Unreachable,

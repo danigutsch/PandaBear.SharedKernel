@@ -15,7 +15,7 @@ internal static class DnsRecoveryCommandLine
         {
             var site = new Option<string>("--site") { Required = true, Description = "Private versioned recovery DNS declaration." };
             var service = new Option<string>("--service") { Required = true, Description = "Service key from the declaration whose name is overridden." };
-            var target = new Option<string>("--target") { DefaultValueFactory = _ => "standby", Description = "Where the name points: standby or primary. Pointing it at primary is the release." };
+            var target = new Option<string>("--target") { Required = true, Description = "Where the name points: a key of the declaration's targets. Pointing it at the primary one is the release." };
             var command = new Command(verb, verb switch
             {
                 "plan" => "Read the secondary server and print the override without changing it.",

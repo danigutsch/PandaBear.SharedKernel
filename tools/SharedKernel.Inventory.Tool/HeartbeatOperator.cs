@@ -14,7 +14,7 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="deadline">The deadline of the request, or <see langword="null"/> for ten seconds.</param>
 internal sealed class HeartbeatOperator(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null, TimeProvider? time = null, TimeSpan? deadline = null)
 {
-    private const string Unproven = "watchdog_delivery_unproven";
+    private const string Unproven = "delivery_unproven";
     private readonly TimeProvider clock = time ?? TimeProvider.System;
 
     /// <summary>Pushes one report and returns the process exit code.</summary>

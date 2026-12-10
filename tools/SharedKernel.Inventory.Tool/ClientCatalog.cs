@@ -41,7 +41,7 @@ internal sealed record ClientCatalog(IReadOnlyList<ClientEntry> Entries)
         }
 
         var clients = GeneratorMapping.List(fields["clients"], $"{service}: clients").Select(client => Client(service, client, directory)).ToArray();
-        var gaps = fields.TryGetValue("gaps", out var gapNode) ? Gaps(service, gapNode, declaration.Tracker) : [];
+        var gaps = fields.TryGetValue("gaps", out var gapNode) ? Gaps(service, gapNode, declaration) : [];
         return new(service, GeneratorValues.Line(fields["label"], $"{service}: label"), reach, host, status == "planned", fields.TryGetValue("app", out var app) ? GeneratorValues.Identifier(app, $"{service}: app") : null, clients, gaps);
     }
 
@@ -82,30 +82,30 @@ internal sealed record ClientCatalog(IReadOnlyList<ClientEntry> Entries)
         return installs.Count > 0 ? installs : throw new FormatException($"{what}: no install route.");
     }
 
-    private static Dictionary<string, string> Gaps(string service, YamlValue node, string tracker)
+    private static Dictionary<string, string> Gaps(string service, YamlValue node, ClientMatrixDeclaration declaration)
     {
         var gaps = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (key, value) in node.Entries)
         {
             var platform = GeneratorValues.Line(key, $"{service}: gap platform");
             var reason = string.Join(' ', GeneratorValues.Block(value, $"{service}: the {platform} gap").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (!ClientVocabulary.Platforms.Contains(platform) || !Decides(reason, tracker) || !gaps.TryAdd(platform, reason))
+            if (!ClientVocabulary.Platforms.Contains(platform) || !Decides(reason, declaration) || !gaps.TryAdd(platform, reason))
             {
-                throw new FormatException($"{service}: the {platform} gap must name a known platform once and open with \"Accepted.\" or \"Tracked as {tracker}<n>\".");
+                throw new FormatException($"{service}: the {platform} gap must name a known platform once and open with \"{declaration.AcceptedMarker}\" or \"{declaration.TrackerMarker}<n>\".");
             }
         }
 
         return gaps;
     }
 
-    private static bool Decides(string reason, string tracker)
+    private static bool Decides(string reason, ClientMatrixDeclaration declaration)
     {
-        if (reason.StartsWith("Accepted.", StringComparison.Ordinal) || reason.StartsWith("Accepted,", StringComparison.Ordinal))
+        if (reason.StartsWith(declaration.AcceptedMarker, StringComparison.Ordinal))
         {
             return true;
         }
 
-        var prefix = "Tracked as " + tracker;
+        var prefix = declaration.TrackerMarker;
         return reason.StartsWith(prefix, StringComparison.Ordinal) && reason.Length > prefix.Length && char.IsAsciiDigit(reason[prefix.Length]);
     }
 }

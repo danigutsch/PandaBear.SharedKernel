@@ -9,11 +9,6 @@ namespace SharedKernel.Inventory.Tool;
 /// </summary>
 internal static partial class ImageParityService
 {
-    // Services that hold data in memory and write it out on the way down. The engine default is ten seconds and then SIGKILL, which is fine for a reverse proxy and
-    // wrong for a database: a killed cluster replays its log on the next start. Matched by the last path segment of the image, not by the service name and not by a
-    // substring, because an exporter whose name contains "postgres" holds no data at all.
-    private static readonly Dictionary<string, int> GraceFloors = new(StringComparer.OrdinalIgnoreCase) { ["postgres"] = 60, ["valkey"] = 20, ["redis"] = 20, ["mariadb"] = 60, ["mysql"] = 60 };
-
     /// <summary>Returns every way the service breaks the contract.</summary>
     /// <param name="stack">The stack directory name.</param>
     /// <param name="name">The service name.</param>
@@ -42,15 +37,19 @@ internal static partial class ImageParityService
         }
         else
         {
-            Image(image.Text, service, stack, majors, section.Catalog?.StackSuffix, Fail);
+            Image(image.Text, service, (stack, majors, section.Catalog?.StackSuffix, section.StopGraceSeconds), Fail);
         }
 
         Mounts(ComposeYaml.Get(service, "volumes"), values, section.DataRootVariable, Fail);
         return findings;
     }
 
-    private static void Image(string image, YamlValue service, string stack, IReadOnlyDictionary<string, int> majors, string? suffix, Action<string> fail)
+    // A service that holds data in memory writes it out on the way down. The engine default is ten seconds and then SIGKILL, which is fine for a reverse proxy and wrong
+    // for a database: a killed cluster replays its log on the next start. The floors are declared and matched by the last path segment of the image, not by the service
+    // name and not by a substring, because an exporter whose name contains "postgres" holds no data at all.
+    private static void Image(string image, YamlValue service, (string Stack, IReadOnlyDictionary<string, int> Majors, string? Suffix, IReadOnlyDictionary<string, int> GraceFloors) context, Action<string> fail)
     {
+        var (stack, majors, suffix, graceFloors) = context;
         var (repository, tag, digest) = ImageName.SplitReference(image);
         if (tag.Length == 0 && digest.Length == 0)
         {
@@ -62,7 +61,7 @@ internal static partial class ImageParityService
         }
 
         var last = repository[(repository.LastIndexOf('/', StringComparison.Ordinal) + 1)..];
-        if (GraceFloors.TryGetValue(last, out var floor))
+        if (graceFloors.TryGetValue(last, out var floor))
         {
             Stateful(last, floor, service, fail);
         }

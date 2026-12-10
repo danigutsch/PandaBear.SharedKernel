@@ -23,9 +23,10 @@ internal sealed class AuthentikFixture : IDisposable
               - authentik.io/outposts/embedded
           liveOnly:
             - kind: brand
-              identity: legacy.test
+              identity: console.test
               reason: made in the console before blueprints existed
         blueprints:
+          pathPrefix: custom/
           instances:
             - custom/groups.yaml
             - custom/apps.yaml

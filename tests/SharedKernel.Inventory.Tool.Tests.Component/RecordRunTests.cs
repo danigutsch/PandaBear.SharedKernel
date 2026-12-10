@@ -288,12 +288,14 @@ public sealed class RecordRunTests
     }
 
     [Fact]
-    public async Task Without_a_prefix_the_series_use_the_default_one()
+    public async Task A_declaration_without_a_prefix_is_refused_and_nothing_is_sent_or_written()
     {
         using var fixture = new RecordRunFixture();
 
-        await fixture.Run(["--lane", "x", "--exit-code", "0"], RecordRunFixture.Declaration.Replace("prefix: homelab_apply_lane", "", StringComparison.Ordinal));
+        var result = await fixture.Run(["--lane", "x", "--exit-code", "0"], RecordRunFixture.Declaration.Replace("prefix: homelab_apply_lane", "", StringComparison.Ordinal));
 
-        fixture.Store.Requests.ShouldHaveSingleItem().Body.ShouldStartWith("apply_lane_last_run_timestamp_seconds{lane=\"x\"} ", StringComparison.Ordinal);
+        result.Exit.ShouldBe(1);
+        fixture.Store.Requests.ShouldBeEmpty();
+        File.Exists(fixture.StatePath).ShouldBeFalse();
     }
 }

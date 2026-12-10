@@ -56,7 +56,7 @@ public sealed class HeartbeatTests
 
         result.Exit.ShouldBe(1);
         result.Report!["Ok"]!.GetValue<bool>().ShouldBeFalse();
-        result.Report["Error"]!.GetValue<string>().ShouldBe("watchdog_delivery_unproven");
+        result.Report["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
         fixture.Server.Results.ShouldBeEmpty();
     }
 
@@ -71,7 +71,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         result.Exit.ShouldBe(1);
-        result.Report!["Error"]!.GetValue<string>().ShouldBe("watchdog_delivery_unproven");
+        result.Report!["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
         fixture.Server.Requests.ShouldHaveSingleItem();
     }
 
@@ -106,7 +106,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         result.Exit.ShouldBe(1);
-        result.Report!["Error"]!.GetValue<string>().ShouldBe("watchdog_delivery_unproven");
+        result.Report!["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
     }
 
     [Theory]
@@ -137,7 +137,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(token: token);
 
         result.Exit.ShouldBe(1);
-        result.Report!["Error"]!.GetValue<string>().ShouldBe("watchdog_delivery_unproven");
+        result.Report!["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -198,7 +198,7 @@ public sealed class HeartbeatTests
     {
         using var fixture = new HeartbeatFixture();
 
-        var result = await fixture.Run(declaration: HeartbeatFixture.Declaration + "\ngroup: standby-recovery\n");
+        var result = await fixture.Run(declaration: HeartbeatFixture.Declaration.Replace("group: recovery", "group: standby-recovery", StringComparison.Ordinal));
 
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Results.Keys.ShouldHaveSingleItem().ShouldBe("standby-recovery_vaultwarden-controller");

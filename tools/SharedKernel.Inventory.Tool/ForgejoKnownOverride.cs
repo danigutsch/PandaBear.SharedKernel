@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>A merge that landed before its required checks were green and that someone has looked at, so the audit reports it without failing.</summary>
 /// <param name="Repository">The <c>owner/name</c> of the repository.</param>
 /// <param name="Pull">The number of the merged pull request.</param>
-/// <param name="Reason">Why the merge is excused; a declaration may leave it out, as the legacy script did, and the audit then prints none.</param>
+/// <param name="Reason">Why the merge is excused; an excuse without a reason is refused, because an unexplained override is the thing the audit exists to show.</param>
 /// <param name="MergedAt">When the merge happened, as a record for the reader; the audit identifies a merge by repository and number only.</param>
 internal sealed record ForgejoKnownOverride(string Repository, long Pull, string Reason, DateTimeOffset? MergedAt)
 {
@@ -18,7 +18,7 @@ internal sealed record ForgejoKnownOverride(string Repository, long Pull, string
         var entries = new List<ForgejoKnownOverride>();
         foreach (var item in Items(node))
         {
-            var fields = Fields(item, ["repo", "pull"], ["reason", "mergedAt"]);
+            var fields = Fields(item, ["repo", "pull", "reason"], ["mergedAt"]);
             var pull = Count(fields["pull"], int.MaxValue);
             if (pull == 0)
             {
@@ -33,7 +33,7 @@ internal sealed record ForgejoKnownOverride(string Repository, long Pull, string
                     : throw new FormatException("A known override's mergedAt is not a timestamp.");
             }
 
-            entries.Add(new(ForgejoSite.RepositoryName(fields["repo"]), pull, fields.TryGetValue("reason", out var reason) ? ForgejoSite.Bounded(reason, "A known override's reason is invalid.") : string.Empty, merged));
+            entries.Add(new(ForgejoSite.RepositoryName(fields["repo"]), pull, ForgejoSite.Bounded(fields["reason"], "A known override's reason is invalid."), merged));
         }
 
         if (entries.Select(static entry => (entry.Repository, entry.Pull)).Distinct().Count() != entries.Count)

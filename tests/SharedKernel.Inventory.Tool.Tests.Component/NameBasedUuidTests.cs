@@ -1,6 +1,6 @@
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Proves the profile identifiers against RFC 9562 and against the values that Python's <c>uuid5</c> gave the legacy generator.</summary>
+/// <summary>Proves the profile identifiers against RFC 9562 and against fixed values that were computed independently.</summary>
 public sealed class NameBasedUuidTests
 {
     [Theory]

@@ -15,7 +15,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify");
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("MANAGED property mapping Default email scope: authentik.io/providers/oauth2/scope-email", StringComparison.Ordinal);
-        result.Output.ShouldContain("LIVE-ONLY brand legacy.test: made in the console before blueprints existed", StringComparison.Ordinal);
+        result.Output.ShouldContain("LIVE-ONLY brand console.test: made in the console before blueprints existed", StringComparison.Ordinal);
         result.Output.ShouldContain("OK 4 declared, 1 managed by authentik, 1 recorded live-only, 0 unaccounted", StringComparison.Ordinal);
     }
 
@@ -224,7 +224,7 @@ public sealed class AuthentikAuditTests
         var declaration = AuthentikFixture.Declaration[..AuthentikFixture.Declaration.IndexOf("  liveOnly:", StringComparison.Ordinal)];
         var result = await f.Run("audit", "verify", declaration);
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("UNACCOUNTED brand legacy.test", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNACCOUNTED brand console.test", StringComparison.Ordinal);
     }
 
     [Theory]

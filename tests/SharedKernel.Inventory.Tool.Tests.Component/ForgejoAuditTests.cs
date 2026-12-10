@@ -40,11 +40,11 @@ public sealed class ForgejoAuditTests
     }
 
     [Fact]
-    public async Task A_known_override_needs_no_reason_and_excuses_only_its_own_repository_and_number()
+    public async Task A_known_override_excuses_only_its_own_repository_and_number()
     {
         using var f = new ForgejoFixture();
         f.Forge.AddMerge("acme/widgets", 12, "2026-03-01T10:00:00Z", "a1", FakeForgejo.Status(Context, "success", "2026-03-01T10:20:00Z"));
-        (await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12, reason: null)))).ExitCode.ShouldBe(0);
+        (await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12)))).ExitCode.ShouldBe(0);
         (await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(11)))).ExitCode.ShouldBe(1);
         (await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12).Replace("acme/widgets", "acme/scratch", StringComparison.Ordinal)))).ExitCode.ShouldBe(1);
     }
@@ -207,6 +207,8 @@ public sealed class ForgejoAuditTests
     [InlineData("    - repo: acme/widgets\n      pull: 3\n    - repo: acme/widgets\n      pull: 3\n")]
     [InlineData("    - repo: widgets\n      pull: 3\n")]
     [InlineData("    - repo: acme/widgets\n      pull: 3\n      reason: ~\n")]
+    [InlineData("    - repo: acme/widgets\n      pull: 3\n")]
+    [InlineData("    - repo: acme/widgets\n      pull: 3\n      reason: ''\n")]
     public async Task An_invalid_known_override_never_reads_the_credential_or_starts_the_transport(string entries)
     {
         using var f = new ForgejoFixture();

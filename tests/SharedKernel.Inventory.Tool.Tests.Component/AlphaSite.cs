@@ -1,6 +1,6 @@
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>A synthetic site named <c>alpha</c>: the declaration and catalogs that the generators read, and the exact files that the legacy scripts wrote for them.</summary>
+/// <summary>A synthetic site named <c>alpha</c>: the declaration and catalogs that the generators read, and the exact files that the generators write for them.</summary>
 internal static class AlphaSite
 {
     /// <summary>Creates the site.</summary>
@@ -27,12 +27,14 @@ internal static class AlphaSite
                   email: cy@alpha.example.test
                   groups: ["alpha-admins"]
             dav:
+              outputDirectory: tmp
               group: alpha-family
               namespace: test.alpha.dav
               hostLabel: cal
               organization: Alpha Lab
               description: "CalDAV and CardDAV accounts for the alpha server."
             bookmarks:
+              outputDirectory: tmp
               webdavPath: remote.php/webdav/
               bookmarkFile: Bookmarks/bookmarks.xbel
               group: alpha-family
@@ -51,7 +53,8 @@ internal static class AlphaSite
               output: docs/architecture/client-matrix.md
               appsFile: inventory/group_vars/nas/apps.yml
               standbyFile: inventory/group_vars/standby/main.yml
-              tracker: 'tracker #'
+              acceptedMarker: 'Accepted.'
+              trackerMarker: 'Tracked as tracker #'
               familyGroup: Family
               portalCatalog: inventory/group_vars/nas/portal-catalog.yml
               hosts:
@@ -67,7 +70,7 @@ internal static class AlphaSite
               endpoints: inventory/group_vars/all/lab-interface.yml
               portalCatalog: inventory/group_vars/nas/portal-catalog.yml
               dhcpFile: inventory/group_vars/nas/technitium-dhcp.yml
-              generatedBy: scripts/lab_interface.py
+              generatedBy: inventory catalog interface
               source: inventory/group_vars/all/lab-interface.yml
               output: docs/architecture/lab-interface.json
 
@@ -174,7 +177,7 @@ internal static class AlphaSite
                     Accepted. Upstream ships no desktop app; the web UI is the desktop
                     lane.
                   macos: |
-                    Accepted, same as windows.
+                    Accepted. Same as windows.
                   linux: "Tracked as tracker #12 for later."
               - service: files
                 label: Files (OpenCloud)
@@ -490,7 +493,7 @@ internal static class AlphaSite
             **Photos (Immich)**
 
             - Windows: Accepted. Upstream ships no desktop app; the web UI is the desktop lane.
-            - macOS: Accepted, same as windows.
+            - macOS: Accepted. Same as windows.
             - Linux: Tracked as tracker #12 for later.
 
             **Files (OpenCloud)**
@@ -533,7 +536,7 @@ internal static class AlphaSite
             """,
             ["docs/architecture/lab-interface.json"] = """
             {
-              "generated_by": "scripts/lab_interface.py",
+              "generated_by": "inventory catalog interface",
               "source": "inventory/group_vars/all/lab-interface.yml",
               "domain": "alpha.example.test",
               "resolvers": [

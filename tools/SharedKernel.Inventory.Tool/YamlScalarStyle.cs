@@ -2,8 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>Writes a one-line string as a block-context YAML scalar by the rules of PyYAML's <c>safe_dump</c> with unicode allowed and no line folding: plain when that cannot change its meaning, otherwise single-quoted.</summary>
-/// <remarks>The rules are the scalar analysis and implicit resolution of PyYAML 6, ported for one-line printable text, which is all the generators accept. A value that would read back as a boolean, number, null or date, or that holds an indicator, is quoted.</remarks>
+/// <summary>Writes a one-line string as a block-context YAML scalar with unicode allowed and no line folding: plain when that cannot change its meaning, otherwise single-quoted.</summary>
+/// <remarks>The rules follow the YAML 1.1 scalar analysis and implicit resolution (so <c>yes</c>, <c>on</c> and <c>~</c> are quoted too) for one-line printable text, which is all the generators accept. A value that would read back as a boolean, number, null or date, or that holds an indicator, is quoted.</remarks>
 internal static partial class YamlScalarStyle
 {
 

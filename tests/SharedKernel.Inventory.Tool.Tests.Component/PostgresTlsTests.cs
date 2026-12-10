@@ -214,10 +214,10 @@ public sealed class PostgresTlsTests
     {
         using var f = new PostgresTlsFixture();
         (await f.Mint("out")).ExitCode.ShouldBe(0);
-        var result = await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [192.0.2.34, 192.0.2.35, other.example.test]\n");
+        var result = await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [192.0.2.34, 192.0.2.35, other.example.test]\ndays: 30\n");
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the certificate does not cover 192.0.2.35, other.example.test; a client with sslmode=verify-full would refuse it", StringComparison.Ordinal);
-        (await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [DB.Example.Test]\n")).ExitCode.ShouldBe(0);
+        (await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [DB.Example.Test]\ndays: 30\n")).ExitCode.ShouldBe(0);
     }
 
     [Fact(SkipUnless = nameof(Unix), Skip = "File modes are a Unix concept.")]
@@ -276,18 +276,19 @@ public sealed class PostgresTlsTests
     }
 
     [Theory]
-    [InlineData("version: 2\nsubject: a\nnames: [192.0.2.1]\n")]
+    [InlineData("version: 2\nsubject: a\nnames: [192.0.2.1]\ndays: 30\n")]
     [InlineData("version: 1\nsubject: a\n")]
-    [InlineData("version: 1\nsubject: a\nnames: []\n")]
-    [InlineData("version: 1\nsubject: a\nnames: [192.0.2.1]\nsurprise: 1\n")]
-    [InlineData("version: 1\nsubject: 'a,CN=b'\nnames: [192.0.2.1]\n")]
-    [InlineData("version: 1\nsubject: a\nnames: ['1']\n")]
-    [InlineData("version: 1\nsubject: a\nnames: [192.0.2.1, 192.0.2.1]\n")]
-    [InlineData("version: 1\nsubject: a\nnames: ['*.example.test']\n")]
-    [InlineData("version: 1\nsubject: a\nnames: [-bad.example.test]\n")]
+    [InlineData("version: 1\nsubject: a\nnames: []\ndays: 30\n")]
+    [InlineData("version: 1\nsubject: a\nnames: [192.0.2.1]\nsurprise: 1\ndays: 30\n")]
+    [InlineData("version: 1\nsubject: 'a,CN=b'\nnames: [192.0.2.1]\ndays: 30\n")]
+    [InlineData("version: 1\nsubject: a\nnames: ['1']\ndays: 30\n")]
+    [InlineData("version: 1\nsubject: a\nnames: [192.0.2.1, 192.0.2.1]\ndays: 30\n")]
+    [InlineData("version: 1\nsubject: a\nnames: ['*.example.test']\ndays: 30\n")]
+    [InlineData("version: 1\nsubject: a\nnames: [-bad.example.test]\ndays: 30\n")]
     [InlineData("version: 1\nsubject: a\nnames: [192.0.2.1]\ndays: 0\n")]
     [InlineData("version: 1\nsubject: a\nnames: [192.0.2.1]\ndays: 3651\n")]
     [InlineData("version: 1\nsubject: a\nnames: [192.0.2.1]\ndays: ten\n")]
+    [InlineData("version: 1\nsubject: a\nnames: [192.0.2.1]\n")]
     public async Task An_invalid_declaration_stops_both_commands_before_any_file_is_touched(string declaration)
     {
         using var f = new PostgresTlsFixture();

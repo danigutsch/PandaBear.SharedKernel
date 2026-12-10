@@ -81,15 +81,15 @@ internal sealed partial class StandbyAccessCheck(StandbyAccessDeclaration declar
     {
         if (entry.ContainsKey("stack"))
         {
-            var stack = PolicyNodes.PythonText(PolicyNodes.Get(entry, "stack"));
-            var key = PolicyNodes.PythonText(PolicyNodes.Get(entry, "envKey"));
+            var stack = PolicyNodes.ComparableText(PolicyNodes.Get(entry, "stack"));
+            var key = PolicyNodes.ComparableText(PolicyNodes.Get(entry, "envKey"));
             var source = $"stacks[{stack}].env.{key}";
             return Binds().TryGetValue((stack, key), out var bind) ? (source, Normalise(bind), null) : (source, null, $"no {key} in the {stack} stack env");
         }
 
         if (entry.ContainsKey("variable"))
         {
-            var variable = PolicyNodes.PythonText(PolicyNodes.Get(entry, "variable"));
+            var variable = PolicyNodes.ComparableText(PolicyNodes.Get(entry, "variable"));
             if (!observation.Variables.TryGetPropertyValue(variable, out var value))
             {
                 return (variable, null, $"the observation declares no variable {variable}");
@@ -136,7 +136,7 @@ internal sealed partial class StandbyAccessCheck(StandbyAccessDeclaration declar
         {
             foreach (var (key, value) in environment.Where(pair => declaration.BindKeys.Matches(pair.Key)))
             {
-                binds[(stack, key)] = PolicyNodes.PythonText(value);
+                binds[(stack, key)] = PolicyNodes.ComparableText(value);
             }
         }
 
@@ -150,7 +150,7 @@ internal sealed partial class StandbyAccessCheck(StandbyAccessDeclaration declar
             .Select(pair => pair.Value)
             .OfType<JsonObject>()
             .Where(entry => entry.ContainsKey("stack"))
-            .Select(entry => (PolicyNodes.PythonText(PolicyNodes.Get(entry, "stack")), PolicyNodes.PythonText(PolicyNodes.Get(entry, "envKey"))))
+            .Select(entry => (PolicyNodes.ComparableText(PolicyNodes.Get(entry, "stack")), PolicyNodes.ComparableText(PolicyNodes.Get(entry, "envKey"))))
             .ToHashSet();
         foreach (var ((stack, key), bind) in Binds().OrderBy(pair => pair.Key.Stack, StringComparer.Ordinal).ThenBy(pair => pair.Key.Key, StringComparer.Ordinal))
         {

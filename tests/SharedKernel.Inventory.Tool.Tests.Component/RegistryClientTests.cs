@@ -74,7 +74,7 @@ public sealed class RegistryClientTests
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL GONE", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL DENIED", StringComparison.Ordinal);
         result.Output.ShouldContain("answered 401", StringComparison.Ordinal);
     }
 
@@ -133,7 +133,7 @@ public sealed class RegistryClientTests
         (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
         f.Registry.SilentContaining = null;
         f.Registry.TokenStatus = System.Net.HttpStatusCode.InternalServerError;
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain("FAIL GONE", StringComparison.Ordinal);
+        (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
         f.Registry.PingStatus = 500;
         var ping = await f.Run("pins verify", Pins(ComposeSource(File)));
         ping.ExitCode.ShouldBe(1);
@@ -168,7 +168,8 @@ public sealed class RegistryClientTests
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("registry answered 401 for this tag", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL DENIED", StringComparison.Ordinal);
+        result.Output.ShouldContain("registry answered 401", StringComparison.Ordinal);
         f.Registry.Requests.ShouldNotContain(request => request.Contains("auth.example.test", StringComparison.Ordinal));
     }
 
@@ -182,5 +183,28 @@ public sealed class RegistryClientTests
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
         (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
         f.Registry.Requests[1].ShouldBe("GET http://127.0.0.1:9/token?account=anonymous&scope=repository%3Ateam%2Fweb%3Apull&service=registry.example.test");
+    }
+
+    [Theory]
+    [InlineData(401, "DENIED")]
+    [InlineData(403, "DENIED")]
+    [InlineData(404, "GONE")]
+    [InlineData(410, "GONE")]
+    [InlineData(429, "UNUSABLE")]
+    [InlineData(503, "UNUSABLE")]
+    public async Task A_refused_manifest_read_is_worded_by_what_the_status_says(int status, string verdict)
+    {
+        using var f = new ImagesFixture();
+        f.Registry.Serve(Web, "1.2.3", Digest('a'));
+        f.Registry.ManifestStatus = status;
+        f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
+        var result = await f.Run("pins verify", Pins(ComposeSource(File)));
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain($"FAIL {verdict} ", StringComparison.Ordinal);
+        result.Output.ShouldContain($"registry answered {status}", StringComparison.Ordinal);
+        if (verdict == "DENIED")
+        {
+            result.Output.ShouldNotContain("GONE", StringComparison.Ordinal);
+        }
     }
 }

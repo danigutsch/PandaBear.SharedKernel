@@ -16,13 +16,18 @@ public sealed class ImagesDeclarationTests
     [InlineData("version: 1\npins:\n  sources:\n    - kind: variables\n      file: a.yml\n")]
     [InlineData("version: 1\npins:\n  sources:\n    - kind: compose\n      file: a.yaml\n  exceptions:\n    - repository: a b\n      reason: x\n")]
     [InlineData("version: 1\npublished:\n  file: a.yml\n  token: abc\n")]
-    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: BAD-NAME\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: BAD-NAME\n  stopGraceSeconds: {}\n")]
     [InlineData("version: 1\nparity:\n  composeRoot: compose\n")]
-    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  configOnly:\n    - name: gatus\n")]
-    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  catalog: catalog.yml\n")]
-    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  catalog:\n    file: c.yml\n    list: a\n    sections: s\n")]
-    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  catalog:\n    file: c.yml\n    list: a b\n    sections: s\n    selector: x\n")]
-    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  catalog:\n    file: c.yml\n    list: a\n    sections: s\n    selector: x\n    stackSuffix: two words\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: [postgres]\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: {postgres: 0}\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: {postgres: soon}\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: {team/postgres: 60}\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: {}\n  configOnly:\n    - name: gatus\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: {}\n  catalog: catalog.yml\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: {}\n  catalog:\n    file: c.yml\n    list: a\n    sections: s\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: {}\n  catalog:\n    file: c.yml\n    list: a b\n    sections: s\n    selector: x\n")]
+    [InlineData("version: 1\nparity:\n  composeRoot: compose\n  dataRootVariable: ROOT\n  stopGraceSeconds: {}\n  catalog:\n    file: c.yml\n    list: a\n    sections: s\n    selector: x\n    stackSuffix: two words\n")]
     [InlineData("version: 1\npins:\n  sources:\n    - kind: catalog\n      file: a.yml\n      tagKey: \"a: b\"\n")]
     [InlineData("version: 1\npins:\n  sources:\n    - kind: variables\n      file: a.yml\n      prefix: x_\n      suffix: bad suffix\n")]
     [InlineData("version: 1\npublished:\n  file: a.yml\npublished:\n  file: b.yml\n")]
@@ -81,6 +86,7 @@ public sealed class ImagesDeclarationTests
             parity:
               composeRoot: compose
               dataRootVariable: DATA_ROOT
+              stopGraceSeconds: {postgres: 60}
               catalog:
                 file: catalog.yml
                 list: apps

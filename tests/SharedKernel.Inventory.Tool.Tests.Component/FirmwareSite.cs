@@ -10,7 +10,7 @@ internal static class FirmwareSite
 
     /// <summary>Creates a roster.</summary>
     /// <param name="devices">The devices, each as a flow mapping.</param>
-    internal static string Roster(params string[] devices) => "version: 1\ndevices:\n" + string.Concat(devices.Select(static d => $"  - {d}\n"));
+    internal static string Roster(params string[] devices) => "version: 1\nstaleAfterDays: 90\ndevices:\n" + string.Concat(devices.Select(static d => $"  - {d}\n"));
 
     /// <summary>Creates a device that has a reader.</summary>
     /// <param name="name">The device name.</param>

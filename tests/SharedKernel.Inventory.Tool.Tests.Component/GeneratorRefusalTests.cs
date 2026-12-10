@@ -31,7 +31,7 @@ public sealed class GeneratorRefusalTests
     [Theory]
     [InlineData("inventory/group_vars/nas/client-catalog.yml", "channel: fdroid, ref: app.example.immich", "channel: play, ref: app.example.immich", "catalog clients", "a route that platform has")]
     [InlineData("inventory/group_vars/nas/client-catalog.yml", "linux: Accepted. Browser only.", "linux: Maybe later.", "catalog clients", "open with \"Accepted.\"")]
-    [InlineData("inventory/group_vars/nas/client-catalog.yml", "      macos: |\n        Accepted, same as windows.\n", "", "catalog clients", "no client and no gap reason for [macos]")]
+    [InlineData("inventory/group_vars/nas/client-catalog.yml", "      macos: |\n        Accepted. Same as windows.\n", "", "catalog clients", "no client and no gap reason for [macos]")]
     [InlineData("inventory/group_vars/nas/client-catalog.yml", "  - service: mail\n", "  - service: photos\n", "catalog clients", "tags a service twice")]
     [InlineData("inventory/group_vars/nas/client-catalog.yml", "  - service: mail\n", "  - service: nowhere\n", "catalog clients", "must be a portal host")]
     [InlineData("inventory/group_vars/nas/client-catalog.yml", "app: immich", "app: ghost", "catalog clients", "not deployed by either file")]

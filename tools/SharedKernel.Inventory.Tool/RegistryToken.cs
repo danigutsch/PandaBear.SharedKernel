@@ -33,7 +33,7 @@ internal sealed partial class RegistryToken(RegistryTransport transport)
 
             if (ping.Status is not 401 and (< 200 or > 299))
             {
-                return (null, RegistryAnswer.Gone(ping.Status));
+                return (null, RegistryAnswer.Refused(ping.Status));
             }
 
             challenge = ping.Status == 401 ? Parse(ping.Challenge) : null;
@@ -65,7 +65,7 @@ internal sealed partial class RegistryToken(RegistryTransport transport)
 
         if (answer.Status is < 200 or > 299)
         {
-            return (null, RegistryAnswer.Gone(answer.Status));
+            return (null, RegistryAnswer.Refused(answer.Status));
         }
 
         var token = Extract(answer.Body);

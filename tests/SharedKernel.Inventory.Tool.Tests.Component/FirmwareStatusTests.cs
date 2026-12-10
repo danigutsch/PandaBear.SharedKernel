@@ -35,7 +35,7 @@ public sealed class FirmwareStatusTests
     }
 
     [Fact]
-    public async Task A_declared_window_replaces_the_default()
+    public async Task A_declared_window_decides_when_a_reading_is_stale()
     {
         var roster = "version: 1\nstaleAfterDays: 10\ndevices:\n  - " + Device("a", Reading("1", "2026-08-15"), "{version: \"1\"}") + "\n";
 
@@ -104,7 +104,7 @@ public sealed class FirmwareStatusTests
     [Fact]
     public async Task An_empty_roster_says_so()
     {
-        var run = await Run("version: 1\ndevices: []\n", "--today", Today);
+        var run = await Run("version: 1\nstaleAfterDays: 90\ndevices: []\n", "--today", Today);
 
         run.ExitCode.ShouldBe(0);
         run.Output.ShouldBe("no devices in the roster\n");

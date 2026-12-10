@@ -14,8 +14,8 @@ internal sealed record RecordRunDeclaration(Uri PushUrl, string StateFile, strin
     /// <exception cref="FormatException">A field is missing, unknown or malformed.</exception>
     internal static async Task<RecordRunDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "pushUrl", "stateFile"], ["prefix"], ct).ConfigureAwait(false);
-        var prefix = root.TryGetValue("prefix", out var value) ? Text(value) : "apply_lane";
+        var root = await SmokeDeclaration.Root(path, ["version", "pushUrl", "stateFile", "prefix"], [], ct).ConfigureAwait(false);
+        var prefix = Text(root["prefix"]);
         if (!Uri.TryCreate(Text(root["pushUrl"]), UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https") || url.Host.Length == 0
             || url.UserInfo.Length != 0 || url.Query.Length != 0 || url.Fragment.Length != 0)
         {
