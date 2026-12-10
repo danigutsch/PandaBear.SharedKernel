@@ -1,0 +1,188 @@
+using System.Net;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves each way that the code exchange, the session identity and the vault item can be wrong, one at a time.</summary>
+public sealed class RecoveryBranchTests
+{
+    [Fact]
+    public async Task User_info_that_fails_or_names_somebody_else_is_rejected()
+    {
+        using var f = new RecoveryFixture();
+        f.Authentik.UserInfoStatus = HttpStatusCode.Forbidden;
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 403)", StringComparison.Ordinal);
+        f.Authentik.UserInfoStatus = null;
+        f.Authentik.UserInfoUser = "someone-else";
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the user-info answer does not name the signed-in identity", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("<html>")]
+    [InlineData("{}")]
+    [InlineData("""{"access_token":"access-value"}""")]
+    [InlineData("""{"id_token":"a.b.c"}""")]
+    [InlineData("""{"access_token":"","id_token":"a.b.c"}""")]
+    [InlineData("""{"access_token":"x","id_token":""}""")]
+    [InlineData("""[1]""")]
+    public async Task A_token_answer_without_both_tokens_is_rejected(string body)
+    {
+        using var f = new RecoveryFixture();
+        f.Authentik.TokenBody = body;
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the token request of client-one issued no access token and ID token (HTTP 200)", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_discovery_document_that_is_not_served_or_names_another_token_endpoint_is_rejected()
+    {
+        using var f = new RecoveryFixture();
+        f.Authentik.DiscoveryStatus = HttpStatusCode.NotFound;
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        f.Authentik.DiscoveryStatus = HttpStatusCode.OK;
+        f.Authentik.TokenEndpoint = "https://auth.test/other/token/";
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        f.Authentik.TokenEndpoint = "https://auth.test/application/o/token/";
+        f.Authentik.Issuer = "http://auth.test/application/o/app-one/";
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        f.Authentik.Issuer = "https://auth.test:8443/application/o/app-one/";
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        f.Authentik.Issuer = "not a uri";
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("code=code-value&state=other", "/callback")]
+    [InlineData("error=access_denied&state=x", "/callback")]
+    [InlineData("state=x", "/callback")]
+    [InlineData("code=code-value&state=STATE", "/elsewhere")]
+    public async Task An_authorization_that_does_not_end_in_a_code_on_the_registered_callback_is_rejected(string query, string path)
+    {
+        using var f = new RecoveryFixture();
+        f.Authentik.CallbackQuery = query?.Replace("STATE", "x", StringComparison.Ordinal);
+        f.Authentik.CallbackPath = path;
+        var result = await f.Run("authentik");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL REJECTED: app-one authorization did not end in a code at the registered callback with the original state", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_session_whose_identity_cannot_be_read_is_rejected()
+    {
+        using var f = new RecoveryFixture();
+        f.Authentik.MeStatus = HttpStatusCode.InternalServerError;
+        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the flow completed but the session identifies ''", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("http://auth.test/x")]
+    [InlineData("https://auth.test:8443/x")]
+    [InlineData("https://user@auth.test/x")]
+    [InlineData("https://auth.test/x#fragment")]
+    public async Task A_target_that_differs_in_scheme_port_credentials_or_fragment_leaves_the_origin(string target)
+    {
+        using var f = new RecoveryFixture();
+        f.Authentik.FlowRedirect = target;
+        var result = await f.Run("authentik");
+        result.Output.ShouldContain("FAIL UNPROVEN: A request would have left the declared origin.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"access_token":null}""")]
+    [InlineData("[]")]
+    [InlineData("""{"access_token":""}""")]
+    public async Task A_vault_sign_in_without_a_token_is_rejected(string body)
+    {
+        using var f = new RecoveryFixture();
+        f.Vault.TokenBody = body;
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the test account's API key was not accepted (HTTP 200)", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_item_with_another_ID_or_a_malformed_name_is_rejected()
+    {
+        using var f = new RecoveryFixture();
+        f.Vault.ServedId = "44444444-4444-4444-8444-444444444444";
+        (await f.Run("vaultwarden")).Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
+        f.Vault.ServedId = FakeRecoveryVault.CipherId;
+        f.Vault.Name = "plain";
+        (await f.Run("vaultwarden")).Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_attachment_that_is_not_listed_or_has_no_address_is_rejected()
+    {
+        using var f = new RecoveryFixture();
+        f.Vault.NoAttachments = true;
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
+        f.Vault.NoAttachments = false;
+        f.Vault.AttachmentWithoutUrl = true;
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_declaration_with_only_a_vault_section_reads_the_vault_and_refuses_the_identity_provider()
+    {
+        using var f = new RecoveryFixture();
+        var only = RecoveryFixture.Declaration[..RecoveryFixture.Declaration.IndexOf("authentik:", StringComparison.Ordinal)] + RecoveryFixture.Declaration[RecoveryFixture.Declaration.IndexOf("vaultwarden:", StringComparison.Ordinal)..];
+        (await f.Run("vaultwarden", only)).ExitCode.ShouldBe(0);
+        (await f.Run("authentik", only)).Output.ShouldContain("The declaration has no authentik section.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"token":7}""")]
+    [InlineData("""[1]""")]
+    [InlineData("""{"token":""}""")]
+    [InlineData("""not json""")]
+    public async Task A_single_sign_on_answer_without_a_text_token_is_rejected(string body)
+    {
+        using var f = new VaultwardenSmokeFixture();
+        f.Vault.SsoBody = body;
+        var result = await f.Run();
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("and no token: single sign-on is off or not configured", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_username_may_use_every_allowed_punctuation_mark_and_an_email_may_be_long_but_not_too_long()
+    {
+        using var f = new RecoveryFixture();
+        var accepted = RecoveryFixture.Declaration.Replace("username: tester", "username: a-b_c.d@e+f", StringComparison.Ordinal).Replace("email: tester@example.test", $"email: {new string('x', 240)}@example.test", StringComparison.Ordinal);
+        (await f.Run("vaultwarden", accepted)).Output.ShouldNotContain("Invalid recovery declaration", StringComparison.Ordinal);
+        var tooLong = RecoveryFixture.Declaration.Replace("email: tester@example.test", $"email: {new string('x', 250)}@example.test", StringComparison.Ordinal);
+        (await f.Run("vaultwarden", tooLong)).Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("abc")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag")]
+    public async Task A_digest_that_is_not_sixty_four_lower_case_hexadecimal_digits_is_refused(string digest)
+    {
+        using var f = new RecoveryFixture();
+        var declaration = System.Text.RegularExpressions.Regex.Replace(RecoveryFixture.Declaration, "sha256: .*", $"sha256: {digest}");
+        (await f.Run("vaultwarden", declaration)).Output.ShouldContain("attachment.sha256 must be 64 lower-case hexadecimal digits.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_commands_build_with_their_default_operators()
+    {
+        RecoveryCommandLine.Create().Name.ShouldBe("recovery");
+        VaultwardenCommandLine.Create().Name.ShouldBe("vaultwarden");
+    }
+
+    [Theory]
+    [InlineData("sha256: ", "sha256: A")]
+    [InlineData("email: tester@example.test", "email: a@b@example.test")]
+    [InlineData("userId: 11111111-1111-4111-8111-111111111111", "userId: 11111111-1111-4111-8111-11111111111")]
+    [InlineData("email: tester@example.test", "email: 'te ster@example.test'")]
+    [InlineData("email: tester@example.test", "email: 'tester'")]
+    [InlineData("username: tester", "username: 'te!ster'")]
+    [InlineData("sha256: ", "sha256: g")]
+    public async Task More_invalid_vault_declarations_are_refused_before_any_credential_is_read(string source, string invalid)
+    {
+        using var f = new RecoveryFixture();
+        var result = await f.Run("vaultwarden", RecoveryFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal));
+        result.Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
+        f.SecretReads.ShouldBe(0);
+    }
+}

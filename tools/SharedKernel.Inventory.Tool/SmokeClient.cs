@@ -8,9 +8,8 @@ namespace SharedKernel.Inventory.Tool;
 /// Sends single GET requests, and the few POST requests that a check declares, with a deadline per request. It follows no redirect, keeps no
 /// cookie and treats any HTTP status as an answer; a missing answer is the status zero, which no check treats as healthy.
 /// </summary>
-internal sealed class SmokeClient(HttpClient http, TimeSpan deadline, string agent)
+internal sealed class SmokeClient(HttpClient http, TimeSpan deadline, string agent, int maxBytes = 262_144)
 {
-    private const int MaxBytes = 262_144;
 
     /// <summary>Reads one URL.</summary>
     /// <param name="url">The absolute URL.</param>
@@ -55,15 +54,26 @@ internal sealed class SmokeClient(HttpClient http, TimeSpan deadline, string age
             }
 
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-            var bytes = await BoundedReader.ReadContent(response.Content, MaxBytes, limit.Token).ConfigureAwait(false);
+            var bytes = await BoundedReader.ReadContent(response.Content, maxBytes, limit.Token).ConfigureAwait(false);
             var cookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? values.Select(static value => Pair(value)).ToArray() : [];
             var location = response.Headers.Location is { IsAbsoluteUri: false } relative ? new Uri(url, relative) : response.Headers.Location;
-            return new((int)response.StatusCode, location, bytes is null ? string.Empty : Encoding.UTF8.GetString(bytes), cookies);
+            return new((int)response.StatusCode, location, bytes is null ? string.Empty : Encoding.UTF8.GetString(bytes), cookies, Received(response), bytes);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
         {
             return SmokeAnswer.Silent;
         }
+    }
+
+    private static Dictionary<string, string> Received(HttpResponseMessage response)
+    {
+        var received = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var header in response.Headers.Concat(response.Content.Headers).Where(static header => !header.Key.Equals("Set-Cookie", StringComparison.OrdinalIgnoreCase)))
+        {
+            received[header.Key] = string.Join(',', header.Value);
+        }
+
+        return received;
     }
 
     private static string Pair(string setCookie)

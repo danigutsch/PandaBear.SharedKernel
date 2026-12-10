@@ -1493,3 +1493,70 @@ libraries:                                # optional
 - Configuration documents are replaced as a whole by the API, so a write carries every undeclared member over from what the server holds. Lists are compared without regard to order; an extra or duplicated entry is drift.
 - Accounts are matched without regard to case. An ordinary account is never an administrator, is enabled, locks out after `lockout` failed sign-ins and signs in with its declared password (an account whose password no longer works is reset). The administrator is never judged. Unlisted enabled accounts are disabled, never deleted, only when `disableUnlisted` is true.
 - A missing library is created; a library of another type or folder is reported and left for a person, because changing a type deletes the library and its metadata, so `apply` then fails its readback. Undeclared libraries are not judged.
+## Vaultwarden smoke
+
+`inventory vaultwarden smoke --site vaultwarden-smoke.yml [--timeout 10]` proves from outside that a Vaultwarden is alive and still shaped as the site intends. The declaration holds no credential, is validated completely before any request is made, and names exact known keys:
+
+```yaml
+version: 1
+server: https://vault.example.test   # origin only: https, no path, query or credentials
+webauthnRpId: vault.example.test     # optional: the host that the registered security keys bind
+sso:
+  provider: https://auth.example.test
+  slug: vaultwarden                  # the provider application whose discovery document is read
+```
+
+Each check prints `OK` or `FAIL`, and a `FAIL` starts with `REJECTED` when the service answered about the thing checked or `UNPROVEN` when the check could not run. Nothing unproven is reported healthy, and every check runs even after another failed.
+
+- Alive: `GET /alive` must answer 200 itself. A redirect or an ingress error page is not a live vault.
+- Clickjacking guard: `GET /` must answer 200 with `X-Frame-Options: DENY`. The headers of an error page prove nothing, so a non-200 is `UNPROVEN`.
+- Two-step iframe: `GET /webauthn-connector.html` must answer 200 with no `X-Frame-Options` or `SAMEORIGIN`. The two-step login prompt is a same-origin iframe, so a guard that reaches it breaks security-key and two-step login.
+- Security-key host: with `webauthnRpId`, `GET /api/config` must serve a vault whose host equals it. A moved published name silently detaches every registered security key.
+- Single sign-on: `GET /identity/sso/prevalidate` must return a token (it is never printed). A 5xx or no answer is `UNPROVEN`, not "SSO is off".
+- Registration: self-registration must be refused. See the one POST below.
+- Issuer: the provider's discovery document must be served and name the declared issuer (the same check as `authentik smoke`).
+
+The one POST is `/identity/accounts/register/send-verification-email` with a fixed body for the unroutable address `smoke-probe@example.invalid`. It creates no account. Vaultwarden 1.37 answers 400 or 403 "Registration not allowed" when signups are off, and 2xx when they are on; any other answer is `UNPROVEN`. When signups are on and the server sends mail, that one request asks it to mail the unroutable address. Every other request is a GET.
+
+Vaultwarden 1.37 answers 404 on `/identity/accounts/register` whatever the setting says, so that path cannot tell open signups from closed; the probe above can. Exit code 0 means every check passed, 1 means anything failed or was unproven or the declaration is invalid.
+
+## Recovery verification
+
+`inventory recovery verify --site recovery.yml --service authentik|vaultwarden [--timeout 20]` reads an existing test identity and its data through a recovered service. It provisions nothing: it enrolls no device, grants no consent, creates no user and no item, and decrypts nothing. OpenCloud is read by `inventory opencloud restore verify` and `inventory webdav verify`; the sign-in, token and forward-auth smoke of Forgejo and Authentik by their `smoke` commands.
+
+```yaml
+version: 1
+authentik:                       # optional section
+  server: https://auth.example.test
+  address: 192.0.2.10            # optional: connect here instead of resolving the name
+  username: recovery-test
+  passwordRef: RECOVERY_PASSWORD           # environment variable names, never values
+  totpSecretRef: RECOVERY_TOTP_SECRET      # the base32 secret of the identity's enrolled authenticator
+  application:
+    slug: app-one
+    clientId: client-one
+    clientSecretRef: RECOVERY_CLIENT_SECRET
+    redirectUri: https://app.example.test/callback
+  forwardAuth: https://protected.example.test   # optional: a protected origin whose forward-auth answer is read
+vaultwarden:                     # optional section
+  server: https://vault.example.test
+  address: 192.0.2.11
+  email: recovery-test@example.test
+  userId: 11111111-1111-4111-8111-111111111111
+  apiKeyRef: RECOVERY_API_KEY    # the account's personal API key secret
+  cipherId: 22222222-2222-4222-8222-222222222222
+  attachment:
+    id: 33333333-3333-4333-8333-333333333333
+    sha256: <64 lower-case hex digits of the encrypted attachment bytes>
+```
+
+At least one section is required. The whole file is validated before a credential is read or a request is made. A variable that is unset or a placeholder is `UNPROVEN` by name and nothing is sent. No request leaves the declared origin: a redirect that points elsewhere is read but never requested.
+
+- Authentik sign-in: through the real flow executor, identification, password and the authenticator code; a stage that this check never answers (enrollment, consent) is `REJECTED`. The code is computed only after the next 30-second step has begun, because a code that an earlier run spent is refused as a replay, so a run can wait up to 30 seconds. The session must name the declared user. The session is ended through the default invalidation flow, and a session that survives is reported.
+- Authentik exchange: discovery of the application (issuer and token endpoint on the declared origin), an authorization request that must end in a code on the exact registered callback with the original state, the token request with the client secret, the ID-token claims (nonce, expiry, audience, authorized party, issuer) and user info (same user and subject). The signature of the ID token is not verified, which OIDC Core 3.1.3.7 allows for a direct TLS token request.
+- Forward auth: with `forwardAuth`, the embedded outpost must answer 2xx for the protected origin and name the user in `X-Authentik-Username`.
+- Vaultwarden: the API key signs in (exactly one attempt, so a wrong key cannot lock the account), the profile is the declared email, the item exists, is the account's own and is not in the trash, its name and notes (and key, if any) are well-formed encrypted strings of type 2 (16-byte IV, whole blocks, 32-byte MAC), and the attachment is served with the recorded SHA-256 of its encrypted bytes (an attachment over 1 MiB is `UNPROVEN`). The master password is never used: the key derivation of a Vaultwarden account is Argon2id, which the platform cryptography does not provide, so nothing is decrypted.
+
+The POST requests are exactly these: the flow executor answers (`/api/v3/flows/executor/<flow>/`, identification, password, code), `/application/o/token/` (a form with the code and client secret), and `/identity/connect/token` of Vaultwarden (the API-key sign-in). Everything else is a GET. No output contains a password, secret, token, cookie, cipher text, identifier from the vault item or decrypted content.
+
+Exit codes: 0 when everything was proven, 1 when anything failed or was unproven or the declaration is invalid.
