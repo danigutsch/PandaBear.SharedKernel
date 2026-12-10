@@ -624,6 +624,87 @@ Only `version` and `server` are required. The declaration names environment vari
 - Break-glass: `GET /api/v1/user` with HTTP Basic must answer 200 as the declared login. A 401 or 403 is reported as rejected with both readings, a changed password or two-factor authentication enabled on the account. Any other answer, including a redirect, is unproven. The read creates no token and no session.
 - Every request is a GET except the one token request. The output never contains a password or a secret.
 
+## Govern an Immich instance
+
+`inventory immich admin plan|apply|verify --site immich.yml` creates the first Immich administrator and converges the declared server settings, such as the OAuth block. `inventory immich photos verify-window` decides which photograph identifiers are proven present on the server by checksum. `inventory immich photos import` imports a folder of photographs through the server's HTTP API and proves the server took them. All read one private, versioned declaration. Passwords, API keys and the OAuth client secret are named by environment variable and never held by the declaration. The tool reads the whole declaration before it reads any credential or sends a request, and no output contains a password, key, client secret or access token.
+
+```yaml
+version: 1
+server: https://photos.example.test       # https, or http only for a loopback address
+admin:                                    # needed by admin and import
+  email: ops@example.test                 # the break-glass identity, a shared address, not a person's
+  name: Site Admin
+  passwordRef: IMMICH_ADMIN_PASSWORD
+  admins:                                 # optional: people who become administrators once their account exists
+    - alice@example.test
+settings:                                 # optional; sections: oauth, storageTemplate, passwordLogin, backup, machineLearning, ffmpeg, job
+  oauth:
+    enabled: true
+    issuerUrl: https://auth.example.test/application/o/photos/
+    clientId: photos
+    clientSecretRef: IMMICH_OAUTH_SECRET  # the only credential a settings section can carry, and only as a reference
+    scope: openid email profile
+    buttonText: Sign in with Example
+    autoRegister: true
+    autoLaunch: false
+    mobileOverrideEnabled: false
+    mobileRedirectUri: ""
+  storageTemplate:
+    enabled: true
+    template: "{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}"
+  backup:
+    database:
+      enabled: true
+      cronExpression: "0 02 * * *"
+      keepLastAmount: 14
+  machineLearning:
+    urls:
+      - http://ml.example.test:3003
+  job:
+    thumbnailGeneration:
+      concurrency: 2
+photos:                                   # needed by verify-window (apiKeyRef) and import
+  apiKeyRef: IMMICH_API_KEY               # the photo owner's key; Immich checksums are per user
+  deviceId: sharedkernel-inventory        # default; the device that uploads are recorded under
+  ignoreDirectories:                      # directory names an import never enters, such as a NAS thumbnail directory
+    - "@eaDir"
+  maxFileMiB: 4096                        # default; a larger file refuses the whole import before anything is uploaded
+  minUploadMiBPerSecond: 1                # default; the slowest sustained upload rate accepted, which sets how long one file may take
+  window:                                 # optional: member names of the export reports; the defaults are osxphotos report members
+    fileField: filename
+    identifierField: uuid
+    failureFields: [error, missing]
+    sidecarFlags: [sidecar_xmp, sidecar_json, sidecar_exiftool, sidecar_user]
+```
+
+Every key is checked exactly. Which settings and values to converge is site policy and lives in the declaration, not in the tool.
+
+Administrator and settings:
+
+- `plan` and `verify` only read. On a fresh instance they report that the administrator does not exist (`plan` exits 0, `verify` exits 1) and never create it. Otherwise they sign in, list differences as `PENDING` (plan) or `DRIFT` (verify) lines and end the session. An instance that already has an administrator with another identity or password is never changed: sign-in is refused, nothing is written and the command exits 1.
+- `apply` creates the first administrator only when the instance reports that none exists (Immich allows this once), signs in, sets the display name, makes each declared person an administrator once their account exists, merges the declared values into the live settings document, reads everything again and requires a match. Settings are merged, never replaced: keys the declaration does not mention, for example `storageTemplate.hashVerificationEnabled`, are kept.
+- A declared person who has no account yet is not drift: accounts appear on first single sign-on login, so that converges late.
+- The local password sign-in form stays on. Immich has one global switch for it and the break-glass administrator signs in with it, so the tool always converges `passwordLogin.enabled: true` and refuses a declaration that sets it false.
+- `admin.email` must not also be listed in `admin.admins`: a person's own address would make that person's single sign-on login link to the break-glass account.
+- The OAuth client secret is compared with the stored one and reported as `oauth.clientSecret: does not match the declared secret`, never printed. A settings key that looks like a credential (`secret`, `password`, `apikey`) is rejected.
+- Every command that signs in ends its session on every path out, including a failure and an interruption, and says so when Immich did not confirm.
+
+Window check (`photos verify-window --site s.yml --candidates ids.txt --reports r1.json r2.json --out verified.txt`):
+
+- Every media file that the reports hold for a candidate must still be in the staging tree and must come back from the server's checksum check (`/assets/bulk-upload-check`, SHA-1, asked in batches of 500) as a duplicate that is not in the trash. Anything else is a named gap and the candidate is not verified: a file the server lacks (half a Live Photo), a copy only in the trash, an export error or missing file, a candidate in no report, a candidate with only sidecars, a file gone from staging, a file over the size limit, an answer that omits a file.
+- Reports are read in name order, which is time order, and the newest record of a file wins, so a later successful export supersedes an earlier failure. A failure that names no photograph verifies nothing at all.
+- The output file only grows (identifiers already in it are kept) and is replaced in one step. It is never written empty, because an empty list can read downstream as no filter. The command exits 0 only when every candidate is verified. It never deletes, moves or modifies anything it reads.
+
+Import (`photos import --site s.yml --source folder [--execute]`):
+
+- Without `--execute` the run only reads: it scans the folder, hashes every media file and asks the server which checksums it holds, then reports what it would upload.
+- The folder is always read recursively. Media is what the server's own `/server/media-types` accepts. Links are never followed out of the tree, and declared `ignoreDirectories` are skipped.
+- Each file is streamed from a read-only open straight into the request, so memory use does not grow with the file. One upload may take two minutes plus the time the file needs at `minUploadMiBPerSecond` (a 4 GiB file at the default 1 MiB/s: about 70 minutes); a slower link than declared is cut off, reported as unconfirmed, and the next run resumes by checksum.
+- No code path deletes, moves, renames or modifies a source file; there is no delete option. Files are opened read-only and streamed.
+- Only files whose checksum the server does not hold are uploaded, once per distinct checksum, so a repeated or resumed import uploads nothing that already landed. A file held only in the server's trash fails the run and is named.
+- The proof is the server's answer, not the upload's status: afterwards every file's checksum must come back as present, and an upload that created assets while the server's asset count did not grow is a failure (an import into the wrong account looks exactly like that).
+- The login session is ended on every path out, including an interrupted run (exit 130; run the same command again to resume).
+
 ## Audit and re-apply Authentik
 
 `inventory authentik audit verify|export --site authentik.yml` lists the live Authentik objects and reports the ones that nothing accounts for. `inventory authentik blueprints plan|apply|verify --site authentik.yml` re-applies the blueprint instances that the site stages and reads each one back. Both read one private, versioned declaration. The declaration names the API token by environment variable and never holds it. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token. Every request carries the token as a bearer credential, and the client follows no redirect and keeps no cookie.
