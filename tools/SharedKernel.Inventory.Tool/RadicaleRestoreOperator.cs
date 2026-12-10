@@ -15,16 +15,17 @@ internal static class RadicaleRestoreOperator
     /// <param name="root">The restored collection root.</param>
     /// <param name="canaryUid">The UID of the planted canary event.</param>
     /// <param name="expect">The collections that must be present, as relative paths with forward slashes.</param>
+    /// <param name="linkNames">The file names of the links that the site declares, such as the link of the shared collection into every home.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal static async Task<int> Verify(InvocationConfiguration io, string root, string canaryUid, IReadOnlyList<string> expect, CancellationToken ct)
+    internal static async Task<int> Verify(InvocationConfiguration io, string root, string canaryUid, IReadOnlyList<string> expect, IReadOnlyList<string> linkNames, CancellationToken ct)
     {
-        if (!Accepted(canaryUid, expect))
+        if (!Accepted(canaryUid, expect) || !linkNames.All(static name => Plain(name) && name.IndexOfAny(['/', '\\']) < 0 && name is not ("." or "..")))
         {
-            await io.Error.WriteLineAsync("The canary UID and each expected collection must be nonempty text without control characters; a collection is a relative path of names separated by '/'.".AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync("The canary UID and each expected collection must be nonempty text without control characters; a collection is a relative path of names separated by '/', and a link name is one file name.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
-        var result = await RadicaleRestoreChecker.Check(root, canaryUid, expect, ct).ConfigureAwait(false);
+        var result = await RadicaleRestoreChecker.Check(root, canaryUid, expect, linkNames, ct).ConfigureAwait(false);
         foreach (var failure in result.Failures)
         {
             await io.Error.WriteLineAsync($"FAIL {Display(failure)}".AsMemory(), ct).ConfigureAwait(false);

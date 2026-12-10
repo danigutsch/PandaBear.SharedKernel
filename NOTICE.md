@@ -20,6 +20,10 @@ NuGet dependencies retain their own licenses and notices. Package and dependency
   (Copyright (c) 2026 Zachary Rice, MIT License), rewritten in .NET regular expression syntax. Each rule records its
   upstream rule ID.
 
+`tools/SharedKernel.Inventory.Tool` redistributes the SQLite native library for the runtimes listed in `InventoryNativeRuntimeIdentifiers`
+through `Microsoft.Data.Sqlite` (Microsoft, MIT), `SQLitePCLRaw.*` 3.0.5 (Eric Sink, Apache-2.0) and the `SQLite` 3.53.4 native package
+(SQLite is in the public domain). Their licenses and notices stay with the NuGet packages that carry them.
+
 The ASP.NET Core implicit form binding deadline bridge, HTTP test body helpers, and reviewed
 artifact verification in `SharedKernel.IO` are adapted from ViajantesTurismo at revision
 `ff95d826ea`, Copyright (c) 2025 ViajantesTurismo contributors. The complete

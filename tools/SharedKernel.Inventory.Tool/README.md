@@ -171,6 +171,39 @@ A password variable that is not set is reported for its device without a request
 
 The command does not prove that a device cannot publish, and it does not enumerate undeclared users; both need the server's own CLI or an administrator credential. It does not read the server's databases.
 
+## Verify a restored ntfy auth database
+
+`inventory ntfy restore verify --site ntfy.yml --database /srv/restore/auth.db --topic alerts [--server primary]` asserts that a restored ntfy auth database still authenticates the declared devices. It reads the same declaration as `ntfy devices verify`; the devices that read the topic on the server are the ones expected, so the two commands cannot disagree about who should be there. It reads no credential and sends no request.
+
+The database is opened read-only and immutable with Microsoft.Data.Sqlite, so SQLite creates no `-wal` or `-shm` file beside it and never recovers a journal, and the tool never writes to the directory. Every statement is a fixed string; no table or column name comes from the file. The file must be a regular file of at most 256 MiB, and a link is refused. Password hashes are measured with `length()` in SQLite and never read, and the output names only declared devices and the topic.
+
+It refuses to call a restore: an absent or zero-byte file (`restic restore --include` exits 0 having written nothing when the path or tag matches no snapshot); a file that SQLite cannot read or whose `PRAGMA integrity_check` is not `ok`; a database without the `user` and `user_access` tables; a declared device that is absent, tombstoned (`user.deleted` is set), or whose password hash is shorter than 20 characters; a device that is not an `admin` and has no read grant on the topic, because ntfy runs deny-all; a declaration in which no device reads the topic, because the check would then assert nothing; and a non-empty `-wal` file beside the database, because the main file alone is then stale and may lack committed changes. Success prints `OK 2 device user(s) restored with a read grant on alerts: phone-one, tablet-one (4 user(s) in the database)`; every finding is a `FAIL` line on standard error and the exit code is 1.
+
+## Verify a restored Jellyfin backup
+
+`inventory jellyfin restore verify --directory /srv/restore/backups [--min-users 1] [--deployed-version 12.4.0]` opens the newest `.zip` below the restored directory, which is the archive that Jellyfin's own backup writes while it runs (a hot copy of its SQLite files can come back consistent but stale, and `integrity_check` reports that as `ok`). It reads no database; the archive holds one JSON array per table.
+
+It refuses: an absent directory, a directory or `.zip` that is a link (never followed), or a directory without a `.zip`; an empty file or one that is not a zip; a member whose bytes do not match the CRC-32 and length that the archive records (the check that notices a truncated write); a manifest without a server version; an archive written by a newer server than `--deployed-version` (versions are compared padded, so `12.4.0.0` equals `12.4.0`); an archive written without the database; and fewer than `--min-users` accounts in `Database/Users.json`. Member names are matched without regard to case and with `\` read as `/`, and manifest keys are accepted in camelCase or PascalCase. Reads are bounded: 16 GiB per archive, 1,000,000 members, 64 GiB uncompressed in total, 16 MiB per JSON member. Success prints `OK 2 account(s) in jellyfin-backup-20260831024500.zip, written by Jellyfin 12.4.0.0 on 2026-08-31T02:45:00+02:00`; the output never contains a hash or a path.
+
+## Smoke-test Radicale through its ingress
+
+`inventory radicale smoke --site radicale-smoke.yml [--timeout 10]` proves from outside that people can use Radicale: an anonymous request for the shared collection is refused with 401, the well-known CalDAV address is Radicale's own redirect to `/`, and every declared account can PROPFIND its home, each declared collection, the linked shared collection and the shared collection itself, and read the planted canary event through its link (a PROPFIND alone cannot tell a dangling link from a resolved one). It sends only GET and PROPFIND, follows no redirect, retries nothing, and treats a missing answer as a failure.
+
+```yaml
+version: 1
+origin: https://cal.example
+shared: shared/family          # the shared collection, outside every home
+link: family                   # its name inside every home
+canary: restore-canary.ics     # the planted event
+collections:                   # optional; rendered in every home
+  - appointments
+accounts:
+  - user: alice
+    passwordRef: RADICALE_ALICE_PASSWORD
+```
+
+The declaration is validated completely before a credential is read or a request is sent. Passwords come only from the named environment variables; a variable that is unset or a placeholder is reported as `UNPROVEN` for that account and nothing is sent for it. The anonymous probe is the first segment of `shared`, a collection path rather than `/`, because Radicale redirects the root to its web UI before any rights check.
+
 ## Verify an offline Syncthing restore
 
 Run `inventory syncthing verify-restore --config-dir /private/restored-config --expect-device-id "$known_device" --expect-folder photos --expect-folder archive` on the host that holds the quiesced restored directory. Obtain the device ID and folder expectations independently from the paired peers or retained site declarations. Each expected folder can identify a native folder by ID, label or path. The command checks that `cert.pem` matches `key.pem`, that the certificate derives the expected Syncthing ID, and that `config.xml` registers the device and contains every expected folder. On success it prints the total number of native folders as JSON, for example `{"folders":3}`. A failed verification exits 1 and omits the identity, filenames and folder names from the diagnostic.
@@ -1335,7 +1368,7 @@ The roster is validated completely before it is reported: `staleAfterDays` is re
 
 `inventory radicale verify-restore --root /srv/restore/collection-root --canary-uid restore-canary --expect shared/family` asserts that a restored Radicale collections tree is a usable calendar. Radicale's multifilesystem storage is the directory tree, and a collection is a directory that holds a `.Radicale.props` file. The command reads files only, never follows a symbolic link (a link found anywhere is a failure, and a root that is itself a link is refused), reads at most 64 KiB from a properties file and 8 MiB from an item, and prints no path.
 
-It refuses to call a restore: an absent directory, or one in which no directory holds a `.Radicale.props`, because `restic restore --include` exits 0 having written nothing when the path or tag matches no snapshot; a missing `--expect` collection; a properties file that is unreadable, not a JSON object or holds a non-string value, which the server rejects on read; an item (`.ics` or `.vcf`) that is not a whole iCalendar or vCard object, is empty, stops mid-object or has no `UID`; and a tree that lacks the canary. The canary is a fixed-UID event that the configuration lane plants in the shared collection, because before any client has synced an empty household calendar restores perfectly and the drill would pass on a repository that carries no item data. Obtain the canary UID independently of the restored tree. Long UIDs folded over several lines are unfolded before they are compared. Files whose names start with a dot, and files that are not `.ics` or `.vcf`, are not items.
+It refuses to call a restore: an absent directory, or one in which no directory holds a `.Radicale.props`, because `restic restore --include` exits 0 having written nothing when the path or tag matches no snapshot; a missing `--expect` collection; a properties file that is unreadable, not a JSON object or holds a non-string value, which the server rejects on read; an item (`.ics` or `.vcf`) that is not a whole iCalendar or vCard object, is empty, stops mid-object or has no `UID`; and a tree that lacks the canary. The canary is a fixed-UID event that the configuration lane plants in the shared collection, because before any client has synced an empty household calendar restores perfectly and the drill would pass on a repository that carries no item data. Obtain the canary UID independently of the restored tree. `--link-name family` (repeatable) accepts a symbolic link of that file name when its target is relative and stays inside the root, because the configuration lane links the shared collection into every home and a restore keeps a link as a link; the link is never followed, and every other link is still a failure. Long UIDs folded over several lines are unfolded before they are compared. Files whose names start with a dot, and files that are not `.ics` or `.vcf`, are not items.
 
 Success prints one line to standard output, for example `OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family`. Every finding is a `FAIL` line on standard error and the exit code is 1.
 

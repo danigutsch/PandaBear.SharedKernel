@@ -80,6 +80,13 @@ internal sealed class RadicaleTree : IDisposable
     internal async Task<(int ExitCode, string Output, string Error)> Verify(string canary = Canary, params string[] expect)
         => await VerifyRoot(Root, canary, expect);
 
+    /// <summary>Verifies the tree with declared link names.</summary>
+    /// <param name="links">The declared link names.</param>
+    /// <param name="canary">The canary UID.</param>
+    /// <param name="expect">The expected collections.</param>
+    internal async Task<(int ExitCode, string Output, string Error)> VerifyWithLinks(string[] links, string canary = Canary, params string[] expect)
+        => await InventoryCommandHarness.Invoke(["radicale", "verify-restore", "--root", Root, "--canary-uid", canary, .. expect.SelectMany(static e => new[] { "--expect", e }), .. links.SelectMany(static l => new[] { "--link-name", l })]);
+
     /// <summary>Verifies another root with the same checks.</summary>
     /// <param name="root">The root.</param>
     /// <param name="canary">The canary UID.</param>

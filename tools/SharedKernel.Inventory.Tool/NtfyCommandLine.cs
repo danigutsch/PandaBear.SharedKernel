@@ -24,6 +24,6 @@ internal static class NtfyCommandLine
             return await worker.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), seconds, ct).ConfigureAwait(false);
         });
         var devices = new Command("devices", "Check the devices that each have their own ntfy user.") { verify };
-        return new Command("ntfy", "Check a site's ntfy servers without publishing.") { devices };
+        return new Command("ntfy", "Check a site's ntfy servers without publishing.") { devices, NtfyRestoreCommandLine.Create() };
     }
 }

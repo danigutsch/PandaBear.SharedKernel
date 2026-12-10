@@ -9,11 +9,12 @@ internal static class RadicaleRestoreWalker
     /// <summary>Walks the tree and records every collection, item and failure.</summary>
     /// <param name="root">The restored collection root.</param>
     /// <param name="result">Receives what was found.</param>
+    /// <param name="links">The links that the site declares and that are accepted without being followed.</param>
     /// <param name="ct">Cancels the walk.</param>
-    internal static async Task Walk(string root, RadicaleRestoreResult result, CancellationToken ct)
-        => await Visit(new DirectoryInfo(root), string.Empty, 0, result, ct).ConfigureAwait(false);
+    internal static async Task Walk(string root, RadicaleRestoreResult result, RadicaleLinkPolicy links, CancellationToken ct)
+        => await Visit(new DirectoryInfo(root), string.Empty, 0, result, links, ct).ConfigureAwait(false);
 
-    private static async Task Visit(DirectoryInfo directory, string rel, int depth, RadicaleRestoreResult result, CancellationToken ct)
+    private static async Task Visit(DirectoryInfo directory, string rel, int depth, RadicaleRestoreResult result, RadicaleLinkPolicy policy, CancellationToken ct)
     {
         if (depth > MaximumDepth)
         {
@@ -33,7 +34,7 @@ internal static class RadicaleRestoreWalker
         }
 
         var links = entries.Where(static entry => entry.LinkTarget is not null || entry.Attributes.HasFlag(FileAttributes.ReparsePoint)).ToList();
-        foreach (var link in links)
+        foreach (var link in links.Where(link => !policy.Allows(link)))
         {
             result.Failures.Add($"{Join(rel, PlacementText.Clean(link.Name))}: is a symbolic link, which a restore is not followed through");
         }
@@ -46,7 +47,7 @@ internal static class RadicaleRestoreWalker
 
         foreach (var child in plain.OfType<DirectoryInfo>())
         {
-            await Visit(child, Join(rel, child.Name), depth + 1, result, ct).ConfigureAwait(false);
+            await Visit(child, Join(rel, child.Name), depth + 1, result, policy, ct).ConfigureAwait(false);
         }
     }
 

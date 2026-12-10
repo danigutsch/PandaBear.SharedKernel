@@ -24,6 +24,7 @@ internal static class JellyfinCommandLine
             root.Subcommands.Add(command);
         }
 
+        root.Subcommands.Add(JellyfinRestoreOperator.Create());
         return root;
     }
 }
