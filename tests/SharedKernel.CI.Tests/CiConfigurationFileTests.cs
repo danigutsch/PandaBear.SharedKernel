@@ -32,6 +32,29 @@ public sealed class CiConfigurationFileTests : IDisposable
     }
 
     [Fact]
+    public async Task Mutation_shards_are_optional_and_read_their_config_file_and_globs()
+    {
+        // Arrange
+        const string Mutation = "\"version\": 1, \"mutation\": { \"strykerVersion\": \"5.2.0\", \"configFiles\": [\"tests/A/stryker.json\"]";
+        scope.WriteFile(".config/sharedkernel-ci.json", RepositoryTestScope.DefaultConfiguration.Replace("\"version\": 1,", Mutation + " },", StringComparison.Ordinal));
+        var without = await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
+        scope.WriteFile(".config/sharedkernel-ci.json", RepositoryTestScope.DefaultConfiguration.Replace(
+            "\"version\": 1,",
+            Mutation + ", \"shards\": [{ \"name\": \"a-1\", \"configFile\": \"tests/A/stryker.json\", \"mutate\": [\"**/A*.cs\", \"!**/Ab.cs\"] }, { \"name\": \"a-2\", \"configFile\": \"tests/A/stryker.json\", \"mutate\": [\"**/B*.cs\"] }] },",
+            StringComparison.Ordinal));
+
+        // Act
+        var with = await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
+
+        // Assert
+        without.Mutation.ShouldNotBeNull().Shards.ShouldBeNull();
+        var shards = with.Mutation.ShouldNotBeNull().Shards.ShouldNotBeNull();
+        shards.Select(static shard => shard.Name).ShouldBe(["a-1", "a-2"]);
+        shards[0].ConfigFile.ShouldBe("tests/A/stryker.json");
+        shards[0].Mutate.ShouldBe(["**/A*.cs", "!**/Ab.cs"]);
+    }
+
+    [Fact]
     public async Task Coverage_ownership_is_optional_and_reads_owners_and_non_owners()
     {
         // Arrange
@@ -249,6 +272,13 @@ public sealed class CiConfigurationFileTests : IDisposable
     [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"../stryker.json\"] },", ": $.mutation.configFiles[0] must be a repository-relative file path")]
     [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"tests/A/stryker.json\", \"tests/A/stryker.json\"] },", ": $.mutation.configFiles[1] repeats tests/A/stryker.json.")]
     [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\" },", " is not valid at $.mutation")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"tests/A/stryker.json\"], \"shards\": [{ \"name\": \"Bad\", \"configFile\": \"tests/A/stryker.json\", \"mutate\": [\"**/*.cs\"] }] },", ": $.mutation.shards[0].name must be lowercase letters and digits in hyphen-separated words.")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"tests/A/stryker.json\"], \"shards\": [{ \"name\": \"a\", \"configFile\": \"tests/A/stryker.json\", \"mutate\": [\"**/*.cs\"] }, { \"name\": \"a\", \"configFile\": \"tests/A/stryker.json\", \"mutate\": [\"**/*.cs\"] }] },", ": $.mutation.shards[1].name repeats a.")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"tests/A/stryker.json\"], \"shards\": [{ \"name\": \"a\", \"configFile\": \"tests/B/stryker.json\", \"mutate\": [\"**/*.cs\"] }] },", ": $.mutation.shards[0].configFile must be one of $.mutation.configFiles.")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"tests/A/stryker.json\"], \"shards\": [{ \"name\": \"a\", \"configFile\": \"tests/A/stryker.json\", \"mutate\": [] }] },", ": $.mutation.shards[0].mutate must name at least one glob pattern.")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"tests/A/stryker.json\"], \"shards\": [{ \"name\": \"a\", \"configFile\": \"tests/A/stryker.json\", \"mutate\": [\"--open-report\"] }] },", ": $.mutation.shards[0].mutate must hold glob patterns without control characters that do not start with")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"tests/A/stryker.json\"], \"shards\": [{ \"name\": \"a\", \"configFile\": \"tests/A/stryker.json\", \"mutate\": [\" \"] }] },", ": $.mutation.shards[0].mutate must hold glob patterns")]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": [\"tests/A/stryker.json\"], \"shards\": [null] },", ": $.mutation.shards[0] must be an object.")]
     [InlineData(Library, Library + ", \"service\": { \"project\": \"tests/Host/Host.csproj\", \"readyFileVariable\": \"APP_READY_FILE\" }", " is not valid at $.slices[0].service")]
     [InlineData(Library, Library + ", \"service\": { \"project\": \"tests/Host/Host.csproj\", \"readyFileVariable\": \"APP_READY_FILE\", \"valueVariables\": [\"APP_VALUE\"], \"extra\": true }", " is not valid at $.slices[0].service.extra")]
     [InlineData(Library, Library + ", \"service\": { \"project\": \"tests/Host/Host.csproj\", \"readyFileVariable\": \"APP_READY_FILE\", \"valueVariables\": null }", " is not valid at $.slices[0].service.valueVariables")]

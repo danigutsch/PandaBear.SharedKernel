@@ -1,0 +1,120 @@
+name: Mutation tests
+# Stryker.NET reports how well the tests catch changed behaviour. The run is far too long for a pull request, so it runs
+# weekly and on demand only. Every config file of .config/sharedkernel-ci.json runs as its own job, and a config file
+# with shards runs as one job per shard.
+on:
+  schedule:
+    - cron: '17 1 * * 0'
+  workflow_dispatch:
+    inputs:
+      config:
+        description: Run only this config file or shard of .config/sharedkernel-ci.json, such as tests/SharedKernel.Results.Tests/stryker-config.json or inventory-tool-3. A config file with shards runs all of them. Leave empty to run everything.
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    name: Plan the mutation runs
+    # Forks have no reason to spend hosted minutes on the upstream's schedule.
+    if: ${{ github.repository == 'danigutsch/PandaBear.SharedKernel' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: List the runs
+        id: plan
+        env:
+          ONLY: ${{ inputs.config }}
+        run: |
+          # A config file with shards runs only as its shards; every other config file runs as one job.
+          matrix=$(jq -c --arg only "$ONLY" '
+            .mutation as $m
+            | [$m.configFiles[] as $config
+              | ($config | sub("/[^/]*$"; "")) as $directory
+              | [$m.shards[]? | select(.configFile == $config)] as $shards
+              | if ($shards | length) > 0
+                then $shards[] | {config: "", shard: .name, directory: $directory, name: .name, match: [$config, .name]}
+                else {config: $config, shard: "", directory: $directory,
+                  name: ($config | sub("^tests/"; "") | sub("\\.json$"; "") | gsub("/"; "-")), match: [$config]}
+                end
+              | select($only == "" or (.match | index($only) != null))
+              | del(.match)]' .config/sharedkernel-ci.json)
+          if [[ "$matrix" == '[]' ]]; then
+            echo "::error::'$ONLY' is not a config file or shard of mutation in .config/sharedkernel-ci.json."
+            exit 1
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+  mutate:
+    name: Mutate ${{ matrix.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    # A hosted runner has about four cores; the largest Inventory shard is expected to need well under two hours.
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet-tool
+        with:
+          project: tools/SharedKernel.CI.Tool
+      - name: Run Stryker.NET
+        env:
+          CONFIG: ${{ matrix.config }}
+          SHARD: ${{ matrix.shard }}
+          NAME: ${{ matrix.name }}
+        run: |
+          mkdir -p TestResults/mutation
+          # Keep a copy of the log for the artifact. The step fails when dotnet fails, as bash runs with -e.
+          exec > >(tee "TestResults/mutation/$NAME.log") 2>&1
+          if [[ -n "$SHARD" ]]; then
+            dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --shard "$SHARD"
+          else
+            dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --config "$CONFIG"
+          fi
+      - name: Summarize the mutation score
+        if: always()
+        env:
+          RUN: ${{ matrix.name }}
+          DIRECTORY: ${{ matrix.directory }}
+        run: |
+          report=$(find "$DIRECTORY/StrykerOutput" -name mutation-report.json 2>/dev/null | sort | tail -n 1)
+          if [[ -z "$report" ]]; then
+            printf '### %s\n\nStryker wrote no report.\n' "$RUN" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Ignored and compile-error mutants do not count, as in the Stryker score.
+          jq -r --arg run "$RUN" '
+            [.files[].mutants[].status] as $status
+            | ($status | map(select(. == "Killed")) | length) as $killed
+            | ($status | map(select(. == "Timeout")) | length) as $timeout
+            | ($status | map(select(. == "Survived")) | length) as $survived
+            | ($status | map(select(. == "NoCoverage")) | length) as $none
+            | ($killed + $timeout + $survived + $none) as $valid
+            | "### \($run)\n\n| Score | Killed | Timeout | Survived | No coverage |\n| --- | --- | --- | --- | --- |\n| \(if $valid == 0 then "n/a" else (($killed + $timeout) * 10000 / $valid | round / 100 | tostring + "%") end) | \($killed) | \($timeout) | \($survived) | \($none) |"' \
+            "$report" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the mutation reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-${{ matrix.name }}
+          path: |
+            ${{ matrix.directory }}/StrykerOutput/**/reports/**
+            TestResults/mutation/${{ matrix.name }}.log
+          retention-days: 30
+          if-no-files-found: warn

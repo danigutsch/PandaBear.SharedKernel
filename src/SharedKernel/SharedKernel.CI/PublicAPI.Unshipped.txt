@@ -159,14 +159,13 @@ SharedKernel.CI.MutationConfiguration
 SharedKernel.CI.MutationConfiguration.<Clone>$() -> SharedKernel.CI.MutationConfiguration!
 SharedKernel.CI.MutationConfiguration.ConfigFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.CI.MutationConfiguration.ConfigFiles.init -> void
-SharedKernel.CI.MutationConfiguration.Deconstruct(out string! StrykerVersion, out System.Collections.Generic.IReadOnlyList<string!>! ConfigFiles) -> void
 SharedKernel.CI.MutationConfiguration.Equals(SharedKernel.CI.MutationConfiguration? other) -> bool
-SharedKernel.CI.MutationConfiguration.MutationConfiguration(string! StrykerVersion, System.Collections.Generic.IReadOnlyList<string!>! ConfigFiles) -> void
 SharedKernel.CI.MutationConfiguration.StrykerVersion.get -> string!
 SharedKernel.CI.MutationConfiguration.StrykerVersion.init -> void
 SharedKernel.CI.MutationTestRunner
 SharedKernel.CI.MutationTestRunner.MutationTestRunner(SharedKernel.CI.CiMachine! machine) -> void
 SharedKernel.CI.MutationTestRunner.Run(string! root, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.MutationTestRunner.Run(string! root, System.IO.TextWriter! output, string? only, string? shard, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.OpenApiGenerator
 SharedKernel.CI.OpenApiGenerator.Generate(string! root, System.Collections.Generic.IReadOnlyCollection<string!>! targets, bool refresh, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.OpenApiGenerator.OpenApiGenerator(SharedKernel.CI.CiMachine! machine) -> void
@@ -510,3 +509,23 @@ SharedKernel.CI.MarkdownSummaryFile.MarkdownSummaryFile(string! path) -> void
 SharedKernel.CI.WorkflowLint
 SharedKernel.CI.WorkflowLint.WorkflowLint(SharedKernel.CI.CiMachine! machine, string! workflowDirectory = ".github/workflows") -> void
 SharedKernel.CI.WorkflowLint.Run(string! root, string? baseRevision, string? headRevision, string! actionlint, string? reportPath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.MutationConfiguration.Deconstruct(out string! StrykerVersion, out System.Collections.Generic.IReadOnlyList<string!>! ConfigFiles, out System.Collections.Generic.IReadOnlyList<SharedKernel.CI.MutationShard!>? Shards) -> void
+SharedKernel.CI.MutationConfiguration.MutationConfiguration(string! StrykerVersion, System.Collections.Generic.IReadOnlyList<string!>! ConfigFiles, System.Collections.Generic.IReadOnlyList<SharedKernel.CI.MutationShard!>? Shards = null) -> void
+SharedKernel.CI.MutationConfiguration.Shards.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.CI.MutationShard!>?
+SharedKernel.CI.MutationConfiguration.Shards.init -> void
+SharedKernel.CI.MutationShard
+SharedKernel.CI.MutationShard.<Clone>$() -> SharedKernel.CI.MutationShard!
+SharedKernel.CI.MutationShard.ConfigFile.get -> string!
+SharedKernel.CI.MutationShard.ConfigFile.init -> void
+SharedKernel.CI.MutationShard.Deconstruct(out string! Name, out string! ConfigFile, out System.Collections.Generic.IReadOnlyList<string!>! Mutate) -> void
+SharedKernel.CI.MutationShard.Equals(SharedKernel.CI.MutationShard? other) -> bool
+SharedKernel.CI.MutationShard.Mutate.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.CI.MutationShard.Mutate.init -> void
+SharedKernel.CI.MutationShard.MutationShard(string! Name, string! ConfigFile, System.Collections.Generic.IReadOnlyList<string!>! Mutate) -> void
+SharedKernel.CI.MutationShard.Name.get -> string!
+SharedKernel.CI.MutationShard.Name.init -> void
+override SharedKernel.CI.MutationShard.Equals(object? obj) -> bool
+override SharedKernel.CI.MutationShard.GetHashCode() -> int
+override SharedKernel.CI.MutationShard.ToString() -> string!
+static SharedKernel.CI.MutationShard.operator !=(SharedKernel.CI.MutationShard? left, SharedKernel.CI.MutationShard? right) -> bool
+static SharedKernel.CI.MutationShard.operator ==(SharedKernel.CI.MutationShard? left, SharedKernel.CI.MutationShard? right) -> bool

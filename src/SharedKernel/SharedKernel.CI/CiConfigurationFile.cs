@@ -296,6 +296,49 @@ public static partial class CiConfigurationFile
                 throw Invalid(path + " repeats " + configFile + ".");
             }
         }
+
+        ValidateShards(mutation.Shards, configFiles);
+    }
+
+    private static void ValidateShards(IReadOnlyList<MutationShard>? shards, HashSet<string> configFiles)
+    {
+        if (shards is null)
+        {
+            return;
+        }
+
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        for (var index = 0; index < shards.Count; index++)
+        {
+            var path = "$.mutation.shards[" + index.ToString(CultureInfo.InvariantCulture) + "]";
+            var shard = shards[index] ?? throw Invalid(path + " must be an object.");
+
+            if (!IsName(shard.Name))
+            {
+                throw Invalid(path + ".name must be lowercase letters and digits in hyphen-separated words.");
+            }
+
+            if (!names.Add(shard.Name))
+            {
+                throw Invalid(path + ".name repeats " + shard.Name + ".");
+            }
+
+            if (!configFiles.Contains(shard.ConfigFile))
+            {
+                throw Invalid(path + ".configFile must be one of $.mutation.configFiles.");
+            }
+
+            if (shard.Mutate.Count == 0)
+            {
+                throw Invalid(path + ".mutate must name at least one glob pattern.");
+            }
+
+            // Each pattern reaches dotnet-stryker as the value of --mutate, so it must not read as another option.
+            if (shard.Mutate.Any(static pattern => string.IsNullOrWhiteSpace(pattern) || pattern[0] == '-' || pattern.Any(char.IsControl)))
+            {
+                throw Invalid(path + ".mutate must hold glob patterns without control characters that do not start with '-'.");
+            }
+        }
     }
 
     private static void ValidateCoverage(CoverageConfiguration coverage)

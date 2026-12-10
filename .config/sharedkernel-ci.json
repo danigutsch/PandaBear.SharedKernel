@@ -467,5 +467,35 @@
         { "tests": "SharedKernel.Versioning.Tests", "covers": ["tools/SharedKernel.Versioning.Tool/*"] }
       ]
     }
+  },
+  "mutation": {
+    "strykerVersion": "5.2.0",
+    "configFiles": [
+      "tests/SharedKernel.BuildingBlocks.Tests/stryker-config.json",
+      "tests/SharedKernel.Domain.Tests/stryker-config.json",
+      "tests/SharedKernel.EventSourcing.Tests/stryker-config.json",
+      "tests/SharedKernel.Idempotency.Abstractions.Tests/stryker-config.json",
+      "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json",
+      "tests/SharedKernel.Mediator.Analyzers.Tests/stryker-config.json",
+      "tests/SharedKernel.Messaging.IntegrationEvents.CloudEvents.Tests/stryker-config.json",
+      "tests/SharedKernel.Messaging.IntegrationEvents.Tests/stryker-config.json",
+      "tests/SharedKernel.Observability.Tests/stryker-config.json",
+      "tests/SharedKernel.Results.AspNet.Tests/stryker-config.json",
+      "tests/SharedKernel.Results.GeneratorTests/stryker-config.json",
+      "tests/SharedKernel.Results.Tests/stryker-config.json",
+      "tests/SharedKernel.Style.Analyzers.Tests/stryker-config.json",
+      "tests/SharedKernel.Testing.Analyzers.Tests/stryker-config.json"
+    ],
+    "shards": [
+      { "name": "inventory-tool-1", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/A[a-t]*.cs", "**/B*.cs", "**/C*.cs"] },
+      { "name": "inventory-tool-2", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/Au*.cs", "**/D[a-h]*.cs"] },
+      { "name": "inventory-tool-3", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/D[i-z]*.cs", "**/E*.cs", "**/F[a-i]*.cs"] },
+      { "name": "inventory-tool-4", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/F[j-z]*.cs", "**/G*.cs", "**/H[a-n]*.cs"] },
+      { "name": "inventory-tool-5", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/H[o-z]*.cs", "**/I[a-l]*.cs"] },
+      { "name": "inventory-tool-6", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/I[m-z]*.cs", "**/[J-K]*.cs"] },
+      { "name": "inventory-tool-7", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/L*.cs", "**/M*.cs", "**/N*.cs", "**/O*.cs", "**/P[a-k]*.cs"] },
+      { "name": "inventory-tool-8", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/P[l-z]*.cs", "**/[Q-R]*.cs"] },
+      { "name": "inventory-tool-9", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/S*.cs", "**/[T-Z]*.cs"] }
+    ]
   }
 }

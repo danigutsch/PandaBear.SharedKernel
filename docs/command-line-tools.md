@@ -112,7 +112,7 @@ non-interactive commands and to how they start a UI.
   the solution, the full-validation and documentation path patterns, the always-selected test projects, whether changed
   projects need covering tests, the test slices with their OpenAPI targets, Playwright browsers, and services, the OpenAPI
   targets, the changed-code coverage threshold, source patterns, symbol directories, and test ownership, and the `dotnet-stryker`
-  version and Stryker config files. The
+  version, Stryker config files, and the shards that split a large config file across jobs. The
   [CI tool README](../tools/SharedKernel.CI.Tool/README.md#configuration) describes the format and the selection rules.
 - `dotnet repo verify-links`, `verify-gherkin`, `dependency verify-license-exceptions`, `github sync-labels`, and
   `baseline verify` and `apply` read `.config/sharedkernel-repo.json`: the documentation files to scan for links, the
