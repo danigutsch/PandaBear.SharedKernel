@@ -14,7 +14,7 @@ public sealed class PoolPlanTests
 
         result.ExitCode.ShouldBe(0);
         result.Error.ShouldBe(string.Empty);
-        result.Output.ShouldBe("""{"version":1,"pool":"archive","action":"create","reason":"no pool of this name exists and every declared disk is blank","topology":{"data":[{"type":"mirror","disks":[{"id":"bay-a","device":"sda","serial":"serial-a"},{"id":"bay-b","device":"sdb","serial":"serial-b"}]}],"cache":[],"log":[],"special":[],"dedup":[]}}""" + Environment.NewLine);
+        result.Output.ShouldBe("""{"version":1,"pool":"archive","action":"create","reason":"no pool of this name exists and every declared disk is blank","topology":{"data":[{"type":"mirror","disks":[{"id":"bay-a","device":"sda","serial":"serial-a"},{"id":"bay-b","device":"sdb","serial":"serial-b"}]}],"cache":[],"log":[],"special":[],"dedup":[]}}""" + "\n");
     }
 
     [Fact]
@@ -146,6 +146,6 @@ public sealed class PoolPlanTests
         var result = await InventoryCommandHarness.Invoke("storage", "pools", "plan", "--input", Path.Join(Path.GetTempPath(), "absent-pool-plan.json"));
 
         result.ExitCode.ShouldBe(1);
-        result.Error.ShouldBe("Invalid pool plan input: The file cannot be read." + Environment.NewLine);
+        result.Error.ShouldBe("Invalid pool plan input: The file cannot be read.\n");
     }
 }
