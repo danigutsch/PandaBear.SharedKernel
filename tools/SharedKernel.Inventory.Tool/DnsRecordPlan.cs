@@ -44,6 +44,7 @@ internal sealed class DnsRecordPlan
         {
             if (!native.TryGetValue(zone.Name, out var type))
             {
+                await api.ConfirmAbsent(zone.Name, ct).ConfigureAwait(false);
                 plan.MissingZones.Add(zone.Name);
                 plan.Missing.AddRange(zone.Records.Select(record => (zone.Name, record)));
             }

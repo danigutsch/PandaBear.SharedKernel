@@ -88,6 +88,12 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
+        catch (TechnitiumPrivilegeRefusal refusal)
+        {
+            await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
+            return TechnitiumPrivilegeRefusal.ExitCode;
+        }
+
         catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
         {
             await io.Error.WriteLineAsync(Failed.AsMemory(), ct).ConfigureAwait(false);

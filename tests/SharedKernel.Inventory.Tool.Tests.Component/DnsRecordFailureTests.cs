@@ -67,7 +67,7 @@ public sealed class DnsRecordFailureTests
         var path = Path.Join(dir.Path, "native.yml");
         await File.WriteAllTextAsync(path, DnsRecordFixture.Yaml, TestContext.Current.CancellationToken);
 
-        var result = await Invoke("dns-records", "plan", "--records", path, "--api", "https://workshop.test/?session=private-value");
+        var result = await Invoke("dns-records", "plan", "--records", path, "--api", "https://workshop.test/?session=private-value", "--user", "service");
 
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("administration origin", StringComparison.Ordinal);

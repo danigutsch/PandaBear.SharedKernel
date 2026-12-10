@@ -37,6 +37,12 @@ internal sealed class DnsRecoveryApi(TechnitiumApi api)
     /// <param name="ct">Cancels the request.</param>
     internal async Task Create(string zone, CancellationToken ct) => await api.Create(zone, ct).ConfigureAwait(false);
 
+    /// <summary>Confirms that a zone the listing did not show does not exist.</summary>
+    /// <param name="zone">The child zone name.</param>
+    /// <param name="ct">Cancels the request.</param>
+    /// <exception cref="TechnitiumPrivilegeRefusal">The zone exists but the account may not view it.</exception>
+    internal async Task ConfirmAbsent(string zone, CancellationToken ct) => await api.ConfirmAbsent(zone, ct).ConfigureAwait(false);
+
     /// <summary>Adds the record, or replaces <paramref name="current"/> with it.</summary>
     /// <param name="zone">The zone name.</param>
     /// <param name="desired">The record to hold.</param>

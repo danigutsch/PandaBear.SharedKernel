@@ -54,6 +54,12 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
                 await api.Logout(ct).ConfigureAwait(false);
             }
         }
+        catch (TechnitiumPrivilegeRefusal refusal)
+        {
+            await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
+            return TechnitiumPrivilegeRefusal.ExitCode;
+        }
+
         catch (Exception exception) when (IsOperationFailure(exception, ct))
         {
             await io.Error.WriteLineAsync("DNS reconciliation failed. Check administration access, the native response and the independent DNS listener.".AsMemory(), ct).ConfigureAwait(false);

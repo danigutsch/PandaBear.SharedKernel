@@ -62,6 +62,12 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
                 await session.Logout(CancellationToken.None).ConfigureAwait(false);
             }
         }
+        catch (TechnitiumPrivilegeRefusal refusal)
+        {
+            await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
+            return TechnitiumPrivilegeRefusal.ExitCode;
+        }
+
         catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);

@@ -30,6 +30,9 @@ internal abstract class FakeTechnitium : IDisposable
     /// <summary>Gets the paths whose requests fail with a transport error.</summary>
     internal HashSet<string> Faults { get; } = [];
 
+    /// <summary>Gets or sets the Administration rights the signed-in account holds, as View, Modify, Delete.</summary>
+    internal (bool View, bool Modify, bool Delete) Administration { get; set; }
+
     /// <summary>Gets or sets whether the next login is refused.</summary>
     internal bool RefuseLogin { get; set; }
 
@@ -73,7 +76,7 @@ internal abstract class FakeTechnitium : IDisposable
         if (path == "user/login")
         {
             var accepted = !RefuseLogin && form.GetValueOrDefault("pass") == AdminPassword && form.GetValueOrDefault("user") == "admin";
-            return HttpResponseFactory.Json(accepted ? $$"""{"status":"ok","token":"{{Session}}"}""" : """{"status":"error","errorMessage":"Invalid username or password."}""");
+            return HttpResponseFactory.Json(accepted ? TechnitiumLogin.Json(Session, Administration) : """{"status":"error","errorMessage":"Invalid username or password."}""");
         }
 
         if (path == "user/logout")
