@@ -243,7 +243,7 @@ public sealed class SecretsDocTests
         result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(CanDeny), Skip = "A directory cannot be made unwritable on Windows or for a privileged process.")]
+    [UnprivilegedUnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task A_document_that_cannot_be_replaced_fails_without_a_path_and_is_left_as_it_was()
     {
@@ -254,6 +254,4 @@ public sealed class SecretsDocTests
         result.Output.ShouldContain("Registry reference failed: access was denied.", StringComparison.Ordinal);
     }
 
-    /// <summary>Gets whether a directory can be made unwritable for this process.</summary>
-    public static bool CanDeny => !OperatingSystem.IsWindows() && !Environment.IsPrivilegedProcess;
 }

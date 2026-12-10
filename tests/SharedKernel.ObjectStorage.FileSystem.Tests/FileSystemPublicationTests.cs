@@ -32,15 +32,10 @@ public sealed class FileSystemPublicationTests
         content.IsDisposed.ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_link_inside_the_root_is_not_an_inventory_entry_or_a_read_path()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var folder = new TemporaryDirectory();
         using var linkedFolder = new TemporaryDirectory();
         var store = new FileSystemObjectStore(new FileSystemObjectStoreOptions(

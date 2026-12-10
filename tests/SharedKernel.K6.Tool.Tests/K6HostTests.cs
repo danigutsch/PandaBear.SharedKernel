@@ -4,15 +4,10 @@ namespace SharedKernel.K6.Tool.Tests;
 [Trait(TestTraitNames.ScopeName, "integration")]
 public sealed class K6HostTests
 {
-    [Fact]
+    [UnixFact]
     public async Task K6_targets_the_host_after_its_ready_file_and_health_check_and_the_host_stops_after_k6()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         await using var server = new HealthServer();
         using var repository = new K6TestRepository(K6HostScenario.Configuration());
         var host = repository.AddFake("app-host", body: K6HostScenario.Ready("http://0.0.0.0:" + K6HostScenario.Port(server)) + "exec /bin/sleep 300");
@@ -36,15 +31,10 @@ public sealed class K6HostTests
         repository.Error.ToString().ShouldContain("Host ready: http://127.0.0.1:" + K6HostScenario.Port(server) + "\n", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Container_runs_bind_the_host_to_every_address_and_target_it_through_the_host_alias()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         await using var server = new HealthServer();
         using var repository = new K6TestRepository(K6HostScenario.Configuration());
         var host = repository.AddFake("app-host", body: K6HostScenario.Ready("http://[::]:" + K6HostScenario.Port(server)) + "exec /bin/sleep 300");
@@ -59,15 +49,10 @@ public sealed class K6HostTests
         podman.Arguments().ShouldContain("APP_UPLOAD_URL=http://host.docker.internal:" + K6HostScenario.Port(server));
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_host_that_exits_before_it_is_ready_fails_without_starting_k6()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository(K6HostScenario.Configuration());
         repository.AddFake("app-host", exitCode: 4, body: "printf 'boom\\n' >&2");
         var k6 = repository.AddFake("k6");
@@ -86,15 +71,10 @@ public sealed class K6HostTests
         k6.Started.ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_host_that_never_writes_its_ready_file_times_out()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository(K6HostScenario.Configuration(readyTimeoutSeconds: 1));
         var host = repository.AddFake("app-host", body: "exec /bin/sleep 300");
         var k6 = repository.AddFake("k6");
@@ -109,15 +89,10 @@ public sealed class K6HostTests
         ProcessState.IsRunning(host.ProcessId()).ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task An_unhealthy_host_times_out()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         await using var server = new HealthServer(status: 503);
         using var repository = new K6TestRepository(K6HostScenario.Configuration(healthTimeoutSeconds: 1));
         repository.AddFake("app-host", body: K6HostScenario.Ready("http://127.0.0.1:" + K6HostScenario.Port(server)) + "exec /bin/sleep 300");
@@ -132,15 +107,10 @@ public sealed class K6HostTests
         k6.Started.ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_host_that_reports_an_external_address_fails()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository(K6HostScenario.Configuration());
         repository.AddFake("app-host", body: K6HostScenario.Ready("https://example.com") + "exec /bin/sleep 300");
         var k6 = repository.AddFake("k6");

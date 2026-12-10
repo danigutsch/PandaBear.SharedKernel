@@ -895,15 +895,10 @@ public static class VersioningToolTests
         await action.ShouldThrow<InvalidOperationException>();
     }
 
-    [Fact]
+    [UnixFact]
     public static async Task Cancellation_terminates_the_running_process()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var processIdPath = Path.Combine(directory.Path, "child.pid");
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

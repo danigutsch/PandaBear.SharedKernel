@@ -52,7 +52,7 @@ public sealed class SharedTestDoubleRegressionTests
     }
 
     [UnsupportedOSPlatform("windows")]
-    [Fact(SkipType = typeof(PosixHost), SkipUnless = nameof(PosixHost.IsPosix), Skip = "POSIX shell scripts are not supported on this host.")]
+    [UnixFact]
     public static void Fake_executable_writes_a_script_for_a_bare_file_name()
     {
         // Arrange

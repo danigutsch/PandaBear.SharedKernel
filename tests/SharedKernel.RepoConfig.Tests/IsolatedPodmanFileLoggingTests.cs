@@ -6,15 +6,10 @@ namespace SharedKernel.RepoConfig.Tests;
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
 public sealed class IsolatedPodmanFileLoggingTests
 {
-    [Fact]
+    [LinuxFact]
     public async Task Direct_child_streams_can_exceed_console_limits_and_preserve_nonzero_exit_status()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var context = new IsolatedPodmanTestContext();
         using var logs = new TemporaryDirectory();
         var awk = PathExecutableResolver.Default.Resolve("awk");
@@ -81,17 +76,12 @@ public sealed class IsolatedPodmanFileLoggingTests
         context.Operations.ShouldBeEmpty();
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData(false, "stdout.log")]
     [InlineData(true, "stderr.log")]
     public async Task Overrun_retains_the_exact_log_prefix_and_cleans_the_verified_engine(bool standardError, string fileName)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var context = new IsolatedPodmanTestContext();
         using var logs = new TemporaryDirectory();
         var awk = PathExecutableResolver.Default.Resolve("awk");
@@ -112,15 +102,10 @@ public sealed class IsolatedPodmanFileLoggingTests
         Directory.Exists(context.Roots.ShouldHaveSingleItem()).ShouldBeFalse();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Timeout_retains_both_logs_and_cleans_the_verified_engine()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var context = new IsolatedPodmanTestContext();
         using var logs = new TemporaryDirectory();
         var awk = PathExecutableResolver.Default.Resolve("awk");

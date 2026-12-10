@@ -144,14 +144,9 @@ public sealed class OpenApiGenerationTests : IDisposable
         startInfo.Environment.ContainsKey("NUGET_CREDENTIALPROVIDERS_PATH").ShouldBeFalse();
     }
 
-    [Fact]
+    [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsWindows), Skip = PlatformProbes.NotWindowsReason)]
     public void Generation_environment_preserves_required_windows_profile_and_temp_paths()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // Arrange
         var repositoryRoot = Path.Combine(Path.GetTempPath(), "sharedkernel-openapi-repository");
         var expectedPackagesPath = Path.Combine(repositoryRoot, ".nuget", "packages");
@@ -182,14 +177,9 @@ public sealed class OpenApiGenerationTests : IDisposable
         startInfo.Environment.ContainsKey("TMPDIR").ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
     public void Generation_environment_preserves_required_unix_profile_and_temp_paths()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // Arrange
         var startInfo = new ProcessStartInfo(Path.Combine(Path.GetTempPath(), "dotnet"));
         startInfo.Environment["HOME"] = "/home/sharedkernel";

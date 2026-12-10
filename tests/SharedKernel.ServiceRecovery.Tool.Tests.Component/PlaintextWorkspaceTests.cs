@@ -27,14 +27,9 @@ public sealed class PlaintextWorkspaceTests
         retry.ShouldThrow<RecoveryException>();
     }
 
-    [Fact]
+    [UnixFact]
     public void A_replaced_staging_directory_does_not_remove_the_link_destination()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var root = new TemporaryDirectory();
         var identity = Path.Join(root.Path, "restore.age");
         var outside = Directory.CreateDirectory(Path.Join(root.Path, "unrelated")).FullName;

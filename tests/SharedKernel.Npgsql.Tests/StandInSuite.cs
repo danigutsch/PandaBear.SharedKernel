@@ -9,12 +9,6 @@ namespace SharedKernel.Npgsql.Tests;
 /// </summary>
 internal static class StandInSuite
 {
-    /// <summary>Explains the skip on a platform without a POSIX shell.</summary>
-    public const string UnavailableReason = "The stand-in suite is a POSIX shell command.";
-
-    /// <summary>Gets a value indicating whether the platform has no POSIX shell, for xUnit <c>SkipWhen</c> conditions.</summary>
-    public static bool IsUnavailable => OperatingSystem.IsWindows();
-
     /// <summary>Returns services that hand over one PostgreSQL value, name two containers, and call <paramref name="stop"/> when disposed.</summary>
     public static StartedTestServices Services(Action stop) =>
         new(

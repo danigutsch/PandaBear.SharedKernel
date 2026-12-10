@@ -172,14 +172,9 @@ public sealed class SyncthingRestoreCommandTests
         await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Linked_member_or_ancestor_refuses_an_otherwise_valid_restored_pair()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var root = new TemporaryDirectory();
         var original = Directory.CreateDirectory(Path.Join(root.Path, "original", "config")).FullName;
         var device = SyncthingRestoreFixture.Write(original);

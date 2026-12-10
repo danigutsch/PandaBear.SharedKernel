@@ -7,9 +7,7 @@ namespace SharedKernel.Secrets.Sops.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class RealSopsTests
 {
-    private const string AllSkip = "age, age-keygen, and sops are not all installed.";
-
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AllAvailable), Skip = AllSkip)]
+    [RealToolsFact]
     public async Task Sops_round_trip_with_real_tools_in_yaml_and_JSON()
     {
         // Arrange
@@ -51,7 +49,7 @@ public sealed class RealSopsTests
         jsonVerification.IsExact.ShouldBeTrue();
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AllAvailable), Skip = AllSkip)]
+    [RealToolsFact]
     public async Task A_hostile_sops_config_in_the_working_directory_cannot_leave_data_in_clear()
     {
         // Arrange
@@ -74,7 +72,7 @@ public sealed class RealSopsTests
         identity.Path.ShouldNotBeNull();
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AllAvailable), Skip = AllSkip)]
+    [RealToolsFact]
     public async Task Files_written_by_real_sops_read_with_no_concerns_and_a_foreign_label_is_caught()
     {
         // Arrange
@@ -97,7 +95,7 @@ public sealed class RealSopsTests
         relabelled.IsSuccess.ShouldBeTrue();
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AllAvailable), Skip = AllSkip)]
+    [RealToolsFact]
     public async Task A_real_trial_tells_a_wrong_identity_from_a_broken_run()
     {
         // Arrange
@@ -137,7 +135,7 @@ public sealed class RealSopsTests
         noFile.Outcome.ShouldBe(SopsTrialOutcome.Failed);
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AllAvailable), Skip = AllSkip)]
+    [RealToolsFact]
     public async Task Sops_decryption_with_the_wrong_identity_fails_without_plaintext_in_the_message()
     {
         // Arrange
@@ -156,7 +154,7 @@ public sealed class RealSopsTests
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldNotContain("needle-value", StringComparison.Ordinal);
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AllAvailable), Skip = AllSkip)]
+    [RealToolsFact]
     public async Task UpdateKeys_with_real_sops_keeps_the_data_key_and_lets_the_added_recipient_decrypt()
     {
         // Arrange
@@ -184,7 +182,7 @@ public sealed class RealSopsTests
         SopsDocumentLines.Mac(updated).ShouldBe(SopsDocumentLines.Mac(original));
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AllAvailable), Skip = AllSkip)]
+    [RealToolsFact]
     public async Task Rotate_with_real_sops_replaces_the_data_key_and_locks_out_the_removed_recipient()
     {
         // Arrange
@@ -213,7 +211,7 @@ public sealed class RealSopsTests
         SopsDocumentLines.Mac(rotated).ShouldNotBe(SopsDocumentLines.Mac(original));
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AllAvailable), Skip = AllSkip)]
+    [RealToolsFact]
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public async Task Edit_with_real_sops_saves_the_change_keeps_the_data_key_and_leaves_the_private_directory_empty()
     {

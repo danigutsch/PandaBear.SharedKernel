@@ -6,7 +6,7 @@ namespace SharedKernel.Secrets.Tool.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class BufferEditorTests
 {
-    [Theory(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.Available), Skip = "The handoff requires a memory-backed file system.")]
+    [SharedMemoryTheory]
     [InlineData(true)]
     [InlineData(false)]
     public void The_editor_reads_on_request_and_only_replaces_the_file_on_save(bool save)
@@ -35,7 +35,7 @@ public sealed class BufferEditorTests
         File.ReadAllText(file).ShouldBe(save ? "new\n" : "initial text\n");
     }
 
-    [Theory(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.Available), Skip = "The handoff requires a memory-backed file system.")]
+    [SharedMemoryTheory]
     [InlineData("link")]
     [InlineData("permissions")]
     [InlineData("outside")]
@@ -78,7 +78,7 @@ public sealed class BufferEditorTests
         File.ReadAllBytes(file).ShouldBe(expected);
     }
 
-    [Theory(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.Available), Skip = "The handoff requires a Linux memory-backed file system.")]
+    [SharedMemoryTheory]
     [InlineData(0)]
     [InlineData(16777217)]
     public void Reveal_rechecks_the_current_buffer_length_before_reading(int size)

@@ -86,3 +86,7 @@ static SharedKernel.Testing.Playwright.ComponentHtml.Render<TComponent>(System.C
 SharedKernel.Testing.Playwright.PlaywrightEqualAccessExtensions
 static SharedKernel.Testing.Playwright.PlaywrightEqualAccessExtensions.ShouldHaveNoEqualAccessViolations(this Microsoft.Playwright.IPage! page, string! engineBundlePath, string! expectedSha256) -> System.Threading.Tasks.Task!
 static SharedKernel.Testing.Playwright.PlaywrightEqualAccessExtensions.ShouldHaveNoEqualAccessViolations(this Microsoft.Playwright.IPage! page, string! engineBundlePath, string! expectedSha256, string! userMessage) -> System.Threading.Tasks.Task!
+SharedKernel.Testing.Playwright.ChromiumFactAttribute
+SharedKernel.Testing.Playwright.ChromiumFactAttribute.ChromiumFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.Playwright.ChromiumTheoryAttribute
+SharedKernel.Testing.Playwright.ChromiumTheoryAttribute.ChromiumTheoryAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void

@@ -4,7 +4,7 @@ namespace SharedKernel.Secrets.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class LinuxFileSystemTests
 {
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.Linux), Skip = "The atomic exchange is Linux only.")]
+    [LinuxFact]
     public void Two_names_swap_their_files_in_one_step()
     {
         // Arrange
@@ -23,7 +23,7 @@ public sealed class LinuxFileSystemTests
         File.ReadAllText(second).ShouldBe("1");
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.Linux), Skip = "The atomic exchange is Linux only.")]
+    [LinuxFact]
     public void Exchanging_with_a_missing_file_is_an_error_not_a_fallback()
     {
         // Arrange
@@ -52,7 +52,7 @@ public sealed class LinuxFileSystemTests
         Directory.Exists(directory.Path).ShouldBeTrue();
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.Linux), Skip = "The atomic exchange is Linux only.")]
+    [LinuxFact]
     public void A_missing_directory_cannot_be_flushed()
     {
         // Act

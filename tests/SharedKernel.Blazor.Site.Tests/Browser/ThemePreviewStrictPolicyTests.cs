@@ -9,7 +9,7 @@ namespace SharedKernel.Blazor.Site.Tests.Browser;
 [Testing.TestScope(Testing.TestScope.System)]
 public sealed class ThemePreviewStrictPolicyTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixture>
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task The_sample_headings_keep_the_heading_typography_without_a_heading_role()
     {
         // Arrange
@@ -29,7 +29,7 @@ public sealed class ThemePreviewStrictPolicyTests(ChromiumFixture chromium) : IC
         typography[3].Size.ShouldBeGreaterThan(typography[4].Size);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task The_preview_with_the_response_nonce_is_applied_without_a_violation()
     {
         // Arrange
@@ -47,7 +47,7 @@ public sealed class ThemePreviewStrictPolicyTests(ChromiumFixture chromium) : IC
         violations.ShouldBeEmpty();
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task An_interactive_change_edits_the_allowed_style_element_and_still_applies()
     {
         // Arrange
@@ -67,7 +67,7 @@ public sealed class ThemePreviewStrictPolicyTests(ChromiumFixture chromium) : IC
         violations.ShouldBeEmpty();
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_replaced_style_element_carries_the_nonce_again_and_still_applies()
     {
         // Arrange
@@ -90,7 +90,7 @@ public sealed class ThemePreviewStrictPolicyTests(ChromiumFixture chromium) : IC
         violations.ShouldBeEmpty();
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_style_element_without_the_response_nonce_is_blocked_and_reported()
     {
         // Arrange

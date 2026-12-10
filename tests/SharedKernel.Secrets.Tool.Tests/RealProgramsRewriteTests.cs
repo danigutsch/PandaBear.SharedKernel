@@ -10,7 +10,7 @@ public sealed class RealProgramsRewriteTests
 {
     private const string File = "secrets/app.sops.yaml";
 
-    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllAvailable), Skip = "age, age-keygen, and sops are not all installed.")]
+    [RealProgramsFact]
     public async Task A_rule_change_is_applied_by_update_and_a_removal_is_completed_by_rotate()
     {
         // Arrange
@@ -52,7 +52,7 @@ public sealed class RealProgramsRewriteTests
         Encoding.UTF8.GetString(stillReadByB.Plaintext).ShouldBe("hunter2");
     }
 
-    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.EditAvailable), Skip = "The programs are not all installed, or /dev/shm is not a tmpfs.")]
+    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.EditAvailable), Skip = RealPrograms.EditUnavailableReason)]
     [UnsupportedOSPlatform("windows")]
     public async Task Edit_saves_through_real_sops_and_leaves_no_plaintext_in_the_temporary_root()
     {

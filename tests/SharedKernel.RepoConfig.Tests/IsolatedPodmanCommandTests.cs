@@ -178,7 +178,7 @@ public sealed class IsolatedPodmanCommandTests
         context.Operations.Count(operation => string.Equals(operation, "ps --quiet", StringComparison.Ordinal)).ShouldBeGreaterThanOrEqualTo(2);
     }
 
-    [Theory(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = "Needs POSIX permissions that bind the current user.")]
+    [RestrictedPermissionsTheory]
     [UnsupportedOSPlatform("windows")]
     [InlineData(0)]
     [InlineData(17)]

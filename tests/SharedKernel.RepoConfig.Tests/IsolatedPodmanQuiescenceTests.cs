@@ -10,10 +10,7 @@ public sealed class IsolatedPodmanQuiescenceTests
     private const int OwnedPid = 424242;
     private static readonly TimeSpan ShortWait = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>Gets whether the host can resolve the signal command the teardown uses.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Fact(SkipUnless = nameof(Linux), Skip = "Signalling the private DNS daemon requires Linux.")]
+    [LinuxFact]
     public async Task A_completed_run_ends_its_own_lingering_dns_daemon_and_leaves_another_runs_daemon_alone()
     {
         // Arrange
@@ -39,7 +36,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         Directory.Exists(context.Roots.ShouldHaveSingleItem()).ShouldBeFalse();
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "Signalling the private DNS daemon requires Linux.")]
+    [LinuxFact]
     public async Task A_dns_daemon_that_survives_reload_and_termination_fails_the_run()
     {
         // Arrange
@@ -60,7 +57,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         Directory.Exists(context.Roots.ShouldHaveSingleItem()).ShouldBeTrue("the files of an engine whose daemon still runs are kept");
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "Signalling the private DNS daemon requires Linux.")]
+    [LinuxFact]
     public async Task A_cancelled_run_never_signals_its_dns_daemon()
     {
         // Arrange

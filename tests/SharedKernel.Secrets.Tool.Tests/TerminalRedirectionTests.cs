@@ -6,10 +6,13 @@ namespace SharedKernel.Secrets.Tool.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class TerminalRedirectionTests
 {
-    /// <summary>Gets whether util-linux can create a pseudo-terminal for the framework-dependent executable.</summary>
-    public static bool Available => OperatingSystem.IsLinux() && MemoryRoot.Available && File.Exists("/usr/bin/script") && RealPrograms.Find("dotnet") is not null;
+    /// <summary>The skip reason of a test that needs Linux <c>script</c>, <c>dotnet</c>, and a memory-backed directory.</summary>
+    public const string UnavailableReason = "Requires Linux script, dotnet and a memory-backed directory.";
 
-    [Theory(SkipUnless = nameof(Available), Skip = "Requires Linux script, dotnet and a memory-backed directory.")]
+    /// <summary>Gets whether util-linux can create a pseudo-terminal for the framework-dependent executable.</summary>
+    public static bool Available => OperatingSystem.IsLinux() && FileSystemProbes.IsSharedMemoryTmpfs && File.Exists("/usr/bin/script") && RealPrograms.Find("dotnet") is not null;
+
+    [Theory(SkipUnless = nameof(Available), Skip = UnavailableReason)]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]

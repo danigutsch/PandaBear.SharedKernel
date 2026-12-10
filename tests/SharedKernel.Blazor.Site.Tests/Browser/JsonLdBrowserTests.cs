@@ -6,7 +6,7 @@ namespace SharedKernel.Blazor.Site.Tests.Browser;
 [Testing.TestScope(Testing.TestScope.System)]
 public sealed class JsonLdBrowserTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixture>
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Data_that_holds_a_closing_script_tag_stays_inside_one_script_that_the_browser_parses_back()
     {
         // Arrange

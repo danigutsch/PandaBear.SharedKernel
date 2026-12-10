@@ -127,7 +127,7 @@ public sealed class PipelineOutputTests : IDisposable
         File.ReadAllText(input).ShouldBe(json);
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkFact]
     public void Run_refuses_to_write_over_an_input_reached_through_a_linked_directory_even_with_force()
     {
         // Arrange
@@ -148,7 +148,7 @@ public sealed class PipelineOutputTests : IDisposable
         File.ReadAllText(input).ShouldBe(json);
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkFact]
     public void Run_refuses_to_write_over_an_input_reached_through_a_link_whose_target_steps_up_from_a_linked_directory_even_with_force()
     {
         // Arrange
@@ -272,7 +272,7 @@ public sealed class PipelineOutputTests : IDisposable
         Directory.GetFiles(DirectoryPath).ShouldBe([input]);
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanDenyAccess), Skip = "File permissions do not stop this process from reading files.")]
+    [AccessDenialFact]
     public void Run_reports_an_input_it_may_not_read_as_a_file_error_that_names_the_input()
     {
         // Arrange
@@ -294,7 +294,7 @@ public sealed class PipelineOutputTests : IDisposable
         exception.InnerException.ShouldBeOfType<UnauthorizedAccessException>();
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanDenyAccess), Skip = "File permissions do not stop this process from writing files.")]
+    [AccessDenialFact]
     public void Run_reports_an_output_directory_it_may_not_write_as_a_file_error_that_names_the_output()
     {
         // Arrange
@@ -319,7 +319,7 @@ public sealed class PipelineOutputTests : IDisposable
         File.Exists(output).ShouldBeFalse();
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanDenyAccess), Skip = "File permissions do not stop this process from writing files.")]
+    [AccessDenialFact]
     public void Run_reports_an_output_directory_it_may_not_search_as_a_file_error_that_names_the_output()
     {
         // Arrange

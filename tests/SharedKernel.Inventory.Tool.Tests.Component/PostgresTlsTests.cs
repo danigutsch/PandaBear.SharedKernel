@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
@@ -7,9 +8,6 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 public sealed class PostgresTlsTests
 {
     private const string Ten = "version: 1\nsubject: pg-primary\nnames: [192.0.2.34]\ndays: 10\n";
-
-    /// <summary>Gets a value indicating whether file modes exist on this platform.</summary>
-    public static bool Unix => !OperatingSystem.IsWindows();
 
     [Fact]
     public async Task Minting_writes_one_consistent_identity_that_verifies_and_prints_no_key()
@@ -55,14 +53,10 @@ public sealed class PostgresTlsTests
         other.NotAfter.ToUniversalTime().ShouldBe(f.Now.UtcDateTime.AddDays(3650));
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "File modes are a Unix concept.")]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task The_key_file_is_owner_only_and_no_temporary_file_is_left()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var f = new PostgresTlsFixture();
         (await f.Mint("out")).ExitCode.ShouldBe(0);
         f.Mode("out/server.key").ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -114,14 +108,10 @@ public sealed class PostgresTlsTests
         (await f.Verify("out")).ExitCode.ShouldBe(0);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "File modes are a Unix concept.")]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_rotated_key_is_owner_only_again_whatever_the_old_one_allowed()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var f = new PostgresTlsFixture();
         (await f.Mint("out")).ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherRead);
@@ -232,14 +222,10 @@ public sealed class PostgresTlsTests
         (await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [DB.Example.Test]\ndays: 30\n")).ExitCode.ShouldBe(0);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "File modes are a Unix concept.")]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_key_that_other_users_can_read_fails_and_its_repair_passes()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var f = new PostgresTlsFixture();
         (await f.Mint("out")).ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
@@ -250,14 +236,10 @@ public sealed class PostgresTlsTests
         (await f.Verify("out")).ExitCode.ShouldBe(0);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "File modes are a Unix concept.")]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_key_that_cannot_be_read_is_an_unreadable_half()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var f = new PostgresTlsFixture();
         (await f.Mint("out")).ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.None);
@@ -271,14 +253,10 @@ public sealed class PostgresTlsTests
         result.Output.ShouldContain("FAIL half-entered TLS pair: server.key missing or unreadable", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_symbolic_link_in_place_of_a_half_is_not_followed()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var f = new PostgresTlsFixture();
         (await f.Mint("out")).ExitCode.ShouldBe(0);
         f.MoveAndLink("out/server.key", "elsewhere.key");
@@ -334,14 +312,10 @@ public sealed class PostgresTlsTests
         result.Output.ShouldContain("Minting stopped: The output directory cannot be created.", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "File modes are a Unix concept.")]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_write_that_fails_says_to_verify_before_use()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var f = new PostgresTlsFixture();
         f.Create("out");
         f.SetMode("out", UnixFileMode.UserRead | UnixFileMode.UserExecute);

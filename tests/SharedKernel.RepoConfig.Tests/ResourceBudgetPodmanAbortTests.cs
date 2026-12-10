@@ -7,10 +7,7 @@ namespace SharedKernel.RepoConfig.Tests;
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
 public sealed class ResourceBudgetPodmanAbortTests
 {
-    /// <summary>Gets whether the Linux ownership checks are supported by the test host.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Theory(SkipUnless = nameof(Linux), Skip = "The cooperative process test requires Linux.")]
+    [LinuxTheory]
     [InlineData(false, "Unacknowledged", 6)]
     [InlineData(true, "TimedOut", 141)]
     public async Task An_unresponsive_participant_gets_only_its_own_deadline(
@@ -40,7 +37,7 @@ public sealed class ResourceBudgetPodmanAbortTests
         result.ChildAlive.ShouldBeTrue();
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The cooperative ownership test requires Linux.")]
+    [LinuxTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task A_replaced_rendezvous_leaves_an_unrelated_directory_untouched(bool requestStop)
@@ -74,7 +71,7 @@ public sealed class ResourceBudgetPodmanAbortTests
         Directory.GetFiles(unrelated).ShouldBe([witness]);
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The cooperative receipt test requires Linux.")]
+    [LinuxTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task A_natural_adverse_engine_receipt_remains_in_the_private_directory(bool requestStop)
@@ -103,7 +100,7 @@ public sealed class ResourceBudgetPodmanAbortTests
         File.Exists(result).ShouldBeTrue();
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The cooperative start test requires Linux.")]
+    [LinuxTheory]
     [InlineData(true, true)]
     [InlineData(false, true)]
     [InlineData(false, false)]
@@ -126,7 +123,7 @@ public sealed class ResourceBudgetPodmanAbortTests
         Directory.EnumerateDirectories(directory.Path).ShouldBeEmpty();
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The cooperative participant test requires Linux.")]
+    [LinuxTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Invalid_inherited_cleanup_path_fails_before_launching_the_engine(bool absolute)

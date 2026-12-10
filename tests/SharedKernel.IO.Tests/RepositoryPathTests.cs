@@ -56,15 +56,10 @@ public sealed class RepositoryPathTests
         resolved.ShouldBe(Path.Combine(root.Path, "docs", "README.md"));
     }
 
-    [Fact]
+    [UnixFact]
     public void Resolve_under_refuses_a_symbolic_link_in_the_path()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var root = new TemporaryDirectory();
         using var outside = new TemporaryDirectory();
         Directory.CreateSymbolicLink(Path.Combine(root.Path, "linked"), outside.Path);

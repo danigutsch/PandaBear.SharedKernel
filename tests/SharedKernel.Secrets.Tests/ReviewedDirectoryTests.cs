@@ -7,14 +7,9 @@ namespace SharedKernel.Secrets.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class ReviewedDirectoryTests
 {
-    [Fact]
+    [LinuxFact]
     public void An_unavailable_directory_identity_or_deleted_parent_refuses_staging()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var root = new TemporaryDirectory();
         string name = Path.Join(root.Path, "retired");
         Directory.CreateDirectory(name);
@@ -30,14 +25,9 @@ public sealed class ReviewedDirectoryTests
         Directory.EnumerateFileSystemEntries(root.Path).ShouldBeEmpty();
     }
 
-    [Fact]
+    [LinuxFact]
     public void Cleanup_accepts_missing_files_and_preserves_a_directory_at_the_staging_name()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var root = new TemporaryDirectory();
         using var directory = MoveNative.OpenUnix(Libc.AT_FDCWD, root.Path, directory: true);
         string existing = Path.Join(root.Path, "existing");

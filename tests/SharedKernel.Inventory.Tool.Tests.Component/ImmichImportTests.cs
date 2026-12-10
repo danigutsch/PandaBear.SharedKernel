@@ -240,7 +240,7 @@ public sealed class ImmichImportTests
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Creating a symbolic link needs a privilege on Windows.")]
+    [UnixFact]
     public async Task A_link_is_never_followed_out_of_the_source_tree()
     {
         using var f = new ImmichFixture();
@@ -256,6 +256,4 @@ public sealed class ImmichImportTests
         f.Server.Assets.ContainsKey(ImmichSourceFiles.ChecksumOf("outside-the-source")).ShouldBeFalse();
     }
 
-    /// <summary>Gets whether the platform can create symbolic links without a privilege.</summary>
-    public static bool Unix => !OperatingSystem.IsWindows();
 }

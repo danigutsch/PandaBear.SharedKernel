@@ -10,7 +10,7 @@ public sealed class FilePathsTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => temporaryDirectory.Dispose();
 
-    [Theory(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void MayNameSameFile_applies_a_parent_step_in_a_link_target_to_the_directory_the_link_before_it_reaches(bool absoluteTarget)
@@ -35,7 +35,7 @@ public sealed class FilePathsTests : IDisposable
         same.ShouldBeTrue();
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkFact]
     public void MayNameSameFile_follows_a_file_link_and_relative_links_with_dot_segments()
     {
         // Arrange
@@ -56,7 +56,7 @@ public sealed class FilePathsTests : IDisposable
         otherFile.ShouldBeFalse();
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkFact]
     public void ResolveLinks_rejects_links_that_form_a_loop()
     {
         // Arrange

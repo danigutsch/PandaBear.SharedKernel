@@ -70,8 +70,12 @@ Use `SerialTestJustificationAttribute` on xUnit collection definitions that disa
   `TrackingAsyncDisposable` record the order of cleanup and disposal and can fail on demand.
 - Executables: `FakeExecutable` writes POSIX shell scripts (`WriteScript`, `WriteMarker`, `Quote`);
   `RecordingFakeExecutable` also records arguments, environment and process ID.
-- File system: `FileSystemProbes` reports `CanCreateSymbolicLinks`, `CanDenyAccess` and `IsCaseSensitive` for
-  `SkipUnless` conditions. Use `TemporaryDirectory` for every temporary directory lifetime.
+- File system: `FileSystemProbes` reports `CanCreateSymbolicLinks`, `CanDenyAccess`, `IsCaseSensitive`,
+  `IsSharedMemoryTmpfs` and `IsTestOutputOnDisk` for `SkipUnless` conditions, each with its skip reason constant. Use
+  `TemporaryDirectory` for every temporary directory lifetime.
+- Platform: `PlatformProbes` reports `IsLinux`, `IsUnix` (any host but Windows) and `IsUnprivilegedUnix` (file modes bind
+  the process), and `UnixTools` names `/bin/sh`, `cat`, `env`, `head` and `yes` and reports `IsAvailable`, each with its
+  skip reason constant. The named attributes of `SharedKernel.Testing.Xunit`, such as `[LinuxFact]`, use these probes.
 
 ## Streams for cancellation and disposal tests
 

@@ -5,6 +5,12 @@ namespace SharedKernel.Secrets.Sops.Tests;
 /// <summary>Finds the real age, age-keygen, and sops programs in the absolute directories of PATH, so integration tests can skip when they are absent.</summary>
 internal static class RealTools
 {
+    /// <summary>The skip reason of a test that needs the real <c>age</c> and <c>age-keygen</c>.</summary>
+    public const string AgeUnavailableReason = "age and age-keygen are not installed.";
+
+    /// <summary>The skip reason of a test that needs the real <c>age</c>, <c>age-keygen</c>, and <c>sops</c>.</summary>
+    public const string UnavailableReason = "age, age-keygen, and sops are not all installed.";
+
     private static readonly Lazy<string?> AgePath = new(() => Find("age"));
     private static readonly Lazy<string?> AgeKeygenPath = new(() => Find("age-keygen"));
     private static readonly Lazy<string?> SopsPathLazy = new(() => Find("sops"));

@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Repository.Tests;
 
 /// <summary>Guards the <c>run-mutation-tests</c> command, which installs the pinned Stryker version and runs each configured Stryker file.</summary>
@@ -51,15 +53,11 @@ public sealed class MutationTestRunTests : IDisposable
         result.Output.ShouldContain("==> " + OtherConfig + "\nmutation score stryker-config.json", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Real_processes_reuse_the_installed_version_and_stop_at_the_first_failing_config()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         scope.ConfigureMutation(DomainConfig, FailingConfig, OtherConfig);
         var log = Path.Combine(scope.Root, "processes.log");
         var fakeBin = Path.Combine(scope.Root, "fake-bin");

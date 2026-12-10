@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
 /// <summary>Proves that the restore credential comes from the restored config or a private app-token file, and that anything unsafe or incomplete fails.</summary>
@@ -118,14 +120,10 @@ public sealed class OpenCloudRestoreCredentialTests
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task An_app_token_file_that_other_users_can_read_is_refused()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var fixture = new OpenCloudRestoreFixture();
         var token = fixture.Server.Issue("admin");
         var path = await fixture.WritePrivate("open.token", token);
@@ -138,14 +136,9 @@ public sealed class OpenCloudRestoreCredentialTests
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_symbolic_link_to_a_private_token_file_is_refused()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var fixture = new OpenCloudRestoreFixture();
         var target = await fixture.WritePrivate("real.token", fixture.Server.Issue("admin"));
         var link = fixture.InDirectory("link.token");

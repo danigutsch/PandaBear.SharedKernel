@@ -11,13 +11,12 @@ namespace SharedKernel.RepoConfig.Tests;
 public sealed class IsolatedPodmanPipeDirectoryTests
 {
     private const string PipeDirectoryVariable = "TESTINGPLATFORM_PIPE_DIRECTORY";
-    private const string Skip = "Needs POSIX permissions that bind the current user.";
 
     // The longest socket name Microsoft.Testing.Platform puts in the directory, and the Unix domain socket path limit.
     private const int SocketName = 54;
     private const int SocketPathLimit = 103;
 
-    [Theory(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = Skip)]
+    [RestrictedPermissionsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task A_child_with_a_long_temporary_path_gets_a_short_private_pipe_directory(bool withRuntimeParent)
@@ -57,7 +56,7 @@ public sealed class IsolatedPodmanPipeDirectoryTests
         Directory.GetFileSystemEntries(runtimeParent.Path).ShouldBeEmpty();
     }
 
-    [Fact(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = Skip)]
+    [RestrictedPermissionsFact]
     public async Task A_caller_supplied_pipe_directory_passes_through_unchanged()
     {
         // Arrange
@@ -84,7 +83,7 @@ public sealed class IsolatedPodmanPipeDirectoryTests
         Directory.GetFileSystemEntries(runtimeParent.Path).ShouldBeEmpty();
     }
 
-    [Theory(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = Skip)]
+    [RestrictedPermissionsTheory]
     [InlineData("canceled")]
     [InlineData("timed-out")]
     public async Task A_forced_stop_still_removes_the_pipe_directory(string stop)
@@ -128,7 +127,7 @@ public sealed class IsolatedPodmanPipeDirectoryTests
         Directory.Exists(context.Roots.ShouldHaveSingleItem()).ShouldBeFalse();
     }
 
-    [Theory(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = Skip)]
+    [RestrictedPermissionsTheory]
     [InlineData(false, 0)]
     [InlineData(true, 1)]
     public async Task A_pipe_directory_that_the_child_replaced_is_retained_and_reported(bool replace, int expectedExitCode)

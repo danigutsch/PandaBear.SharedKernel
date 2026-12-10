@@ -2,7 +2,8 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-xUnit v3 trait attributes for the shared test taxonomy, and a logger provider that writes to the test output.
+xUnit v3 trait attributes for the shared test taxonomy, named conditional test attributes, and a logger provider that writes
+to the test output.
 `SharedKernel.Testing` stays free of an xUnit dependency.
 
 ## Test scope
@@ -37,6 +38,34 @@ All attributes emit plain traits, so existing filters keep working. Only `Scope`
 
 Enum values are the kebab-case member names. `TestFocus` and `TestPriority` apply to classes and methods only;
 the others also apply to assemblies. Define repository-specific `Area`, `Capability` and `Surface` values once as constants.
+
+## Conditional tests
+
+Named attributes derive from xUnit's `FactAttribute` and `TheoryAttribute` and set `SkipType`, `SkipUnless` and `Skip` in
+their constructor from a probe of `SharedKernel.Testing`, so a test that needs something the host may lack states that need
+once and skips with the probe's reason elsewhere:
+
+```csharp
+[LinuxFact]
+public void Reads_the_process_tree_from_procfs() { }
+
+[SymbolicLinkTheory]
+[InlineData("file")]
+public void A_link_is_not_followed(string target) { }
+```
+
+| Attribute | Runs when |
+| --- | --- |
+| `LinuxFact`, `LinuxTheory` | `PlatformProbes.IsLinux` |
+| `UnixFact`, `UnixTheory` | `PlatformProbes.IsUnix`: any host but Windows |
+| `UnprivilegedUnixFact` | `PlatformProbes.IsUnprivilegedUnix`: a Unix host and a process without privileges |
+| `SymbolicLinkFact`, `SymbolicLinkTheory` | `FileSystemProbes.CanCreateSymbolicLinks` |
+| `AccessDenialFact` | `FileSystemProbes.CanDenyAccess` |
+| `SharedMemoryFact`, `SharedMemoryTheory` | `FileSystemProbes.IsSharedMemoryTmpfs` |
+| `UnixToolsFact`, `UnixToolsTheory` | `UnixTools.IsAvailable` |
+
+Other named arguments, such as `Explicit` or `Timeout`, still apply: `[LinuxFact(Explicit = true)]`. The browser attributes
+`ChromiumFact` and `ChromiumTheory` are in `SharedKernel.Testing.Playwright`.
 
 ## Logging to the test output
 

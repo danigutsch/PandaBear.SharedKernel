@@ -165,15 +165,10 @@ public sealed class LoadTestRunnerTests
         exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("APP_BASE_URL is required.");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_host_is_probed_through_the_injected_handler_until_it_answers_a_success_status()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new LoadTestRepository(LoadTestRepository.HostConfiguration());
         repository.Executables.Set("gen", "/opt/gen");
         var host = repository.AddFake("app-host", "printf '%s\\n' 'http://0.0.0.0:5123' > \"$APP_READY_FILE\"\nexec /bin/sleep 300");
@@ -191,15 +186,10 @@ public sealed class LoadTestRunnerTests
         repository.Error.ToString().ShouldEndWith("Host ready: http://127.0.0.1:5123\n", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_host_whose_health_check_never_succeeds_times_out_without_running_the_generator()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new LoadTestRepository(LoadTestRepository.HostConfiguration(healthTimeoutSeconds: 1));
         repository.Executables.Set("gen", "/opt/gen");
         repository.AddFake("app-host", "printf '%s\\n' 'http://127.0.0.1:5123' > \"$APP_READY_FILE\"\nexec /bin/sleep 300");

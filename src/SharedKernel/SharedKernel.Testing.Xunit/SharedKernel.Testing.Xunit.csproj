@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <PackageId>PandaBear.SharedKernel.Testing.Xunit</PackageId>
-        <Description>xUnit v3 trait attributes for declaring the test seam a test exercises, and a logger provider that writes to the test output.</Description>
+        <Description>xUnit v3 trait attributes for declaring the test seam a test exercises, named conditional test attributes, and a logger provider that writes to the test output.</Description>
         <RootNamespace>SharedKernel.Testing</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageTags>testing;traits;logging;xunit;shared-kernel;dotnet</PackageTags>

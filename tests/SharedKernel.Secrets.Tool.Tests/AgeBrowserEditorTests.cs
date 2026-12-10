@@ -7,10 +7,7 @@ namespace SharedKernel.Secrets.Tool.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class AgeBrowserEditorTests
 {
-    /// <summary>Gets whether native age and keygen are available.</summary>
-    public static bool AgeAvailable => RealPrograms.Find("age") is not null && RealPrograms.Find("age-keygen") is not null;
-
-    [Fact(SkipUnless = nameof(AgeAvailable), Skip = "Requires age and age-keygen.")]
+    [RealAgeFact]
     public async Task A_reviewed_file_replaced_with_a_directory_is_preserved_and_save_can_be_retried()
     {
         using var root = new TemporaryDirectory();
@@ -47,7 +44,7 @@ public sealed class AgeBrowserEditorTests
         AgeRecipientsDialog.Parse($"{TestRecipients.First}, {TestRecipients.Second}").Value.Count.ShouldBe(2);
     }
 
-    [Theory(SkipUnless = nameof(AgeAvailable), Skip = "Requires age and age-keygen.")]
+    [RealAgeTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Undisplayable_encrypted_bytes_and_unreviewed_replacements_preserve_the_original(bool invalidUtf8)
@@ -74,7 +71,7 @@ public sealed class AgeBrowserEditorTests
         after.ShouldBe(original);
     }
 
-    [Fact(SkipUnless = nameof(AgeAvailable), Skip = "Requires age and age-keygen.")]
+    [RealAgeFact]
     public async Task Reveal_cancel_stale_save_and_retry_preserve_the_ciphertext_and_confirmed_audience()
     {
         using var directory = new TemporaryDirectory();

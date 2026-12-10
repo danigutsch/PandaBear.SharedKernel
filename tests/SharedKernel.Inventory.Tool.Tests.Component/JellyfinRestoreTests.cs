@@ -6,9 +6,6 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Proves that a restored Jellyfin backup archive is accepted only when it is whole, restorable into the pinned server, written with the database and holds accounts.</summary>
 public sealed class JellyfinRestoreTests
 {
-    /// <summary>Gets a value indicating whether symbolic links can be created.</summary>
-    public static bool Unix => !OperatingSystem.IsWindows();
-
     [Fact]
     public async Task A_whole_archive_is_proven_and_the_line_that_the_site_reads_names_the_account_count()
     {
@@ -262,7 +259,7 @@ public sealed class JellyfinRestoreTests
         run.Output.ShouldStartWith("OK 2 account(s) in jellyfin-backup-20260831024500.zip", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task A_link_is_not_followed_either_as_the_directory_or_as_an_archive()
     {

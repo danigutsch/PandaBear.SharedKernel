@@ -50,15 +50,10 @@ public sealed class JsonConfigurationFileTests
         (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sample.json is larger than 1 MiB.");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_symbolic_link_in_the_path_is_refused()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var root = new TemporaryDirectory();
         using var elsewhere = new TemporaryDirectory();
         Directory.CreateSymbolicLink(Path.Combine(root.Path, ".config"), elsewhere.Path);

@@ -63,15 +63,10 @@ public sealed class GitStartInfoTests
         startInfo.Environment["GIT_TERMINAL_PROMPT"].ShouldBe("0");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_git_started_from_the_description_receives_none_of_the_hosts_tokens_askpass_programs_or_git_variables()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, string.Empty);
         using var environment = new HostileGitEnvironment();

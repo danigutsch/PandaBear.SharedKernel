@@ -136,15 +136,10 @@ public sealed class ProcessEnvironmentTests
         recognized.ShouldBe(expected);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_child_started_after_the_removal_receives_no_forge_token()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var startInfo = new ProcessStartInfo("/usr/bin/env") { RedirectStandardOutput = true, RedirectStandardError = true };
         startInfo.Environment.Clear();
         foreach (var name in ProcessEnvironment.ForgeTokenVariableNames)

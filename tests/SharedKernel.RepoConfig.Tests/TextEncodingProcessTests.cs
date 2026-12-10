@@ -7,15 +7,10 @@ namespace SharedKernel.RepoConfig.Tests;
 [Collection(RepoConfigToolEnvironmentGroup.Name)]
 public sealed class TextEncodingProcessTests
 {
-    [Fact]
+    [UnixFact]
     public async Task Oversized_attribute_output_fails_without_hanging()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         repository.WriteText("valid.txt", "valid\n");
@@ -38,17 +33,12 @@ public sealed class TextEncodingProcessTests
         result.StandardError.ShouldContain("Git attribute inspection failed.", StringComparison.Ordinal);
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData("malformed-blob", "Git blob inspection failed.")]
     [InlineData("oversized-blob", "Blob exceeds the 64 MiB text scan limit.")]
     public async Task First_blob_protocol_failures_stop_before_later_requests_without_hanging(string mode, string expectedMessage)
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         repository.WriteText("first.txt", "valid\n");
@@ -73,15 +63,10 @@ public sealed class TextEncodingProcessTests
         result.StandardError.ShouldContain(expectedMessage, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Cancellation_stops_a_hanging_blob_process()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         repository.WriteText("valid.txt", "valid\n");
@@ -107,15 +92,10 @@ public sealed class TextEncodingProcessTests
         error.ToString().ShouldBe(string.Empty);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Blob_process_that_ignores_closed_input_is_bounded_and_stopped()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         repository.WriteText("valid.txt", "valid\n");
@@ -138,15 +118,10 @@ public sealed class TextEncodingProcessTests
         result.StandardError.ShouldContain("Git blob inspection failed.", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_text_encoding_ignores_repository_local_git_from_relative_path_entries()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         repository.WriteBytes("invalid.txt", [0xFF]);

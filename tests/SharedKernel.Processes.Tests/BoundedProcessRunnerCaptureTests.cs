@@ -7,15 +7,10 @@ public sealed class BoundedProcessRunnerCaptureTests
 {
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
-    [Fact]
+    [LinuxFact]
     public async Task Standard_output_comes_back_byte_for_byte_with_nul_bytes_and_invalid_utf8()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var startInfo = ShellStartInfo.Create(@"printf 'a\000b\377'; printf 'warn' >&2; exit 4");
 
         // Act
@@ -28,15 +23,10 @@ public sealed class BoundedProcessRunnerCaptureTests
         startInfo.RedirectStandardInput.ShouldBeTrue("The runner writes and closes standard input.");
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Standard_input_reaches_the_process_and_is_closed()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         byte[] input = [0, 1, 2, 0xFF, (byte)'\n'];
 
         // Act
@@ -47,15 +37,10 @@ public sealed class BoundedProcessRunnerCaptureTests
         result.StandardOutput.ToArray().ShouldBe(input);
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task A_process_that_exits_without_reading_its_input_is_not_an_error()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var input = new byte[1024 * 1024];
 
         // Act
@@ -65,17 +50,12 @@ public sealed class BoundedProcessRunnerCaptureTests
         result.ExitCode.ShouldBe(3);
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData("exec yes")]
     [InlineData("exec yes >&2")]
     public async Task Output_above_a_limit_ends_the_process_with_an_error(string command)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var processIdPath = Path.Combine(directory.Path, "pid");
         var startInfo = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(processIdPath)}; {command}");
@@ -90,15 +70,10 @@ public sealed class BoundedProcessRunnerCaptureTests
         stopped.ShouldBeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task A_process_that_runs_past_the_time_limit_is_stopped_with_a_timeout()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var processIdPath = Path.Combine(directory.Path, "pid");
         var startInfo = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(processIdPath)}; exec sleep 600");
@@ -113,15 +88,10 @@ public sealed class BoundedProcessRunnerCaptureTests
         stopped.ShouldBeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Cancellation_stops_the_process_and_carries_the_callers_token()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var processIdPath = Path.Combine(directory.Path, "pid");
         var startInfo = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(processIdPath)}; exec sleep 600");

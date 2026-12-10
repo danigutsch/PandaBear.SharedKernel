@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
@@ -5,10 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Exercises the actual guest pipe lifetime on success, reservation contention and retry.</summary>
 public sealed class ServiceLeaseTests
 {
-    /// <summary>Indicates that Linux FIFOs and the guest shell are available.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Fact(SkipUnless = nameof(Linux), Skip = "The deployment transaction runs on Linux.")]
+    [LinuxFact]
     public async Task Missing_previously_accepted_database_cannot_be_reinitialized_from_an_empty_directory()
     {
         using var root = new TemporaryDirectory();
@@ -25,16 +23,12 @@ public sealed class ServiceLeaseTests
         result.ExitCode.ShouldBe(75);
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The deployment transaction uses native Linux pipes.")]
+    [LinuxTheory]
+    [SupportedOSPlatform("linux")]
     [InlineData("site-operation-fixture", 75)]
     [InlineData("service-recovery-123", 0)]
     public async Task Held_names_refuse_a_second_owner_and_close_with_the_native_transaction(string second, int exit)
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var root = new TemporaryDirectory();
         var docker = Path.Join(root.Path, "container-runtime");
         const string fixture = """

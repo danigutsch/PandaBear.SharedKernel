@@ -30,7 +30,7 @@ public sealed class SystemSandboxEnvironmentTests
         outcome.ShouldBe(ProbeOutcome.Skipped);
     }
 
-    [Fact(SkipType = typeof(PermissionsProbe), SkipUnless = nameof(PermissionsProbe.CanRestrict), Skip = "File permissions are not enforced for this process.")]
+    [UnprivilegedUnixFact]
     public void A_folder_that_cannot_be_written_is_denied()
     {
         // Arrange
@@ -84,7 +84,7 @@ public sealed class SystemSandboxEnvironmentTests
         readFolder.Outcome.ShouldBe(ProbeOutcome.Allowed);
     }
 
-    [Fact(SkipType = typeof(PermissionsProbe), SkipUnless = nameof(PermissionsProbe.CanRestrict), Skip = "File permissions are not enforced for this process.")]
+    [UnprivilegedUnixFact]
     public void A_file_and_a_folder_that_the_process_may_not_read_are_denied()
     {
         // Arrange
@@ -143,7 +143,7 @@ public sealed class SystemSandboxEnvironmentTests
         environment.TempDirectory.ShouldBe(Path.GetTempPath());
     }
 
-    [Fact(SkipType = typeof(SpecialFilesProbe), SkipUnless = nameof(SpecialFilesProbe.CanCreateFifo), Skip = "A FIFO cannot be created here.")]
+    [Fact(SkipType = typeof(SpecialFilesProbe), SkipUnless = nameof(SpecialFilesProbe.CanCreateFifo), Skip = SpecialFilesProbe.FifoUnavailableReason)]
     public async Task A_fifo_is_skipped_within_the_time_limit_instead_of_blocking_the_probe()
     {
         // Arrange
@@ -161,7 +161,7 @@ public sealed class SystemSandboxEnvironmentTests
         stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(10));
     }
 
-    [Fact(SkipType = typeof(PermissionsProbe), SkipUnless = nameof(PermissionsProbe.CanRestrict), Skip = "File permissions are not enforced for this process.")]
+    [UnprivilegedUnixFact]
     public void A_folder_that_can_be_listed_but_whose_files_cannot_be_read_is_denied_not_exposed()
     {
         // Arrange

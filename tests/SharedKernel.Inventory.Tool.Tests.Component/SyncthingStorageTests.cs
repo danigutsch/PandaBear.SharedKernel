@@ -5,10 +5,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Checks that synchronized data is never claimed or modified on a mismatched native storage root.</summary>
 public sealed class SyncthingStorageTests
 {
-    /// <summary>Gets whether native directory permissions and the Linux guest shell are available.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Theory(SkipUnless = nameof(Linux), Skip = "The native guest storage check requires Linux.")]
+    [LinuxTheory]
     [InlineData(true, "1000:1000", "750", true, true)]
     [InlineData(true, "1000:1000", "550", true, false)]
     [InlineData(true, "0:0", "755", true, false)]

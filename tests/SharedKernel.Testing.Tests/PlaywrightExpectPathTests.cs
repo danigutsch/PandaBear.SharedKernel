@@ -8,7 +8,7 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
 {
     private static readonly Uri Origin = new("http://expect-path.test/");
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_navigation_that_completed_before_the_call_is_accepted()
     {
         // Arrange
@@ -23,7 +23,7 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
         page.Url.ShouldBe(new Uri(Origin, "b").ToString());
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_navigation_the_page_starts_itself_right_after_loading_is_seen()
     {
         // Arrange
@@ -37,7 +37,7 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
         page.Url.ShouldBe(new Uri(Origin, "b").ToString());
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_navigation_that_lands_after_the_call_is_awaited()
     {
         // Arrange
@@ -51,7 +51,7 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
         page.Url.ShouldBe(new Uri(Origin, "b").ToString());
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_relative_path_is_resolved_against_the_base_address()
     {
         // Arrange
@@ -65,7 +65,7 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
         page.Url.ShouldBe(new Uri(Origin, "b").ToString());
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_non_ascii_path_is_compared_in_its_percent_encoded_form()
     {
         // Arrange
@@ -79,7 +79,7 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
         page.Url.ShouldBe(new Uri(Origin, "caf%C3%A9").AbsoluteUri);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_page_that_stays_elsewhere_fails_and_names_the_expected_address()
     {
         // Arrange

@@ -116,7 +116,7 @@ public sealed class ProcessSopsToolEditTests
         }
     }
 
-    [Fact(SkipType = typeof(UnixModes), SkipUnless = nameof(UnixModes.Available), Skip = "Unix file modes only.")]
+    [UnixFact]
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public async Task The_copy_that_sops_edits_is_owner_only_and_writable()
     {

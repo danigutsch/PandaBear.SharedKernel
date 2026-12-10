@@ -65,7 +65,7 @@ public sealed class BrowserReviewSessionTests
         original.ShouldBe(config);
     }
 
-    [Theory(SkipType = typeof(AgeBrowserEditorTests), SkipUnless = nameof(AgeBrowserEditorTests.AgeAvailable), Skip = "Requires age and age-keygen.")]
+    [RealAgeTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Cancelling_before_or_during_the_recipient_prompt_preserves_the_original(bool beforeInput)
@@ -96,7 +96,7 @@ public sealed class BrowserReviewSessionTests
         after.ShouldBe(prior);
     }
 
-    [Fact(SkipType = typeof(AgeBrowserEditorTests), SkipUnless = nameof(AgeBrowserEditorTests.AgeAvailable), Skip = "Requires age and age-keygen.")]
+    [RealAgeFact]
     public async Task Browser_saves_for_the_confirmed_reader_and_keeps_the_renamed_file_selected()
     {
         using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));

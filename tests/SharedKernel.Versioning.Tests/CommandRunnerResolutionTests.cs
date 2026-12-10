@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Versioning.Tests;
 
 /// <summary>
@@ -6,17 +8,13 @@ namespace SharedKernel.Versioning.Tests;
 [Trait(TestTraitNames.CapabilityName, TestTraits.VersioningCapability)]
 public static class CommandRunnerResolutionTests
 {
-    [Theory]
+    [UnixTheory]
+    [UnsupportedOSPlatform("windows")]
     [InlineData("git")]
     [InlineData("relative-bin/git")]
     public static async Task Tool_ignores_git_in_the_working_directory_and_relative_path_entries(string fakeGit)
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // Git runs in the repository root, so the tool runs there too: a relative PATH entry then names the same file for both.
         using var directory = new TemporaryDirectory();
         var marker = Path.Combine(directory.Path, "fake-git-ran");

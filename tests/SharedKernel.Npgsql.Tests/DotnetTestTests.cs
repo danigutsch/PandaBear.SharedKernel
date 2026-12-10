@@ -59,7 +59,7 @@ public sealed class DotnetTestTests
         failure.CancellationToken.ShouldBe(token);
     }
 
-    [Fact(SkipType = typeof(StandInSuite), SkipWhen = nameof(StandInSuite.IsUnavailable), Skip = StandInSuite.UnavailableReason)]
+    [UnixFact]
     public async Task A_failing_suite_returns_its_exit_code_after_the_services_are_stopped()
     {
         // Arrange
@@ -87,7 +87,7 @@ public sealed class DotnetTestTests
         output.ToString().ShouldBe("The test services started the containers postgres, umami and hand over " + SharedTestServices.Variables[0] + ".\n");
     }
 
-    [Fact(SkipType = typeof(StandInSuite), SkipWhen = nameof(StandInSuite.IsUnavailable), Skip = StandInSuite.UnavailableReason)]
+    [UnixFact]
     public async Task Cancelling_a_running_suite_ends_its_process_and_stops_the_services()
     {
         // Arrange

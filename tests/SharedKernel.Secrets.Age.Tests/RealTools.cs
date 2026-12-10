@@ -6,6 +6,9 @@ namespace SharedKernel.Secrets.Age.Tests;
 /// <summary>Finds the real age and age-keygen programs in the absolute directories of PATH, so integration tests can skip when they are absent.</summary>
 internal static class RealTools
 {
+    /// <summary>The skip reason of a test that needs the real <c>age</c> and <c>age-keygen</c>.</summary>
+    public const string AgeUnavailableReason = "age and age-keygen are not installed.";
+
     private static readonly Lazy<string?> AgePath = new(() => Find("age"));
     private static readonly Lazy<string?> AgeKeygenPath = new(() => Find("age-keygen"));
 

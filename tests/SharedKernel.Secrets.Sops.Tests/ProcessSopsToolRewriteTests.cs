@@ -43,7 +43,7 @@ public sealed class ProcessSopsToolRewriteTests
         Directory.Exists(workingDirectory).ShouldBeFalse();
     }
 
-    [Fact(SkipType = typeof(UnixModes), SkipUnless = nameof(UnixModes.Available), Skip = "Unix file modes only.")]
+    [UnixFact]
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public async Task The_copy_that_updatekeys_rewrites_is_owner_only_and_writable()
     {

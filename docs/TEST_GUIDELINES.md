@@ -63,6 +63,46 @@ SKTEST016 keeps explicitly named SUT construction out of a complete explicit AAA
 automatic move/inference fix. SKSTYLE014 requires TimeProvider for wall-clock reads; pass controlled providers
 for time-dependent assertions rather than depending on elapsed real time.
 
+## Conditional tests
+
+A test that needs something the host may lack, such as Linux, a browser, symbolic links or an installed program, skips
+through a named attribute instead of an inline `Skip`. Each attribute sets xUnit's `SkipType`, `SkipUnless` and `Skip` in its
+constructor from one probe, so the condition and its reason are written once and the test reads as its requirement:
+
+```csharp
+[LinuxFact]
+public async Task The_procfs_reader_reports_the_process_tree() { }
+
+[ChromiumTheory]
+[InlineData("phone")]
+public async Task The_card_is_one_column(string viewport) { }
+```
+
+| Attribute | Runs when | Probe |
+| --- | --- | --- |
+| `LinuxFact`, `LinuxTheory` | The host is Linux | `PlatformProbes.IsLinux` |
+| `UnixFact`, `UnixTheory` | The host is not Windows | `PlatformProbes.IsUnix` |
+| `UnprivilegedUnixFact` | The host is not Windows and the process is not privileged | `PlatformProbes.IsUnprivilegedUnix` |
+| `SymbolicLinkFact`, `SymbolicLinkTheory` | The process can create a symbolic link | `FileSystemProbes.CanCreateSymbolicLinks` |
+| `AccessDenialFact` | Removing a file's permissions makes it unreadable | `FileSystemProbes.CanDenyAccess` |
+| `SharedMemoryFact`, `SharedMemoryTheory` | `/dev/shm` is a tmpfs | `FileSystemProbes.IsSharedMemoryTmpfs` |
+| `UnixToolsFact`, `UnixToolsTheory` | `/bin/sh`, `cat`, `env`, `head` and `yes` exist | `UnixTools.IsAvailable` |
+| `ChromiumFact`, `ChromiumTheory` | Playwright can launch Chromium | `Chromium.IsInstalled` |
+
+The probes live in `SharedKernel.Testing` (and `Chromium` in `SharedKernel.Testing.Playwright`), each beside its reason
+constant; the attributes live in `SharedKernel.Testing.Xunit` and `SharedKernel.Testing.Playwright`. A condition that only
+one test project uses three times or more gets a project-local attribute of the same shape beside its probe, such as
+`RealProgramsFact`. A one-off condition stays inline but takes its reason from a constant on its probe:
+`[Fact(SkipType = typeof(DpkgProbe), SkipUnless = nameof(DpkgProbe.IsInstalled), Skip = DpkgProbe.NotInstalledReason)]`.
+Do not override `Skip` on a named attribute, and never skip a test unconditionally. The testing analyzers treat a method
+marked with an attribute derived from `FactAttribute` as a test, so the conventions above still apply to it.
+
+A test must not return early when its condition fails: that reports a pass for a test that did not run. Move the condition
+into a static probe property instead, even one that has to try something, such as a Git feature found by running Git once
+and caching the answer (`TemporaryGitRepository.SupportsSha256` in `SharedKernel.RepoConfig.Tests`). xUnit checks the
+property before the test runs. Where a removed guard also told the platform analyzer (CA1416) that the host is not
+Windows, mark the test `[UnsupportedOSPlatform("windows")]` or `[SupportedOSPlatform("linux")]` beside its attribute.
+
 ## Captured output
 
 Capture the text a command-line tool, a console or any other `TextWriter` consumer writes with
@@ -92,9 +132,9 @@ already owns its kind; add a package only when a new kind needs a dependency tha
 
 | Package | Owns | May depend on |
 | --- | --- | --- |
-| `SharedKernel.Testing` | Traits, environment scopes, temporary directories, stream and executable doubles, file-system probes | Test framework only |
+| `SharedKernel.Testing` | Traits, environment scopes, temporary directories, stream and executable doubles, file-system and platform probes | Test framework only |
 | `SharedKernel.Testing.Assertions` | `Should*` assertions for xUnit, `Result` and entity identity | `SharedKernel.Results` |
-| `SharedKernel.Testing.Xunit` | Typed trait attributes (`TestScope`, `TestHost`, `TestFocus`, `TestPriority`, `TestArea`, `TestSurface`), `TestOutputLoggerProvider` | `SharedKernel.Testing`, xUnit |
+| `SharedKernel.Testing.Xunit` | Typed trait attributes (`TestScope`, `TestHost`, `TestFocus`, `TestPriority`, `TestArea`, `TestSurface`), named conditional test attributes (`LinuxFact`, `UnixFact`, ...), `TestOutputLoggerProvider` | `SharedKernel.Testing`, xUnit |
 | `SharedKernel.Testing.Http` | Assertions on HTTP responses and problem details, delegate handler, tracking content | `SharedKernel.Testing.Assertions` |
 | `SharedKernel.Testing.EntityFrameworkCore` | Minimal `TestDbContext` and `TestEntity` | `Microsoft.EntityFrameworkCore.Relational` |
 | `SharedKernel.Testing.Sqlite` | Private in-memory SQLite database per test | `Microsoft.Data.Sqlite.Core` |
@@ -103,7 +143,7 @@ already owns its kind; add a package only when a new kind needs a dependency tha
 | `SharedKernel.Testing.MalwareScanning` | Clean, infected, throwing, blocking, and recording `IMalwareScanner` fakes | `SharedKernel.MalwareScanning` |
 | `SharedKernel.Testing.AspNetCore` | Web application factory helpers, form-file, browser-file and throwing-cache fakes | ASP.NET Core testing, `SharedKernel.Testing.Xunit` |
 | `SharedKernel.Testing.Web` | bUnit element assertions | bUnit |
-| `SharedKernel.Testing.Playwright` | Playwright assertions | Playwright |
+| `SharedKernel.Testing.Playwright` | Playwright assertions, `ChromiumFact` and `ChromiumTheory` | Playwright |
 | `SharedKernel.Testing.Domain` | Domain event dispatcher and dispatch handler fakes | `SharedKernel.Domain` |
 | `SharedKernel.Testing.Mediator` | Reference mediator test dispatcher | `SharedKernel.Mediator.Abstractions` |
 | `SharedKernel.Testing.Messaging` | Event envelope publisher and integration event handler fakes | `SharedKernel.Messaging`, `SharedKernel.Messaging.IntegrationEvents` |

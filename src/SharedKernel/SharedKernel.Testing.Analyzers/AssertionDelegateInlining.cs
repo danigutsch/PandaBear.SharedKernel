@@ -35,7 +35,7 @@ internal static class AssertionDelegateInlining
             || method.Name is not ("ShouldThrow" or "ShouldThrowAssignableTo")
             || invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>() is not { } testMethod
             || model.GetDeclaredSymbol(testMethod, cancellationToken) is not IMethodSymbol testSymbol
-            || !testSymbol.GetAttributes().Any(static a => a.AttributeClass?.ToDisplayString() is "Xunit.FactAttribute" or "Xunit.TheoryAttribute"))
+            || !XunitTestMethods.IsTest(testSymbol))
         {
             return false;
         }

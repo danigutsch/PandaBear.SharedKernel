@@ -10,7 +10,7 @@ namespace SharedKernel.PageSections.Blazor.Tests.Browser;
 [Testing.TestScope(Testing.TestScope.System)]
 public sealed class PageSectionsBrowserTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixture>
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_section_is_a_region_named_by_its_heading_its_questions_open_on_demand_and_its_links_are_named()
     {
         // Arrange
@@ -37,7 +37,7 @@ public sealed class PageSectionsBrowserTests(ChromiumFixture chromium) : IClassF
         poster.ShouldBe(string.Empty);
     }
 
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData(375, false)]
     [InlineData(1280, true)]
     public async Task Images_beside_the_text_stand_beside_it_on_a_wide_screen_and_follow_it_on_a_phone(int width, bool beside)
@@ -70,7 +70,7 @@ public sealed class PageSectionsBrowserTests(ChromiumFixture chromium) : IClassF
         }
     }
 
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData(375)]
     [InlineData(1280)]
     public async Task The_caption_and_credit_of_an_image_beside_the_text_lie_under_it_in_its_column_and_the_image_keeps_its_name(int width)
@@ -101,7 +101,7 @@ public sealed class PageSectionsBrowserTests(ChromiumFixture chromium) : IClassF
         license.ShouldBe("license");
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Centred_bands_centre_the_heading_the_text_and_the_button()
     {
         // Arrange

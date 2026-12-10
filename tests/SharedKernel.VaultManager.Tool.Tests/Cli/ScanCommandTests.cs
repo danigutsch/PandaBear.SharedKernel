@@ -136,7 +136,7 @@ public sealed class ScanCommandTests : IDisposable
         run.Error.ShouldBe("The report file '" + report + "' may be the same file as an input file: paths are compared after resolving symbolic links and ignoring case. Choose another path.\n", StringComparer.Ordinal);
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkFact]
     public async Task Scan_never_writes_the_report_over_an_input_reached_through_a_linked_directory()
     {
         // Arrange

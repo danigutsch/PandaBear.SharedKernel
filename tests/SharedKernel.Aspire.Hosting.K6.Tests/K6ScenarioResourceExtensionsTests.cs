@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using SharedKernel.Testing;
@@ -78,15 +79,10 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         library.Source.ShouldStartWith(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public void AddK6Scenario_replaces_a_linked_library_file_without_writing_through_the_link()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var builder = DistributedApplication.CreateBuilder([]);
         var first = builder.AddK6Scenario("smoke", DirectoryPath, "scenarios/smoke.js", Path.Combine(DirectoryPath, "results"));
         var library = first.Resource.Annotations.OfType<ContainerMountAnnotation>().Where(mount => mount.Target == "/k6lib").ShouldHaveSingleItem().Source!;
@@ -105,15 +101,11 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         File.ReadAllText(authPath).ShouldContain("getAccessToken", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public void AddK6Scenario_makes_only_a_results_directory_it_created_shared_with_the_sticky_bit()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var created = Path.Combine(DirectoryPath, "created");
         var existing = Directory.CreateDirectory(Path.Combine(DirectoryPath, "existing")).FullName;
         File.SetUnixFileMode(existing, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -164,15 +156,11 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         k6.Resource.Annotations.OfType<ContainerRuntimeArgsCallbackAnnotation>().ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public void AddK6Scenario_prepares_empty_log_files_that_the_container_user_can_append_to()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var results = Path.Combine(DirectoryPath, "results");
         Directory.CreateDirectory(results);
         File.WriteAllText(Path.Combine(results, "k6.log"), "left over from an earlier run");
@@ -191,15 +179,10 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         }
     }
 
-    [Fact]
+    [UnixFact]
     public void AddK6Scenario_replaces_a_linked_log_file_without_writing_through_the_link()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var results = Path.Combine(DirectoryPath, "results");
         Directory.CreateDirectory(results);
         var decoy = Path.Combine(DirectoryPath, "decoy.txt");

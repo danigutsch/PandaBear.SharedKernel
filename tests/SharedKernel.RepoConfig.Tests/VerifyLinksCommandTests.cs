@@ -10,15 +10,10 @@ public sealed class VerifyLinksCommandTests
     private const string DocsConfiguration = """{"version":1,"links":{"include":["docs/*.md"],"exclude":[]}}""";
     private const string Tracker = "summarize durable context or link a maintained doc instead";
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_links_reports_what_the_python_linter_reports_for_the_seeded_corpus()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await LinkTestRepository.CreateGit(seedCorpus: true, TestContext.Current.CancellationToken);
 
         // Act
@@ -30,15 +25,10 @@ public sealed class VerifyLinksCommandTests
         result.StandardError.ShouldBe(LinkTestRepository.Lines(LinkCorpus.ExpectedLinkFindings));
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_links_scans_explicit_paths_instead_of_the_configured_include_but_keeps_the_exclude()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await LinkTestRepository.CreateGit(seedCorpus: true, TestContext.Current.CancellationToken);
 
         // Act
@@ -49,15 +39,10 @@ public sealed class VerifyLinksCommandTests
         result.StandardError.ShouldBe(LinkTestRepository.Lines(LinkCorpus.ExpectedExplicitPathFindings));
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_links_counts_the_scanned_files_when_every_link_resolves()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await LinkTestRepository.CreateGit(seedCorpus: true, TestContext.Current.CancellationToken);
         using var workingDirectory = new TemporaryDirectory();
 

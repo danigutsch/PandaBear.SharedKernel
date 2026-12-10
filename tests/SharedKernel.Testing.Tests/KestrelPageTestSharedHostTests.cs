@@ -10,7 +10,7 @@ namespace SharedKernel.Testing.Tests;
 /// <param name="host">The shared application.</param>
 public sealed class KestrelPageTestSharedHostTests(PingHostFixture host) : KestrelPageTest<Program>(host), IClassFixture<PingHostFixture>
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public void Services_and_address_come_from_the_shared_application()
     {
         // Act
@@ -22,7 +22,7 @@ public sealed class KestrelPageTestSharedHostTests(PingHostFixture host) : Kestr
         host.Starts.ShouldBe(1);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task The_page_reaches_the_shared_application()
     {
         // Act

@@ -6,9 +6,6 @@ namespace SharedKernel.RepoConfig.Tests;
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
 public sealed class ResourceBudgetCommandTests
 {
-    /// <summary>Gets whether Linux process fixtures can run.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
     [Fact]
     public async Task Help_describes_the_opt_in_budget_command()
     {
@@ -59,7 +56,7 @@ public sealed class ResourceBudgetCommandTests
         error.Message.ShouldContain(diagnostic, StringComparison.Ordinal);
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The budget host check requires Linux.")]
+    [LinuxTheory]
     [InlineData("--working-directory", "relative-work")]
     [InlineData("--scratch", "missing-scratch")]
     [InlineData("--report", "relative-report")]
@@ -91,7 +88,7 @@ public sealed class ResourceBudgetCommandTests
         File.Exists(marker).ShouldBeFalse();
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The literal process fixture requires Linux.")]
+    [LinuxFact]
     public async Task Runs_literal_arguments_and_preserves_the_exit_with_bounded_redacted_evidence()
     {
         // Arrange
@@ -126,7 +123,7 @@ public sealed class ResourceBudgetCommandTests
         report.RootElement.GetProperty("childExitCode").GetInt32().ShouldBe(37);
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The host preflight fixture requires Linux.")]
+    [LinuxFact]
     public async Task Refused_preflight_records_the_reason_before_running_the_executable()
     {
         // Arrange
@@ -155,7 +152,7 @@ public sealed class ResourceBudgetCommandTests
         report.RootElement.GetProperty("sampleCount").GetInt32().ShouldBe(1);
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The host preflight fixture requires Linux.")]
+    [LinuxFact]
     public async Task Preflight_report_preserves_independent_opt_in_limits()
     {
         // Arrange
@@ -185,7 +182,7 @@ public sealed class ResourceBudgetCommandTests
         limits.GetProperty("rejectMemoryFilesystem").GetBoolean().ShouldBeTrue();
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The launch fixture requires Linux.")]
+    [LinuxTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Missing_command_preserves_a_redacted_launch_failure(bool absoluteExecutable)
@@ -217,7 +214,7 @@ public sealed class ResourceBudgetCommandTests
         report.RootElement.GetProperty("childExitCode").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The process-tree fixture requires Linux.")]
+    [LinuxTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Cancelled_command_reports_observed_process_cleanup(bool cooperate)
@@ -251,7 +248,7 @@ public sealed class ResourceBudgetCommandTests
         Directory.EnumerateDirectories(directory.Path).ShouldBeEmpty();
     }
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The executable fixture requires Linux.")]
+    [LinuxTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Executable_preserves_a_natural_exit_with_or_without_cooperative_cleanup(bool cooperate)
@@ -280,7 +277,7 @@ public sealed class ResourceBudgetCommandTests
         Directory.EnumerateDirectories(directory.Path).ShouldBeEmpty();
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The process-tree fixture requires Linux.")]
+    [LinuxFact]
     public async Task Cancellation_checks_the_owned_child_and_its_live_descendant()
     {
         // Arrange

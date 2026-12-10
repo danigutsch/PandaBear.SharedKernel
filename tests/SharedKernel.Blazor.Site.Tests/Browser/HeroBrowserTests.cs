@@ -6,7 +6,7 @@ namespace SharedKernel.Blazor.Site.Tests.Browser;
 [Testing.TestScope(Testing.TestScope.System)]
 public sealed class HeroBrowserTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixture>
 {
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData(HeroLayout.Split, false, 375)]
     [InlineData(HeroLayout.Split, true, 1280)]
     [InlineData(HeroLayout.Cover, false, 375)]
@@ -29,7 +29,7 @@ public sealed class HeroBrowserTests(ChromiumFixture chromium) : IClassFixture<C
         Math.Abs(actions.Y - heading.Bottom - 24).ShouldBeLessThanOrEqualTo(1);
     }
 
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData(HeroLayout.Cover, 375)]
     [InlineData(HeroLayout.Cover, 1280)]
     [InlineData(HeroLayout.Split, 1280)]
@@ -53,7 +53,7 @@ public sealed class HeroBrowserTests(ChromiumFixture chromium) : IClassFixture<C
         scrollWidth.ShouldBeLessThanOrEqualTo(width);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_text_brand_takes_the_heading_face_without_an_underline_in_the_primary_colour()
     {
         // Arrange
@@ -74,7 +74,7 @@ public sealed class HeroBrowserTests(ChromiumFixture chromium) : IClassFixture<C
         SiteFixtures.Contrast(color, "#ffffff").ShouldBeGreaterThanOrEqualTo(4.5);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_text_brand_shows_the_focus_ring_when_reached_with_the_keyboard()
     {
         // Arrange
@@ -93,7 +93,7 @@ public sealed class HeroBrowserTests(ChromiumFixture chromium) : IClassFixture<C
         SiteFixtures.Contrast(ring, "#ffffff").ShouldBeGreaterThanOrEqualTo(3);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_theme_that_gives_the_title_a_serif_face_gives_it_to_the_text_brand()
     {
         // Arrange
@@ -111,7 +111,7 @@ public sealed class HeroBrowserTests(ChromiumFixture chromium) : IClassFixture<C
         family.ShouldNotContain("sans-serif", StringComparison.Ordinal);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_theme_brand_colour_colours_the_text_brand_on_the_page()
     {
         // Arrange

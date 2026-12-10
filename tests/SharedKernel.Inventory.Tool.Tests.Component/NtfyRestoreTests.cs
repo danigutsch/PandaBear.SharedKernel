@@ -5,9 +5,6 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Proves that a restored ntfy auth database is accepted only when it still authenticates the declared devices, and that checking it changes nothing beside it.</summary>
 public sealed class NtfyRestoreTests
 {
-    /// <summary>Gets a value indicating whether symbolic links can be created.</summary>
-    public static bool Unix => !OperatingSystem.IsWindows();
-
     [Fact]
     public async Task A_healthy_database_is_proven_names_the_declared_devices_and_leaves_the_directory_untouched()
     {
@@ -216,7 +213,7 @@ public sealed class NtfyRestoreTests
         (await db.Verify()).ExitCode.ShouldBe(0);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task A_database_that_is_a_symbolic_link_is_not_followed()
     {

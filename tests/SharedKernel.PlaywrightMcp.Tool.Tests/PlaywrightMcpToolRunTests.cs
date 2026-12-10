@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.Versioning;
 
 namespace SharedKernel.PlaywrightMcp.Tool.Tests;
 
@@ -185,15 +186,11 @@ public sealed class PlaywrightMcpToolRunTests
         executable.ShouldBeNull();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public void Files_without_an_execute_bit_cannot_resolve_a_container_runtime()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var notExecutable = new TemporaryDirectory();
         using var executable = new TemporaryDirectory();
         var skippedPath = Path.Combine(notExecutable.Path, "docker");

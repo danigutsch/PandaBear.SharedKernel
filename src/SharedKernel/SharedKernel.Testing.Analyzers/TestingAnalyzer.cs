@@ -514,12 +514,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
                 action));
     }
 
-    private static bool IsXunitTestMethod(IMethodSymbol methodSymbol)
-    {
-        return methodSymbol.GetAttributes().Any(static attribute =>
-            attribute.AttributeClass?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) is "global::Xunit.FactAttribute"
-                or "global::Xunit.TheoryAttribute");
-    }
+    private static bool IsXunitTestMethod(IMethodSymbol methodSymbol) => XunitTestMethods.IsTest(methodSymbol);
 
     private static void AnalyzeMethodDeclaration(
         SyntaxNodeAnalysisContext context,

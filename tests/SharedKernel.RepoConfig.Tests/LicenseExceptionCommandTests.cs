@@ -271,15 +271,10 @@ public sealed class LicenseExceptionCommandTests
         result.StandardError.ShouldBe("repo: .config/sharedkernel-repo.json exceeds the 1 MiB configuration size limit.\n");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_license_exceptions_does_not_follow_a_symbolic_link_to_the_approval_file()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await LicenseExceptionTestRepository.Create(new LicenseScenario());
         using var outside = new TemporaryDirectory();
         var outsidePin = Path.Combine(outside.Path, "pin.json");
@@ -297,15 +292,10 @@ public sealed class LicenseExceptionCommandTests
         result.StandardError.ShouldContain("- .config/sharedkernel-candidate.json: Symbolic links are not followed in repository paths.", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_license_exceptions_does_not_follow_a_symbolic_link_to_the_configuration()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await LicenseExceptionTestRepository.Create(new LicenseScenario());
         using var outside = new TemporaryDirectory();
         var outsideConfiguration = Path.Combine(outside.Path, "sharedkernel-repo.json");

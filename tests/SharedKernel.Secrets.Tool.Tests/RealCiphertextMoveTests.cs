@@ -7,7 +7,7 @@ namespace SharedKernel.Secrets.Tool.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class RealCiphertextMoveTests
 {
-    [Theory(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllAvailable), Skip = "age, age-keygen, and sops are required.")]
+    [RealProgramsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Real_encryption_then_move_preserves_the_bytes_mode_and_decryption(bool sops)

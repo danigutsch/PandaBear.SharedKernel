@@ -70,7 +70,7 @@ public sealed class EncryptedFileReplacementTests
         Directory.EnumerateFiles(directory.Path).ShouldHaveSingleItem();
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.UnixFileModes), Skip = "Unix file modes only.")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task The_new_version_keeps_the_mode_of_the_file_it_replaces()
     {
@@ -87,7 +87,7 @@ public sealed class EncryptedFileReplacementTests
         File.GetUnixFileMode(file).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.UnixFileModes), Skip = "Unix file modes only.")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task A_mode_that_the_umask_would_narrow_survives_the_replacement()
     {
@@ -105,7 +105,7 @@ public sealed class EncryptedFileReplacementTests
         File.GetUnixFileMode(file).ShouldBe(mode);
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.Linux), Skip = "The atomic exchange is Linux only.")]
+    [LinuxFact]
     public async Task A_version_renamed_into_place_just_before_the_swap_is_kept()
     {
         // Arrange
@@ -134,7 +134,7 @@ public sealed class EncryptedFileReplacementTests
         Directory.EnumerateFiles(directory.Path).ShouldHaveSingleItem();
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.Linux), Skip = "The atomic exchange is Linux only.")]
+    [LinuxFact]
     public async Task A_version_written_in_place_just_before_the_swap_is_kept()
     {
         // Arrange

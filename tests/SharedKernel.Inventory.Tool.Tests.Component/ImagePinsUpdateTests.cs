@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Text;
 using static SharedKernel.Inventory.Tool.Tests.Component.ImagesDeclarations;
 
@@ -88,14 +89,10 @@ public sealed class ImagePinsUpdateTests
         rewritten.ShouldBe([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes($"services:\r\n  web:\r\n    image: {Web}:1.2.3@{Digest('a')}\r\n")]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_file_keeps_its_unix_permissions()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var f = new ImagesFixture();
         f.Registry.Serve(Web, "1.2.3", Digest('a'));
         f.Write(File, Compose($"web={Web}:1.2.3"));
@@ -142,14 +139,10 @@ public sealed class ImagePinsUpdateTests
         f.Read(File).ShouldBe(edited);
     }
 
-    [Fact]
+    [UnprivilegedUnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_file_that_cannot_be_written_is_reported_without_its_path_and_is_left_as_it_was()
     {
-        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
-        {
-            return;
-        }
-
         using var f = new ImagesFixture();
         f.Registry.Serve(Web, "1.2.3", Digest('a'));
         var original = Compose($"web={Web}:1.2.3");

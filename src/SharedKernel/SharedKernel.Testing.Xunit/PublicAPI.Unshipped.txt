@@ -32,3 +32,27 @@ SharedKernel.Testing.TestOutputLoggerProvider.CreateLogger(string! categoryName)
 SharedKernel.Testing.TestOutputLoggerProvider.Dispose() -> void
 SharedKernel.Testing.TestOutputLoggerProvider.TestOutputLoggerProvider() -> void
 SharedKernel.Testing.TestOutputLoggerProvider.TestOutputLoggerProvider(Xunit.ITestOutputHelper? owner) -> void
+SharedKernel.Testing.LinuxFactAttribute
+SharedKernel.Testing.LinuxFactAttribute.LinuxFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.LinuxTheoryAttribute
+SharedKernel.Testing.LinuxTheoryAttribute.LinuxTheoryAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.UnixFactAttribute
+SharedKernel.Testing.UnixFactAttribute.UnixFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.UnixTheoryAttribute
+SharedKernel.Testing.UnixTheoryAttribute.UnixTheoryAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.UnprivilegedUnixFactAttribute
+SharedKernel.Testing.UnprivilegedUnixFactAttribute.UnprivilegedUnixFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.SymbolicLinkFactAttribute
+SharedKernel.Testing.SymbolicLinkFactAttribute.SymbolicLinkFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.SymbolicLinkTheoryAttribute
+SharedKernel.Testing.SymbolicLinkTheoryAttribute.SymbolicLinkTheoryAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.AccessDenialFactAttribute
+SharedKernel.Testing.AccessDenialFactAttribute.AccessDenialFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.SharedMemoryFactAttribute
+SharedKernel.Testing.SharedMemoryFactAttribute.SharedMemoryFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.SharedMemoryTheoryAttribute
+SharedKernel.Testing.SharedMemoryTheoryAttribute.SharedMemoryTheoryAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.UnixToolsFactAttribute
+SharedKernel.Testing.UnixToolsFactAttribute.UnixToolsFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.UnixToolsTheoryAttribute
+SharedKernel.Testing.UnixToolsTheoryAttribute.UnixToolsTheoryAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void

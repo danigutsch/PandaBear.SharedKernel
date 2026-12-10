@@ -18,7 +18,7 @@ public sealed class SliceServiceProcessTests
         + FakeServiceHost.WaitForEndOfInput
         + "sleep 4\n: > \"$FAKE_MARKERS/service.stopped\"\n";
 
-    [PosixFact]
+    [UnixFact]
     public async Task A_signal_gives_the_service_the_time_it_needs_to_stop_and_the_run_still_writes_its_evidence()
     {
         // Arrange
@@ -35,12 +35,13 @@ public sealed class SliceServiceProcessTests
         scope.HasMarker("service.stopped").ShouldBeTrue("The tool waits for the service to finish its stop instead of exiting two seconds after the signal.");
         result.ExitCode.ShouldBe(1, "A cancellation whose cleanup finished exits like any other cancellation, not with 143.");
         scope.ServiceDirectories.ShouldBeEmpty("The ready file's directory is deleted whatever ended the run.");
-        (await ServiceRunScope.Phases(scope.Execution, ct)).ShouldBe(
+        var phases = await ServiceRunScope.Phases(scope.Execution, ct);
+        phases.ShouldBe(
             ["load passed", "restore passed", "build passed", "service-database passed", "test failed", "service-stop-database passed", "total failed"],
             "The evidence of a cancelled run is written, so the job can upload it.");
     }
 
-    [PosixFact]
+    [UnixFact]
     public async Task Tokens_in_the_environment_of_the_tool_never_reach_the_service()
     {
         // Arrange

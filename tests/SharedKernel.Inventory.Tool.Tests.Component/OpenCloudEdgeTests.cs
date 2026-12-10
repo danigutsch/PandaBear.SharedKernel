@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.Versioning;
 using System.Text;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
@@ -133,14 +134,10 @@ public sealed class OpenCloudEdgeTests
         result.Error.ShouldContain("was named ''", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task An_app_token_file_that_cannot_be_read_is_refused()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var fixture = new OpenCloudRestoreFixture();
         var path = await fixture.WritePrivate("write-only.token", "token");
         File.SetUnixFileMode(path, UnixFileMode.UserWrite);

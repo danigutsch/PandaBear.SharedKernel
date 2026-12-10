@@ -10,9 +10,7 @@ namespace SharedKernel.Secrets.Age.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class RealAgeTests
 {
-    private const string AgeSkip = "age and age-keygen are not installed.";
-
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AgeAvailable), Skip = AgeSkip)]
+    [RealAgeFact]
     public async Task Backup_files_roundtrip_without_overwriting_existing_data_or_publishing_on_failure()
     {
         using var directory = new TemporaryDirectory();
@@ -47,7 +45,7 @@ public sealed class RealAgeTests
         }
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AgeAvailable), Skip = AgeSkip)]
+    [RealAgeFact]
     [UnsupportedOSPlatform("windows")]
     public async Task Keygen_writes_an_owner_only_identity_file_and_returns_only_the_recipient()
     {
@@ -65,7 +63,7 @@ public sealed class RealAgeTests
         recipient.Value.ShouldNotContain("SECRET", StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AgeAvailable), Skip = AgeSkip)]
+    [RealAgeFact]
     public async Task A_second_keygen_to_the_same_path_is_refused_and_the_key_is_unchanged()
     {
         // Arrange
@@ -82,7 +80,7 @@ public sealed class RealAgeTests
         after.ShouldBe(before);
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AgeAvailable), Skip = AgeSkip)]
+    [RealAgeFact]
     public async Task Age_encrypts_to_two_recipients_and_either_identity_decrypts()
     {
         // Arrange
@@ -107,7 +105,7 @@ public sealed class RealAgeTests
         viaB.RevealUtf8().ShouldBe("plain text");
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AgeAvailable), Skip = AgeSkip)]
+    [RealAgeFact]
     public async Task Age_decryption_with_an_identity_that_is_not_a_recipient_fails_with_a_short_message()
     {
         // Arrange

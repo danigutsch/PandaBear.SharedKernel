@@ -9,12 +9,6 @@ internal sealed class MemoryRoot : IDisposable
         Directory.CreateDirectory(path);
     }
 
-    /// <summary>Gets a value indicating whether <c>/dev/shm</c> is a tmpfs.</summary>
-    public static bool Available => !OperatingSystem.IsWindows() && Directory.Exists("/dev/shm") && new DriveInfo("/dev/shm").DriveFormat == "tmpfs";
-
-    /// <summary>Gets a value indicating whether the test output directory is on a disk rather than in memory.</summary>
-    public static bool DiskAvailable => !OperatingSystem.IsWindows() && new DriveInfo(AppContext.BaseDirectory).DriveFormat is not ("tmpfs" or "ramfs");
-
     /// <summary>Gets a directory on a disk: the test output directory.</summary>
     public static string Disk => AppContext.BaseDirectory.TrimEnd('/');
 

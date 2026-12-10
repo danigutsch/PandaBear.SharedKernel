@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
 /// <summary>Proves <c>images parity verify</c>: what the contract refuses, what it deliberately lets through, and that no value of a stack's environment is printed.</summary>
@@ -241,14 +243,10 @@ public sealed class ImageParityTests
         result.Output.ShouldContain("the stacks or the catalog cannot be read.", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnprivilegedUnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_compose_root_that_cannot_be_listed_is_reported_without_its_path()
     {
-        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
-        {
-            return;
-        }
-
         using var f = new ImagesFixture();
         f.Write("compose/app/compose.yaml", ImagesDeclarations.Service(string.Empty));
         using var denied = new ReadOnlyDirectory(Path.Join(f.Directory, "compose"), UnixFileMode.None);

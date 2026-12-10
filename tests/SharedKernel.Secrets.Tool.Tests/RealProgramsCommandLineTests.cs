@@ -9,7 +9,7 @@ public sealed class RealProgramsCommandLineTests
 {
     private static readonly string[] KeyNames = ["x.txt", "a.txt", "b.txt"];
 
-    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllAvailable), Skip = "age, age-keygen, and sops are not all installed.")]
+    [RealProgramsFact]
     public async Task Keygen_encrypt_decrypt_and_verify_work_end_to_end_and_a_changed_rule_is_a_difference()
     {
         // Arrange
@@ -56,7 +56,7 @@ public sealed class RealProgramsCommandLineTests
         encryptedText.ShouldNotContain("hunter2", StringComparison.Ordinal);
     }
 
-    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllAvailable), Skip = "age, age-keygen, and sops are not all installed.")]
+    [RealProgramsFact]
     public async Task A_relabelled_file_passes_the_static_check_but_the_trial_decryption_exposes_it()
     {
         // Arrange
@@ -100,15 +100,10 @@ public sealed class RealProgramsCommandLineTests
         visible.ShouldNotContain("hunter2", StringComparison.Ordinal);
     }
 
-    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllAvailable), Skip = "age, age-keygen, and sops are not all installed.")]
+    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllWithGitAvailable), Skip = RealPrograms.WithGitUnavailableReason)]
     public async Task Verify_against_a_real_git_base_passes_until_a_label_is_swapped()
     {
         // Arrange
-        if (!RealPrograms.GitAvailable)
-        {
-            return;
-        }
-
         using var repository = CreateRepository(null);
         var token = TestContext.Current.CancellationToken;
         var runner = new SystemToolRunner();
@@ -143,15 +138,10 @@ public sealed class RealProgramsCommandLineTests
         allowed.ExitCode.ShouldBe(0);
     }
 
-    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllAvailable), Skip = "age, age-keygen, and sops are not all installed.")]
+    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllWithGitAvailable), Skip = RealPrograms.WithGitUnavailableReason)]
     public async Task Verify_against_a_real_git_base_works_with_the_root_in_a_subdirectory_and_never_compares_with_a_top_level_twin()
     {
         // Arrange
-        if (!RealPrograms.GitAvailable)
-        {
-            return;
-        }
-
         using var outer = CreateRepository(null);
         var token = TestContext.Current.CancellationToken;
         var runner = new SystemToolRunner();
@@ -195,7 +185,7 @@ public sealed class RealProgramsCommandLineTests
         swapped.Output.ShouldContain($"secrets/other.sops.yaml: changed: needs review: recipient {recipients[0]} is new", StringComparison.Ordinal);
     }
 
-    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.AllAvailable), Skip = "age, age-keygen, and sops are not all installed.")]
+    [RealProgramsFact]
     public async Task Real_sops_files_whose_sops_key_is_spelled_in_ways_a_heuristic_misses_are_never_skipped()
     {
         // Arrange
