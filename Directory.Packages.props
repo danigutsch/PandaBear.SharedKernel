@@ -109,6 +109,8 @@
     <!-- Transitive security pins -->
     <!-- StreamJsonRpc 2.25.29 resolves vulnerable MessagePack 2.5.302 (GHSA-qhrr-8q5h-9q3h). Aspire.Hosting 17.0.1 requires MessagePack 2.5.307 and this pin matches it. Remove this transitive pin when StreamJsonRpc resolves MessagePack 2.5.303 or a later patched version. -->
     <PackageVersion Include="MessagePack" Version="2.5.307" />
+    <!-- Microsoft.IdentityModel.Tokens 8.19.2, which Microsoft.AspNetCore.Authentication.JwtBearer and OpenIdConnect 11.0.1 require, resolves vulnerable Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg). No newer parent fixes it: Microsoft.IdentityModel.Tokens 8.25.0 still requires 10.0.2. Remove the pin when a parent requires a patched version. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
     <!-- Transitive pins. Aspire 17.0.1's hosting packages, Aspire.Npgsql.EntityFrameworkCore.PostgreSQL 17.0.1, AspNetCore.HealthChecks.Uris 9.0.0, Grpc.Net.ClientFactory 2.83.0, and StackExchange.Redis 2.13.17 request older, vulnerable versions of these packages. The EF Core health check follows the EF Core version of the rest of the EF family. Remove a pin when every package that requests it requires a patched version. -->
