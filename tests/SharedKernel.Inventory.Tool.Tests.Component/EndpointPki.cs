@@ -22,14 +22,42 @@ internal sealed class EndpointPki : IDisposable
         authority = request.CreateSelfSigned(now.AddDays(-3650), now.AddDays(3650));
     }
 
+    private EndpointPki(X509Certificate2 authority) => this.authority = authority;
+
     /// <summary>Gets the authority certificate as PEM, which is public and is what a declaration's trust bundle holds.</summary>
     internal string AuthorityPem => authority.ExportCertificatePem();
+
+    /// <summary>Gets a copy of the authority certificate without its private key, which is what a server presents beside its own certificate.</summary>
+    internal X509Certificate2 AuthorityCertificate => X509CertificateLoader.LoadCertificate(authority.RawData);
+
+    /// <summary>Creates an intermediate authority that this authority signs and that issues in its own right.</summary>
+    /// <param name="subject">The intermediate authority's common name.</param>
+    /// <param name="now">The moment that validity is measured from.</param>
+    internal EndpointPki Subordinate(string subject, DateTimeOffset now)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest($"CN={subject}", key, HashAlgorithmName.SHA256);
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+        var serial = RandomNumberGenerator.GetBytes(8);
+        serial[0] &= 0x7F;
+        using var signed = request.Create(authority, now.AddDays(-3650), now.AddDays(3650), serial);
+        return new EndpointPki(signed.CopyWithPrivateKey(key));
+    }
+
+    /// <summary>Issues a certificate whose only declared usage is client authentication, so it may not serve a TLS endpoint.</summary>
+    /// <param name="validFrom">When the certificate becomes valid.</param>
+    /// <param name="validTo">When the certificate expires.</param>
+    /// <param name="name">The DNS name, or IP address, that it covers.</param>
+    internal X509Certificate2 IssueForClientAuthentication(DateTimeOffset validFrom, DateTimeOffset validTo, string name) => IssueFor(validFrom, validTo, "1.3.6.1.5.5.7.3.2", name);
 
     /// <summary>Issues a server certificate with the given subject alternative names.</summary>
     /// <param name="validFrom">When the certificate becomes valid.</param>
     /// <param name="validTo">When the certificate expires.</param>
     /// <param name="names">The DNS names, or IP addresses, that it covers.</param>
-    internal X509Certificate2 Issue(DateTimeOffset validFrom, DateTimeOffset validTo, params string[] names)
+    internal X509Certificate2 Issue(DateTimeOffset validFrom, DateTimeOffset validTo, params string[] names) => IssueFor(validFrom, validTo, "1.3.6.1.5.5.7.3.1", names);
+
+    private X509Certificate2 IssueFor(DateTimeOffset validFrom, DateTimeOffset validTo, string usage, params string[] names)
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest($"CN={names[0]}", key, HashAlgorithmName.SHA256);
@@ -47,7 +75,7 @@ internal sealed class EndpointPki : IDisposable
         }
 
         request.CertificateExtensions.Add(alternative.Build());
-        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(usage)], false));
         var serial = RandomNumberGenerator.GetBytes(8);
         serial[0] &= 0x7F;
         using var signed = request.Create(authority, validFrom, validTo, serial);

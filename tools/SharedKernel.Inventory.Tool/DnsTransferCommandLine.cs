@@ -22,8 +22,8 @@ internal static class DnsTransferCommandLine
             var primary = Required("--primary-address", "Primary authoritative DNS address.");
             var secondary = Required("--secondary-address", "Secondary authoritative DNS address.");
             var key = Required("--key-name", "TSIG key name used by this transfer pair.");
-            var primaryUser = new Option<string>("--primary-user") { DefaultValueFactory = _ => "admin" };
-            var secondaryUser = new Option<string>("--secondary-user") { DefaultValueFactory = _ => "admin" };
+            var primaryUser = new Option<string>("--primary-user") { DefaultValueFactory = _ => "admin", Description = "Administrator account of the primary server." };
+            var secondaryUser = new Option<string>("--secondary-user") { DefaultValueFactory = _ => "admin", Description = "Administrator account of the secondary server." };
             var action = new Command(mode, mode == "verify" ? "Read administrative policy, authoritative SOAs and records." : "Reconcile the selected zones and verify their transfers.")
                 { records, primaryApi, secondaryApi, primary, secondary, key, primaryUser, secondaryUser };
             action.SetAction((p, ct) => operation.Run(p.InvocationConfiguration, mode == "apply", p.GetRequiredValue(records),

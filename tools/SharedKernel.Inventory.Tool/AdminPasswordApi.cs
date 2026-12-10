@@ -6,7 +6,10 @@ namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Logs in with candidate administrator passwords and changes the password, sending every value in a form body only.</summary>
 /// <remarks>Each session is explicit and independent, because the point of the operator is to tell which value the server accepts.</remarks>
-internal sealed class AdminPasswordApi(HttpClient http, string user)
+/// <param name="http">The client of the DNS server.</param>
+/// <param name="user">The administrator account.</param>
+/// <param name="deadline">The deadline of each request, or <see langword="null"/> for twenty seconds.</param>
+internal sealed class AdminPasswordApi(HttpClient http, string user, TimeSpan? deadline = null)
 {
     /// <summary>Tries one password and returns the session token, or <see langword="null"/> when the server answers that it is not accepted.</summary>
     /// <exception cref="InvalidDataException">The server answered something other than an acceptance or a refusal.</exception>
@@ -38,12 +41,12 @@ internal sealed class AdminPasswordApi(HttpClient http, string user)
 
     private async Task<JsonObject> Post(string path, Dictionary<string, string> fields, string? token, CancellationToken ct)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(TimeSpan.FromSeconds(20));
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(deadline ?? TimeSpan.FromSeconds(20));
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/" + path) { Content = new FormUrlEncodedContent(fields) };
         request.Headers.Authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);
-        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
-        var body = response.IsSuccessStatusCode ? await BoundedReader.ReadContent(response.Content, 1_048_576, deadline.Token).ConfigureAwait(false) : null;
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
+        var body = response.IsSuccessStatusCode ? await BoundedReader.ReadContent(response.Content, 1_048_576, limit.Token).ConfigureAwait(false) : null;
         return body is not null && JsonNode.Parse(body) is JsonObject json ? json : throw Invalid();
     }
 

@@ -54,6 +54,9 @@ internal sealed class MetricsTokenFixture : IDisposable
     internal async Task<(int Exit, string Output, string Error)> VerifyDefault()
         => await Run(["verify", "--site", await Write(Declaration)], FakeTechnitium.AdminPassword, null);
 
+    /// <summary>Runs arbitrary arguments below <c>metrics-token</c> and returns the exit code and both streams.</summary>
+    internal async Task<(int Exit, string Output, string Error)> Raw(params string[] arguments) => await Run(arguments, FakeTechnitium.AdminPassword, null);
+
     /// <summary>Removes the temporary files and releases the transport.</summary>
     public void Dispose()
     {

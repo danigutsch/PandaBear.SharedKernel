@@ -67,6 +67,23 @@ internal sealed class AdminPasswordFixture : IDisposable
         return (exit, output.ToString(), error.ToString());
     }
 
+    private async Task<(int Exit, string Output, string Error)> Raw(string[] arguments)
+    {
+        var operation = new AdminPasswordOperator(() => Server.Transport, reference => Environment.GetValueOrDefault(reference));
+        var root = new RootCommand { TechnitiumCommandLine.Create(null, null, null, operation) };
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var exit = await root.Parse(["technitium", "admin-password", .. arguments]).InvokeAsync(
+            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        return (exit, output.ToString(), error.ToString());
+    }
+
+    /// <summary>Returns the help text of one command.</summary>
+    internal async Task<string> Help(string verb) => (await Raw([verb, "--help"])).Output;
+
+    /// <summary>Runs one command without its site option.</summary>
+    internal async Task<(int Exit, string Output, string Error)> Missing(string verb) => await Raw([verb]);
+
     /// <summary>Removes the temporary declaration and releases the transport.</summary>
     public void Dispose()
     {
