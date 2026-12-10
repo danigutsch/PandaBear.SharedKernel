@@ -36,7 +36,7 @@ internal sealed class HeartbeatOperator(Func<HttpMessageHandler>? openTransport 
             return 1;
         }
 
-        var token = SmokeSecret.Read(readSecret ?? Environment.GetEnvironmentVariable, site.TokenRef);
+        var token = SmokeSecret.Read(readSecret ?? SiteCustody.Read, site.TokenRef);
         var delivered = site.Services.Contains(service, StringComparer.Ordinal) && HeartbeatToken.Valid(token)
             && await HeartbeatPush.Send(openTransport, site, new(service, result), token!, deadline ?? TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
         var observed = clock.GetUtcNow().ToUnixTimeMilliseconds() / 1000.0;

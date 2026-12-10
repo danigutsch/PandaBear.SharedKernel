@@ -36,7 +36,7 @@ internal sealed class HomeAssistantOnboarding(Func<HttpMessageHandler>? openTran
 
         try
         {
-            var password = (readSecret ?? Environment.GetEnvironmentVariable)(site.PasswordRef);
+            var password = (readSecret ?? SiteCustody.Read)(site.PasswordRef);
             if (string.IsNullOrEmpty(password))
             { throw new InvalidDataException("A site credential is missing."); }
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

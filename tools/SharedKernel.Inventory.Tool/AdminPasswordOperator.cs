@@ -37,7 +37,7 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
             return 1;
         }
 
-        var read = readSecret ?? Environment.GetEnvironmentVariable;
+        var read = readSecret ?? SiteCustody.Read;
         var desired = read(site.Admin.PasswordRef);
         if (string.IsNullOrEmpty(desired))
         {

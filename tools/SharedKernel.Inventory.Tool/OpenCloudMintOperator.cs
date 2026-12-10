@@ -1,9 +1,8 @@
 using System.CommandLine;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>Mints a WebDAV app token for one rostered account and delivers it to an owner-only file, never to a stream.</summary>
+/// <summary>Mints a WebDAV app token for one rostered account and delivers it to an owner-only file or a key of the site store, never to a stream.</summary>
 /// <remarks>
 /// Minting always creates a new token: running it again adds another one, and nothing is replaced. The output file must not exist yet. The token goes to
 /// that file only after impersonation is back off, so a run that cannot put the switch back keeps nothing.
@@ -17,14 +16,15 @@ internal sealed class OpenCloudMintOperator(OpenCloudHost host)
         var controller = new OpenCloudMintOperator(host);
         var site = new Option<string>("--site") { Required = true, Description = "Private versioned OpenCloud token declaration." };
         var user = new Option<string>("--user") { Required = true, Description = "Rostered account the token is minted for." };
-        var output = new Option<string>("--output") { Required = true, Description = "New owner-only file that receives the token. An existing file is never replaced." };
+        var output = MintDestination.OutputOption("token");
+        var store = MintDestination.StoreOption("token");
         var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 30, Description = "Deadline per request in seconds." };
-        var mint = new Command("mint", "Turn impersonation on for one request, create a WebDAV app token for the account, turn it off again and write the token to the output file.") { site, user, output, timeout };
-        mint.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), args.GetRequiredValue(output), args.GetValue(timeout), ct));
+        var mint = new Command("mint", "Turn impersonation on for one request, create a WebDAV app token for the account, turn it off again and write the token to the output file or the store.") { site, user, output, store, timeout };
+        mint.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), MintDestination.Read(args, output, store), args.GetValue(timeout), ct));
         parent.Subcommands.Add(mint);
     }
 
-    private async Task<int> Run(InvocationConfiguration io, string path, string user, string output, double seconds, CancellationToken ct)
+    private async Task<int> Run(InvocationConfiguration io, string path, string user, MintDestination destination, double seconds, CancellationToken ct)
     {
         var site = await OpenCloudTokenCommand.Declaration(io, path, ct).ConfigureAwait(false);
         if (site is null)
@@ -39,9 +39,10 @@ internal sealed class OpenCloudMintOperator(OpenCloudHost host)
             return 1;
         }
 
-        if (string.IsNullOrWhiteSpace(output) || File.Exists(output) || Directory.Exists(output) || !Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(output))))
+        var unusable = destination.Problem ?? await destination.Preflight(ct).ConfigureAwait(false);
+        if (unusable is not null)
         {
-            await OpenCloudHost.Refuse(io, "Supply a new output file in an existing directory; an existing file is never replaced.", ct).ConfigureAwait(false);
+            await OpenCloudHost.Refuse(io, unusable, ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -60,15 +61,15 @@ internal sealed class OpenCloudMintOperator(OpenCloudHost host)
                 return 1;
             }
 
-            return await Deliver(io, outcome.Token, output, site, user, ct).ConfigureAwait(false);
+            return await Deliver(io, outcome.Token, destination, site, user, ct).ConfigureAwait(false);
         }
     }
 
-    private static async Task<int> Deliver(InvocationConfiguration io, OpenCloudMinted token, string output, OpenCloudTokenSite site, string user, CancellationToken ct)
+    private static async Task<int> Deliver(InvocationConfiguration io, OpenCloudMinted token, MintDestination destination, OpenCloudTokenSite site, string user, CancellationToken ct)
     {
         try
         {
-            SecureFile.WriteAllText(output, token.Token, overwrite: false, ct);
+            await destination.Deliver(token.Token, ct).ConfigureAwait(false);
         }
         catch (IOException)
         {
@@ -76,7 +77,7 @@ internal sealed class OpenCloudMintOperator(OpenCloudHost host)
             return 1;
         }
 
-        await OpenCloudHost.Report(io, $"OK Minted a WebDAV app token for {user} that expires in {site.Expiry}; it was written to the output file.", ct).ConfigureAwait(false);
+        await OpenCloudHost.Report(io, $"OK Minted a WebDAV app token for {user} that expires in {site.Expiry}; it was written to {destination.Where}.", ct).ConfigureAwait(false);
         return 0;
     }
 }

@@ -82,10 +82,22 @@ public sealed class PostgresTlsTests
         var refused = await f.Mint("out");
         refused.ExitCode.ShouldBe(1);
         refused.Output.ShouldContain($"Refusing to mint: {existing} already exist", StringComparison.Ordinal);
-        refused.Output.ShouldContain("--rotate", StringComparison.Ordinal);
+        refused.Output.ShouldContain("mint --rotate replaces BOTH halves, and every standby that pins the old certificate must then be re-seeded.", StringComparison.Ordinal);
         var after = f.Snapshot("out");
         after.Keys.Order().ToArray().ShouldBe([.. before.Keys.Order()]);
         after[existing].ShouldBe(before[existing]);
+    }
+
+    [Fact]
+    public async Task Minting_again_names_both_existing_files()
+    {
+        using var f = new PostgresTlsFixture();
+        (await f.Mint("out")).ExitCode.ShouldBe(0);
+
+        var refused = await f.Mint("out");
+
+        refused.ExitCode.ShouldBe(1);
+        refused.Output.ShouldContain("Refusing to mint: server.crt and server.key already exist", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -294,9 +306,12 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
         var mint = await f.Mint("out", declaration);
         mint.ExitCode.ShouldBe(1);
-        mint.Output.ShouldContain("Invalid PostgreSQL TLS declaration", StringComparison.Ordinal);
+        mint.Output.ShouldContain("Invalid PostgreSQL TLS declaration: ", StringComparison.Ordinal);
+        mint.Output.Trim().Split('\n').Length.ShouldBe(1);
         Directory.Exists(f.PathOf("out")).ShouldBeFalse();
-        (await f.Verify("out", declaration)).ExitCode.ShouldBe(1);
+        var verify = await f.Verify("out", declaration);
+        verify.ExitCode.ShouldBe(1);
+        verify.Output.Trim().Split('\n').Length.ShouldBe(1);
     }
 
     [Fact]
@@ -306,6 +321,7 @@ public sealed class PostgresTlsTests
         var result = await f.VerifyWithoutDeclaration("out");
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("Invalid PostgreSQL TLS declaration.", StringComparison.Ordinal);
+        result.Output.Trim().Split('\n').Length.ShouldBe(1);
     }
 
     [Fact]

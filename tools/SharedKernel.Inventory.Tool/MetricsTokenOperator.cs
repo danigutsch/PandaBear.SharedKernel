@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Security.Cryptography;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -21,9 +20,10 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         var verify = new Command("verify", "Require that the token reads metrics and is refused Settings and Administration.") { verifySite, reference };
         verify.SetAction((args, ct) => controller.Verify(args.InvocationConfiguration, args.GetRequiredValue(verifySite), args.GetValue(reference), ct));
         var mintSite = new Option<string>("--site") { Required = true, Description = "Private versioned metrics token declaration." };
-        var output = new Option<string>("--output") { Required = true, Description = "New owner-only file that receives the token. An existing file is never replaced." };
-        var mint = new Command("mint", "Create the dedicated user and token, prove it is view-only and write it to the output file.") { mintSite, output };
-        mint.SetAction((args, ct) => controller.Mint(args.InvocationConfiguration, args.GetRequiredValue(mintSite), args.GetRequiredValue(output), ct));
+        var output = MintDestination.OutputOption("token");
+        var store = MintDestination.StoreOption("token");
+        var mint = new Command("mint", "Create the dedicated user and token, prove it is view-only and write it to the output file or the store.") { mintSite, output, store };
+        mint.SetAction((args, ct) => controller.Mint(args.InvocationConfiguration, args.GetRequiredValue(mintSite), MintDestination.Read(args, output, store), ct));
         parent.Subcommands.Add(verify);
         parent.Subcommands.Add(mint);
     }
@@ -36,7 +36,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
             return 1;
         }
 
-        var token = string.IsNullOrWhiteSpace(reference) || reference.Contains('=', StringComparison.Ordinal) ? null : (readSecret ?? Environment.GetEnvironmentVariable)(reference);
+        var token = string.IsNullOrWhiteSpace(reference) || reference.Contains('=', StringComparison.Ordinal) ? null : (readSecret ?? SiteCustody.Read)(reference);
         if (string.IsNullOrEmpty(token))
         {
             await io.Error.WriteLineAsync("MISSING The token environment reference is unset or empty.".AsMemory(), ct).ConfigureAwait(false);
@@ -58,7 +58,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         }
     }
 
-    private async Task<int> Mint(InvocationConfiguration io, string path, string output, CancellationToken ct)
+    private async Task<int> Mint(InvocationConfiguration io, string path, MintDestination destination, CancellationToken ct)
     {
         var site = await Declaration(io, path, ct).ConfigureAwait(false);
         if (site is null)
@@ -66,13 +66,14 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
             return 1;
         }
 
-        if (string.IsNullOrWhiteSpace(output) || File.Exists(output) || Directory.Exists(output) || !Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(output))))
+        var unusable = destination.Problem ?? await destination.Preflight(ct).ConfigureAwait(false);
+        if (unusable is not null)
         {
-            await io.Error.WriteLineAsync("Supply a new output file in an existing directory; an existing file is never replaced.".AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(unusable.AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
-        var password = (readSecret ?? Environment.GetEnvironmentVariable)(site.Admin.PasswordRef);
+        var password = (readSecret ?? SiteCustody.Read)(site.Admin.PasswordRef);
         if (string.IsNullOrEmpty(password))
         {
             await io.Error.WriteLineAsync("A site credential is missing.".AsMemory(), ct).ConfigureAwait(false);
@@ -88,7 +89,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
             await session.Login(site.Admin.User, password, ct).ConfigureAwait(false);
             try
             {
-                return await Create(io, new(session, new(open)), new(http), site, output, ct).ConfigureAwait(false);
+                return await Create(io, new(session, new(open)), new(http), site, destination, ct).ConfigureAwait(false);
             }
             finally
             {
@@ -102,7 +103,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         }
     }
 
-    private async Task<int> Create(InvocationConfiguration io, MetricsTokenApi api, MetricsTokenProbe probe, MetricsTokenDeclaration site, string output, CancellationToken ct)
+    private async Task<int> Create(InvocationConfiguration io, MetricsTokenApi api, MetricsTokenProbe probe, MetricsTokenDeclaration site, MintDestination destination, CancellationToken ct)
     {
         // The new user's password is never kept, so an existing user can never be minted for again.
         if (await api.UserExists(site.User, ct).ConfigureAwait(false))
@@ -127,7 +128,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
                 return 1;
             }
 
-            SecureFile.WriteAllText(output, token, overwrite: false, ct);
+            await destination.Deliver(token, ct).ConfigureAwait(false);
             kept = true;
         }
         finally
@@ -138,7 +139,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
             }
         }
 
-        await io.Output.WriteLineAsync("OK The token reads metrics, is refused Settings and Administration and was written to the output file.".AsMemory(), ct).ConfigureAwait(false);
+        await io.Output.WriteLineAsync($"OK The token reads metrics, is refused Settings and Administration and was written to {destination.Where}.".AsMemory(), ct).ConfigureAwait(false);
         return 0;
     }
 

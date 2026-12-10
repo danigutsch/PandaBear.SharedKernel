@@ -80,7 +80,7 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
 
     private async Task<SmokeVerdict> BreakGlass(SmokeClient client, AuthentikSmokeProbe probe, AuthentikSmokeSite site, SmokeBreakGlass account, CancellationToken ct)
     {
-        var password = SmokeSecret.Read(readSecret ?? Environment.GetEnvironmentVariable, account.PasswordReference);
+        var password = SmokeSecret.Read(readSecret ?? SiteCustody.Read, account.PasswordReference);
         return password is null
             ? SmokeVerdict.Fail($"UNPROVEN: the {account.User} login was never tested: the variable {account.PasswordReference} is not set or is a placeholder")
             : await new AuthentikLoginProbe(client, probe, site.Server, account, password).Run(ct).ConfigureAwait(false);

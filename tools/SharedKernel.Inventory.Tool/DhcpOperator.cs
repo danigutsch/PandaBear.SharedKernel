@@ -40,7 +40,7 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
             return 2;
         }
 
-        var password = (readSecret ?? Environment.GetEnvironmentVariable)(site.Admin.PasswordRef);
+        var password = (readSecret ?? SiteCustody.Read)(site.Admin.PasswordRef);
         if (string.IsNullOrEmpty(password))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);

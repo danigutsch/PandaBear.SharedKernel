@@ -46,7 +46,7 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
         var report = new SmokeReport(io, ct);
         await report.Add(await probe.Anonymous(ct).ConfigureAwait(false)).ConfigureAwait(false);
         await report.Add(await probe.Discovery(ct).ConfigureAwait(false)).ConfigureAwait(false);
-        var read = readSecret ?? Environment.GetEnvironmentVariable;
+        var read = readSecret ?? SiteCustody.Read;
         foreach (var account in site.Accounts)
         {
             if (SmokeSecret.Read(read, account.PasswordReference) is { } password)

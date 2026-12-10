@@ -29,10 +29,11 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
         var site = Site();
         var owner = new Option<string>("--owner") { Required = true, Description = "The declared owner of the registration." };
         var name = new Option<string>("--name") { Required = true, Description = "The declared runner name." };
-        var output = new Option<string>("--output") { Required = true, Description = "New owner-only file that receives the registration token. An existing file is never replaced; the token is never printed." };
-        var command = new Command("mint", "Delete the earlier row of the declared runner, register it again and write the token to the output file. Not idempotent.") { site, owner, name, output };
+        var output = MintDestination.OutputOption("registration token");
+        var store = MintDestination.StoreOption("registration token");
+        var command = new Command("mint", "Delete the earlier row of the declared runner, register it again and write the token to the output file or the store. Not idempotent.") { site, owner, name, output, store };
         command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null),
-            (api, declared, token) => Mint(args.InvocationConfiguration, api, declared.Runners!, args.GetRequiredValue(owner), args.GetRequiredValue(name), args.GetRequiredValue(output), token), ct));
+            (api, declared, token) => Mint(args.InvocationConfiguration, api, declared.Runners!, args.GetRequiredValue(owner), args.GetRequiredValue(name), MintDestination.Read(args, output, store), token), ct));
         return command;
     }
 
@@ -55,19 +56,18 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
         return command;
     }
 
-    private async Task<int> Mint(InvocationConfiguration io, ForgejoApi api, ForgejoRunnersDeclaration declaration, string owner, string name, string output, CancellationToken ct)
+    private async Task<int> Mint(InvocationConfiguration io, ForgejoApi api, ForgejoRunnersDeclaration declaration, string owner, string name, MintDestination destination, CancellationToken ct)
     {
         var registration = declaration.Registrations.FirstOrDefault(entry => string.Equals(entry.Owner, owner, StringComparison.OrdinalIgnoreCase) && string.Equals(entry.Name, name, StringComparison.Ordinal));
         var refusal = registration is null ? "The declaration has no registration with that owner and name." : Refusal(declaration);
-        refusal ??= string.IsNullOrWhiteSpace(output) || File.Exists(output) || Directory.Exists(output) || !Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(output)))
-            ? "Supply a new output file in an existing directory; an existing file is never replaced." : null;
+        refusal ??= destination.Problem ?? await destination.Preflight(ct).ConfigureAwait(false);
         if (refusal is not null)
         {
             await io.Error.WriteLineAsync(("REFUSING: " + refusal).AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
-        return await ForgejoRunnerMint.Run(io, api, registration!, output, ct).ConfigureAwait(false);
+        return await ForgejoRunnerMint.Run(io, api, registration!, destination, ct).ConfigureAwait(false);
     }
 
     // Re-registering disconnects the daemon, which would be running the very job that asks for it. Cheap and local: no request precedes it.
@@ -79,7 +79,7 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
             return $"this host is {host}, which runs the runner daemon. Re-registering kills the daemon that would run this job; mint from an operator machine.";
         }
 
-        var read = readSecret ?? Environment.GetEnvironmentVariable;
+        var read = readSecret ?? SiteCustody.Read;
         return CiMarkers.FirstOrDefault(marker => !string.IsNullOrEmpty(read(marker))) is { } found
             ? $"{found} is set, so this is a CI job. Re-registering kills the daemon that would run this job; mint from an operator machine." : null;
     }

@@ -28,7 +28,7 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
             return 1;
         }
 
-        var token = (readSecret ?? Environment.GetEnvironmentVariable)(site.TokenReference);
+        var token = (readSecret ?? SiteCustody.Read)(site.TokenReference);
         if (string.IsNullOrWhiteSpace(token))
         {
             await io.Error.WriteLineAsync("The Forgejo API token named by the declaration is missing.".AsMemory(), ct).ConfigureAwait(false);

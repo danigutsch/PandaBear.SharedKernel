@@ -1,4 +1,8 @@
+using System.Buffers;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using System.Text.Unicode;
 using SharedKernel.Processes;
 using SharedKernel.Results;
 
@@ -174,6 +178,47 @@ public sealed class ProcessSopsTool : ISopsTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public async Task<Result<string>> SetValue(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        ArgumentNullException.ThrowIfNull(reference);
+        var input = JsonString(value.Span);
+        if (input is null)
+        {
+            return Result.Invalid<string>("The value must be valid UTF-8.", "value", "The value must be valid UTF-8.");
+        }
+
+        // set rewrites the file it is given in place, so it gets a private copy. The value is a JSON string on standard input (--value-stdin), never an argument.
+        var directory = Directory.CreateTempSubdirectory("sops-");
+        try
+        {
+            var supported = await RequireValueStdin(directory.FullName, cancellationToken).ConfigureAwait(false);
+            if (supported.IsFailure)
+            {
+                return Result.Error<string>(supported.ErrorDetails?.Detail ?? "sops cannot set a value.");
+            }
+
+            var copy = await WritePrivateCopy(directory.FullName, document, format, cancellationToken).ConfigureAwait(false);
+            var type = FormatName(format);
+            var request = Request(["set", "--value-stdin", "--input-type", type, "--output-type", type, copy, reference.SopsExtractPath], identity, input, directory.FullName);
+            var run = await _runner.RunToSuccess("sops", request, cancellationToken).ConfigureAwait(false);
+            if (run.IsFailure)
+            {
+                return Result.Error<string>(run.ErrorDetails?.Detail ?? "sops failed.");
+            }
+
+            run.Value.Dispose();
+            return Result.Ok(await File.ReadAllTextAsync(copy, cancellationToken).ConfigureAwait(false));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(input);
+            directory.Delete(recursive: true);
+        }
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public async Task<Result<string>> Edit(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SopsEditSession session, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(identity);
@@ -281,6 +326,32 @@ public sealed class ProcessSopsTool : ISopsTool
         return actual.IsFailure ? Result.Error<RecipientVerification>(actual.ErrorDetails?.Detail ?? "The recipients cannot be read.") : Result.Ok(RecipientVerification.Compare(actual.Value, rule));
     }
 
+    // The value as a JSON string in a pinned array that the caller zeroes, or null when it is not UTF-8. A worst-case buffer means that no copy is left behind by growing.
+    private static byte[]? JsonString(ReadOnlySpan<byte> utf8)
+    {
+        if (!Utf8.IsValid(utf8))
+        {
+            return null;
+        }
+
+        var buffer = new ArrayBufferWriter<byte>((utf8.Length * 6) + 2);
+        try
+        {
+            using (var writer = new Utf8JsonWriter(buffer))
+            {
+                writer.WriteStringValue(utf8);
+            }
+
+            var pinned = GC.AllocateUninitializedArray<byte>(buffer.WrittenCount, pinned: true);
+            buffer.WrittenSpan.CopyTo(pinned);
+            return pinned;
+        }
+        finally
+        {
+            buffer.Clear();
+        }
+    }
+
     private static string FormatName(SopsFormat format) => format == SopsFormat.Json ? "json" : "yaml";
 
     // The copy that sops reads and, for updatekeys and edit, rewrites: owner-only, so sops can write it whatever the
@@ -326,6 +397,29 @@ public sealed class ProcessSopsTool : ISopsTool
     /// The request for one sops call. <c>HOME</c> is the empty working directory, so sops cannot find SSH keys or a key file in the caller's home
     /// directory: only the identity that was given can decrypt.
     /// </summary>
+    /// <summary>The first sops release whose <c>set</c> reads a value from standard input.</summary>
+    private static readonly Version MinimumValueStdin = new(3, 11, 0);
+
+    private async Task<Result> RequireValueStdin(string directory, CancellationToken cancellationToken)
+    {
+        var run = await _runner.RunToSuccess("sops", Request(["--disable-version-check", "--version"], null, default, directory), cancellationToken).ConfigureAwait(false);
+        if (run.IsFailure)
+        {
+            return Result.Error("sops did not report its version.");
+        }
+
+        string text;
+        using (var result = run.Value)
+        {
+            text = result.StandardOutput.RevealUtf8();
+        }
+
+        var token = text.Split([' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(static word => word.Length > 0 && char.IsAsciiDigit(word[0]));
+        return Version.TryParse(token, out var version) && version >= MinimumValueStdin
+            ? Result.Ok()
+            : Result.Error("Setting a value needs sops 3.11.0 or newer, the first release whose set reads a value from standard input.");
+    }
+
     private ToolRequest Request(IReadOnlyList<string> arguments, AgeIdentityRef? identity, ReadOnlyMemory<byte> standardInput, string directory, string configuration = "/dev/null")
     {
         Dictionary<string, string> environment = new(StringComparer.Ordinal)

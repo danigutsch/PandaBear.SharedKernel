@@ -19,7 +19,7 @@ internal static class DnsTransferDeclaration
         {
             var bytes = await BoundedReader.ReadFile(path, 1_048_576, ct).ConfigureAwait(false) ?? throw Invalid();
             var start = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-            var site = Read(YamlDocument.Read(Utf8.GetString(bytes, start, bytes.Length - start)));
+            var site = Read(SiteYaml.Read(Utf8.GetString(bytes, start, bytes.Length - start)));
             await io.Output.WriteLineAsync(site.ToJsonString().AsMemory(), ct).ConfigureAwait(false);
             return 0;
         }

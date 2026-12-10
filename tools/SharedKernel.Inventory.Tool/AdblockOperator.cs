@@ -42,7 +42,7 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
             return 2;
         }
 
-        var password = (readSecret ?? Environment.GetEnvironmentVariable)(site.Admin.PasswordRef);
+        var password = (readSecret ?? SiteCustody.Read)(site.Admin.PasswordRef);
         if (string.IsNullOrEmpty(password))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);

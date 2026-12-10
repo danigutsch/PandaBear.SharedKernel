@@ -157,14 +157,14 @@ public sealed class MetricsTokenVerdictTests
     }
 
     [Fact]
-    public async Task The_output_option_is_required_for_mint()
+    public async Task A_mint_without_a_destination_is_refused()
     {
         using var fixture = new MetricsTokenFixture();
 
-        var result = await fixture.Raw("mint", "--site", "x.yml");
+        var result = await fixture.MintWith();
 
-        result.Exit.ShouldNotBe(0);
-        result.Error.ShouldContain("--output", StringComparison.Ordinal);
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -178,8 +178,8 @@ public sealed class MetricsTokenVerdictTests
         verify.Output.ShouldContain("Require that the token reads metrics and is refused Settings and Administration.", StringComparison.Ordinal);
         verify.Output.ShouldContain("Private versioned metrics token declaration.", StringComparison.Ordinal);
         verify.Output.ShouldContain("Environment variable holding the token to verify.", StringComparison.Ordinal);
-        mint.Output.ShouldContain("Create the dedicated user and token, prove it is view-only and write it to the output file.", StringComparison.Ordinal);
+        mint.Output.ShouldContain("Create the dedicated user and token, prove it is view-only and write it to the output file or the store.", StringComparison.Ordinal);
         mint.Output.ShouldContain("Private versioned metrics token declaration.", StringComparison.Ordinal);
-        mint.Output.ShouldContain("New owner-only file that receives the token. An existing file is never replaced.", StringComparison.Ordinal);
+        mint.Output.ShouldContain("New owner-only file that receives the token. An existing file is never replaced. Give this, --store or both.", StringComparison.Ordinal);
     }
 }

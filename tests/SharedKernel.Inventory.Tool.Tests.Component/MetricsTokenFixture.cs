@@ -46,6 +46,14 @@ internal sealed class MetricsTokenFixture : IDisposable
     internal async Task<(int Exit, string Output, string Error)> Mint(string declaration = Declaration, string? password = FakeTechnitium.AdminPassword, string? output = null)
         => await Run(["mint", "--site", await Write(declaration), "--output", output ?? Output], password, null);
 
+    /// <summary>Runs <c>mint</c> that stores the token in a key of the store's encrypted file, with the options that a site passes.</summary>
+    internal async Task<(int Exit, string Output, string Error)> MintInto(CustodyStore store, params string[] destination)
+        => await Run(["mint", "--site", await Write(Declaration), .. destination, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity], FakeTechnitium.AdminPassword, null, store);
+
+    /// <summary>Runs <c>mint</c> with the arguments as given and no credentials options, as the commands of a bare run are.</summary>
+    internal async Task<(int Exit, string Output, string Error)> MintWith(params string[] destination)
+        => await Run(["mint", "--site", await Write(Declaration), .. destination], FakeTechnitium.AdminPassword, null);
+
     /// <summary>Runs <c>verify</c> for a token and returns the exit code and both streams.</summary>
     internal async Task<(int Exit, string Output, string Error)> Verify(string? token, string declaration = Declaration, string reference = "METRICS_TOKEN_TEST")
         => await Run(["verify", "--site", await Write(declaration), "--token-env", reference], FakeTechnitium.AdminPassword, token);
@@ -71,7 +79,7 @@ internal sealed class MetricsTokenFixture : IDisposable
         return path;
     }
 
-    private async Task<(int Exit, string Output, string Error)> Run(string[] arguments, string? password, string? token)
+    private async Task<(int Exit, string Output, string Error)> Run(string[] arguments, string? password, string? token, CustodyStore? store = null)
     {
         var operation = new MetricsTokenOperator(() => Server.Transport, reference =>
         {
@@ -79,6 +87,11 @@ internal sealed class MetricsTokenFixture : IDisposable
             return reference == "TECHNITIUM_TEST_PASSWORD" ? password : token;
         }, generatePassword ? null : () => GeneratedPassword);
         var root = new RootCommand { TechnitiumCommandLine.Create(null, operation) };
+        if (store is not null)
+        {
+            new CustodyOptions().Attach(root, store.Tools);
+        }
+
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         var exit = await root.Parse(["technitium", "metrics-token", .. arguments]).InvokeAsync(

@@ -47,7 +47,7 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
             return 1;
         }
 
-        var password = SmokeSecret.Read(readSecret ?? Environment.GetEnvironmentVariable, site.Admin.PasswordRef);
+        var password = SmokeSecret.Read(readSecret ?? SiteCustody.Read, site.Admin.PasswordRef);
         if (password is null)
         {
             await io.Error.WriteLineAsync("The secondary DNS credential is missing.".AsMemory(), ct).ConfigureAwait(false);

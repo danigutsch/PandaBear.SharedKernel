@@ -16,7 +16,7 @@ internal static class JellyfinSiteReader
     {
         var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw Invalid("The declaration is larger than 256 KiB.");
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)),
+        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)),
             ["version", "endpoint", "administrator", "wizard"], ["deviceId", "network", "encoding", "users", "libraries"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         {

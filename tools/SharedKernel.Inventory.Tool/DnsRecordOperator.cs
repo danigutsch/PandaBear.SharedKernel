@@ -67,7 +67,7 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
             && uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0 ? uri : null;
 
     private string? Password(string? reference)
-        => string.IsNullOrWhiteSpace(reference) || reference.Contains('=', StringComparison.Ordinal) ? null : (readSecret ?? Environment.GetEnvironmentVariable)(reference);
+        => string.IsNullOrWhiteSpace(reference) || reference.Contains('=', StringComparison.Ordinal) ? null : (readSecret ?? SiteCustody.Read)(reference);
 
     /// <summary>Creates a direct, nonredirecting transport for one independent administration session.</summary>
     internal static HttpClientHandler Transport() => new() { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, CheckCertificateRevocationList = true };

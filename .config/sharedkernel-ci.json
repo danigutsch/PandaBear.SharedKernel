@@ -483,6 +483,7 @@
       "tests/SharedKernel.Results.AspNet.Tests/stryker-config.json",
       "tests/SharedKernel.Results.GeneratorTests/stryker-config.json",
       "tests/SharedKernel.Results.Tests/stryker-config.json",
+      "tests/SharedKernel.Secrets.Sops.Tests/stryker-config.json",
       "tests/SharedKernel.Style.Analyzers.Tests/stryker-config.json",
       "tests/SharedKernel.Testing.Analyzers.Tests/stryker-config.json"
     ],

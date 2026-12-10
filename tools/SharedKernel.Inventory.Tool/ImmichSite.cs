@@ -18,7 +18,7 @@ internal sealed record ImmichSite(Uri Server, ImmichAdminDeclaration? Admin, Imm
     {
         var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw new FormatException("The declaration is larger than 256 KiB.");
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server"], ["admin", "settings", "photos"]);
+        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server"], ["admin", "settings", "photos"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         {
             throw new FormatException("Only version 1 is supported.");

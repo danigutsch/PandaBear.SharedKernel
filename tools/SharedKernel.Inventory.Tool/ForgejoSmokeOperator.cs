@@ -62,7 +62,7 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
 
         if (site.BreakGlass is { } account)
         {
-            var password = SmokeSecret.Read(readSecret ?? Environment.GetEnvironmentVariable, account.PasswordReference);
+            var password = SmokeSecret.Read(readSecret ?? SiteCustody.Read, account.PasswordReference);
             await report.Add(password is null
                 ? SmokeVerdict.Fail($"UNPROVEN: could not load the {account.User} password: the variable {account.PasswordReference} is not set or is a placeholder")
                 : await probe.BreakGlass(account, password, ct).ConfigureAwait(false)).ConfigureAwait(false);
@@ -79,7 +79,7 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
     private async Task Oidc(SmokeReport report, SmokeClient client, ForgejoSmokeSite site, ForgejoSmokeOidc oidc, CancellationToken ct)
     {
         await report.Add(await SmokeDiscovery.Check(client, oidc.Provider, oidc.Slug, ct).ConfigureAwait(false)).ConfigureAwait(false);
-        var secret = SmokeSecret.Read(readSecret ?? Environment.GetEnvironmentVariable, oidc.SecretReference);
+        var secret = SmokeSecret.Read(readSecret ?? SiteCustody.Read, oidc.SecretReference);
         await report.Add(secret is null
             ? SmokeVerdict.Fail($"UNPROVEN: the OIDC client secret was never tested: the variable {oidc.SecretReference} is not set or is a placeholder")
             : await new ForgejoOidcProbe(client, site.Server).Credential(oidc, secret, ct).ConfigureAwait(false)).ConfigureAwait(false);
