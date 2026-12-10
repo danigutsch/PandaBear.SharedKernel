@@ -28,6 +28,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         result.Exit.ShouldBe(1);
+        result.Error.ShouldBe("The site file cannot be read as UTF-8.\n");
         result.Output.ShouldBe(string.Empty);
         run.Reads.ShouldBe(0);
         run.Requests.ShouldBe(0);
@@ -41,6 +42,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         result.Exit.ShouldBe(1);
+        result.Error.ShouldBe("secrets[0].path: The referenced encrypted file is missing.\n");
         result.Output.ShouldBe(string.Empty);
         run.Reads.ShouldBe(0);
         run.Requests.ShouldBe(0);
@@ -54,7 +56,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         result.Exit.ShouldBe(1);
-        result.Error.ShouldContain("No identity.", StringComparison.Ordinal);
+        result.Error.ShouldBe("No identity.\n");
         result.Output.ShouldBe(string.Empty);
         run.Reads.ShouldBe(1);
         run.Requests.ShouldBe(0);

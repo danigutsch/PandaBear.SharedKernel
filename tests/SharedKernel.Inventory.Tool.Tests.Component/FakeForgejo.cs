@@ -11,7 +11,9 @@ internal sealed class FakeForgejo
     internal const string Token = "fixture-token-value";
     /// <summary>The context that the repository has reported.</summary>
     internal const string Reported = "ci / build (pull_request)";
-    private const long TeamId = 7;
+    /// <summary>Gets or sets the identifier that the organization's team reports.</summary>
+    internal long TeamId { get; set; } = 7;
+
     private readonly Dictionary<string, JsonObject> repositories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<JsonObject>> rules = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string[]> pulls = new(StringComparer.Ordinal);
