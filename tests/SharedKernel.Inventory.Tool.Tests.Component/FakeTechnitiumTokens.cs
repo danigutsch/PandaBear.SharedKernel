@@ -37,6 +37,9 @@ internal sealed class FakeTechnitiumTokens : FakeTechnitium
         return token;
     }
 
+    /// <summary>Gets the password supplied when the user was created, or null.</summary>
+    internal string? PasswordOf(string user) => passwords.GetValueOrDefault(user);
+
     /// <inheritdoc />
     protected override string? Route(TechnitiumRequest request)
     {

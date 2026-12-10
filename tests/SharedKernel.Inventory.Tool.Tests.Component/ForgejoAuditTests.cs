@@ -114,6 +114,38 @@ public sealed class ForgejoAuditTests
     }
 
     [Fact]
+    public async Task A_merge_at_the_very_moment_the_repository_first_reported_the_check_is_an_override_when_it_carried_no_status()
+    {
+        using var f = new ForgejoFixture();
+        f.Forge.AddMerge("acme/widgets", 60, "2026-02-01T10:00:00Z", "a601");
+        f.Forge.AddMerge("acme/widgets", 61, "2026-02-02T10:00:00Z", "a611", FakeForgejo.Status(Context, "success", "2026-02-01T10:00:00Z"));
+        var result = await f.Run("protection", "audit");
+        result.ExitCode.ShouldBe(1, result.Output);
+        result.Output.ShouldContain("OVERRIDE acme/widgets#60", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("acme/widgets#61", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_merge_one_second_before_the_first_report_of_the_check_is_not_an_override()
+    {
+        using var f = new ForgejoFixture();
+        f.Forge.AddMerge("acme/widgets", 62, "2026-02-01T09:59:59Z", "a621");
+        f.Forge.AddMerge("acme/widgets", 63, "2026-02-02T10:00:00Z", "a631", FakeForgejo.Status(Context, "success", "2026-02-01T10:00:00Z"));
+        (await f.Run("protection", "audit")).ExitCode.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_merge_at_the_very_moment_the_rule_was_created_is_audited()
+    {
+        using var f = new ForgejoFixture();
+        f.Forge.AddRule("acme/widgets", "main", createdAt: "2026-02-01T00:00:00Z");
+        f.Forge.AddMerge("acme/widgets", 64, "2026-02-01T00:00:00Z", "a641", FakeForgejo.Status(Context, "success", "2026-02-01T00:00:01Z"));
+        var result = await f.Run("protection", "audit");
+        result.ExitCode.ShouldBe(1, result.Output);
+        result.Output.ShouldContain("OVERRIDE acme/widgets#64", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_lone_late_status_on_the_head_is_an_override_not_its_own_excuse()
     {
         using var f = new ForgejoFixture();
@@ -125,7 +157,7 @@ public sealed class ForgejoAuditTests
     public async Task Pull_requests_closed_without_a_merge_are_ignored()
     {
         using var f = new ForgejoFixture();
-        f.Forge.AddMerge("acme/widgets", 60, null, "g1", FakeForgejo.Status(Context, "failure", "2026-02-01T11:00:00Z"));
+        f.Forge.AddMerge("acme/widgets", 60, null, "a601", FakeForgejo.Status(Context, "failure", "2026-02-01T11:00:00Z"));
         var result = await f.Run("protection", "audit");
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("0 merge(s) audited", StringComparison.Ordinal);

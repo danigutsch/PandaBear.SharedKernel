@@ -1,0 +1,51 @@
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Pins that a DNS administration request which never answers ends at its deadline instead of waiting forever.</summary>
+public sealed class RequestDeadlineTests
+{
+    private static readonly TimeSpan Deadline = TimeSpan.FromMilliseconds(100);
+
+    [Fact]
+    public async Task A_metrics_read_that_never_answers_is_a_refusal_once_the_deadline_passes()
+    {
+        using var handler = new HangingHandler();
+        using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/"), Timeout = Timeout.InfiniteTimeSpan };
+
+        var reads = await new MetricsTokenProbe(http, Deadline).ReadsMetrics("fixture-token", TestContext.Current.CancellationToken);
+
+        reads.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_privileged_probe_that_never_answers_is_surfaced_once_the_deadline_passes()
+    {
+        using var handler = new HangingHandler();
+        using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/"), Timeout = Timeout.InfiniteTimeSpan };
+
+        Func<Task> probe = async () => await new MetricsTokenProbe(http, Deadline).ReachesPrivileged("fixture-token", TestContext.Current.CancellationToken);
+
+        await probe.ShouldThrow<TaskCanceledException>();
+    }
+
+    [Fact]
+    public async Task A_login_that_never_answers_is_surfaced_once_the_deadline_passes()
+    {
+        using var handler = new HangingHandler();
+        using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/"), Timeout = Timeout.InfiniteTimeSpan };
+
+        Func<Task> login = async () => await new AdminPasswordApi(http, "admin", Deadline).Login("candidate", TestContext.Current.CancellationToken);
+
+        await login.ShouldThrow<TaskCanceledException>();
+    }
+
+    [Fact]
+    public async Task A_password_change_that_never_answers_is_surfaced_once_the_deadline_passes()
+    {
+        using var handler = new HangingHandler();
+        using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/"), Timeout = Timeout.InfiniteTimeSpan };
+
+        Func<Task> change = async () => await new AdminPasswordApi(http, "admin", Deadline).Change("session", "current", "replacement", TestContext.Current.CancellationToken);
+
+        await change.ShouldThrow<TaskCanceledException>();
+    }
+}

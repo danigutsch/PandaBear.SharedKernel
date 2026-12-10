@@ -6,7 +6,9 @@ using SharedKernel.IO;
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Measures what a bearer token may read on a Technitium server, by presenting only that token.</summary>
-internal sealed class MetricsTokenProbe(HttpClient http)
+/// <param name="http">The client of the DNS server.</param>
+/// <param name="deadline">The deadline of each request, or <see langword="null"/> for twenty seconds.</param>
+internal sealed class MetricsTokenProbe(HttpClient http, TimeSpan? deadline = null)
 {
     /// <summary>The endpoint the metrics scrape must be able to read.</summary>
     internal const string MetricsPath = "api/dashboard/metrics/text";
@@ -17,13 +19,13 @@ internal sealed class MetricsTokenProbe(HttpClient http)
     /// <summary>Reads the metrics endpoint and requires a nonempty text body, not an error envelope.</summary>
     internal async Task<bool> ReadsMetrics(string token, CancellationToken ct)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(TimeSpan.FromSeconds(20));
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(deadline ?? TimeSpan.FromSeconds(20));
         using var request = Request(HttpMethod.Get, MetricsPath, token);
         try
         {
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
-            var body = response.StatusCode == HttpStatusCode.OK ? await BoundedReader.ReadContent(response.Content, 4_194_304, deadline.Token).ConfigureAwait(false) : null;
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
+            var body = response.StatusCode == HttpStatusCode.OK ? await BoundedReader.ReadContent(response.Content, 4_194_304, limit.Token).ConfigureAwait(false) : null;
             return body is { Length: > 0 } && !body.AsSpan().TrimStart((byte)' ').StartsWith("{"u8);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException && !ct.IsCancellationRequested)
@@ -42,17 +44,17 @@ internal sealed class MetricsTokenProbe(HttpClient http)
     {
         foreach (var path in PrivilegedPaths)
         {
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            deadline.CancelAfter(TimeSpan.FromSeconds(20));
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(deadline ?? TimeSpan.FromSeconds(20));
             using var request = Request(HttpMethod.Post, path, token);
             request.Content = new FormUrlEncodedContent([]);
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
                 continue;
             }
 
-            var body = response.IsSuccessStatusCode ? await BoundedReader.ReadContent(response.Content, 4_194_304, deadline.Token).ConfigureAwait(false) : null;
+            var body = response.IsSuccessStatusCode ? await BoundedReader.ReadContent(response.Content, 4_194_304, limit.Token).ConfigureAwait(false) : null;
             if (body is null || JsonNode.Parse(body) is not JsonObject answer)
             {
                 throw new InvalidDataException("An unrecognised answer was returned for a privileged probe.");

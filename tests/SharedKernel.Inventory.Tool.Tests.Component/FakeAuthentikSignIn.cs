@@ -17,6 +17,15 @@ internal sealed class FakeAuthentikSignIn
     /// <summary>Gets the requests that reached the server, with the method and the path and query.</summary>
     internal List<(string Method, string Path)> Requests { get; } = [];
 
+    /// <summary>Gets every request with the headers the break-glass check controls.</summary>
+    internal List<AuthentikExchange> Exchanges { get; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the default authentication flow cannot be resolved.</summary>
+    internal bool NoAuthenticationFlow { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether ending a session also sends an expiring session cookie.</summary>
+    internal bool ExpireSessionCookieOnLogout { get; set; }
+
     /// <summary>Gets or sets a value indicating whether the server does not answer.</summary>
     internal bool Down { get; set; }
 
@@ -80,12 +89,18 @@ internal sealed class FakeAuthentikSignIn
     {
         var uri = request.RequestUri!;
         Requests.Add((request.Method.Method, uri.PathAndQuery));
+        Exchanges.Add(new(request.Method.Method, uri.PathAndQuery, Header(request, "Cookie"), Header(request, "Accept"), Header(request, "X-authentik-CSRF")));
         if (Down)
         {
             throw new HttpRequestException("connection refused");
         }
 
         var path = uri.AbsolutePath;
+        if (NoAuthenticationFlow && path == "/flows/-/default/authentication/")
+        {
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+
         return path switch
         {
             "/-/health/live/" or "/-/health/ready/" => new(Health),
@@ -189,6 +204,11 @@ internal sealed class FakeAuthentikSignIn
             sessions.Remove(id);
         }
 
+        if (ExpireSessionCookieOnLogout)
+        {
+            cookies.Add("authentik_session=; Path=/");
+        }
+
         return Complete(cookies, new JsonObject { ["component"] = "xak-flow-redirect", ["to"] = "/" });
     }
 
@@ -242,6 +262,8 @@ internal sealed class FakeAuthentikSignIn
 
         return response;
     }
+
+    private static string? Header(HttpRequestMessage request, string name) => request.Headers.TryGetValues(name, out var values) ? string.Join("; ", values) : null;
 
     private static string? Session(HttpRequestMessage request) => Cookie(request, "authentik_session");
 
