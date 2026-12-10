@@ -142,7 +142,12 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             ExceptionDocumentationRule,
             GuardedResultProjectionRule,
             GovernedLiteralAnalysis.LiteralRule,
-            GovernedLiteralAnalysis.CatalogRule);
+            GovernedLiteralAnalysis.CatalogRule,
+            EmptyCatchJustificationRule,
+            SuppressionJustificationRule,
+            PragmaJustificationRule,
+            UnrestoredPragmaRule,
+            DynamicTypeRule);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -202,6 +207,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(
             AnalyzeCatchFilter,
             SyntaxKind.CatchFilterClause);
+
+        RegisterJustificationRules(context);
 
         context.RegisterSyntaxNodeAction(
             AnalyzeLoggerInvocation,

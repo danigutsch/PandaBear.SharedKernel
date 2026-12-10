@@ -236,7 +236,7 @@ public static class IsolatedPodman
             if (verified)
             {
                 // Only a child that ran to its own exit promises a quiescent engine; a stopped one keeps the forced-stop teardown.
-                var quiescence = childCompleted ? workspace.Quiescence(host.ProcRoot) : null;
+                var quiescence = childCompleted ? workspace.Quiescence(host.ProcRoot, host.Time) : null;
                 cleaned = await TryCleanup(
                     workspace, privateHost, output, error, childTimedOut, quiescence,
                     ownedProcessWait ?? IsolatedPodmanQuiescence.DefaultOwnedProcessWait).ConfigureAwait(false);
@@ -533,10 +533,11 @@ public static class IsolatedPodman
             await File.WriteAllTextAsync(_engineConfig, _expectedEngine, ct).ConfigureAwait(false);
         }
 
-        public IsolatedPodmanQuiescence Quiescence(string procRoot) => new(
+        public IsolatedPodmanQuiescence Quiescence(string procRoot, TimeProvider time) => new(
             procRoot,
             ["CONTAINERS_CONF=" + _engineConfig, "CONTAINERS_STORAGE_CONF=" + _storageConfig],
-            HasSeparateRuntime ? [Root, RuntimeRoot] : [Root]);
+            HasSeparateRuntime ? [Root, RuntimeRoot] : [Root],
+            time);
 
         public void SetEnvironment(ProcessStartInfo startInfo)
         {

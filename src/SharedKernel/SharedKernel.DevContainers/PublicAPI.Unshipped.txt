@@ -80,6 +80,8 @@ SharedKernel.DevContainers.PodmanDnsHost.Deconstruct(out string? PodmanExecutabl
 SharedKernel.DevContainers.PodmanDnsHost.Equals(SharedKernel.DevContainers.PodmanDnsHost? other) -> bool
 SharedKernel.DevContainers.PodmanDnsHost.IsLinux.get -> bool
 SharedKernel.DevContainers.PodmanDnsHost.IsLinux.init -> void
+SharedKernel.DevContainers.PodmanDnsHost.Time.get -> System.TimeProvider!
+SharedKernel.DevContainers.PodmanDnsHost.Time.init -> void
 SharedKernel.DevContainers.PodmanDnsHost.PodmanDnsHost(string? PodmanExecutable, string? StatExecutable, string! ProcRoot, bool IsLinux, System.Func<System.Diagnostics.ProcessStartInfo!, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.DevContainers.PodmanCommandResult!>!>! RunProcess) -> void
 SharedKernel.DevContainers.PodmanDnsHost.PodmanExecutable.get -> string?
 SharedKernel.DevContainers.PodmanDnsHost.PodmanExecutable.init -> void

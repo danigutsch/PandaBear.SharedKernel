@@ -175,7 +175,8 @@ public sealed class IsolatedPodmanQuiescenceTests
     public async Task An_owned_process_that_exits_during_teardown_is_waited_for()
     {
         // Arrange
-        using var context = new IsolatedPodmanTestContext { OwnedProcessWait = TimeSpan.FromSeconds(30) };
+        var clock = new FirstTimerTimeProvider();
+        using var context = new IsolatedPodmanTestContext { OwnedProcessWait = TimeSpan.FromSeconds(30), Time = clock };
         var runner = ScriptedProcessRunner.Answering(run =>
         {
             context.AddProcess(OwnedPid, "dcp", IsolatedPodmanLateCallers.OwnedEnvironment(run.StartInfo), ["dcp", "start-apiserver"]);
@@ -184,14 +185,9 @@ public sealed class IsolatedPodmanQuiescenceTests
         var exiting = Task.Run(
             async () =>
             {
-                while (!context.Operations.Contains("image rm --all"))
-                {
-                    await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.Current.CancellationToken);
-                }
-
-                // The process outlives the start of teardown's wait for owned processes, which has no hook to signal; the 30-second
-                // OwnedProcessWait bounds it.
-                await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+                // The teardown's first timer is the poll delay of its wait for owned processes, which starts only after the wait
+                // found this process still running; the 30-second OwnedProcessWait bounds it.
+                await clock.FirstTimer.WaitAsync(TestContext.Current.CancellationToken);
                 context.RemoveProcess(OwnedPid);
             },
             TestContext.Current.CancellationToken);

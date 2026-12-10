@@ -33,6 +33,8 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
         [StyleDiagnosticIds.SuccessOnlyResultMethod] = SuccessOnlyResultMethodCodeFix.Register,
         [StyleDiagnosticIds.GuardedResultProjection] = GuardedResultProjectionCodeFix.Register,
         [StyleDiagnosticIds.ElidedAwait] = AwaitReturnedTaskCodeFix.Register,
+        [StyleDiagnosticIds.UnrestoredPragma] = RegisterUnrestoredPragmaFixes,
+        [StyleDiagnosticIds.DynamicType] = StaticTypeForDynamicCodeFix.Register,
     };
 
     /// <inheritdoc />
@@ -50,7 +52,9 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
             StyleDiagnosticIds.CaseInsensitiveJsonContext,
             StyleDiagnosticIds.FileNameMismatch,
             StyleDiagnosticIds.GuardedResultProjection,
-            StyleDiagnosticIds.ElidedAwait
+            StyleDiagnosticIds.ElidedAwait,
+            StyleDiagnosticIds.UnrestoredPragma,
+            StyleDiagnosticIds.DynamicType
         ];
 
     /// <inheritdoc />
@@ -69,5 +73,11 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
                 await register(context, diagnostic).ConfigureAwait(false);
             }
         }
+    }
+
+    private static async Task RegisterUnrestoredPragmaFixes(CodeFixContext context, Diagnostic diagnostic)
+    {
+        await RestoreDisabledWarningCodeFix.Register(context, diagnostic).ConfigureAwait(false);
+        await PragmaToSuppressMessageCodeFix.Register(context, diagnostic).ConfigureAwait(false);
     }
 }

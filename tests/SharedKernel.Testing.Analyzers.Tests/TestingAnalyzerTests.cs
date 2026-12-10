@@ -35,6 +35,8 @@ public sealed class TestingAnalyzerTests
             TestingDiagnosticIds.StringWriterNewLine,
             TestingDiagnosticIds.DirectDependencyInjection,
             TestingDiagnosticIds.PlaywrightFixedDelay,
+            TestingDiagnosticIds.UnconditionalSkip,
+            TestingDiagnosticIds.FixedDurationDelay,
         ];
 
         // Act

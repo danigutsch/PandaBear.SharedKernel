@@ -161,7 +161,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [ActivityListenerSourceIdentityRule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule];
+        [ActivityListenerSourceIdentityRule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule, UnconditionalSkipRule, FixedDurationDelayRule];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -205,6 +205,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
             RegisterStringWriterNewLineAnalysis(compilationContext);
             RegisterDirectDependencyInjectionAnalysis(compilationContext);
             RegisterPlaywrightFixedDelayAnalysis(compilationContext);
+            RegisterUnconditionalSkipAnalysis(compilationContext);
+            RegisterFixedDurationDelayAnalysis(compilationContext);
         });
     }
 

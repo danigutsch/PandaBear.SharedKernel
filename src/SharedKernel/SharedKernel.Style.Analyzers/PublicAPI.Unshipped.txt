@@ -33,3 +33,8 @@ SharedKernel.Style.Analyzers.RequireAsyncAnalyzer.RequireAsyncAnalyzer() -> void
 override SharedKernel.Style.Analyzers.RequireAsyncAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override SharedKernel.Style.Analyzers.RequireAsyncAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.IntegrationEventSuffix = "SKSTYLE022" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.EmptyCatchJustification = "SKSTYLE023" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.SuppressionJustification = "SKSTYLE024" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.PragmaJustification = "SKSTYLE025" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.UnrestoredPragma = "SKSTYLE026" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.DynamicType = "SKSTYLE027" -> string!

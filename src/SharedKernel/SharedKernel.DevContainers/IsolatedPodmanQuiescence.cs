@@ -28,15 +28,17 @@ internal sealed class IsolatedPodmanQuiescence
     private readonly string[] _environmentEntries;
     private readonly string[] _paths;
     private readonly int _self;
-    private readonly TimeProvider _time = TimeProvider.System;
+    private readonly TimeProvider _time;
 
     /// <summary>Creates the check for one private engine.</summary>
     /// <param name="procRoot">The process filesystem root.</param>
     /// <param name="environmentEntries">Exact <c>NAME=value</c> entries that only owned processes inherit.</param>
     /// <param name="paths">The private engine roots; they are removed before <see cref="VerifyRemoved"/> runs.</param>
-    internal IsolatedPodmanQuiescence(string procRoot, IEnumerable<string> environmentEntries, IEnumerable<string> paths)
+    /// <param name="time">The clock the waits use, or <see langword="null"/> for <see cref="TimeProvider.System"/>.</param>
+    internal IsolatedPodmanQuiescence(string procRoot, IEnumerable<string> environmentEntries, IEnumerable<string> paths, TimeProvider? time = null)
     {
         _procRoot = procRoot;
+        _time = time ?? TimeProvider.System;
         _environmentEntries = [.. environmentEntries];
         _paths = [.. paths.Select(Path.TrimEndingDirectorySeparator)];
         _self = Environment.ProcessId;

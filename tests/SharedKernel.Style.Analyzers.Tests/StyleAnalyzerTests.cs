@@ -36,6 +36,11 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.UndocumentedMember,
             StyleDiagnosticIds.UndocumentedThrownException,
             StyleDiagnosticIds.GuardedResultProjection,
+            StyleDiagnosticIds.EmptyCatchJustification,
+            StyleDiagnosticIds.SuppressionJustification,
+            StyleDiagnosticIds.PragmaJustification,
+            StyleDiagnosticIds.UnrestoredPragma,
+            StyleDiagnosticIds.DynamicType,
         ];
 
         // Act

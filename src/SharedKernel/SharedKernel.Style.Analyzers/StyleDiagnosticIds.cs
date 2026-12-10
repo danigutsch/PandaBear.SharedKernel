@@ -91,4 +91,19 @@ public static class StyleDiagnosticIds
     /// Diagnostic emitted when an integration event type does not end with <c>IntegrationEvent</c>.
     /// </summary>
     public const string IntegrationEventSuffix = "SKSTYLE022";
+
+    /// <summary>Diagnostic emitted for an empty catch block without a comment that explains it.</summary>
+    public const string EmptyCatchJustification = "SKSTYLE023";
+
+    /// <summary>Diagnostic emitted for a SuppressMessage or UnconditionalSuppressMessage attribute without a real justification.</summary>
+    public const string SuppressionJustification = "SKSTYLE024";
+
+    /// <summary>Diagnostic emitted for a <c>#pragma warning disable</c> directive without a trailing comment that justifies it.</summary>
+    public const string PragmaJustification = "SKSTYLE025";
+
+    /// <summary>Diagnostic emitted for a <c>#pragma warning disable</c> directive inside a file's code that no later directive restores.</summary>
+    public const string UnrestoredPragma = "SKSTYLE026";
+
+    /// <summary>Diagnostic emitted for a use of the <c>dynamic</c> type.</summary>
+    public const string DynamicType = "SKSTYLE027";
 }
