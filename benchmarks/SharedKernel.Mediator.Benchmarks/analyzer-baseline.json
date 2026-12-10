@@ -20,937 +20,1093 @@
   "Measurements": [
     {
       "Suite": "RuntimeEndpointBindingAnalyzer/10",
-      "Milliseconds": 7.785966666666667,
-      "CpuMilliseconds": 9.845333333333334,
-      "AnalyzerMilliseconds": 0.9294666666666668,
-      "AllocatedBytes": 254154,
+      "Milliseconds": 8.954833333333333,
+      "CpuMilliseconds": 11.412666666666667,
+      "AnalyzerMilliseconds": 1.3902666666666665,
+      "AllocatedBytes": 251026,
       "Diagnostics": 10,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 10.0675,
-        "CompilerAndAnalyzerMilliseconds": 17.0246,
-        "CompilerOnlyCpuMilliseconds": 10.289,
-        "CompilerAndAnalyzerCpuMilliseconds": 23.453,
-        "MedianPairedElapsedRatio": 1.7626844595071665,
-        "MedianPairedCpuRatio": 1.8259883344134806,
+        "CompilerOnlyMilliseconds": 12.1233,
+        "CompilerAndAnalyzerMilliseconds": 21.3306,
+        "CompilerOnlyCpuMilliseconds": 18.42,
+        "CompilerAndAnalyzerCpuMilliseconds": 34.887,
+        "MedianPairedElapsedRatio": 1.7514359519829812,
+        "MedianPairedCpuRatio": 1.8057142857142856,
         "ElapsedRatioSpread": {
-          "Minimum": 1.602267980953972,
-          "Maximum": 2.945038249940534,
-          "InterquartileRange": 0.07825896595252768
+          "Minimum": 1.5814097182578326,
+          "Maximum": 3.012347054050184,
+          "InterquartileRange": 0.10471235598137119
         },
         "CpuRatioSpread": {
-          "Minimum": 1.6507886101407856,
-          "Maximum": 2.9469929426204358,
-          "InterquartileRange": 0.17414505945323855
+          "Minimum": 1.5726002430133657,
+          "Maximum": 2.8249240523048473,
+          "InterquartileRange": 0.1978367615257972
         }
       }
     },
     {
       "Suite": "AspireAnalyzer/10",
-      "Milliseconds": 2.6641,
-      "CpuMilliseconds": 2.845666666666667,
-      "AnalyzerMilliseconds": 0.1856,
-      "AllocatedBytes": 129122,
+      "Milliseconds": 3.484833333333333,
+      "CpuMilliseconds": 3.4953333333333334,
+      "AnalyzerMilliseconds": 0.2522,
+      "AllocatedBytes": 128994,
       "Diagnostics": 10,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 5.5882,
-        "CompilerAndAnalyzerMilliseconds": 8.245,
-        "CompilerOnlyCpuMilliseconds": 5.832,
-        "CompilerAndAnalyzerCpuMilliseconds": 9.085,
-        "MedianPairedElapsedRatio": 1.4288962624850514,
-        "MedianPairedCpuRatio": 1.4699828473413379,
+        "CompilerOnlyMilliseconds": 7.0718,
+        "CompilerAndAnalyzerMilliseconds": 10.5186,
+        "CompilerOnlyCpuMilliseconds": 7.421,
+        "CompilerAndAnalyzerCpuMilliseconds": 11.374,
+        "MedianPairedElapsedRatio": 1.4670131947221112,
+        "MedianPairedCpuRatio": 1.5185832274459974,
         "ElapsedRatioSpread": {
-          "Minimum": 1.3389541302820436,
-          "Maximum": 1.5535759520391792,
-          "InterquartileRange": 0.08533578258992436
+          "Minimum": 1.3802643524288727,
+          "Maximum": 1.5798944978632479,
+          "InterquartileRange": 0.06146213766583242
         },
         "CpuRatioSpread": {
-          "Minimum": 1.332681336593317,
-          "Maximum": 1.6228819303239799,
-          "InterquartileRange": 0.11639071836379533
+          "Minimum": 1.3725910064239828,
+          "Maximum": 1.6382047071702244,
+          "InterquartileRange": 0.09965809181522811
         }
       }
     },
     {
       "Suite": "BlazorAnalyzer/10",
-      "Milliseconds": 7.9430000000000005,
-      "CpuMilliseconds": 11.319333333333333,
-      "AnalyzerMilliseconds": 1.6121333333333332,
-      "AllocatedBytes": 404250,
+      "Milliseconds": 11.210433333333334,
+      "CpuMilliseconds": 13.298,
+      "AnalyzerMilliseconds": 1.9744,
+      "AllocatedBytes": 404194,
       "Diagnostics": 10,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 12.1937,
-        "CompilerAndAnalyzerMilliseconds": 22.2299,
-        "CompilerOnlyCpuMilliseconds": 12.814,
-        "CompilerAndAnalyzerCpuMilliseconds": 23.077,
-        "MedianPairedElapsedRatio": 1.807674772036474,
-        "MedianPairedCpuRatio": 1.8385472212347433,
+        "CompilerOnlyMilliseconds": 15.5429,
+        "CompilerAndAnalyzerMilliseconds": 27.6544,
+        "CompilerOnlyCpuMilliseconds": 16.127,
+        "CompilerAndAnalyzerCpuMilliseconds": 29.658,
+        "MedianPairedElapsedRatio": 1.7788843291058454,
+        "MedianPairedCpuRatio": 1.8267897255591365,
         "ElapsedRatioSpread": {
-          "Minimum": 1.6318903707007957,
-          "Maximum": 1.9174909569492846,
-          "InterquartileRange": 0.12536556038583102
+          "Minimum": 1.6123518926287093,
+          "Maximum": 1.8492587579868434,
+          "InterquartileRange": 0.1393739826768272
         },
         "CpuRatioSpread": {
-          "Minimum": 1.7589842671818936,
-          "Maximum": 2.0263818326498133,
-          "InterquartileRange": 0.0743264700778461
+          "Minimum": 1.741757647821857,
+          "Maximum": 2.0244984567901234,
+          "InterquartileRange": 0.09066100590446502
         }
       }
     },
     {
       "Suite": "DomainAnalyzer/10",
-      "Milliseconds": 4.1041,
-      "CpuMilliseconds": 5.707333333333334,
-      "AnalyzerMilliseconds": 0.6204,
-      "AllocatedBytes": 226488,
+      "Milliseconds": 5.305533333333334,
+      "CpuMilliseconds": 6.637666666666667,
+      "AnalyzerMilliseconds": 0.7807000000000001,
+      "AllocatedBytes": 227685,
       "Diagnostics": 10,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 6.535,
-        "CompilerAndAnalyzerMilliseconds": 10.4133,
-        "CompilerOnlyCpuMilliseconds": 8.207,
-        "CompilerAndAnalyzerCpuMilliseconds": 13.937,
-        "MedianPairedElapsedRatio": 1.6368359861306883,
-        "MedianPairedCpuRatio": 1.677426050856253,
+        "CompilerOnlyMilliseconds": 8.9826,
+        "CompilerAndAnalyzerMilliseconds": 14.3347,
+        "CompilerOnlyCpuMilliseconds": 9.826,
+        "CompilerAndAnalyzerCpuMilliseconds": 15.828,
+        "MedianPairedElapsedRatio": 1.596485641171453,
+        "MedianPairedCpuRatio": 1.6296505604219647,
         "ElapsedRatioSpread": {
-          "Minimum": 1.550160673297628,
-          "Maximum": 1.7232720078513235,
-          "InterquartileRange": 0.05791303687252736
+          "Minimum": 1.4469397973609803,
+          "Maximum": 1.727708172314201,
+          "InterquartileRange": 0.04451323351921599
         },
         "CpuRatioSpread": {
-          "Minimum": 1.6087624903920061,
-          "Maximum": 1.881287356321839,
-          "InterquartileRange": 0.09718030162612168
+          "Minimum": 1.5004898530440869,
+          "Maximum": 1.8475367500993245,
+          "InterquartileRange": 0.10103719730006411
         }
       }
     },
     {
       "Suite": "EntityFrameworkCoreAnalyzer/10",
-      "Milliseconds": 8.318066666666667,
-      "CpuMilliseconds": 13.083,
-      "AnalyzerMilliseconds": 2.636066666666667,
-      "AllocatedBytes": 413416,
+      "Milliseconds": 14.758166666666668,
+      "CpuMilliseconds": 15.910333333333334,
+      "AnalyzerMilliseconds": 3.4259333333333335,
+      "AllocatedBytes": 410173,
       "Diagnostics": 10,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 13.4395,
-        "CompilerAndAnalyzerMilliseconds": 23.9348,
-        "CompilerOnlyCpuMilliseconds": 14.219,
-        "CompilerAndAnalyzerCpuMilliseconds": 27.536,
-        "MedianPairedElapsedRatio": 1.7462771447227077,
-        "MedianPairedCpuRatio": 1.855269489894129,
+        "CompilerOnlyMilliseconds": 17.3139,
+        "CompilerAndAnalyzerMilliseconds": 28.8617,
+        "CompilerOnlyCpuMilliseconds": 19.875,
+        "CompilerAndAnalyzerCpuMilliseconds": 36.784,
+        "MedianPairedElapsedRatio": 1.6882685185823743,
+        "MedianPairedCpuRatio": 1.8652071931196248,
         "ElapsedRatioSpread": {
-          "Minimum": 1.5900172506433643,
-          "Maximum": 1.8278720698371824,
-          "InterquartileRange": 0.07111201763653963
+          "Minimum": 1.5795998801043347,
+          "Maximum": 1.8300420644316264,
+          "InterquartileRange": 0.08934522238371967
         },
         "CpuRatioSpread": {
-          "Minimum": 1.815561617838928,
-          "Maximum": 2.1815028048420433,
-          "InterquartileRange": 0.08686900185973312
+          "Minimum": 1.6905613891007214,
+          "Maximum": 2.0688261835813857,
+          "InterquartileRange": 0.1198877119722821
         }
       }
     },
     {
       "Suite": "IOAnalyzer/10",
-      "Milliseconds": 7.6619,
-      "CpuMilliseconds": 9.113333333333333,
-      "AnalyzerMilliseconds": 2.789,
-      "AllocatedBytes": 263730,
+      "Milliseconds": 9.5352,
+      "CpuMilliseconds": 10.604333333333333,
+      "AnalyzerMilliseconds": 3.3481666666666663,
+      "AllocatedBytes": 261882,
       "Diagnostics": 10,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 8.1846,
-        "CompilerAndAnalyzerMilliseconds": 15.5068,
-        "CompilerOnlyCpuMilliseconds": 9.506,
-        "CompilerAndAnalyzerCpuMilliseconds": 18.279,
-        "MedianPairedElapsedRatio": 1.917985891240349,
-        "MedianPairedCpuRatio": 1.9082065611093864,
+        "CompilerOnlyMilliseconds": 10.3773,
+        "CompilerAndAnalyzerMilliseconds": 20.008,
+        "CompilerOnlyCpuMilliseconds": 12.443,
+        "CompilerAndAnalyzerCpuMilliseconds": 23.81,
+        "MedianPairedElapsedRatio": 1.9035360724424393,
+        "MedianPairedCpuRatio": 1.9497357239092135,
         "ElapsedRatioSpread": {
-          "Minimum": 1.7488045131007737,
-          "Maximum": 2.0385144429160933,
-          "InterquartileRange": 0.09550848421167824
+          "Minimum": 1.7747183059757734,
+          "Maximum": 1.9931815636200716,
+          "InterquartileRange": 0.08337065180583547
         },
         "CpuRatioSpread": {
-          "Minimum": 1.7511097957975732,
-          "Maximum": 2.0792622950819672,
-          "InterquartileRange": 0.1171270865880294
+          "Minimum": 1.766258445945946,
+          "Maximum": 2.111993986900032,
+          "InterquartileRange": 0.08493404603053589
         }
       }
     },
     {
       "Suite": "MediatorAnalyzer/10",
-      "Milliseconds": 26.894900000000003,
-      "CpuMilliseconds": 34.79533333333333,
-      "AnalyzerMilliseconds": 3.0380000000000003,
-      "AllocatedBytes": 1213717,
+      "Milliseconds": 39.38176666666667,
+      "CpuMilliseconds": 47.157000000000004,
+      "AnalyzerMilliseconds": 4.023033333333333,
+      "AllocatedBytes": 1216648,
       "Diagnostics": 20,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 55.4258,
-        "CompilerAndAnalyzerMilliseconds": 84.5956,
-        "CompilerOnlyCpuMilliseconds": 55.627,
-        "CompilerAndAnalyzerCpuMilliseconds": 86.634,
-        "MedianPairedElapsedRatio": 1.565979614432845,
-        "MedianPairedCpuRatio": 1.5578727252175877,
+        "CompilerOnlyMilliseconds": 62.49,
+        "CompilerAndAnalyzerMilliseconds": 102.2046,
+        "CompilerOnlyCpuMilliseconds": 91.825,
+        "CompilerAndAnalyzerCpuMilliseconds": 132.317,
+        "MedianPairedElapsedRatio": 1.5791153004298673,
+        "MedianPairedCpuRatio": 1.5687200574121845,
         "ElapsedRatioSpread": {
-          "Minimum": 1.3221487003034573,
-          "Maximum": 1.6659903681171786,
-          "InterquartileRange": 0.07706419096236905
+          "Minimum": 1.174531503615169,
+          "Maximum": 2.0725792868221404,
+          "InterquartileRange": 0.1374470536960264
         },
         "CpuRatioSpread": {
-          "Minimum": 1.332094500817321,
-          "Maximum": 1.8350148836964255,
-          "InterquartileRange": 0.06040248179325802
+          "Minimum": 1.2771315725749213,
+          "Maximum": 1.868338669512629,
+          "InterquartileRange": 0.1187153899064517
         }
       }
     },
     {
       "Suite": "ResultsAnalyzer/10",
-      "Milliseconds": 6.599833333333333,
-      "CpuMilliseconds": 10.598,
-      "AnalyzerMilliseconds": 0.9587333333333333,
-      "AllocatedBytes": 313290,
+      "Milliseconds": 9.610833333333334,
+      "CpuMilliseconds": 18.099333333333334,
+      "AnalyzerMilliseconds": 1.4345666666666668,
+      "AllocatedBytes": 356010,
       "Diagnostics": 10,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 8.3865,
-        "CompilerAndAnalyzerMilliseconds": 14.5741,
-        "CompilerOnlyCpuMilliseconds": 12.665,
-        "CompilerAndAnalyzerCpuMilliseconds": 23.105,
-        "MedianPairedElapsedRatio": 1.689922720247295,
-        "MedianPairedCpuRatio": 1.7698624649485912,
+        "CompilerOnlyMilliseconds": 11.7393,
+        "CompilerAndAnalyzerMilliseconds": 20.4685,
+        "CompilerOnlyCpuMilliseconds": 14.872,
+        "CompilerAndAnalyzerCpuMilliseconds": 28.349,
+        "MedianPairedElapsedRatio": 1.7122216715938414,
+        "MedianPairedCpuRatio": 1.7839015514269299,
         "ElapsedRatioSpread": {
-          "Minimum": 1.6092400046432183,
-          "Maximum": 1.7994001285438832,
-          "InterquartileRange": 0.05953982363667554
+          "Minimum": 1.6071971931567672,
+          "Maximum": 1.850034268760973,
+          "InterquartileRange": 0.06252661836247952
         },
         "CpuRatioSpread": {
-          "Minimum": 1.644254800365742,
-          "Maximum": 1.9269128876422006,
-          "InterquartileRange": 0.11785000901061582
+          "Minimum": 1.4409963985594239,
+          "Maximum": 1.9371313372657357,
+          "InterquartileRange": 0.14977123486034616
         }
       }
     },
     {
       "Suite": "StyleAnalyzer/10",
-      "Milliseconds": 5.2764,
-      "CpuMilliseconds": 5.907333333333334,
-      "AnalyzerMilliseconds": 1.6593333333333333,
-      "AllocatedBytes": 251549,
+      "Milliseconds": 7.546666666666667,
+      "CpuMilliseconds": 10.345666666666666,
+      "AnalyzerMilliseconds": 2.430266666666667,
+      "AllocatedBytes": 255730,
       "Diagnostics": 21,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 6.5637,
-        "CompilerAndAnalyzerMilliseconds": 11.5614,
-        "CompilerOnlyCpuMilliseconds": 8.884,
-        "CompilerAndAnalyzerCpuMilliseconds": 16.249,
-        "MedianPairedElapsedRatio": 1.773444590097812,
-        "MedianPairedCpuRatio": 1.8052426183638908,
+        "CompilerOnlyMilliseconds": 9.3625,
+        "CompilerAndAnalyzerMilliseconds": 17.2974,
+        "CompilerOnlyCpuMilliseconds": 11.296,
+        "CompilerAndAnalyzerCpuMilliseconds": 21.401,
+        "MedianPairedElapsedRatio": 1.7917735538492519,
+        "MedianPairedCpuRatio": 1.8711574952561674,
         "ElapsedRatioSpread": {
-          "Minimum": 1.7039847222341165,
-          "Maximum": 1.8881528087957398,
-          "InterquartileRange": 0.07204002448811342
+          "Minimum": 1.6794865727024035,
+          "Maximum": 1.9265680321221592,
+          "InterquartileRange": 0.09235481036053206
         },
         "CpuRatioSpread": {
-          "Minimum": 1.58375,
-          "Maximum": 2.0283344851416722,
-          "InterquartileRange": 0.1529766050268877
+          "Minimum": 1.7261560059664822,
+          "Maximum": 2.0264979708761044,
+          "InterquartileRange": 0.13818303362515238
+        }
+      }
+    },
+    {
+      "Suite": "RequireAsyncAnalyzer/10",
+      "Milliseconds": 6.0321,
+      "CpuMilliseconds": 9.405666666666667,
+      "AnalyzerMilliseconds": 0.8504999999999999,
+      "AllocatedBytes": 253944,
+      "Diagnostics": 10,
+      "CompilerComparison": {
+        "CompilerOnlyMilliseconds": 10.9194,
+        "CompilerAndAnalyzerMilliseconds": 17.0161,
+        "CompilerOnlyCpuMilliseconds": 13.006,
+        "CompilerAndAnalyzerCpuMilliseconds": 22.913,
+        "MedianPairedElapsedRatio": 1.5917675921959575,
+        "MedianPairedCpuRatio": 1.71449682281661,
+        "ElapsedRatioSpread": {
+          "Minimum": 1.5011362031556919,
+          "Maximum": 1.7052681143363617,
+          "InterquartileRange": 0.08459728805055855
+        },
+        "CpuRatioSpread": {
+          "Minimum": 1.5510980647966948,
+          "Maximum": 1.8917556944164482,
+          "InterquartileRange": 0.20471629475928066
+        }
+      }
+    },
+    {
+      "Suite": "CognitiveComplexityAnalyzer/10",
+      "Milliseconds": 10.589933333333333,
+      "CpuMilliseconds": 17.953333333333333,
+      "AnalyzerMilliseconds": 2.400266666666667,
+      "AllocatedBytes": 484442,
+      "Diagnostics": 10,
+      "CompilerComparison": {
+        "CompilerOnlyMilliseconds": 15.3891,
+        "CompilerAndAnalyzerMilliseconds": 25.967,
+        "CompilerOnlyCpuMilliseconds": 22.695,
+        "CompilerAndAnalyzerCpuMilliseconds": 38.973,
+        "MedianPairedElapsedRatio": 1.6894546477001138,
+        "MedianPairedCpuRatio": 1.6452991452991454,
+        "ElapsedRatioSpread": {
+          "Minimum": 1.5688056272403739,
+          "Maximum": 1.7601832686936076,
+          "InterquartileRange": 0.06444063566813063
+        },
+        "CpuRatioSpread": {
+          "Minimum": 1.5558553350035331,
+          "Maximum": 2.1031356083616224,
+          "InterquartileRange": 0.05738622014869765
         }
       }
     },
     {
       "Suite": "TestingAnalyzer/10",
-      "Milliseconds": 8.726366666666665,
-      "CpuMilliseconds": 11.180666666666667,
-      "AnalyzerMilliseconds": 2.1971666666666665,
-      "AllocatedBytes": 350645,
+      "Milliseconds": 11.929566666666666,
+      "CpuMilliseconds": 14.336666666666666,
+      "AnalyzerMilliseconds": 2.9684666666666666,
+      "AllocatedBytes": 345074,
       "Diagnostics": 20,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 8.59,
-        "CompilerAndAnalyzerMilliseconds": 16.6621,
-        "CompilerOnlyCpuMilliseconds": 10.659,
-        "CompilerAndAnalyzerCpuMilliseconds": 21.664,
-        "MedianPairedElapsedRatio": 2.000498874334834,
-        "MedianPairedCpuRatio": 1.9856061730227037,
+        "CompilerOnlyMilliseconds": 11.7959,
+        "CompilerAndAnalyzerMilliseconds": 23.5217,
+        "CompilerOnlyCpuMilliseconds": 13.87,
+        "CompilerAndAnalyzerCpuMilliseconds": 27.955,
+        "MedianPairedElapsedRatio": 1.9918441775229525,
+        "MedianPairedCpuRatio": 2.0218033478688984,
         "ElapsedRatioSpread": {
-          "Minimum": 1.8764445791264341,
-          "Maximum": 2.0987054480441008,
-          "InterquartileRange": 0.07473785668319288
+          "Minimum": 1.9054811507936509,
+          "Maximum": 2.098926614829076,
+          "InterquartileRange": 0.07637152906900635
         },
         "CpuRatioSpread": {
-          "Minimum": 1.871583087512291,
-          "Maximum": 2.1546245699251165,
-          "InterquartileRange": 0.06388636562087613
+          "Minimum": 1.9063945144315102,
+          "Maximum": 2.161066137162059,
+          "InterquartileRange": 0.08121211285136543
         }
       }
     },
     {
       "Suite": "ThinToolWrapperAnalyzer/10",
-      "Milliseconds": 5.4379,
-      "CpuMilliseconds": 8.441333333333334,
-      "AnalyzerMilliseconds": 1.2987666666666666,
-      "AllocatedBytes": 262922,
+      "Milliseconds": 7.027966666666667,
+      "CpuMilliseconds": 10.043000000000001,
+      "AnalyzerMilliseconds": 1.6765666666666668,
+      "AllocatedBytes": 263690,
       "Diagnostics": 20,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 8.0028,
-        "CompilerAndAnalyzerMilliseconds": 13.4071,
-        "CompilerOnlyCpuMilliseconds": 10.223,
-        "CompilerAndAnalyzerCpuMilliseconds": 18.592,
-        "MedianPairedElapsedRatio": 1.684365995980727,
-        "MedianPairedCpuRatio": 1.7996321750072597,
+        "CompilerOnlyMilliseconds": 11.1731,
+        "CompilerAndAnalyzerMilliseconds": 18.8694,
+        "CompilerOnlyCpuMilliseconds": 14.223,
+        "CompilerAndAnalyzerCpuMilliseconds": 24.722,
+        "MedianPairedElapsedRatio": 1.6785980926622432,
+        "MedianPairedCpuRatio": 1.782114768424119,
         "ElapsedRatioSpread": {
-          "Minimum": 1.5819697173373743,
-          "Maximum": 1.8089203154745717,
-          "InterquartileRange": 0.05918197756118859
+          "Minimum": 1.515989838233646,
+          "Maximum": 1.7851251840942561,
+          "InterquartileRange": 0.07678198796106939
         },
         "CpuRatioSpread": {
-          "Minimum": 1.6403627645157928,
-          "Maximum": 1.8866092874299436,
-          "InterquartileRange": 0.06865991688957873
+          "Minimum": 1.6081657525898843,
+          "Maximum": 1.9215067015868126,
+          "InterquartileRange": 0.09853216741781434
         }
       }
     },
     {
       "Suite": "ServiceBoundaryHttpAnalyzer/10",
-      "Milliseconds": 5.5092,
-      "CpuMilliseconds": 7.848,
-      "AnalyzerMilliseconds": 0.7800666666666668,
-      "AllocatedBytes": 282280,
+      "Milliseconds": 7.8244,
+      "CpuMilliseconds": 8.595666666666666,
+      "AnalyzerMilliseconds": 1.0308666666666666,
+      "AllocatedBytes": 266042,
       "Diagnostics": 10,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 7.6891,
-        "CompilerAndAnalyzerMilliseconds": 12.3334,
-        "CompilerOnlyCpuMilliseconds": 9.233,
-        "CompilerAndAnalyzerCpuMilliseconds": 15.106,
-        "MedianPairedElapsedRatio": 1.65574406957332,
-        "MedianPairedCpuRatio": 1.6694756554307115,
+        "CompilerOnlyMilliseconds": 11.1112,
+        "CompilerAndAnalyzerMilliseconds": 18.2597,
+        "CompilerOnlyCpuMilliseconds": 13.02,
+        "CompilerAndAnalyzerCpuMilliseconds": 22.008,
+        "MedianPairedElapsedRatio": 1.6893353174603176,
+        "MedianPairedCpuRatio": 1.6965717445396737,
         "ElapsedRatioSpread": {
-          "Minimum": 1.5038913104185132,
-          "Maximum": 1.7545360843063031,
-          "InterquartileRange": 0.10012168289608647
+          "Minimum": 1.5296715405065062,
+          "Maximum": 1.8074105227741095,
+          "InterquartileRange": 0.08627156003378
         },
         "CpuRatioSpread": {
-          "Minimum": 1.5756756756756756,
-          "Maximum": 1.8136475929758964,
-          "InterquartileRange": 0.08456424554098008
+          "Minimum": 1.5896935530500145,
+          "Maximum": 1.8714166434734205,
+          "InterquartileRange": 0.14448088870625408
         }
       }
     },
     {
       "Suite": "RuntimeEndpointBindingAnalyzer/100",
-      "Milliseconds": 37.6819,
-      "CpuMilliseconds": 56.30833333333334,
-      "AnalyzerMilliseconds": 4.464366666666667,
-      "AllocatedBytes": 1608997,
+      "Milliseconds": 58.53639999999999,
+      "CpuMilliseconds": 65.70266666666667,
+      "AnalyzerMilliseconds": 7.2936000000000005,
+      "AllocatedBytes": 1609818,
       "Diagnostics": 100,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 48.9379,
-        "CompilerAndAnalyzerMilliseconds": 89.2405,
-        "CompilerOnlyCpuMilliseconds": 49.393,
-        "CompilerAndAnalyzerCpuMilliseconds": 110.225,
-        "MedianPairedElapsedRatio": 2.04076858086957,
-        "MedianPairedCpuRatio": 2.099052475360554,
+        "CompilerOnlyMilliseconds": 55.2282,
+        "CompilerAndAnalyzerMilliseconds": 113.0805,
+        "CompilerOnlyCpuMilliseconds": 73.362,
+        "CompilerAndAnalyzerCpuMilliseconds": 150.768,
+        "MedianPairedElapsedRatio": 2.0744070808557176,
+        "MedianPairedCpuRatio": 2.0663965700350078,
         "ElapsedRatioSpread": {
-          "Minimum": 1.646209364213203,
-          "Maximum": 2.5570767344323624,
-          "InterquartileRange": 0.20616229883072146
+          "Minimum": 1.6244595367314387,
+          "Maximum": 2.9584428511795817,
+          "InterquartileRange": 0.2892181836244321
         },
         "CpuRatioSpread": {
-          "Minimum": 1.681770736253495,
-          "Maximum": 2.7534873381374925,
-          "InterquartileRange": 0.2983113544132221
+          "Minimum": 1.4495672264560848,
+          "Maximum": 2.4484597584785592,
+          "InterquartileRange": 0.20038263077985263
         }
       }
     },
     {
       "Suite": "AspireAnalyzer/100",
-      "Milliseconds": 8.470833333333333,
-      "CpuMilliseconds": 8.740666666666668,
-      "AnalyzerMilliseconds": 1.1239333333333332,
-      "AllocatedBytes": 296749,
+      "Milliseconds": 13.494833333333332,
+      "CpuMilliseconds": 13.979333333333335,
+      "AnalyzerMilliseconds": 1.6870666666666667,
+      "AllocatedBytes": 281445,
       "Diagnostics": 100,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 9.3573,
-        "CompilerAndAnalyzerMilliseconds": 17.5634,
-        "CompilerOnlyCpuMilliseconds": 9.661,
-        "CompilerAndAnalyzerCpuMilliseconds": 18.42,
-        "MedianPairedElapsedRatio": 1.9369389799119379,
-        "MedianPairedCpuRatio": 1.9666576892001078,
+        "CompilerOnlyMilliseconds": 14.0617,
+        "CompilerAndAnalyzerMilliseconds": 27.3529,
+        "CompilerOnlyCpuMilliseconds": 14.41,
+        "CompilerAndAnalyzerCpuMilliseconds": 27.677,
+        "MedianPairedElapsedRatio": 1.9637479000152727,
+        "MedianPairedCpuRatio": 1.9739947852339783,
         "ElapsedRatioSpread": {
-          "Minimum": 1.8761131674423719,
-          "Maximum": 2.0213992090024644,
-          "InterquartileRange": 0.06635307051630845
+          "Minimum": 1.8426874594403257,
+          "Maximum": 2.04592683014397,
+          "InterquartileRange": 0.0587802910199291
         },
         "CpuRatioSpread": {
-          "Minimum": 1.7623128785281683,
-          "Maximum": 2.0483422856084457,
-          "InterquartileRange": 0.08118936004605448
+          "Minimum": 1.8667691519344094,
+          "Maximum": 2.0450404340260007,
+          "InterquartileRange": 0.06894854654771598
         }
       }
     },
     {
       "Suite": "BlazorAnalyzer/100",
-      "Milliseconds": 61.34746666666666,
-      "CpuMilliseconds": 89.93166666666667,
-      "AnalyzerMilliseconds": 4.076466666666667,
-      "AllocatedBytes": 3127624,
+      "Milliseconds": 83.31433333333334,
+      "CpuMilliseconds": 111.25666666666666,
+      "AnalyzerMilliseconds": 5.0714,
+      "AllocatedBytes": 3117597,
       "Diagnostics": 100,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 68.973,
-        "CompilerAndAnalyzerMilliseconds": 138.5438,
-        "CompilerOnlyCpuMilliseconds": 85.685,
-        "CompilerAndAnalyzerCpuMilliseconds": 164.413,
-        "MedianPairedElapsedRatio": 1.9162519336707193,
-        "MedianPairedCpuRatio": 2.0019971395807294,
+        "CompilerOnlyMilliseconds": 105.1411,
+        "CompilerAndAnalyzerMilliseconds": 189.194,
+        "CompilerOnlyCpuMilliseconds": 114.807,
+        "CompilerAndAnalyzerCpuMilliseconds": 226.312,
+        "MedianPairedElapsedRatio": 1.940510992569856,
+        "MedianPairedCpuRatio": 2.0050064466573394,
         "ElapsedRatioSpread": {
-          "Minimum": 1.628425723472669,
-          "Maximum": 2.3327500571249895,
-          "InterquartileRange": 0.1328684784324159
+          "Minimum": 1.5539125308350057,
+          "Maximum": 2.0724453682377395,
+          "InterquartileRange": 0.24306207772120603
         },
         "CpuRatioSpread": {
-          "Minimum": 1.692984085701901,
-          "Maximum": 2.214859794128087,
-          "InterquartileRange": 0.16832960203035352
+          "Minimum": 1.2003406091826965,
+          "Maximum": 3.4199961783787227,
+          "InterquartileRange": 0.2293819061616782
         }
       }
     },
     {
       "Suite": "DomainAnalyzer/100",
-      "Milliseconds": 30.645,
-      "CpuMilliseconds": 43.30866666666666,
-      "AnalyzerMilliseconds": 2.7904,
-      "AllocatedBytes": 1502768,
+      "Milliseconds": 43.6445,
+      "CpuMilliseconds": 55.19766666666666,
+      "AnalyzerMilliseconds": 4.158533333333334,
+      "AllocatedBytes": 1471952,
       "Diagnostics": 100,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 39.3041,
-        "CompilerAndAnalyzerMilliseconds": 67.0526,
-        "CompilerOnlyCpuMilliseconds": 47.003,
-        "CompilerAndAnalyzerCpuMilliseconds": 87.574,
-        "MedianPairedElapsedRatio": 1.8382879843046676,
-        "MedianPairedCpuRatio": 1.901987634341674,
+        "CompilerOnlyMilliseconds": 53.276,
+        "CompilerAndAnalyzerMilliseconds": 96.2145,
+        "CompilerOnlyCpuMilliseconds": 57.478,
+        "CompilerAndAnalyzerCpuMilliseconds": 109.767,
+        "MedianPairedElapsedRatio": 1.8356376994293304,
+        "MedianPairedCpuRatio": 1.8976469804026128,
         "ElapsedRatioSpread": {
-          "Minimum": 1.622512358324035,
-          "Maximum": 2.593238171192726,
-          "InterquartileRange": 0.12453916263880171
+          "Minimum": 1.5610325290507994,
+          "Maximum": 2.1834061556565105,
+          "InterquartileRange": 0.11286378749929149
         },
         "CpuRatioSpread": {
-          "Minimum": 1.6572162967643869,
-          "Maximum": 2.2197188296872903,
-          "InterquartileRange": 0.16974357003111673
+          "Minimum": 1.1901705319731528,
+          "Maximum": 2.3533698758955195,
+          "InterquartileRange": 0.1581258034167079
         }
       }
     },
     {
       "Suite": "EntityFrameworkCoreAnalyzer/100",
-      "Milliseconds": 74.35813333333333,
-      "CpuMilliseconds": 96.101,
-      "AnalyzerMilliseconds": 21.203433333333333,
-      "AllocatedBytes": 2731376,
+      "Milliseconds": 83.61710000000001,
+      "CpuMilliseconds": 128.54233333333335,
+      "AnalyzerMilliseconds": 29.229533333333336,
+      "AllocatedBytes": 2731642,
       "Diagnostics": 100,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 74.9723,
-        "CompilerAndAnalyzerMilliseconds": 145.5904,
-        "CompilerOnlyCpuMilliseconds": 89.627,
-        "CompilerAndAnalyzerCpuMilliseconds": 176.44,
-        "MedianPairedElapsedRatio": 1.8956526394203157,
-        "MedianPairedCpuRatio": 1.9929805615550755,
+        "CompilerOnlyMilliseconds": 95.447,
+        "CompilerAndAnalyzerMilliseconds": 181.2893,
+        "CompilerOnlyCpuMilliseconds": 102.853,
+        "CompilerAndAnalyzerCpuMilliseconds": 210.608,
+        "MedianPairedElapsedRatio": 1.8372785366562878,
+        "MedianPairedCpuRatio": 2.0407579500585094,
         "ElapsedRatioSpread": {
-          "Minimum": 1.5445023872223753,
-          "Maximum": 2.2324307307305973,
-          "InterquartileRange": 0.2268244509870554
+          "Minimum": 1.5868252499903974,
+          "Maximum": 2.1846608416347992,
+          "InterquartileRange": 0.2173648396637038
         },
         "CpuRatioSpread": {
-          "Minimum": 1.4055648443168554,
-          "Maximum": 2.8944793107116262,
-          "InterquartileRange": 0.1477745864843838
+          "Minimum": 1.5338101502304862,
+          "Maximum": 3.0504839801650467,
+          "InterquartileRange": 0.18201987430362854
         }
       }
     },
     {
       "Suite": "IOAnalyzer/100",
-      "Milliseconds": 38.61633333333334,
-      "CpuMilliseconds": 49.32533333333333,
-      "AnalyzerMilliseconds": 5.243433333333333,
-      "AllocatedBytes": 1829578,
+      "Milliseconds": 48.91376666666667,
+      "CpuMilliseconds": 67.59533333333333,
+      "AnalyzerMilliseconds": 7.297233333333334,
+      "AllocatedBytes": 1833002,
       "Diagnostics": 100,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 33.7298,
-        "CompilerAndAnalyzerMilliseconds": 68.7061,
-        "CompilerOnlyCpuMilliseconds": 44.412,
-        "CompilerAndAnalyzerCpuMilliseconds": 102.692,
-        "MedianPairedElapsedRatio": 1.9284817375225953,
-        "MedianPairedCpuRatio": 1.9536573219673667,
+        "CompilerOnlyMilliseconds": 44.4291,
+        "CompilerAndAnalyzerMilliseconds": 77.1338,
+        "CompilerOnlyCpuMilliseconds": 46.463,
+        "CompilerAndAnalyzerCpuMilliseconds": 96.96,
+        "MedianPairedElapsedRatio": 1.908897947090535,
+        "MedianPairedCpuRatio": 1.9526110004135493,
         "ElapsedRatioSpread": {
-          "Minimum": 1.547251772701766,
-          "Maximum": 2.2818791702006065,
-          "InterquartileRange": 0.15542753934798892
+          "Minimum": 1.7201023731968357,
+          "Maximum": 2.2645117726498736,
+          "InterquartileRange": 0.17938799448067133
         },
         "CpuRatioSpread": {
-          "Minimum": 1.858831091772152,
-          "Maximum": 2.781839643732227,
-          "InterquartileRange": 0.3424186809432097
+          "Minimum": 1.6757755369101686,
+          "Maximum": 2.328238979637503,
+          "InterquartileRange": 0.22406330962445997
         }
       }
     },
     {
       "Suite": "MediatorAnalyzer/100",
-      "Milliseconds": 170.07263333333333,
-      "CpuMilliseconds": 224.94933333333333,
-      "AnalyzerMilliseconds": 11.178966666666668,
-      "AllocatedBytes": 11057493,
+      "Milliseconds": 159.49696666666668,
+      "CpuMilliseconds": 245.38933333333333,
+      "AnalyzerMilliseconds": 10.453733333333332,
+      "AllocatedBytes": 11004144,
       "Diagnostics": 200,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 303.1325,
-        "CompilerAndAnalyzerMilliseconds": 442.3537,
-        "CompilerOnlyCpuMilliseconds": 368.899,
-        "CompilerAndAnalyzerCpuMilliseconds": 671.31,
-        "MedianPairedElapsedRatio": 1.506189354017246,
-        "MedianPairedCpuRatio": 1.5592979637873727,
+        "CompilerOnlyMilliseconds": 279.0422,
+        "CompilerAndAnalyzerMilliseconds": 406.1283,
+        "CompilerOnlyCpuMilliseconds": 536.857,
+        "CompilerAndAnalyzerCpuMilliseconds": 745.892,
+        "MedianPairedElapsedRatio": 1.4807241543249003,
+        "MedianPairedCpuRatio": 1.4683231798081602,
         "ElapsedRatioSpread": {
-          "Minimum": 1.2374896614067012,
-          "Maximum": 1.8659829063043345,
-          "InterquartileRange": 0.28895441190750515
+          "Minimum": 1.291399572543288,
+          "Maximum": 1.9259731631001136,
+          "InterquartileRange": 0.22727374698892966
         },
         "CpuRatioSpread": {
-          "Minimum": 0.955852540883332,
-          "Maximum": 2.356850391663486,
-          "InterquartileRange": 0.2419201754524387
+          "Minimum": 0.9466921471086837,
+          "Maximum": 2.744827933113444,
+          "InterquartileRange": 0.17614290856211667
         }
       }
     },
     {
       "Suite": "ResultsAnalyzer/100",
-      "Milliseconds": 10.629299999999999,
-      "CpuMilliseconds": 10.924999999999999,
-      "AnalyzerMilliseconds": 0.7186,
-      "AllocatedBytes": 2203493,
+      "Milliseconds": 8.9742,
+      "CpuMilliseconds": 11.341666666666667,
+      "AnalyzerMilliseconds": 0.6566333333333333,
+      "AllocatedBytes": 2212416,
       "Diagnostics": 100,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 10.8166,
-        "CompilerAndAnalyzerMilliseconds": 21.0714,
-        "CompilerOnlyCpuMilliseconds": 14.453,
-        "CompilerAndAnalyzerCpuMilliseconds": 27.339,
-        "MedianPairedElapsedRatio": 1.8083543142742156,
-        "MedianPairedCpuRatio": 1.82420406286348,
+        "CompilerOnlyMilliseconds": 13.872,
+        "CompilerAndAnalyzerMilliseconds": 23.5556,
+        "CompilerOnlyCpuMilliseconds": 14.611,
+        "CompilerAndAnalyzerCpuMilliseconds": 25.097,
+        "MedianPairedElapsedRatio": 1.7631968585039273,
+        "MedianPairedCpuRatio": 1.7888545307878463,
         "ElapsedRatioSpread": {
-          "Minimum": 1.68619643352828,
-          "Maximum": 2.242844990270947,
-          "InterquartileRange": 0.07519280519753746
+          "Minimum": 1.6737447224017712,
+          "Maximum": 2.0552403204272363,
+          "InterquartileRange": 0.06576514859167926
         },
         "CpuRatioSpread": {
-          "Minimum": 1.7417706397663926,
-          "Maximum": 2.2110211165750653,
-          "InterquartileRange": 0.0825458366234233
+          "Minimum": 1.6864541832669322,
+          "Maximum": 1.9824181266637777,
+          "InterquartileRange": 0.085476284672801
         }
       }
     },
     {
       "Suite": "StyleAnalyzer/100",
-      "Milliseconds": 7.172499999999999,
-      "CpuMilliseconds": 14.198,
-      "AnalyzerMilliseconds": 1.8436333333333337,
-      "AllocatedBytes": 1666773,
+      "Milliseconds": 6.860233333333333,
+      "CpuMilliseconds": 8.162,
+      "AnalyzerMilliseconds": 1.8939000000000001,
+      "AllocatedBytes": 1674477,
       "Diagnostics": 201,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 7.2475,
-        "CompilerAndAnalyzerMilliseconds": 15.2956,
-        "CompilerOnlyCpuMilliseconds": 15.015,
-        "CompilerAndAnalyzerCpuMilliseconds": 30.561,
-        "MedianPairedElapsedRatio": 1.9496762351501555,
-        "MedianPairedCpuRatio": 1.9739867531487012,
+        "CompilerOnlyMilliseconds": 7.5275,
+        "CompilerAndAnalyzerMilliseconds": 14.2756,
+        "CompilerOnlyCpuMilliseconds": 8.667,
+        "CompilerAndAnalyzerCpuMilliseconds": 16.743,
+        "MedianPairedElapsedRatio": 1.923813612890145,
+        "MedianPairedCpuRatio": 1.9315084867320105,
         "ElapsedRatioSpread": {
-          "Minimum": 1.613403793188383,
-          "Maximum": 2.434516042541782,
-          "InterquartileRange": 0.2713257067997805
+          "Minimum": 1.653477088948787,
+          "Maximum": 2.21598799363518,
+          "InterquartileRange": 0.12971183013037835
         },
         "CpuRatioSpread": {
-          "Minimum": 1.7190307137862406,
-          "Maximum": 2.6520624749699637,
-          "InterquartileRange": 0.36567884304662734
+          "Minimum": 1.6639004149377592,
+          "Maximum": 2.2931062060140754,
+          "InterquartileRange": 0.1514052521790128
+        }
+      }
+    },
+    {
+      "Suite": "RequireAsyncAnalyzer/100",
+      "Milliseconds": 10.1156,
+      "CpuMilliseconds": 10.668333333333335,
+      "AnalyzerMilliseconds": 0.8515,
+      "AllocatedBytes": 1585610,
+      "Diagnostics": 100,
+      "CompilerComparison": {
+        "CompilerOnlyMilliseconds": 10.456,
+        "CompilerAndAnalyzerMilliseconds": 18.299,
+        "CompilerOnlyCpuMilliseconds": 13.691,
+        "CompilerAndAnalyzerCpuMilliseconds": 26.298,
+        "MedianPairedElapsedRatio": 1.7965507438643038,
+        "MedianPairedCpuRatio": 1.8605531520395548,
+        "ElapsedRatioSpread": {
+          "Minimum": 1.6665475684653712,
+          "Maximum": 1.9884647389224048,
+          "InterquartileRange": 0.11704180251942686
+        },
+        "CpuRatioSpread": {
+          "Minimum": 1.6330186134340436,
+          "Maximum": 2.130489834310108,
+          "InterquartileRange": 0.1799974380597238
+        }
+      }
+    },
+    {
+      "Suite": "CognitiveComplexityAnalyzer/100",
+      "Milliseconds": 32.658966666666664,
+      "CpuMilliseconds": 70.31366666666666,
+      "AnalyzerMilliseconds": 6.5197666666666665,
+      "AllocatedBytes": 4093994,
+      "Diagnostics": 100,
+      "CompilerComparison": {
+        "CompilerOnlyMilliseconds": 60.4104,
+        "CompilerAndAnalyzerMilliseconds": 70.4906,
+        "CompilerOnlyCpuMilliseconds": 70.201,
+        "CompilerAndAnalyzerCpuMilliseconds": 105.341,
+        "MedianPairedElapsedRatio": 1.5095420144079863,
+        "MedianPairedCpuRatio": 1.5499468433104353,
+        "ElapsedRatioSpread": {
+          "Minimum": 0.95727082154934,
+          "Maximum": 2.324148119600475,
+          "InterquartileRange": 0.36858884533108727
+        },
+        "CpuRatioSpread": {
+          "Minimum": 1.326851345302631,
+          "Maximum": 1.7219761393977744,
+          "InterquartileRange": 0.2715553391231844
         }
       }
     },
     {
       "Suite": "TestingAnalyzer/100",
-      "Milliseconds": 19.5807,
-      "CpuMilliseconds": 20.929,
-      "AnalyzerMilliseconds": 6.148,
-      "AllocatedBytes": 2493928,
+      "Milliseconds": 17.3227,
+      "CpuMilliseconds": 17.614,
+      "AnalyzerMilliseconds": 5.125733333333333,
+      "AllocatedBytes": 2505312,
       "Diagnostics": 200,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 11.0541,
-        "CompilerAndAnalyzerMilliseconds": 30.0379,
-        "CompilerOnlyCpuMilliseconds": 14.656,
-        "CompilerAndAnalyzerCpuMilliseconds": 35.523,
-        "MedianPairedElapsedRatio": 2.653026966535504,
-        "MedianPairedCpuRatio": 2.4736807431319585,
+        "CompilerOnlyMilliseconds": 12.5677,
+        "CompilerAndAnalyzerMilliseconds": 29.4996,
+        "CompilerOnlyCpuMilliseconds": 13.18,
+        "CompilerAndAnalyzerCpuMilliseconds": 32.127,
+        "MedianPairedElapsedRatio": 2.3704655585349745,
+        "MedianPairedCpuRatio": 2.3422285597881443,
         "ElapsedRatioSpread": {
-          "Minimum": 2.1762398723727383,
-          "Maximum": 3.0899190612369805,
-          "InterquartileRange": 0.28253828536958414
+          "Minimum": 2.0147438775735536,
+          "Maximum": 2.9098040855000975,
+          "InterquartileRange": 0.3315827716654285
         },
         "CpuRatioSpread": {
-          "Minimum": 2.1580300041838503,
-          "Maximum": 2.785553047404063,
-          "InterquartileRange": 0.14405729851316984
+          "Minimum": 2.283067274800456,
+          "Maximum": 2.7002428077404166,
+          "InterquartileRange": 0.08000243026906428
         }
       }
     },
     {
       "Suite": "ThinToolWrapperAnalyzer/100",
-      "Milliseconds": 8.676666666666668,
-      "CpuMilliseconds": 10.437,
-      "AnalyzerMilliseconds": 0.8885,
-      "AllocatedBytes": 1720722,
+      "Milliseconds": 7.563633333333333,
+      "CpuMilliseconds": 9.581666666666667,
+      "AnalyzerMilliseconds": 0.8338666666666666,
+      "AllocatedBytes": 1724261,
       "Diagnostics": 200,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 11.0782,
-        "CompilerAndAnalyzerMilliseconds": 20.5277,
-        "CompilerOnlyCpuMilliseconds": 13.593,
-        "CompilerAndAnalyzerCpuMilliseconds": 25.864,
-        "MedianPairedElapsedRatio": 1.791132973792871,
-        "MedianPairedCpuRatio": 1.8322132616487454,
+        "CompilerOnlyMilliseconds": 9.9064,
+        "CompilerAndAnalyzerMilliseconds": 17.5838,
+        "CompilerOnlyCpuMilliseconds": 11.171,
+        "CompilerAndAnalyzerCpuMilliseconds": 19.447,
+        "MedianPairedElapsedRatio": 1.7823330389832022,
+        "MedianPairedCpuRatio": 1.8078401872283518,
         "ElapsedRatioSpread": {
-          "Minimum": 1.7233628097411808,
-          "Maximum": 2.237632628028212,
-          "InterquartileRange": 0.04590988530703144
+          "Minimum": 1.5737430272172512,
+          "Maximum": 1.9401564018732882,
+          "InterquartileRange": 0.07558293211086786
         },
         "CpuRatioSpread": {
-          "Minimum": 1.7289493019838353,
-          "Maximum": 1.9624494078848747,
-          "InterquartileRange": 0.08658136163021846
+          "Minimum": 1.7292370620665123,
+          "Maximum": 1.938390092879257,
+          "InterquartileRange": 0.0636808814627492
         }
       }
     },
     {
       "Suite": "ServiceBoundaryHttpAnalyzer/100",
-      "Milliseconds": 9.5901,
-      "CpuMilliseconds": 20.791999999999998,
-      "AnalyzerMilliseconds": 1.0006333333333333,
-      "AllocatedBytes": 1871616,
+      "Milliseconds": 8.058966666666667,
+      "CpuMilliseconds": 17.207,
+      "AnalyzerMilliseconds": 0.8157,
+      "AllocatedBytes": 1884522,
       "Diagnostics": 100,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 10.0478,
-        "CompilerAndAnalyzerMilliseconds": 21.0245,
-        "CompilerOnlyCpuMilliseconds": 17.86,
-        "CompilerAndAnalyzerCpuMilliseconds": 37.945,
-        "MedianPairedElapsedRatio": 1.8909111235326999,
-        "MedianPairedCpuRatio": 1.9064540120651186,
+        "CompilerOnlyMilliseconds": 9.9143,
+        "CompilerAndAnalyzerMilliseconds": 18.3778,
+        "CompilerOnlyCpuMilliseconds": 20.176,
+        "CompilerAndAnalyzerCpuMilliseconds": 39.794,
+        "MedianPairedElapsedRatio": 1.8795129778606587,
+        "MedianPairedCpuRatio": 1.885943460823633,
         "ElapsedRatioSpread": {
-          "Minimum": 1.758195735968171,
-          "Maximum": 2.2462535680304474,
-          "InterquartileRange": 0.14811346813000958
+          "Minimum": 1.6089724567698078,
+          "Maximum": 2.1724053724053722,
+          "InterquartileRange": 0.14436733931626144
         },
         "CpuRatioSpread": {
-          "Minimum": 1.6874963033063228,
-          "Maximum": 2.3463523573200997,
-          "InterquartileRange": 0.1807646119681925
+          "Minimum": 1.546688702632511,
+          "Maximum": 2.2240059273894786,
+          "InterquartileRange": 0.2217899948280515
         }
       }
     },
     {
       "Suite": "RuntimeEndpointBindingAnalyzer/500",
-      "Milliseconds": 62.70583333333334,
-      "CpuMilliseconds": 85.457,
-      "AnalyzerMilliseconds": 6.169766666666667,
-      "AllocatedBytes": 7189114,
+      "Milliseconds": 78.2393,
+      "CpuMilliseconds": 171.451,
+      "AnalyzerMilliseconds": 6.189266666666666,
+      "AllocatedBytes": 7455165,
       "Diagnostics": 500,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 62.3536,
-        "CompilerAndAnalyzerMilliseconds": 121.3981,
-        "CompilerOnlyCpuMilliseconds": 98.467,
-        "CompilerAndAnalyzerCpuMilliseconds": 193.584,
-        "MedianPairedElapsedRatio": 1.9681341524311644,
-        "MedianPairedCpuRatio": 2.0087620325475966,
+        "CompilerOnlyMilliseconds": 61.4951,
+        "CompilerAndAnalyzerMilliseconds": 129.2175,
+        "CompilerOnlyCpuMilliseconds": 82.286,
+        "CompilerAndAnalyzerCpuMilliseconds": 165.11,
+        "MedianPairedElapsedRatio": 2.097148020805783,
+        "MedianPairedCpuRatio": 1.9988140651868835,
         "ElapsedRatioSpread": {
-          "Minimum": 1.3151623148350182,
-          "Maximum": 2.3877136732892623,
-          "InterquartileRange": 0.3307950368020769
+          "Minimum": 1.6050884955752214,
+          "Maximum": 2.9430892944549334,
+          "InterquartileRange": 0.45548624375444
         },
         "CpuRatioSpread": {
-          "Minimum": 1.587548690396239,
-          "Maximum": 2.5800267189478983,
-          "InterquartileRange": 0.2231432215382405
+          "Minimum": 1.4843876821899562,
+          "Maximum": 2.577987404600523,
+          "InterquartileRange": 0.35962979295298303
         }
       }
     },
     {
       "Suite": "AspireAnalyzer/500",
-      "Milliseconds": 6.647633333333334,
-      "CpuMilliseconds": 7.691333333333334,
-      "AnalyzerMilliseconds": 1.0007666666666668,
-      "AllocatedBytes": 938117,
+      "Milliseconds": 6.048333333333333,
+      "CpuMilliseconds": 6.210333333333334,
+      "AnalyzerMilliseconds": 0.9268666666666666,
+      "AllocatedBytes": 1017629,
       "Diagnostics": 500,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 5.5713,
-        "CompilerAndAnalyzerMilliseconds": 12.0839,
-        "CompilerOnlyCpuMilliseconds": 5.664,
-        "CompilerAndAnalyzerCpuMilliseconds": 12.28,
-        "MedianPairedElapsedRatio": 2.0596648262106876,
-        "MedianPairedCpuRatio": 2.0757000474608445,
+        "CompilerOnlyMilliseconds": 5.1707,
+        "CompilerAndAnalyzerMilliseconds": 11.0595,
+        "CompilerOnlyCpuMilliseconds": 5.293,
+        "CompilerAndAnalyzerCpuMilliseconds": 11.271,
+        "MedianPairedElapsedRatio": 2.0793204238217022,
+        "MedianPairedCpuRatio": 2.0510344827586207,
         "ElapsedRatioSpread": {
-          "Minimum": 1.87475021980657,
-          "Maximum": 2.4606182345720344,
-          "InterquartileRange": 0.17669473827366877
+          "Minimum": 1.906674895373281,
+          "Maximum": 2.2201011198790344,
+          "InterquartileRange": 0.16863056337366356
         },
         "CpuRatioSpread": {
-          "Minimum": 1.8542078229948635,
-          "Maximum": 2.4738005748397085,
-          "InterquartileRange": 0.18409999614945205
+          "Minimum": 1.8872352604464797,
+          "Maximum": 2.2294476260853497,
+          "InterquartileRange": 0.20547912439435123
         }
       }
     },
     {
       "Suite": "BlazorAnalyzer/500",
-      "Milliseconds": 61.93856666666667,
-      "CpuMilliseconds": 114.50999999999999,
-      "AnalyzerMilliseconds": 2.5404333333333335,
-      "AllocatedBytes": 14988090,
+      "Milliseconds": 70.27576666666667,
+      "CpuMilliseconds": 113.056,
+      "AnalyzerMilliseconds": 2.9077333333333333,
+      "AllocatedBytes": 15096074,
       "Diagnostics": 500,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 52.1615,
-        "CompilerAndAnalyzerMilliseconds": 110.8085,
-        "CompilerOnlyCpuMilliseconds": 62.252,
-        "CompilerAndAnalyzerCpuMilliseconds": 137.278,
-        "MedianPairedElapsedRatio": 2.015797644530245,
-        "MedianPairedCpuRatio": 2.205389408562973,
+        "CompilerOnlyMilliseconds": 61.5955,
+        "CompilerAndAnalyzerMilliseconds": 131.8045,
+        "CompilerOnlyCpuMilliseconds": 76.859,
+        "CompilerAndAnalyzerCpuMilliseconds": 161.49,
+        "MedianPairedElapsedRatio": 2.0194991411008107,
+        "MedianPairedCpuRatio": 2.204600123708506,
         "ElapsedRatioSpread": {
-          "Minimum": 1.5515382611981088,
-          "Maximum": 2.37445199030136,
-          "InterquartileRange": 0.443333376175723
+          "Minimum": 1.44221256209166,
+          "Maximum": 2.43302836147762,
+          "InterquartileRange": 0.2991030150218794
         },
         "CpuRatioSpread": {
-          "Minimum": 1.3865541724050328,
-          "Maximum": 2.5639609574578044,
-          "InterquartileRange": 0.3446239269922853
+          "Minimum": 1.8454483255977365,
+          "Maximum": 2.6196933962264155,
+          "InterquartileRange": 0.33664230647357796
         }
       }
     },
     {
       "Suite": "DomainAnalyzer/500",
-      "Milliseconds": 17.2703,
-      "CpuMilliseconds": 24.548666666666666,
-      "AnalyzerMilliseconds": 1.4703333333333335,
-      "AllocatedBytes": 6923008,
+      "Milliseconds": 18.902066666666666,
+      "CpuMilliseconds": 23.575,
+      "AnalyzerMilliseconds": 1.3110666666666668,
+      "AllocatedBytes": 7004928,
       "Diagnostics": 500,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 16.6703,
-        "CompilerAndAnalyzerMilliseconds": 33.4612,
-        "CompilerOnlyCpuMilliseconds": 27.222,
-        "CompilerAndAnalyzerCpuMilliseconds": 48.696,
-        "MedianPairedElapsedRatio": 1.8511952026730867,
-        "MedianPairedCpuRatio": 1.8429932822996409,
+        "CompilerOnlyMilliseconds": 21.8141,
+        "CompilerAndAnalyzerMilliseconds": 41.0222,
+        "CompilerOnlyCpuMilliseconds": 28.953,
+        "CompilerAndAnalyzerCpuMilliseconds": 57.209,
+        "MedianPairedElapsedRatio": 1.914282166762611,
+        "MedianPairedCpuRatio": 1.9834726813144081,
         "ElapsedRatioSpread": {
-          "Minimum": 1.3932220081049678,
-          "Maximum": 2.4279438329439538,
-          "InterquartileRange": 0.5720379892236007
+          "Minimum": 1.3717016664111938,
+          "Maximum": 2.5041116409880164,
+          "InterquartileRange": 0.44144141026992645
         },
         "CpuRatioSpread": {
-          "Minimum": 1.5838316722037653,
-          "Maximum": 2.729942834614626,
-          "InterquartileRange": 0.474572165807982
+          "Minimum": 1.5449317038102084,
+          "Maximum": 2.933046683046683,
+          "InterquartileRange": 0.4902373077202986
         }
       }
     },
     {
       "Suite": "EntityFrameworkCoreAnalyzer/500",
-      "Milliseconds": 70.10363333333333,
-      "CpuMilliseconds": 104.91566666666667,
-      "AnalyzerMilliseconds": 19.302166666666665,
-      "AllocatedBytes": 12996160,
+      "Milliseconds": 79.22043333333333,
+      "CpuMilliseconds": 88.68299999999999,
+      "AnalyzerMilliseconds": 15.6337,
+      "AllocatedBytes": 13031088,
       "Diagnostics": 500,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 56.6128,
-        "CompilerAndAnalyzerMilliseconds": 111.5817,
-        "CompilerOnlyCpuMilliseconds": 59.481,
-        "CompilerAndAnalyzerCpuMilliseconds": 124.229,
-        "MedianPairedElapsedRatio": 2.0628232211475175,
-        "MedianPairedCpuRatio": 2.2326806852804553,
+        "CompilerOnlyMilliseconds": 72.5421,
+        "CompilerAndAnalyzerMilliseconds": 165.8571,
+        "CompilerOnlyCpuMilliseconds": 73.007,
+        "CompilerAndAnalyzerCpuMilliseconds": 167.939,
+        "MedianPairedElapsedRatio": 2.0232085362346854,
+        "MedianPairedCpuRatio": 2.1671400403736913,
         "ElapsedRatioSpread": {
-          "Minimum": 1.6055367741754856,
-          "Maximum": 2.5012724839650065,
-          "InterquartileRange": 0.3163737577908896
+          "Minimum": 1.625148118984458,
+          "Maximum": 2.558660643442966,
+          "InterquartileRange": 0.22535209242453336
         },
         "CpuRatioSpread": {
-          "Minimum": 1.8148541382274128,
-          "Maximum": 3.2904288764479412,
-          "InterquartileRange": 0.42775395744382294
+          "Minimum": 1.7444029199119835,
+          "Maximum": 2.712315236180195,
+          "InterquartileRange": 0.42745084517315135
         }
       }
     },
     {
       "Suite": "IOAnalyzer/500",
-      "Milliseconds": 25.42856666666667,
-      "CpuMilliseconds": 26.101,
-      "AnalyzerMilliseconds": 2.6769,
-      "AllocatedBytes": 8645005,
+      "Milliseconds": 36.103966666666665,
+      "CpuMilliseconds": 37.43,
+      "AnalyzerMilliseconds": 2.7439,
+      "AllocatedBytes": 8728970,
       "Diagnostics": 500,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 21.1159,
-        "CompilerAndAnalyzerMilliseconds": 47.8343,
-        "CompilerOnlyCpuMilliseconds": 28.412,
-        "CompilerAndAnalyzerCpuMilliseconds": 72.059,
-        "MedianPairedElapsedRatio": 2.223569979913331,
-        "MedianPairedCpuRatio": 2.172057502246181,
+        "CompilerOnlyMilliseconds": 31.5065,
+        "CompilerAndAnalyzerMilliseconds": 69.2133,
+        "CompilerOnlyCpuMilliseconds": 38.348,
+        "CompilerAndAnalyzerCpuMilliseconds": 69.846,
+        "MedianPairedElapsedRatio": 2.2089410121720916,
+        "MedianPairedCpuRatio": 2.211873534815941,
         "ElapsedRatioSpread": {
-          "Minimum": 1.9788650185210301,
-          "Maximum": 2.836946732564525,
-          "InterquartileRange": 0.25749121004923126
+          "Minimum": 1.76579288104952,
+          "Maximum": 2.661149670759922,
+          "InterquartileRange": 0.25236738388723934
         },
         "CpuRatioSpread": {
-          "Minimum": 1.7648679054971486,
-          "Maximum": 2.960195160720594,
-          "InterquartileRange": 0.14091029773714014
+          "Minimum": 1.6947815426165136,
+          "Maximum": 2.5676496608670014,
+          "InterquartileRange": 0.16659728818154518
         }
       }
     },
     {
       "Suite": "MediatorAnalyzer/500",
-      "Milliseconds": 372.86580000000004,
-      "CpuMilliseconds": 417.057,
-      "AnalyzerMilliseconds": 15.3917,
-      "AllocatedBytes": 54315584,
+      "Milliseconds": 466.56766666666664,
+      "CpuMilliseconds": 483.0783333333333,
+      "AnalyzerMilliseconds": 15.846066666666667,
+      "AllocatedBytes": 54691712,
       "Diagnostics": 1000,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 653.6052,
-        "CompilerAndAnalyzerMilliseconds": 899.9686,
-        "CompilerOnlyCpuMilliseconds": 771.49,
-        "CompilerAndAnalyzerCpuMilliseconds": 1145.083,
-        "MedianPairedElapsedRatio": 1.4497004068339019,
-        "MedianPairedCpuRatio": 1.503723885722603,
+        "CompilerOnlyMilliseconds": 729.3556,
+        "CompilerAndAnalyzerMilliseconds": 1089.8988,
+        "CompilerOnlyCpuMilliseconds": 989.23,
+        "CompilerAndAnalyzerCpuMilliseconds": 1505.973,
+        "MedianPairedElapsedRatio": 1.4762903365996354,
+        "MedianPairedCpuRatio": 1.4907805269812502,
         "ElapsedRatioSpread": {
-          "Minimum": 1.2679374337903064,
-          "Maximum": 1.8053491518095495,
-          "InterquartileRange": 0.17607597897957872
+          "Minimum": 1.2886307271185267,
+          "Maximum": 1.780175374806292,
+          "InterquartileRange": 0.2406468301317688
         },
         "CpuRatioSpread": {
-          "Minimum": 1.253435472416242,
-          "Maximum": 1.8481848710072732,
-          "InterquartileRange": 0.27213215863180196
+          "Minimum": 1.2919513766409327,
+          "Maximum": 1.7627305306210221,
+          "InterquartileRange": 0.22564822650183025
         }
       }
     },
     {
       "Suite": "ResultsAnalyzer/500",
-      "Milliseconds": 27.3515,
-      "CpuMilliseconds": 40.98,
-      "AnalyzerMilliseconds": 2.1396,
-      "AllocatedBytes": 10932896,
+      "Milliseconds": 33.487033333333336,
+      "CpuMilliseconds": 60.388,
+      "AnalyzerMilliseconds": 2.4216333333333337,
+      "AllocatedBytes": 10850010,
       "Diagnostics": 500,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 26.9908,
-        "CompilerAndAnalyzerMilliseconds": 59.3751,
-        "CompilerOnlyCpuMilliseconds": 53.259,
-        "CompilerAndAnalyzerCpuMilliseconds": 108.892,
-        "MedianPairedElapsedRatio": 2.2213320315016825,
-        "MedianPairedCpuRatio": 2.246314764016715,
+        "CompilerOnlyMilliseconds": 35.742,
+        "CompilerAndAnalyzerMilliseconds": 74.4354,
+        "CompilerOnlyCpuMilliseconds": 60.308,
+        "CompilerAndAnalyzerCpuMilliseconds": 110.943,
+        "MedianPairedElapsedRatio": 2.0616686649020983,
+        "MedianPairedCpuRatio": 2.027641440604895,
         "ElapsedRatioSpread": {
-          "Minimum": 1.6263783003675467,
-          "Maximum": 2.6540736362939135,
-          "InterquartileRange": 0.6943435137003524
+          "Minimum": 1.3546492327867414,
+          "Maximum": 2.3909028858113985,
+          "InterquartileRange": 0.4838343103243423
         },
         "CpuRatioSpread": {
-          "Minimum": 1.648872573649293,
-          "Maximum": 3.2190044350301186,
-          "InterquartileRange": 0.49538382802159564
+          "Minimum": 1.3098189212743294,
+          "Maximum": 2.810833215747143,
+          "InterquartileRange": 0.5404082655030118
         }
       }
     },
     {
       "Suite": "StyleAnalyzer/500",
-      "Milliseconds": 18.494733333333333,
-      "CpuMilliseconds": 31.749333333333336,
-      "AnalyzerMilliseconds": 3.4294666666666664,
-      "AllocatedBytes": 7855090,
+      "Milliseconds": 21.944233333333333,
+      "CpuMilliseconds": 28.150333333333332,
+      "AnalyzerMilliseconds": 3.6193333333333335,
+      "AllocatedBytes": 7991661,
       "Diagnostics": 1001,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 15.5467,
-        "CompilerAndAnalyzerMilliseconds": 31.4079,
-        "CompilerOnlyCpuMilliseconds": 26.134,
-        "CompilerAndAnalyzerCpuMilliseconds": 55.187,
-        "MedianPairedElapsedRatio": 2.3087713762857325,
-        "MedianPairedCpuRatio": 2.3606524962926345,
+        "CompilerOnlyMilliseconds": 23.6528,
+        "CompilerAndAnalyzerMilliseconds": 51.6906,
+        "CompilerOnlyCpuMilliseconds": 28.856,
+        "CompilerAndAnalyzerCpuMilliseconds": 55.443,
+        "MedianPairedElapsedRatio": 2.2786921351914144,
+        "MedianPairedCpuRatio": 2.2546861450203455,
         "ElapsedRatioSpread": {
-          "Minimum": 1.4299387293704624,
-          "Maximum": 2.7148484560268846,
-          "InterquartileRange": 0.4346072362053035
+          "Minimum": 1.7076376838676952,
+          "Maximum": 2.8350024680524326,
+          "InterquartileRange": 0.5083251882936084
         },
         "CpuRatioSpread": {
-          "Minimum": 1.616793412230572,
-          "Maximum": 2.8175945862811442,
-          "InterquartileRange": 0.5698492719052588
+          "Minimum": 1.5603493912122817,
+          "Maximum": 2.9018772271408104,
+          "InterquartileRange": 0.4907099152308396
+        }
+      }
+    },
+    {
+      "Suite": "RequireAsyncAnalyzer/500",
+      "Milliseconds": 30.924466666666664,
+      "CpuMilliseconds": 40.771,
+      "AnalyzerMilliseconds": 3.8265333333333333,
+      "AllocatedBytes": 7618680,
+      "Diagnostics": 500,
+      "CompilerComparison": {
+        "CompilerOnlyMilliseconds": 34.7268,
+        "CompilerAndAnalyzerMilliseconds": 65.8574,
+        "CompilerOnlyCpuMilliseconds": 46.386,
+        "CompilerAndAnalyzerCpuMilliseconds": 91.73,
+        "MedianPairedElapsedRatio": 2.123827887906652,
+        "MedianPairedCpuRatio": 1.9925535818350562,
+        "ElapsedRatioSpread": {
+          "Minimum": 1.549732434065261,
+          "Maximum": 2.567609988670695,
+          "InterquartileRange": 0.2857498372613878
+        },
+        "CpuRatioSpread": {
+          "Minimum": 1.5061668361257239,
+          "Maximum": 2.8179384597281874,
+          "InterquartileRange": 0.26742974677066744
+        }
+      }
+    },
+    {
+      "Suite": "CognitiveComplexityAnalyzer/500",
+      "Milliseconds": 100.95016666666668,
+      "CpuMilliseconds": 133.54133333333334,
+      "AnalyzerMilliseconds": 17.487366666666667,
+      "AllocatedBytes": 20134016,
+      "Diagnostics": 500,
+      "CompilerComparison": {
+        "CompilerOnlyMilliseconds": 161.791,
+        "CompilerAndAnalyzerMilliseconds": 293.3266,
+        "CompilerOnlyCpuMilliseconds": 204.688,
+        "CompilerAndAnalyzerCpuMilliseconds": 302.318,
+        "MedianPairedElapsedRatio": 1.6596523787619748,
+        "MedianPairedCpuRatio": 1.546342561332433,
+        "ElapsedRatioSpread": {
+          "Minimum": 1.032055251002685,
+          "Maximum": 2.61787488713146,
+          "InterquartileRange": 0.27427948546739134
+        },
+        "CpuRatioSpread": {
+          "Minimum": 1.4489932745291123,
+          "Maximum": 1.7096070198375781,
+          "InterquartileRange": 0.08033131079666633
         }
       }
     },
     {
       "Suite": "TestingAnalyzer/500",
-      "Milliseconds": 38.71693333333334,
-      "CpuMilliseconds": 56.823,
-      "AnalyzerMilliseconds": 8.4304,
-      "AllocatedBytes": 12107997,
+      "Milliseconds": 65.07556666666666,
+      "CpuMilliseconds": 71.57466666666666,
+      "AnalyzerMilliseconds": 13.080566666666668,
+      "AllocatedBytes": 12166613,
       "Diagnostics": 1000,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 23.3919,
-        "CompilerAndAnalyzerMilliseconds": 60.5659,
-        "CompilerOnlyCpuMilliseconds": 23.89,
-        "CompilerAndAnalyzerCpuMilliseconds": 61.774,
-        "MedianPairedElapsedRatio": 2.7390528785064996,
-        "MedianPairedCpuRatio": 2.5407727156167192,
+        "CompilerOnlyMilliseconds": 41.317,
+        "CompilerAndAnalyzerMilliseconds": 90.8911,
+        "CompilerOnlyCpuMilliseconds": 43.537,
+        "CompilerAndAnalyzerCpuMilliseconds": 101.478,
+        "MedianPairedElapsedRatio": 2.619497660507325,
+        "MedianPairedCpuRatio": 2.6432131147540985,
         "ElapsedRatioSpread": {
-          "Minimum": 2.39767209895326,
-          "Maximum": 3.4833775925241186,
-          "InterquartileRange": 0.2431738063205282
+          "Minimum": 2.321196903117807,
+          "Maximum": 3.001316198644749,
+          "InterquartileRange": 0.2558228424201143
         },
         "CpuRatioSpread": {
-          "Minimum": 1.8479811712422884,
-          "Maximum": 3.0865721032040123,
-          "InterquartileRange": 0.27811399165137374
+          "Minimum": 2.471777653422869,
+          "Maximum": 2.883255558605545,
+          "InterquartileRange": 0.2357075989500279
         }
       }
     },
     {
       "Suite": "ThinToolWrapperAnalyzer/500",
-      "Milliseconds": 23.393666666666665,
-      "CpuMilliseconds": 28.134333333333334,
-      "AnalyzerMilliseconds": 3.4041666666666663,
-      "AllocatedBytes": 8096522,
+      "Milliseconds": 31.194233333333333,
+      "CpuMilliseconds": 32.874,
+      "AnalyzerMilliseconds": 3.1891666666666665,
+      "AllocatedBytes": 8231514,
       "Diagnostics": 1000,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 23.9933,
-        "CompilerAndAnalyzerMilliseconds": 49.7619,
-        "CompilerOnlyCpuMilliseconds": 24.042,
-        "CompilerAndAnalyzerCpuMilliseconds": 51.374,
-        "MedianPairedElapsedRatio": 2.1632765736212267,
-        "MedianPairedCpuRatio": 2.1654427241685767,
+        "CompilerOnlyMilliseconds": 33.6886,
+        "CompilerAndAnalyzerMilliseconds": 66.0378,
+        "CompilerOnlyCpuMilliseconds": 38.157,
+        "CompilerAndAnalyzerCpuMilliseconds": 76.859,
+        "MedianPairedElapsedRatio": 2.1271744348935555,
+        "MedianPairedCpuRatio": 2.15267947421638,
         "ElapsedRatioSpread": {
-          "Minimum": 1.9883772777265838,
-          "Maximum": 2.6151642893166747,
-          "InterquartileRange": 0.19921961286614653
+          "Minimum": 1.7062178192698476,
+          "Maximum": 2.6186933854975036,
+          "InterquartileRange": 0.25770910014791726
         },
         "CpuRatioSpread": {
-          "Minimum": 1.7310467350712446,
-          "Maximum": 2.4983701910877754,
-          "InterquartileRange": 0.27235121835153553
+          "Minimum": 1.8726381223970623,
+          "Maximum": 2.3427741224408,
+          "InterquartileRange": 0.16060780238119743
         }
       }
     },
     {
       "Suite": "ServiceBoundaryHttpAnalyzer/500",
-      "Milliseconds": 27.18256666666667,
-      "CpuMilliseconds": 28.328,
-      "AnalyzerMilliseconds": 3.0498333333333334,
-      "AllocatedBytes": 8999168,
+      "Milliseconds": 37.2761,
+      "CpuMilliseconds": 40.83566666666667,
+      "AnalyzerMilliseconds": 4.7637,
+      "AllocatedBytes": 9115522,
       "Diagnostics": 500,
       "CompilerComparison": {
-        "CompilerOnlyMilliseconds": 22.9675,
-        "CompilerAndAnalyzerMilliseconds": 52.1122,
-        "CompilerOnlyCpuMilliseconds": 24.636,
-        "CompilerAndAnalyzerCpuMilliseconds": 58.109,
-        "MedianPairedElapsedRatio": 2.3824827023244968,
-        "MedianPairedCpuRatio": 2.2794945074573545,
+        "CompilerOnlyMilliseconds": 33.7903,
+        "CompilerAndAnalyzerMilliseconds": 77.0575,
+        "CompilerOnlyCpuMilliseconds": 46.497,
+        "CompilerAndAnalyzerCpuMilliseconds": 79.906,
+        "MedianPairedElapsedRatio": 2.1108638270954834,
+        "MedianPairedCpuRatio": 2.1181374760953178,
         "ElapsedRatioSpread": {
-          "Minimum": 1.9722085555676498,
-          "Maximum": 2.7088923845655595,
-          "InterquartileRange": 0.30170898702499516
+          "Minimum": 1.8649045081721844,
+          "Maximum": 2.7528193867147674,
+          "InterquartileRange": 0.17672462929721444
         },
         "CpuRatioSpread": {
-          "Minimum": 2.1083423618634884,
-          "Maximum": 3.7046923629399084,
-          "InterquartileRange": 0.24521312333044198
+          "Minimum": 1.418374456430339,
+          "Maximum": 3.566334227287965,
+          "InterquartileRange": 0.19058064654818008
         }
       }
     }
