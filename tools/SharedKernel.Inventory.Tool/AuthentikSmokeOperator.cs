@@ -72,7 +72,7 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
 
         if (site.StoreProofs is { } proofs)
         {
-            await StoreProofRunner.Run(proofs, handler, readSecret ?? Environment.GetEnvironmentVariable, TimeSpan.FromSeconds(seconds), report, ct).ConfigureAwait(false);
+            await StoreProofRunner.Run(proofs, handler, readSecret ?? SiteCustody.Read, TimeSpan.FromSeconds(seconds), report, ct).ConfigureAwait(false);
         }
 
         return report.ExitCode;
