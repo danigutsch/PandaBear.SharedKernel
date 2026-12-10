@@ -237,7 +237,16 @@ file over [the committed baseline](analyzer-baseline.json), review the
 difference and commit it with the run link. Pull requests and the weekly
 schedule always run `check`.
 
-The baseline covers 36 suites. BASELINE-EVIDENCE-TODO
+The baseline covers 36 suites. It is the median of five samples collected on
+December 10, 2026 with SDK `11.0.101` and .NET `11.0.0` on GitHub Actions
+Ubuntu `26.04.1 LTS` x64. The runners had three CPU models: two AMD EPYC
+9V74, two AMD EPYC 7763 and one AMD EPYC 9V45. Across the five samples, the
+paired CPU ratio of a suite varied by 9.8% at the median and 29% at most
+(largest over smallest), and the paired elapsed ratio by 8.8% and 28%. No
+sample was more than 1.2 times the combined median for either ratio, or more
+than 1.12 times it for allocation, which leaves room below the 1.5 and 1.2
+limits.
+[Baseline collection](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48571533746)
 
 Refresh the versioned baseline after reviewing workload or rule changes, a
 change of the gate metric or a measured intentional cost. Record the reason
