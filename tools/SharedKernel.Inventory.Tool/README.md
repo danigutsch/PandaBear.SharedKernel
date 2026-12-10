@@ -1000,6 +1000,45 @@ Compares the configuration that is desired for an app with the live one. The liv
 
 Decides which periodic snapshot tasks truly need changing. A configuration module that reports a change on every run for a non-recursive task leaves a lane permanently dirty and breaks the zero-change replay gate, so the comparison happens here. The input is `{"desired": [...], "live": [...]}` (or `-` for standard input); a task is matched on its dataset together with its naming schema (`name_format` on the desired side, `naming_schema` on the live side). The desired fields `recursive`, `lifetime_value`, `lifetime_unit`, `enabled` (default true) and the optional `minute`, `hour`, `day`, `month` and `weekday` are compared with the live `recursive`, `lifetime_value`, `lifetime_unit`, `enabled` and `schedule.minute|hour|dom|month|dow`; the unit is compared singular and in upper case (`days` equals `DAY`), and schedule values as text. `plan` prints `{"actions": [...], "changes_needed": [...]}` with `create`, `update` or `noop` for each desired task and the fields that differ, and exits 0; `verify` prints a line for each task and exits 1 when any task needs a change.
 
+
+### Pool plan: `inventory storage pools plan --input plan.json`
+
+Decides the one safe action for a declared storage pool: `none`, `import` or `create`, or a refusal. It makes no network call and changes nothing; the site's own automation collects the observations, passes them as JSON (`--input -` reads standard input) and acts on the answer. The input is a version 1 document in neutral form, not the appliance's raw listings, so the caller maps the appliance fields it reads:
+
+```json
+{
+  "version": 1,
+  "pool": {"name": "archive", "guid": "9187", "recreate": false,
+           "topology": {"data": [{"type": "mirror", "disks": [
+             {"id": "bay-a", "serial": "serial-a", "model": "small", "device": "sda", "subsystem": "scsi"},
+             {"id": "bay-b", "serial": "serial-b"}]}]}},
+  "disks": [{"id": "bay-a", "device": "sda", "serial": "serial-a", "system": false, "pool": null, "model": "small", "subsystem": "scsi"}],
+  "pools": [{"name": "archive", "guid": "9187", "vdevs": {"data": [{"type": "mirror", "disks": ["sda", "sdb"]}]}}],
+  "importable": [{"name": "archive", "guid": "9187", "disks": ["sda", "sdb"]}]
+}
+```
+
+`pool.guid` (an unsigned decimal number as text or as a JSON integer) is the identity of the pool the site knows; it is optional. `pool.recreate` (default false) states that the pool with that identity is gone on purpose. The topology names `data` (required) and optionally `cache`, `log`, `special` and `dedup`; the vdev types are `stripe` (one disk), `mirror` (two or more), `raidz1` (two or more), `raidz2` (three or more) and `raidz3` (four or more), with `data` allowing all, `cache` only `stripe`, and `log`, `special` and `dedup` `stripe` or `mirror`. Each declared disk needs its `id` and `serial`; `model`, `device` and `subsystem` are compared when given. Every observed disk reports `id`, `device` (with or without `/dev/`), `serial`, `system` (true for boot or system data) and `pool` (the pool it belongs to or carries a label of, or an explicit `null` for a blank disk); `model` and `subsystem` are optional. Each imported pool reports `name`, `guid` and `vdevs` by class with the `type` and whole-disk `disks` of every vdev. Each importable pool reports `name`, `guid` and the `disks` it sits on. `pools`, `importable` and `disks` must be present, because a missing observation must not read as an empty one. Unknown members are refused everywhere.
+
+The output is one JSON line: `version`, `pool`, `action`, `reason`, `guid` (for `none` and `import`) and `topology`, which lists all five classes in a fixed order and each vdev's disks as `id`, `device` and `serial` in declaration order. A `create` carries the exact disks to write; the site translates the lower-case vdev types to its appliance. A refusal prints `Invalid pool plan input: <reason>` to standard error, prints nothing to standard output and exits 1.
+
+The decision: an imported pool of the declared name needs nothing when its GUID equals the declared one (if declared) and its vdev types and members equal the declaration, in any order; any other difference is refused. A pool that exists only as an importable pool is imported, and only when the declaration names its GUID, an importable pool with that name and GUID exists, and it sits on exactly the declared disks. Otherwise the pool is created, only when every declared disk is blank (`pool` null). A declared `guid` with no imported or importable pool is refused unless `recreate` is true, because an identity that vanished is more often a missing disk or a failed discovery than a rebuild.
+
+Refused in every case: a declared disk that is not observed, whose serial, model, device or subsystem differs from the declaration, whose serial more than one observed disk reports, that holds system data, that belongs to or carries the label of another pool, or that is a member of another imported or importable pool; a disk used twice in the topology; repeated observed disk identifiers, devices, pool names, GUIDs or member devices; a declared GUID held by a pool with another name; a pool that is both imported and importable; an unknown allocation class or vdev type or a vdev with too few disks; and any missing, unknown or mistyped member. Whenever a pool of the name or GUID is imported or importable, a create is never planned.
+
+Example task in a site's Ansible role:
+
+```yaml
+- name: Plan the pool
+  ansible.builtin.command: inventory storage pools plan --input -
+  args:
+    stdin: "{{ pool_plan_input | to_json }}"
+  register: pool_plan
+  changed_when: false
+- ansible.builtin.set_fact:
+    pool_action: "{{ (pool_plan.stdout | from_json).action }}"
+```
+
 ## PostgreSQL TLS identity
 
 `inventory postgres tls mint --site pg.yml --output <dir> [--rotate]` mints the TLS identity that a PostgreSQL primary serves and a standby pins, and `inventory postgres tls verify --site pg.yml --material <dir>` proves, read-only, that the two files of one are still one identity. The identity is one P-256 key and one self-signed certificate over it (SHA-256 signature, a random serial, no authority, no client certificate), written as `server.crt` and `server.key`, which are the names PostgreSQL's `ssl_cert_file` and `ssl_key_file` default to. The declaration holds no key material and no credential.

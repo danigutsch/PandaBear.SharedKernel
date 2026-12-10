@@ -13,7 +13,7 @@ internal static class StorageCommandLine
         var input = new Option<string>("--input") { Required = true, Description = "Versioned discovery JSON file, or '-' for standard input." };
         var resolve = new Command("resolve-pools", "Resolve native TrueNAS pool GUIDs and disk facts for review.") { input };
         resolve.SetAction((parsed, token) => Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(input), token));
-        return new Command("storage", "Reconcile a site's declared storage with appliance observations.") { resolve, BundleReadbackCommand.Create(), SnapshotCommandLine.Create() };
+        return new Command("storage", "Reconcile a site's declared storage with appliance observations.") { resolve, BundleReadbackCommand.Create(), SnapshotCommandLine.Create(), PoolPlanCommandLine.Create() };
     }
 
     private static async Task<int> Run(InvocationConfiguration invocation, string input, CancellationToken token)
