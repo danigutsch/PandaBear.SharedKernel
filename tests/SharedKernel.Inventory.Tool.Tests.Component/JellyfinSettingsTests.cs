@@ -1,0 +1,168 @@
+using System.Text.Json.Nodes;
+
+namespace SharedKernel.Inventory.Tool.Tests.Component;
+
+/// <summary>Proves that declared settings converge, that nothing undeclared is changed and that a whole-document write carries every other member over.</summary>
+public sealed class JellyfinSettingsTests
+{
+    [Fact]
+    public async Task A_matching_server_has_no_drift_even_when_lists_come_back_in_another_order()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        var result = await f.Run("verify");
+        result.ExitCode.ShouldBe(0, result.Output);
+    }
+
+    [Fact]
+    public async Task One_wrong_setting_yields_a_plan_naming_only_that_setting()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        f.Server.Network["KnownProxies"] = new JsonArray();
+        var result = await f.Run("plan");
+        result.ExitCode.ShouldBe(0);
+        var lines = result.Output.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        lines.ShouldHaveSingleItem().ShouldStartWith("PENDING network.KnownProxies: server has [], declared [\"192.0.2.10\"]", StringComparison.Ordinal);
+        (await f.Run("verify")).ExitCode.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task An_extra_entry_nobody_declared_is_drift_and_so_is_a_duplicate()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        f.Server.Network["KnownProxies"] = new JsonArray("192.0.2.10", "10.255.255.1");
+        (await f.Run("plan")).Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
+        f.Server.Network["KnownProxies"] = new JsonArray("192.0.2.10", "192.0.2.10");
+        (await f.Run("plan")).Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_member_the_server_does_not_report_is_drift_not_a_crash()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        f.Server.Network.Remove("AutoDiscovery");
+        var result = await f.Run("plan");
+        result.ExitCode.ShouldBe(0);
+        result.Output.ShouldContain("network.AutoDiscovery: server has absent, declared false", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Apply_replaces_the_whole_document_but_carries_every_undeclared_member_over()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        f.Server.Network["EnableUPnP"] = true;
+        f.Server.Network["InternalHttpPort"] = 9096;
+        f.Server.Network["CertificatePath"] = "/config/cert.pfx";
+        f.Server.EncodingDocument["EnableThrottling"] = false;
+        f.Server.EncodingDocument["H264Crf"] = 19;
+        var result = await f.Run("apply");
+        result.ExitCode.ShouldBe(0, result.Output);
+        result.Output.ShouldContain("CONVERGED network.EnableUPnP", StringComparison.Ordinal);
+        result.Output.ShouldContain("CONVERGED encoding.EnableThrottling", StringComparison.Ordinal);
+        f.Server.Network["EnableUPnP"]!.GetValue<bool>().ShouldBeFalse();
+        f.Server.Network["InternalHttpPort"]!.GetValue<int>().ShouldBe(9096);
+        f.Server.Network["CertificatePath"]!.GetValue<string>().ShouldBe("/config/cert.pfx");
+        f.Server.Network["EnableIPv4"]!.GetValue<bool>().ShouldBeTrue();
+        f.Server.EncodingDocument["H264Crf"]!.GetValue<int>().ShouldBe(19);
+        f.Server.Writes.Select(static request => request.Path).ShouldBe(["/System/Configuration/network", "/System/Configuration/encoding"]);
+    }
+
+    [Fact]
+    public async Task Apply_writes_nothing_when_the_server_already_agrees_and_leaves_undeclared_sections_alone()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        f.Server.Network["InternalHttpPort"] = 9096;
+        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        f.Server.Writes.ShouldBeEmpty();
+        var data = JellyfinFixture.Declaration.Replace("encoding:\n  enableThrottling: true\n  enableSegmentDeletion: true\n  hardwareDecodingCodecs: [h264, hevc]\n", string.Empty, StringComparison.Ordinal);
+        data.ShouldNotBe(JellyfinFixture.Declaration);
+        f.Server.EncodingDocument["EnableThrottling"] = false;
+        (await f.Run("apply", data)).ExitCode.ShouldBe(0);
+        f.Server.EncodingDocument["EnableThrottling"]!.GetValue<bool>().ShouldBeFalse();
+        f.Server.Writes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_server_that_acknowledges_a_write_it_ignored_fails_the_independent_readback()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        f.Server.Network["EnableUPnP"] = true;
+        f.Server.IgnoreWrites = true;
+        var result = await f.Run("apply");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("DRIFT network.EnableUPnP", StringComparison.Ordinal);
+        result.Output.ShouldContain("independent readback after apply did not match", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Text_and_flag_settings_of_the_encoding_document_converge_like_the_others()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        var data = JellyfinFixture.Declaration.Replace("hardwareDecodingCodecs: [h264, hevc]", "hardwareDecodingCodecs: [h264, hevc]\n  hardwareAccelerationType: qsv\n  qsvDevice: /dev/dri/renderD128\n  enableHardwareEncoding: true", StringComparison.Ordinal);
+        data.ShouldNotBe(JellyfinFixture.Declaration);
+        var plan = await f.Run("plan", data);
+        plan.Output.ShouldContain("encoding.HardwareAccelerationType: server has absent, declared \"qsv\"", StringComparison.Ordinal);
+        (await f.Run("apply", data)).ExitCode.ShouldBe(0);
+        f.Server.EncodingDocument["QsvDevice"]!.GetValue<string>().ShouldBe("/dev/dri/renderD128");
+        f.Server.EncodingDocument["EnableHardwareEncoding"]!.GetValue<bool>().ShouldBeTrue();
+        (await f.Run("verify", data)).ExitCode.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_declared_empty_list_means_none_and_an_undeclared_entry_is_drift()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        var data = JellyfinFixture.Declaration.Replace("knownProxies: [192.0.2.10]", "knownProxies: []", StringComparison.Ordinal);
+        (await f.Run("plan", data)).Output.ShouldContain("network.KnownProxies: server has [\"192.0.2.10\"], declared []", StringComparison.Ordinal);
+        f.Server.Network["KnownProxies"] = new JsonArray(JsonValue.Create<string?>(null));
+        (await f.Run("plan", data)).Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_declared_null_member_is_never_written_over_a_value_the_server_holds()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        f.Server.Network["EnableUPnP"] = null;
+        (await f.Run("plan")).Output.ShouldContain("network.EnableUPnP: server has absent, declared false", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_list_where_the_declaration_has_a_flag_is_drift()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        f.Server.Network["EnableUPnP"] = new JsonArray();
+        (await f.Run("plan")).Output.ShouldContain("network.EnableUPnP", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_host_name_is_a_valid_known_proxy()
+    {
+        using var f = new JellyfinFixture();
+        f.Converge();
+        var data = JellyfinFixture.Declaration.Replace("knownProxies: [192.0.2.10]", "knownProxies: [proxy.example.test]", StringComparison.Ordinal);
+        var result = await f.Run("plan", data);
+        result.ExitCode.ShouldBe(0, result.Output);
+        result.Output.ShouldContain("declared [\"proxy.example.test\"]", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_document_that_declares_nothing_is_refused()
+    {
+        using var f = new JellyfinFixture();
+        var data = JellyfinFixture.Declaration.Replace("encoding:\n  enableThrottling: true\n  enableSegmentDeletion: true\n  hardwareDecodingCodecs: [h264, hevc]\n", "encoding: {}\n", StringComparison.Ordinal);
+        data.ShouldNotBe(JellyfinFixture.Declaration);
+        var result = await f.Run("plan", data);
+        result.Output.ShouldContain("encoding must declare at least one setting", StringComparison.Ordinal);
+        f.Transports.ShouldBe(0);
+    }
+}
