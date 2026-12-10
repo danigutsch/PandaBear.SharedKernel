@@ -94,7 +94,10 @@ internal sealed class RepositoryTestScope : IDisposable
     }
 
     /// <summary>Writes each of <paramref name="configFiles"/> and a configuration that runs them with Stryker 4.15.0.</summary>
-    public void ConfigureMutation(params string[] configFiles)
+    public void ConfigureMutation(params string[] configFiles) => ConfigureMutationShards(null, configFiles);
+
+    /// <summary>Configures Stryker config files, and shards when <paramref name="shardsJson"/> is a JSON array, for <c>run-mutation-tests</c>.</summary>
+    public void ConfigureMutationShards(string? shardsJson, params string[] configFiles)
     {
         foreach (var configFile in configFiles)
         {
@@ -105,7 +108,7 @@ internal sealed class RepositoryTestScope : IDisposable
             "\"version\": 1,",
             "\"version\": 1,\n  \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": ["
                 + string.Join(", ", configFiles.Select(static file => "\"" + file + "\""))
-                + "] },",
+                + "]" + (shardsJson is null ? string.Empty : ", \"shards\": " + shardsJson) + " },",
             StringComparison.Ordinal));
     }
 

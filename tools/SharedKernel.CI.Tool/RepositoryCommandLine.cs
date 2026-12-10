@@ -55,15 +55,26 @@ internal static partial class RepositoryCommandLine
     private static Command CreateRunMutationTests(string workingDirectory, CiMachine machine)
     {
         var rootOption = CreateRootOption(workingDirectory);
+        var configOption = PathOption(
+            "--config",
+            "Run only this entry of mutation.configFiles, written as listed, such as tests/Core.Tests/stryker-config.json. Without it, every entry runs in order.",
+            "path");
+        var shardOption = new Option<string>("--shard")
+        {
+            Description = "Run only this entry of mutation.shards, a named part of one config file that mutates only its globs. Not together with --config.",
+            HelpName = "name",
+        };
         var command = new Command(
             "run-mutation-tests",
-            "Run each Stryker.NET config of .config/sharedkernel-ci.json in order, with the configured dotnet-stryker installed on demand, and stop at the first failure.")
+            "Run each Stryker.NET config of .config/sharedkernel-ci.json in order, or the one --config names, with the configured dotnet-stryker installed on demand, and stop at the first failure.")
         {
             rootOption,
+            configOption,
+            shardOption,
         };
         command.SetAction((parseResult, ct) => Execute(
             parseResult,
-            (output, _) => new MutationTestRunner(machine).Run(rootOption.GetExistingDirectory(parseResult), output, ct),
+            (output, _) => new MutationTestRunner(machine).Run(rootOption.GetExistingDirectory(parseResult), output, parseResult.GetValue(configOption), parseResult.GetValue(shardOption), ct),
             ct));
         return command;
     }

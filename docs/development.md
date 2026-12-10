@@ -137,6 +137,41 @@ When a candidate contains `PandaBear.SharedKernel.Secrets`, the Windows job runs
 package. It checks that moving ciphertext preserves its bytes, a confirmed policy edit reaches disk, and a competing
 edit survives when the pending save is refused.
 
+## Mutation tests
+
+Stryker.NET measures how well the tests catch changed behaviour. The `Mutation tests` workflow (`.github/workflows/mutation.yml`) runs it every Sunday at 01:17 UTC and on demand through `workflow_dispatch`, never for a pull request or a push, and not in forks. A planning job reads `mutation.configFiles` from `.config/sharedkernel-ci.json` and starts one job per config file, each running `dotnet ci run-mutation-tests --config <file>` with the `dotnet-stryker` version that `mutation.strykerVersion` pins. Each job writes the score, killed, timeout, survived, and no-coverage counts to its job summary and uploads `StrykerOutput/**/reports` and the run log as an artifact for 30 days. The `config` input of a manual run limits the run to one entry. The workflow only reports: every config sets `thresholds.break` to 0, so a low score does not fail it. Raising `break` is a later decision once the scores are known.
+
+The Inventory tool is too large for one hosted job (about 20,000 mutants, 90 minutes on 24 cores with 12 workers), so `mutation.shards` in `.config/sharedkernel-ci.json` splits its one `stryker-config.json` into nine named shards, `inventory-tool-1` to `inventory-tool-9`. Each shard lists Stryker `--mutate` globs, which replace the config's `mutate` list: the source files whose names start with a range of letters, sized at about 2,000 to 2,600 mutants each. A config file with shards runs in the workflow only as its shards; `dotnet ci run-mutation-tests --shard <name>` runs one, and a run without `--shard` or `--config` ignores `shards` and mutates every file of each config. `MutationShardCoverageTests` fails when a source file of the project is matched by no shard or by two, so a new file name outside the ranges is caught by the test run. The Inventory config leaves `concurrency` unset: Stryker then uses half the logical processors, so a four-core hosted runner runs two workers and a workstation uses its own size.
+
+Run one project locally from the repository root. The first run installs the pinned `dotnet-stryker` under `TestResults/tools`:
+
+```sh
+dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run-mutation-tests --config tests/SharedKernel.Results.Tests/stryker-config.json
+```
+
+For the files a branch changed, run the installed tool from the config directory with a diff base, such as `cd tests/SharedKernel.Results.Tests && ../../TestResults/tools/dotnet-stryker/<version>/dotnet-stryker --config-file stryker-config.json --since:main`. `--mutate "**/Name.cs"` limits a run to one file, and `--concurrency <n>` limits the workers when the machine is shared. Reports go to `<config directory>/StrykerOutput/<timestamp>/reports/`; that folder is git-ignored. Open `mutation-report.json` in the Stryker report viewer or read the ClearText table in the log: `Survived` and `NoCoverage` mutants name the lines whose behaviour no test pins. The score is (killed + timeout) divided by all mutants that are not ignored and did not fail to compile.
+
+First verified run with `dotnet-stryker` 5.2.0 on 2026-12-10, on a 24-core workstation under heavy load from other jobs, at `--concurrency 6`. All 13 existing configs and one Inventory shard ran to the end without changes to the configs; the duration includes the build, the initial test run, and the per-test coverage capture. The score counts killed and timed-out mutants over all mutants that were tested or lacked coverage.
+
+| Config | Score | Mutants | Minutes |
+| --- | --- | --- | --- |
+| `SharedKernel.BuildingBlocks.Tests` | 66.84% | 2,355 | 11.5 |
+| `SharedKernel.Domain.Tests` | 84.00% | 25 | 2.0 |
+| `SharedKernel.EventSourcing.Tests` | 54.29% | 35 | 1.4 |
+| `SharedKernel.Idempotency.Abstractions.Tests` | 83.33% | 42 | 0.9 |
+| `SharedKernel.Mediator.Analyzers.Tests` | 45.75% | 247 | 2.1 |
+| `SharedKernel.Messaging.IntegrationEvents.CloudEvents.Tests` | 66.67% | 3 | 0.8 |
+| `SharedKernel.Messaging.IntegrationEvents.Tests` | 77.27% | 22 | 1.2 |
+| `SharedKernel.Observability.Tests` | 50.99% | 202 | 1.4 |
+| `SharedKernel.Results.AspNet.Tests` | 78.13% | 32 | 1.0 |
+| `SharedKernel.Results.GeneratorTests` | 54.79% | 219 | 1.6 |
+| `SharedKernel.Results.Tests` | 53.83% | 483 | 2.5 |
+| `SharedKernel.Style.Analyzers.Tests` | 85.33% | 750 | 15.0 |
+| `SharedKernel.Testing.Analyzers.Tests` | 89.03% | 1,076 | 45.0 |
+| `SharedKernel.Inventory.Tool.Tests.Component`, shard `inventory-tool-4` | 70.68% | 1,736 | 22.9 |
+
+The whole Inventory tool scored 72.46% over 19,970 mutants in 90 minutes at 12 workers on the same machine class. A shard spends about 15 of its 23 minutes on the build, the initial test run of 4,120 tests, and the coverage capture, and 8 minutes testing mutants, so the nine shards cost about 135 minutes of fixed work and run in parallel. A hosted runner has four cores and runs two workers, and its cores are slower than a loaded workstation's, so plan for two to three times these durations: about 1 to 1.5 hours for the largest shard and 1.5 to 2.5 hours for `SharedKernel.Testing.Analyzers.Tests`. The job timeout is 240 minutes, inside the 6-hour limit. The first scheduled run measures the real figures; shard names and globs in `mutation.shards` are the only place to rebalance.
+
 ## CI throughput and squash merging
 
 The main ruleset requires `SharedKernel Validation` and `PR Metadata / Validate squash header`

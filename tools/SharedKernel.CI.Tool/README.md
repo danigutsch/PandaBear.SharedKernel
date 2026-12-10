@@ -184,7 +184,8 @@ the file and the JSON path of the problem.
   },
   "mutation": {
     "strykerVersion": "4.15.0",
-    "configFiles": ["tests/Domain.Tests/stryker-config.json", "tests/Application.Tests/stryker-config.json"]
+    "configFiles": ["tests/Domain.Tests/stryker-config.json", "tests/Application.Tests/stryker-config.json"],
+    "shards": [{ "name": "application-a", "configFile": "tests/Application.Tests/stryker-config.json", "mutate": ["**/[A-M]*.cs"] }]
   }
 }
 ```
@@ -228,6 +229,7 @@ the file and the JSON path of the problem.
 | `coverage.ownership.nonOwners` | Optional patterns for the names of test projects that own nothing, even by name or by an `owners` entry. |
 | `mutation.strykerVersion` | Optional section, required by `run-mutation-tests`. The exact `dotnet-stryker` package version, such as `4.15.0`: three numbers and an optional prerelease label. |
 | `mutation.configFiles` | The Stryker config files that `run-mutation-tests` runs, in order. At least one, none repeated. |
+| `mutation.shards` | Optional named parts of a config file's run: `name` (lowercase words with hyphens, none repeated), `configFile` (one of `mutation.configFiles`), and `mutate`, at least one Stryker glob that does not start with `-`. `run-mutation-tests --shard <name>` runs one. |
 
 Paths are relative to the root, use `/`, and have no empty, `.`, or `..` segment; they resolve under the root without
 following symbolic links. Patterns match the whole repository-relative path with
@@ -818,8 +820,10 @@ exec dotnet tool run ci -- verify-commit-message --file "$1"
 dotnet tool run ci -- run-mutation-tests
 ```
 
-Runs Stryker.NET with each `mutation.configFiles` entry, in order, and stops at the first run that fails. Every config
-file must exist before anything runs. Unless `<root>/TestResults/tools/dotnet-stryker/<strykerVersion>` already holds
+Runs Stryker.NET with each `mutation.configFiles` entry, in order, and stops at the first run that fails. `--config`
+runs only the entry written exactly as `mutation.configFiles` lists it, such as
+`tests/SharedKernel.Results.Tests/stryker-config.json`; a path that is not an entry fails before anything runs, so a typo
+cannot skip a run unnoticed. `--shard` runs the `mutation.shards` entry of that name: its config file with each of its `mutate` globs passed as `--mutate`, which replaces the config's own `mutate` list, so one large config can run as several jobs. `--config` and `--shard` cannot be combined, and a run with neither ignores `shards`. The selected config files must exist before anything runs. Unless `<root>/TestResults/tools/dotnet-stryker/<strykerVersion>` already holds
 `dotnet-stryker`, the command first runs `dotnet tool install dotnet-stryker --version <strykerVersion> --tool-path
 <that directory>` from the root. The tool stays out of the tool manifest, so other tool restores never download it, and
 later runs reuse the installed version. Each config then runs as `<tool path>/dotnet-stryker --config-file <file name>`
