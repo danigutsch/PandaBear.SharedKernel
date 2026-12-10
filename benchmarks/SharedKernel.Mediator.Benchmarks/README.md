@@ -111,25 +111,63 @@ dotnet run --project benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Me
 
 ## Repository analyzer regression baselines
 
-The benchmark measures ten shipped diagnostic-analyzer assemblies across small
+The benchmark measures twelve shipped diagnostic analyzers across small
 (10), medium (100) and large (500) synthetic workloads. The corpus covers ASP.NET
-Core endpoint binding, Aspire image tags, Blazor component injection, Domain
-clock usage, EF Core unique indexes, IO buffering, Mediator dispatch, ignored
-Results, Style rules and Testing conventions. Inputs produce diagnostics and
-use real compiler references with a source fixture for the EF Core index
-symbols. Timing starts after compilation setup. Ten warmups precede nine
-samples of five fresh analyzer-driver runs with concurrent analysis disabled.
-Results record median elapsed, process CPU and Roslyn execution times,
-allocated bytes and a stable diagnostic count.
+Core endpoint binding and service boundaries, Aspire image tags, Blazor
+component injection, thin command-line tool wrappers, Domain clock usage, EF
+Core unique indexes, IO buffering, Mediator dispatch, ignored Results, Style
+rules and Testing conventions. Inputs produce diagnostics and use real compiler
+references with a source fixture for the EF Core index symbols. A workload can
+carry additional files, an assembly name and an output kind: the service
+boundary workload supplies an in-memory `ServiceBoundaries.txt` and a
+catalogued assembly name, and the tool wrapper workload compiles an executable
+with an entry point. `CognitiveComplexityAnalyzer` and `RequireAsyncAnalyzer`
+have no workload yet.
 
-Each workload also runs five paired compiler samples after two untimed warmup
+Timing starts after compilation setup. Ten warmups precede nine samples of
+three fresh analyzer-driver runs with concurrent analysis disabled. Results
+record median elapsed, process CPU and Roslyn execution times, allocated bytes
+and a stable diagnostic count.
+
+### Paired compiler comparison
+
+Each workload also runs eleven paired compiler samples after two untimed warmup
 compilations. Both arms create a fresh compilation from the same parsed trees,
 metadata references and options, then emit the assembly to a discarded
 output. The treatment arm runs the analyzer on that compilation. The first arm
-alternates between pairs. The report includes both elapsed medians and the
-median of the individual elapsed-time ratios. The gate uses the paired ratio
-to compare overhead against the compiler-only workload. Raw elapsed, CPU and
-Roslyn analyzer timing remain available for diagnosis.
+alternates between pairs. A blocking garbage collection runs before each pair
+and never between its two arms, so garbage from earlier work is charged to
+neither arm and the alternation balances what the first arm leaves to the
+second.
+
+Every arm records elapsed time and process CPU time. The report keeps the
+median of each arm for diagnosis, the median of the individual
+treatment-to-control ratios for both clocks (`MedianPairedElapsedRatio` and
+`MedianPairedCpuRatio`), and the minimum, maximum and interquartile range of
+each set of ratios (`ElapsedRatioSpread` and `CpuRatioSpread`).
+
+### Gate metric
+
+The timing gate compares one paired ratio with its baseline value. That ratio
+is the constant `AnalyzerRegressionGate.TimingMetric`, which the baseline file
+records as `GateMetric`. A baseline collected with the other metric is
+incomparable, so changing the constant needs a new collection. The gate
+defaults to `PairedCpuRatio`.
+
+- Any other process on the machine inflates wall-clock time: while the
+  benchmark is descheduled its elapsed time keeps counting. Process CPU time
+  counts only the time the benchmark's own threads ran.
+- The ratio is paired. Each treatment run is divided by the control run beside
+  it, so slow drift in machine speed affects both arms of a pair and mostly
+  cancels. The median over eleven pairs ignores a few disturbed pairs.
+- CPU time has limits. It is the user and kernel time of every thread of the
+  process, read with `Environment.CpuUsage`, so it still includes the
+  runtime's own background JIT and garbage-collection threads; that is why it
+  can exceed elapsed time. Hardware contention is not removed either: a
+  neighbour that evicts shared caches, saturates memory bandwidth or triggers
+  frequency scaling makes the same work cost more CPU time.
+
+### Running locally
 
 Run on an idle machine using the pinned SDK, Release configuration and
 matching tiering settings. The examples pin normal .NET tiering.
@@ -143,27 +181,67 @@ DOTNET_TieredCompilation=1 dotnet run -c Release --no-build \
   --analyzer-regression check artifacts/analyzer-baseline.json
 ```
 
-Create the output directory before collecting. The baseline covers 30 suites.
-It was collected on November 26, 2026 with SDK `11.0.100` and .NET `11.0.0`
-on GitHub Actions Ubuntu `26.04.1 LTS` x64 with an Intel Xeon Platinum 8573C.
-Both hosted jobs used `DOTNET_PROCESSOR_COUNT=1` and `DOTNET_TieredCompilation=1`.
-The second job's retained measurements matched all 30 diagnostic counts and
-stayed within both tolerance bands when compared with the first job's measurements.
-[Analyzer baseline](analyzer-baseline.json)
-[Baseline collection](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45900312806/job/140184193939)
-[Independent sample](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45900312806/job/140186640076)
+Create the output directory before collecting. `collect` and `check` write
+every measurement to standard output as one JSON line with a `Retry` field.
 
-`check` exits 1 for a diagnostic-count change, paired overhead above 150%, or
-allocation above 120% of a suite's baseline. It exits 2 when the runtime, OS,
-architecture, configured tiering, schema, workload settings, limits or suite
-count differ. The baseline records both `DOTNET_TieredCompilation` and
+### Check and retry
+
+`check` exits 1 for a diagnostic-count change, a gated paired ratio above 150%
+of a suite's baseline value, or allocation above 120% of a suite's baseline.
+Noise can push one measurement of a timing ratio over its band, so a suite
+that exceeds only the timing band is measured once more in the same process
+and fails only when the second measurement does not pass either. Each retried
+suite prints one line to standard error with both ratios, and both
+measurements appear in the JSON lines, the second with `"Retry":true`. A
+diagnostic-count or allocation failure is never retried.
+
+`check` exits 2 when the runtime, OS, architecture, configured tiering,
+schema, workload settings, pair count, gate metric, limits or suite inventory
+differ. The baseline records both `DOTNET_TieredCompilation` and
 `COMPlus_TieredCompilation`. Analyzer failures, invalid source and zero or
 unstable diagnostic counts fail collection. Allocation measurement includes
 analyzer-driver scheduling and runtime work in the isolated process.
 
-Compare repeated idle runs in matching environments. Refresh the versioned
-baseline after reviewing workload or rule changes or a measured intentional
-cost. Record the reason and the before-and-after results in the PR. Repeat
-threshold breaches before attributing them to code. The corpus measures
-representative package cost. BenchmarkDotNet mediator scenarios provide
-deeper profiling of those workloads.
+### Combining collections
+
+One collection is one sample of a noisy quantity, so the committed baseline is
+the per-field median of several independent collections:
+
+```sh
+dotnet run -c Release --no-build \
+  --project benchmarks/SharedKernel.Mediator.Benchmarks -- \
+  --analyzer-regression combine artifacts/analyzer-baseline.json \
+  artifacts/sample-1.json artifacts/sample-2.json artifacts/sample-3.json
+```
+
+`combine` takes an odd number of collections, at least three. They must share
+the settings that `check` compares, hold the same suites and report identical
+diagnostic counts for every suite; otherwise it exits 2 and names the
+difference. Every numeric field of a suite, allocated bytes included, becomes
+the median of that field across the inputs. Suites keep the order of the first
+input, and `CombinedRuns` records the number of inputs.
+
+### Refreshing the committed baseline
+
+Dispatch the `Analyzer performance` workflow with `mode` set to `collect` on
+the branch that holds the change. Five jobs, each on a fresh hosted runner,
+build the benchmark with the same steps and environment as the pull-request
+check (`DOTNET_PROCESSOR_COUNT=1`, `DOTNET_TieredCompilation=1`,
+`DOTNET_ROLL_FORWARD=Disable`) and run `collect`. Each uploads its baseline,
+its measurements and the runner and .NET logs. A final job downloads the five
+samples, runs `combine` and uploads the artifact `analyzer-baseline-<attempt>`
+with the combined `analyzer-baseline.json` and the five inputs. In this mode
+the runner OS and runtime are recorded and are not compared with the committed
+baseline, because that baseline is the one being replaced. Copy the combined
+file over [the committed baseline](analyzer-baseline.json), review the
+difference and commit it with the run link. Pull requests and the weekly
+schedule always run `check`.
+
+The baseline covers 36 suites. BASELINE-EVIDENCE-TODO
+
+Refresh the versioned baseline after reviewing workload or rule changes, a
+change of the gate metric or a measured intentional cost. Record the reason
+and the before-and-after results in the PR. A breach that survives the retry
+deserves a second workflow run before it is attributed to code. The corpus
+measures representative package cost. BenchmarkDotNet mediator scenarios
+provide deeper profiling of those workloads.
