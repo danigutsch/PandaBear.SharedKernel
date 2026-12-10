@@ -166,6 +166,7 @@
     {"path":"src/SharedKernel/SharedKernel.Vault.Keeper/SharedKernel.Vault.Keeper.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Vault/SharedKernel.Vault.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Architecture","Component"]},
     {"path":"tools/SharedKernel.CodeMetrics.Tool/SharedKernel.CodeMetrics.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"tools/SharedKernel.Documentation.Tool/SharedKernel.Documentation.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
