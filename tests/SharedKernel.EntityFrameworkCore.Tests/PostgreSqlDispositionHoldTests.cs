@@ -14,6 +14,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 public sealed class PostgreSqlDispositionHoldTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {
     private static readonly DateTimeOffset Placed = new(2026, 11, 1, 9, 0, 0, TimeSpan.Zero);
+    // How long a blocked statement is watched to show that it stays blocked: a negative observation has no signal to wait for.
     private static readonly TimeSpan BlockedProbe = TimeSpan.FromMilliseconds(500);
 
     private PostgreSqlDispositionHoldScenario? scenario;

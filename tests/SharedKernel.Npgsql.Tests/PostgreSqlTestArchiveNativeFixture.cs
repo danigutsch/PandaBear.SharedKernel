@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace SharedKernel.Npgsql.Tests;
@@ -51,10 +50,6 @@ internal sealed class PostgreSqlTestArchiveNativeFixture
     }
 
     /// <summary>Assigns the fixture table to the generated role so that restoring requires that role.</summary>
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The generated fixture role is quoted as a PostgreSQL identifier.")]
     public static async Task AssignOwner(NpgsqlDataSource database, TemporaryPostgreSqlRole owner, CancellationToken ct)
     {
         var identifier = OwnedIdentifier(owner);
@@ -63,10 +58,6 @@ internal sealed class PostgreSqlTestArchiveNativeFixture
     }
 
     /// <summary>Re-creates the same generated owner after its expected absence interrupted restore.</summary>
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The generated fixture role is quoted as a PostgreSQL identifier.")]
     public static async Task RecreateOwner(NpgsqlDataSource database, TemporaryPostgreSqlRole owner, CancellationToken ct)
     {
         var identifier = OwnedIdentifier(owner);

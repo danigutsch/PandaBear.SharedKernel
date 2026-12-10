@@ -23,7 +23,7 @@ the default .NET analyzer set.
 | `SKSTYLE006` | Warning | Catch filters should not suppress every `OperationCanceledException` without checking the operation token. |
 | `SKSTYLE007` | Warning | Production logging should use source-generated `LoggerMessage` methods instead of direct `ILogger.Log*` calls. |
 | `SKSTYLE008` | Warning | Domain event types implementing `IDomainEvent` should end with `DomainEvent`. |
-| `SKSTYLE009` | Warning | Methods returning `SharedKernel.Results.Result` or `Result<T>`, including async `Task` or `ValueTask` wrappers, must be able to return a failure `Result`; use a non-`Result` return type when every reachable return is successful. Overrides and interface implementations are excluded. |
+| `SKSTYLE009` | Warning | Methods returning `SharedKernel.Results.Result` or `Result<T>`, including async `Task` or `ValueTask` wrappers, must be able to return a failure `Result`; use a non-`Result` return type when every reachable return is successful. Overrides, interface implementations, and default interface bodies, which implementations override, are excluded. |
 | `SKSTYLE010` | Warning | Methods returning `SharedKernel.Results.Result<T>` only as `Ok` or `NotFound` should return `Option<T>`. |
 | `SKSTYLE011` | Disabled; opt-in warning | Review whole-input reads in size-sensitive production scopes. |
 | `SKSTYLE012` | Warning; requires catalog | Replace exact registered C# string literals with the named canonical field. |
@@ -294,9 +294,10 @@ or use a normal diagnostic suppression. The code fix adds the attribute, adds th
 A file that declares exactly one top-level type must be named after it: `Result.cs` for `Result`, and `Result{T}.cs` for
 `Result<T>`, so a generic type and its non-generic sibling never share a path. Type-name suffixes that repeat arity are
 reported separately by `SKSTYLE005`. Partial types, files with several top-level types (`SKSTYLE004`), nested types, files without a
-path, and generated files are not checked. The code fix renames the file in place and is not offered when the target name is
-taken. Types that share a name across namespaces and cannot share a file name take a
-scoped `.editorconfig` exception with an owner and removal condition.
+path, and generated files are not checked. Types that share a name across namespaces and must share a folder may put the
+leading part of their namespace, without dots, before the type name: `SharedKernelDomainTestTraits.cs` for
+`SharedKernel.Domain.Tests.TestTraits`. The code fix renames the file in place and is not offered when the target name is
+taken.
 
 ## SKSTYLE017
 
@@ -414,7 +415,13 @@ Not reported:
 - a function without a body (abstract, extern, interface, or partial definition), properties, and operators;
 - a function that cannot be `async` or cannot await at the return: a `ref`, `out`, `in`, pointer, or `ref struct`
   parameter, an instance method of a `ref struct`, `[MethodImpl(MethodImplOptions.Synchronized)]`, an `unsafe` context, or
-  any return, pending or not, inside `lock`, `fixed`, or `unsafe`;
+  any return, pending or not, inside `lock`, `fixed`, or `unsafe`, or in the scope of a `using` statement or declaration of
+  `ExecutionContext.SuppressFlow()`, which must be undone on the thread that called it;
+- a call to a method whose declared return type is a type parameter, such as `Value<Task<int>>()` or
+  `Interlocked.Exchange(ref task, null)`: the method hands the task over as a value. A delegate call is still reported;
+- an override of the array-based `Stream.ReadAsync` or `Stream.WriteAsync` that returns the same overload of another
+  stream. Awaiting it raises `CA1835`, and the `Memory` overload that `CA1835` asks for runs a different method of the
+  inner stream than the caller chose;
 - a lambda converted to an expression tree, and a lambda passed for a delegate whose return type is a type parameter,
   such as `Select(x => Load(x))` or `new Lazy<Task<T>>(() => Load())`, where the task is a value and not the callee's contract;
 - expression-bodied lambdas such as `() => store.Load(ct)`, unless `sharedkernel_style_require_async_expression_lambdas = true`
@@ -433,8 +440,7 @@ needs an `if` statement written by hand. Fix All is supported.
 The rewrite changes behavior in two ways that need review. An exception the function threw before returning the task,
 such as a failed argument check, now faults the returned task instead of reaching the caller synchronously; a caller that
 awaits sees no difference. A task returned from inside `try` or `using` is now awaited there, so the `catch` handles its
-failure and the resource is disposed after it completes. A scope that must end on the calling thread, such as
-`ExecutionContext.SuppressFlow()`, cannot hold an await and needs a suppression. Keep a synchronous wrapper that must throw before any
+failure and the resource is disposed after it completes. Keep a synchronous wrapper that must throw before any
 asynchronous work only with a justified suppression on that member:
 
 ```csharp
@@ -467,18 +473,15 @@ public sealed record OrderPlacedIntegrationEvent(Guid OrderId) : IIntegrationEve
 
 Not reported: abstract types and interfaces, which are not events themselves; nested types; generic types that only
 constrain a type parameter to `IIntegrationEvent`; types in a compilation that does not reference
-`SharedKernel.Messaging.IntegrationEvents`; and generated code.
+`SharedKernel.Messaging.IntegrationEvents`; generated code; and partial types with a declaration in a generated file
+(an `<auto-generated>` header or a `.g.cs`, `.generated.cs` or `.designer.cs` name), because a generator such as protoc
+names a Protobuf message class after the message in the `.proto` contract.
 
-The rule is disabled by default, because an event name can belong to an external schema: protoc names a Protobuf
-message class after the message in the `.proto` contract. Enable it where the repository names its own events, and
-switch it off for the files whose names a schema fixes:
+The rule is disabled by default. Enable it where the repository names its own events:
 
 ```ini
 [*.cs]
 dotnet_diagnostic.SKSTYLE022.severity = warning
-
-[src/Orders.Contracts.Protobuf/**.cs]
-dotnet_diagnostic.SKSTYLE022.severity = none
 ```
 
 `SharedKernel.Style.CodeFixes` offers "Rename to '...'": it appends `IntegrationEvent`, replacing a trailing `Event`

@@ -141,8 +141,7 @@ internal static class OpenApiGeneration
             startInfo.Environment["PATH"] = string.Join(Path.PathSeparator, dotnetDirectory, "/usr/bin", "/bin");
         }
 
-        // The engine stays free of ASP.NET Core, so it spells the host environment names that SharedKernel.AspNetCore governs.
-#pragma warning disable SKSTYLE012
+#pragma warning disable SKSTYLE012 // The engine stays free of ASP.NET Core, so it spells the host environment names itself.
         startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = OpenApiGenerationEnvironment;
         startInfo.Environment["DOTNET_ENVIRONMENT"] = OpenApiGenerationEnvironment;
 #pragma warning restore SKSTYLE012

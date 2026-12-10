@@ -33,7 +33,6 @@ internal static class GitHubConnections
             $"Set GITHUB_TOKEN before running authenticated GitHub {operation}.");
 
     /// <summary>Creates an owned GitHub client for reads that can use the public API without a token.</summary>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned client owns and disposes the handler.")]
     public static HttpClient CreateReadClient()
     {
         var token = GitHubToken.Find(Environment.GetEnvironmentVariable);

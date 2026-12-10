@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using SharedKernel.Testing.Roslyn;
 
 namespace SharedKernel.Testing.Analyzers.Tests;
 
@@ -99,6 +101,72 @@ public sealed class TestIsolationDiagnosticTests
         // Act
         var compilationErrors = AnalyzerTestHarness.CreateCompilation(source).GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error);
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        compilationErrors.ShouldBeEmpty();
+        diagnostics.Count(static d => d.Id == "SKTEST010").ShouldBe(expectedDiagnostic ? 1 : 0);
+    }
+
+    [Theory]
+    [InlineData("source => source.Name == \"System.Net.Http\"", false)]
+    [InlineData("source => string.Equals(source.Name, \"System.Net.Http\", StringComparison.Ordinal)", false)]
+    [InlineData("source => source.Name == \"System.Net.Http\" || source.Name == \"test\"", true)]
+    [InlineData("source => source.Name.StartsWith(\"System.Net\", StringComparison.Ordinal)", false)]
+    [InlineData("source => source.Name.StartsWith(\"test\", StringComparison.Ordinal)", true)]
+    [InlineData("source => source.Name == \"SharedKernel.Testing.Analyzers.Tests.Dynamic\"", true)]
+    public async Task A_framework_source_without_an_accessible_instance_may_be_matched_by_its_assembly_name(string predicate, bool expectedDiagnostic)
+    {
+        // Arrange
+        var source = $$"""
+            using System.Diagnostics;
+            public class Capture
+            {
+                public void Start()
+                {
+                    var listener = new ActivityListener { ShouldListenTo = {{predicate}} };
+                }
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.Count(static d => d.Id == "SKTEST010").ShouldBe(expectedDiagnostic ? 1 : 0);
+    }
+
+    [Theory]
+    [InlineData("const string SourceName =", "internal", false)]
+    [InlineData("static string SourceName =>", "internal", false)]
+    [InlineData("const string SourceName =", "public", true)]
+    [InlineData("static string SourceName =>", "public", true)]
+    public async Task A_library_source_name_member_is_accepted_only_when_the_library_keeps_its_source_inaccessible(string nameMember, string sourceAccessibility, bool expectedDiagnostic)
+    {
+        // Arrange
+        var library = AnalyzerTestHarness.CreateCompilation($$"""
+            using System.Diagnostics;
+            namespace Library;
+            public static class LibraryTelemetry
+            {
+                public {{nameMember}} "Library.Work";
+                {{sourceAccessibility}} static readonly ActivitySource Source = new("Library.Work");
+            }
+            """, assemblyName: "Library");
+        const string consumer = """
+            using System.Diagnostics;
+            public class Capture
+            {
+                public void Start()
+                {
+                    var listener = new ActivityListener { ShouldListenTo = source => source.Name == Library.LibraryTelemetry.SourceName };
+                }
+            }
+            """;
+        var compilation = AnalyzerTestHarness.CreateCompilation(consumer).AddReferences(library.ToMetadataReference());
+
+        // Act
+        var compilationErrors = compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error);
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(compilation, new TestAnalyzerConfigOptionsProvider(ImmutableDictionary<string, string>.Empty));
 
         // Assert
         compilationErrors.ShouldBeEmpty();

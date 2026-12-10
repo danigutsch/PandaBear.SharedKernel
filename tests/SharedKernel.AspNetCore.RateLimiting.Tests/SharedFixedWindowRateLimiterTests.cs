@@ -159,6 +159,9 @@ public sealed class SharedFixedWindowRateLimiterTests
         var store = new InMemorySharedFixedWindowStore { Available = false };
         await using var limiter = new SharedFixedWindowRateLimiter("visitors", "visitor", 1, TimeSpan.FromMilliseconds(1), store, probe.Telemetry);
         using var spent = await limiter.AcquireAsync(1, ct);
+
+        // The fallback is the framework's FixedWindowRateLimiter, which reads Stopwatch time and takes no TimeProvider, so the
+        // one-millisecond window can only end in real time; 20 milliseconds is well past it.
         await Task.Delay(TimeSpan.FromMilliseconds(20), ct);
 
         // Act

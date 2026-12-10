@@ -35,6 +35,7 @@ public sealed class ForgejoOption : Option<Uri>
                 }
                 catch (ArgumentException)
                 {
+                    // ApiBase refuses the address; the option reports it below with its own message.
                 }
             }
 

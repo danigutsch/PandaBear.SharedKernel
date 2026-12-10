@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Diagnostics.CodeAnalysis;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
@@ -146,10 +145,6 @@ internal static class UmamiTestWebsite
     /// <param name="error">Receives the report.</param>
     /// <param name="ct">Cancels the wait; a cancellation through it is not a failure of Umami and propagates.</param>
     /// <returns>The website's connection string, or <see cref="Unavailable"/>.</returns>
-    [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "Whatever keeps Umami from starting is reported and handed over as Unavailable, so the services that did start still serve their tests.")]
     internal static async Task<string> HandOver(Func<CancellationToken, Task<string>> waitForWebsite, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(waitForWebsite);

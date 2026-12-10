@@ -74,6 +74,7 @@ public sealed class TestWorkspace : IAsyncDisposable
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < DeleteAttempts)
             {
+                // Backoff: nothing signals when a stopped process releases its last handle, so try again a moment later.
                 await Task.Delay(RetryDelay).ConfigureAwait(false);
             }
         }

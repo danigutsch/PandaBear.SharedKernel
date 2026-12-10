@@ -31,12 +31,15 @@ public static class FocusHelper
         }
         catch (JSDisconnectedException)
         {
+            // The circuit is gone, so there is no page left to focus.
         }
         catch (JSException)
         {
+            // A later render removed the element; focus is a convenience and must not fail the page.
         }
         catch (ObjectDisposedException)
         {
+            // The renderer or JavaScript runtime was disposed first, so there is no page left to focus.
         }
     }
 }

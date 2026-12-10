@@ -189,6 +189,8 @@ public sealed class IsolatedPodmanQuiescenceTests
                     await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.Current.CancellationToken);
                 }
 
+                // The process outlives the start of teardown's wait for owned processes, which has no hook to signal; the 30-second
+                // OwnedProcessWait bounds it.
                 await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
                 context.RemoveProcess(OwnedPid);
             },

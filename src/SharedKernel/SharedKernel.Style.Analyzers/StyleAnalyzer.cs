@@ -255,7 +255,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
                 taskOfTType,
                 valueTaskOfTType)
             || method.IsOverride
-            || ImplementsInterfaceContract(method))
+            || ImplementsInterfaceContract(method)
+            || IsDefaultInterfaceBody(method))
         {
             return;
         }
@@ -496,6 +497,10 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
                 method.Name,
                 suggestedName));
     }
+
+    // A default interface body is the fallback that implementations override; the contract returns failures through them.
+    private static bool IsDefaultInterfaceBody(IMethodSymbol method) =>
+        method.ContainingType.TypeKind == TypeKind.Interface && !method.IsStatic && !method.IsSealed && method.DeclaredAccessibility != Accessibility.Private;
 
     private static bool ImplementsInterfaceContract(IMethodSymbol method)
     {

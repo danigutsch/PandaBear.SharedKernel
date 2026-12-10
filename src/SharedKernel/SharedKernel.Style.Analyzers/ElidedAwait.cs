@@ -23,6 +23,7 @@ internal static class ElidedAwait
 
         var returned = AsyncFunction.ReturnedExpressions(function).ToList();
         return returned.Exists(expression => PendingTask.IsPending(expression, function, model, types, ct))
-            && !returned.Exists(expression => AsyncFunction.IsInsideAwaitFreeStatement(expression, function));
+            && !returned.Exists(expression => AsyncFunction.IsInsideAwaitFreeStatement(expression, function, model, ct))
+            && !StreamPassThrough.Forwards(symbol, returned, model, ct);
     }
 }

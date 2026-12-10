@@ -51,7 +51,8 @@ public sealed partial class TestingAnalyzer
         {
             if (node is IPropertyReferenceOperation { Property.Name: "Name", Instance: IParameterReferenceOperation parameter } property
                 && property.Property.ContainingType.ToDisplayString() == "System.Diagnostics.ActivitySource"
-                && SymbolEqualityComparer.Default.Equals(parameter.Parameter, lambda.Symbol.Parameters[0]))
+                && SymbolEqualityComparer.Default.Equals(parameter.Parameter, lambda.Symbol.Parameters[0])
+                && !ActivitySourceNameMatch.NamesUnreachableSource(property, context.Compilation, context.CancellationToken))
             {
                 context.ReportDiagnostic(Diagnostic.Create(ActivityListenerSourceIdentityRule, property.Syntax.GetLocation()));
                 return;

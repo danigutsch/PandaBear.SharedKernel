@@ -111,6 +111,7 @@ public sealed class RevisionCache<TKey, TValue>
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
+                // The caller that owned the read was canceled, not this one; loop to read again.
             }
         }
     }

@@ -21,6 +21,15 @@ internal static class PendingTask
         model.GetSymbolInfo(invocation, ct).Symbol is IMethodSymbol { IsStatic: true, Name: "FromResult" or "FromException" or "FromCanceled" } method
         && types.IsFactoryType(method.ContainingType);
 
+    /// <summary>
+    /// Returns true for a call to a method, not a delegate, whose declared return type is a type parameter, such as
+    /// <c>Value&lt;Task&lt;int&gt;&gt;()</c> or <c>Interlocked.Exchange(ref task, null)</c>: the task is a value the method hands
+    /// over, not the result of work the callee started.
+    /// </summary>
+    public static bool ReturnsGenericValue(InvocationExpressionSyntax invocation, SemanticModel model, CancellationToken ct) =>
+        model.GetSymbolInfo(invocation, ct).Symbol is IMethodSymbol { MethodKind: not MethodKind.DelegateInvoke } method
+        && method.OriginalDefinition.ReturnType is ITypeParameterSymbol;
+
     /// <summary>Removes parentheses and null-forgiving operators around an expression.</summary>
     public static ExpressionSyntax Unwrap(ExpressionSyntax expression)
     {
@@ -54,7 +63,8 @@ internal static class PendingTask
         SwitchExpressionSyntax @switch => @switch.Arms.Any(arm => IsPending(arm.Expression, scope, depth)),
         BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } coalesce => IsPending(coalesce.Left, scope, depth) || IsPending(coalesce.Right, scope, depth),
         CastExpressionSyntax cast => IsPending(cast.Expression, scope, depth),
-        InvocationExpressionSyntax invocation => !IsCompletedFactory(invocation, scope.Model, scope.Types, scope.CancellationToken),
+        InvocationExpressionSyntax invocation => !IsCompletedFactory(invocation, scope.Model, scope.Types, scope.CancellationToken)
+            && !ReturnsGenericValue(invocation, scope.Model, scope.CancellationToken),
         ConditionalAccessExpressionSyntax access => access.WhenNotNull is InvocationExpressionSyntax,
         BaseObjectCreationExpressionSyntax creation => WrappedTask(creation, scope.Model, scope.Types, scope.CancellationToken) is { } task && IsPending(task, scope, depth),
         IdentifierNameSyntax identifier => IsPendingLocal(identifier, scope, depth),

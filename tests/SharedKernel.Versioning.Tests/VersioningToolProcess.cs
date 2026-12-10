@@ -79,6 +79,7 @@ internal static class VersioningToolProcess
             or AggregateException
             or OperationCanceledException)
         {
+            // The process exited meanwhile or would not stop in time; the cancellation that led here is what the caller sees.
         }
     }
 }

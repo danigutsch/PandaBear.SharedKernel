@@ -76,6 +76,7 @@ internal sealed class RunningCiTool(Process process) : IDisposable
             or AggregateException
             or OperationCanceledException)
         {
+            // The process exited meanwhile or would not stop in time; stopping is best effort so teardown does not hide the test's result.
         }
     }
 }

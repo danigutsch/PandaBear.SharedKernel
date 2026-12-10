@@ -139,6 +139,9 @@ public sealed class MagickImageProcessorPngOutputTests
         var first = MagickImageProcessor.Process(
             new ImageProcessingRequest(firstContent, variants, ImageProcessingLimits.WebDefault),
             TestContext.Current.CancellationToken);
+
+        // ImageMagick stamps whole seconds from the system clock and takes no clock to replace it, so the second run must start in
+        // a later second for a leaked timestamp to change the bytes.
         Thread.Sleep(TimeSpan.FromMilliseconds(1100));
         var second = MagickImageProcessor.Process(
             new ImageProcessingRequest(secondContent, variants, ImageProcessingLimits.WebDefault),

@@ -38,6 +38,7 @@ internal sealed class ScriptedPollingService(
         switch (step)
         {
             case TimeSpan delay:
+                // A scripted batch that takes this long, ignoring the stopping token like work that cannot be interrupted.
                 await Task.Delay(delay, CancellationToken.None);
                 return 0;
             case int processed:

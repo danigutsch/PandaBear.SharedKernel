@@ -1,7 +1,5 @@
 using SharedKernel.IntegrationTesting;
 
-#pragma warning disable CS0618 // AppHostModel.Project returns the legacy ProjectResource, which only the obsolete AddProject creates.
-
 namespace SharedKernel.Npgsql.Tests;
 
 /// <summary>Tests AppHostModel, which reads an AppHost's application model (projects, waits, environment, health checks) without starting it.</summary>
@@ -12,8 +10,8 @@ public sealed class AppHostModelTests
     {
         // Arrange
         await using var builder = AspireTestApplication.CreateBuilder();
-        builder.AddProject("web", RepositoryProjects.TestApp);
-        builder.AddProject("api", RepositoryProjects.TestApp);
+        LegacyProjects.AddTestApp(builder, "web");
+        LegacyProjects.AddTestApp(builder, "api");
 
         // Act
         var project = AppHostModel.Project(builder, "api");
@@ -27,7 +25,7 @@ public sealed class AppHostModelTests
     {
         // Arrange
         await using var builder = AspireTestApplication.CreateBuilder();
-        builder.AddProject("web", RepositoryProjects.TestApp);
+        LegacyProjects.AddTestApp(builder, "web");
 
         // Act
         Action find = () => AppHostModel.Project(builder, "missing");
@@ -43,7 +41,7 @@ public sealed class AppHostModelTests
         await using var builder = AspireTestApplication.CreateBuilder();
         var database = builder.AddContainer("database", "image");
         var cache = builder.AddContainer("cache", "image");
-        var web = builder.AddProject("web", RepositoryProjects.TestApp).WaitFor(database).WaitFor(cache);
+        var web = LegacyProjects.AddTestApp(builder, "web").WaitFor(database).WaitFor(cache);
 
         // Act
         var waited = AppHostModel.WaitedFor(web.Resource);
@@ -58,7 +56,7 @@ public sealed class AppHostModelTests
         // Arrange
         await using var builder = AspireTestApplication.CreateBuilder();
         var orders = builder.AddConnectionString("orders");
-        var web = builder.AddProject("web", RepositoryProjects.TestApp).WithEnvironment("Feature", "on").WithReference(orders);
+        var web = LegacyProjects.AddTestApp(builder, "web").WithEnvironment("Feature", "on").WithReference(orders);
 
         // Act
         var environment = await AppHostModel.EvaluateEnvironment(web.Resource, TestContext.Current.CancellationToken);
@@ -86,8 +84,8 @@ public sealed class AppHostModelTests
     {
         // Arrange
         await using var builder = AspireTestApplication.CreateBuilder();
-        var web = builder.AddProject("web", RepositoryProjects.TestApp).WithHttpEndpoint(name: "http").WithHttpHealthCheck("/health");
-        var worker = builder.AddProject("worker", RepositoryProjects.TestApp).WithHttpEndpoint(name: "http");
+        var web = LegacyProjects.AddTestApp(builder, "web").WithHttpEndpoint(name: "http").WithHttpHealthCheck("/health");
+        var worker = LegacyProjects.AddTestApp(builder, "worker").WithHttpEndpoint(name: "http");
 
         // Act
         var any = AppHostModel.HasHttpHealthCheck(web.Resource);

@@ -24,6 +24,9 @@ public sealed class RedisFirstConnectionTests(RedisServerFixture redis)
         await using var replica = new RedisPolicyReplica(relay.ConnectionString, keyPrefix);
         await replica.Start(ct);
         var decision = replica.Send("203.0.113.9");
+
+        // A negative observation: the decision must still be open after three decision budgets, and nothing signals that it is not
+        // going to finish, so the test watches it for that long.
         await Task.Delay(RedisSharedFixedWindowStore.CommandTimeout * 3, ct);
         var decidedBeforeTheConnection = decision.IsCompleted;
         var outagesBeforeTheConnection = replica.Outages.Count;

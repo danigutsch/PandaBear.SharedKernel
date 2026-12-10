@@ -67,8 +67,3 @@ dotnet_diagnostic.CA2100.severity = none
 [SharedKernel.Npgsql/*.cs]
 dotnet_diagnostic.CA2007.severity = none
 dotnet_diagnostic.CA2100.severity = none
-
-# Each trait holder is a distinct TestTraits type in its own namespace; a shared file name would collide in one folder.
-# Owner: SharedKernel maintainers. Remove if the holders gain unique type names.
-[SharedKernel.Testing/SharedKernel*TestTraits.cs]
-dotnet_diagnostic.SKSTYLE016.severity = none

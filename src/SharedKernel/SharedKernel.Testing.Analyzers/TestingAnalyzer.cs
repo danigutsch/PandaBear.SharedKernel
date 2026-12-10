@@ -374,7 +374,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         InvocationExpressionSyntax invocationExpression)
     {
         if (context.SemanticModel.GetSymbolInfo(invocationExpression, context.CancellationToken).Symbol is not IMethodSymbol methodSymbol
-            || methodSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) is not "global::Xunit.Assert")
+            || methodSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) is not "global::Xunit.Assert"
+            || IsInsideAssertionExtensions(context.ContainingSymbol))
         {
             return;
         }
@@ -384,6 +385,25 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
                 XunitAssertionWrapperRule,
                 invocationExpression.GetLocation(),
                 methodSymbol.Name));
+    }
+
+    /// <summary>
+    /// Returns true inside a static class that declares an accessible <c>Should*</c> extension method: an assertion wrapper
+    /// library, which builds its assertions on <c>Xunit.Assert</c>.
+    /// </summary>
+    private static bool IsInsideAssertionExtensions(ISymbol? symbol)
+    {
+        var type = symbol as INamedTypeSymbol ?? symbol?.ContainingType;
+        while (type?.ContainingType is not null)
+        {
+            type = type.ContainingType;
+        }
+
+        return type is { IsStatic: true }
+            && type.GetMembers().OfType<IMethodSymbol>().Any(static method =>
+                method.IsExtensionMethod
+                && method.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal
+                && method.Name.StartsWith("Should", StringComparison.Ordinal));
     }
 
     private static void AnalyzeUnsafeAssertion(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation)

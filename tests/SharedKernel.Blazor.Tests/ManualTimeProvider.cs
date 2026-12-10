@@ -8,6 +8,7 @@ internal sealed class ManualTimeProvider() : FakeTimeProvider(new DateTimeOffset
     private readonly Lock _gate = new();
     private readonly List<PendingTimer> _timers = [];
     private readonly List<(DateTimeOffset Due, TaskCompletionSource Created)> _awaited = [];
+    private readonly List<(int Count, TaskCompletionSource Reached)> _counted = [];
 
     /// <summary>Gets the number of timers that have neither fired nor been disposed.</summary>
     public int PendingTimers
@@ -25,11 +26,19 @@ internal sealed class ManualTimeProvider() : FakeTimeProvider(new DateTimeOffset
     /// <param name="count">The number of pending timers.</param>
     /// <param name="cancellationToken">Stops waiting.</param>
     /// <returns>A task that completes when the timers exist.</returns>
-    public async Task WaitForPendingTimers(int count, CancellationToken cancellationToken)
+    public Task WaitForPendingTimers(int count, CancellationToken cancellationToken)
     {
-        while (PendingTimers < count)
+        lock (_gate)
         {
-            await Task.Delay(1, cancellationToken);
+            if (_timers.Count(timer => timer.IsPending) >= count)
+            {
+                return Task.CompletedTask;
+            }
+
+            // Only a new timer raises the count, so CreateTimer completes the wait.
+            var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _counted.Add((count, reached));
+            return reached.Task.WaitAsync(cancellationToken);
         }
     }
 
@@ -75,6 +84,9 @@ internal sealed class ManualTimeProvider() : FakeTimeProvider(new DateTimeOffset
             _timers.Add(timer);
             created = [.. _awaited.Where(awaited => awaited.Due == timer.Due).Select(awaited => awaited.Created)];
             _awaited.RemoveAll(awaited => awaited.Due == timer.Due);
+            var pending = _timers.Count(pendingTimer => pendingTimer.IsPending);
+            created = [.. created, .. _counted.Where(counted => counted.Count <= pending).Select(counted => counted.Reached)];
+            _counted.RemoveAll(counted => counted.Count <= pending);
         }
 
         foreach (var waiter in created)

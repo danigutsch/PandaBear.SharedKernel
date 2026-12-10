@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 using System.Runtime.CompilerServices;
 
@@ -46,10 +45,6 @@ internal sealed class SchedulingInstruments
     }
 
     /// <summary>Gets the process-wide instruments of drains created without a meter factory.</summary>
-    [SuppressMessage(
-        "Reliability",
-        "CA2000:Dispose objects before losing scope",
-        Justification = "The process-wide meter lives as long as the process, as the static meter it replaces did.")]
     internal static SchedulingInstruments Shared { get; } = new(new Meter(SchedulingTelemetry.Name));
 
     /// <summary>Gets the meter that owns the instruments.</summary>
@@ -70,7 +65,6 @@ internal sealed class SchedulingInstruments
     /// <summary>Gets the instruments of a meter factory, creating its scheduling meter on first use; the factory owns the meter.</summary>
     /// <param name="meterFactory">The meter factory of one dependency-injection container.</param>
     /// <returns>The instruments that every drain of that factory shares.</returns>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The meter factory owns and disposes the meter.")]
     internal static SchedulingInstruments For(IMeterFactory meterFactory)
     {
         lock (ByFactoryLock)

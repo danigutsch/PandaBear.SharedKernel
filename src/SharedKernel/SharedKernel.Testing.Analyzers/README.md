@@ -20,7 +20,7 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST003` | Warning | xUnit test methods should include configured required trait metadata. |
 | `SKTEST004` | Warning | xUnit tests should not hide helper declarations inside test classes or test methods. |
 | `SKTEST005` | Warning | Serial xUnit collection definitions should declare a justification. |
-| `SKTEST006` | Warning | Test code should use repository assertion wrappers instead of direct xUnit assertions. |
+| `SKTEST006` | Warning | Test code should use repository assertion wrappers instead of direct xUnit assertions. Static classes that declare `Should*` extension methods are the wrappers and may call `Xunit.Assert`. |
 | `SKTEST007` | Warning | Complete explicit Arrange/Act/Assert marker sets in xUnit test methods should stay ordered. |
 | `SKTEST008` | Warning | xUnit test methods should not use manual `try`/`catch`/`finally` control flow. |
 | `SKTEST009` | Warning | xUnit trait metadata should use canonical constants when they exist. |
@@ -173,8 +173,18 @@ Test `ActivityListener.ShouldListenTo` lambdas must compare the intended `Activi
 Generated code, method groups and stored predicates are outside this rule's direct-lambda analysis. No code fix
 infers a source instance from a name. Ordinary assertions on `activity.Source.Name` remain valid.
 Identity isolates distinct same-name sources; tests sharing one static source must also correlate trace/parent IDs
-or retain justified serialization. An intentional process-global name-subscription test needs a documented,
-file-scoped `.editorconfig` exception.
+or retain justified serialization.
+
+Matching a name is not reported when no accessible field or property holds the source, so the test cannot compare it by
+identity: the name is compared for equality, or as a `StartsWith` prefix, with a static member of a referenced assembly
+(such as a library's `SourceName` constant) or with a literal that names a referenced assembly or namespace (such as
+`"Npgsql"` or `"Microsoft.AspNetCore"`), and none of those assemblies exposes an accessible `ActivitySource` field or
+property in the named namespace (or anywhere in an assembly matched by a member, or by its name without such a namespace).
+Only an assembly that declares a type of its own in a namespace owns it: types that a source generator or the compiler
+emitted there (file-local types, `GeneratedCode` or `CompilerGenerated` types, types declared only in generated files),
+such as the OpenAPI generator's `Microsoft.AspNetCore.OpenApi.Generated` types in an application assembly, do not count.
+Such a subscription is process-global, so the test must still correlate trace or parent IDs. Names that belong
+to the test's own assembly, and names that match no referenced assembly or namespace, are still reported.
 
 ## SKTEST016
 

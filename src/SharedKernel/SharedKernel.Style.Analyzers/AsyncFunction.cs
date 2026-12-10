@@ -55,11 +55,48 @@ internal static class AsyncFunction
         _ => false,
     };
 
-    /// <summary>Returns true when the node sits in a <see langword="lock"/>, <see langword="fixed"/>, or <see langword="unsafe"/> statement of the function, where an await cannot be written.</summary>
-    public static bool IsInsideAwaitFreeStatement(SyntaxNode expression, SyntaxNode function) =>
+    /// <summary>
+    /// Returns true when the node sits in a <see langword="lock"/>, <see langword="fixed"/>, or <see langword="unsafe"/> statement of the
+    /// function, where an await cannot be written, or in the scope of <c>ExecutionContext.SuppressFlow()</c>, which must be undone on
+    /// the thread that called it and so cannot hold an await.
+    /// </summary>
+    public static bool IsInsideAwaitFreeStatement(SyntaxNode expression, SyntaxNode function, SemanticModel model, CancellationToken ct) =>
         expression.Ancestors()
             .TakeWhile(ancestor => ancestor != function)
-            .Any(static ancestor => ancestor is LockStatementSyntax or FixedStatementSyntax or UnsafeStatementSyntax);
+            .Any(ancestor => ancestor is LockStatementSyntax or FixedStatementSyntax or UnsafeStatementSyntax
+                || (ancestor is UsingStatementSyntax statement && SuppressesFlow(statement, model, ct)))
+        || FollowsFlowSuppressionDeclaration(expression, function, model, ct);
+
+    private static bool SuppressesFlow(UsingStatementSyntax statement, SemanticModel model, CancellationToken ct) =>
+        IsAsyncFlowControl(statement.Expression is { } resource
+            ? model.GetTypeInfo(resource, ct).Type
+            : statement.Declaration is { } declaration ? model.GetTypeInfo(declaration.Type, ct).Type : null);
+
+    // A using declaration such as `using var flow = ExecutionContext.SuppressFlow();` holds its scope to the end of the enclosing block.
+    private static bool FollowsFlowSuppressionDeclaration(SyntaxNode expression, SyntaxNode function, SemanticModel model, CancellationToken ct)
+    {
+        foreach (var statement in expression.Ancestors().TakeWhile(ancestor => ancestor != function).OfType<StatementSyntax>())
+        {
+            if (statement.Parent is not BlockSyntax block)
+            {
+                continue;
+            }
+
+            foreach (var earlier in block.Statements.TakeWhile(candidate => candidate != statement))
+            {
+                if (earlier is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: (int)SyntaxKind.UsingKeyword } declaration
+                    && IsAsyncFlowControl(model.GetTypeInfo(declaration.Declaration.Type, ct).Type))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsAsyncFlowControl(ITypeSymbol? type) =>
+        type is { Name: "AsyncFlowControl", ContainingNamespace: { Name: "Threading", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } };
 
     /// <summary>
     /// A lambda counts only when its target declares a task-returning delegate. A lambda bound to a generic delegate whose

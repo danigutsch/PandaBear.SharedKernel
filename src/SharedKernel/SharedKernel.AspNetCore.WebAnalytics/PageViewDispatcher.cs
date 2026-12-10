@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -81,10 +80,10 @@ internal sealed class PageViewDispatcher(
         }
         catch (OperationCanceledException) when (abort.IsCancellationRequested)
         {
+            // The dispatcher is stopping; its shutdown counts and logs what is still queued.
         }
     }
 
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failing target must never stop its loop; the failure is counted and logged with its type name.")]
     private async Task Send(PageViewTargetQueue queue, PageView pageView, CancellationToken abort)
     {
         try

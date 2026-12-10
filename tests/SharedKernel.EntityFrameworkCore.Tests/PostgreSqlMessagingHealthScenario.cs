@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -260,8 +259,6 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Reads through a separate login with schema usage and metadata-column SELECT grants.</summary>
-    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "Schema and table are fixture constants. The role name and password use a fixed ASCII prefix and GUIDs.")]
     internal async Task<(IntegrationEventOutboxDelivery? Delivery, bool HasBroaderAccess)> InspectRetainedOutboxWithMetadataGrants(
         string eventId, CancellationToken ct)
     {
