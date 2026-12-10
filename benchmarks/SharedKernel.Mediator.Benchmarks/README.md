@@ -111,18 +111,28 @@ dotnet run --project benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Me
 
 ## Repository analyzer regression baselines
 
-The benchmark measures twelve shipped diagnostic analyzers across small
+The benchmark measures all fourteen shipped diagnostic analyzers across small
 (10), medium (100) and large (500) synthetic workloads. The corpus covers ASP.NET
 Core endpoint binding and service boundaries, Aspire image tags, Blazor
 component injection, thin command-line tool wrappers, Domain clock usage, EF
 Core unique indexes, IO buffering, Mediator dispatch, ignored Results, Style
-rules and Testing conventions. Inputs produce diagnostics and use real compiler
+rules, elided awaits, cognitive complexity and Testing conventions. Inputs produce diagnostics and use real compiler
 references with a source fixture for the EF Core index symbols. A workload can
 carry additional files, an assembly name and an output kind: the service
 boundary workload supplies an in-memory `ServiceBoundaries.txt` and a
-catalogued assembly name, and the tool wrapper workload compiles an executable
-with an entry point. `CognitiveComplexityAnalyzer` and `RequireAsyncAnalyzer`
-have no workload yet.
+catalogued assembly name, the tool wrapper workload compiles an executable
+with an entry point, and the cognitive complexity workload sets `SKSTYLE020`,
+which is disabled by default, to `info`. A rule that is disabled in the
+synthetic project does not run at all, so its suite would measure nothing.
+
+[The unit tests](../../tests/SharedKernel.Mediator.Benchmarks.Tests.Unit/SharedKernel.Mediator.Benchmarks.Tests.Unit.csproj)
+check the harness rather than the timings. Every shipped diagnostic analyzer
+must have exactly one workload; each workload must compile without errors and
+make its analyzer report more diagnostics as it grows; the committed baseline
+must hold exactly the measured suites and settings. The order statistics, the
+per-suite verdicts, the timing-only retry and the combination of collections
+are tested with chosen values, because a wrong decision there passes or fails
+the gate whatever the machine measured.
 
 Timing starts after compilation setup. Ten warmups precede nine samples of
 three fresh analyzer-driver runs with concurrent analysis disabled. Results
