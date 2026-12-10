@@ -4,6 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 public sealed class HomeAssistantRestoreTests
 {
     private const string Section = "restore:\n  agentId: backup.local";
+    private const string LocalSection = "restore:\n  agentId: hassio.local";
 
     [Fact]
     public async Task Verify_uploads_the_newest_archive_to_the_declared_agent_and_reports_its_identity()
@@ -160,5 +161,75 @@ public sealed class HomeAssistantRestoreTests
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Refused.Add("backup/info");
         (await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345")).ExitCode.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_backup_held_elsewhere_too_loses_only_the_local_copy_through_the_relayed_supervisor_delete()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        f.Appliance.Core.Hold("abc12345", "hassio.local");
+        f.Appliance.Core.Hold("abc12345", "hassio.nas_backups");
+        var result = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
+        result.ExitCode.ShouldBe(0, result.Output);
+        result.Output.ShouldContain("the drill's copy on hassio.local was removed; still held by [hassio.nas_backups]", StringComparison.Ordinal);
+        f.Appliance.Commands.ShouldNotContain("backup/delete");
+        f.Appliance.Core.Backups["abc12345"].ShouldBe(["hassio.nas_backups"]);
+        var sent = f.Appliance.Core.SupervisorRequests.ShouldHaveSingleItem();
+        sent["endpoint"]!.GetValue<string>().ShouldBe("/backups/abc12345");
+        sent["method"]!.GetValue<string>().ShouldBe("delete");
+        sent["data"]!.AsObject().ContainsKey("location").ShouldBeTrue();
+        sent["data"]!["location"].ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_scoped_delete_that_took_every_location_is_a_failure_that_names_the_survivors_check()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        f.Appliance.Core.Hold("abc12345", "hassio.local");
+        f.Appliance.Core.Hold("abc12345", "hassio.nas_backups");
+        f.Appliance.Core.SupervisorDeletesEverywhere = true;
+        var result = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("is held by [] where [hassio.nas_backups] was expected", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_scoped_delete_that_removes_nothing_is_a_failure_and_is_not_retried()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        f.Appliance.Core.Hold("abc12345", "hassio.local");
+        f.Appliance.Core.Hold("abc12345", "hassio.nas_backups");
+        f.Appliance.Core.SupervisorIgnored = true;
+        var result = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("is still on hassio.local", StringComparison.Ordinal);
+        f.Appliance.Core.SupervisorRequests.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task A_refused_scoped_delete_is_one_clear_failure_and_never_falls_back_to_the_delete_everywhere()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        f.Appliance.Core.Hold("abc12345", "hassio.local");
+        f.Appliance.Core.Hold("abc12345", "hassio.nas_backups");
+        f.Appliance.Refused.Add("supervisor/api");
+        var result = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("was refused or its outcome is unknown, and it was not retried", StringComparison.Ordinal);
+        f.Appliance.Commands.ShouldNotContain("backup/delete");
+        f.Appliance.Commands.Count(static c => c == "supervisor/api").ShouldBe(1);
+        f.Appliance.Core.Backups["abc12345"].ShouldBe(["hassio.local", "hassio.nas_backups"]);
+    }
+
+    [Fact]
+    public async Task The_local_copy_alone_is_deleted_with_the_core_command_and_a_scoped_delete_only_serves_local_storage()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        f.Appliance.Core.Hold("abc12345", "hassio.local");
+        var alone = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
+        alone.ExitCode.ShouldBe(0, alone.Output);
+        alone.Output.ShouldNotContain("still held", StringComparison.Ordinal);
+        f.Appliance.Core.SupervisorRequests.ShouldBeEmpty();
+        f.Appliance.Core.Backups.ShouldBeEmpty();
     }
 }

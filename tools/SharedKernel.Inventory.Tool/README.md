@@ -524,7 +524,14 @@ restore:
   agentId: hassio.local
 ```
 
-The agent is the appliance's own storage and must not be the location the archive came from; a declaration whose `agentId` is `hassio.<backupTarget name>` is refused. `verify --archive-root <directory>` takes the newest `.tar` below the directory (an empty tree is a restore that did not happen, not a site without backups), checks locally that it holds `backup.json` with a usable slug and a `homeassistant` payload, and only then signs in and uploads it to the agent through `/api/backup/upload`. It reports the `backup_id` and the archive's date. `confirm <backup_id>` fails unless the appliance's `backup/info` lists the backup at the declared agent, so an appliance that is reachable but holds nothing fails, and so does an upload that core recorded as a failure at that agent. `--remove-drill-copy` deletes the backup afterwards, but only when the declared agent is the only location that holds it, because core's delete takes the backup from every location; a delete scoped to one location needs the Supervisor and is not available. A delete that reports no error and removes nothing fails.
+The agent is the appliance's own storage and must not be the location the archive came from; a declaration whose `agentId` is `hassio.<backupTarget name>` is refused. `verify --archive-root <directory>` takes the newest `.tar` below the directory (an empty tree is a restore that did not happen, not a site without backups), checks locally that it holds `backup.json` with a usable slug and a `homeassistant` payload, and only then signs in and uploads it to the agent through `/api/backup/upload`. It reports the `backup_id` and the archive's date. `confirm <backup_id>` fails unless the appliance's `backup/info` lists the backup at the declared agent, so an appliance that is reachable but holds nothing fails, and so does an upload that core recorded as a failure at that agent. `--remove-drill-copy` removes the drill's own copy afterwards and nothing else. When the declared agent is the only location that holds the backup, core's `backup/delete` is used. When other locations hold it too, core's delete is never sent, because it removes a backup from every location. If the agent is `hassio.local` (the appliance's own storage), the tool instead sends the Supervisor's `DELETE /backups/<id>` with `{"location": null}` (null is local storage) through core's `supervisor/api` WebSocket command, which core relays only for an administrator. For any other agent the tool refuses and deletes nothing. After the delete the tool reads the listing again and fails unless the agent no longer holds the backup and every other location still does, exactly as before; a refused or ambiguous delete is one failure, is not retried, and never falls back to the delete-everywhere command. A delete that reports no error and removes nothing fails.
+
+The delete that leaves the other locations alone goes through the appliance's Supervisor, which the tests can only imitate. Before relying on it, confirm it once on a real appliance:
+
+1. Run `restore verify`, then `restore confirm` without `--remove-drill-copy`, and check that the backup is listed at both the local storage and the other location.
+2. Run `restore confirm --remove-drill-copy` and expect exit 0 with a line that names the locations still holding the backup.
+3. Check independently that the other location still has its file and that the local copy is gone.
+4. Repeat with a sign-in that is not an administrator and expect exit 1, no retry and nothing deleted anywhere.
 
 ## Govern a Forgejo instance
 
@@ -656,6 +663,7 @@ Only `version` and `server` are required. The declaration names environment vari
 - With the provider down the OIDC half fails by name and is not skipped: the discovery check and the credential check each print a `FAIL` line, and the checks above and below still run.
 - Break-glass: `GET /api/v1/user` with HTTP Basic must answer 200 as the declared login. A 401 or 403 is reported as rejected with both readings, a changed password or two-factor authentication enabled on the account. Any other answer, including a redirect, is unproven. The read creates no token and no session.
 - Every request is a GET except the one token request. The output never contains a password or a secret.
+- Metrics store proofs, with `storeProofs` declared: see "Metrics store proofs" at the end of the Authentik smoke section; the section is the same.
 
 ## Govern an Immich instance
 
@@ -835,6 +843,29 @@ breakGlass:
 - Authorization: one real `response_type=code` request per application. It passes only when Authentik redirects to the login flow, or to the exact registered callback with a code and the original state. An `error` in the query or in the fragment fails, and so does any other answer. No redirect is followed.
 - Break-glass: the password goes through the real flow executor, the way the browser submits it, and passing means Authentik moved past the password stage. A second factor is never answered, because that would spend a printed code. When the flow has no second factor and logs the account in, the tool checks the session identifies the account and then runs the invalidation flow to end it; if it cannot show that the session is gone, the check fails.
 - A finding starts with `REJECTED` when the service answered about the thing checked, and with `UNPROVEN` when the check could not run. Nothing unproven is reported healthy. Every request is a GET except the flow executor answers of the break-glass check. The output never contains the password, a cookie or a token.
+
+#### Metrics store proofs
+
+Both smoke commands accept the same optional `storeProofs` section, which asks a Prometheus-compatible metrics store questions that only the store can answer, such as whether the application's scrape target is up, whether a database exporter's credential works, or how many times the database refused a wrong credential. Nothing about the metrics is built in: the queries, thresholds and wording are the site's.
+
+```yaml
+storeProofs:
+  store: https://metrics.example.test
+  bearerRef: METRICS_STORE_BEARER
+  queries:
+    - name: app-scraped
+      query: 'up{job="app"}'
+      expect: "== 1"
+      failure: the application is not scraped
+    - name: wrong-credential-refused
+      query: 'count(refused_logins)'
+      expect: '> 0'
+      failure: the database accepted the wrong credential
+```
+
+`store` is an HTTPS endpoint (plain HTTP only for a loopback address) with an optional base path, no credentials, query or fragment. `bearerRef` is optional and names the environment variable that holds a bearer credential; it is sent only to the store. Each query has a unique `name`, an instant `query`, an `expect` of one operator (`==`, `!=`, `>=`, `<=`, `>`, `<`) and a finite number (quote it, because a leading `>` is YAML syntax), and the `failure` text that the report adds when the proof fails. An absent section changes nothing. The whole section is validated before any credential is read or request is sent, and the questions are sent through the same read-only query client as `inventory metrics query`.
+
+Every series that a query returns must satisfy the comparison. A query that returns no series proves nothing and fails; so does an answer that is not a vector or scalar of numbers, and `NaN` satisfies no comparison. A store that answers an error status, such as 401 for a wrong bearer, or does not answer within `--timeout` leaves the proof unproven, and once the store cannot be reached the remaining queries are reported unproven without being asked. An unset, placeholder or malformed bearer variable runs no proof. The output never contains the credential.
 
 ### Controller WebSocket sessions
 
