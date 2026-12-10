@@ -38,6 +38,10 @@ tool's own suite runs a command with `--root ""` to prove that the tool uses the
 `SharedKernel.CommandLine.Analyzers.Tests.Unit` compiles synthetic tools in process and checks that the thin-wrapper rules
 report direct HTTP requests and types besides the entry point type, for top-level statements and an explicit `Main` alike.
 
+`SharedKernel.Mediator.Benchmarks.Tests.Unit` tests the analyzer regression harness, not its timings. It checks that every
+shipped diagnostic analyzer has one workload that compiles and makes it report, that the committed baseline holds exactly
+the measured suites, and that the gate's statistics, verdicts, retry and baseline combination decide correctly.
+
 `SharedKernel.VictoriaMetrics.Tests.Unit` checks the native instant query route, source timestamps, ambiguous signals and redacted transport failures.
 
 `SharedKernel.PostgreSql.Tests.Unit` checks the unquoted PostgreSQL identifier rule in process: the accepted shape, the 63-byte

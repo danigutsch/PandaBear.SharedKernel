@@ -1,8 +1,11 @@
 {
   "version": 1,
-  "sutRoots": ["src", "tools"],
+  "sutRoots": ["benchmarks", "src", "tools"],
   "testRoots": ["tests"],
   "suts": [
+    {"path":"benchmarks/SharedKernel.IO.Benchmarks/SharedKernel.IO.Benchmarks.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
+    {"path":"benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Mediator.Benchmarks.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"benchmarks/SharedKernel.Results.Benchmarks/SharedKernel.Results.Benchmarks.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.AI/SharedKernel.AI.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.ApiVersioning.AspNetCore/SharedKernel.ApiVersioning.AspNetCore.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.ApiVersioning/SharedKernel.ApiVersioning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -289,6 +292,13 @@
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Aspire.CodeFixes/SharedKernel.Aspire.CodeFixes.csproj","type":"Unit","dependency":"in-process","capabilities":["AspireCodeFixProvider"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Mediator.Benchmarks.Tests.Unit/SharedKernel.Mediator.Benchmarks.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Mediator.Benchmarks.csproj","type":"Unit","dependency":"in-process","capabilities":["AnalyzerRegressionGate","AnalyzerWorkloads"],"lane":"library"}
       ]
     },
     {

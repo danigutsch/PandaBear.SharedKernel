@@ -31,13 +31,16 @@ internal sealed class AnalyzerRegressionWorkload(DiagnosticAnalyzer analyzer, st
     /// <summary>Gets the additional files that the analyzer reads through its options.</summary>
     public ImmutableArray<AdditionalText> AdditionalFiles { get; init; } = [];
 
+    /// <summary>Gets the diagnostic severities that the synthetic project sets, for rules that are disabled by default.</summary>
+    public ImmutableDictionary<string, ReportDiagnostic> DiagnosticOptions { get; init; } = ImmutableDictionary<string, ReportDiagnostic>.Empty;
+
     /// <summary>Creates the compilation of the synthetic project.</summary>
     public CSharpCompilation CreateCompilation()
     {
         var compilation = AssemblyName is null
             ? BenchmarkCompilationFactory.CreateCompilation(Source)
             : BenchmarkCompilationFactory.CreateCompilation(Source, AssemblyName);
-        return compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind));
+        return compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind).WithSpecificDiagnosticOptions(DiagnosticOptions));
     }
 
     /// <summary>Runs the analyzer over a compilation with the additional files of the workload.</summary>

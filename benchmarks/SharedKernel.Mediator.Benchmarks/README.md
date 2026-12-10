@@ -111,18 +111,28 @@ dotnet run --project benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Me
 
 ## Repository analyzer regression baselines
 
-The benchmark measures twelve shipped diagnostic analyzers across small
+The benchmark measures all fourteen shipped diagnostic analyzers across small
 (10), medium (100) and large (500) synthetic workloads. The corpus covers ASP.NET
 Core endpoint binding and service boundaries, Aspire image tags, Blazor
 component injection, thin command-line tool wrappers, Domain clock usage, EF
 Core unique indexes, IO buffering, Mediator dispatch, ignored Results, Style
-rules and Testing conventions. Inputs produce diagnostics and use real compiler
+rules, elided awaits, cognitive complexity and Testing conventions. Inputs produce diagnostics and use real compiler
 references with a source fixture for the EF Core index symbols. A workload can
 carry additional files, an assembly name and an output kind: the service
 boundary workload supplies an in-memory `ServiceBoundaries.txt` and a
-catalogued assembly name, and the tool wrapper workload compiles an executable
-with an entry point. `CognitiveComplexityAnalyzer` and `RequireAsyncAnalyzer`
-have no workload yet.
+catalogued assembly name, the tool wrapper workload compiles an executable
+with an entry point, and the cognitive complexity workload sets `SKSTYLE020`,
+which is disabled by default, to `info`. A rule that is disabled in the
+synthetic project does not run at all, so its suite would measure nothing.
+
+[The unit tests](../../tests/SharedKernel.Mediator.Benchmarks.Tests.Unit/SharedKernel.Mediator.Benchmarks.Tests.Unit.csproj)
+check the harness rather than the timings. Every shipped diagnostic analyzer
+must have exactly one workload; each workload must compile without errors and
+make its analyzer report more diagnostics as it grows; the committed baseline
+must hold exactly the measured suites and settings. The order statistics, the
+per-suite verdicts, the timing-only retry and the combination of collections
+are tested with chosen values, because a wrong decision there passes or fails
+the gate whatever the machine measured.
 
 Timing starts after compilation setup. Ten warmups precede nine samples of
 three fresh analyzer-driver runs with concurrent analysis disabled. Results
@@ -237,16 +247,16 @@ file over [the committed baseline](analyzer-baseline.json), review the
 difference and commit it with the run link. Pull requests and the weekly
 schedule always run `check`.
 
-The baseline covers 36 suites. It is the median of five samples collected on
+The baseline covers 42 suites. It is the median of five samples collected on
 December 10, 2026 with SDK `11.0.101` and .NET `11.0.0` on GitHub Actions
 Ubuntu `26.04.1 LTS` x64. The runners had three CPU models: two AMD EPYC
-9V74, two AMD EPYC 7763 and one AMD EPYC 9V45. Across the five samples, the
-paired CPU ratio of a suite varied by 9.8% at the median and 29% at most
-(largest over smallest), and the paired elapsed ratio by 8.8% and 28%. No
-sample was more than 1.2 times the combined median for either ratio, or more
-than 1.12 times it for allocation, which leaves room below the 1.5 and 1.2
-limits.
-[Baseline collection](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48571533746)
+9V74, two AMD EPYC 7763 and one Intel Xeon Platinum 8370C. Across the five
+samples, the paired CPU ratio of a suite varied by 7.5% at the median and 26%
+at most (largest over smallest), and the paired elapsed ratio by 9.4% and 47%.
+No sample was more than 1.13 times the combined median for the gated CPU
+ratio, or more than 1.14 times it for allocation, which leaves room below the
+1.5 and 1.2 limits. The ungated elapsed ratio reached 1.39 times.
+[Baseline collection](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48606105411)
 
 Refresh the versioned baseline after reviewing workload or rule changes, a
 change of the gate metric or a measured intentional cost. Record the reason

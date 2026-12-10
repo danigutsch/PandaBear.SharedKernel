@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using Microsoft.CodeAnalysis;
 using SharedKernel.Aspire.Analyzers;
@@ -33,6 +34,8 @@ internal static class AnalyzerRegressionWorkloads
             }
         }
         """;
+
+    private const string CognitiveComplexityRule = "SKSTYLE020";
 
     private const string ServiceAssemblyName = "Contoso.Orders.Api";
 
@@ -103,6 +106,52 @@ internal static class AnalyzerRegressionWorkloads
                 """)),
         new(new StyleAnalyzer(),
             Repeat(sourceCount, static id => $"public class Clock{id} {{ public object ReadAsync() => DateTimeOffset.UtcNow; }}")),
+        new(new RequireAsyncAnalyzer(),
+            Repeat(sourceCount, static id => $$"""
+                public sealed class Relay{{id}}
+                {
+                    public Task Pause(CancellationToken cancellationToken) => Task.Delay(1, cancellationToken);
+                }
+                """)),
+        new(new CognitiveComplexityAnalyzer(),
+            Repeat(sourceCount, static id => $$"""
+                public sealed class Router{{id}}
+                {
+                    public int Route(int[] items, bool strict)
+                    {
+                        var total = 0;
+                        foreach (var item in items)
+                        {
+                            if (item > 0)
+                            {
+                                for (var index = 0; index < item; index++)
+                                {
+                                    if (strict && index % 2 == 0)
+                                    {
+                                        total += index;
+                                    }
+                                    else if (index > 10 || !strict)
+                                    {
+                                        total -= index;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                while (total > 100)
+                                {
+                                    total = strict ? total / 2 : total - 1;
+                                }
+                            }
+                        }
+
+                        return total;
+                    }
+                }
+                """))
+        {
+            DiagnosticOptions = ImmutableDictionary<string, ReportDiagnostic>.Empty.Add(CognitiveComplexityRule, ReportDiagnostic.Info),
+        },
         new(new TestingAnalyzer(),
             "namespace Xunit { public class FactAttribute : Attribute {} } namespace Cases {"
             + Repeat(sourceCount, static id => $"public class Case{id} {{ [Xunit.Fact] public void BadName() {{ var sut = new object(); }} }}")

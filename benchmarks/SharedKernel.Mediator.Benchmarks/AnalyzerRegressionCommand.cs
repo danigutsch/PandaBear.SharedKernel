@@ -52,7 +52,8 @@ internal static class AnalyzerRegressionCommand
         CombinedRuns: 1,
         Measurements: []);
 
-    private static IEnumerable<(string Suite, AnalyzerRegressionWorkload Workload)> Suites() =>
+    /// <summary>Lists every measured suite: each workload at each source count, named after its analyzer and count.</summary>
+    public static IEnumerable<(string Suite, AnalyzerRegressionWorkload Workload)> Suites() =>
         from sourceCount in SourceCounts
         from workload in AnalyzerRegressionWorkloads.Create(sourceCount)
         select (workload.Analyzer.GetType().Name + "/" + sourceCount.ToString(CultureInfo.InvariantCulture), workload);
