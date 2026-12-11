@@ -10,7 +10,12 @@ internal sealed class AuthentikPeopleFixture : IDisposable
     internal const string Declaration = """
         version: 1
         server: https://auth.test
-        tokenRef: AK_TOKEN_REF
+        operator:
+          account: operator-example
+          tokenRef: AK_TOKEN_REF
+        delegate:
+          account: helper
+          tokenRef: AK_DELEGATE_REF
         people:
           adminGroup: admins
           handoff:
@@ -46,7 +51,7 @@ internal sealed class AuthentikPeopleFixture : IDisposable
     }
 
     /// <summary>Runs one people command and returns its exit code and complete transcript, which is checked for secrets.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token)
+    internal async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
     {
         var path = PathOf("private-authentik.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -66,7 +71,7 @@ internal sealed class AuthentikPeopleFixture : IDisposable
         string? Secret(string reference)
         {
             SecretReads++;
-            return reference == "AK_TOKEN_REF" ? token : null;
+            return reference switch { "AK_TOKEN_REF" => token, "AK_DELEGATE_REF" => delegateToken, _ => null };
         }
     }
 

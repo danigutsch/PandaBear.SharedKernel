@@ -11,10 +11,10 @@ internal static class AuthentikSchema
     internal static AuthentikService Read(JsonObject node)
     {
         var standby = node.Remove("standby", out var mode) ? Text(Fields(mode, "standby", "systemIdentifier")["systemIdentifier"], "systemIdentifier") : null;
-        Fields(node, "Authentik service", "id", "host", "type", "storageRoot", "database", "httpNetwork", "httpPort", "externalUrl", "adminEmail", "signingKey", "bindings", "blueprints", "applications");
+        Fields(node, "Authentik service", "id", "host", "type", "storageRoot", "database", "httpNetwork", "httpPort", "externalUrl", "adminEmail", "adminUsername", "signingKey", "bindings", "blueprints", "applications");
         string Field(string name) => Text(node[name], name);
         var signing = Fields(node["signingKey"], "signing key", "parameter", "secret");
-        var identity = new AuthentikConfiguration(Field("adminEmail"), Password(signing), Sequence(node, "bindings", Binding),
+        var identity = new AuthentikConfiguration(Field("adminEmail"), Field("adminUsername"), Password(signing), Sequence(node, "bindings", Binding),
             Sequence(node, "blueprints", Blueprint), Sequence(node, "applications", Application));
         return new AuthentikService(Field("id"), Field("host"), Field("storageRoot"), Field("database"), new ServiceHttpEndpoint(Field("httpNetwork"), Integer(node, "httpPort")),
             Absolute(node, "externalUrl"), identity)

@@ -16,7 +16,7 @@ internal static class AuthentikMfaResetOperator
         var person = new Option<string>("--person") { Required = true, Description = "The declared username whose devices are deleted." };
         var ack = new Option<bool>("--ack") { Description = "Actually delete. Without it nothing changes." };
         var command = new Command("mfa-reset", "Delete one declared person's authenticator devices so that they enroll again at their next login. A dry run without --ack.") { site, person, ack };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null),
+        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Delegate),
             (api, declared, token) => Reset(args.InvocationConfiguration.Output, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token), ct));
         parent.Subcommands.Add(command);
     }

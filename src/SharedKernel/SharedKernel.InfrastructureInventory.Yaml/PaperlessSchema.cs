@@ -16,8 +16,13 @@ internal static class PaperlessSchema
         string Field(string name) => Text(node[name], name);
         var owner = Fields(node["owner"], "owner", "username", "email", "password");
         var account = new PaperlessOwner(Text(owner["username"], "username"), Text(owner["email"], "email"), Password(owner["password"], "password"));
-        var read = Fields(node["readback"], "readback", "tokenSecret", "documentId", "originalBytes", "originalSha256");
-        var receipt = new PaperlessReceipt(Text(read["tokenSecret"], "tokenSecret"), Integer(read, "documentId"), Integer(read, "originalBytes"), Text(read["originalSha256"], "originalSha256"));
+        var readNode = node["readback"] as JsonObject;
+        var reader = readNode is not null && readNode.Remove("user", out var user) ? Text(user, "user") : null;
+        var read = Fields(readNode, "readback", "tokenSecret", "documentId", "originalBytes", "originalSha256");
+        var receipt = new PaperlessReceipt(Text(read["tokenSecret"], "tokenSecret"), Integer(read, "documentId"), Integer(read, "originalBytes"), Text(read["originalSha256"], "originalSha256"))
+        {
+            Username = reader
+        };
         var worker = Fields(node["consumer"], "consumer", "pollingSeconds", "stabilitySeconds", "workers", "threadsPerWorker");
         var consumer = new PaperlessConsumer(Integer(worker, "pollingSeconds"), Integer(worker, "stabilitySeconds"), Integer(worker, "workers"), Integer(worker, "threadsPerWorker"));
         var settings = new PaperlessSettings(account, Password(node["signingKey"], "signingKey"), Password(node["databasePassword"], "databasePassword"), oidc,

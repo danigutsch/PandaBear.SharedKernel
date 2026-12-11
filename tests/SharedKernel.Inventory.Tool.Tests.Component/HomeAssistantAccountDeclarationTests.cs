@@ -10,6 +10,10 @@ public sealed class HomeAssistantAccountDeclarationTests
     [InlineData("username: alex", "username: 'a lex'")]
     [InlineData("passwordRef: PERSON_ALEX", "passwordRef: PERSON_BLAKE")]
     [InlineData("passwordRef: PERSON_ALEX", "passwordRef: OWNER_CREDENTIAL")]
+    [InlineData("username: alex", "username: " + FakeHomeAssistant.AdministratorLogin)]
+    [InlineData("username: alex", "username: " + FakeHomeAssistant.ReaderLogin)]
+    [InlineData("passwordRef: PERSON_ALEX", "passwordRef: ADMIN_CREDENTIAL")]
+    [InlineData("passwordRef: PERSON_ALEX", "passwordRef: READER_CREDENTIAL")]
     [InlineData("passwordRef: PERSON_ALEX", "passwordRef: A=B")]
     [InlineData("name: Alex Example", "name: ' Alex'")]
     [InlineData("name: Alex Example", "name: Alex Example\n    extra: field")]
@@ -24,6 +28,27 @@ public sealed class HomeAssistantAccountDeclarationTests
         (await f.Run("accounts", "apply", f.Declaration(people))).ExitCode.ShouldBe(1);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Exactly_fifty_people_are_accepted()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        var people = "people:\n" + string.Concat(Enumerable.Range(0, 50).Select(static i => $"  - username: p{i}\n    name: P {i}\n    passwordRef: REF_{i}\n"));
+        var site = await HomeAssistantSiteFile.Read(f, f.Declaration(people));
+        site.People.ShouldNotBeNull().Count.ShouldBe(50);
+    }
+
+    [Theory]
+    [InlineData("username: alex", "username: ")]
+    [InlineData("name: Alex Example", "name: ")]
+    public async Task A_person_login_or_name_may_be_255_characters_long_but_not_256(string source, string prefix)
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        var declaration = f.Declaration();
+        (await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 255), StringComparison.Ordinal))).People.ShouldNotBeNull().Count.ShouldBe(2);
+        Func<Task> read = async () => await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 256), StringComparison.Ordinal));
+        await read.ShouldThrow<FormatException>();
     }
 
     [Fact]

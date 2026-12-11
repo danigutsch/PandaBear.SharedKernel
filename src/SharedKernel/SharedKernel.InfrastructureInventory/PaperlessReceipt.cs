@@ -5,4 +5,8 @@ namespace SharedKernel.InfrastructureInventory;
 /// <param name="DocumentId">Expected document primary key.</param>
 /// <param name="OriginalBytes">Exact size of the original file.</param>
 /// <param name="OriginalSha256">Expected SHA-256 of the actual original bytes.</param>
-public sealed record PaperlessReceipt(string TokenSecret, int DocumentId, int OriginalBytes, string OriginalSha256);
+public sealed record PaperlessReceipt(string TokenSecret, int DocumentId, int OriginalBytes, string OriginalSha256)
+{
+    /// <summary>Gets the username of the ordinary account that owns the document-read token, or <see langword="null"/> when the site has not declared it; the document readback refuses to run without it.</summary>
+    public string? Username { get; init; }
+}

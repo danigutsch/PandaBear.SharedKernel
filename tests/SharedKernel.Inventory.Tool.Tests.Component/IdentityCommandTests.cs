@@ -41,7 +41,7 @@ public sealed class IdentityCommandTests
             {
                 return new HttpResponseMessage(scenario == "refused" ? HttpStatusCode.Forbidden : HttpStatusCode.OK)
                 {
-                    Content = new StringContent("""{"user":{"username":"akadmin","is_superuser":true}}""")
+                    Content = new StringContent("""{"user":{"username":"operator-example","is_superuser":true}}""")
                 };
             }
 

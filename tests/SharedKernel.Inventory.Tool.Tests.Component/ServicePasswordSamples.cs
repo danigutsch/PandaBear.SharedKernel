@@ -13,7 +13,7 @@ internal static class ServicePasswordSamples
 
     /// <summary>Builds an identity service declaring a signing key and two operator bindings.</summary>
     internal static AuthentikService Identity() => new("identity", "host", "/srv/test/identity", "store", new("lan", 9000), new Uri("https://id.example.invalid"),
-        new("admin@example.invalid", new("sign-key", "vault.sops.yaml#sign"),
+        new("admin@example.invalid", "operator-example", new("sign-key", "vault.sops.yaml#sign"),
             [new("AK_OTHER", new("other-pass", "vault.sops.yaml#other")), new("AK_ADMIN_TOKEN", new("admin-token", "vault.sops.yaml#token"))], [], []));
 
     /// <summary>Decrypts every reference to the bytes mapped for it, recording the returned secrets.</summary>

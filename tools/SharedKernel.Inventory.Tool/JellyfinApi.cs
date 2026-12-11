@@ -60,7 +60,8 @@ internal sealed class JellyfinApi
         var answer = response.IsSuccessStatusCode ? await Read(response, ct).ConfigureAwait(false) : throw Failure(response.StatusCode);
         return answer is JsonObject body && body["AccessToken"] is JsonValue token && token.TryGetValue<string>(out var text) && text.Length > 0
             && body["User"]?["Id"] is JsonValue id && id.TryGetValue<string>(out var userId) && userId.Length > 0
-                ? new JellyfinSession(text, userId) : throw new InvalidDataException("The server accepted the sign-in but returned no access token.");
+                ? new JellyfinSession(text, userId, body["User"]?["Name"] is JsonValue reported && reported.TryGetValue<string>(out var reportedName) ? reportedName : null,
+                    body["User"]?["Policy"]?["IsAdministrator"] is JsonValue flag && flag.TryGetValue<bool>(out var administrator) ? administrator : null) : throw new InvalidDataException("The server accepted the sign-in but returned no access token.");
     }
 
     /// <summary>Sends one request and returns the JSON answer, or <see langword="null"/> for an empty body.</summary>

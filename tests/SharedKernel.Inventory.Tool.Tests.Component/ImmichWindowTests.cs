@@ -70,7 +70,7 @@ public sealed class ImmichWindowTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("id-a: ", StringComparison.Ordinal);
         result.Output.ShouldContain("0 of 1 candidate(s) verified; the output file was left as it was.", StringComparison.Ordinal);
-        f.Server.Requests.ShouldBeEmpty("a photo with a known gap needs no request");
+        f.Server.Requests.Select(static request => request.Path).ShouldBe(["users/me"], "a photo with a known gap needs no request beyond the check of the key's owner");
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public sealed class ImmichWindowTests
         f.Environment["IMMICH_KEY_REF"] = FakeImmich.ApiKey;
         (await ImmichWindowFiles.Verify(f, candidates, [report, Path.Join(f.Root, "absent.json")], output)).Output.ShouldContain("No such report:", StringComparison.Ordinal);
         (await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root), [report], output)).Output.ShouldContain("lists no identifiers", StringComparison.Ordinal);
-        (await f.RunWith(ImmichDeclarations.Replace("  apiKeyRef: IMMICH_KEY_REF\n", string.Empty), ["photos", "verify-window", "--site", "{site}", "--candidates", candidates, "--reports", report, "--out", output], CancellationToken.None)).Output.ShouldContain("has no photos.apiKeyRef.", StringComparison.Ordinal);
+        (await f.RunWith(ImmichDeclarations.Replace("  apiKeyRef: IMMICH_KEY_REF\n  email: photos@example.test\n", string.Empty), ["photos", "verify-window", "--site", "{site}", "--candidates", candidates, "--reports", report, "--out", output], CancellationToken.None)).Output.ShouldContain("has no photos.apiKeyRef.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
 

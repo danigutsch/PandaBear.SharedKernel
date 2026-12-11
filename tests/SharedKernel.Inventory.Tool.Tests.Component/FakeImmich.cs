@@ -101,6 +101,15 @@ internal sealed class FakeImmich
     internal IEnumerable<(string Method, string Path, string? Body, string? Bearer, string? Key)> Writes
         => Requests.Where(static r => r.Method != "GET" && !r.Path.EndsWith("bulk-upload-check", StringComparison.Ordinal) && !r.Path.EndsWith("auth/login", StringComparison.Ordinal) && !r.Path.EndsWith("auth/logout", StringComparison.Ordinal));
 
+    /// <summary>Gets or sets the email of the account that owns the API key.</summary>
+    internal string KeyOwnerEmail { get; set; } = "photos@example.test";
+
+    /// <summary>Gets or sets a value indicating whether the owner of the API key is an administrator.</summary>
+    internal bool KeyOwnerIsAdmin { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the API key may read its own account.</summary>
+    internal bool KeyMayReadAccount { get; set; } = true;
+
     /// <summary>Adds an account other than the administrator.</summary>
     internal void AddUser(string id, string email, bool isAdmin) => users.Add(new JsonObject { ["id"] = id, ["email"] = email, ["name"] = id, ["isAdmin"] = isAdmin });
 
@@ -143,7 +152,7 @@ internal sealed class FakeImmich
         }
 
         var body = isJson && bytes!.Length > 0 ? JsonNode.Parse(bytes) : null;
-        var authorized = (bearer is not null && tokens.ContainsKey(bearer)) || (key == ApiKey && path.EndsWith("bulk-upload-check", StringComparison.Ordinal)) || (key == ApiKey && path == "assets");
+        var authorized = path == "server/media-types" || (bearer is not null && tokens.ContainsKey(bearer)) || (key == ApiKey && path.EndsWith("bulk-upload-check", StringComparison.Ordinal)) || (key == ApiKey && path is "assets" or "assets/statistics") || (key == ApiKey && bearer is null && path == "users/me" && KeyMayReadAccount);
         if (path is "server/config" or "auth/login" or "auth/admin-sign-up")
         {
             return Open(path, body as JsonObject);
@@ -197,6 +206,11 @@ internal sealed class FakeImmich
                 tokens.Remove(bearer!);
                 return Reply(HttpStatusCode.OK, """{"successful":true}""");
             case ("GET", "users/me"):
+                if (bearer is null)
+                {
+                    return Reply(HttpStatusCode.OK, new JsonObject { ["email"] = KeyOwnerEmail, ["name"] = "Photos", ["isAdmin"] = KeyOwnerIsAdmin }.ToJsonString());
+                }
+
                 return Reply(HttpStatusCode.OK, new JsonObject { ["email"] = AdminEmail, ["name"] = AdminName, ["isAdmin"] = true }.ToJsonString());
             case ("PUT", "users/me"):
                 AdminName = body!["name"]!.GetValue<string>();

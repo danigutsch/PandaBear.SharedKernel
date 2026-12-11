@@ -12,7 +12,7 @@ public sealed class HomeAssistantAccountsTests
         result.Output.ShouldContain("create: alex", StringComparison.Ordinal);
         result.Output.ShouldContain("create: blake", StringComparison.Ordinal);
         f.Appliance.Writes.ShouldBeEmpty();
-        f.SecretReads.ShouldBe(["OWNER_CREDENTIAL"]);
+        f.SecretReads.ShouldBe(["ADMIN_CREDENTIAL"]);
     }
 
     [Fact]
@@ -104,15 +104,40 @@ public sealed class HomeAssistantAccountsTests
     }
 
     [Fact]
+    public async Task Apply_refuses_the_whole_plan_when_a_later_person_is_the_owner()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        f.Appliance.Add("blake", "owner-person", owner: true);
+        var result = await f.Run("accounts", "apply");
+        result.ExitCode.ShouldBe(1, result.Output);
+        result.Output.ShouldContain("refuse-owner: blake", StringComparison.Ordinal);
+        result.Output.ShouldContain("A declared login is the permanent owner. Nothing was changed.", StringComparison.Ordinal);
+        f.Appliance.Writes.ShouldBeEmpty();
+        f.Appliance.Login("alex", HomeAssistantApplianceFixture.AlexPassword).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_promotion_that_is_acknowledged_but_ineffective_fails_the_independent_readback()
+    {
+        using var f = new HomeAssistantApplianceFixture();
+        f.Appliance.Add("alex", "chosen-by-the-person", admin: false);
+        f.Appliance.Add("blake", HomeAssistantApplianceFixture.BlakePassword);
+        f.Appliance.IgnoreWrites = true;
+        var result = await f.Run("accounts", "apply");
+        result.ExitCode.ShouldBe(1, result.Output);
+        f.Appliance.Login("alex", "chosen-by-the-person").ShouldNotBeNull().Groups.ShouldNotContain("system-admin");
+    }
+
+    [Fact]
     public async Task A_wrong_owner_credential_fails_before_any_change()
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Secrets["OWNER_CREDENTIAL"] = "wrong-owner-secret";
-        var result = await f.Run("accounts", "apply");
+        var result = await f.Run("accounts", "apply", reset: true);
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldNotContain("wrong-owner-secret", StringComparison.Ordinal);
         f.Appliance.Commands.ShouldBeEmpty();
-        f.Appliance.Users.ShouldHaveSingleItem();
+        f.Appliance.Users.Count.ShouldBe(3);
     }
 
     [Fact]
@@ -123,9 +148,9 @@ public sealed class HomeAssistantAccountsTests
         (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
         f.Appliance.Writes.ShouldBeEmpty();
         f.Appliance.Commands.ShouldNotBeEmpty();
-        f.Appliance.Users.ShouldHaveSingleItem();
+        f.Appliance.Users.Count.ShouldBe(3);
         f.Appliance.Commands.Clear();
-        f.Secrets.Remove("OWNER_CREDENTIAL");
+        f.Secrets.Remove("ADMIN_CREDENTIAL");
         (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
         f.Appliance.Commands.ShouldBeEmpty();
     }
@@ -161,7 +186,7 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "apply");
         result.ExitCode.ShouldBe(1);
         result.Output.Contains("could not be removed", StringComparison.Ordinal).ShouldBe(!removable);
-        f.Appliance.Users.Count.ShouldBe(removable ? 1 : 2);
+        f.Appliance.Users.Count.ShouldBe(removable ? 3 : 4);
         f.Appliance.Writes.Count(static type => type == "config/auth/create").ShouldBe(1);
     }
 

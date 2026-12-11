@@ -15,7 +15,7 @@ public sealed class OpenCloudRestoreTests
         result.Exit.ShouldBe(0, result.Error);
         result.Output.ShouldContain("ok: admin authenticated, 2 drive(s) served, 1 declared file(s) verified", StringComparison.Ordinal);
         fixture.Server.Requests.Select(request => request.Method).Distinct().ShouldBe(["GET"]);
-        fixture.Server.Requests.Select(request => request.Target).ShouldBe(["/graph/v1.0/me", "/graph/v1.0/drives", "/remote.php/webdav/Documents/sentinel.txt"]);
+        fixture.Server.Requests.Select(request => request.Target).ShouldBe(["/graph/v1.0/me?%24expand=appRoleAssignments", "/graph/v1.0/drives", "/remote.php/webdav/Documents/sentinel.txt"]);
         fixture.Server.Requests.All(request => request.Account == "admin").ShouldBeTrue();
     }
 
@@ -24,7 +24,7 @@ public sealed class OpenCloudRestoreTests
     {
         using var fixture = new OpenCloudRestoreFixture();
 
-        var result = await fixture.Verify("version: 1\nserver: https://scratch.example.test/\nconfigDir: " + fixture.ConfigDirectory + "\naccount: admin\n");
+        var result = await fixture.Verify("version: 1\nserver: https://scratch.example.test/\nappTokenFile: " + fixture.TokenFile + "\naccount: admin\n");
 
         result.Exit.ShouldBe(0, result.Error);
         result.Output.ShouldContain("0 declared file(s) verified", StringComparison.Ordinal);
@@ -118,17 +118,68 @@ public sealed class OpenCloudRestoreTests
     }
 
     [Fact]
-    public async Task A_login_that_is_refused_means_the_config_and_the_identity_store_disagree()
+    public async Task Exactly_the_declared_minimum_of_drives_passes()
     {
         using var fixture = new OpenCloudRestoreFixture();
-        fixture.Server.AcceptPassword = false;
+        fixture.Server.Drives = 3;
+
+        var result = await fixture.Verify(fixture.Declaration(drives: "minimumDrives: 3"));
+
+        result.Exit.ShouldBe(0, result.Error);
+    }
+
+    [Fact]
+    public async Task The_administrator_role_is_refused_even_next_to_an_ordinary_role()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.OtherRoleIds.Add("d7beeea8-8ff4-406b-8fb6-ab2dd81e6b11");
+        fixture.Server.RoleId = "71881883-1768-46bd-a24d-a356a2afdf7f";
 
         var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(2);
+        result.Error.ShouldContain("holds the administrator role", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_login_that_is_refused_means_the_token_and_the_identity_store_disagree()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        var path = await fixture.WritePrivate("stale.token", "stale-token\n");
+
+        var result = await fixture.Verify(fixture.Declaration(token: path));
 
         result.Exit.ShouldBe(1);
         result.Error.ShouldContain("answered 401", StringComparison.Ordinal);
         result.Error.ShouldContain("do not describe the same install", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task An_account_with_the_administrator_role_is_refused_before_anything_else_is_read()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.RoleId = "71881883-1768-46bd-a24d-a356a2afdf7f";
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(2);
+        result.Error.ShouldContain("Refused: OpenCloud account 'admin' holds the administrator role", StringComparison.Ordinal);
+        result.Error.ShouldContain("Nothing was read.", StringComparison.Ordinal);
+        fixture.Server.Requests.Select(request => request.Target).ShouldBe(["/graph/v1.0/me?%24expand=appRoleAssignments"]);
+    }
+
+    [Fact]
+    public async Task An_answer_without_role_assignments_is_a_failure_and_never_a_pass()
+    {
+        using var fixture = new OpenCloudRestoreFixture();
+        fixture.Server.OmitRoles = true;
+
+        var result = await fixture.Verify(fixture.Declaration());
+
+        result.Exit.ShouldBe(1);
+        result.Error.ShouldContain("did not report the role of admin", StringComparison.Ordinal);
+        fixture.Server.Requests.Select(request => request.Target).ShouldBe(["/graph/v1.0/me?%24expand=appRoleAssignments"]);
     }
 
     [Fact]

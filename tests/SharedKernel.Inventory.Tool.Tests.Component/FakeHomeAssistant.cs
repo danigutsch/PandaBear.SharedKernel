@@ -12,6 +12,14 @@ internal sealed class FakeHomeAssistant : IDisposable
     internal const string OwnerLogin = "emergency";
     /// <summary>The owner's password.</summary>
     internal const string OwnerPassword = "owner-fixture-secret";
+    /// <summary>The administrator's login.</summary>
+    internal const string AdministratorLogin = "operations";
+    /// <summary>The administrator's password.</summary>
+    internal const string AdministratorPassword = "administrator-fixture-secret";
+    /// <summary>The ordinary reader's login.</summary>
+    internal const string ReaderLogin = "observer";
+    /// <summary>The ordinary reader's password.</summary>
+    internal const string ReaderPassword = "reader-fixture-secret";
     private const string FlowPath = "/api/config/config_entries/flow/";
     private readonly HttpListener listener;
     private readonly CancellationTokenSource stop = new();
@@ -23,7 +31,9 @@ internal sealed class FakeHomeAssistant : IDisposable
     internal FakeHomeAssistant()
     {
         (listener, Port) = LoopbackHttpListener.Start();
-        Add(OwnerLogin, OwnerPassword, owner: true);
+        Add(OwnerLogin, OwnerPassword, owner: true).Name = "Declared site owner";
+        Add(AdministratorLogin, AdministratorPassword).Name = "Declared administrator";
+        Add(ReaderLogin, ReaderPassword, admin: false).Name = "Declared reader";
         serving = Task.Run(Accept);
     }
 

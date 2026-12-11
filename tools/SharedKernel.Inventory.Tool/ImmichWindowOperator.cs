@@ -43,6 +43,12 @@ internal sealed class ImmichWindowOperator(Func<HttpMessageHandler>? openTranspo
         }
 
         api.ApiKey = key.Trim();
+        if (await ImmichCaller.Refusal(api, site.Photos.Email!, ct).ConfigureAwait(false) is { } refusal)
+        {
+            await io.Error.WriteLineAsync(refusal.AsMemory(), ct).ConfigureAwait(false);
+            return 2;
+        }
+
         return await ImmichWindowReport.Write(io, files.Output, inputs.Candidates, await ImmichWindowCheck.Run(api, site.Photos, inputs.Candidates, inputs.Rows, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 }

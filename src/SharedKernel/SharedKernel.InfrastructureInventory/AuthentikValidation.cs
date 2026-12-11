@@ -33,6 +33,11 @@ internal static class AuthentikValidation
             errors.Add(field + ".adminEmail", "Supply the local operator email address.");
         }
 
+        if (identity.AdminUsername.Length is < 1 or > 150 || identity.AdminUsername.Any(static ch => char.IsWhiteSpace(ch) || char.IsControl(ch)))
+        {
+            errors.Add(field + ".adminUsername", "Supply the operator username that owns the API token.");
+        }
+
         ServiceValidation.ValidatePassword(identity.SigningKey, secrets, ids, field + ".signingKey", errors);
         ValidateIdentityBindings(identity, secrets, ids, field, errors);
         ValidateIdentityInputs(identity, field, errors);

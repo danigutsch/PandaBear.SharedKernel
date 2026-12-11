@@ -47,7 +47,7 @@ public sealed class HomeAssistantCameraTests
         f.Appliance.Entries.Count.ShouldBe(2);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("GET /api/config/config_entries/flow", StringComparison.Ordinal));
         f.Appliance.Requests.Count(static request => request.StartsWith("DELETE", StringComparison.Ordinal)).ShouldBe(0);
-        f.Appliance.Commands.ShouldBeEmpty();
+        f.Appliance.Writes.ShouldBeEmpty();
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class HomeAssistantCameraTests
 
     [Theory]
     [InlineData("CAMERA_CREDENTIAL")]
-    [InlineData("OWNER_CREDENTIAL")]
+    [InlineData("ADMIN_CREDENTIAL")]
     public async Task A_missing_credential_is_refused_before_any_request(string reference)
     {
         using var f = new HomeAssistantApplianceFixture();

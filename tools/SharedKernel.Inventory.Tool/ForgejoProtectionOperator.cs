@@ -26,7 +26,7 @@ internal sealed class ForgejoProtectionOperator(Func<HttpMessageHandler>? openTr
                 "apply" => "Create or patch the declared rules, then read back and require a match. Never deletes a rule.",
                 _ => "Read branch protection and exit 1 on any drift or refusal."
             }) { site };
-            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("protection", static declared => declared.Rules is not null),
+            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("protection", static declared => declared.Rules is not null, static _ => ForgejoRole.SiteAdmin),
                 (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared, verb, token), ct));
             parent.Subcommands.Add(command);
         }

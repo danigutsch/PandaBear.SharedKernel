@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.Results;
@@ -16,6 +18,11 @@ internal static class PaperlessReadback
     internal static async Task<Result> Check(HttpClient client, PaperlessService service, SecretBytes secret, CancellationToken token)
     {
         var receipt = service.Library.Readback;
+        if (receipt.Username is not { } reader)
+        {
+            return Result.Error("The declaration names no readback.user: the ordinary account that owns the document-read token.");
+        }
+
         var uri = new Uri(service.ExternalUrl, string.Create(CultureInfo.InvariantCulture, $"/api/documents/{receipt.DocumentId}/download/?original=true"));
         try
         {
@@ -34,6 +41,25 @@ internal static class PaperlessReadback
                 return Result.Error("The supplied document-read token is invalid.");
             }
 
+            using var identity = new HttpRequestMessage(HttpMethod.Get, new Uri(service.ExternalUrl, "/api/ui_settings/"));
+            identity.Headers.Authorization = new AuthenticationHeaderValue("Token", credential);
+            using var identified = await client.SendAsync(identity, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (identified.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return Result.Forbidden($"Refused: Paperless account '{reader}' cannot read /api/ui_settings/, which needs the view_uisettings permission; the tool uses it to prove the account is ordinary. Nothing was read.");
+            }
+
+            if (identified.StatusCode != HttpStatusCode.OK)
+            {
+                return Result.Error("The document-read token was not accepted.");
+            }
+
+            var answer = await JsonNode.ParseAsync(await identified.Content.ReadAsStreamAsync(ct).ConfigureAwait(false), cancellationToken: ct).ConfigureAwait(false);
+            if (PaperlessCaller.Refusal(answer, reader) is { } refusal)
+            {
+                return Result.Forbidden(refusal);
+            }
+
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             request.Headers.Authorization = new AuthenticationHeaderValue("Token", credential);
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -48,7 +74,7 @@ internal static class PaperlessReadback
                 return await Matches(source, receipt, ct).ConfigureAwait(false) ? Result.Ok() : Result.Error("The protected original disagreed with the retained receipt.");
             }
         }
-        catch (Exception exception) when (exception.ShouldHandleAsFailure(token) && exception is HttpRequestException or IOException or OperationCanceledException)
+        catch (Exception exception) when (exception.ShouldHandleAsFailure(token) && exception is HttpRequestException or IOException or OperationCanceledException or JsonException or InvalidDataException)
         {
             return Result.Error("The protected original could not be verified.");
         }

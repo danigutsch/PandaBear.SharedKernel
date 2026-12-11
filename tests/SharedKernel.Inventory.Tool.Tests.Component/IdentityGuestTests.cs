@@ -16,7 +16,7 @@ public sealed class IdentityGuestTests
         var site = ServiceArtifactFixture.Site();
         var database = site.Services.OfType<PostgresService>().ShouldHaveSingleItem();
         var identity = new AuthentikService("identity", database.Host, "/srv/test/identity", database.Id,
-            new("lan", 9000), new Uri("https://id.example.invalid"), new("admin@example.invalid", new("sign", "vault.yaml#sign"), [], [], []))
+            new("lan", 9000), new Uri("https://id.example.invalid"), new("admin@example.invalid", "operator-example", new("sign", "vault.yaml#sign"), [], [], []))
         {
             StandbySystemIdentifier = standby ? "123456789" : null
         };
@@ -55,7 +55,7 @@ public sealed class IdentityGuestTests
         var host = site.Hosts[0];
         var address = host.Addresses[0];
         var identity = new AuthentikService("identity", host.Id, "/srv/test/identity", "store",
-            new(address.NetworkId, 9000), new Uri("https://id.example.invalid"), new("admin@example.invalid", new("sign", "vault.yaml#sign"), [], [],
+            new(address.NetworkId, 9000), new Uri("https://id.example.invalid"), new("admin@example.invalid", "operator-example", new("sign", "vault.yaml#sign"), [], [],
                 [new("notebook", "notebook", new Uri("https://notebook.example.invalid/callback"))]));
         var observer = ScriptedProcessRunner.Answering(run =>
         {

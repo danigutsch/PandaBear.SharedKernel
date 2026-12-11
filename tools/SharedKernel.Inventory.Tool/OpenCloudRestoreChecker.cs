@@ -14,16 +14,26 @@ internal sealed class OpenCloudRestoreChecker(OpenCloudGraph graph)
     /// <summary>Checks the login, the account's name, the drive count and every declared sentinel file.</summary>
     internal async Task<OpenCloudRestoreVerdict> Check(OpenCloudRestoreSite site, CancellationToken ct)
     {
-        var me = await graph.Get("graph/v1.0/me", ct).ConfigureAwait(false);
+        var me = await graph.Get("graph/v1.0/me?%24expand=appRoleAssignments", ct).ConfigureAwait(false);
         if (me.Status != HttpStatusCode.OK)
         {
-            return Failed($"GET /graph/v1.0/me answered {(int)me.Status} as {site.Account}: the restored config and the restored identity store do not describe the same install.");
+            return Failed($"GET /graph/v1.0/me answered {(int)me.Status} as {site.Account}: the app token and the restored identity store do not describe the same install.");
         }
 
         var named = (string?)me.Body?["onPremisesSamAccountName"];
         if (named != site.Account)
         {
             return Failed($"Logged in as {site.Account} and was named '{named}'.");
+        }
+
+        if (me.Body?["appRoleAssignments"] is not System.Text.Json.Nodes.JsonArray roles)
+        {
+            return Failed($"GET /graph/v1.0/me did not report the role of {site.Account}, so the account cannot be shown to be ordinary.");
+        }
+
+        if (roles.Any(static role => (string?)role?["appRoleId"] == OpenCloudRoles.Administrator))
+        {
+            return new([], -1, 0, $"Refused: OpenCloud account '{site.Account}' holds the administrator role, but a restore check only reads what one ordinary account is served. Use the app token of an ordinary account. Nothing was read.");
         }
 
         var drives = await graph.Get("graph/v1.0/drives", ct).ConfigureAwait(false);

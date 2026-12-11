@@ -66,6 +66,8 @@ public sealed class AuthentikSiteTests
     [InlineData("httpPort: 9215", "httpPort: 9215\n  standby: true")]
     [InlineData("httpPort: 9215", "httpPort: 9215\n  standby: {systemIdentifier: invalid}")]
     [InlineData("adminEmail:", "unknownField:")]
+    [InlineData("adminUsername: operator-example", "adminUsername: bad name")]
+    [InlineData("adminUsername: operator-example\n", "")]
     public async Task Refuses_unknown_or_unusable_identity_inputs(string from, string to)
     {
         var site = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml"), TestContext.Current.CancellationToken);

@@ -12,7 +12,7 @@ internal static class AuthentikLinksOperator
         var people = new Option<string[]>("--person") { Required = true, AllowMultipleArgumentsPerToken = true, Description = "A declared username to mint a link for; repeat or list several." };
         var file = new Option<string>("--links-file") { Required = true, Description = "Where the links are written, readable only by their owner." };
         var command = new Command("links", "Mint fresh set-password links for the named declared people. Links are single-use and short-lived: mint them at handoff time.") { site, people, file };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null),
+        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Delegate),
             (api, declared, token) => Mint(args.InvocationConfiguration.Output, api, declared.People!, args.GetRequiredValue(people), args.GetRequiredValue(file), token), ct));
         parent.Subcommands.Add(command);
     }

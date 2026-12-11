@@ -33,7 +33,7 @@ public sealed class ForgejoMalformedResponseTests
         using var f = new ForgejoFixture();
         f.Forge.OverrideStatus = status;
         (await f.Run("protection", "verify")).ExitCode.ShouldBe(1);
-        f.Forge.Requests.ShouldHaveSingleItem();
+        f.Forge.Requests.Count.ShouldBe(2);
     }
 
     [Fact]

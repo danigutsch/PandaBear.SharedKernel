@@ -14,11 +14,14 @@ internal sealed record ImmichPhotosDeclaration(string? ApiKeyRef, string DeviceI
 {
     private const int MaxFileMebibytes = 1_048_576;
 
+    /// <summary>Gets the email of the account that owns the API key, which the key must report and which must not be an administrator, or <see langword="null"/> when no key is declared.</summary>
+    internal string? Email { get; init; }
+
     /// <summary>Reads the <c>photos</c> section.</summary>
     /// <exception cref="FormatException">The section contains an unknown or unsupported value.</exception>
     internal static ImmichPhotosDeclaration Read(YamlValue node)
     {
-        var fields = Fields(node, [], ["apiKeyRef", "deviceId", "ignoreDirectories", "maxFileMiB", "minUploadMiBPerSecond", "window"]);
+        var fields = Fields(node, [], ["apiKeyRef", "email", "deviceId", "ignoreDirectories", "maxFileMiB", "minUploadMiBPerSecond", "window"]);
         var device = fields.TryGetValue("deviceId", out var id) ? Text(id) : "sharedkernel-inventory";
         var ignore = fields.TryGetValue("ignoreDirectories", out var list) ? Items(list).Select(Directory).ToArray() : [];
         var mebibytes = fields.TryGetValue("maxFileMiB", out var size) ? Count(size, MaxFileMebibytes) : 4096;
@@ -28,8 +31,17 @@ internal sealed record ImmichPhotosDeclaration(string? ApiKeyRef, string DeviceI
             throw new FormatException("photos declares an invalid device, a repeated directory or a zero size limit or upload rate.");
         }
 
+        var email = fields.TryGetValue("email", out var account) ? Text(account) : null;
+        if (fields.ContainsKey("apiKeyRef") != (email is not null) || (email is not null && (email != email.Trim() || !email.Contains('@', StringComparison.Ordinal) || email.Length > 254)))
+        {
+            throw new FormatException("photos.apiKeyRef and photos.email are declared together: the email names the non-administrator account that owns the key.");
+        }
+
         return new(fields.TryGetValue("apiKeyRef", out var reference) ? ImmichSite.Reference(reference) : null, device, ignore, mebibytes * 1_048_576L, rate,
-            fields.TryGetValue("window", out var window) ? ImmichWindowFormat.Read(window) : ImmichWindowFormat.Default);
+            fields.TryGetValue("window", out var window) ? ImmichWindowFormat.Read(window) : ImmichWindowFormat.Default)
+        {
+            Email = email
+        };
     }
 
     private static string Directory(YamlValue value)

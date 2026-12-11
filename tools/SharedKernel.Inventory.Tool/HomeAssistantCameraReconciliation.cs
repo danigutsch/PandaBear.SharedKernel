@@ -14,8 +14,9 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
         var camera = context.Site.Camera ?? throw new InvalidDataException("No camera is declared.");
         // Neither the application password nor the address is ever invented: absence stops the run before any request.
         var password = context.Credential(camera.PasswordRef);
-        var ownerPassword = context.Credential(context.Site.PasswordRef);
-        var entries = Entries(await context.Api.Login(ownerPassword, ct).ConfigureAwait(false));
+        // Listing entries needs no privilege upstream; adding one through the config flow needs an administrator.
+        var role = verb == "apply" ? HomeAssistantRole.Administrator : HomeAssistantRole.Reader;
+        var entries = Entries(await context.Authenticate(role, ct).ConfigureAwait(false));
         if ((await entries.Titles(Handler, ct).ConfigureAwait(false)).Contains(camera.Name))
         {
             await context.Output.WriteLineAsync("No changes.".AsMemory(), ct).ConfigureAwait(false);
@@ -29,7 +30,7 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
         }
 
         await Create(entries, camera, password, ct).ConfigureAwait(false);
-        var readback = Entries(await context.Api.Login(ownerPassword, ct).ConfigureAwait(false));
+        var readback = Entries(await context.Login(role, ct).ConfigureAwait(false));
         if (!(await readback.Titles(Handler, ct).ConfigureAwait(false)).Contains(camera.Name))
         {
             throw new InvalidDataException("Independent entry readback did not confirm the change.");

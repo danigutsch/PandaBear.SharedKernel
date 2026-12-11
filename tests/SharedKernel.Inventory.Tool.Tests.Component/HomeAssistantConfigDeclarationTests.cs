@@ -12,17 +12,6 @@ public sealed class HomeAssistantConfigDeclarationTests
     [InlineData("configuration:\n  directory: ha-config\n  beginMarker: \"# a\"\n  endMarker: \"# a b\"")]
     [InlineData("configuration:\n  directory: ha-config\n  unknown: x")]
     [InlineData("configuration:\n  ingress: https://ha.example.test/")]
-    [InlineData("backupTarget:\n  name: nas backups\n  server: nas.example.test\n  path: /export/ha")]
-    [InlineData("backupTarget:\n  name: nas_backups\n  server: nas.example.test\n  path: export/ha")]
-    [InlineData("backupTarget:\n  name: nas_backups\n  server: nas.example.test\n  path: \"/export/with space\"")]
-    [InlineData("backupTarget:\n  name: nas_backups\n  server: \"not a host\"\n  path: /export/ha")]
-    [InlineData("backupTarget:\n  name: nas_backups\n  server: nas.example.test")]
-    [InlineData("restore:\n  agentId: nodot")]
-    [InlineData("restore:\n  agentId: a.b.c")]
-    [InlineData("restore:\n  agentId: \".local\"")]
-    [InlineData("restore:\n  agentId: \"hassio.local \"")]
-    [InlineData("restore:\n  agentId: hassio.local\n  other: x")]
-    [InlineData("backupTarget:\n  name: nas_backups\n  server: nas.example.test\n  path: /export/ha\nrestore:\n  agentId: hassio.nas_backups")]
     public async Task An_unusable_section_is_refused_before_any_credential_is_read_or_request_is_sent(string section)
     {
         using var f = new HomeAssistantApplianceFixture();

@@ -35,6 +35,7 @@ services:
   httpNetwork: transport
   httpPort: 9215
   adminEmail: owner@example.test
+  adminUsername: operator-example
   signingKey:
     parameter: identity-signing
     secret: authentik-lab.sops.yaml#signing

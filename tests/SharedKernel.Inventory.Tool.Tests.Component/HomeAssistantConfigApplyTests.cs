@@ -61,14 +61,14 @@ public sealed class HomeAssistantConfigApplyTests
     {
         using var f = new HomeAssistantApplianceFixture();
         await HomeAssistantConfigSetup.Files(f);
-        f.Secrets["OWNER_CREDENTIAL"] = "synthetic-wrong";
+        f.Secrets["ADMIN_CREDENTIAL"] = "synthetic-wrong";
         (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
         f.Secrets.Remove("OWNER_CREDENTIAL");
         (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
         f.Appliance.Core.Staged.ShouldBeEmpty();
         f.Appliance.Commands.ShouldNotContain("http/config/configure");
 
-        f.Secrets["OWNER_CREDENTIAL"] = FakeHomeAssistant.OwnerPassword;
+        f.Secrets["ADMIN_CREDENTIAL"] = FakeHomeAssistant.AdministratorPassword;
         (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(0);
         f.Appliance.Core.Staged.ShouldHaveSingleItem();
     }

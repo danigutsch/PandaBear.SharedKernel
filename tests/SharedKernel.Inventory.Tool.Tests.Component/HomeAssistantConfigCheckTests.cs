@@ -23,9 +23,9 @@ public sealed class HomeAssistantConfigCheckTests
     public async Task A_check_with_a_wrong_or_missing_credential_changes_nothing_and_reads_nothing()
     {
         using var f = new HomeAssistantApplianceFixture();
-        f.Secrets["OWNER_CREDENTIAL"] = "synthetic-wrong";
+        f.Secrets["ADMIN_CREDENTIAL"] = "synthetic-wrong";
         (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
-        f.Secrets.Remove("OWNER_CREDENTIAL");
+        f.Secrets.Remove("ADMIN_CREDENTIAL");
         f.Appliance.Requests.Clear();
         (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
         f.Appliance.Requests.ShouldBeEmpty();

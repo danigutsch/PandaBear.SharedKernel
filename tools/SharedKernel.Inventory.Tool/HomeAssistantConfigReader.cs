@@ -20,7 +20,7 @@ internal sealed class HomeAssistantConfigReader(HomeAssistantContext context, Ho
     internal async Task<HomeAssistantConfigSnapshot> Read(string token, CancellationToken ct)
     {
         var valid = await new HomeAssistantCore(context.Http, context.Site.Origin, token).CheckConfiguration(ct).ConfigureAwait(false);
-        var session = await HomeAssistantSession.Open(context.Site, token, ct).ConfigureAwait(false);
+        var session = await HomeAssistantSession.Open(context.Site, token, HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         await using (session.ConfigureAwait(false))
         {
             return new(valid, await HomeAssistantHttpStore.Get(session, ct).ConfigureAwait(false), FilesInStep(), await Published(ct).ConfigureAwait(false));

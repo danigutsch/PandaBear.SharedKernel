@@ -484,14 +484,16 @@ SharedKernel.InfrastructureInventory.AuthentikConfiguration
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.<Clone>$() -> SharedKernel.InfrastructureInventory.AuthentikConfiguration!
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.AdminEmail.get -> string!
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.AdminEmail.init -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.AdminUsername.get -> string!
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.AdminUsername.init -> void
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.Applications.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikApplication!>!
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.Applications.init -> void
-SharedKernel.InfrastructureInventory.AuthentikConfiguration.AuthentikConfiguration(string! AdminEmail, SharedKernel.InfrastructureInventory.ServicePassword! SigningKey, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBinding!>! Bindings, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBlueprint!>! Blueprints, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikApplication!>! Applications) -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.AuthentikConfiguration(string! AdminEmail, string! AdminUsername, SharedKernel.InfrastructureInventory.ServicePassword! SigningKey, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBinding!>! Bindings, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBlueprint!>! Blueprints, System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikApplication!>! Applications) -> void
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.Bindings.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBinding!>!
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.Bindings.init -> void
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.Blueprints.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBlueprint!>!
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.Blueprints.init -> void
-SharedKernel.InfrastructureInventory.AuthentikConfiguration.Deconstruct(out string! AdminEmail, out SharedKernel.InfrastructureInventory.ServicePassword! SigningKey, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBinding!>! Bindings, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBlueprint!>! Blueprints, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikApplication!>! Applications) -> void
+SharedKernel.InfrastructureInventory.AuthentikConfiguration.Deconstruct(out string! AdminEmail, out string! AdminUsername, out SharedKernel.InfrastructureInventory.ServicePassword! SigningKey, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBinding!>! Bindings, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikBlueprint!>! Blueprints, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.AuthentikApplication!>! Applications) -> void
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.Equals(SharedKernel.InfrastructureInventory.AuthentikConfiguration? other) -> bool
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.SigningKey.get -> SharedKernel.InfrastructureInventory.ServicePassword!
 SharedKernel.InfrastructureInventory.AuthentikConfiguration.SigningKey.init -> void
@@ -952,3 +954,5 @@ static SharedKernel.InfrastructureInventory.ArchiveMetricRoster.operator !=(Shar
 static SharedKernel.InfrastructureInventory.ArchiveMetricRoster.operator ==(SharedKernel.InfrastructureInventory.ArchiveMetricRoster? left, SharedKernel.InfrastructureInventory.ArchiveMetricRoster? right) -> bool
 static SharedKernel.InfrastructureInventory.ArchiveMetricSource.operator !=(SharedKernel.InfrastructureInventory.ArchiveMetricSource? left, SharedKernel.InfrastructureInventory.ArchiveMetricSource? right) -> bool
 static SharedKernel.InfrastructureInventory.ArchiveMetricSource.operator ==(SharedKernel.InfrastructureInventory.ArchiveMetricSource? left, SharedKernel.InfrastructureInventory.ArchiveMetricSource? right) -> bool
+SharedKernel.InfrastructureInventory.PaperlessReceipt.Username.get -> string?
+SharedKernel.InfrastructureInventory.PaperlessReceipt.Username.init -> void

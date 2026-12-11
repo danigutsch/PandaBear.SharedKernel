@@ -13,7 +13,7 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
     /// <param name="section">Names the section the command needs, such as <c>protection</c>, and tests whether the declaration has it.</param>
     /// <param name="run">Runs the command against the open session.</param>
     /// <param name="ct">Cancels the command.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string path, (string Name, Func<ForgejoSite, bool> Present) section,
+    internal async Task<int> Run(InvocationConfiguration io, string path, (string Name, Func<ForgejoSite, bool> Present, Func<ForgejoSite, ForgejoRole> Role) section,
         Func<ForgejoApi, ForgejoSite, CancellationToken, Task<int>> run, CancellationToken ct)
     {
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);
@@ -28,7 +28,15 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
             return 1;
         }
 
-        var token = (readSecret ?? SiteCustody.Read)(site.TokenReference);
+        var role = section.Role(site);
+        var credential = role == ForgejoRole.SiteAdmin ? site.Operator : site.Delegate;
+        if (credential is null)
+        {
+            await io.Error.WriteLineAsync("The Forgejo site declaration has no delegate section.".AsMemory(), ct).ConfigureAwait(false);
+            return 1;
+        }
+
+        var token = (readSecret ?? SiteCustody.Read)(credential.TokenReference);
         if (string.IsNullOrWhiteSpace(token))
         {
             await io.Error.WriteLineAsync("The Forgejo API token named by the declaration is missing.".AsMemory(), ct).ConfigureAwait(false);
@@ -41,7 +49,15 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
             timeout.CancelAfter(TimeSpan.FromSeconds(120));
             using var handler = (openTransport ?? DnsRecordOperator.Transport)();
             using var http = new HttpClient(handler, disposeHandler: false);
-            return await run(new ForgejoApi(http, site.Server, token.Trim()), site, timeout.Token).ConfigureAwait(false);
+            var api = new ForgejoApi(http, site.Server, token.Trim());
+            var refusal = await ForgejoCaller.Refusal(api, credential.Account, role, timeout.Token).ConfigureAwait(false);
+            if (refusal is not null)
+            {
+                await io.Error.WriteLineAsync(refusal.AsMemory(), ct).ConfigureAwait(false);
+                return 2;
+            }
+
+            return await run(api, site, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (Unconfirmed(ex, ct))
         {

@@ -10,7 +10,7 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
     /// <exception cref="InvalidDataException">The owner login failed or the appliance did not answer the check.</exception>
     internal async Task<int> Check(CancellationToken ct)
     {
-        var token = await context.Api.Login(context.Credential(context.Site.PasswordRef), ct).ConfigureAwait(false);
+        var token = await context.Authenticate(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         var valid = await new HomeAssistantCore(context.Http, context.Site.Origin, token).CheckConfiguration(ct).ConfigureAwait(false);
         await context.Output.WriteLineAsync((valid ? "Configuration valid." : "invalid: configuration").AsMemory(), ct).ConfigureAwait(false);
         return valid ? 0 : 1;
@@ -24,10 +24,9 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
         var files = await HomeAssistantConfigFiles.Read(configuration.Directory, ct).ConfigureAwait(false);
         var supplied = appliance is null ? null : new UTF8Encoding(false, true).GetString(await BoundedReader.ReadFile(appliance, 1_048_576, ct).ConfigureAwait(false) ?? throw new InvalidDataException("The supplied configuration.yaml exceeds the input limit."));
         var reader = new HomeAssistantConfigReader(context, configuration, HomeAssistantConfigFiles.HttpSettings(files), HomeAssistantConfigFiles.Deliveries(files), supplied);
-        var password = context.Credential(context.Site.PasswordRef);
         try
         {
-            var snapshot = await reader.Read(await context.Api.Login(password, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            var snapshot = await reader.Read(await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
             var actions = snapshot.Actions(reader.Settings);
             await Report(snapshot, actions, ct).ConfigureAwait(false);
             if (verb != "apply")
@@ -35,7 +34,7 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
                 return verb == "verify" && (actions.Count > 0 || !snapshot.Valid) ? 1 : 0;
             }
 
-            return await Apply(snapshot, actions, reader, password, restart, ct).ConfigureAwait(false);
+            return await Apply(snapshot, actions, reader, restart, ct).ConfigureAwait(false);
         }
         catch (InvalidDataException ex)
         {
@@ -45,7 +44,7 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
         }
     }
 
-    private async Task<int> Apply(HomeAssistantConfigSnapshot snapshot, IReadOnlyList<string> actions, HomeAssistantConfigReader reader, string password, bool restart, CancellationToken ct)
+    private async Task<int> Apply(HomeAssistantConfigSnapshot snapshot, IReadOnlyList<string> actions, HomeAssistantConfigReader reader, bool restart, CancellationToken ct)
     {
         // The check has to pass before anything may restart the appliance: a configuration that is rejected but restarted into is an appliance that does not come back.
         if (!snapshot.Valid)
@@ -65,7 +64,7 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
             return 0;
         }
 
-        await new HomeAssistantConfigDelivery(context, reader).Apply(snapshot, password, restart, ct).ConfigureAwait(false);
+        await new HomeAssistantConfigDelivery(context, reader).Apply(snapshot, restart, ct).ConfigureAwait(false);
         await context.Output.WriteLineAsync("Configuration verified.".AsMemory(), ct).ConfigureAwait(false);
         return 0;
     }

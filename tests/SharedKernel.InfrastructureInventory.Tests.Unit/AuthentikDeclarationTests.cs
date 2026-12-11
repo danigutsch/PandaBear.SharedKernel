@@ -17,6 +17,7 @@ public sealed class AuthentikDeclarationTests
     [InlineData("remote-http", false)]
     [InlineData("origin-path", false)]
     [InlineData("email", false)]
+    [InlineData("username", false)]
     [InlineData("missing-db", false)]
     [InlineData("wrong-host", false)]
     [InlineData("variable-name", false)]
@@ -51,7 +52,7 @@ public sealed class AuthentikDeclarationTests
             _ => Blueprint
         };
         var app = scenario == "callback" ? Client with { RedirectUri = new Uri("http://client.example.test/return") } : Client;
-        var policy = new AuthentikConfiguration(scenario == "email" ? "none" : "owner@example.test", Signing,
+        var policy = new AuthentikConfiguration(scenario == "email" ? "none" : "owner@example.test", scenario == "username" ? " " : "operator-example", Signing,
             scenario == "missing-token" ? [Admin] : [Admin, binding], scenario == "absent-blueprint" ? [] : scenario == "duplicate-file" ? [file, file] : [file],
             scenario == "no-client" ? [] : scenario == "duplicate-client" ? [app, app] : [app]);
         var origin = new Uri(scenario switch { "remote-http" => "http://identity.example.test/", "origin-path" => "https://identity.example.test/path", _ => "https://identity.example.test/" });

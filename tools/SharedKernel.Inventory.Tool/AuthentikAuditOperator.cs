@@ -30,7 +30,7 @@ internal sealed class AuthentikAuditOperator(Func<HttpMessageHandler>? openTrans
                 command.Options.Add(output);
             }
 
-            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("audit", static declared => declared.Audit is not null),
+            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("audit", static declared => declared.Audit is not null, AuthentikRole.Operator),
                 (api, declared, token) => verb == "verify"
                     ? Verify(args.InvocationConfiguration.Output, api, declared.Audit!, token)
                     : Export(args.InvocationConfiguration, api, declared.Audit!, args.GetValue(output), token), ct));

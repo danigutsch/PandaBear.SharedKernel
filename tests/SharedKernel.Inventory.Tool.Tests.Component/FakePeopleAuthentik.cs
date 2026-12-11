@@ -12,6 +12,8 @@ internal sealed class FakePeopleAuthentik
 {
     /// <summary>The only token the instance accepts.</summary>
     internal const string Token = "people-token_value.1~2+3/4=";
+    /// <summary>The token of the non-superuser account <c>helper</c>, which the instance also accepts.</summary>
+    internal const string DelegateToken = "helper-token_value.1~2+3/4=";
     /// <summary>The set-password link that the instance mints, which must never reach an output.</summary>
     internal const string Link = "https://auth.test/if/flow/recovery/?flow_token=SECRET-RECOVERY-TOKEN";
     /// <summary>A paper code value, which must never reach an output.</summary>
@@ -29,6 +31,12 @@ internal sealed class FakePeopleAuthentik
         AddGroup("archive");
         Me = AddUser("root", "Root", "root@example.test", [], superuser: true, password: true);
     }
+
+    /// <summary>Gets or sets the username that <c>core/users/me/</c> reports instead of the one the token belongs to.</summary>
+    internal string? ReportedUsername { get; set; }
+
+    /// <summary>Gets or sets the superuser flag that <c>core/users/me/</c> reports instead of the one the token belongs to.</summary>
+    internal bool? ReportedSuperuser { get; set; }
 
     /// <summary>Gets the key of the account that owns the token.</summary>
     internal long Me { get; }
@@ -133,9 +141,16 @@ internal sealed class FakePeopleAuthentik
             throw Fault;
         }
 
-        if (request.Headers.Authorization?.ToString() != "Bearer " + Token)
+        var caller = request.Headers.Authorization?.ToString();
+        if (caller is not (("Bearer " + Token) or ("Bearer " + DelegateToken)))
         {
             return Reply(HttpStatusCode.Forbidden, """{"detail":"Token invalid/expired"}""");
+        }
+
+        if (method == "GET" && uri.AbsolutePath == "/api/v3/core/users/me/")
+        {
+            var root = caller == "Bearer " + Token;
+            return Reply(HttpStatusCode.OK, new JsonObject { ["user"] = new JsonObject { ["pk"] = root ? Me : 0, ["username"] = ReportedUsername ?? (root ? "operator-example" : "helper"), ["is_superuser"] = ReportedSuperuser ?? root } }.ToJsonString());
         }
 
         if (OverrideStatus is { } forced)

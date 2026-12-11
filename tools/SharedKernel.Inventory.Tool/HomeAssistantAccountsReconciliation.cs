@@ -8,9 +8,10 @@ internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext c
     internal async Task<int> Execute(string verb, bool reset, CancellationToken ct)
     {
         var people = context.Site.People ?? throw new InvalidDataException("No people are declared.");
-        var ownerPassword = context.Credential(context.Site.PasswordRef);
-        var token = await context.Api.Login(ownerPassword, ct).ConfigureAwait(false);
-        var users = await Read(token, ct).ConfigureAwait(false);
+        // An administrator may create accounts and their local credentials (confirmed against a running appliance); changing another account's password is owner-only.
+        var role = verb == "apply" && reset ? HomeAssistantRole.Owner : HomeAssistantRole.Administrator;
+        var token = await context.Login(role, ct).ConfigureAwait(false);
+        var users = await Read(token, role, ct).ConfigureAwait(false);
         var actions = HomeAssistantAccountPlanner.Plan(people, users, reset);
         await Report(actions, HomeAssistantAccountPlanner.Undeclared(people, users), ct).ConfigureAwait(false);
         if (verb != "apply" || actions.Count == 0)
@@ -27,20 +28,20 @@ internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext c
         // Every password is read before the first write, so a missing credential changes nothing.
         var passwords = actions.Where(static action => action.Kind is HomeAssistantAccountAction.Create or HomeAssistantAccountAction.SetPassword)
             .ToDictionary(static action => action.Person.Username, action => context.Credential(action.Person.PasswordRef), StringComparer.Ordinal);
-        var writer = await HomeAssistantSession.Open(context.Site, token, ct).ConfigureAwait(false);
+        var writer = await HomeAssistantSession.Open(context.Site, token, role, ct).ConfigureAwait(false);
         await using (writer.ConfigureAwait(false))
         {
             await HomeAssistantAccountWriter.Apply(writer, actions, passwords, context.Output, ct).ConfigureAwait(false);
         }
 
-        await Confirm(ownerPassword, people, passwords, ct).ConfigureAwait(false);
+        await Confirm(role, people, passwords, ct).ConfigureAwait(false);
         await context.Output.WriteLineAsync("Accounts verified.".AsMemory(), ct).ConfigureAwait(false);
         return 0;
     }
 
-    private async Task<IReadOnlyList<HomeAssistantUser>> Read(string token, CancellationToken ct)
+    private async Task<IReadOnlyList<HomeAssistantUser>> Read(string token, HomeAssistantRole role, CancellationToken ct)
     {
-        var session = await HomeAssistantSession.Open(context.Site, token, ct).ConfigureAwait(false);
+        var session = await HomeAssistantSession.Open(context.Site, token, role, ct).ConfigureAwait(false);
         await using (session.ConfigureAwait(false))
         {
             return await HomeAssistantAccountWriter.List(session, ct).ConfigureAwait(false);
@@ -63,9 +64,9 @@ internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext c
     }
 
     /// <exception cref="InvalidDataException">The fresh listing still differs, or a created or reset person cannot log in with the declared password.</exception>
-    private async Task Confirm(string ownerPassword, IReadOnlyList<HomeAssistantPerson> people, Dictionary<string, string> passwords, CancellationToken ct)
+    private async Task Confirm(HomeAssistantRole role, IReadOnlyList<HomeAssistantPerson> people, Dictionary<string, string> passwords, CancellationToken ct)
     {
-        var users = await Read(await context.Api.Login(ownerPassword, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+        var users = await Read(await context.Login(role, ct).ConfigureAwait(false), role, ct).ConfigureAwait(false);
         if (HomeAssistantAccountPlanner.Plan(people, users, false).Count > 0)
         {
             throw new InvalidDataException("Independent account readback did not confirm the change.");

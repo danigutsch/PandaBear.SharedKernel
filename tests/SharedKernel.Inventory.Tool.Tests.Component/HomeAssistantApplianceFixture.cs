@@ -66,6 +66,8 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
         ["OWNER_CREDENTIAL"] = FakeHomeAssistant.OwnerPassword,
         ["PERSON_ALEX"] = AlexPassword,
         ["PERSON_BLAKE"] = BlakePassword,
+        ["ADMIN_CREDENTIAL"] = FakeHomeAssistant.AdministratorPassword,
+        ["READER_CREDENTIAL"] = FakeHomeAssistant.ReaderPassword,
         ["CAMERA_CREDENTIAL"] = CameraPassword
     };
 
@@ -85,6 +87,14 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
               name: Declared site owner
               language: en
               passwordRef: OWNER_CREDENTIAL
+            administrator:
+              username: {FakeHomeAssistant.AdministratorLogin}
+              name: Declared administrator
+              passwordRef: ADMIN_CREDENTIAL
+            reader:
+              username: {FakeHomeAssistant.ReaderLogin}
+              name: Declared reader
+              passwordRef: READER_CREDENTIAL
             location:
               latitude: 42.34567
               longitude: -98.45678
@@ -113,7 +123,7 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
         var result = await root.Parse(arguments).InvokeAsync(
             new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         var transcript = output.ToString() + error;
-        foreach (var value in new[] { AlexPassword, BlakePassword, CameraPassword, CameraAddress, FakeHomeAssistant.OwnerPassword, "access-", "refresh-", "private", "code-" })
+        foreach (var value in new[] { AlexPassword, BlakePassword, CameraPassword, CameraAddress, FakeHomeAssistant.OwnerPassword, FakeHomeAssistant.AdministratorPassword, FakeHomeAssistant.ReaderPassword, "access-", "refresh-", "private", "code-" })
         {
             transcript.ShouldNotContain(value, StringComparison.Ordinal);
         }

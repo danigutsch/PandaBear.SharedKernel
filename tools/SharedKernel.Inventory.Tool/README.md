@@ -249,6 +249,11 @@ A password variable that is not set is reported for its device without a request
 
 The command does not prove that a device cannot publish, and it does not enumerate undeclared users; both need the server's own CLI or an administrator credential. It does not read the server's databases.
 
+#### Minimum privilege
+
+Each declared device signs in as a named ntfy user whose role is `user` and who holds only `read` access on its declared topics (with `auth-default-access` deny-all). `GET /v1/account` is answered for anonymous callers too, so the command compares the reported username with the declared name, and it refuses a device whose role is `admin`, because an ntfy admin reads and writes every topic and bypasses the access list. Source: https://docs.ntfy.sh/config/ (roles, access control).
+
+
 ## Verify a restored ntfy auth database
 
 `inventory ntfy restore verify --site ntfy.yml --database /srv/restore/auth.db --topic alerts [--server primary]` asserts that a restored ntfy auth database still authenticates the declared devices. It reads the same declaration as `ntfy devices verify`; the devices that read the topic on the server are the ones expected, so the two commands cannot disagree about who should be there. It reads no credential and sends no request.
@@ -281,6 +286,10 @@ accounts:
 ```
 
 The declaration is validated completely before a credential is read or a request is sent. Passwords come only from the named environment variables; a variable that is unset or a placeholder is reported as `UNPROVEN` for that account and nothing is sent for it. The anonymous probe is the first segment of `shared`, a collection path rather than `/`, because Radicale redirects the root to its web UI before any rights check.
+
+#### Minimum privilege
+
+The smoke only reads: anonymous `GET` requests, and per account `PROPFIND` at depth 0 plus a `GET` of the canary. Each declared account needs read access only: rights `R` on its principal collection and `r` on its calendar and link collections and on the shared collection (https://radicale.org/v3/ rights, "Permissions from the first matching section are used. If no section matches, access gets denied."). Radicale has no endpoint that reports an account's rights, so the tool cannot refuse an over-privileged account; use the `from_file` rights backend and grant the smoke accounts no `W` or `w`.
 
 ## Verify an offline Syncthing restore
 
@@ -536,7 +545,7 @@ people:
 
 Logins are lowercase without spaces, and neither a login nor a `passwordRef` may repeat or equal the owner's. Up to 50 people are accepted. The tool reads no roster of its own; the site decides who is listed.
 
-The tool signs in as the owner and uses the native WebSocket commands, which have no REST equivalent and no stability guarantee. `plan` lists `create`, `promote` (an existing person lacking the administrator group) and, with `--reset-password`, `set-password`, then the logins of undeclared accounts and a count. It exits successfully. `verify` reads the same state and fails when anything is pending. Neither sends a write. `apply` reads every needed password before the first write, so one missing variable changes nothing. It creates the account and its credential with the declared password. It then signs in again as the owner and requires the fresh listing to match, and signs in as each created or reset person with the declared password. Every login grant is revoked before exit.
+The tool signs in as the declared administrator (an account that is not the owner; the owner only with `--reset-password`) and uses the native WebSocket commands, which have no REST equivalent and no stability guarantee. `plan` lists `create`, `promote` (an existing person lacking the administrator group) and, with `--reset-password`, `set-password`, then the logins of undeclared accounts and a count. It exits successfully. `verify` reads the same state and fails when anything is pending. Neither sends a write. `apply` reads every needed password before the first write, so one missing variable changes nothing. It creates the account and its credential with the declared password. It then signs in again as the owner and requires the fresh listing to match, and signs in as each created or reset person with the declared password. Every login grant is revoked before exit.
 
 A password is set only when the account is created, because Home Assistant lets each person change their own. `--reset-password` forces the declared password back onto existing accounts and is intended for a rotation. Accounts that the declaration does not name are reported as `undeclared:` and are never changed or deleted, and the owner is never modified. A declared login that already belongs to the owner is reported as `refuse-owner`, fails `verify`, and makes `apply` stop before any change because ownership cannot be moved. If the credential step is refused after an account was created in the same run, that one new account is removed again so a retry does not create a duplicate. Output names logins and actions only.
 
@@ -613,12 +622,17 @@ The delete that leaves the other locations alone goes through the appliance's Su
 
 ## Govern a Forgejo instance
 
-`inventory forgejo protection plan|apply|verify --site forgejo.yml` converges the branch protection of declared repositories. `inventory forgejo protection audit --site forgejo.yml` finds merges that landed before their required checks were green. `inventory forgejo access plan|apply|verify --site forgejo.yml` converges the members of one organization team and the SSH keys of declared people. All read one private, versioned declaration. The declaration names the API token by environment variable and never holds it. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token.
+`inventory forgejo protection plan|apply|verify --site forgejo.yml` converges the branch protection of declared repositories. `inventory forgejo protection audit --site forgejo.yml` finds merges that landed before their required checks were green. `inventory forgejo access plan|apply|verify --site forgejo.yml` converges the members of one organization team and the SSH keys of declared people. All read one private, versioned declaration. The declaration names the account that owns each API token and the environment variable that holds it, and never holds the token. Both are required, and there is no default account name. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token.
 
 ```yaml
 version: 1
 server: https://forge.example
-tokenRef: FORGEJO_ADMIN_TOKEN
+operator:                             # a site administrator: the account behind the token of protection, access, runners queue and verify, and user-owned runners mint
+  account: operator-example           # the Forgejo login; the token must belong to exactly this account (compared without regard to case)
+  tokenRef: FORGEJO_ADMIN_TOKEN
+delegate:                             # optional: needed only by protection audit and the mint of an organization runner; must be a different, non-administrator account
+  account: delegate-example
+  tokenRef: FORGEJO_DELEGATE_TOKEN
 protection:
   repos:
     - repo: acme/widgets
@@ -649,7 +663,16 @@ access:
         - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... alice@laptop"
 ```
 
-`server` is an HTTPS origin; plain HTTP is accepted only for a loopback address. Each command needs its own section, and every key is checked exactly. Use a token with site administrator scope: the tool lists `/admin/orgs`, `/admin/users` and their repositories so that a repository nobody declared cannot read as protected.
+`server` is an HTTPS origin; plain HTTP is accepted only for a loopback address. Each command needs its own section, and every key is checked exactly.
+
+### Accounts and privileges
+
+Before any other request, every command asks `GET /api/v1/user` (scope `read:user`) and compares `login` with the declared account. A mismatch, or an account whose `is_admin` does not fit the command, exits 2 with a message that names the account; nothing is changed and no token is printed. No account name is assumed.
+
+- `operator` must be a site administrator (`is_admin`) for `protection plan|apply|verify`, `access plan|apply|verify`, `runners queue`, `runners verify` and the mint of a `kind: user` registration. They use `/admin/*` routes, which Forgejo guards with `reqSiteAdmin()` and the `read:admin` or `write:admin` scope, or they conclude that nothing else exists from a repository listing that Forgejo narrows for any other account. Scopes: `read:admin` and `read:repository` to read, plus `write:repository` for `protection apply`, `write:organization` and `write:admin` for `access apply`. A user-owned mint creates a temporary `write:user` token for that user, which needs `write:admin`.
+- `delegate` must not be a site administrator for `protection audit` and for the mint of an organization registration. `audit` reads branch protections, closed pull requests and commit statuses of the declared repositories, which needs repository admin (`reqAdmin()` on `/repos/{owner}/{repo}/branch_protections`) and `read:repository`. An organization runner registration needs `reqOrgOwnership()` (an organization owner, or a site administrator) and `write:organization`. A site administrator is refused there because the check can only prove the least privilege when the account has no more.
+
+Sources: https://forgejo.org/docs/latest/user/token-scope/ and https://codeberg.org/forgejo/forgejo/raw/branch/forgejo/routers/api/v1/api.go.
 
 Protection:
 
@@ -824,6 +847,10 @@ Import (`photos import --site s.yml --source folder [--execute]`):
 - The proof is the server's answer, not the upload's status: afterwards every file's checksum must come back as present, and an upload that created assets while the server's asset count did not grow is a failure (an import into the wrong account looks exactly like that).
 - The login session is ended on every path out, including an interrupted run (exit 130; run the same command again to resume).
 
+### Minimum privilege
+
+`admin plan|verify|apply` need the administrator, by upstream design: `GET /admin/users` and `GET`/`PUT /system-config` are `admin: true` routes (immich-app/immich, server/src/controllers: `Permission.AdminUserRead`, `SystemConfigRead`, `SystemConfigUpdate`), and `admin.email` names the account explicitly. They cannot be done with an API key of an ordinary user.
+
 ## Audit and re-apply Authentik
 
 `inventory authentik audit verify|export --site authentik.yml` lists the live Authentik objects and reports the ones that nothing accounts for. `inventory authentik blueprints plan|apply|verify --site authentik.yml` re-applies the blueprint instances that the site stages and reads each one back. Both read one private, versioned declaration. The declaration names the API token by environment variable and never holds it. The tool reads the whole declaration before it reads the token or sends a request, and no output contains the token. Every request carries the token as a bearer credential, and the client follows no redirect and keeps no cookie.
@@ -831,7 +858,12 @@ Import (`photos import --site s.yml --source folder [--execute]`):
 ```yaml
 version: 1
 server: https://auth.example
-tokenRef: AUTHENTIK_TOKEN
+operator:                             # a superuser: the account behind the token of audit, blueprints and the whole-directory people commands
+  account: operator-example          # the Authentik username; the token must belong to exactly this account
+  tokenRef: AUTHENTIK_TOKEN
+delegate:                             # optional: needed only by people links and mfa-reset; must be a different, non-superuser account
+  account: helper-example
+  tokenRef: AUTHENTIK_DELEGATE_TOKEN
 audit:
   declared:                           # kinds: flow, application, group, provider, policy, stage, propertyMapping,
     group:                            # outpost, brand, notificationRule, notificationTransport
@@ -853,6 +885,17 @@ blueprints:
 
 `server` is an HTTPS origin; plain HTTP is accepted only for a loopback address. Each command needs its own section, and every key is checked exactly. A declared identity is the value that Authentik lists in the kind's identifying field: `slug` for flows and applications, `domain` for brands, `name` for the rest. Property mappings and outposts also match on their `managed` value.
 
+### Accounts and privileges
+
+Before any other request, every API command asks `GET /api/v3/core/users/me/` and compares the reported username with the declared account. A mismatch, or a privilege that does not fit the command, exits 2 and names the account; nothing is changed and no token is printed.
+
+- `operator` must be a superuser (`is_superuser`) for `audit`, `blueprints` and the people commands `plan`, `apply`, `verify`, `offboard` and `posture`. Authentik filters every list by the caller's object permissions and answers 200 with a partial list instead of 403 ("viewing by `ObjectFilter`", authentik/rbac/permissions.py), and these commands infer absence from a list, so an under-privileged token would silently report a wrong state. `blueprints apply` additionally needs write permission on whatever the blueprint manages, which for an identity provider is administrator in effect. `identity verify` also proves the operator is a superuser, against the operator username that the identity service declares as `adminUsername`; `akadmin` is only the default bootstrap name and is never assumed.
+- `delegate` must not be a superuser for `people links` and `people mfa-reset`: they need only `authentik_core.reset_user_password`, `authentik_core.view_user` and view and delete on the authenticator device models (authentik/core/api/users.py, devices.py). Grant them to a role, not to a superuser, since superusers bypass every permission check.
+- The people group changes that `apply` and `offboard` make need `authentik_core.add_user_to_group` and `remove_user_from_group` and never `enable_group_superuser`; they run as the operator because they also read the whole directory.
+- `/core/users/me/` reports `is_superuser` but not model permissions, so a missing model permission surfaces as an HTTP error, not as a refusal.
+
+Sources: https://docs.goauthentik.io/users-sources/access-control/permissions/ and https://raw.githubusercontent.com/goauthentik/authentik/main/authentik/core/api/users.py
+
 Audit:
 
 - Every request is a `GET` list. The tool walks every page of each audited kind, and fails rather than report from a partial list.
@@ -870,7 +913,7 @@ Blueprints:
 
 ### People of an Authentik site
 
-`inventory authentik people plan|apply|verify|links|mfa-reset|offboard|posture --site authentik.yml` manages the Authentik accounts of the people that the `people` section declares. It reads the same declaration and uses the same token, session and client as `audit` and `blueprints`. Other services that a person has an account on, such as a forge or a home automation appliance, have their own commands (`forgejo access`, `home-assistant accounts`); this command knows only Authentik.
+`inventory authentik people plan|apply|verify|links|mfa-reset|offboard|posture --site authentik.yml` manages the Authentik accounts of the people that the `people` section declares. It reads the same declaration. `plan`, `apply`, `verify`, `offboard` and `posture` use the operator token; `links` and `mfa-reset` use the delegate token (see Accounts and privileges). Other services that a person has an account on, such as a forge or a home automation appliance, have their own commands (`forgejo access`, `home-assistant accounts`); this command knows only Authentik.
 
 ```yaml
 people:
@@ -1409,6 +1452,10 @@ An administrator can create a token for another account only while the service r
 
 `verify --user alice --token-env ALICE_TOKEN` sends a depth-zero PROPFIND with the token and requires 207. With `--revoked` it requires 401, which is how a revoked token is shown not to authenticate; a lost connection never counts as a refusal. The `--timeout` option bounds each request in seconds.
 
+#### Minimum privilege
+
+`mint` and `revoke` need an administrator: creating a token for another account works only while `AUTH_APP_ENABLE_IMPERSONATION` is on and only for a session whose role carries the account-management permission (opencloud-eu/opencloud, services/auth-app). `admin.username` names that administrator explicitly, and impersonation is on only for the duration of a mint. `verify` needs no administrator: it uses the named account's own token.
+
 ## OpenCloud restore verification
 
 `inventory opencloud restore verify --site restored.yml` logs in to a restored instance and reports what it can actually serve. A restored instance can answer its status endpoint while it authenticates nobody, because the configuration and the identity store came from different installs, and it can authenticate while no storage stands behind the login.
@@ -1416,15 +1463,15 @@ An administrator can create a token for another account only while the service r
 ```yaml
 version: 1
 server: http://127.0.0.1:9200/
-configDir: /srv/restore/opencloud-config
-account: admin
+account: restore-check
+appTokenFile: /srv/restore/restore-check.token
 minimumDrives: 1
 files:
   - path: Documents/sentinel.txt
     sha256: 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
 ```
 
-The check runs on the host that restored the bytes, so the password never leaves it. It reads `idm.service_user_passwords.admin_password` out of `opencloud.yaml` in `configDir`, or, when `appTokenFile` names one, a private app token instead; that file must be a regular file, not a link, readable by its owner only, at most 4096 bytes and not empty. It then requires `/graph/v1.0/me` to answer 200 and name `account`, `/graph/v1.0/drives` to answer 200 with at least `minimumDrives` drives, and every declared file to be served by WebDAV with exactly the declared SHA-256. An instance restored with the same configuration but without its files still logs in and lists drives, so the declared files are what tell a restore from an empty instance. Every failing file is reported. The command only sends GET requests and never prints the credential; success prints `ok: admin authenticated, N drive(s) served, M declared file(s) verified`.
+The check runs on the host that restored the bytes. It signs in as the ordinary `account` with the app token that `appTokenFile` names, never with the restored administrator password; that file must be a regular file, not a link, readable by its owner only, at most 4096 bytes and not empty. It then requires `/graph/v1.0/me` to answer 200 and name `account`, `/graph/v1.0/drives` to answer 200 with at least `minimumDrives` drives, and every declared file to be served by WebDAV with exactly the declared SHA-256. An instance restored with the same configuration but without its files still logs in and lists drives, so the declared files are what tell a restore from an empty instance. Every failing file is reported. The command only sends GET requests and never prints the credential; success prints `ok: admin authenticated, N drive(s) served, M declared file(s) verified`.
 
 ## Client profiles and generated pages
 
@@ -1604,6 +1651,7 @@ libraries:                                # optional
 - A wrong or missing administrator credential fails with no change. While `previousPasswordRef` is set and only the previous generation is live, `plan` and `verify` report the rotation, and `apply` signs in with the previous password, changes the live password, and signs in with the declared one. A password that matches neither generation is a failure, never a reset.
 - Configuration documents are replaced as a whole by the API, so a write carries every undeclared member over from what the server holds. Lists are compared without regard to order; an extra or duplicated entry is drift.
 - Accounts are matched without regard to case. An ordinary account is never an administrator, is enabled, locks out after `lockout` failed sign-ins and signs in with its declared password (an account whose password no longer works is reset). The administrator is never judged. Unlisted enabled accounts are disabled, never deleted, only when `disableUnlisted` is true.
+- Every command signs in as the declared `administrator` and needs an administrator: `Library/VirtualFolders` is guarded by `FirstTimeSetupOrElevated`, user creation and policy changes by `RequiresElevation`, and the system configuration writes by `RequiresElevation` (Jellyfin.Api controllers; an administrator is the only account the API offers for these). The account is named by `administrator.name`; no default is assumed. Created ordinary accounts are never administrators.
 - A missing library is created; a library of another type or folder is reported and left for a person, because changing a type deletes the library and its metadata, so `apply` then fails its readback. Undeclared libraries are not judged.
 ## Vaultwarden smoke
 
@@ -1708,3 +1756,38 @@ Behaviour:
 - Deletion policy: nothing is ever deleted. Items in the collection that the declaration does not mention are reported as `NOTE` and left alone. When a declared item exists with another type, the old item moves to the trash, where a person can restore it, and the new one is created.
 
 Not covered: inviting and confirming members, per-person and custodial collections, and the metrics gauge and heartbeat.
+
+## Accounts and privileges of the Home Assistant, Immich, Paperless, OpenCloud and Jellyfin commands
+
+Every command signs in as an account the declaration names. Where the service reports the account, an over-privileged or different account is refused before any change, with exit 2, a message that names the account and no secret.
+
+### Home Assistant
+
+The declaration names up to three accounts: `owner` (required), `administrator` and `reader` (each `username`, `name`, `passwordRef`). `auth/current_user` reports a display name, not a login, so `name` is what the check compares. Upstream (home-assistant/core): `config/auth/*`, `config/core/update`, `check_config`, `backup/*`, backup upload and the config-flow POST require an administrator; `admin_change_password` additionally requires the owner (`components/config/auth_provider_homeassistant.py`); creating a local credential does not: a live appliance accepted `config/auth/create` and `config/auth_provider/homeassistant/create` from a non-owner administrator; listing config entries has no permission check in the fetched source.
+
+| Command | Account | Refused when |
+|---|---|---|
+| `accounts apply` | administrator; owner with `--reset-password` | without the flag the account is the owner or is not an administrator; with it the account is not the owner |
+| `accounts plan`, `accounts verify`, `config check`, `config plan`, `config apply`, `config verify`, `restore verify`, `restore confirm`, `camera apply` | administrator | the account is the owner, or is not an administrator |
+| `camera plan`, `camera verify` | reader | the account is the owner or an administrator |
+| onboarding `plan`, `apply`, `verify` | owner | the account is not the owner (first-run onboarding creates the owner; whether an administrator may finish it is UNCONFIRMED) |
+
+The `http/config`, `http/config/configure` and `http/config/promote` commands are not in the fetched upstream source; a live Home Assistant 2026.8.3 appliance accepted them from a non-owner administrator and refused them to the reader. UNCONFIRMED: `supervisor/api` cannot be reached in a container appliance, so its privilege is documented as administrator without proof. The administrator and reader must be distinct from every declared person, because `accounts apply` must never manage the account it signs in as; the owner creates both once in Home Assistant. People are created in the `system-admin` group, which is unchanged and unreviewed.
+
+### Immich
+
+`photos import` and `photos verify-window` sign in with the API key in `photos.apiKeyRef`, owned by the non-administrator account `photos.email` (both are declared together). The key needs `asset.upload`, `asset.statistics` and `user.read`; `user.read` exists only so that `GET users/me` can prove the owner is not an administrator (`x-immich-permission: user.read` in the OpenAPI document). A key whose owner reports `isAdmin`, belongs to another email, or cannot read `users/me` is refused with exit 2 before any upload. The `admin` commands remain administrator-only by design (`admin/users` and `system-config` require `admin: true`).
+
+UNCONFIRMED: `server/config` is marked deprecated since v3.2.0 in favour of `GET /public/config`, but the documented `PublicConfigDto` carries no `isInitialized`, so the call that asks whether the first administrator exists is not replaced.
+
+### Paperless
+
+`documents verify` reads the token of the ordinary account named by `library.readback.user`. After the anonymous challenge it calls `GET /api/ui_settings/` with the token (the account needs the `view_uisettings` permission as well as `view_document`; without it Paperless answers 403 and the command exits 2) and refuses (exit 2) a token whose `user.username` differs, whose `is_superuser` or `is_staff` is true, or whose `permissions` lack `view_document`, before it requests the document (`UiSettingsView` in paperless-ngx). A declaration without `readback.user` fails before any request.
+
+### OpenCloud
+
+`restore verify` uses the private `appTokenFile` of an ordinary account only. `token mint` and `token revoke` genuinely need an administrator: the auth-app endpoint creates tokens for other users only for an administrator while impersonation is on. `restore verify` asks `GET /graph/v1.0/me?$expand=appRoleAssignments`, which a live server answers with `appRoleAssignments: [{appRoleId, principalId, resourceId, ...}]`; a token whose account holds the administrator role (`71881883-1768-46bd-a24d-a356a2afdf7f`) is refused with exit 2 before anything else is read, and an answer without the role assignments fails, never passes. Other roles, such as Space Admin, are not judged.
+
+### Jellyfin
+
+Every Jellyfin command needs the administrator (`Library/VirtualFolders` and the configuration writes require elevation). The sign-in is checked first: the account that signs in must carry the declared name and `Policy.IsAdministrator`; otherwise the command stops with exit 2 before any request beyond the sign-in.
