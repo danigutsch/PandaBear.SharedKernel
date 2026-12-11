@@ -160,6 +160,57 @@ public sealed class SopsYamlSubsetTests
     }
 
     [Theory]
+    [InlineData("    ? a: x\n")]
+    [InlineData("    &x a: x\n")]
+    [InlineData("    *x : x\n")]
+    [InlineData("    %a: x\n")]
+    [InlineData("    |a: x\n")]
+    [InlineData("    ,a: x\n")]
+    [InlineData("    a #b: x\n")]
+    [InlineData("    a: b: c\n")]
+    [InlineData("    a: ,x\n")]
+    [InlineData("    a: ]x\n")]
+    [InlineData("    a: -\n")]
+    [InlineData("    a: - x\n")]
+    [InlineData("    a:\n        - - x\n")]
+    [InlineData("    a: x\ty\n")]
+    [InlineData("    a:\tx\n")]
+    [InlineData("    a: x\u0001\n")]
+    [InlineData("    a: |\n          one\n        two\n")]
+    [InlineData("    a: !t x\n")]
+    [InlineData("    !t a: x\n")]
+    public void YAML_that_reads_differently_from_its_lines_one_by_one_is_refused(string block)
+    {
+        // Act
+        var result = SopsYamlSubset.Read("sops:\n" + block);
+
+        // Assert
+        result.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Block_lines_without_a_final_line_feed_are_read()
+    {
+        // Act
+        var json = SopsYamlBlock.ToJson("    a: x\n    b: |");
+
+        // Assert
+        CanonicalJson.Of(json.ShouldNotBeNull()).ShouldBe(CanonicalJson.Of("{\"sops\":{\"a\":\"x\",\"b\":\"\"}}"));
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    public void An_empty_flow_collection_in_a_sequence_may_have_trailing_spaces_like_any_other_value(string empty)
+    {
+        // Act
+        var (json, _) = SopsYamlSubset.Read($"sops:\n    a:\n        - {empty}  \n").ShouldNotBeNull();
+
+        // Assert
+        CanonicalJson.Of(json).ShouldBe(CanonicalJson.Of($"{{\"sops\":{{\"a\":[{empty}]}}}}"));
+    }
+
+    [Theory]
     [InlineData("    a: |2\n        x\n")]
     [InlineData("    a: |-2\n        x\n")]
     [InlineData("    a: >\n        x\n")]

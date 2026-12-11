@@ -109,8 +109,10 @@ runner:
 
 `SopsMetadataReader.ReadDirectAge` requires each age recipient to have its own direct wrapping of the data key. It checks JSON and YAML for grouped or threshold-based wrapping and additional key providers. Compare its result with the expected creation rule to check the audience and content concerns.
 
-`SopsMetadataReader` reads the key holders from a file's `sops` block without decrypting and without a YAML library (a
-purpose-built reader of the subset SOPS writes). `RecipientVerification.Compare` then checks them against a rule:
+`SopsMetadataReader` reads the key holders from a file's `sops` block without decrypting and without a third-party YAML
+library. A line scan finds the one `sops:` block and keeps the data lines as text; the shared reader of
+`SharedKernel.ConfigurationFiles.Yaml` parses the block, and a SOPS layer accepts only the subset that SOPS writes.
+`RecipientVerification.Compare` then checks them against a rule:
 
 - equal sets are `IsExact`; a missing recipient, an unexpected recipient, a non-age key holder (`kms`, `pgp`, `hc_vault`, and
   so on: whoever holds one can read the file), or any `Concerns` entry is not. Concerns are a non-default `unencrypted_*`,
@@ -124,7 +126,9 @@ purpose-built reader of the subset SOPS writes). `RecipientVerification.Compare`
 - **it fails closed.** A file the reader does not fully understand is an error, never an empty list that would pass for "no
   recipients": a YAML document marker or directive, a byte order mark, a tab indent, a top-level anchor, alias, tag, flow
   collection, or sequence, a top-level key that reads as `sops` without being spelled `sops:` exactly, a repeated key, a second
-  `sops:` block, an invalid or duplicated recipient, or an `enc` that is not one recipient stanza.
+  `sops:` block, an invalid or duplicated recipient, or an `enc` that is not one recipient stanza. Inside the `sops` block a
+  tab, an anchor, alias or tag, a non-empty flow collection, a folded or indented block scalar, a multi-line or escaped
+  scalar, a value on the line after its key, and nesting deeper than 16 levels are errors too.
 - Only YAML and JSON files are readable. dotenv, ini, and binary SOPS files are an error.
 
 ## What .NET cannot guarantee

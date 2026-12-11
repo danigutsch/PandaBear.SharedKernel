@@ -54,4 +54,6 @@ Source is public; registry publication remains deferred. Consume a validated can
 
 `SharedKernel.ConfigurationFiles.Yaml.YamlDocument.Read(source)` reads one configuration document of up to 1,048,576 UTF-16 code units. The default depth limit is 32. Each value carries its source offsets, decoded scalar text, and sequence members or mapping entries in source order. The reader retains duplicate keys, aliases, anchors and tags for the consuming schema to validate before acting on the data. It supports the site's block and flow collection syntax, quoted and plain scalars, and literal and folded blocks. It preserves original offsets across CRLF and LF input.
 
+`SharedKernel.Secrets` also reads the `sops` block of encrypted files with `YamlDocument.Read` and refuses the anchors, tags, flow collections and other syntax that SOPS does not write.
+
 Call `YamlDocument.ResolveAliases(root)` when the consuming format permits aliases. It binds references to earlier completed nodes, bounds the expanded size and depth, and preserves mapping keys in source order. The consuming schema enforces its duplicate-key and merge policy.

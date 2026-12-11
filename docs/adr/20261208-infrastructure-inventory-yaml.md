@@ -1,6 +1,6 @@
 # YAML input for infrastructure inventory
 
-Accepted 2026-12-08. Updated 2026-12-09.
+Accepted 2026-12-08. Updated 2026-12-11.
 
 Site owners supply versioned YAML. Inventory readers need to detect duplicate fields and constrain nesting before validating names, relationships and hardware selectors. Native variable rendering and installer guard insertion also need the offsets of values in the original text so they can preserve comments, quoting and indentation.
 
@@ -18,4 +18,4 @@ The SharpYaml event parser, which the earlier implementation used. Owning the su
 
 - The repository owns the YAML grammar: its parser bugs, its security bounds, and every syntax a site file needs that the reader does not support yet.
 - The supported syntax is a subset of YAML, so a file that another YAML tool reads can be refused here.
-- `SharedKernel.Secrets` keeps its own reader of the subset that SOPS writes, so the repository has two YAML readers.
+- `SharedKernel.Secrets` reads the `sops` block of encrypted files with this reader through a thin SOPS layer. The layer keeps the line scan that finds exactly one `sops:` block and leaves the data lines as text, and it refuses every construct inside the block that SOPS does not write. A change to this reader can therefore change which encrypted files the secrets engine accepts; the Secrets tests pin that behaviour.
