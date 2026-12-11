@@ -25,7 +25,7 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
                 "apply" => "Re-apply every declared instance, read each back, and exit 1 unless every one ended successful. Never touches an undeclared instance.",
                 _ => "Read the blueprint instances and exit 1 unless every declared instance exists and ended successful."
             }) { site };
-            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("blueprints", static declared => declared.Blueprints is not null),
+            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("blueprints", static declared => declared.Blueprints is not null, AuthentikRole.Operator),
                 (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.Blueprints!, verb, token), ct));
             parent.Subcommands.Add(command);
         }

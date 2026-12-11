@@ -47,6 +47,7 @@ services:
   ocrLanguages:
   - eng
   readback:
+    user: archive-reader
     tokenSecret: paperless-operations.sops.yaml#token
     documentId: 1
     originalSha256: 8079920da2d43a39436c5a625ab98cfb4c80aa205055671e734e906eb9cb9b43

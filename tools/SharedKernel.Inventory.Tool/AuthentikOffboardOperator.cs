@@ -20,7 +20,7 @@ internal static class AuthentikOffboardOperator
         var person = new Option<string>("--person") { Required = true, Description = "The username to offboard. Exactly one person, named explicitly." };
         var ack = new Option<bool>("--ack") { Description = "Disable the account and remove its groups. Without it nothing changes." };
         var command = new Command("offboard", "Report what belongs to one person and, with --ack, disable their Authentik account and remove its groups. Access only, never data; refuses while they are still declared.") { site, person, ack };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null),
+        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Operator),
             (api, declared, token) => Offboard(args.InvocationConfiguration.Output, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token), ct));
         parent.Subcommands.Add(command);
     }

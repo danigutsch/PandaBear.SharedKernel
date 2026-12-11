@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>One authenticated WebSocket session of the confirmed owner that carries several native commands.</summary>
+/// <summary>One authenticated WebSocket session of the declared account that carries several native commands.</summary>
 internal sealed class HomeAssistantSession : IAsyncDisposable
 {
     private readonly ClientWebSocket socket;
@@ -19,14 +19,15 @@ internal sealed class HomeAssistantSession : IAsyncDisposable
         protocol = new ApplianceSessionProtocol("home-assistant", new ApplianceJsonSocket(socket));
     }
 
-    /// <summary>Connects, authenticates with the grant and requires that the grant belongs to the permanent owner before returning.</summary>
-    /// <exception cref="InvalidDataException">Authentication failed or the account is not the owner.</exception>
-    internal static async Task<HomeAssistantSession> Open(HomeAssistantSite site, string token, CancellationToken ct)
+    /// <summary>Connects, authenticates with the grant and requires that the grant belongs to the declared account of the role, with exactly the privilege the role needs, before returning.</summary>
+    /// <exception cref="InvalidDataException">Authentication failed or the appliance did not report the account.</exception>
+    /// <exception cref="HomeAssistantRefusal">The account is not the declared one or its privilege does not fit the role.</exception>
+    internal static async Task<HomeAssistantSession> Open(HomeAssistantSite site, string token, HomeAssistantRole role, CancellationToken ct)
     {
         var session = new HomeAssistantSession();
         try
         {
-            await session.Connect(site, token, ct).ConfigureAwait(false);
+            await session.Connect(site, token, role, ct).ConfigureAwait(false);
             return session;
         }
         catch
@@ -67,7 +68,7 @@ internal sealed class HomeAssistantSession : IAsyncDisposable
         }
     }
 
-    private async Task Connect(HomeAssistantSite site, string token, CancellationToken ct)
+    private async Task Connect(HomeAssistantSite site, string token, HomeAssistantRole role, CancellationToken ct)
     {
         var endpoint = new UriBuilder(site.Origin) { Scheme = site.Origin.Scheme == "https" ? "wss" : "ws", Port = site.Origin.Port, Path = "/api/websocket" };
         await socket.ConnectAsync(endpoint.Uri, transport, ct).ConfigureAwait(false);
@@ -78,11 +79,11 @@ internal sealed class HomeAssistantSession : IAsyncDisposable
         }
 
         var user = await Call("auth/current_user", [], ct).ConfigureAwait(false);
-        if ((bool?)user?["is_owner"] != true)
+        if (HomeAssistantCaller.Refusal(user, site.Account(role), role) is { } refusal)
         {
-            throw Refused();
+            throw new HomeAssistantRefusal(refusal);
         }
     }
 
-    private static InvalidDataException Refused() => new("Home Assistant did not confirm the owner or the requested operation.");
+    private static InvalidDataException Refused() => new("Home Assistant did not confirm the requested operation.");
 }

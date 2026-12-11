@@ -5,8 +5,8 @@ namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Logs in to a restored OpenCloud instance and reports what it can actually serve.</summary>
 /// <remarks>
-/// The check runs on the host that restored the bytes, so the restored administrator password never leaves it. It sends only GET requests. The password
-/// comes from the restored configuration unless the declaration names a private app-token file, and neither is ever written to a stream.
+/// The check runs on the host that restored the bytes. It sends only GET requests. It signs in with the private app-token file that the declaration names, for
+/// an ordinary account, and never with the restored administrator password; the token is never written to a stream.
 /// </remarks>
 /// <param name="host">The outside world.</param>
 internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
@@ -52,20 +52,7 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
     }
 
     private static async Task<(string? Credential, string? Failure)> Credential(OpenCloudRestoreSite site, CancellationToken ct)
-    {
-        if (site.AppTokenFile is not null)
-        {
-            return await OpenCloudRestoreCredential.PrivateToken(site.AppTokenFile, ct).ConfigureAwait(false) is { } token ? (token, null) : (null, "The app token file is missing or unsafe.");
-        }
-
-        var config = Path.Join(site.ConfigDirectory, "opencloud.yaml");
-        if (!File.Exists(config))
-        {
-            return (null, $"{config} is not a file: the config half of the backup did not restore.");
-        }
-
-        return await OpenCloudRestoreCredential.AdminPassword(config, ct).ConfigureAwait(false) is { } password ? (password, null) : (null, $"{config} carries no idm.service_user_passwords.admin_password.");
-    }
+        => await OpenCloudRestoreCredential.PrivateToken(site.AppTokenFile, ct).ConfigureAwait(false) is { } token ? (token, null) : (null, "The app token file is missing or unsafe.");
 
     private async Task<int> Verify(InvocationConfiguration io, OpenCloudRestoreSite site, string credential, TimeSpan deadline, CancellationToken ct)
     {
@@ -74,6 +61,12 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
             using var http = new HttpClient(host.Transport()) { Timeout = Timeout.InfiniteTimeSpan };
             var graph = new OpenCloudGraph(http, site.Server, OpenCloudCredentials.Basic(site.Account, credential), deadline);
             var verdict = await new OpenCloudRestoreChecker(graph).Check(site, ct).ConfigureAwait(false);
+            if (verdict.Refusal is { } refusal)
+            {
+                await OpenCloudHost.Refuse(io, refusal, ct).ConfigureAwait(false);
+                return 2;
+            }
+
             foreach (var failure in verdict.Failures)
             {
                 await OpenCloudHost.Refuse(io, $"FAIL {failure}", ct).ConfigureAwait(false);

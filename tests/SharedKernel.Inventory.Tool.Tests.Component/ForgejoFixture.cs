@@ -10,7 +10,12 @@ internal sealed class ForgejoFixture : IDisposable
     internal const string Declaration = """
         version: 1
         server: https://forge.test
-        tokenRef: FORGE_TOKEN_REF
+        operator:
+          account: operator-example
+          tokenRef: FORGE_TOKEN_REF
+        delegate:
+          account: delegate-example
+          tokenRef: FORGE_DELEGATE_REF
         protection:
           repos:
             - repo: acme/widgets
@@ -45,7 +50,7 @@ internal sealed class ForgejoFixture : IDisposable
     internal int Transports { get; private set; }
 
     /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null)
+    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
     {
         var path = Path.Join(directory.Path, "private-forge.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? System.Text.Encoding.UTF8.Preamble.ToArray() : []), .. System.Text.Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);
@@ -72,7 +77,7 @@ internal sealed class ForgejoFixture : IDisposable
         string? Secret(string reference)
         {
             SecretReads++;
-            return reference == "FORGE_TOKEN_REF" ? token : Environment.GetValueOrDefault(reference);
+            return reference switch { "FORGE_TOKEN_REF" => token, "FORGE_DELEGATE_REF" => delegateToken, _ => Environment.GetValueOrDefault(reference) };
         }
 
         HttpMessageHandler Open()

@@ -41,7 +41,7 @@ internal static class AuthentikReadback
 
             using var owner = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false));
             var user = owner.RootElement.GetProperty("user");
-            if (user.GetProperty("username").GetString() != "akadmin" || !user.GetProperty("is_superuser").GetBoolean())
+            if (user.GetProperty("username").GetString() != service.Identity.AdminUsername || !user.GetProperty("is_superuser").GetBoolean())
             {
                 return Result.Error("The protected operator identity did not match.");
             }

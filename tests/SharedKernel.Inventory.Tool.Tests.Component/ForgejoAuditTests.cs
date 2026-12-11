@@ -221,7 +221,7 @@ public sealed class ForgejoAuditTests
     public async Task A_wrong_token_or_a_missing_section_is_a_failure_that_reads_nothing()
     {
         using var f = new ForgejoFixture();
-        var wrong = await f.Run("protection", "audit", token: "wrong-token");
+        var wrong = await f.Run("protection", "audit", delegateToken: "wrong-token");
         wrong.ExitCode.ShouldBe(1);
         wrong.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         var onlyAccess = ForgejoFixture.Declaration[..ForgejoFixture.Declaration.IndexOf("protection:", StringComparison.Ordinal)] + ForgejoFixture.Declaration[ForgejoFixture.Declaration.IndexOf("access:", StringComparison.Ordinal)..];

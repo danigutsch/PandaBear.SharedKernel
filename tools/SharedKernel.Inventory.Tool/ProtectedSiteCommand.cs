@@ -66,7 +66,9 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
         var verified = await Check(http, service, secret, token).ConfigureAwait(false);
         if (verified.TryGetError(out var failure))
         {
-            return InventoryCommandLine.Report(error, failure);
+            // A refusal is not a failure of the service: the account does not fit the command, and nothing was read.
+            var code = InventoryCommandLine.Report(error, failure);
+            return failure.Code == ResultErrorCodes.Forbidden ? 2 : code;
         }
 
         await parsed.InvocationConfiguration.Output.WriteLineAsync(Success.AsMemory(), token).ConfigureAwait(false);

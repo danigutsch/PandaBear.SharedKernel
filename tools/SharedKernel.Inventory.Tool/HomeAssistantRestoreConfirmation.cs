@@ -16,8 +16,8 @@ internal sealed class HomeAssistantRestoreConfirmation(HomeAssistantContext cont
             return 1;
         }
 
-        var token = await context.Api.Login(context.Credential(context.Site.PasswordRef), ct).ConfigureAwait(false);
-        var session = await HomeAssistantSession.Open(context.Site, token, ct).ConfigureAwait(false);
+        var token = await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
+        var session = await HomeAssistantSession.Open(context.Site, token, HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         await using (session.ConfigureAwait(false))
         {
             var before = await HomeAssistantBackups.Locations(session, backupId, ct).ConfigureAwait(false);

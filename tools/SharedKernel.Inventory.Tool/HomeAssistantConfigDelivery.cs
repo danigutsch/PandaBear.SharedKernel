@@ -5,9 +5,9 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
 {
     /// <summary>Applies the pending work of a snapshot whose configuration the appliance has already accepted.</summary>
     /// <exception cref="InvalidDataException">The appliance refused a command, did not restart, did not come back, or the fresh readback still shows drift.</exception>
-    internal async Task Apply(HomeAssistantConfigSnapshot snapshot, string password, bool restart, CancellationToken ct)
+    internal async Task Apply(HomeAssistantConfigSnapshot snapshot, bool restart, CancellationToken ct)
     {
-        var token = await context.Api.Login(password, ct).ConfigureAwait(false);
+        var token = await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         var restarting = await Stage(snapshot, token, ct).ConfigureAwait(false);
         // The restart is the appliance's own when it staged a trial. Otherwise only a request or a published address that disagrees with what is stored justifies one, because a restart drops every automation and websocket to prove that nothing changed.
         var disagrees = snapshot.IngressStatus is { } status && !HomeAssistantIngress.Trusted(status);
@@ -20,11 +20,11 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
         if (restarting)
         {
             await Settle(ct).ConfigureAwait(false);
-            token = await context.Api.Login(password, ct).ConfigureAwait(false);
+            token = await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         }
 
         await Confirm(token, ct).ConfigureAwait(false);
-        var readback = await reader.Read(await context.Api.Login(password, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+        var readback = await reader.Read(await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         if (!readback.Valid || readback.Actions(reader.Settings).Count > 0)
         {
             throw new InvalidDataException("Independent configuration readback did not confirm the change.");
@@ -38,7 +38,7 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
             return false;
         }
 
-        var session = await HomeAssistantSession.Open(context.Site, token, ct).ConfigureAwait(false);
+        var session = await HomeAssistantSession.Open(context.Site, token, HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         await using (session.ConfigureAwait(false))
         {
             var restarting = await HomeAssistantHttpStore.Stage(session, HomeAssistantHttpStore.Payload(snapshot.Http.Stable, reader.Settings), ct).ConfigureAwait(false);
@@ -63,7 +63,7 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
     /// <summary>Confirms the trial once the appliance answers again. An unconfirmed trial is reverted with a second restart that would undo the whole run.</summary>
     private async Task Confirm(string token, CancellationToken ct)
     {
-        var session = await HomeAssistantSession.Open(context.Site, token, ct).ConfigureAwait(false);
+        var session = await HomeAssistantSession.Open(context.Site, token, HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         await using (session.ConfigureAwait(false))
         {
             // Asked of the appliance rather than assumed from the earlier answer: promoting nothing is refused with an error.

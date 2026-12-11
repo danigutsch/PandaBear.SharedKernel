@@ -10,7 +10,9 @@ internal sealed class AuthentikFixture : IDisposable
     internal const string Declaration = """
         version: 1
         server: https://auth.test
-        tokenRef: AK_TOKEN_REF
+        operator:
+          account: operator-example
+          tokenRef: AK_TOKEN_REF
         audit:
           declared:
             group:

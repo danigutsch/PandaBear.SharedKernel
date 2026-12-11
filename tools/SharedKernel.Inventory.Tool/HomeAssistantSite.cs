@@ -16,6 +16,21 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="Location">Desired native location fields.</param>
 internal sealed record HomeAssistantSite(Uri Origin, string Username, string Name, string Language, string PasswordRef, JsonObject Location)
 {
+    /// <summary>Gets the declared administrator who is not the owner, or null when the site declares none.</summary>
+    internal HomeAssistantLogin? Administrator { get; init; }
+
+    /// <summary>Gets the declared ordinary account for read-only commands, or null when the site declares none.</summary>
+    internal HomeAssistantLogin? Reader { get; init; }
+
+    /// <summary>Gets the declared account that signs in for a role, or fails when the site does not declare one.</summary>
+    /// <exception cref="InvalidDataException">The site declares no account for the role.</exception>
+    internal HomeAssistantLogin Account(HomeAssistantRole role) => role switch
+    {
+        HomeAssistantRole.Owner => new(Username, Name, PasswordRef),
+        HomeAssistantRole.Administrator => Administrator ?? throw new InvalidDataException("The site declares no administrator."),
+        _ => Reader ?? throw new InvalidDataException("The site declares no reader.")
+    };
+
     /// <summary>Gets the declared people, or null when the site declares none.</summary>
     internal IReadOnlyList<HomeAssistantPerson>? People { get; init; }
 
@@ -37,7 +52,7 @@ internal sealed record HomeAssistantSite(Uri Origin, string Username, string Nam
     {
         var bytes = await BoundedReader.ReadFile(path, 65_536, ct).ConfigureAwait(false) ?? throw Invalid();
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "endpoint", "owner", "location"], ["people", "camera", "configuration", "backupTarget", "restore"]);
+        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "endpoint", "owner", "location"], ["administrator", "reader", "people", "camera", "configuration", "backupTarget", "restore"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         { throw Invalid(); }
         var owner = Fields(root["owner"], "username", "name", "language", "passwordRef");
@@ -48,17 +63,38 @@ internal sealed record HomeAssistantSite(Uri Origin, string Username, string Nam
             throw Invalid();
         }
 
+        var accounts = new[] { new HomeAssistantLogin(username, Text(owner["name"]), reference) }
+            .Concat(OptionalAccounts.Where(root.ContainsKey).Select(key => Account(root[key]))).ToList();
+        if (accounts.Select(static account => account.Username).Distinct(StringComparer.Ordinal).Count() != accounts.Count
+            || accounts.Select(static account => account.PasswordRef).Distinct(StringComparer.Ordinal).Count() != accounts.Count)
+        {
+            throw Invalid();
+        }
+
         var site = new HomeAssistantSite(Endpoint(Text(root["endpoint"])), username, Text(owner["name"]), Text(owner["language"]), reference, ReadLocation(root["location"]))
         {
-            People = root.TryGetValue("people", out var people) ? HomeAssistantPeople.Read(people, username, reference) : null,
-            Camera = root.TryGetValue("camera", out var camera) ? HomeAssistantCameraSite.Read(camera) : null,
-            Configuration = root.TryGetValue("configuration", out var configuration)
-                ? HomeAssistantConfigurationSite.Read(configuration, Path.GetDirectoryName(Path.GetFullPath(path))!) : null,
-            BackupTarget = root.TryGetValue("backupTarget", out var target) ? HomeAssistantBackupTargetSite.Read(target) : null,
-            Restore = root.TryGetValue("restore", out var restore) ? HomeAssistantRestoreSite.Read(restore) : null
+            Administrator = Section(root, "administrator", _ => accounts[1]),
+            Reader = Section(root, "reader", _ => accounts[^1]),
+            People = Section(root, "people", people => HomeAssistantPeople.Read(people, accounts)),
+            Camera = Section(root, "camera", HomeAssistantCameraSite.Read),
+            Configuration = Section(root, "configuration", configuration => HomeAssistantConfigurationSite.Read(configuration, Path.GetDirectoryName(Path.GetFullPath(path))!)),
+            BackupTarget = Section(root, "backupTarget", HomeAssistantBackupTargetSite.Read),
+            Restore = Section(root, "restore", HomeAssistantRestoreSite.Read)
         };
         // The drill must never write to the location that the archive came from: that would overwrite the archive with a copy of itself and prove nothing.
         return site.Restore is not null && site.BackupTarget is not null && site.Restore.AgentId == "hassio." + site.BackupTarget.Name ? throw Invalid() : site;
+    }
+
+    private static T? Section<T>(Dictionary<string, YamlValue> root, string key, Func<YamlValue, T> read) where T : class => root.TryGetValue(key, out var node) ? read(node) : null;
+
+    private static readonly string[] OptionalAccounts = ["administrator", "reader"];
+
+    private static HomeAssistantLogin Account(YamlValue value)
+    {
+        var fields = Fields(value, "username", "name", "passwordRef");
+        var account = new HomeAssistantLogin(Text(fields["username"]), Text(fields["name"]), Text(fields["passwordRef"]));
+        return account.Username != account.Username.Trim() || account.Username.Length is 0 or > 255 || account.Username.Any(static c => char.IsUpper(c) || char.IsWhiteSpace(c))
+            || account.Name.Length is 0 or > 255 || account.Name != account.Name.Trim() || account.PasswordRef.Contains('=', StringComparison.Ordinal) ? throw Invalid() : account;
     }
 
     private static Uri Endpoint(string value)

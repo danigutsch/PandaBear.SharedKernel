@@ -19,7 +19,7 @@ public sealed class AuthentikBlueprintTests
         result.Output.ShouldNotContain("system/", StringComparison.Ordinal);
         result.Output.ShouldContain("OK 2 blueprint(s) re-applied", StringComparison.Ordinal);
         f.Server.Requests.Where(static r => r.Method == "POST").Select(static r => r.Path.Split('/')[^3]).Distinct().Count().ShouldBe(2);
-        f.Server.Requests.All(static r => r.Path.Contains("/managed/blueprints/", StringComparison.Ordinal)).ShouldBeTrue();
+        f.Server.Requests.Where(static r => !r.Path.EndsWith("/core/users/me/", StringComparison.Ordinal)).All(static r => r.Path.Contains("/managed/blueprints/", StringComparison.Ordinal)).ShouldBeTrue();
     }
 
     [Fact]

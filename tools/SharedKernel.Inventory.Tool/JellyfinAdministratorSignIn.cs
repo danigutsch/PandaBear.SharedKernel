@@ -14,7 +14,7 @@ internal sealed class JellyfinAdministratorSignIn(JellyfinApi api, JellyfinAdmin
     {
         if (await api.SignIn(administrator.Name, password, ct).ConfigureAwait(false) is { } current)
         {
-            return (current, false);
+            return (Confirmed(current), false);
         }
 
         if (string.IsNullOrEmpty(previous) || previous == password)
@@ -25,18 +25,26 @@ internal sealed class JellyfinAdministratorSignIn(JellyfinApi api, JellyfinAdmin
         var old = await api.SignIn(administrator.Name, previous, ct).ConfigureAwait(false) ?? throw Refused();
         if (!converge)
         {
-            return (old, true);
+            return (Confirmed(old), true);
         }
 
         await api.Send(HttpMethod.Post, $"Users/{old.UserId}/Password", old, new JsonObject { ["CurrentPw"] = previous, ["NewPw"] = password }, ct).ConfigureAwait(false);
-        return (await api.SignIn(administrator.Name, password, ct).ConfigureAwait(false) ?? throw Refused(), true);
+        return (Confirmed(await api.SignIn(administrator.Name, password, ct).ConfigureAwait(false) ?? throw Refused()), true);
     }
 
     /// <summary>Signs in with the declared password only, as the independent readback after a change.</summary>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The server refuses the declared password.</exception>
     internal async Task<JellyfinSession> Readback(CancellationToken ct)
-        => await api.SignIn(administrator.Name, password, ct).ConfigureAwait(false) ?? throw Refused();
+        => Confirmed(await api.SignIn(administrator.Name, password, ct).ConfigureAwait(false) ?? throw Refused());
+
+    /// <exception cref="JellyfinRefusal">The signed-in account is not the declared administrator, or the server does not report it as an administrator.</exception>
+    private JellyfinSession Confirmed(JellyfinSession session)
+        => !string.Equals(session.Name, administrator.Name, StringComparison.OrdinalIgnoreCase)
+            ? throw new JellyfinRefusal($"Refused: the Jellyfin sign-in for account '{administrator.Name}' returned a different account. Nothing was changed.")
+            : session.IsAdministrator != true
+                ? throw new JellyfinRefusal($"Refused: Jellyfin account '{administrator.Name}' is not an administrator, which every Jellyfin command needs (library folders, users and configuration all require elevation). Nothing was changed.")
+                : session;
 
     private static InvalidDataException Refused() => new("Jellyfin refused the declared administrator credential. Nothing was changed by this sign-in.");
 }

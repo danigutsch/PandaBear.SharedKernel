@@ -9,9 +9,9 @@ internal static class HomeAssistantPeople
     private const int MaximumPeople = 50;
     private const int MaximumLength = 255;
 
-    /// <summary>Reads every person and requires logins and credential references that cannot collide with each other or with the owner.</summary>
+    /// <summary>Reads every person and requires logins and credential references that cannot collide with each other or with the declared owner, administrator and reader.</summary>
     /// <exception cref="FormatException">The sequence is empty, oversized, duplicated or contains an unusable account or reference.</exception>
-    internal static IReadOnlyList<HomeAssistantPerson> Read(YamlValue value, string ownerUsername, string ownerReference)
+    internal static IReadOnlyList<HomeAssistantPerson> Read(YamlValue value, IReadOnlyCollection<HomeAssistantLogin> accounts)
     {
         var items = Items(value);
         if (items.Count is 0 or > MaximumPeople)
@@ -20,8 +20,8 @@ internal static class HomeAssistantPeople
         }
 
         var people = new List<HomeAssistantPerson>();
-        var logins = new HashSet<string>(StringComparer.Ordinal) { ownerUsername };
-        var references = new HashSet<string>(StringComparer.Ordinal) { ownerReference };
+        var logins = new HashSet<string>(accounts.Select(static account => account.Username), StringComparer.Ordinal);
+        var references = new HashSet<string>(accounts.Select(static account => account.PasswordRef), StringComparer.Ordinal);
         foreach (var item in items)
         {
             var fields = Fields(item, "username", "name", "passwordRef");

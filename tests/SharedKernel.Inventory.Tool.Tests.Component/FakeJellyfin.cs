@@ -64,6 +64,9 @@ internal sealed class FakeJellyfin
     /// <summary>Gets or sets a value indicating whether a successful sign-in omits the token.</summary>
     internal bool OmitToken { get; set; }
 
+    /// <summary>Gets or sets a name that the sign-in reports instead of the signed-in user's own.</summary>
+    internal string? ReportedName { get; set; }
+
     /// <summary>Gets the writes, which are every request that is neither a read nor a sign-in.</summary>
     internal IEnumerable<FakeJellyfinRequest> Writes => Requests.Where(static request => !request.IsRead);
 
@@ -190,7 +193,7 @@ internal sealed class FakeJellyfin
 
         var token = $"fixture-token-{++tokens}";
         sessions[token] = user;
-        return Reply(HttpStatusCode.OK, OmitToken ? new JsonObject { ["User"] = new JsonObject { ["Id"] = user.Id } } : new JsonObject { ["AccessToken"] = token, ["User"] = new JsonObject { ["Id"] = user.Id } });
+        return Reply(HttpStatusCode.OK, OmitToken ? new JsonObject { ["User"] = new JsonObject { ["Id"] = user.Id } } : new JsonObject { ["AccessToken"] = token, ["User"] = new JsonObject { ["Id"] = user.Id, ["Name"] = ReportedName ?? user.Name, ["Policy"] = user.Policy.DeepClone() } });
     }
 
     private HttpResponseMessage Authorized(string method, string path, FakeJellyfinUser caller, JsonObject? body)

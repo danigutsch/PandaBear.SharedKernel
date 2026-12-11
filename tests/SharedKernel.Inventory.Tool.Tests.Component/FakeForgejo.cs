@@ -9,6 +9,8 @@ internal sealed class FakeForgejo
 {
     /// <summary>The only token the instance accepts.</summary>
     internal const string Token = "fixture-token-value";
+    /// <summary>The token of the non-administrator account <c>delegate-example</c>, which the instance also accepts.</summary>
+    internal const string DelegateToken = "delegate-token-value";
     /// <summary>The context that the repository has reported.</summary>
     internal const string Reported = "ci / build (pull_request)";
     /// <summary>Gets or sets the identifier that the organization's team reports.</summary>
@@ -55,6 +57,15 @@ internal sealed class FakeForgejo
 
     /// <summary>Gets or sets a status that replaces the answer of every request.</summary>
     internal HttpStatusCode? OverrideStatus { get; set; }
+
+    /// <summary>Gets or sets the login that <c>GET user</c> reports instead of the one the token belongs to.</summary>
+    internal string? ReportedLogin { get; set; }
+
+    /// <summary>Gets or sets the administrator flag that <c>GET user</c> reports instead of the one the token belongs to.</summary>
+    internal bool? ReportedAdmin { get; set; }
+
+    /// <summary>Gets or sets a body that replaces the answer of <c>GET user</c>.</summary>
+    internal string? UserBody { get; set; }
 
     /// <summary>Gets the requests that reached the instance, with the token header each carried.</summary>
     internal List<(string Method, string Path, string? Body, string? Authorization)> Requests { get; } = [];
@@ -139,9 +150,16 @@ internal sealed class FakeForgejo
         var body = request.Content?.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
         var method = request.Method.Method;
         Requests.Add((method, request.RequestUri.PathAndQuery, body, request.Headers.Authorization?.ToString()));
-        if (request.Headers.Authorization?.ToString() != "token " + Token && !Runners.IssuedSecrets.Any(secret => request.Headers.Authorization?.ToString() == "token " + secret))
+        var caller = request.Headers.Authorization?.ToString();
+        if (caller is not (("token " + Token) or ("token " + DelegateToken)) && !Runners.IssuedSecrets.Any(secret => caller == "token " + secret))
         {
             return Reply(HttpStatusCode.Unauthorized, "{}");
+        }
+
+        if (method == "GET" && path == "user" && caller is ("token " + Token) or ("token " + DelegateToken))
+        {
+            var admin = caller == "token " + Token;
+            return Reply(HttpStatusCode.OK, UserBody ?? new JsonObject { ["login"] = ReportedLogin ?? (admin ? "operator-example" : "delegate-example"), ["is_admin"] = ReportedAdmin ?? admin }.ToJsonString());
         }
 
         if (failures.FindIndex(f => f.Method == method && request.RequestUri.PathAndQuery.Contains(f.Fragment, StringComparison.Ordinal)) is >= 0 and var failed)

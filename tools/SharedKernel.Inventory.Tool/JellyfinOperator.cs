@@ -46,6 +46,11 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
             using var http = new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(60) };
             return await new JellyfinReconciliation(new JellyfinApi(http, site.Origin, site.DeviceId), site, secrets).Execute(io.Output, verb, timeout.Token).ConfigureAwait(false);
         }
+        catch (JellyfinRefusal refusal)
+        {
+            await io.Error.WriteLineAsync(refusal.Message.AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            return 2;
+        }
         catch (InvalidDataException ex)
         {
             await io.Error.WriteLineAsync(("Jellyfin did not confirm the declared state: " + ex.Message).AsMemory(), CancellationToken.None).ConfigureAwait(false);

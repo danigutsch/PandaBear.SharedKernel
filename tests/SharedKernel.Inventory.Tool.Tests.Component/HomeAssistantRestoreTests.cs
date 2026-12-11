@@ -79,10 +79,10 @@ public sealed class HomeAssistantRestoreTests
         using var f = new HomeAssistantApplianceFixture();
         var root = f.Scratch("restored");
         await HomeAssistantRestoreArchiveBuilder.Write(root, "good.tar");
-        f.Secrets["OWNER_CREDENTIAL"] = "synthetic-wrong";
+        f.Secrets["ADMIN_CREDENTIAL"] = "synthetic-wrong";
         (await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root)).ExitCode.ShouldBe(1);
         f.Appliance.Core.Uploads.ShouldBeEmpty();
-        f.Secrets["OWNER_CREDENTIAL"] = FakeHomeAssistant.OwnerPassword;
+        f.Secrets["ADMIN_CREDENTIAL"] = FakeHomeAssistant.AdministratorPassword;
         (await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root)).ExitCode.ShouldBe(0);
     }
 

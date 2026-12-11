@@ -66,7 +66,7 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Appliance.Add("carol", FakeHomeAssistant.OwnerPassword);
         var people = HomeAssistantApplianceFixture.People.Replace("alex", "dana", StringComparison.Ordinal);
         var declaration = f.Declaration(people).Replace("username: emergency", "username: carol", StringComparison.Ordinal);
-        (await f.Run("accounts", "apply", declaration)).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply", declaration, reset: true)).ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
 
@@ -82,8 +82,8 @@ public sealed class HomeAssistantMalformedResponseTests
     public async Task The_process_environment_supplies_credentials_when_no_reader_is_injected()
     {
         using var f = new HomeAssistantApplianceFixture { UseEnvironment = true };
-        using var owner = new ScopedEnvironmentVariable("SHAREDKERNEL_TEST_HA_OWNER", FakeHomeAssistant.OwnerPassword);
-        var declaration = f.Declaration().Replace("OWNER_CREDENTIAL", "SHAREDKERNEL_TEST_HA_OWNER", StringComparison.Ordinal);
+        using var owner = new ScopedEnvironmentVariable("SHAREDKERNEL_TEST_HA_ADMIN", FakeHomeAssistant.AdministratorPassword);
+        var declaration = f.Declaration().Replace("ADMIN_CREDENTIAL", "SHAREDKERNEL_TEST_HA_ADMIN", StringComparison.Ordinal);
         (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(0);
     }
 

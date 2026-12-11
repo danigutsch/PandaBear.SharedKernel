@@ -40,6 +40,15 @@ internal sealed class FakeOpenCloud : HttpMessageHandler
     /// <summary>Gets or sets the account name the identity endpoint reports, or <see langword="null"/> to report the caller.</summary>
     internal string? ReportedName { get; set; }
 
+    /// <summary>Gets or sets the role identifier that <c>graph/v1.0/me</c> reports once the role assignments are expanded; the default is the ordinary user role.</summary>
+    internal string RoleId { get; set; } = "d7beeea8-8ff4-406b-8fb6-ab2dd81e6b11";
+
+    /// <summary>Gets further role identifiers that <c>graph/v1.0/me</c> reports before <see cref="RoleId"/>.</summary>
+    internal List<string> OtherRoleIds { get; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the answer leaves out the role assignments even when they are expanded.</summary>
+    internal bool OmitRoles { get; set; }
+
     /// <summary>Gets answers that replace the normal one, keyed by <c>METHOD path</c> or <c>METHOD path as account</c>.</summary>
     internal Dictionary<string, (HttpStatusCode Status, string Body)> Overrides { get; } = [];
 
@@ -106,12 +115,23 @@ internal sealed class FakeOpenCloud : HttpMessageHandler
             "GET /auth-app/tokens" => Reply(HttpStatusCode.OK, new JsonArray([.. Tokens.Where(token => token.User == account).Select(Describe)]).ToJsonString()),
             "DELETE /auth-app/tokens" => Delete(account, query["token"]),
             "PROPFIND /remote.php/webdav/" => Reply((HttpStatusCode)207, "<d:multistatus xmlns:d=\"DAV:\"/>"),
-            "GET /graph/v1.0/me" => Reply(HttpStatusCode.OK, new JsonObject { ["onPremisesSamAccountName"] = ReportedName ?? account }.ToJsonString()),
+            "GET /graph/v1.0/me" => Reply(HttpStatusCode.OK, Me(account, query["$expand"])),
             "GET /graph/v1.0/drives" => Reply(HttpStatusCode.OK, new JsonObject { ["value"] = new JsonArray([.. Enumerable.Range(0, Drives).Select(index => (JsonNode?)new JsonObject { ["id"] = index })]) }.ToJsonString()),
             _ when request.Method == HttpMethod.Get && path.StartsWith("/remote.php/webdav/", StringComparison.Ordinal)
                 => Files.TryGetValue(Uri.UnescapeDataString(path["/remote.php/webdav/".Length..]), out var bytes) ? new(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) } : Reply(HttpStatusCode.NotFound, ""),
             _ => Reply(HttpStatusCode.NotFound, ""),
         };
+    }
+
+    private string Me(string account, string? expand)
+    {
+        var me = new JsonObject { ["onPremisesSamAccountName"] = ReportedName ?? account };
+        if (expand == "appRoleAssignments" && !OmitRoles)
+        {
+            me["appRoleAssignments"] = new JsonArray([.. OtherRoleIds.Append(RoleId).Select(static id => (JsonNode?)new JsonObject { ["appRoleId"] = id })]);
+        }
+
+        return me.ToJsonString();
     }
 
     private HttpResponseMessage Mint(string account, string? user, string? expiry)

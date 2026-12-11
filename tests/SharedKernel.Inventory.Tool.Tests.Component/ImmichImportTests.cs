@@ -19,7 +19,7 @@ public sealed class ImmichImportTests
         f.Server.Uploads.ShouldBeEmpty();
         f.Server.Assets.ShouldBeEmpty();
         ImmichSourceFiles.Snapshot(f.Source).ShouldBe(before);
-        f.Server.Logouts.ShouldBe(1);
+        f.Server.Logouts.ShouldBe(0);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class ImmichImportTests
     }
 
     [Fact]
-    public async Task A_missing_source_a_missing_password_or_a_wrong_credential_stops_before_anything_is_uploaded()
+    public async Task A_missing_source_a_missing_key_or_a_wrong_key_stops_before_anything_is_uploaded()
     {
         using var f = new ImmichFixture();
         ImmichImportFiles.Camera(f);
@@ -142,18 +142,17 @@ public sealed class ImmichImportTests
         missing.Output.ShouldContain("No such source folder.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
         f.SecretReads.ShouldBe(0);
-        var uninitialized = await ImmichImportFiles.Import(f, execute: true);
-        uninitialized.ExitCode.ShouldBe(1);
-        uninitialized.Output.ShouldContain("Immich has no administrator or refused the declared credential", StringComparison.Ordinal);
         ImmichImportFiles.Seed(f);
-        f.Environment["IMMICH_PASSWORD_REF"] = "wrong-password";
-        (await ImmichImportFiles.Import(f, execute: true)).ExitCode.ShouldBe(1);
-        f.Environment.Remove("IMMICH_PASSWORD_REF");
+        f.Environment["IMMICH_KEY_REF"] = "wrong-key";
+        var wrong = await ImmichImportFiles.Import(f, execute: true);
+        wrong.ExitCode.ShouldBe(2);
+        wrong.Output.ShouldContain("did not accept the API key of account 'photos@example.test'", StringComparison.Ordinal);
+        wrong.Output.ShouldNotContain("wrong-key", StringComparison.Ordinal);
+        f.Environment.Remove("IMMICH_KEY_REF");
         var requests = f.Server.Requests.Count;
-        (await ImmichImportFiles.Import(f, execute: true)).Output.ShouldContain("password named by the declaration is missing", StringComparison.Ordinal);
+        (await ImmichImportFiles.Import(f, execute: true)).Output.ShouldContain("API key named by the declaration is missing", StringComparison.Ordinal);
         f.Server.Requests.Count.ShouldBe(requests);
         f.Server.Uploads.ShouldBeEmpty();
-        f.Server.Requests.Select(static r => r.Path).ShouldNotContain("auth/admin-sign-up");
     }
 
     [Fact]
@@ -204,7 +203,7 @@ public sealed class ImmichImportTests
         using var f = new ImmichFixture();
         ImmichImportFiles.Seed(f);
         ImmichImportFiles.Camera(f);
-        var declaration = ImmichFixture.Declaration[..ImmichFixture.Declaration.IndexOf("photos:", StringComparison.Ordinal)] + "photos:\n  apiKeyRef: IMMICH_KEY_REF\n";
+        var declaration = ImmichFixture.Declaration[..ImmichFixture.Declaration.IndexOf("photos:", StringComparison.Ordinal)] + "photos:\n  apiKeyRef: IMMICH_KEY_REF\n  email: photos@example.test\n";
         var result = await ImmichImportFiles.Import(f, execute: true, declaration);
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Uploads.All(static upload => upload.Fields["deviceId"] == "sharedkernel-inventory").ShouldBeTrue();
@@ -218,7 +217,7 @@ public sealed class ImmichImportTests
         ImmichImportFiles.Camera(f);
         var result = await ImmichImportFiles.Import(f, execute: false, declaration: ImmichDeclarations.WithoutPhotos);
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("needs both an admin and a photos section.", StringComparison.Ordinal);
+        result.Output.ShouldContain("needs a photos section with apiKeyRef and email", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
 

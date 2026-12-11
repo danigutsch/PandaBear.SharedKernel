@@ -13,7 +13,7 @@ internal sealed class HomeAssistantRestoreVerification(HomeAssistantContext cont
         try
         {
             var archive = await HomeAssistantRestoreArchive.Read(HomeAssistantRestoreArchive.Newest(root), ct).ConfigureAwait(false);
-            var token = await context.Api.Login(context.Credential(context.Site.PasswordRef), ct).ConfigureAwait(false);
+            var token = await context.Authenticate(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
             await new HomeAssistantBackups(context.Http, context.Site.Origin, token).Upload(archive.Path, restore.AgentId, ct).ConfigureAwait(false);
             await context.Output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"OK backup_id {archive.Slug} dated {archive.Date ?? "unknown"} was accepted by Home Assistant onto {restore.AgentId}").AsMemory(), ct).ConfigureAwait(false);
             return 0;

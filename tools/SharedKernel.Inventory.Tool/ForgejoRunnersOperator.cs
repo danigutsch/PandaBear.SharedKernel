@@ -32,17 +32,22 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
         var output = MintDestination.OutputOption("registration token");
         var store = MintDestination.StoreOption("registration token");
         var command = new Command("mint", "Delete the earlier row of the declared runner, register it again and write the token to the output file or the store. Not idempotent.") { site, owner, name, output, store };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null),
+        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null, declared => MintRole(declared, args.GetRequiredValue(owner), args.GetRequiredValue(name))),
             (api, declared, token) => Mint(args.InvocationConfiguration, api, declared.Runners!, args.GetRequiredValue(owner), args.GetRequiredValue(name), MintDestination.Read(args, output, store), token), ct));
         return command;
     }
+
+    // A runner for an organization needs only an organization owner; one for a user needs the temporary token that only a site administrator can create for another user.
+    private static ForgejoRole MintRole(ForgejoSite declared, string owner, string name)
+        => declared.Runners?.Registrations.FirstOrDefault(entry => string.Equals(entry.Owner, owner, StringComparison.OrdinalIgnoreCase) && string.Equals(entry.Name, name, StringComparison.Ordinal)) is { IsUser: false }
+            ? ForgejoRole.Owner : ForgejoRole.SiteAdmin;
 
     private Command QueueCommand()
     {
         var site = Site();
         var refuse = new Option<bool>("--refuse-if-busy") { Description = "Exit 1 while any job is waiting or running, so that a caller stops before it stops a runner." };
         var command = new Command("queue", "List the jobs waiting or running on the whole instance. Only reads; exits 0 unless --refuse-if-busy is given and a job exists, or the list cannot be read.") { site, refuse };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("queue", static _ => true),
+        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("queue", static _ => true, static _ => ForgejoRole.SiteAdmin),
             (api, _, token) => ForgejoRunnerQueue.Run(args.InvocationConfiguration.Output, new(api), args.GetValue(refuse), token), ct));
         return command;
     }
@@ -51,7 +56,7 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
     {
         var site = Site();
         var command = new Command("verify", "Require that each declared runner is registered once, offers exactly the declared labels and is visible to the repositories it serves. Only reads.") { site };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null),
+        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null, static _ => ForgejoRole.SiteAdmin),
             (api, declared, token) => ForgejoRunnerVerify.Run(args.InvocationConfiguration.Output, new(api), declared.Runners!, token), ct));
         return command;
     }

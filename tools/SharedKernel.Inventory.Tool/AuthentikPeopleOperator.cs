@@ -34,7 +34,7 @@ internal static class AuthentikPeopleOperator
                 command.Options.Add(mfa);
             }
 
-            command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null),
+            command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Operator),
                 (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), token), ct));
             parent.Subcommands.Add(command);
         }

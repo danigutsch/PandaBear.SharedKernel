@@ -37,8 +37,8 @@ public sealed class AuthentikAuditTests
     {
         using var f = new AuthentikFixture();
         (await f.Run("audit", "verify")).ExitCode.ShouldBe(0);
-        f.Server.Requests.Count.ShouldBe(AuthentikKind.All.Count);
-        f.Server.Requests.All(static request => request.Method == "GET" && request.Authorization == "Bearer " + FakeAuthentik.Token && request.Path.Contains("page=1&page_size=200", StringComparison.Ordinal)).ShouldBeTrue();
+        f.Server.Requests.Count.ShouldBe(AuthentikKind.All.Count + 1);
+        f.Server.Requests.Where(static request => !request.Path.EndsWith("/core/users/me/", StringComparison.Ordinal)).All(static request => request.Method == "GET" && request.Authorization == "Bearer " + FakeAuthentik.Token && request.Path.Contains("page=1&page_size=200", StringComparison.Ordinal)).ShouldBeTrue();
         f.Server.Requests.ShouldContain(static request => request.Path == "/api/v3/core/groups/?include_users=false&page=1&page_size=200");
     }
 
@@ -75,7 +75,9 @@ public sealed class AuthentikAuditTests
         const string declaration = """
             version: 1
             server: https://auth.test
-            tokenRef: AK_TOKEN_REF
+            operator:
+              account: operator-example
+              tokenRef: AK_TOKEN_REF
             audit:
               declared:
                 outpost:
@@ -153,7 +155,7 @@ public sealed class AuthentikAuditTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"(HTTP {(int)status})", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
-        f.Server.Requests.Count.ShouldBe(1);
+        f.Server.Requests.Count.ShouldBe(2);
     }
 
     [Theory]
@@ -179,7 +181,7 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
         f.Server.Endless = true;
         (await f.Run("audit", "verify")).ExitCode.ShouldBe(1);
-        f.Server.Requests.Count.ShouldBe(500);
+        f.Server.Requests.Count.ShouldBe(501);
     }
 
     [Theory]

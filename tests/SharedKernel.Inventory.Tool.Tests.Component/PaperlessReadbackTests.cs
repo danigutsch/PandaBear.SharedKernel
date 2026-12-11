@@ -29,7 +29,12 @@ public sealed class PaperlessReadbackTests
         using var handler = new DelegateHttpMessageHandler(message =>
         {
             visits++;
-            message.RequestUri!.AbsoluteUri.ShouldBe("https://archive.example.test/api/documents/1/download/?original=true");
+            if (message.RequestUri!.AbsolutePath == "/api/ui_settings/")
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"user":{"username":"archive-reader","is_staff":false,"is_superuser":false},"permissions":["view_document"]}""", Encoding.UTF8, "application/json") };
+            }
+
+            message.RequestUri.AbsoluteUri.ShouldBe("https://archive.example.test/api/documents/1/download/?original=true");
             if (message.Headers.Authorization is null)
             {
                 return new HttpResponseMessage(fault == "public" ? HttpStatusCode.OK : HttpStatusCode.Unauthorized);
@@ -58,6 +63,6 @@ public sealed class PaperlessReadbackTests
         var checkedDocument = await PaperlessReadback.Check(client, archive, secret, TestContext.Current.CancellationToken);
 
         checkedDocument.IsSuccess.ShouldBe(accepted);
-        visits.ShouldBe(fault is "public" or "bad-token" ? 1 : 2);
+        visits.ShouldBe(fault is "public" or "bad-token" ? 1 : 3);
     }
 }

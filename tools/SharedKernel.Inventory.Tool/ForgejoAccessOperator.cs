@@ -27,7 +27,7 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
                 "apply" => "Add the declared people who have an account, then read back and require a match. Never removes anyone.",
                 _ => "Read team membership and exit 1 when a declared person with an account is missing."
             }) { site };
-            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("access", static declared => declared.Owners is not null),
+            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("access", static declared => declared.Owners is not null, static _ => ForgejoRole.SiteAdmin),
                 (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.Owners!, verb, token), ct));
             parent.Subcommands.Add(command);
         }

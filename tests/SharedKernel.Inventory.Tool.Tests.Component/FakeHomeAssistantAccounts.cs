@@ -12,7 +12,7 @@ internal static class FakeHomeAssistantAccounts
         switch (type)
         {
             case "auth/current_user":
-                return new JsonObject { ["is_owner"] = caller.IsOwner };
+                return new JsonObject { ["name"] = caller.Name, ["is_owner"] = caller.IsOwner, ["is_admin"] = caller.IsOwner || caller.Groups.Contains("system-admin") };
             case "config/auth/list":
                 return appliance.Listing?.DeepClone() ?? new JsonArray([.. appliance.Users.Select(Describe)]);
             case "config/auth/create":
@@ -25,7 +25,7 @@ internal static class FakeHomeAssistantAccounts
                 return Write(appliance, () => appliance.Users.Remove(target), new JsonObject());
             case "config/auth_provider/homeassistant/create" when target is not null || appliance.IgnoreWrites:
                 return Write(appliance, () => (target!.Username, target.Password) = ((string)request["username"]!, (string)request["password"]!), new JsonObject());
-            case "config/auth_provider/homeassistant/admin_change_password" when target is not null:
+            case "config/auth_provider/homeassistant/admin_change_password" when target is not null && caller.IsOwner:
                 return Write(appliance, () => target.Password = (string)request["password"]!, new JsonObject());
             default:
                 return null;

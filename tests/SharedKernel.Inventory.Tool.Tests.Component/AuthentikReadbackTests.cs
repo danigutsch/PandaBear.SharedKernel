@@ -68,7 +68,7 @@ public sealed class AuthentikReadbackTests
             if (request.RequestUri.AbsolutePath == "/api/v3/core/users/me/")
             {
                 request.Headers.Authorization.ShouldNotBeNull().Parameter.ShouldBe("test-token");
-                var user = new JsonObject { ["username"] = scenario == "wrong-user" ? "someone" : "akadmin", ["is_superuser"] = scenario != "regular-user" };
+                var user = new JsonObject { ["username"] = scenario == "wrong-user" ? "someone" : "operator-example", ["is_superuser"] = scenario != "regular-user" };
                 return new HttpResponseMessage(scenario == "protected" ? HttpStatusCode.Forbidden : HttpStatusCode.OK)
                 {
                     Content = new StringContent(new JsonObject { ["user"] = user }.ToJsonString())

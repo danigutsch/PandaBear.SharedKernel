@@ -42,6 +42,15 @@ internal sealed class FakeAuthentik
     /// <summary>Gets or sets how many objects one page holds at most, so that tests exercise paging.</summary>
     internal int PageSize { get; set; } = 200;
 
+    /// <summary>Gets or sets the username that <c>core/users/me/</c> reports.</summary>
+    internal string ReportedUsername { get; set; } = "operator-example";
+
+    /// <summary>Gets or sets the superuser flag that <c>core/users/me/</c> reports.</summary>
+    internal bool ReportedSuperuser { get; set; } = true;
+
+    /// <summary>Gets or sets a body that replaces the answer of <c>core/users/me/</c>.</summary>
+    internal string? MeBody { get; set; }
+
     /// <summary>Gets or sets a status that replaces the answer of every authorized request.</summary>
     internal HttpStatusCode? OverrideStatus { get; set; }
 
@@ -110,6 +119,11 @@ internal sealed class FakeAuthentik
         if (request.Headers.Authorization?.ToString() != "Bearer " + Token)
         {
             return Reply(HttpStatusCode.Forbidden, """{"detail":"Token invalid/expired"}""");
+        }
+
+        if (method == "GET" && uri.AbsolutePath == "/api/v3/core/users/me/")
+        {
+            return Reply(HttpStatusCode.OK, MeBody ?? new JsonObject { ["user"] = new JsonObject { ["username"] = ReportedUsername, ["is_superuser"] = ReportedSuperuser } }.ToJsonString());
         }
 
         if (OverrideStatus is { } forced)

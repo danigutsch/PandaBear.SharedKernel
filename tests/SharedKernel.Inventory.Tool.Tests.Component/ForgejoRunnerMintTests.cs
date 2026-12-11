@@ -134,7 +134,7 @@ public sealed class ForgejoRunnerMintTests
         onHost.Output.ShouldContain("REFUSING: this host is Runner-Host", StringComparison.Ordinal);
         inCi.ExitCode.ShouldBe(1);
         inCi.Output.ShouldContain("REFUSING: GITEA_ACTIONS is set, so this is a CI job", StringComparison.Ordinal);
-        f.Forge.Requests.ShouldBeEmpty();
+        f.Forge.Requests.Where(static r => r.Path != "/api/v1/user").ShouldBeEmpty();
     }
 
     [Theory]
@@ -154,7 +154,7 @@ public sealed class ForgejoRunnerMintTests
 
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("an existing file is never replaced", StringComparison.Ordinal);
-        f.Forge.Requests.ShouldBeEmpty();
+        f.Forge.Requests.Where(static r => r.Path != "/api/v1/user").ShouldBeEmpty();
         if (flaw == "existing")
         {
             var content = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
@@ -175,7 +175,7 @@ public sealed class ForgejoRunnerMintTests
         unknown.Output.ShouldContain("no registration with that owner and name", StringComparison.Ordinal);
         none.ExitCode.ShouldBe(1);
         none.Output.ShouldContain("has no runners section", StringComparison.Ordinal);
-        f.Forge.Requests.ShouldBeEmpty();
+        f.Forge.Requests.Where(static r => r.Path != "/api/v1/user").ShouldBeEmpty();
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class ForgejoRunnerMintTests
         var file = Path.Join(dir.Path, "token");
         f.Forge.Runners.AddRunner("org:acme", "ci", "idle", "docker");
 
-        var wrong = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file, token: "wrong-token");
+        var wrong = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file, delegateToken: "wrong-token");
 
         wrong.ExitCode.ShouldBe(1);
         f.Forge.Runners.Rows.ShouldHaveSingleItem()["id"]!.GetValue<long>().ShouldBe(1);

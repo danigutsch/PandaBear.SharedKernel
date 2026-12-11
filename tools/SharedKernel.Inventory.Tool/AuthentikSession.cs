@@ -12,7 +12,7 @@ internal sealed class AuthentikSession(Func<HttpMessageHandler>? openTransport =
     /// <param name="section">Names the section the command needs, such as <c>protection</c>, and tests whether the declaration has it.</param>
     /// <param name="run">Runs the command against the open session.</param>
     /// <param name="ct">Cancels the command.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string path, (string Name, Func<AuthentikSite, bool> Present) section,
+    internal async Task<int> Run(InvocationConfiguration io, string path, (string Name, Func<AuthentikSite, bool> Present, AuthentikRole Role) section,
         Func<AuthentikApi, AuthentikSite, CancellationToken, Task<int>> run, CancellationToken ct)
     {
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);
@@ -27,7 +27,14 @@ internal sealed class AuthentikSession(Func<HttpMessageHandler>? openTransport =
             return 1;
         }
 
-        var token = (readSecret ?? SiteCustody.Read)(site.TokenReference)?.Trim();
+        var credential = section.Role == AuthentikRole.Operator ? site.Operator : site.Delegate;
+        if (credential is null)
+        {
+            await io.Error.WriteLineAsync("The Authentik site declaration has no delegate section.".AsMemory(), ct).ConfigureAwait(false);
+            return 1;
+        }
+
+        var token = (readSecret ?? SiteCustody.Read)(credential.TokenReference)?.Trim();
         if (string.IsNullOrEmpty(token) || token.Length > 4096 || !token.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' or '~' or '+' or '/' or '='))
         {
             await io.Error.WriteLineAsync("The Authentik API token named by the declaration is missing or malformed.".AsMemory(), ct).ConfigureAwait(false);
@@ -40,7 +47,15 @@ internal sealed class AuthentikSession(Func<HttpMessageHandler>? openTransport =
             timeout.CancelAfter(TimeSpan.FromSeconds(300));
             using var handler = (openTransport ?? DnsRecordOperator.Transport)();
             using var http = new HttpClient(handler, disposeHandler: false);
-            return await run(new AuthentikApi(http, site.Server, token), site, timeout.Token).ConfigureAwait(false);
+            var api = new AuthentikApi(http, site.Server, token);
+            var refusal = await AuthentikCaller.Refusal(api, credential.Account, section.Role, timeout.Token).ConfigureAwait(false);
+            if (refusal is not null)
+            {
+                await io.Error.WriteLineAsync(refusal.AsMemory(), ct).ConfigureAwait(false);
+                return 2;
+            }
+
+            return await run(api, site, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (Unconfirmed(ex, ct))
         {

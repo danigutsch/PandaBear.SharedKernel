@@ -53,6 +53,7 @@ internal sealed class ImmichFixture : IDisposable
               concurrency: 1
         photos:
           apiKeyRef: IMMICH_KEY_REF
+          email: photos@example.test
           deviceId: test-device
           ignoreDirectories:
             - "@eaDir"
