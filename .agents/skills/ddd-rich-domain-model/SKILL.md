@@ -18,7 +18,7 @@ Use this skill to find domain rules that leak out of the domain model and move t
 - **Rules needing persistence or other aggregates** (uniqueness, cross-aggregate checks) stay in the application layer; do not push a repository into the domain.
 - **Unique rules**: a pre-check cannot stop a concurrent insert. Name the rule on the index with `HasUniqueRule("entity.field")`, save through `SaveChangesTranslatingUniqueViolations(parser, ct)`, and map `UniqueConstraintViolationException.Rule` back to the same validation result as the pre-check (`PandaBear.SharedKernel.EntityFrameworkCore`).
 - **Concurrency**: configure a concurrency token in the EF mapping (infrastructure, not the domain). `SaveChangesTranslatingConflicts(parser, ct)` turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException`; catch it in the handler and return `Result.Conflict(...)`.
-- **Purity**: domain projects do not reference EF Core, ASP.NET Core, JSON, logging, or HTTP. Mapping, converters, and backing fields live in infrastructure (`docs/adr/20260621-domain-materialization-and-sharedkernel-persistence-boundaries.md`).
+- **Purity**: domain projects do not reference EF Core, ASP.NET Core, JSON, logging, or HTTP. Mapping, converters, and backing fields live in infrastructure (`docs/package-development.md`, "Persistence mapping").
 - **No ambient clock**: take the date or `TimeProvider` as an argument (`SKDOM003`).
 
 ## Enforcement

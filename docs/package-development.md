@@ -130,6 +130,26 @@ is and record the options in an issue: a new package, such as `SharedKernel.Post
 owner's decision. Moving a public type changes its namespace, which
 follows the project, so it is a breaking (`!`) change that lists the old and new type in the pull request.
 
+### Provider packages
+
+Neutral capability packages reference no provider SDK: no Entity Framework Core, Npgsql, Dapper, Redis, broker or storage SDK, telemetry
+exporter, or consumer infrastructure. A provider adapter is a separate package named for the capability first and the provider second,
+`SharedKernel.<Capability>.<Provider>`, such as `SharedKernel.EventSourcing.Npgsql`, `SharedKernel.AspNetCore.RateLimiting.Redis`, or
+`SharedKernel.Domain.EntityFrameworkCore` when EF Core itself is the boundary; it may reference its neutral contracts and the SDKs its
+current integration needs. `LibraryBoundaryTests` in `tests/SharedKernel.Repository.Tests` enforces the dependency and naming rules. Add an
+adapter only for an existing neutral contract, a real integration use case, and an independent test boundary; do not create speculative
+adapters or umbrella provider packages. The host owns provider configuration, authentication, retry and timeout policy, schemas,
+migrations, read models, retention, and operational decisions.
+
+### Persistence mapping
+
+Domain packages do not reference Entity Framework Core. Infrastructure adapters own model configuration, backing fields, value converters,
+and materialization; reusable mechanics live in provider packages such as `SharedKernel.Domain.EntityFrameworkCore`, and consumers own
+contexts, schemas, migrations, and transactions. Let EF Core bind scalar values through a constructor whose parameters map to configured
+properties, and keep a private parameterless constructor only where navigations, owned values, or collections are set after construction.
+Do not hide `CS8618` with blanket `null!` initializers or a generator; scope any unavoidable suppression narrowly under the
+[warning policy](ci/warning-policy.md).
+
 ### Package requirements
 
 Every packable project sets `PackageId` (`PandaBear.` plus the project name), `PackageTags`, and `Description`, ships a `README.md` next to the

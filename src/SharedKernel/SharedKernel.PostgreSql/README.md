@@ -5,8 +5,9 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Provider-free PostgreSQL rules. The package has no dependency, so a provider-agnostic Entity Framework Core package and a raw Npgsql
-package can both use the same rule without taking the other's dependencies. See the
-[package decision](../../../docs/adr/20261125-postgresql-package.md).
+package can both use the same rule without taking the other's dependencies. It holds rules that run without a connection or a provider,
+such as naming, quoting and limits; code that talks to the server belongs in `SharedKernel.Npgsql` or the Entity Framework Core
+packages.
 
 ## Unquoted identifiers
 

@@ -2,9 +2,11 @@
 
 **Status**: Accepted - 2026-07-19
 
-**Supersedes**: [ADR-023: Separate Domain and Integration Event Dispatch](20260621-separate-domain-and-integration-event-dispatch.md)
-
 ## Context
+
+Domain events describe facts inside an aggregate boundary; integration events are explicit, versioned contracts that cross a
+process or module boundary. Their public APIs stay distinct, and a domain event never publishes an integration event
+implicitly: a generated mapping names each pair.
 
 The mediator, domain-event, and integration-event stacks accumulated adapters, registration objects,
 dictionaries, and service-provider lookup after closed generic types had already been known at compile
@@ -41,33 +43,16 @@ adoption of another mediator framework or generation of business logic.
 
 Domain dispatch contracts live in the `SharedKernel.Domain` namespace, with EF integration in `SharedKernel.Domain.EntityFrameworkCore`. The corresponding package IDs are `PandaBear.SharedKernel.Domain` and `PandaBear.SharedKernel.Domain.EntityFrameworkCore`; namespaces and package identities are distinct. Superseded dispatch adapters are not retained through forwarding packages or compatibility namespaces. Review deliberate source breaks using the existing API gates and [namespace decision](20261124-sharedkernel-namespaces.md).
 
-## Measured shape
+## Rejected alternatives
 
-Representative tests measure structure rather than enforce arbitrary line quotas:
-
-| Path | Before | After |
-| --- | --- | --- |
-| Mediator ordinary dispatch | Typed switch plus dispatch-time `IServiceProvider` recovery in request, stream, pipeline, and notification paths | Same exhaustive generic forwarding with zero service-provider sites in ordinary dispatch |
-| Domain event mapping | Competing mediator adapter and integration-event mapper registrations | One exhaustive generated mapper and one dispatcher registration |
-| Integration envelopes | Five top-level generated types, including one handler forwarder; one registration method; no delivery scope or service-provider site | Four top-level generated types, no forwarder or other runtime-recovery type; one registration method; one async delivery scope and one closed handler-resolution site |
-
-The external comparison above remains rationale rather than a line-count quota. Counts guide review;
-preserving validation, transactions, cancellation, outbox retry, serialization compatibility, and
-idempotency is the acceptance boundary.
-
-For the representative one-consumer combined-generator composition, nested generated types remain `0`
-and registration methods remain `1`. The forwarder count changes from `1` to `0`, while async
-delivery-scope creation changes from `0` to `1`. The single `GetRequiredService` site is intentional and
-bounded to an envelope's child scope; ordinary mediator dispatch retains zero service-provider sites.
-
-In the separate two-event registration case, one handler implementation that consumes both event types
-changes from one concrete registration plus two generated forwarders to two direct closed
-`IIntegrationEventHandler<T>` registrations. That generated publisher has one delivery-scope and one
-closed handler-resolution site in each event case.
-
-Generated delivery resolves the closed handler interface rather than bypassing it for the concrete
-implementation. Consumers compose idempotency at that closed interface, so concrete-type resolution would
-skip the decorator and weaken duplicate-delivery protection.
+- Runtime registries, registration objects, dictionaries and dispatch-time `IServiceProvider` lookup, as MediatR-style
+  dispatchers and the earlier separate domain- and integration-event adapters used. They recover at run time what the
+  compiler already knows, and composition order decided which dispatcher won.
+- Adopting Mediator, Immediate.Handlers, Foundatio.Mediator or FastEndpoints. The comparison supported generating the
+  mechanical binding, not taking another framework's runtime model and dependency.
+- One generic notification contract for every event, and automatic conversion of domain events to integration events.
+  The first hides the lifecycle differences between local facts and external contracts; the second lets internal facts
+  define external contracts.
 
 ## Consequences
 
@@ -82,11 +67,13 @@ skip the decorator and weaken duplicate-delivery protection.
   an envelope's asynchronously disposed child scope.
 - Adding a contract requires explicit metadata and generated host composition.
 - Dynamic runtime registries are not retained without a demonstrated dynamic caller.
+- The generators are owned here: their bugs, diagnostics and compatibility with each Roslyn version are this
+  repository's cost.
+- Generated delivery resolves the closed `IIntegrationEventHandler<T>` interface, not the concrete handler, because
+  consumers compose idempotency as a decorator of that interface. Its one `GetRequiredService` site is bounded to an
+  envelope's child scope; ordinary mediator dispatch has none.
 
-## Links
-
-- [Back to ADR Index](../README.md)
-- [Separate Domain and Integration Event Dispatch](20260621-separate-domain-and-integration-event-dispatch.md)
+[Decision index](../README.md).
 
 
 Reviewed for the standalone library: 2026-10-20. Namespaces above and project/assembly identities use `SharedKernel.*`; package IDs remain `PandaBear.SharedKernel.*`.

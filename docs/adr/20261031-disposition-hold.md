@@ -2,7 +2,7 @@
 
 Date: 2026-10-31. Status: accepted.
 
-Applications that purge, anonymize or erase data need one answer to a narrow question: is anything restraining this disposition right now? Each application currently answers it with its own code or with a comment. This record decides what SharedKernel owns for that answer. It amends [ADR-027](20260624-provider-specific-sharedkernel-infrastructure-modules.md) only by adding an example of a neutral contract with a PostgreSQL provider; retention stays host-owned as ADR-027 already says.
+Applications that purge, anonymize or erase data need one answer to a narrow question: is anything restraining this disposition right now? Each application currently answers it with its own code or with a comment. This record decides what SharedKernel owns for that answer. It follows the split of neutral contracts and provider packages in [package development](../package-development.md#provider-packages), which also keeps retention in the host.
 
 ## Decision
 

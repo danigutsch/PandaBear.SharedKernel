@@ -4,7 +4,6 @@
 `PandaBear.SharedKernel.Blazor.Site` renders. It builds on the form pieces of `PandaBear.SharedKernel.Blazor` (`NamedFormField`,
 `ParsedTextInputState`, `FieldIds`, `ServerFormSubmission`, `ErrorSummary`, `FormActions`), so Blazor.Site itself stays free of them and
 of their HTTP and resilience dependencies: a static, script-free public site takes Blazor.Site alone, an admin host adds this package.
-See [the decision](../../../docs/adr/20261125-site-editing-package.md).
 
 ## Theme editor
 
