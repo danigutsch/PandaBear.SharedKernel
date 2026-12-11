@@ -13,7 +13,7 @@ public sealed partial class TestingAnalyzer
         "Wait for a page address with ExpectPath",
         "Use ExpectPath instead of {0}.WaitForURLAsync, which loses a navigation that lands between its address check and its event subscription",
         TestingCategory, DiagnosticSeverity.Warning, true,
-        description: "Playwright .NET's WaitForURLAsync reads the current address and only then subscribes to navigation events, which arrive on another thread; a navigation in between is lost and the wait times out (microsoft/playwright-dotnet#3364). ExpectPath polls the address in the driver instead.",
+        description: "Playwright .NET's WaitForURLAsync reads the current address and only then subscribes to navigation events, which arrive on another thread; a navigation in between is lost and the wait times out. ExpectPath polls the address in the driver instead.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest020");
 
     private static void RegisterPlaywrightUrlWaitAnalysis(CompilationStartAnalysisContext compilationContext)

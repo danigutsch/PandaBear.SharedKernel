@@ -70,7 +70,7 @@ public static class PlaywrightPageExtensions
     /// Waits until the page shows an address, for example the list a save returns to. Playwright's assertion polls the page's address in the
     /// driver, so a navigation that completed before the call, or lands while the wait starts, is seen. Use it instead of
     /// <c>IPage.WaitForURLAsync</c>, which reads the address and only then subscribes to navigation events delivered on another thread, and
-    /// so times out when the navigation lands in between (microsoft/playwright-dotnet#3364).
+    /// so times out when the navigation lands in between.
     /// </summary>
     /// <param name="page">The page.</param>
     /// <param name="expected">The absolute address the page must show; it is compared with the whole URL, query included.</param>
