@@ -26,4 +26,4 @@ The module does not own schemas, lock-key derivation, authentication, connection
 
 Provider dependencies remain optional and independently testable. Consumers retain data and deployment ownership. Putting provider SDKs in neutral packages was rejected for dependency leakage; duplicating stable provider mechanics in every host was rejected where a real reusable contract already exists. A new Dapper/cloud adapter requires a demonstrated use case rather than a naming placeholder.
 
-[Decision index](../README.md); [materialization boundary](20260621-domain-materialization-and-sharedkernel-persistence-boundaries.md); [CloudEvents adapter](20260621-cloudevents-as-integration-event-adapter.md).
+[Decision index](../README.md); [persistence mapping](../package-development.md#persistence-mapping); [CloudEvents adapter](20260621-cloudevents-as-integration-event-adapter.md).

@@ -130,6 +130,15 @@ is and record the options in an issue: a new package, such as `SharedKernel.Post
 owner's decision. Moving a public type changes its namespace, which
 follows the project, so it is a breaking (`!`) change that lists the old and new type in the pull request.
 
+### Persistence mapping
+
+Domain packages do not reference Entity Framework Core. Infrastructure adapters own model configuration, backing fields, value converters,
+and materialization; reusable mechanics live in provider packages such as `SharedKernel.Domain.EntityFrameworkCore`, and consumers own
+contexts, schemas, migrations, and transactions. Let EF Core bind scalar values through a constructor whose parameters map to configured
+properties, and keep a private parameterless constructor only where navigations, owned values, or collections are set after construction.
+Do not hide `CS8618` with blanket `null!` initializers or a generator; scope any unavoidable suppression narrowly under the
+[warning policy](ci/warning-policy.md).
+
 ### Package requirements
 
 Every packable project sets `PackageId` (`PandaBear.` plus the project name), `PackageTags`, and `Description`, ships a `README.md` next to the
