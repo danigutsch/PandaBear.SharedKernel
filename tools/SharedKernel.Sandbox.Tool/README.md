@@ -173,6 +173,16 @@ path prefixes follow the Claude Code settings reference, and keys it does not kn
   command fails with `--root is not an existing directory: <path>`. An empty `--root` is a command-line error, not the
   current directory, and a relative root resolves from the current directory.
 
+## Upstream gaps
+
+The probes work around gaps that belong upstream:
+
+- dotnet/roslyn: a way to load a project without the out-of-process build host, which is always started now, or a clear error when
+  socket creation is refused.
+- dotnet/sdk and testfx: a documented way to run Microsoft.Testing.Platform without the named-pipe channel, and a clear error when it
+  cannot be created.
+- The sandbox runtimes: a socket-capability probe in their diagnostics, so users do not have to find this by reading stack traces.
+
 ## Exit codes
 
 | Code | Meaning |

@@ -34,6 +34,15 @@ if (plan.Changes.Count > 0)
 - `Write` replaces the file atomically after checking that it still has the content the plan was made from, and leaves
   the original untouched on failure.
 
+## Keys left alone
+
+The settings reference also defines `enabled`, `autoAllowBashIfSandboxed`, `allowUnsandboxedCommands`, `filesystem.allowRead`,
+`network.allowUnixSockets` (macOS only), `allowLocalBinding`, `enableWeakerNestedSandbox`, and the credentials keys; the package never
+writes them. Two behaviors were not verified and stay out of the package: what a `./` entry means in a user-level settings file
+(documented as relative to `~/.claude`, not to a project), and whether an `env` entry in a project file overrides one set in the shell.
+That `api.nuget.org` is the only host a plain restore needs was observed, not documented, and `builds.dotnet.microsoft.com` for SDK
+downloads comes from the install-script documentation and was not exercised.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Sandbox.ClaudeCode`. C# namespace: `SharedKernel.Sandbox.ClaudeCode`. Assembly/project identity: `SharedKernel.Sandbox.ClaudeCode`.
