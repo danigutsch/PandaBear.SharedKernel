@@ -101,6 +101,16 @@ var updates = await inventory.CheckUpdates(
   listed in `UpdateSearch.NotOnRegistry` and not checked), queries both versions of each, and returns decisions only when
   every other lookup succeeded. See the
   [advisory ADR](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/docs/adr/20261109-package-advisories.md).
+- Source limits: OSV is asked in batches of 100 versions, follows `next_page_token` for at most 20 pages, and reads at most 1000 distinct
+  vulnerabilities and 1000 listed versions per call. A result count that differs from the query count, a missing or unsafe identifier,
+  any non-200 answer, or a record for another identifier fails the call; withdrawn records are left out. Each request is HTTPS to a
+  fixed host with a 30-second timeout and a response cap of 8 MiB for OSV and 32 MiB for the registries; a redirect, an answer from
+  another host, or an oversized body is an error. Names and versions are escaped per path segment, the `User-Agent` is the generic
+  `PackageHttp.UserAgent`, and error messages carry neither response bodies nor request addresses. The cache holds at most 10 000
+  answers.
+- Severity, in order: `database_specific.severity` (`CRITICAL`, `HIGH`, `MODERATE` or `MEDIUM`, `LOW`), then the base score of a
+  `CVSS_V3` vector (bands 9.0, 7.0, 4.0). CVSS v2, CVSS v4, Ubuntu priorities and anything unreadable count as `High`, so not knowing never
+  understates an advisory.
 
 The package manager readers and the OSV and registry sources stay in this package rather than in
 `SharedKernel.Packages.<Provider>` libraries: the managers are a closed `PackageManagerKind` set that the configuration
@@ -144,5 +154,10 @@ Manager-specific execution and elevation remain with the host supplying the port
   nothing and looks clean. Map binary names to source names before an apt lookup.
 - A registry's selected version can be older or have the same precedence as the installed version. The planner reports
   its policy decision for a different version and holds it when precedence does not establish an upgrade.
+- A tap-qualified Homebrew name such as `user/tap/foo` is refused in the declaration, because `brew list --versions` prints only the
+  short name. A formula and a cask with the same name make brew list the name twice, which is an error. A broken `brew` that prints
+  nothing and exits 0 cannot be told from an empty installation; the brew format comes from Homebrew's documentation, not from a run.
+- The readers run with `LC_ALL`, `LC_MESSAGES` and `LANG` set to `C` and without `LANGUAGE`, because the snap header is checked as
+  English text.
 - `npm ls` exits non-zero when the global tree has problems such as missing peers, even though it still prints a list; the
   reader reports that as an error.
