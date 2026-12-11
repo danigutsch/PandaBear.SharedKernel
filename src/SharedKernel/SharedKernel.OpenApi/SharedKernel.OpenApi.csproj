@@ -19,6 +19,7 @@
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.OpenApi.Tests" />
         <None Include="README.md" Pack="true" PackagePath="\" />
+        <None Include="SharedKernel.OpenApi.props" Pack="true" PackagePath="buildTransitive/PandaBear.SharedKernel.OpenApi.props" Visible="false" />
     </ItemGroup>
 
 </Project>

@@ -1,0 +1,10 @@
+<Project>
+    <!--
+        Build-time OpenAPI document generation (Microsoft.Extensions.ApiDescription.Server, .NET 11 or later) starts the app
+        in this environment, which SharedKernel.OpenApi.OpenApiGenerationMode.HostEnvironmentName names. A project or
+        Directory.Build.props that sets the property keeps its own value.
+    -->
+    <PropertyGroup>
+        <OpenApiGenerationEnvironment Condition="'$(OpenApiGenerationEnvironment)' == ''">OpenApiGeneration</OpenApiGenerationEnvironment>
+    </PropertyGroup>
+</Project>

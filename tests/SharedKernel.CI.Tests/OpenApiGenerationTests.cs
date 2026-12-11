@@ -8,21 +8,19 @@ public sealed class OpenApiGenerationTests : IDisposable
     private readonly RepositoryTestScope scope = new();
 
     [Fact]
-    public void The_generation_environment_names_the_host_environment_that_the_OpenApi_library_recognizes()
+    public void Generation_environment_leaves_the_host_environment_to_the_build()
     {
         // Arrange
-        var root = RepositoryRoot.Locate("SharedKernel.slnx");
-        var publicApi = Directory.EnumerateFiles(Path.Combine(root, "src", "SharedKernel", "SharedKernel.OpenApi"), "PublicAPI.*.txt")
-            .SelectMany(File.ReadLines)
-            .ShouldHaveSingleItem(static line => line.StartsWith("const SharedKernel.OpenApi.OpenApiGenerationMode.HostEnvironmentName = ", StringComparison.Ordinal));
         var startInfo = new ProcessStartInfo(Path.Combine(Path.GetTempPath(), "dotnet")) { WorkingDirectory = scope.Root };
+        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        startInfo.Environment["DOTNET_ENVIRONMENT"] = "Production";
 
         // Act
         OpenApiGeneration.ApplyEnvironment(startInfo);
 
         // Assert
-        publicApi.ShouldBe("const SharedKernel.OpenApi.OpenApiGenerationMode.HostEnvironmentName = \"" + startInfo.Environment["ASPNETCORE_ENVIRONMENT"] + "\" -> string!");
-        startInfo.Environment["DOTNET_ENVIRONMENT"].ShouldBe(startInfo.Environment["ASPNETCORE_ENVIRONMENT"]);
+        startInfo.Environment.ContainsKey("ASPNETCORE_ENVIRONMENT").ShouldBeFalse("the MSBuild property passes the environment to the document generator");
+        startInfo.Environment.ContainsKey("DOTNET_ENVIRONMENT").ShouldBeFalse("the MSBuild property passes the environment to the document generator");
     }
 
     [Fact]
@@ -227,14 +225,14 @@ public sealed class OpenApiGenerationTests : IDisposable
     {
         // Arrange
         var startInfo = new ProcessStartInfo(Path.Combine(Path.GetTempPath(), "dotnet")) { WorkingDirectory = scope.Root };
-        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        startInfo.Environment["OTEL_SDK_DISABLED"] = "false";
         startInfo.Environment["PATH"] = "/parent/bin";
 
         // Act
-        OpenApiGeneration.ApplyEnvironment(startInfo, ["ASPNETCORE_ENVIRONMENT", "PATH"]);
+        OpenApiGeneration.ApplyEnvironment(startInfo, ["OTEL_SDK_DISABLED", "PATH"]);
 
         // Assert
-        startInfo.Environment["ASPNETCORE_ENVIRONMENT"].ShouldBe("OpenApiGeneration");
+        startInfo.Environment["OTEL_SDK_DISABLED"].ShouldBe("true");
         startInfo.Environment["PATH"].ShouldNotContain("/parent/bin", StringComparison.Ordinal);
     }
 

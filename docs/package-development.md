@@ -135,6 +135,10 @@ and `PublishRepositoryUrl`, so packed metadata and Source Link data come from on
 also pack a `snupkg` symbol package; Roslyn components (`IsRoslynComponent`) are excluded from symbol packages. Repository
 convention tests in `tests/SharedKernel.Repository.Tests` fail the build when a packable project misses any of these. Packed `.nuspec` files record the repository commit through the SDK's Source Link support, with no extra package.
 
+A package that sets MSBuild properties for its consumers packs a `.props` file next to its project file as
+`buildTransitive/<PackageId>.props`, so a project that references the package only transitively also imports it, and sets
+each property only when the consumer has not. `PandaBear.SharedKernel.OpenApi` does this for `OpenApiGenerationEnvironment`.
+
 Every package builds one target framework, so package validation is off. A package with several frameworks would set `EnablePackageValidation`; without `PackageValidationBaselineVersion` it runs only the compatible-framework check (CP0002). The baseline validator stays off: it compares a package with a previously released stable version, and no stable version exists while all packages are preview. Set `PackageValidationBaselineVersion` when the first stable release is authorized.
 
 ### Source generator packages

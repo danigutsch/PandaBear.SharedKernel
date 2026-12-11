@@ -485,6 +485,13 @@ public static partial class CiConfigurationFile
                 throw Invalid(path + "[" + index.ToString(CultureInfo.InvariantCulture) + "] must not name a loader or runtime-hook variable.");
             }
 
+            // The project's OpenApiGenerationEnvironment property selects the host environment; the parent environment cannot.
+            if (HostEnvironmentSelector().IsMatch(names[index]))
+            {
+                throw Invalid(path + "[" + index.ToString(CultureInfo.InvariantCulture)
+                    + "] must not name a variable that selects the host environment; the build takes it from the OpenApiGenerationEnvironment MSBuild property.");
+            }
+
             if (!seen.Add(names[index]))
             {
                 throw Invalid(path + " repeats " + names[index] + ".");
@@ -514,6 +521,10 @@ public static partial class CiConfigurationFile
 
     [GeneratedRegex(@"\A(?:LD_|DYLD_|DOTNET_STARTUP_HOOKS\z)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex LoaderName();
+
+    // The two host environment variables and the MSBuild property that an environment variable of the same name would set.
+    [GeneratedRegex(@"\A(?:(?:ASPNETCORE|DOTNET)_ENVIRONMENT|OpenApiGenerationEnvironment)\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex HostEnvironmentSelector();
 
     // An MSBuild property name and an environment variable name share this shape.
     [GeneratedRegex(@"\A[A-Za-z_][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant)]
