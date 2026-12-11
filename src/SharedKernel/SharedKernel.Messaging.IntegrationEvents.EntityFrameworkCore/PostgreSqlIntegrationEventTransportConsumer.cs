@@ -54,7 +54,7 @@ internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TConte
 
             try
             {
-                await publisher.Publish(message, ct).ConfigureAwait(false);
+                await publisher.Publish(message.Envelope, ct).ConfigureAwait(false);
                 message.MarkProcessed(timeProvider.GetUtcNow());
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

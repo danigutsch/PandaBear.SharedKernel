@@ -3,7 +3,7 @@ namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 /// <summary>
 /// Represents a durable integration-event transport message for one consumer.
 /// </summary>
-internal sealed class IntegrationEventTransportMessage : EventEnvelope, IIntegrationEventInboxMessage
+internal sealed class IntegrationEventTransportMessage : IIntegrationEventInboxMessage
 {
     /// <summary>Maximum stored length of the last consume error; longer text is truncated.</summary>
     internal const int LastConsumeErrorMaxLength = 2000;
@@ -19,7 +19,7 @@ internal sealed class IntegrationEventTransportMessage : EventEnvelope, IIntegra
     /// </summary>
     /// <param name="id">Identifier of the transport row.</param>
     /// <param name="consumerName">Name of the consumer the message is addressed to.</param>
-    /// <param name="envelope">Envelope copied into the message.</param>
+    /// <param name="envelope">The received envelope whose fields the message stores.</param>
     /// <param name="receivedAt">When the message was stored.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="id"/> is empty, or <paramref name="consumerName"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="envelope"/> is <see langword="null"/>.</exception>
@@ -28,20 +28,6 @@ internal sealed class IntegrationEventTransportMessage : EventEnvelope, IIntegra
         string consumerName,
         EventEnvelope envelope,
         DateTimeOffset receivedAt)
-        : base(
-            (envelope ?? throw new ArgumentNullException(nameof(envelope))).EnvelopeSpec,
-            envelope.EnvelopeSpecVersion,
-            envelope.EventId,
-            envelope.Source,
-            envelope.EventType,
-            envelope.EventVersion,
-            envelope.Time,
-            envelope.Subject,
-            envelope.DataContentType,
-            envelope.DataSchema,
-            envelope.Payload,
-            envelope.PayloadEncoding,
-            envelope.ExtensionAttributesJson)
     {
         if (id == Guid.Empty)
         {
@@ -49,17 +35,36 @@ internal sealed class IntegrationEventTransportMessage : EventEnvelope, IIntegra
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(consumerName);
+        ArgumentNullException.ThrowIfNull(envelope);
 
         Id = id;
         ConsumerName = consumerName.Length <= ConsumerNameMaxLength
             ? consumerName
             : consumerName[..ConsumerNameMaxLength];
+        EnvelopeSpec = envelope.EnvelopeSpec;
+        EnvelopeSpecVersion = envelope.EnvelopeSpecVersion;
+        EventId = envelope.EventId;
+        Source = envelope.Source;
+        EventType = envelope.EventType;
+        EventVersion = envelope.EventVersion;
+        Time = envelope.Time;
+        Subject = envelope.Subject;
+        DataContentType = envelope.DataContentType;
+        DataSchema = envelope.DataSchema;
+        Payload = envelope.Payload;
+        PayloadEncoding = envelope.PayloadEncoding;
+        ExtensionAttributesJson = envelope.ExtensionAttributesJson;
         ReceivedAt = receivedAt;
-        WorkflowCorrelationId = WorkflowCorrelationExtension.Read(ExtensionAttributesJson);
+        WorkflowCorrelationId = WorkflowCorrelationExtension.Read(envelope.ExtensionAttributesJson);
     }
 
     private IntegrationEventTransportMessage()
     {
+        EnvelopeSpec = string.Empty;
+        EnvelopeSpecVersion = string.Empty;
+        EventId = string.Empty;
+        Source = new Uri("urn:empty");
+        EventType = string.Empty;
     }
 
     /// <summary>Identifier of the integration event this message records.</summary>
@@ -67,6 +72,63 @@ internal sealed class IntegrationEventTransportMessage : EventEnvelope, IIntegra
 
     /// <summary>Name of the consumer the message is recorded for, truncated to the maximum length.</summary>
     public string ConsumerName { get; private set; } = string.Empty;
+
+    /// <summary>Gets the envelope specification name. Stored in its own column.</summary>
+    public string EnvelopeSpec { get; private set; }
+
+    /// <summary>Gets the envelope specification version. Stored in its own column.</summary>
+    public string EnvelopeSpecVersion { get; private set; }
+
+    /// <summary>Gets the event identifier used for idempotency and tracing. Stored in its own column.</summary>
+    public string EventId { get; private set; }
+
+    /// <summary>Gets the event source. Stored in its own column.</summary>
+    public Uri Source { get; private set; }
+
+    /// <summary>Gets the stable event type identifier. Stored in its own column.</summary>
+    public string EventType { get; private set; }
+
+    /// <summary>Gets the optional event contract version. Stored in its own column.</summary>
+    public int? EventVersion { get; private set; }
+
+    /// <summary>Gets the time at which the event occurred. Stored in its own column.</summary>
+    public DateTimeOffset? Time { get; private set; }
+
+    /// <summary>Gets the optional event subject. Stored in its own column.</summary>
+    public string? Subject { get; private set; }
+
+    /// <summary>Gets the optional payload content type. Stored in its own column.</summary>
+    public string? DataContentType { get; private set; }
+
+    /// <summary>Gets the optional payload schema. Stored in its own column.</summary>
+    public Uri? DataSchema { get; private set; }
+
+    /// <summary>Gets the optional serialized event payload. Stored in its own column.</summary>
+    public string? Payload { get; private set; }
+
+    /// <summary>Gets the payload encoding. Stored in its own column.</summary>
+    public EventPayloadEncoding PayloadEncoding { get; private set; }
+
+    /// <summary>Gets the optional serialized extension attribute object. Stored in its own column.</summary>
+    public string? ExtensionAttributesJson { get; private set; }
+
+    /// <summary>
+    /// Gets the event envelope the message holds, built from its stored columns.
+    /// </summary>
+    public EventEnvelope Envelope => new(
+        EnvelopeSpec,
+        EnvelopeSpecVersion,
+        EventId,
+        Source,
+        EventType,
+        EventVersion,
+        Time,
+        Subject,
+        DataContentType,
+        DataSchema,
+        Payload,
+        PayloadEncoding,
+        ExtensionAttributesJson);
 
     /// <summary>When the message was received.</summary>
     public DateTimeOffset ReceivedAt { get; private set; }

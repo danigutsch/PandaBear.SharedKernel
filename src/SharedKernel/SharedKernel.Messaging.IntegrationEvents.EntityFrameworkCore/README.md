@@ -29,6 +29,11 @@ writer through `ConfigureIntegrationEventStorage<TContext>()` and set
 `ExcludeOutboxFromMigrations` on the query context. The mapping leaves writer and relay
 registration with the owning context.
 
+Outbox and transport rows store the envelope fields in their own columns, such as `EventId` and
+`Payload`, and are not `EventEnvelope` instances. The relay and the transport consumer pass a
+new `EventEnvelope` built from those columns to `IEventEnvelopePublisher`, never the row. Code
+that reads rows through EF Core metadata reads the envelope fields as properties of the row.
+
 ## Install and example
 
 The following placeholders are intentional: replace `<validated-candidate-version>` with a candidate that has actually been built and validated, and `<private-candidate-feed>` with its private local feed. The placeholders do not identify a published package version. The code requires the package's target runtime; integration examples assume application-owned host/provider configuration.

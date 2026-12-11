@@ -19,8 +19,7 @@ internal static class IntegrationEventOutboxMessageFactory
         where TIntegrationEvent : IIntegrationEvent
     {
         var payload = serializer.SerializePayload(integrationEvent);
-        return new(
-            Guid.CreateVersion7(),
+        var envelope = new EventEnvelope(
             IntegrationEventEnvelopeConstants.Spec,
             IntegrationEventEnvelopeConstants.SpecVersion,
             integrationEvent.EventId.ToString("D"),
@@ -33,9 +32,8 @@ internal static class IntegrationEventOutboxMessageFactory
             null,
             payload.Payload,
             payload.Encoding,
-            CreateExtensionAttributesJson(workflowCorrelationId),
-            enqueuedAt,
-            workflowCorrelationId);
+            CreateExtensionAttributesJson(workflowCorrelationId));
+        return new(Guid.CreateVersion7(), envelope, enqueuedAt, workflowCorrelationId);
     }
 
     private static string? CreateExtensionAttributesJson(Guid? workflowCorrelationId)

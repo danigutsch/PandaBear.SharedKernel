@@ -48,7 +48,7 @@ internal sealed class EfIntegrationEventOutboxRelay<TContext>(
 
             try
             {
-                await publisher.Publish(message, ct).ConfigureAwait(false);
+                await publisher.Publish(message.Envelope, ct).ConfigureAwait(false);
                 message.MarkPublished(timeProvider.GetUtcNow());
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
