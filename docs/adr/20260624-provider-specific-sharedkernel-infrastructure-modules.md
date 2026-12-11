@@ -1,29 +1,28 @@
-# ADR-027: Provider-specific infrastructure modules
+# ADR-027: PostgreSQL primitives without a neutral abstraction
 
-Status: accepted — 2026-06-24. Reviewed for the standalone library: 2026-10-20.
+Status: accepted — 2026-06-24.
 
 ## Context
 
-Reusable storage and hosting integrations need external dependencies and provider behavior. Putting these dependencies in neutral contracts prevents consumers from selecting integrations independently; keeping all reusable mechanics in hosts duplicates infrastructure.
+Neutral capability packages and provider adapters are split as [package development](../package-development.md#provider-packages)
+describes. Some PostgreSQL mechanics, such as advisory locks, have no counterpart that a neutral contract could describe without
+inventing semantics the other providers lack.
 
 ## Decision
 
-Separate neutral capability contracts from adapters. Package IDs use `PandaBear.SharedKernel.<Capability>` for neutral modules and capability-first provider/adapter suffixes for integrations: `.Npgsql`, `.CloudEvents`, or `.EntityFrameworkCore` when EF itself is the relevant boundary. C# namespaces use `SharedKernel.*`.
+`SharedKernel.Npgsql` exposes inherently PostgreSQL-specific primitives directly, without a neutral abstraction. Transaction and session
+advisory locks run parameterized PostgreSQL operations on caller-supplied connections, transactions, or data sources. The caller keeps the
+transaction or lease for the whole critical section, and disposal releases session ownership. The
+[Npgsql README](../../src/SharedKernel/SharedKernel.Npgsql/README.md#contract) states the contract and what callers own.
 
-- Neutral contracts must not depend on EF Core, Npgsql, Dapper, broker/storage SDKs, telemetry exporters, or consumer infrastructure.
-- Provider modules may depend on their neutral contracts and the external SDKs needed for the current integration. Keep abstractions inward-facing.
-- Host composition owns provider configuration, authentication, retry/timeout policy, schemas, migrations, read models, retention, and operational decisions.
-- Hosting integrations remain explicit modules; telemetry registration must not turn neutral contracts into an exporter dependency.
-- New adapter packages require an existing/current neutral contract, a real integration use case, and an independent testing boundary. Do not create speculative adapters or umbrella provider dependencies.
+## Rejected alternative
 
-## PostgreSQL-specific primitives
+A neutral distributed-lock abstraction with a PostgreSQL provider. No second provider exists, and the abstraction would have to hide
+transaction-scoped locks, session leases, and lock ordering, which are the properties callers rely on.
 
-`SharedKernel.Npgsql` may expose inherently PostgreSQL-specific primitives without manufacturing a neutral abstraction. Transaction and session advisory locks use parameterized PostgreSQL operations on caller-supplied connections/transactions or data sources. The caller retains the transaction or lease through the critical section; disposal must release session ownership.
+## Cost
 
-The module does not own schemas, lock-key derivation, authentication, connection-string configuration, retry policy, or transaction lifetime. Tests must prove same-key contention, distinct-key concurrency, cancellation, and release after commit, rollback, or disposal. Do not weaken those guarantees when factoring provider code.
+- Callers bind to PostgreSQL. A second database needs its own primitives, and code that uses them changes.
+- Factoring the provider code must not weaken the lock guarantees that the tests prove.
 
-## Consequences and alternatives
-
-Provider dependencies remain optional and independently testable. Consumers retain data and deployment ownership. Putting provider SDKs in neutral packages was rejected for dependency leakage; duplicating stable provider mechanics in every host was rejected where a real reusable contract already exists. A new Dapper/cloud adapter requires a demonstrated use case rather than a naming placeholder.
-
-[Decision index](../README.md); [persistence mapping](../package-development.md#persistence-mapping); [CloudEvents adapter](20260621-cloudevents-as-integration-event-adapter.md).
+[Decision index](../README.md).

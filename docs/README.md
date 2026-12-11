@@ -29,9 +29,8 @@ Module README files beside source own consumer usage and examples. Samples and b
 
 - [Result pattern over exceptions](adr/20251108-result-pattern-over-exceptions.md)
 - [Domain and building-block split](adr/20260621-split-sharedkernel-domain-and-building-blocks.md)
-- [CloudEvents integration adapter](adr/20260621-cloudevents-as-integration-event-adapter.md)
-- [Provider-specific modules](adr/20260624-provider-specific-sharedkernel-infrastructure-modules.md)
-- [Messaging terminology and composition](adr/20260705-messaging-event-abstractions.md)
+- [PostgreSQL primitives without a neutral abstraction](adr/20260624-provider-specific-sharedkernel-infrastructure-modules.md)
+- [Messaging abstractions and the CloudEvents boundary](adr/20260705-messaging-event-abstractions.md)
 - [Generated messaging dispatch ownership](adr/20260719-generated-messaging-dispatch-ownership.md)
 - [Blazor helpers package](adr/20261027-blazor-helpers-package.md)
 - [Repo baseline tool](adr/20261028-repo-baseline-tool.md)

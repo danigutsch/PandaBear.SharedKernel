@@ -32,6 +32,8 @@ Small raw-Npgsql primitives with a stable, provider-specific boundary.
   callers. A 64-bit hash does not guarantee collision-free keys.
 - The package does not own database schemas, migrations, connection-string configuration,
   distributed-cache behavior, or application-specific authentication/token rules.
+- Tests prove same-key contention, distinct-key concurrency, cancellation, and release after
+  commit, rollback, or disposal; a change to the lock code keeps those guarantees.
 
 ## Scheduling observations
 

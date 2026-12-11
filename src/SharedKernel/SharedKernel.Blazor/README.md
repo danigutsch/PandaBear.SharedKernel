@@ -380,6 +380,8 @@ A chosen key without an option (an image deleted since) is listed as `ImagePicke
 ## Notes
 
 - Link targets in `ErrorSummary` are fragment links on the current page; browsers move focus to a focusable target of a fragment navigation.
+- `ErrorSummary` follows the GOV.UK error summary pattern. Server-authored validation text is never joined into a free-form message: RFC 9457 leaves `detail` to the server, and clients do not parse it.
+- The stack-trace screening of server messages uses the non-backtracking regex engine, which runs in linear time, so it needs no match timeout and a busy machine cannot turn a safe message into the fallback.
 - Depends on the `Microsoft.AspNetCore.Components.Web` package, `PandaBear.SharedKernel.HttpClients` and, for the image picker's `PageWindow` and thumbnail check, `PandaBear.SharedKernel.BuildingBlocks`, not on the ASP.NET Core shared framework; see the [package decision](../../../docs/adr/20261027-blazor-helpers-package.md).
 
 ## Package identity and availability

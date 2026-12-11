@@ -10,4 +10,12 @@ Use the repository-owned configuration reader in `SharedKernel.ConfigurationFile
 
 The inventory schema accepts scalar text, sequences and mappings with distinct ordinary keys. The variable renderer separately checks declared site references, alias ordering, native merge shapes, and expanded size. The installer uses the same source offsets to insert the disk check at the start of its command list.
 
-The earlier implementation used the SharpYaml event parser. Owning the supported syntax removes the external parser package from the inventory and installer dependency graphs. The reader lives in the existing configuration package so other site tools can use the same syntax without another package to distribute.
+## Rejected alternative
+
+The SharpYaml event parser, which the earlier implementation used. Owning the supported syntax removes the external parser package from the inventory and installer dependency graphs. The reader lives in the existing configuration package so other site tools can use the same syntax without another package to distribute.
+
+## Cost
+
+- The repository owns the YAML grammar: its parser bugs, its security bounds, and every syntax a site file needs that the reader does not support yet.
+- The supported syntax is a subset of YAML, so a file that another YAML tool reads can be refused here.
+- `SharedKernel.Secrets` keeps its own reader of the subset that SOPS writes, so the repository has two YAML readers.
