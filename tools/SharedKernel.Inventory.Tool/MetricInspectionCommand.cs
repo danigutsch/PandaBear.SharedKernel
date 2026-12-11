@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -14,7 +15,7 @@ internal static class MetricInspectionCommand
         var service = new Option<string?>("--service") { Description = "Select a VictoriaMetrics service when multiple stores are declared." };
         var root = new Option<string?>("--root") { Description = "Site root containing mounted rule files. Defaults to the site file's directory." };
         var endpoint = new Option<string?>("--endpoint") { Description = "Explicit HTTP(S) transport endpoint for this invocation." };
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 15, Description = "Per-request timeout in seconds." };
+        var timeout = new NumberOption<double>("--timeout", "Per-request timeout in seconds.") { DefaultValueFactory = _ => 15 };
         var json = new Option<bool>("--json") { Description = "Print the native result as JSON." };
         foreach (var option in new Option[] { site, service, root, endpoint, timeout })
         {

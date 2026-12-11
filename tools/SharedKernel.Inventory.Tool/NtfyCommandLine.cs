@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -10,7 +11,7 @@ internal static class NtfyCommandLine
     {
         var worker = operation ?? new();
         var site = new Option<string>("--site") { Required = true, Description = "Private versioned ntfy declaration with servers, devices and an optional drill reader." };
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 15, Description = "Deadline in seconds for each request." };
+        var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each request.") { DefaultValueFactory = _ => 15 };
         var verify = new Command("verify", "Prove each device is its own read-only user on each declared server and that anonymous visitors are refused. Sends only GET requests; exits 1 on drift.") { site, timeout };
         verify.SetAction(async (parsed, ct) =>
         {

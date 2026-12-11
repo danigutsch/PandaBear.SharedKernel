@@ -40,6 +40,13 @@ command.SetAction(parseResult =>
   forge client still applies its own, narrower rule; GitHub, for example, allows no `_` in an owner.
 - `ForgejoOption` is `--forgejo <url>`, a Forgejo instance that replaces GitHub. Only an address that
   `ForgejoApiClient.ApiBase` accepts parses: absolute HTTPS without user information, a query, or a fragment.
+- `NumberOption<TNumber>` is a number option, such as `new NumberOption<double>("--timeout", "Deadline in seconds.")`,
+  that reads its value the same way on every machine: an optional sign, digits, an optional `.` decimal point and an
+  optional exponent, with the invariant culture. System.CommandLine's own parser follows the machine's culture and
+  accepts thousands separators, so `2,5` would be 25 everywhere and `2.5` would be 25 on a German machine. Here both a
+  comma and a thousands separator are the parse error `<name> requires a number with an optional '.' decimal point and
+  no thousands separator, such as 2.5.` For `double`, `Infinity` and `NaN` parse in every culture, so the command decides
+  whether to refuse them.
 
 Each option takes its help text, so a tool says what the root holds or what the repository is for. `Required` and the
 rest of `Option<T>` stay available.

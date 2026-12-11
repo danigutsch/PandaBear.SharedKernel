@@ -13,3 +13,6 @@ const SharedKernel.CommandLine.RepositoryOption.InvalidMessage = "--repository r
 const SharedKernel.CommandLine.RootOption.DefaultDescription = "Repository root directory. Defaults to the current directory." -> string!
 const SharedKernel.CommandLine.RootOption.EmptyMessage = "--root requires a directory path." -> string!
 const SharedKernel.CommandLine.RootOption.NullCharacterMessage = "--root path contains a null character." -> string!
+SharedKernel.CommandLine.NumberOption<TNumber>
+SharedKernel.CommandLine.NumberOption<TNumber>.InvalidMessage.get -> string!
+SharedKernel.CommandLine.NumberOption<TNumber>.NumberOption(string! name, string! description) -> void

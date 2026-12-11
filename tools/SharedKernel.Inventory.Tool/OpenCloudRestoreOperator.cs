@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -15,7 +16,7 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
     {
         var controller = new OpenCloudRestoreOperator(host);
         var site = new Option<string>("--site") { Required = true, Description = "Private versioned restored-instance declaration." };
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 30, Description = "Deadline per request in seconds." };
+        var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var verify = new Command("verify", "Log in to the restored instance, require a named account, drives and the declared files with their exact content.") { site, timeout };
         verify.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetValue(timeout), ct));
         parent.Subcommands.Add(verify);

@@ -11,9 +11,12 @@ public sealed class RequestDeadlineTests
         using var handler = new HangingHandler();
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/"), Timeout = Timeout.InfiniteTimeSpan };
 
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var reads = await new MetricsTokenProbe(http, Deadline).ReadsMetrics("fixture-token", TestContext.Current.CancellationToken);
 
         reads.ShouldBeFalse();
+        var prompt = clock.Elapsed < TimeSpan.FromSeconds(10);
+        prompt.ShouldBeTrue("the injected deadline, not the twenty second default, ended the read");
     }
 
     [Fact]
@@ -22,9 +25,12 @@ public sealed class RequestDeadlineTests
         using var handler = new HangingHandler();
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/"), Timeout = Timeout.InfiniteTimeSpan };
 
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         Func<Task> probe = async () => await new MetricsTokenProbe(http, Deadline).ReachesPrivileged("fixture-token", TestContext.Current.CancellationToken);
 
         await probe.ShouldThrow<TaskCanceledException>();
+        var prompt = clock.Elapsed < TimeSpan.FromSeconds(10);
+        prompt.ShouldBeTrue("the injected deadline, not the twenty second default, ended the probe");
     }
 
     [Fact]

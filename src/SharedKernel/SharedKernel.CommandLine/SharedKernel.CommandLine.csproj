@@ -3,7 +3,7 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.CommandLine</PackageId>
-        <Description>The System.CommandLine options that the SharedKernel command-line tools share: --root, --repository, and --forgejo, each with one validation and one set of messages.</Description>
+        <Description>The System.CommandLine options that the SharedKernel command-line tools share: --root, --repository, --forgejo, and culture-invariant number options, each with one validation and one set of messages.</Description>
         <PackageTags>command-line;system-commandline;tools;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>

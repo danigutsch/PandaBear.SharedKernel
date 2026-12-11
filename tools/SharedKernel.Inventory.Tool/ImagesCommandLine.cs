@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -28,7 +29,7 @@ internal static class ImagesCommandLine
     private static Command Leaf(ImagesOperator worker, string name, string summary, ImagesAction action, Option<bool>? offline, Option<bool>? adopt)
     {
         var site = SmokeOptions.Site("Versioned declaration with optional pins, published and parity sections.");
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 15, Description = "Deadline in seconds for each registry request." };
+        var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each registry request.") { DefaultValueFactory = _ => 15 };
         var command = new Command(name, summary) { site, timeout };
         foreach (var option in new[] { offline, adopt }.OfType<Option<bool>>())
         {

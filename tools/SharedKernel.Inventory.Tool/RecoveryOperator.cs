@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Net;
 using System.Text;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -18,7 +19,7 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
         var site = SmokeOptions.Site("Private versioned declaration of the existing test identities and data that are read.");
         var service = new Option<string>("--service") { Required = true, Description = "The recovered service to read: authentik or vaultwarden. OpenCloud is read by 'opencloud restore verify'." };
         service.AcceptOnlyFromAmong("authentik", "vaultwarden");
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 20, Description = "Deadline in seconds for each request." };
+        var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each request.") { DefaultValueFactory = _ => 20 };
         var verify = new Command("verify", "Read the declared test identity and data through the recovered service. Provisions nothing; exits 1 on any failure.") { site, service, timeout };
         verify.SetAction(async (parsed, ct) =>
         {
