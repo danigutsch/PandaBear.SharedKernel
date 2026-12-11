@@ -4,7 +4,7 @@ namespace SharedKernel.Blazor.Site.Tests.Browser;
 [Testing.TestScope(Testing.TestScope.System)]
 public sealed class PhotoCreditBrowserTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixture>
 {
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData(320, false)]
     [InlineData(1280, false)]
     [InlineData(320, true)]
@@ -44,7 +44,7 @@ public sealed class PhotoCreditBrowserTests(ChromiumFixture chromium) : IClassFi
         accessible.ShouldContain(node => node.Role == "link" && node.Name == "Fonte original Serra Azul");
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task An_inline_credit_disclosure_exposes_its_original_source_to_keyboard_users()
     {
         // Arrange

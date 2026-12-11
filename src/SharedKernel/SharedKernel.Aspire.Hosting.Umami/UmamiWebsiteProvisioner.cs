@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aspire.Hosting.ApplicationModel;
 
@@ -33,7 +32,6 @@ internal sealed class UmamiWebsiteProvisioner(ResourceNotificationService notifi
     /// <param name="website">The website.</param>
     /// <param name="ct">The token that is cancelled when Umami or the AppHost stops; provisioning then ends without a report.</param>
     /// <returns>A task that completes when the website is set up or the failure is reported.</returns>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failed setup must not stop other resources; it is reported with the exception's type name.")]
     public async Task Provision(UmamiWebsiteResource website, CancellationToken ct)
     {
         var logger = loggers.GetLogger(website);
@@ -65,6 +63,7 @@ internal sealed class UmamiWebsiteProvisioner(ResourceNotificationService notifi
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            // Umami or the AppHost is stopping, so there is no resource left to report the outcome on.
         }
         catch (UmamiProvisioningException exception)
         {

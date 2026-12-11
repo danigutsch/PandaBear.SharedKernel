@@ -28,7 +28,10 @@
         <Compile Include="..\SharedKernel.Style.Analyzers\AsyncFunction.cs" Link="AsyncFunction.cs" />
         <Compile Include="..\SharedKernel.Style.Analyzers\ElidedAwait.cs" Link="ElidedAwait.cs" />
         <Compile Include="..\SharedKernel.Style.Analyzers\PendingTask.cs" Link="PendingTask.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\StreamPassThrough.cs" Link="StreamPassThrough.cs" />
         <Compile Include="..\SharedKernel.Style.Analyzers\TaskTypes.cs" Link="TaskTypes.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\JustificationPolicy.cs" Link="JustificationPolicy.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\PragmaWarningScope.cs" Link="PragmaWarningScope.cs" />
     </ItemGroup>
 
     <ItemGroup>

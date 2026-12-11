@@ -10,7 +10,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
 {
     private readonly string _unavailableQpdf = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "qpdf");
 
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData("/branding/logo.png")]
     [InlineData("https://example.invalid/logo.png")]
     [InlineData("data:image/png;base64,iVBORw0KGgo=")]
@@ -30,7 +30,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         chromium.Browser.Contexts.ShouldBeEmpty();
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Refuses_an_oversized_PDF_and_closes_the_private_context()
     {
         // Arrange
@@ -47,7 +47,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         chromium.Browser.Contexts.ShouldBeEmpty();
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Refuses_oversized_HTML_before_processing_later_document_fields()
     {
         // Arrange
@@ -71,7 +71,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         chromium.Browser.Contexts.ShouldBeEmpty();
     }
 
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Closes_the_private_context_before_reporting_an_unavailable_normalizer(bool includePageNumbers)

@@ -13,7 +13,6 @@ internal static class NullArgumentData
     /// <summary>
     /// Returns a null task of T.
     /// </summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "SKSTYLE021:Await a returned task", Justification = "The helper hands out a null task on purpose; awaiting it would throw here instead of in the code under test.")]
     public static Task<T> Task<T>() => Ref<Task<T>>();
 
     /// <summary>

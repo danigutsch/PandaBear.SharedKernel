@@ -5,6 +5,9 @@ namespace SharedKernel.Packages.Tests;
 /// <summary>Tells tests whether the real <c>snap</c> is available.</summary>
 internal static class SnapProbe
 {
+    /// <summary>The skip reason of a test that needs the real <c>snap</c> and its daemon.</summary>
+    public const string UnreachableReason = "snap is not installed or its daemon is not reachable.";
+
     /// <summary>The absolute path of <c>snap</c>.</summary>
     public const string Path = "/usr/bin/snap";
 

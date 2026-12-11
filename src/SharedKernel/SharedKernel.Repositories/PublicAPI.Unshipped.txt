@@ -521,3 +521,7 @@ SharedKernel.Repositories.GitHistorySnapshot.UsedFullHistoryFallback.get -> bool
 static SharedKernel.Repositories.GitHistorySnapshot.OpenAll(string! repository, string! gitExecutable, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
 static SharedKernel.Repositories.GitHistorySnapshot.OpenRange(string! repository, string! gitExecutable, string! basis, string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
 static SharedKernel.Repositories.GitHistorySnapshot.OpenPush(string! repository, string! gitExecutable, string! before, string! after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
+SharedKernel.Repositories.MsBuildOverrideVerifier
+const SharedKernel.Repositories.MsBuildOverrideVerifier.MinimumReasonLength = 20 -> int
+const SharedKernel.Repositories.MsBuildOverrideVerifier.VersionExceptionMarker = "version-override:" -> string!
+static SharedKernel.Repositories.MsBuildOverrideVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!

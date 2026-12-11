@@ -9,7 +9,7 @@ namespace SharedKernel.RepoConfig.Tests;
 public sealed class ChildProcessEnvironmentTests
 {
     [UnsupportedOSPlatform("windows")]
-    [Fact(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = "Needs POSIX permissions that bind the current user.")]
+    [RestrictedPermissionsFact]
     public async Task A_runtime_parent_too_long_for_the_socket_path_fails_before_the_engine_starts()
     {
         // Arrange
@@ -32,15 +32,10 @@ public sealed class ChildProcessEnvironmentTests
         Directory.GetFileSystemEntries(runtimeParent).ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Repository_command_keeps_its_private_git_home_out_of_the_parent_process()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(25));
@@ -108,15 +103,10 @@ public sealed class ChildProcessEnvironmentTests
         });
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_text_encoding_starts_git_without_github_tokens()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         repository.WriteText("valid.txt", "valid\n");
@@ -146,15 +136,10 @@ public sealed class ChildProcessEnvironmentTests
         gitEnvironment.ShouldNotContain("FORGEJO_TOKEN");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_JSON_starts_git_from_path_without_github_tokens()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         repository.WriteText("valid.json", "{}");
@@ -184,18 +169,13 @@ public sealed class ChildProcessEnvironmentTests
         gitEnvironment.ShouldNotContain("FORGEJO_TOKEN");
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData("verify-json")]
     [InlineData("verify-line-endings")]
     [InlineData("dependency", "verify-license-exceptions")]
     public async Task Git_index_commands_ignore_repository_local_git_from_relative_path_entries(params string[] command)
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await LicenseExceptionTestRepository.Create(new LicenseScenario());
         var fakeGit = await RepositoryLocalGit.Create(repository.RootPath, TestContext.Current.CancellationToken);
 
@@ -210,15 +190,10 @@ public sealed class ChildProcessEnvironmentTests
         fakeGit.Ran.ShouldBeFalse("Git resolves only from absolute PATH entries, so the repository-local fake never runs.");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Dependency_snapshot_ignores_repository_local_git_from_relative_path_entries()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await DependencySnapshotTestRepository.Create(
             "{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}");
         var fakeGit = await RepositoryLocalGit.Create(repository.RootPath, TestContext.Current.CancellationToken);
@@ -234,15 +209,10 @@ public sealed class ChildProcessEnvironmentTests
         fakeGit.Ran.ShouldBeFalse("Git resolves only from absolute PATH entries, so the committed fake never runs.");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Automation_plan_ignores_repository_local_git_from_relative_path_entries()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         var commit = await repository.RunGit(

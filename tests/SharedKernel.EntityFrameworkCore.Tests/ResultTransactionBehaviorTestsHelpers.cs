@@ -69,6 +69,8 @@ internal static class ResultTransactionBehaviorTestsHelpers
                 {
                     var current = Interlocked.Increment(ref running);
                     RaiseMax(ref maxRunning, current);
+                    // Hold the handler open so that handlers the behavior fails to serialize overlap; serialized handlers never meet,
+                    // so no signal could wait for all of them without deadlocking the case under test.
                     await Task.Delay(200, TestContext.Current.CancellationToken);
                     _ = Interlocked.Decrement(ref running);
                     return Result.Ok();

@@ -81,15 +81,10 @@ public sealed class VerifyLineEndingsCommandTests
         result.StandardOutput.ShouldBe("Repository line endings match their attributes.\n");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_line_endings_reports_every_file_of_the_seeded_corpus()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await LinkTestRepository.CreateGit(seedCorpus: true, TestContext.Current.CancellationToken);
 
         // Act

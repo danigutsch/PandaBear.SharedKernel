@@ -7,7 +7,7 @@ namespace SharedKernel.Testing.Tests;
 /// <param name="chromium">The isolated browser fixture.</param>
 public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : IClassFixture<ChromiumPageFixture>
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_deduplicated_failure_reports_only_definite_violation_rule_IDs()
     {
         // Arrange
@@ -36,7 +36,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         failure.Message.ShouldBe("Equal Access detected WCAG 2.2 violations: a_image, z_document.");
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task The_verified_bundle_evaluates_the_document_with_strict_CSP_enforced()
     {
         // Arrange
@@ -73,7 +73,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         inlineRan.ShouldBeFalse();
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_mismatched_pin_fails_before_the_script_executes()
     {
         // Arrange
@@ -90,7 +90,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         scriptRan.ShouldBeFalse();
     }
 
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData("0123")]
     [InlineData("gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg")]
     public async Task An_invalid_pin_is_rejected_as_an_argument(string expectedSha256)
@@ -107,7 +107,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         failure.ParamName.ShouldBe(nameof(expectedSha256));
     }
 
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData("return null;")]
     [InlineData("return { results: [] };")]
     [InlineData("return { results: [{ ruleId: 'private-marker secret', value: ['VIOLATION', 'FAIL'] }] };")]
@@ -127,7 +127,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         failure.Message.ShouldBe("Equal Access returned an invalid WCAG 2.2 report.");
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Browser_errors_are_reported_without_remote_exception_content()
     {
         // Arrange

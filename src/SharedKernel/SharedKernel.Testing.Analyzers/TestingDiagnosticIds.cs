@@ -99,4 +99,10 @@ public static class TestingDiagnosticIds
 
     /// <summary>Diagnostic for a fixed delay on a Playwright page or frame.</summary>
     public const string PlaywrightFixedDelay = "SKTEST024";
+
+    /// <summary>Diagnostic for a test or data row that is skipped without a SkipUnless or SkipWhen condition.</summary>
+    public const string UnconditionalSkip = "SKTEST025";
+
+    /// <summary>Diagnostic for a finite Thread.Sleep or Task.Delay in test code.</summary>
+    public const string FixedDurationDelay = "SKTEST026";
 }

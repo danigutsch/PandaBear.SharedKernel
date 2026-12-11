@@ -105,9 +105,7 @@ public sealed class WebUrl : ValueObject
             return Invalid(field, $"{label} must be an absolute {schemes} address with a host and no user information.");
         }
 
-#pragma warning disable CA1308 // Lower case is the canonical form of a case-insensitive scheme and host, not a security normalization.
         return Result.Ok(new WebUrl((https ? HttpsPrefix : HttpPrefix) + authority.ToLowerInvariant() + path));
-#pragma warning restore CA1308
     }
 
     private static Result<WebUrl> Invalid(string field, string message) =>

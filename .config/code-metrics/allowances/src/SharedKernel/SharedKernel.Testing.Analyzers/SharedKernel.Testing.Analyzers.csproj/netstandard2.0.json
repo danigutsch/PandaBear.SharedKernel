@@ -4,6 +4,6 @@
   {"symbol": "SharedKernel.Testing.Analyzers.AssertionDelegateInlining.TryRewrite(Microsoft.CodeAnalysis.SemanticModel, Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax, System.Threading.CancellationToken, out Microsoft.CodeAnalysis.CSharp.Syntax.LocalDeclarationStatementSyntax?, out Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax?)", "metric": "sourceLines", "actual": 118},
   {"symbol": "SharedKernel.Testing.Analyzers.AssertionUserMessageOverload.GetReturnBlocker(Microsoft.CodeAnalysis.IMethodSymbol)", "metric": "cognitiveComplexity", "actual": 29},
   {"symbol": "SharedKernel.Testing.Analyzers.TestingAnalyzer.AnalyzeUnsafeAssertion(Microsoft.CodeAnalysis.Diagnostics.SyntaxNodeAnalysisContext, Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax)", "metric": "branchComplexity", "actual": 25},
-  {"symbol": "SharedKernel.Testing.Analyzers.TestingAnalyzer", "metric": "coupling", "actual": 120},
+  {"symbol": "SharedKernel.Testing.Analyzers.TestingAnalyzer", "metric": "coupling", "actual": 118},
   {"symbol": "SharedKernel.Testing.Analyzers.TestingAnalyzer.AnalyzeMethodDeclaration(Microsoft.CodeAnalysis.Diagnostics.SyntaxNodeAnalysisContext, System.Collections.Concurrent.ConcurrentDictionary<Microsoft.CodeAnalysis.SyntaxTree, SharedKernel.Testing.Analyzers.TestingAnalyzerConfigOptions>, System.Collections.Concurrent.ConcurrentDictionary<string, byte>)", "metric": "sourceLines", "actual": 82}
 ]

@@ -33,6 +33,15 @@ This Roslyn component provides focused, safe code fixes for the diagnostics in
 - `SKSTYLE021` adds `async` and awaits every task the function returns, rewrites completed tasks returned beside them
   (`Task.CompletedTask`, `Task.FromResult(value)`), and appends `.ConfigureAwait(false)` where `CA2007` is reported for
   the file. It is not offered when a returned task can be `null`.
+- `SKSTYLE026` can add the matching `#pragma warning restore` after the statement or member the directive precedes, or
+  replace a justified analyzer pragma with `[SuppressMessage]` attributes on the enclosing member, carrying the pragma's
+  comment over as the justification.
+- `SKSTYLE027` can declare a `dynamic` local with the static type of its initializer when every call it is passed to keeps
+  its overload and the result keeps its meaning.
+
+`SKSTYLE023`, `SKSTYLE024`, and `SKSTYLE025` deliberately offer no code fix: only a person knows why an exception may be
+ignored or a diagnostic suppressed, and generated text would be a placeholder that the rules reject. See the analyzer
+README's justification rules.
 
 `SKSTYLE011` deliberately offers no code fix: a safe bound, unit, rejection policy, and ownership
 cannot be inferred from a whole-read invocation. Async conversion does not bound allocations;

@@ -19,6 +19,12 @@ public sealed record PodmanDnsHost(
     Func<ProcessStartInfo, CancellationToken, Task<PodmanCommandResult>> RunProcess)
 {
     /// <summary>
+    /// Gets the clock that the isolated engine's teardown waits with while owned processes exit and the removal settles. The
+    /// default is <see cref="TimeProvider.System"/>.
+    /// </summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>
     /// Describes the current machine, resolving Podman from <c>PATH</c> and stat from the system directories.
     /// </summary>
     public static PodmanDnsHost Current() =>

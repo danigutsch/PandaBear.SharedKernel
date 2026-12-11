@@ -41,15 +41,10 @@ public sealed class PodmanDnsPreflightTests
         completed.ShouldBe(true);
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Cancellation_kills_the_inspection_process_tree()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         ProcessStartInfo startInfo = new("/bin/sh")
         {

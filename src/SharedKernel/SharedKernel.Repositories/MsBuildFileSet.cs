@@ -5,7 +5,7 @@ using SharedKernel.IO;
 namespace SharedKernel.Repositories;
 
 /// <summary>
-/// The tracked project, <c>Directory.Build.props</c>, and <c>Directory.Build.targets</c> files of a repository, read and
+/// Tracked MSBuild files of a repository, such as project, <c>Directory.Build.props</c>, and <c>Directory.Build.targets</c> files, read and
 /// parsed once.
 /// </summary>
 internal sealed class MsBuildFileSet
@@ -104,7 +104,7 @@ internal sealed class MsBuildFileSet
         {
             using MemoryStream stream = new(content);
             using var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-            _roots[path] = XDocument.Load(reader).Root ?? throw new XmlException();
+            _roots[path] = XDocument.Load(reader, LoadOptions.SetLineInfo).Root ?? throw new XmlException();
         }
         catch (XmlException)
         {

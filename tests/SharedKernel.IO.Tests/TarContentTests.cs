@@ -6,8 +6,6 @@ namespace SharedKernel.IO.Tests;
 /// <summary>Tests bounded reads of one archive member and confined extraction of a whole archive.</summary>
 public sealed class TarContentTests : IDisposable
 {
-    private const string LinksUnavailable = "This system does not let the test create symbolic links.";
-
     private readonly TemporaryDirectory _directory = new();
 
     /// <inheritdoc />
@@ -250,7 +248,7 @@ public sealed class TarContentTests : IDisposable
         TarFixture.Paths(target).ShouldBe(["file"]);
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = LinksUnavailable)]
+    [SymbolicLinkFact]
     public async Task Allowed_link_that_stays_inside_the_directory_is_extracted_as_a_link()
     {
         // Arrange
@@ -295,7 +293,7 @@ public sealed class TarContentTests : IDisposable
         TarFixture.Paths(target).ShouldBe(["file"]);
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = LinksUnavailable)]
+    [SymbolicLinkFact]
     public async Task Entry_below_a_link_is_rejected()
     {
         // Arrange
@@ -316,7 +314,7 @@ public sealed class TarContentTests : IDisposable
         TarFixture.Paths(target).ShouldBe(["alias", "real"]);
     }
 
-    [Theory(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = LinksUnavailable)]
+    [SymbolicLinkTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Link_that_would_leave_the_directory_through_another_link_is_rejected(bool crossedLinkComesFirst)

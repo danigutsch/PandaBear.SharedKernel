@@ -13,7 +13,7 @@ internal static class PackageConsumption
     /// </summary>
     /// <remarks>
     /// The samples are consumed once per framework in <see cref="PackageConsumptionOptions.Frameworks"/>, each in its own workspace and
-    /// package cache, with the central package versions that a project of that framework uses.
+    /// package cache, with the central package versions that each consumer project of that framework uses.
     /// </remarks>
     /// <exception cref="ArgumentException">The feed contains no packages.</exception>
     /// <exception cref="InvalidOperationException">Consuming the samples failed; the message names the framework.</exception>
@@ -35,9 +35,8 @@ internal static class PackageConsumption
             await error.WriteLineAsync(("Consuming the samples as " + framework + ".").AsMemory(), CancellationToken.None).ConfigureAwait(false);
             try
             {
-                var external = CentralPackageVersions.Read(central, framework);
                 await ConsumeSamples(
-                    processes, root, feed, version, aot, framework, Path.Combine(scratch, framework), packageIds, external, error, ct).ConfigureAwait(false);
+                    processes, root, feed, version, aot, framework, Path.Combine(scratch, framework), packageIds, central, error, ct).ConfigureAwait(false);
             }
             catch (Exception exception) when (!ct.IsCancellationRequested && exception is InvalidOperationException or IOException)
             {
@@ -57,7 +56,7 @@ internal static class PackageConsumption
 
     private static async Task ConsumeSamples(
         ExternalCommands processes, string root, string feed, string version, bool aot, string framework, string scratch,
-        string[] packageIds, Dictionary<string, string> external, TextWriter error, CancellationToken ct)
+        string[] packageIds, XDocument central, TextWriter error, CancellationToken ct)
     {
         foreach (var relative in new[] { "samples/Results/BasicResults.Sample", "samples/Mediator/Mediator.Sample", "samples/HttpRequests/HttpRequests.Sample" })
         {
@@ -80,6 +79,8 @@ internal static class PackageConsumption
 
             var projectPath = Directory.GetFiles(target, "*.csproj").Single();
             var project = XDocument.Load(projectPath);
+            AddConsumerProperties(project, framework);
+            var external = CentralPackageVersions.Read(central, project);
             var versions = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var reference in project.Descendants("ProjectReference").ToArray())
             {
@@ -95,7 +96,6 @@ internal static class PackageConsumption
                 versions.TryAdd(id, external.GetValueOrDefault(id) ?? "[" + version + "]");
             }
 
-            AddConsumerProperties(project, framework);
             project.Save(projectPath);
             await File.WriteAllTextAsync(Path.Combine(target, ".editorconfig"), "root = true\n", ct).ConfigureAwait(false);
             await File.WriteAllTextAsync(Path.Combine(target, "Directory.Build.props"), "<Project />\n", ct).ConfigureAwait(false);

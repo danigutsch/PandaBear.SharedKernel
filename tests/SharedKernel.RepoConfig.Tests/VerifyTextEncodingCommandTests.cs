@@ -171,14 +171,9 @@ public sealed class VerifyTextEncodingCommandTests
         result.StandardError.ShouldNotContain("PRIVATE_ATTRIBUTE_CONTENT", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_text_encoding_sanitizes_special_path_diagnostics_to_one_line()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // Arrange
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
@@ -355,16 +350,12 @@ public sealed class VerifyTextEncodingCommandTests
         result.StandardError.ShouldContain("invalid.txt: Is not valid UTF-8.", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [Fact(SkipType = typeof(TemporaryGitRepository), SkipUnless = nameof(TemporaryGitRepository.SupportsSha256), Skip = TemporaryGitRepository.Sha256UnsupportedReason)]
     public async Task Verify_text_encoding_supports_sha256_repositories_when_git_supports_them()
     {
         // Arrange
         using var repository = new TemporaryGitRepository();
-        var supported = await repository.TryInitializeSha256(TestContext.Current.CancellationToken);
-        if (!supported)
-        {
-            return;
-        }
+        await repository.InitializeSha256(TestContext.Current.CancellationToken);
 
         repository.WriteBytes("invalid.txt", [0xFF]);
         await repository.Stage("invalid.txt", TestContext.Current.CancellationToken);

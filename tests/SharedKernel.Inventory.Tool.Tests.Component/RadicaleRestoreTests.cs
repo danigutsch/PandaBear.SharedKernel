@@ -5,9 +5,6 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Proves that a restored collections tree is accepted only when it is a usable calendar, with one deliberate corruption per assertion.</summary>
 public sealed class RadicaleRestoreTests
 {
-    /// <summary>Gets a value indicating whether symbolic links and control characters in file names can be created.</summary>
-    public static bool Unix => !OperatingSystem.IsWindows();
-
     [Fact]
     public async Task A_healthy_tree_is_proven_and_names_what_it_found()
     {
@@ -222,7 +219,7 @@ public sealed class RadicaleRestoreTests
         run.Output.ShouldContain("2 item(s)", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixFact]
     public async Task A_link_is_reported_and_never_followed()
     {
         using var tree = RadicaleTree.Healthy();
@@ -241,7 +238,7 @@ public sealed class RadicaleRestoreTests
         run.Error.ShouldContain("FAIL shared/linked: missing from the restored tree (restored: ['shared/family'])", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixFact]
     public async Task A_declared_relative_link_inside_the_root_is_accepted_and_never_followed()
     {
         using var tree = RadicaleTree.Healthy();
@@ -255,7 +252,7 @@ public sealed class RadicaleRestoreTests
         (await tree.Verify(RadicaleTree.Canary, "shared/family")).Error.ShouldBe("FAIL users/alice/family: is a symbolic link, which a restore is not followed through\n");
     }
 
-    [Theory(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixTheory]
     [InlineData("../../../escape", "family")]
     [InlineData("/etc", "family")]
     [InlineData("../../shared/family", "other")]
@@ -285,7 +282,7 @@ public sealed class RadicaleRestoreTests
         run.Error.ShouldContain("a link name is one file name", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixFact]
     public async Task A_root_that_is_a_link_is_refused()
     {
         using var tree = RadicaleTree.Healthy();
@@ -310,7 +307,7 @@ public sealed class RadicaleRestoreTests
         run.Output.ShouldBe("OK 1 collection(s), 1 item(s), canary restore-canary present: .\n");
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Directory permissions are a Unix concept.")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task A_root_that_cannot_be_listed_fails_instead_of_passing()
     {
@@ -326,7 +323,7 @@ public sealed class RadicaleRestoreTests
         }
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "File permissions are a Unix concept.")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task An_item_that_cannot_be_opened_fails_instead_of_passing()
     {
@@ -342,7 +339,7 @@ public sealed class RadicaleRestoreTests
         }
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Control characters are not allowed in Windows file names.")]
+    [UnixFact]
     public async Task A_file_name_cannot_reach_the_terminal_as_a_control_sequence()
     {
         using var tree = RadicaleTree.Healthy();
@@ -354,7 +351,7 @@ public sealed class RadicaleRestoreTests
         run.Error.ShouldNotContain("\u001b", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Deep paths are limited on Windows.")]
+    [UnixFact]
     public async Task A_tree_nested_deeper_than_any_calendar_is_reported_and_not_walked_further()
     {
         using var tree = RadicaleTree.Healthy();
@@ -367,7 +364,7 @@ public sealed class RadicaleRestoreTests
         run.Error.ShouldContain("nested deeper than 64 directories", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Directory permissions are a Unix concept.")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task A_directory_that_cannot_be_listed_fails_instead_of_passing()
     {

@@ -85,7 +85,7 @@ public sealed class FileTreeTests : IDisposable
         string.Equals(executable, plain, StringComparison.Ordinal).ShouldBe(OperatingSystem.IsWindows());
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkFact]
     public async Task Links_are_recorded_by_target_and_never_followed()
     {
         // Arrange

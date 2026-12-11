@@ -21,15 +21,10 @@ public sealed class ProcessTreeTests
         exception.Message.ShouldBe($"Failed to start {missing}: {exception.InnerException.ShouldNotBeNull().Message}");
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Termination_kills_the_whole_tree()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var startInfo = ShellStartInfo.Create("sleep 60 & echo $!; wait");
         startInfo.RedirectStandardOutput = true;
         startInfo.UseShellExecute = false;
@@ -59,15 +54,10 @@ public sealed class ProcessTreeTests
         exception.ShouldBeNull();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Termination_stops_waiting_when_a_killed_process_never_reports_its_exit()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var unreaped = await UnreapedProcess.Start(TestContext.Current.CancellationToken);
 
         // Act

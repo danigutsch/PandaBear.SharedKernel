@@ -72,14 +72,9 @@ public sealed class InventorySecretVerifierTests
         result.ValidationErrors().Keys.ShouldBe(["secrets[0].path"]);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Rejects_a_symlink_to_valid_ciphertext()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         // Arrange
         using var root = new TemporaryDirectory();
         File.CreateSymbolicLink(Path.Join(root.Path, FileName), Path.Join(AppContext.BaseDirectory, "Fixtures", FileName));

@@ -101,7 +101,9 @@ A repository that builds several frameworks needs these patterns (*verified loca
 - **Package versions:** the items in `Directory.Packages.props` hold the oldest framework's versions. Each newer
   framework gets
   `<ItemGroup Condition="'$(TargetFramework)' == '<tfm>'">` with `PackageVersion Update=` items for the packages that
-  ship one line per .NET version. `dotnet release` reads only that condition shape.
+  ship one line per .NET version. `dotnet release` reads conditions of the shape `'$(Property)' == 'value'` or
+  `'$(Property)' != 'value'` only; see the
+  [Versioning tool README](../tools/SharedKernel.Versioning.Tool/README.md#candidates).
 - **Package validation:** set `EnablePackageValidation` for packages with several frameworks; without a baseline it runs
   the compatible-framework check (CP0002).
 - **Lock files:** one section per framework; changing frameworks needs a restore without `--locked-mode` (NU1004).

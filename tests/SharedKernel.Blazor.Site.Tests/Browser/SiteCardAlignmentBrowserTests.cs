@@ -9,7 +9,7 @@ public sealed class SiteCardAlignmentBrowserTests(ChromiumFixture chromium) : IC
 {
     private const double Padding = 16;
 
-    [Theory(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumTheory]
     [InlineData(375)]
     [InlineData(1280)]
     public async Task A_card_in_a_centred_band_stays_at_the_start_unless_it_is_centred(int width)

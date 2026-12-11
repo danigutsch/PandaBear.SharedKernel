@@ -151,8 +151,7 @@ public sealed class LinuxResourceBudgetSamplerTests
         sample.ShmemBytes.ShouldBe(7168L);
     }
 
-    [Fact(SkipType = typeof(ResourceBudgetCommandTests), SkipUnless = nameof(ResourceBudgetCommandTests.Linux),
-        Skip = "The filesystem reading requires Linux.")]
+    [LinuxFact]
     public void Missing_scratch_directory_reports_an_unavailable_filesystem()
     {
         // Arrange

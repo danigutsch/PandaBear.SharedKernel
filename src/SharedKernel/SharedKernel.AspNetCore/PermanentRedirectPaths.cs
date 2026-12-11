@@ -58,9 +58,7 @@ public static class PermanentRedirectPaths
             return null;
         }
 
-#pragma warning disable CA1308 // Moved paths are compared in lower case, the form sites emit; the result is a lookup key, not a security decision.
         return canonical.ToLowerInvariant();
-#pragma warning restore CA1308
     }
 
     /// <summary>

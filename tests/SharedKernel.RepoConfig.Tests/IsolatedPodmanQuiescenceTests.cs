@@ -10,10 +10,7 @@ public sealed class IsolatedPodmanQuiescenceTests
     private const int OwnedPid = 424242;
     private static readonly TimeSpan ShortWait = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>Gets whether the host can resolve the signal command the teardown uses.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Fact(SkipUnless = nameof(Linux), Skip = "Signalling the private DNS daemon requires Linux.")]
+    [LinuxFact]
     public async Task A_completed_run_ends_its_own_lingering_dns_daemon_and_leaves_another_runs_daemon_alone()
     {
         // Arrange
@@ -39,7 +36,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         Directory.Exists(context.Roots.ShouldHaveSingleItem()).ShouldBeFalse();
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "Signalling the private DNS daemon requires Linux.")]
+    [LinuxFact]
     public async Task A_dns_daemon_that_survives_reload_and_termination_fails_the_run()
     {
         // Arrange
@@ -60,7 +57,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         Directory.Exists(context.Roots.ShouldHaveSingleItem()).ShouldBeTrue("the files of an engine whose daemon still runs are kept");
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "Signalling the private DNS daemon requires Linux.")]
+    [LinuxFact]
     public async Task A_cancelled_run_never_signals_its_dns_daemon()
     {
         // Arrange
@@ -178,7 +175,8 @@ public sealed class IsolatedPodmanQuiescenceTests
     public async Task An_owned_process_that_exits_during_teardown_is_waited_for()
     {
         // Arrange
-        using var context = new IsolatedPodmanTestContext { OwnedProcessWait = TimeSpan.FromSeconds(30) };
+        var clock = new FirstTimerTimeProvider();
+        using var context = new IsolatedPodmanTestContext { OwnedProcessWait = TimeSpan.FromSeconds(30), Time = clock };
         var runner = ScriptedProcessRunner.Answering(run =>
         {
             context.AddProcess(OwnedPid, "dcp", IsolatedPodmanLateCallers.OwnedEnvironment(run.StartInfo), ["dcp", "start-apiserver"]);
@@ -187,12 +185,9 @@ public sealed class IsolatedPodmanQuiescenceTests
         var exiting = Task.Run(
             async () =>
             {
-                while (!context.Operations.Contains("image rm --all"))
-                {
-                    await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.Current.CancellationToken);
-                }
-
-                await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+                // The teardown's first timer is the poll delay of its wait for owned processes, which starts only after the wait
+                // found this process still running; the 30-second OwnedProcessWait bounds it.
+                await clock.FirstTimer.WaitAsync(TestContext.Current.CancellationToken);
                 context.RemoveProcess(OwnedPid);
             },
             TestContext.Current.CancellationToken);

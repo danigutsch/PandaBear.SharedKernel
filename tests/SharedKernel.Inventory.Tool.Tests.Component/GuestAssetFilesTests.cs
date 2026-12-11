@@ -6,9 +6,6 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Exercises the native framing, exact generation membership and unchanged-on-retry contract on a test-owned tree.</summary>
 public sealed class GuestAssetFilesTests
 {
-    /// <summary>Gets whether native Linux file and digest utilities are available.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
     private const string Install = """
         set -eu
         umask 077
@@ -16,7 +13,7 @@ public sealed class GuestAssetFilesTests
         regular() { [ ! -L "$1" ] && [ -f "$1" ]; }
         """ + "\n" + GuestAssetFiles.Operations + "\nstate=$1; shift; install_assets \"$@\"";
 
-    [Theory(SkipUnless = nameof(Linux), Skip = "The guest requires Linux shell and filesystem utilities.")]
+    [LinuxTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Installs_or_reuses_a_complete_generation_and_rejects_an_extra_file_before_replacement(bool targets)
@@ -49,7 +46,7 @@ public sealed class GuestAssetFilesTests
         retained.ShouldBe("retain");
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The guest requires Linux shell and filesystem utilities.")]
+    [LinuxFact]
     public async Task Blueprint_generation_rejects_modified_and_unexpected_native_inputs()
     {
         using var root = new TemporaryDirectory();
@@ -75,7 +72,7 @@ public sealed class GuestAssetFilesTests
         retained.ShouldBe("retain");
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The guest requires Linux shell and filesystem utilities.")]
+    [LinuxFact]
     public async Task Truncated_or_substituted_frames_do_not_publish_any_part_of_a_generation()
     {
         using var root = new TemporaryDirectory();

@@ -43,6 +43,9 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
     /// <summary>Gets or sets how long a run waits for owned processes to exit after teardown, or <see langword="null"/> for the default.</summary>
     public TimeSpan? OwnedProcessWait { get; set; }
 
+    /// <summary>Gets or sets the clock that the run's teardown waits with. The default is <see cref="TimeProvider.System"/>.</summary>
+    public TimeProvider Time { get; set; } = TimeProvider.System;
+
     /// <summary>Gets the signals the wrapper sent, as <c>NAME PID</c>, in order.</summary>
     public List<string> Signals { get; } = [];
 
@@ -89,7 +92,7 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
         using var error = new InvariantStringWriter();
         var environment = new RepoConfigToolEnvironment(_directory.Path)
         {
-            PodmanHost = Host,
+            PodmanHost = Host with { Time = Time },
             IsolatedPodmanCommandRunner = runner,
             IsolatedPodmanOwnedProcessWait = OwnedProcessWait,
         };

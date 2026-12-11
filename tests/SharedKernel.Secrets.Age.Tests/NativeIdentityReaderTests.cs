@@ -64,7 +64,7 @@ public sealed class NativeIdentityReaderTests
         }
     }
 
-    [Fact(SkipType = typeof(RealTools), SkipUnless = nameof(RealTools.AgeAvailable), Skip = "Install age for native recovery proofs.")]
+    [RealAgeFact]
     public async Task Two_independent_owners_derive_their_own_recipient_and_refuse_mixed_key_material()
     {
         using var root = new TemporaryDirectory();

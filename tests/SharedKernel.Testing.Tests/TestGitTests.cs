@@ -13,15 +13,10 @@ public sealed class TestGitTests
 {
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
-    [Fact]
+    [LinuxFact]
     public async Task Prompts_tokens_askpass_programs_and_inherited_git_variables_never_reach_git()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, string.Empty);
         using var path = FakeGitPath.Prepend(directory.Path);
@@ -37,17 +32,12 @@ public sealed class TestGitTests
         recorded.ShouldContain("GIT_CONFIG_NOSYSTEM=1");
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData("head -c 20000000 /dev/zero")]
     [InlineData("head -c 20000000 /dev/zero >&2")]
     public async Task Output_above_the_limit_on_either_stream_fails_and_stops_git(string body)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
         using var path = FakeGitPath.Prepend(directory.Path);
@@ -62,15 +52,10 @@ public sealed class TestGitTests
         stopped.ShouldBeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task A_git_that_hangs_is_stopped_at_the_thirty_second_time_limit()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
         using var path = FakeGitPath.Prepend(directory.Path);

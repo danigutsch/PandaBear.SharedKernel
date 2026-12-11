@@ -5,15 +5,10 @@ namespace SharedKernel.PlaywrightMcp.Tool.Tests;
 [Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class PlaywrightMcpTerminationTests
 {
-    [Fact]
+    [UnixFact]
     public async Task Termination_signal_waits_for_container_removal_before_exiting()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var engine = new FakeDockerEngine(removalDelaySeconds: 3);
         await using var tool = PlaywrightMcpToolProcess.StartServer(engine);
         using var watchdog = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -33,15 +28,10 @@ public sealed class PlaywrightMcpTerminationTests
         log.ShouldContain("removed", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Output_collection_ends_within_its_deadline_when_the_runtime_outlives_the_tool()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var engine = new FakeDockerEngine(removalDelaySeconds: 0);
         await using var tool = PlaywrightMcpToolProcess.StartServer(engine);
         using var watchdog = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

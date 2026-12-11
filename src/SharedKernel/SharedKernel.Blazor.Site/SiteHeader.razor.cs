@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Components;
 
 namespace SharedKernel.Blazor.Site;
@@ -77,7 +78,7 @@ public sealed partial class SiteHeader
         }
     }
 
-#pragma warning disable CA2208 // The invalid entry belongs to the Items parameter of the component.
+    [SuppressMessage("Usage", "CA2208:Instantiate argument exceptions correctly", Justification = "The invalid entry belongs to the Items parameter of the component.")]
     private static void Validate(SiteNavItem item, bool allowChildren)
     {
         ArgumentNullException.ThrowIfNull(item, nameof(Items));
@@ -93,7 +94,6 @@ public sealed partial class SiteHeader
             throw new ArgumentException("A navigation item needs an Href or children.", nameof(Items));
         }
     }
-#pragma warning restore CA2208
 
     private bool HasMenu => !string.IsNullOrWhiteSpace(MenuLabel) && (Items.Count > 0 || Actions is not null);
 

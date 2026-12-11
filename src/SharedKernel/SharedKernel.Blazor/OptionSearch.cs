@@ -283,6 +283,7 @@ public sealed class OptionSearch<TOption> : IDisposable
         }
         catch (OperationCanceledException) when (generation != _generation)
         {
+            // A newer search canceled this one and now owns the results.
         }
         catch when (generation == _generation)
         {

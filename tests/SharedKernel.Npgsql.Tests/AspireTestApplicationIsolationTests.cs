@@ -1,7 +1,5 @@
 using SharedKernel.IntegrationTesting;
 
-#pragma warning disable CS0618 // Consumers that still call the obsolete AddProject keep the isolation.
-
 namespace SharedKernel.Npgsql.Tests;
 
 /// <summary>
@@ -122,7 +120,7 @@ public sealed class AspireTestApplicationIsolationTests
         // Arrange
         var builder = AspireTestApplication.CreateBuilder();
         IResourceWithEnvironment web = legacyProject
-            ? builder.AddProject("web", RepositoryProjects.TestApp).WithExplicitStart().Resource
+            ? LegacyProjects.AddTestApp(builder, "web").WithExplicitStart().Resource
             : builder.AddDotnetProject("web", RepositoryProjects.TestApp).WithExplicitStart().Resource;
 
         // Act

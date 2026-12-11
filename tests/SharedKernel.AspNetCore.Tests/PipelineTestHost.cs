@@ -35,9 +35,7 @@ internal sealed class PipelineTestHost : IAsyncDisposable
         var app = builder.Build();
         configure(app);
         await app.StartAsync();
-#pragma warning disable CA2000 // The handler is disposed with the client.
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CheckCertificateRevocationList = true }) { BaseAddress = new Uri(app.Urls.Single()) };
-#pragma warning restore CA2000
         return new PipelineTestHost(app, client);
     }
 

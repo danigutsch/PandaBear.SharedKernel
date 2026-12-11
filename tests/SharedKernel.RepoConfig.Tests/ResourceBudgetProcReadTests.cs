@@ -6,10 +6,7 @@ public sealed class ResourceBudgetProcReadTests
 {
     private const int NoSuchProcess = 3;
 
-    /// <summary>Gets whether procfs fixtures can run.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Fact(SkipUnless = nameof(Linux), Skip = "The procfs fixture requires Linux.")]
+    [LinuxFact]
     public async Task Reaped_process_descriptor_counts_as_a_complete_observation()
     {
         // Arrange
@@ -27,7 +24,7 @@ public sealed class ResourceBudgetProcReadTests
         readable.ShouldBeTrue("The kernel confirmed that the retained procfs entry no longer has a process.");
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The procfs fixture requires Linux.")]
+    [LinuxFact]
     public void Missing_entry_counts_as_a_complete_observation()
     {
         // Arrange
@@ -42,7 +39,7 @@ public sealed class ResourceBudgetProcReadTests
         readable.ShouldBeTrue();
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The procfs fixture requires Linux.")]
+    [LinuxFact]
     public void Directory_read_failure_counts_as_an_incomplete_observation()
     {
         // Arrange
@@ -56,7 +53,7 @@ public sealed class ResourceBudgetProcReadTests
         readable.ShouldBeFalse("The path exists and cannot be read as a file.");
     }
 
-    [Fact(SkipUnless = nameof(Linux), Skip = "The procfs fixture requires Linux.")]
+    [LinuxFact]
     public void Symbolic_link_loop_counts_as_an_incomplete_observation()
     {
         // Arrange

@@ -14,17 +14,12 @@ public sealed class CiMachineGitTests
     private const string Flood = "head -c 20000000 /dev/zero";
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
-    [Theory]
+    [LinuxTheory]
     [InlineData("run")]
     [InlineData("run-git")]
     public async Task Prompts_tokens_askpass_programs_and_git_variables_never_reach_git(string entry)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, string.Empty);
         using var environment = new HostileGitEnvironment();
@@ -36,7 +31,7 @@ public sealed class CiMachineGitTests
         HostileGitEnvironment.ShouldNotReach(git.Environment());
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData("run", Flood)]
     [InlineData("run", Flood + " >&2")]
     [InlineData("run-git", Flood)]
@@ -44,11 +39,6 @@ public sealed class CiMachineGitTests
     public async Task Output_above_the_limit_on_either_stream_fails_and_stops_git(string entry, string body)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
         Func<Task> run = () => FakeGitMachine.Run(FakeGitMachine.Create(directory.Path, TimeSpan.FromSeconds(10)), entry, directory.Path);
@@ -62,17 +52,12 @@ public sealed class CiMachineGitTests
         stopped.ShouldBeTrue();
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData("run")]
     [InlineData("run-git")]
     public async Task A_git_that_hangs_is_stopped_at_the_time_limit(string entry)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
         Func<Task> run = () => FakeGitMachine.Run(FakeGitMachine.Create(directory.Path, TimeSpan.FromMilliseconds(500)), entry, directory.Path);

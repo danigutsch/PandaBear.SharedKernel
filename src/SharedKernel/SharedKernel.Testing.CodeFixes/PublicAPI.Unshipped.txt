@@ -28,3 +28,5 @@ const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.InvalidAdditionalAllow
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.StringWriterNewLine = "SKTEST022" -> string!
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.DirectDependencyInjection = "SKTEST023" -> string!
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.PlaywrightFixedDelay = "SKTEST024" -> string!
+const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.UnconditionalSkip = "SKTEST025" -> string!
+const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.FixedDurationDelay = "SKTEST026" -> string!

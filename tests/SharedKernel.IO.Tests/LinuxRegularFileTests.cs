@@ -12,14 +12,9 @@ public sealed class LinuxRegularFileTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => directory.Dispose();
 
-    [Fact]
+    [LinuxFact]
     public void The_held_file_preserves_its_data_across_replacement_of_the_name()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var path = Path.Join(directory.Path, "parcel");
         File.WriteAllBytes(path, [17, 22]);
         using var handle = LinuxRegularFile.OpenRead(path);
@@ -39,14 +34,9 @@ public sealed class LinuxRegularFileTests : IDisposable
         replacementStatus.Inode.ShouldNotBe(originalStatus.Inode);
     }
 
-    [Fact]
+    [LinuxFact]
     public void A_private_file_needs_one_name_and_owner_only_access()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var path = Path.Join(directory.Path, "parcel");
         var alias = Path.Join(directory.Path, "another-name");
         File.WriteAllText(path, "synthetic input");
@@ -65,14 +55,9 @@ public sealed class LinuxRegularFileTests : IDisposable
         recovered.IsInvalid.ShouldBeFalse();
     }
 
-    [Fact]
+    [LinuxFact]
     public void Nonregular_and_invalid_names_are_refused()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var path = Path.Join(directory.Path, "parcel");
         File.WriteAllText(path, "content");
         var alias = Path.Join(directory.Path, "parcel-link");
@@ -86,14 +71,9 @@ public sealed class LinuxRegularFileTests : IDisposable
         Record.Exception(() => LinuxFileEntry.OpenFlags(Architecture.Wasm, directory: false)).ShouldBeOfType<PlatformNotSupportedException>();
     }
 
-    [Fact]
+    [LinuxFact]
     public void The_reader_requires_metadata_from_a_live_handle_and_checks_each_requested_field()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var entry = LinuxFileEntry.OpenAt(-100, "/proc/self/status", directory: false, requireInode: true);
         using var invalid = new Microsoft.Win32.SafeHandles.SafeFileHandle(new IntPtr(-1), ownsHandle: false);
         const uint birthTime = 0x800;
@@ -104,17 +84,12 @@ public sealed class LinuxRegularFileTests : IDisposable
         readClosedDescriptor.ShouldThrow<IOException>();
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData(Architecture.X64, 0x20000, 0x10000)]
     [InlineData(Architecture.Arm64, 0x8000, 0x4000)]
     [InlineData(Architecture.Ppc64le, 0x8000, 0x4000)]
     public void Uses_the_native_open_flags_for_the_machine(Architecture architecture, int noFollow, int directoryOnly)
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         const int closeOnExec = 0x80000;
         const int nonBlockingNoControllingTerminal = 0x900;
         LinuxFileEntry.OpenFlags(architecture, directory: false).ShouldBe(noFollow | closeOnExec | nonBlockingNoControllingTerminal);

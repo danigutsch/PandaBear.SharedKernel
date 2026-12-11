@@ -35,6 +35,8 @@ public sealed class TestingAnalyzerTests
             TestingDiagnosticIds.StringWriterNewLine,
             TestingDiagnosticIds.DirectDependencyInjection,
             TestingDiagnosticIds.PlaywrightFixedDelay,
+            TestingDiagnosticIds.UnconditionalSkip,
+            TestingDiagnosticIds.FixedDurationDelay,
         ];
 
         // Act
@@ -129,6 +131,28 @@ public sealed class TestingAnalyzerTests
 
         // Assert
         diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitAssertionWrapperDiagnosticId);
+    }
+
+    [Theory]
+    [InlineData("public static class PathAssertions { public static void ShouldExist(this string path) => Require(path); private static void Require(string path) => Assert.NotEmpty(path); }", 0)]
+    [InlineData("public static class PathAssertions { public static void ShouldExist(this string path) => Assert.NotEmpty(path); }", 0)]
+    [InlineData("internal static class PathChecks { public static void Exists(string path) => Assert.NotEmpty(path); }", 1)]
+    [InlineData("public static class PathAssertions { public static void ShouldExist(string path) => Assert.NotEmpty(path); }", 1)]
+    [InlineData("public sealed class PathTests { public static void ShouldExist(this string path) => Assert.NotEmpty(path); }", 1)]
+    public async Task Direct_xUnit_assertions_are_allowed_only_inside_assertion_extension_classes(string declaration, int expectedCount)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            {{declaration}}
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.Count(static candidate => candidate.Id == XunitAssertionWrapperDiagnosticId).ShouldBe(expectedCount);
     }
 
     [Fact]

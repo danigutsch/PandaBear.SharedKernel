@@ -70,8 +70,20 @@ Use `SerialTestJustificationAttribute` on xUnit collection definitions that disa
   `TrackingAsyncDisposable` record the order of cleanup and disposal and can fail on demand.
 - Executables: `FakeExecutable` writes POSIX shell scripts (`WriteScript`, `WriteMarker`, `Quote`);
   `RecordingFakeExecutable` also records arguments, environment and process ID.
-- File system: `FileSystemProbes` reports `CanCreateSymbolicLinks`, `CanDenyAccess` and `IsCaseSensitive` for
-  `SkipUnless` conditions. Use `TemporaryDirectory` for every temporary directory lifetime.
+- File system: `FileSystemProbes` reports `CanCreateSymbolicLinks`, `CanDenyAccess`, `IsCaseSensitive`,
+  `IsSharedMemoryTmpfs` and `IsTestOutputOnDisk` for `SkipUnless` conditions, each with its skip reason constant. Use
+  `TemporaryDirectory` for every temporary directory lifetime.
+- Platform: `PlatformProbes` reports `IsLinux`, `IsUnix` (any host but Windows) and `IsUnprivilegedUnix` (file modes bind
+  the process), and `UnixTools` names `/bin/sh`, `cat`, `env`, `head` and `yes` and reports `IsAvailable`, each with its
+  skip reason constant. The named attributes of `SharedKernel.Testing.Xunit`, such as `[LinuxFact]`, use these probes.
+- Required capabilities: a run that lists capability names in `REQUIRE_HOST_CAPABILITIES`
+  (`HostCapabilities.RequiredVariable`), separated by commas, makes a probe of a listed capability that does not hold throw
+  with its skip reason instead of returning `false`, so a CI job that provides the capability fails instead of skipping. The
+  names are `UnixTools.Capability` (`unix-tools`), `FileSystemProbes.SymbolicLinksCapability` (`symbolic-links`),
+  `FileSystemProbes.AccessDenialCapability` (`access-denial`, also for `IsUnprivilegedUnix`) and
+  `FileSystemProbes.SharedMemoryCapability` (`shared-memory`); a probe of your own passes its answer through
+  `HostCapabilities.Require(capability, available, reason)`, and a probe of a program uses the program's name. Operating-system
+  probes such as `IsLinux` keep skipping.
 
 ## Streams for cancellation and disposal tests
 

@@ -45,6 +45,31 @@ public sealed class FileNameAnalyzerTests
     }
 
     [Theory]
+    [InlineData("SharedKernelDomainTestTraits.cs", false)]
+    [InlineData("SharedKernelDomainTestsTestTraits.cs", false)]
+    [InlineData("SharedKernelTestTraits.cs", false)]
+    [InlineData("DomainTestTraits.cs", true)]
+    [InlineData("OtherTestTraits.cs", true)]
+    [InlineData("SharedKernelDomainTestTraitsHolder.cs", true)]
+    public async Task A_file_name_may_qualify_its_type_with_the_leading_part_of_the_namespace(string path, bool expectedDiagnostic)
+    {
+        // Arrange
+        const string source = """
+            namespace SharedKernel.Domain.Tests;
+
+            public static class TestTraits
+            {
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: path);
+
+        // Assert
+        diagnostics.Any(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch).ShouldBe(expectedDiagnostic);
+    }
+
+    [Theory]
     [InlineData("Box.cs")]
     [InlineData("Box{T}.cs")]
     public async Task Generic_type_matches_file_named_with_or_without_type_parameters(string path)

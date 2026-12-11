@@ -54,6 +54,7 @@ public static class DotNetCli
             }
             catch (IOException)
             {
+                // Backoff: another test process holds the pack lock, and a file lock has no release signal to wait for.
                 await Task.Delay(TimeSpan.FromMilliseconds(100)).ConfigureAwait(false);
             }
         }

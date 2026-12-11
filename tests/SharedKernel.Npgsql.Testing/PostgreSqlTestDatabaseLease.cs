@@ -50,10 +50,6 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
         "Security",
         "CA2100:Review SQL queries for security vulnerabilities",
         Justification = "The database name uses a fixed ASCII prefix and Guid.NewGuid().ToString(\"N\").")]
-    [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "Any failure after database creation must attempt independent cleanup before propagating both failures.")]
     internal static async Task<PostgreSqlTestDatabaseLease> Create(
         string serverConnectionString,
         string databaseName,

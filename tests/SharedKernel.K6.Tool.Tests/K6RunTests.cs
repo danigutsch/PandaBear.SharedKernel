@@ -1,18 +1,15 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.K6.Tool.Tests;
 
 /// <summary>Tests running k6 locally and in a container.</summary>
 [Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class K6RunTests
 {
-    [Fact]
+    [UnixFact]
     public async Task Local_k6_receives_the_controlled_arguments_and_its_exit_code_is_returned()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         var k6 = repository.AddFake("k6", exitCode: 99);
         repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000/");
@@ -45,15 +42,10 @@ public sealed class K6RunTests
         repository.Output.ToString().ShouldBe(string.Empty);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Local_k6_runs_with_a_minimal_environment()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         var k6 = repository.AddFake("k6");
         repository.SetEnvironment("APP_BASE_URL", "http://127.0.0.1:5000");
@@ -67,17 +59,12 @@ public sealed class K6RunTests
             .ShouldBe([]);
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData("podman", new string[0])]
     [InlineData("docker", new[] { "--add-host", "host.docker.internal:host-gateway" })]
     public async Task Container_runs_mount_the_scripts_read_only_and_reach_the_target_through_the_host_alias(string engine, string[] hostArguments)
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository(K6TestRepository.DefaultConfiguration.Replace("\"podman\"", "\"" + engine + "\"", StringComparison.Ordinal));
         var fake = repository.AddFake(engine, exitCode: 7);
         repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");
@@ -122,15 +109,11 @@ public sealed class K6RunTests
         ]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Container_runs_create_a_results_directory_that_the_container_user_can_write()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         repository.AddFake("podman", body: K6TestRepository.WritesContainerSummary);
         repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");
@@ -149,15 +132,11 @@ public sealed class K6RunTests
         File.GetUnixFileMode(repository.ResultsDirectory).HasFlag(UnixFileMode.OtherWrite).ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Local_runs_leave_the_mode_of_the_results_directory_alone()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         repository.AddFake("k6");
         repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");
@@ -172,15 +151,10 @@ public sealed class K6RunTests
         mode.HasFlag(UnixFileMode.StickyBit).ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_container_run_that_exits_0_without_a_summary_fails()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         repository.AddFake("podman");
         repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");
@@ -193,15 +167,10 @@ public sealed class K6RunTests
         repository.Error.ToString().ShouldContain("exited 0 but wrote no k6-summary.json", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task The_image_option_replaces_the_configured_image()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         var podman = repository.AddFake("podman", body: K6TestRepository.WritesContainerSummary);
         repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");
@@ -235,15 +204,10 @@ public sealed class K6RunTests
         repository.RunDirectories().ShouldBe([]);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task External_targets_run_when_allowed()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         var k6 = repository.AddFake("k6");
         repository.SetEnvironment("APP_BASE_URL", "https://staging.example");
@@ -324,15 +288,10 @@ public sealed class K6RunTests
         repository.Error.ToString().ShouldBe("The script perf/k6/scenarios/smoke.js of scenario smoke does not exist.\n");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_symbolic_link_in_the_results_directory_fails()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         using var outside = new TemporaryDirectory();
         repository.SetExecutable("k6", "/nonexistent/k6");
@@ -348,15 +307,10 @@ public sealed class K6RunTests
         Directory.GetFileSystemEntries(outside.Path).ShouldBe([]);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Cancellation_kills_k6_and_exits_1()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new K6TestRepository();
         var k6 = repository.AddFake("k6", body: "exec /bin/sleep 300");
         repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");

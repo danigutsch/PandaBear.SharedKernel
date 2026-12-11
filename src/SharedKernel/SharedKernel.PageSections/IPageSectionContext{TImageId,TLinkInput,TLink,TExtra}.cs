@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 
@@ -30,7 +29,6 @@ public interface IPageSectionContext<in TImageId, in TLinkInput, TLink, TExtra> 
     /// <param name="published">Whether the section's translation is published.</param>
     /// <param name="field">The field of the section, such as <c>pt.sections[0]</c>; put errors on its sub-fields.</param>
     /// <returns>The extension to keep, or the validation errors.</returns>
-    [SuppressMessage("Style", "SKSTYLE009:Result-returning methods should be able to return a failure Result", Justification = "A default interface body: the contract returns failures in the implementations that override it.")]
     Result<TExtra> ValidateExtra(TExtra extra, bool published, string field) => Result.Ok(extra);
 
     /// <summary>

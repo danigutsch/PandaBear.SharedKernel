@@ -211,7 +211,7 @@ public sealed class SecretFileMoveTests
         File.Exists(Path.Join(repository.Path, "new.age")).ShouldBeFalse();
     }
 
-    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.UnixFiles), Skip = "The fixture uses Unix symbolic links.")]
+    [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.UnixFiles), Skip = RealPrograms.NoUnixFilesReason)]
     public async Task Symbolic_source_destination_and_directory_links_are_rejected()
     {
         // Arrange
@@ -241,7 +241,7 @@ public sealed class SecretFileMoveTests
         new FileInfo(Path.Join(repository.Path, "dangling.age")).LinkTarget.ShouldNotBeNull();
     }
 
-    [Theory(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.FifoAvailable), Skip = "The fixture requires Unix mkfifo.")]
+    [Theory(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.FifoAvailable), Skip = RealPrograms.FifoUnavailableReason)]
     [InlineData(true)]
     [InlineData(false)]
     public async Task A_fifo_as_source_or_rule_file_returns_promptly_without_mutation(bool policy)

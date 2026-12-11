@@ -233,7 +233,7 @@ public sealed class MergeCommandTests : IDisposable
         File.Exists(output).ShouldBeFalse();
     }
 
-    [Theory(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkTheory]
     [InlineData("--report")]
     [InlineData("--decisions")]
     public async Task Merge_never_writes_a_report_or_decisions_over_an_input_or_the_output_reached_through_a_linked_directory(string option)

@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using SharedKernel.Processes;
 using SharedKernel.Processes.Tests;
 
@@ -13,7 +14,7 @@ public sealed class GitCallerTests
 {
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
-    [Theory]
+    [LinuxTheory]
     [InlineData("baseline")]
     [InlineData("tracked-files")]
     [InlineData("roadmap")]
@@ -21,11 +22,6 @@ public sealed class GitCallerTests
     public async Task Prompts_tokens_askpass_programs_and_git_variables_never_reach_git(string caller)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 1, string.Empty);
         using var environment = new HostileGitEnvironment();
@@ -38,7 +34,7 @@ public sealed class GitCallerTests
         HostileGitEnvironment.ShouldNotReach(git.Environment());
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData("baseline", "exec yes", "InvalidOperationException: git rev-parse failed: The process wrote more output than the limit allows.")]
     [InlineData("baseline", "exec yes >&2", "InvalidOperationException: git rev-parse failed: The process wrote more output than the limit allows.")]
     [InlineData("tracked-files", "exec yes", "InvalidOperationException: Git index inspection failed.")]
@@ -50,11 +46,6 @@ public sealed class GitCallerTests
     public async Task Endless_output_on_either_stream_fails_and_stops_git(string caller, string body, string expected)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
 
@@ -67,7 +58,7 @@ public sealed class GitCallerTests
         stopped.ShouldBeTrue();
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData("baseline", "TimeoutException: git did not finish within 0.5 seconds.")]
     [InlineData("tracked-files", "TimeoutException: Git index inspection timed out after 0.5 seconds.")]
     [InlineData("roadmap", "TimeoutException: Roadmap automation Git inspection timed out after 0.5 seconds.")]
@@ -75,11 +66,6 @@ public sealed class GitCallerTests
     public async Task A_git_that_hangs_is_stopped_at_the_time_limit(string caller, string expected)
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
 
@@ -92,15 +78,12 @@ public sealed class GitCallerTests
         stopped.ShouldBeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
+    [SupportedOSPlatform("linux")]
     public async Task A_blob_reader_that_hangs_is_stopped_at_the_time_limit()
     {
         // Arrange
-        var realGit = PathExecutableResolver.Default.Find("git");
-        if (!OperatingSystem.IsLinux() || realGit is null)
-        {
-            return;
-        }
+        var realGit = PathExecutableResolver.Default.Find("git")!;
 
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);

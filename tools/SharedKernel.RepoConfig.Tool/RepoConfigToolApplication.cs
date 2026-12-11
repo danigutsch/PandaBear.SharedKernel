@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
@@ -249,7 +248,6 @@ internal static class RepoConfigToolApplication
     /// <paramref name="force"/> is set without <c>FORGEJO_TOKEN</c>, the repository is not <c>owner/name</c>, the
     /// configuration is invalid, or Forgejo rejects a request.
     /// </exception>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The store owns and disposes the handler.")]
     public static async Task<int> SyncForgejoLabels(
         string rootPath,
         string repository,
@@ -396,6 +394,23 @@ internal static class RepoConfigToolApplication
         }
 
         WriteIssues(error, "Dependabot ignore verification failed:", issues);
+        return 1;
+    }
+
+    /// <summary>
+    /// Verifies that the tracked MSBuild files take package versions from central package management and explain each
+    /// NoWarn, and returns 0 when they do, otherwise reports issues and returns 1.
+    /// </summary>
+    public static async Task<int> VerifyMsBuildOverrides(string rootPath, TextWriter output, TextWriter error, CancellationToken ct)
+    {
+        var issues = await MsBuildOverrideVerifier.Verify(rootPath, ct).ConfigureAwait(false);
+        if (issues.Count == 0)
+        {
+            await output.WriteLineAsync("MSBuild files take package versions from central package management and explain each NoWarn.".AsMemory(), ct).ConfigureAwait(false);
+            return 0;
+        }
+
+        WriteIssues(error, "MSBuild override verification failed:", issues);
         return 1;
     }
 

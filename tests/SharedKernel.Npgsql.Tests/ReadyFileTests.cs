@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Text;
 using SharedKernel.TestServices.Host;
 
@@ -153,15 +154,11 @@ public sealed class ReadyFileTests : IDisposable
         File.Exists(path).ShouldBeFalse("the owner treats the existence of the ready file as the signal that every line is complete");
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public void The_published_file_is_readable_by_its_owner_only()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var path = Path.Combine(DirectoryPath, "ready.txt");
 
         // Act

@@ -100,7 +100,7 @@ public sealed class AppConfigTests
         result.Error.ShouldContain("The file is larger than 8 MiB.", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Creating a symbolic link needs a privilege on Windows.")]
+    [UnixFact]
     public async Task An_input_that_is_a_symbolic_link_is_not_followed()
     {
         using var directory = new TemporaryDirectory();
@@ -111,6 +111,4 @@ public sealed class AppConfigTests
         result.Error.ShouldContain("The file is a symbolic link, which is not followed.", StringComparison.Ordinal);
     }
 
-    /// <summary>Gets a value indicating whether the platform lets a test create a symbolic link without a privilege.</summary>
-    public static bool Unix => !OperatingSystem.IsWindows();
 }

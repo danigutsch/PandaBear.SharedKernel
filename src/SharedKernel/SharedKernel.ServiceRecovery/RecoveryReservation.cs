@@ -5,7 +5,6 @@ internal sealed class RecoveryReservation(RecoveryLease project, RecoveryLease c
 {
     /// <summary>Takes the same project reservation as service deployment and revalidates the native identity under it.</summary>
     /// <exception cref="RecoveryException">The selected resources changed while the deployment reservation was being acquired.</exception>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned reservation owns both native leases. Failure disposes the first lease before propagating.")]
     internal static async Task<RecoveryReservation> Acquire(RecoveryInstance selected, CancellationToken ct)
     {
         var project = await RecoveryLease.Acquire(selected, "site-operation-" + selected.Deployment.Project, ct).ConfigureAwait(false);

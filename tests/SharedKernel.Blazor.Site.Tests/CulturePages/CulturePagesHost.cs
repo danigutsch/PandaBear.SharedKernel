@@ -32,9 +32,7 @@ internal sealed class CulturePagesHost : IAsyncDisposable
         app.UseAntiforgery();
         app.MapRazorComponents<CulturePagesRoot>();
         await app.StartAsync();
-#pragma warning disable CA2000 // The handler is disposed with the client.
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CheckCertificateRevocationList = true }) { BaseAddress = new Uri(app.Urls.Single()) };
-#pragma warning restore CA2000
         return new CulturePagesHost(app, client);
     }
 

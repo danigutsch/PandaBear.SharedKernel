@@ -4,7 +4,7 @@ namespace SharedKernel.Secrets.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class MemoryBackedDirectoryTests
 {
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.SharedMemoryAvailable), Skip = "/dev/shm is not a tmpfs here.")]
+    [SharedMemoryFact]
     public void A_private_directory_is_created_owner_only_under_a_tmpfs_root_and_removed()
     {
         // Act
@@ -18,7 +18,7 @@ public sealed class MemoryBackedDirectoryTests
         Directory.Exists(directory).ShouldBeFalse();
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.DiskAvailable), Skip = "The test output directory is not on a disk.")]
+    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.IsTestOutputOnDisk), Skip = FileSystemProbes.TestOutputNotOnDiskReason)]
     public void A_root_on_a_disk_is_refused()
     {
         // Act
@@ -40,7 +40,7 @@ public sealed class MemoryBackedDirectoryTests
         create.ShouldThrow<InvalidOperationException>();
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.SharedMemoryAvailable), Skip = "/dev/shm is not a tmpfs here.")]
+    [SharedMemoryFact]
     public void A_root_that_is_a_link_is_refused()
     {
         // Arrange
@@ -53,7 +53,7 @@ public sealed class MemoryBackedDirectoryTests
         create.ShouldThrow<InvalidOperationException>().Message.ShouldContain("not a link", StringComparison.Ordinal);
     }
 
-    [Fact(SkipType = typeof(MemoryFileSystem), SkipUnless = nameof(MemoryFileSystem.SharedMemoryAvailable), Skip = "/dev/shm is not a tmpfs here.")]
+    [SharedMemoryFact]
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public void A_read_only_directory_that_an_editor_left_behind_is_still_removed()
     {

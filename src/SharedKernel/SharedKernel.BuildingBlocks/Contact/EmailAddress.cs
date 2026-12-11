@@ -46,9 +46,7 @@ public sealed class EmailAddress : ValueObject
             return Invalid("Email format is invalid.");
         }
 
-#pragma warning disable CA1308 // Lower case is the canonical form for case-insensitive email comparison, not a security normalization.
         return Result.Ok(new EmailAddress(sanitized.ToLowerInvariant()));
-#pragma warning restore CA1308
     }
 
     /// <summary></summary>
@@ -60,9 +58,7 @@ public sealed class EmailAddress : ValueObject
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         var sanitized = StringSanitizer.Sanitize(value);
         ArgumentException.ThrowIfNullOrEmpty(sanitized, nameof(value));
-#pragma warning disable CA1308 // Lower case is the canonical form, as in Create.
         return new EmailAddress(sanitized.ToLowerInvariant());
-#pragma warning restore CA1308
     }
 
     /// <inheritdoc />

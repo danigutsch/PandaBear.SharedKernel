@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text;
 
@@ -22,7 +21,6 @@ internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
     private int unmappedRequests;
 
     /// <summary>Starts a source for the given synthetic package and affected version range.</summary>
-    [SuppressMessage("Globalization", "CA1308", Justification = "The NuGet VulnerabilityInfo protocol requires lowercase package IDs.")]
     internal NuGetTrialAuditFeed(string affectedPackage, string versionRange, bool available = true, bool fileAppAdvisory = false)
     {
         var address = $"http://127.0.0.1:{LoopbackPort.GetFree()}/";

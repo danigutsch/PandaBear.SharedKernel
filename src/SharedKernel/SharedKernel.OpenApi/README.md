@@ -13,6 +13,9 @@ Current scope:
   responses to a write, and `WithEntityTagResponseHeader()` adds the required `ETag` header to a read's 200 response. Both work on an
   endpoint or a route group and take an optional description. `IfMatchCondition` in `PandaBear.SharedKernel.HttpCaching.AspNetCore`
   implements the matching behavior.
+- recognize build-time document generation: `OpenApiGenerationMode.IsEnabled` is true only in the `OpenApiGeneration`
+  host environment (`OpenApiGenerationMode.HostEnvironmentName`) inside the `GetDocument.Insider` process that
+  `Microsoft.Extensions.ApiDescription.Server` starts
 
 Non-goals:
 
@@ -23,6 +26,14 @@ Usage:
 
 - keep reusable OpenAPI registration and generation helpers here
 - keep application-specific document lists close to the consuming API project
+
+## Build-time generation environment
+
+The package ships `buildTransitive/PandaBear.SharedKernel.OpenApi.props`, which sets the .NET 11
+`OpenApiGenerationEnvironment` MSBuild property to `OpenApiGeneration` when the project has not set it. A project that
+references the package directly or through another package or project starts build-time OpenAPI document generation in
+that environment, whether the build runs through `dotnet ci openapi` or directly. Set the property in the project file or
+`Directory.Build.props` to use another environment; generation mode is then off.
 
 ## Package identity and availability
 

@@ -129,15 +129,10 @@ public sealed class VerifyJsonCommandTests
         result.StandardError.ShouldContain("- large.json: Exceeds the 64 MiB JSON size limit.", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_JSON_does_not_follow_a_tracked_symbolic_link()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = await VerifyJsonTestRepository.Create(TestContext.Current.CancellationToken);
         using var outside = new TemporaryDirectory();
         var outsidePath = Path.Combine(outside.Path, "outside.json");

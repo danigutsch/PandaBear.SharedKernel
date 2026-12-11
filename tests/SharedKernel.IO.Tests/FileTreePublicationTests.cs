@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.IO.Tests;
 
 /// <summary>Exercises creation, exclusive publication and recovery of a staged directory.</summary>
@@ -160,14 +162,9 @@ public sealed class FileTreePublicationTests : IDisposable
         Directory.GetDirectories(_directory.Path).ShouldHaveSingleItem().ShouldBe(target);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_link_at_the_generation_path_preserves_the_linked_directory_on_retry()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var ct = TestContext.Current.CancellationToken;
         var target = Path.Join(_directory.Path, "deployment");
         var foreign = Directory.CreateDirectory(Path.Join(_directory.Path, "existing")).FullName;
@@ -327,14 +324,10 @@ public sealed class FileTreePublicationTests : IDisposable
         Directory.Exists(target).ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Invalid_lease_modes_links_and_tokens_preserve_the_operator_entry()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var ct = TestContext.Current.CancellationToken;
         var target = Path.Join(_directory.Path, "artifact");
         Func<Task> publish = () => FileTree.CreateIfAbsent(target, (_, _) => Task.CompletedTask, ct);

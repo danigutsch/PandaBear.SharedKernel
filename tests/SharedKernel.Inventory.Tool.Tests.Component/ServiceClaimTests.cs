@@ -5,10 +5,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Exercises the compare-and-swap used by the native locked service transaction.</summary>
 public sealed class ServiceClaimTests
 {
-    /// <summary>Indicates that native Linux filesystem ownership and shell tools are available.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Theory(SkipUnless = nameof(Linux), Skip = "The transaction runs on Linux.")]
+    [LinuxTheory]
     [InlineData("changed", "-", "-")]
     [InlineData("-", "changed", "-")]
     [InlineData("-", "-", "superseded")]

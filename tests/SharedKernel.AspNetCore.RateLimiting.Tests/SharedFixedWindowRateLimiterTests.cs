@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.Logging;
 
@@ -157,9 +158,17 @@ public sealed class SharedFixedWindowRateLimiterTests
         var ct = TestContext.Current.CancellationToken;
         using var probe = new SharedFixedWindowProbe();
         var store = new InMemorySharedFixedWindowStore { Available = false };
-        await using var limiter = new SharedFixedWindowRateLimiter("visitors", "visitor", 1, TimeSpan.FromMilliseconds(1), store, probe.Telemetry);
+        var window = TimeSpan.FromMilliseconds(1);
+        await using var limiter = new SharedFixedWindowRateLimiter("visitors", "visitor", 1, window, store, probe.Telemetry);
+        var created = Stopwatch.GetTimestamp();
         using var spent = await limiter.AcquireAsync(1, ct);
-        await Task.Delay(TimeSpan.FromMilliseconds(20), ct);
+
+        // The fallback is the framework's FixedWindowRateLimiter, which reads Stopwatch time and takes no TimeProvider, so the
+        // window can only end in real time: poll the same clock until the window that started with the limiter is over.
+        while (Stopwatch.GetElapsedTime(created) <= window * 2)
+        {
+            await Task.Delay(1, ct);
+        }
 
         // Act
         var replenished = limiter.TryReplenish();

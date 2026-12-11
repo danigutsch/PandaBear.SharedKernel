@@ -6,10 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Checks the guest's PostgreSQL 17 identity through the same native control-file header used by PostgreSQL.</summary>
 public sealed class PaperlessDatabaseIdentityTests
 {
-    /// <summary>Indicates that the Linux native filesystem checks are available.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Theory(SkipUnless = nameof(Linux), Skip = "The managed guest uses POSIX storage and PostgreSQL.")]
+    [LinuxTheory]
     [InlineData("primary", true)]
     [InlineData("wrong-major", false)]
     [InlineData("standby.signal", false)]

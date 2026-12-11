@@ -4,8 +4,8 @@ namespace SharedKernel.Testing.Playwright;
 
 /// <summary>
 /// Reports whether the Playwright Chromium browser can be launched, for xUnit <c>SkipUnless</c> conditions, and launches it for
-/// tests that need a real page:
-/// <c>[Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]</c>.
+/// tests that need a real page. Mark such a test <see cref="ChromiumFactAttribute"/> or <see cref="ChromiumTheoryAttribute"/>,
+/// which skip with <see cref="NotInstalledReason"/> unless <see cref="IsInstalled"/>.
 /// </summary>
 public static class Chromium
 {

@@ -50,7 +50,9 @@ public sealed partial class StyleAnalyzer
         }
     }
 
-    private static string DescribeKind(ISymbol symbol)
+    /// <summary>Returns the kind of member a diagnostic message names the symbol by.</summary>
+    /// <param name="symbol">The symbol to describe.</param>
+    internal static string DescribeKind(ISymbol symbol)
     {
         return symbol switch
         {
@@ -96,7 +98,9 @@ public sealed partial class StyleAnalyzer
         return false;
     }
 
-    private static bool IsNonPrivate(ISymbol symbol)
+    /// <summary>Returns whether neither the symbol nor any type that contains it is private.</summary>
+    /// <param name="symbol">The symbol to inspect.</param>
+    internal static bool IsNonPrivate(ISymbol symbol)
     {
         for (var current = symbol; current is not null and not INamespaceSymbol; current = current.ContainingType)
         {

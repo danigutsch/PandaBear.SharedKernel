@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 
 namespace SharedKernel.AspNetCore.WebAnalytics;
@@ -10,7 +9,6 @@ internal sealed class PageViewMetrics
 
     /// <summary>Initializes the counter from the host's meter factory.</summary>
     /// <param name="meterFactory">The factory that owns the meter.</param>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "IMeterFactory owns and disposes the meter.")]
     public PageViewMetrics(IMeterFactory meterFactory) =>
         TelemetryGuard.Run(() => _dropped = meterFactory.Create(WebAnalyticsTelemetry.MeterName).CreateCounter<long>(
             WebAnalyticsTelemetry.DroppedPageViewsCounterName,

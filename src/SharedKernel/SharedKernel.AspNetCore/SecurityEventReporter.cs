@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -15,7 +14,6 @@ internal sealed partial class SecurityEventReporter
     /// <summary>Initializes the reporter and creates its instruments.</summary>
     /// <param name="logger">The logger.</param>
     /// <param name="meterFactory">The factory that owns and disposes the meter.</param>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "IMeterFactory owns and disposes the meter.")]
     public SecurityEventReporter(ILogger<SecurityEventReporter> logger, IMeterFactory meterFactory)
     {
         _logger = logger;

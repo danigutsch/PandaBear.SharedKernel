@@ -3,14 +3,20 @@ using SharedKernel.Results;
 
 namespace SharedKernel.Secrets.Age.Tests;
 
-/// <summary>Finds the real age and age-keygen programs in the absolute directories of PATH, so integration tests can skip when they are absent.</summary>
+/// <summary>
+/// Finds the real age and age-keygen programs in the absolute directories of PATH, so integration tests can skip when they are absent,
+/// or fail when <see cref="HostCapabilities.RequiredVariable"/> lists the missing program.
+/// </summary>
 internal static class RealTools
 {
+    /// <summary>The skip reason of a test that needs the real <c>age</c> and <c>age-keygen</c>.</summary>
+    public const string AgeUnavailableReason = "age and age-keygen are not installed.";
+
     private static readonly Lazy<string?> AgePath = new(() => Find("age"));
     private static readonly Lazy<string?> AgeKeygenPath = new(() => Find("age-keygen"));
 
     /// <summary>Gets a value indicating whether <c>age</c> and <c>age-keygen</c> are installed.</summary>
-    public static bool AgeAvailable => AgePath.Value is not null && AgeKeygenPath.Value is not null;
+    public static bool AgeAvailable => Installed("age", AgePath) & Installed("age-keygen", AgeKeygenPath);
 
     /// <summary>Gets the age adapter over the real programs.</summary>
     public static ProcessAgeTool Age() => new(new SystemToolRunner(), AgePath.Value!, AgeKeygenPath.Value!);
@@ -43,6 +49,9 @@ internal static class RealTools
             CryptographicOperations.ZeroMemory(bytes.GetBuffer());
         }
     }
+
+    private static bool Installed(string command, Lazy<string?> path) =>
+        HostCapabilities.Require(command, path.Value is not null, command + " is not installed.");
 
     private static string? Find(string command)
     {

@@ -79,14 +79,12 @@ public sealed class ImageLicense : ValueObject
             return WebUrl.Restore("https://creativecommons.org/publicdomain/mark/1.0/");
         }
 
-#pragma warning disable CA1308 // Creative Commons licence paths are lower case.
         return parts is [var prefix, var elements, var version]
             && string.Equals(prefix, "CC", StringComparison.OrdinalIgnoreCase)
             && CreativeCommonsElements.Contains(elements.ToLowerInvariant())
             && CreativeCommonsVersions.Contains(version)
             ? WebUrl.Restore(string.Create(CultureInfo.InvariantCulture, $"https://creativecommons.org/licenses/{elements.ToLowerInvariant()}/{version}/"))
             : null;
-#pragma warning restore CA1308
     }
 
     /// <inheritdoc />

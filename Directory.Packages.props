@@ -2,10 +2,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <MediatorRoslynAnalyzersVersion>5.12.0</MediatorRoslynAnalyzersVersion>
-    <ResultsNet10RoslynVersion>5.9.0</ResultsNet10RoslynVersion>
-    <MediatorRoslynVersion>5.12.0</MediatorRoslynVersion>
-    <CodeFixStringToolsVersion>18.12.2</CodeFixStringToolsVersion>
+    <!-- Every version lives in this file; a project that needs another version selects a conditional PackageVersion below through a property. -->
+    <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
   <ItemGroup>
     <!-- Aspire packages -->
@@ -78,12 +76,16 @@
     <PackageVersion Include="Microsoft.Build.Framework" Version="18.12.2" />
     <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" Condition="'$(UseNet10SdkRoslyn)' != 'true'" />
+    <!-- A Roslyn component that a .NET 10 SDK compiler must load sets UseNet10SdkRoslyn when the repository builds for .NET 10. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" Condition="'$(UseNet10SdkRoslyn)' == 'true'" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.12.0" />
     <!-- Aspire's transitive build assemblies retain their existing runtime graph. -->
-    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.9.6" />
+    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.9.6" Condition="'$(UseSdkMSBuildStringTools)' != 'true'" />
+    <!-- Projects that load the SDK's MSBuild at run time set UseSdkMSBuildStringTools to compile against the StringTools of SDK 11.0.100. -->
+    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.12.2" Condition="'$(UseSdkMSBuildStringTools)' == 'true'" />
     <!-- Tool and utility packages -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
@@ -104,7 +106,10 @@
     <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.65.2" />
     <PackageVersion Include="Reqnroll.xunit.v3" Version="3.3.4" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.4" />
-    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" Condition="'$(UseXunitV3PackageFloor)' != 'true'" />
+    <!-- The packed xUnit extensions set UseXunitV3PackageFloor so consumers need only xUnit v3 4.0.0, the oldest version they support. -->
+    <PackageVersion Include="xunit.v3.assert" Version="4.0.0" Condition="'$(UseXunitV3PackageFloor)' == 'true'" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.0" Condition="'$(UseXunitV3PackageFloor)' == 'true'" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
     <!-- Transitive security pins -->
     <!-- StreamJsonRpc 2.25.29 resolves vulnerable MessagePack 2.5.302 (GHSA-qhrr-8q5h-9q3h). Aspire.Hosting 17.0.1 requires MessagePack 2.5.307 and this pin matches it. Remove this transitive pin when StreamJsonRpc resolves MessagePack 2.5.303 or a later patched version. -->

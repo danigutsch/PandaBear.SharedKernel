@@ -116,7 +116,7 @@ public sealed class InstalledExecutableTests : IDisposable
         matches.ShouldBe(OperatingSystem.IsWindows());
     }
 
-    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.CanCreateSymbolicLinks), Skip = "This system does not let the test create symbolic links.")]
+    [SymbolicLinkFact]
     public async Task Link_at_the_destination_is_reported_and_replaced_without_touching_its_target()
     {
         // Arrange

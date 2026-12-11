@@ -287,7 +287,7 @@ public sealed class BaselineCommandTests
         error.ShouldContain(expectedFragment, StringComparison.Ordinal, "The error names the JSON path of the problem.");
     }
 
-    [Fact(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = "Needs POSIX permissions that bind the current user.")]
+    [RestrictedPermissionsFact]
     [UnsupportedOSPlatform("windows")]
     public async Task Apply_with_force_removes_the_directories_it_created_when_a_write_fails()
     {

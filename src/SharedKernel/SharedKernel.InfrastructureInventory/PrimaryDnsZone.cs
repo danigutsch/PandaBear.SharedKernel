@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 
 namespace SharedKernel.InfrastructureInventory;
 
@@ -12,7 +11,6 @@ public sealed record PrimaryDnsZone(string Name, IReadOnlyList<AuthoritativeDnsR
     /// <param name="value">The zone, owner, service target or owner pattern.</param>
     /// <returns>Its lowercase spelling with a final dot removed.</returns>
     /// <exception cref="ArgumentNullException">The input is null.</exception>
-    [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The native declarations and Technitium report lowercase DNS names. ASCII DNS names round-trip in either case.")]
     public static string CanonicalName(string value)
     {
         ArgumentNullException.ThrowIfNull(value);

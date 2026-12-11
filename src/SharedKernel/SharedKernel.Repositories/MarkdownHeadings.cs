@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -159,7 +158,6 @@ internal static partial class MarkdownHeadings
     }
 
     /// <summary>Lowercases heading text while preserving the dotted I expansion used by GitHub.</summary>
-    [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "GitHub matches lowercase anchors ordinally.")]
     public static string Lower(string value) =>
         value.Replace("\u0130", "i\u0307", StringComparison.Ordinal).ToLowerInvariant();
 

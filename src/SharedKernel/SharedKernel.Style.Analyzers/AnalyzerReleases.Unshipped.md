@@ -24,3 +24,8 @@ SKSTYLE019 | Style | Disabled | An initialized Result can use Map for a guarded 
 SKSTYLE020 | Maintainability | Disabled | Review routines exceeding a configurable nesting-weighted complexity threshold
 SKSTYLE021 | Style | Warning | Functions returning a task from another call should be async and await it
 SKSTYLE022 | Style | Disabled | Integration event types implementing IIntegrationEvent should end with IntegrationEvent; enable warning severity where event names are repository-owned
+SKSTYLE023 | Style | Warning | Empty catch blocks should contain a comment that explains why the exception is ignored
+SKSTYLE024 | Style | Warning | SuppressMessage attributes should state a real justification
+SKSTYLE025 | Style | Warning | pragma warning disable directives should carry a trailing justification comment
+SKSTYLE026 | Style | Warning | pragma warning disable directives inside code should be restored in the same file
+SKSTYLE027 | Style | Warning | Avoid the dynamic type

@@ -130,14 +130,9 @@ public sealed class GeneratorRefusalTests
         run.Error.ShouldContain("The file does not exist.", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task An_output_directory_that_is_a_symbolic_link_is_not_followed()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var fixture = GeneratorFixture.For(BravoSite.Create());
         using var elsewhere = new TemporaryDirectory();
         Directory.CreateDirectory(Path.Join(fixture.Directory, "docs"));

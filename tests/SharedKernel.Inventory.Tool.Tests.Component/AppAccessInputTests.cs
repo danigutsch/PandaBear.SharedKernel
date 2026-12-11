@@ -179,7 +179,7 @@ public sealed class AppAccessInputTests
         large.Output.ShouldContain("Invalid app observation: The file is larger than 1 MiB.", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(Unix), Skip = "Creating a symbolic link needs a privilege on Windows.")]
+    [UnixFact]
     public async Task An_observation_reached_through_a_symbolic_link_is_not_followed()
     {
         using var f = new AccessPolicyFixture();
@@ -191,6 +191,4 @@ public sealed class AppAccessInputTests
         result.Output.ShouldContain("Invalid app observation: The file cannot be read.", StringComparison.Ordinal);
     }
 
-    /// <summary>Gets a value indicating whether the platform lets a test create a symbolic link without a privilege.</summary>
-    public static bool Unix => !OperatingSystem.IsWindows();
 }

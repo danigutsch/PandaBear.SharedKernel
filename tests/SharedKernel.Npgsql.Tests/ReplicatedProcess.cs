@@ -11,10 +11,8 @@ namespace SharedKernel.Npgsql.Tests;
 /// <param name="name">The resource name.</param>
 /// <param name="command">The command.</param>
 /// <param name="workingDirectory">The working directory.</param>
-#pragma warning disable ASPIREPROJECTS001 // The replica naming of Aspire's orchestrator keys on this experimental marker interface.
 internal sealed class ReplicatedProcess(string name, string command, string workingDirectory)
     : ExecutableResource(name, command, workingDirectory), IDotnetProgramResource
-#pragma warning restore ASPIREPROJECTS001
 {
     /// <summary>Adds the process with its replicas; each replica writes one line with its own number, then waits; its health check is always healthy or never.</summary>
     /// <param name="builder">The test builder.</param>

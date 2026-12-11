@@ -10,10 +10,9 @@ namespace SharedKernel.Secrets.Tests;
 [Collection(GitEnvironmentGroup.Name)]
 public sealed class GitBaseTests
 {
-    private const string SkipReason = "The Unix tools are not available.";
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
-    [Fact(SkipType = typeof(UnixToolsProbe), SkipUnless = nameof(UnixToolsProbe.IsAvailable), Skip = SkipReason)]
+    [UnixToolsFact]
     public async Task Prompts_tokens_askpass_programs_and_git_variables_never_reach_git()
     {
         // Arrange
@@ -28,9 +27,9 @@ public sealed class GitBaseTests
         HostileGitEnvironment.ShouldNotReach(git.Environment());
     }
 
-    [Theory(SkipType = typeof(UnixToolsProbe), SkipUnless = nameof(UnixToolsProbe.IsAvailable), Skip = SkipReason)]
-    [InlineData("exec " + UnixToolsProbe.Yes)]
-    [InlineData("exec " + UnixToolsProbe.Yes + " >&2")]
+    [UnixToolsTheory]
+    [InlineData("exec " + UnixTools.Yes)]
+    [InlineData("exec " + UnixTools.Yes + " >&2")]
     public async Task Endless_output_on_either_stream_fails_and_stops_git(string body)
     {
         // Arrange
@@ -47,7 +46,7 @@ public sealed class GitBaseTests
         stopped.ShouldBeTrue();
     }
 
-    [Fact(SkipType = typeof(UnixToolsProbe), SkipUnless = nameof(UnixToolsProbe.IsAvailable), Skip = SkipReason)]
+    [UnixToolsFact]
     public async Task A_git_that_hangs_is_stopped_at_the_time_limit()
     {
         // Arrange

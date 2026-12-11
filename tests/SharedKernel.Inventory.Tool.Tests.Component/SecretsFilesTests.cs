@@ -14,9 +14,6 @@ public sealed class SecretsFilesTests
 
     private const string Leak = "hunter2-fixture-value";
 
-    /// <summary>Gets whether symbolic links can be created without privileges.</summary>
-    public static bool CanLink => !OperatingSystem.IsWindows();
-
     [Fact]
     public async Task Every_store_that_sops_calls_encrypted_passes_and_each_is_handed_to_sops_with_the_input_type_pinned()
     {
@@ -159,7 +156,7 @@ public sealed class SecretsFilesTests
         result.Output.ShouldContain("FAIL secrets: the declared root does not exist", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(CanLink), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixFact]
     public async Task A_symbolic_link_to_a_store_or_a_directory_is_reported_rather_than_followed()
     {
         using var f = new SecretsFixture();
@@ -185,7 +182,7 @@ public sealed class SecretsFilesTests
         result.Output.ShouldContain("1 store(s) asked", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(CanLink), Skip = "Symbolic links need privileges on Windows.")]
+    [UnixFact]
     public async Task A_declared_root_that_is_a_symbolic_link_is_reported_rather_than_searched()
     {
         using var f = new SecretsFixture();
@@ -198,7 +195,7 @@ public sealed class SecretsFilesTests
         result.Output.ShouldContain("OK plain/b.sops.yml", StringComparison.Ordinal);
     }
 
-    [Fact(SkipUnless = nameof(CanDeny), Skip = "A directory cannot be made unreadable on Windows or for a privileged process.")]
+    [UnprivilegedUnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task A_directory_that_cannot_be_read_is_reported_and_its_siblings_are_still_asked()
     {
@@ -211,9 +208,6 @@ public sealed class SecretsFilesTests
         result.Output.ShouldContain("FAIL closed: the directory cannot be read", StringComparison.Ordinal);
         result.Output.ShouldContain("OK open/a.sops.yml", StringComparison.Ordinal);
     }
-
-    /// <summary>Gets whether a directory can be made unreadable for this process.</summary>
-    public static bool CanDeny => !OperatingSystem.IsWindows() && !Environment.IsPrivilegedProcess;
 
     [Theory]
     [InlineData("files:\n  suffixes: [.sops.yml]\n  skip: [..]")]
@@ -250,7 +244,7 @@ public sealed class SecretsFilesTests
         f.Sops.Starts.ShouldBeEmpty();
     }
 
-    [Fact(SkipUnless = nameof(CanDeny), Skip = "A file cannot be made unreadable on Windows or for a privileged process.")]
+    [UnprivilegedUnixFact]
     public async Task A_declaration_that_access_denies_is_refused_without_a_path()
     {
         using var f = new SecretsFixture();

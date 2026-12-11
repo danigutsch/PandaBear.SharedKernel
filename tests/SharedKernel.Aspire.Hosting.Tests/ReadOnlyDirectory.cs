@@ -18,8 +18,15 @@ internal sealed class ReadOnlyDirectory : IDisposable
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
     }
 
-    /// <summary>Gets a value indicating whether the process honors directory permissions (a non-root Unix user), for <c>SkipUnless</c> conditions.</summary>
-    public static bool IsEnforced => !OperatingSystem.IsWindows() && Environment.UserName != "root";
+    /// <summary>The skip reason of a test that needs directory permissions to bind the process.</summary>
+    public const string NotEnforcedReason = "Directory permissions are not enforced for this user or host.";
+
+    /// <summary>
+    /// Gets a value indicating whether the process honors directory permissions (a non-root Unix user), for <c>SkipUnless</c> conditions:
+    /// the host capability <see cref="FileSystemProbes.AccessDenialCapability"/>.
+    /// </summary>
+    public static bool IsEnforced => HostCapabilities.Require(
+        FileSystemProbes.AccessDenialCapability, !OperatingSystem.IsWindows() && Environment.UserName != "root", NotEnforcedReason);
 
     /// <inheritdoc />
     public void Dispose() => File.SetUnixFileMode(path, original);

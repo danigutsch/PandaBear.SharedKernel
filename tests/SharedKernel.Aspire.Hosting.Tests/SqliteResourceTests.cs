@@ -253,7 +253,7 @@ public sealed class SqliteResourceTests
     }
 
     /// <summary>Verifies writability is not probed: a read-only folder is still healthy.</summary>
-    [Fact(SkipType = typeof(ReadOnlyDirectory), SkipUnless = nameof(ReadOnlyDirectory.IsEnforced), Skip = "Directory permissions are not enforced for this user or host.")]
+    [Fact(SkipType = typeof(ReadOnlyDirectory), SkipUnless = nameof(ReadOnlyDirectory.IsEnforced), Skip = ReadOnlyDirectory.NotEnforcedReason)]
     [UnsupportedOSPlatform("windows")]
     public async Task Health_check_does_not_probe_writability()
     {

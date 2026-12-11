@@ -32,6 +32,7 @@ internal sealed class WorkerHostCapture : IObserver<DiagnosticListener>, IObserv
             }
             catch (TargetInvocationException exception) when (ReferenceEquals(exception.InnerException, _abort))
             {
+                // The capture threw its own abort once the host was built, to stop the entry point before it runs the host.
             }
             catch (TargetInvocationException exception) when (exception.InnerException is { } failure)
             {

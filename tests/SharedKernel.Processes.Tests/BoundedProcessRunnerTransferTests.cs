@@ -7,14 +7,9 @@ namespace SharedKernel.Processes.Tests;
 [Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class BoundedProcessRunnerTransferTests
 {
-    [Fact]
+    [LinuxFact]
     public async Task Supplied_input_reaches_the_child_unchanged_while_its_diagnostics_are_discarded()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var ct = TestContext.Current.CancellationToken;
         byte[] source = [0, 0xFF, 0x41, 10];
         using var output = new MemoryStream();
@@ -25,14 +20,9 @@ public sealed class BoundedProcessRunnerTransferTests
         output.CanWrite.ShouldBeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task A_child_that_does_not_read_input_is_stopped_at_the_deadline()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var pidFile = Path.Combine(directory.Path, "pid");
@@ -45,14 +35,9 @@ public sealed class BoundedProcessRunnerTransferTests
         stopped.ShouldBeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Discarding_both_outputs_preserves_the_native_exit_code_and_enforces_each_limit()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var ct = TestContext.Current.CancellationToken;
         var runner = new BoundedProcessRunner();
         var command = ShellStartInfo.Create("printf 123; printf abcd >&2; exit 7");
@@ -64,15 +49,10 @@ public sealed class BoundedProcessRunnerTransferTests
         await excessError.ShouldThrow<InvalidOperationException>();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task A_write_failure_stops_the_child_before_the_process_deadline()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         using var output = new TestProcessOutputStream(() => throw new IOException("The test output destination failed."));
         using var error = new MemoryStream();
@@ -94,15 +74,10 @@ public sealed class BoundedProcessRunnerTransferTests
         error.CanWrite.ShouldBeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Caller_cancellation_stops_the_child_and_preserves_already_written_bytes()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         using var output = new TestProcessOutputStream(cancellation.Cancel);

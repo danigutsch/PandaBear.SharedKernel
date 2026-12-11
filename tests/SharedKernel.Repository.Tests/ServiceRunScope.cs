@@ -18,6 +18,9 @@ internal sealed class ServiceRunScope : IDisposable
     /// <summary>The project that the <c>database</c> slice starts as its service.</summary>
     public const string DatabaseHost = "tests/Database.Host/Database.Host.csproj";
 
+    /// <summary>The second test project of a selecting <c>database</c> slice, which receives the endpoint that the service hands over.</summary>
+    public const string AnalyticsTests = "tests/Analytics.Tests/Analytics.Tests.csproj";
+
     /// <summary>The first value that the fake host hands over, in <c>FAKE_SERVICE_VALUE</c>. The tests look for it everywhere it must not appear.</summary>
     public const string Value = "Host=127.0.0.1;Port=5432;Username=postgres;Password=canary-9f2c1b";
 
@@ -28,6 +31,28 @@ internal sealed class ServiceRunScope : IDisposable
     public static readonly string Ready = FakeServiceHost.Ready([("FAKE_SERVICE_VALUE", Value), ("FAKE_SERVICE_ENDPOINT", Endpoint)]);
 
     private readonly RepositoryTestScope repository = new();
+
+    /// <summary>A scope whose <c>database</c> slice has two test projects, each borrowing one of the two outputs of the service.</summary>
+    /// <param name="hostBody">The body of the fake host's script.</param>
+    /// <returns>The scope; the caller disposes it.</returns>
+    public static ServiceRunScope Selecting(string hostBody)
+    {
+        var run = new ServiceRunScope(hostBody);
+        run.Repository.AddTestProject(AnalyticsTests, "src/Core/Core.csproj");
+        run.Repository.Configure($$"""
+            [
+              { "name": "library", "projects": [] },
+              {
+                "name": "database", "projects": ["{{AnalyticsTests}}", "{{DatabaseTests}}"],
+                "service": {
+                  "project": "{{DatabaseHost}}", "readyFileVariable": "FAKE_READY_FILE", "valueVariables": ["FAKE_SERVICE_VALUE", "FAKE_SERVICE_ENDPOINT"],
+                  "projectVariables": { "{{AnalyticsTests}}": ["FAKE_SERVICE_ENDPOINT"], "{{DatabaseTests}}": ["FAKE_SERVICE_VALUE"] }
+                }
+              }
+            ]
+            """);
+        return run;
+    }
 
     /// <param name="hostBody">The body of the fake host's script.</param>
     /// <param name="readyTimeoutSeconds">The configured time the service has to write its value.</param>

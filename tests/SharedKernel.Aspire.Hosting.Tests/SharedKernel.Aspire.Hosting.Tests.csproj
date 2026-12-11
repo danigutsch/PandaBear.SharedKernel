@@ -31,6 +31,7 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Aspire.Hosting.Umami\SharedKernel.Aspire.Hosting.Umami.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
     </ItemGroup>
 
 </Project>

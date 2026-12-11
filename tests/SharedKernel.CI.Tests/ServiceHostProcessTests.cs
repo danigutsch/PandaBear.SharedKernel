@@ -13,7 +13,7 @@ public sealed class ServiceHostProcessTests
 {
     private static readonly string[] Variables = ["APP_DATABASE", "APP_ANALYTICS"];
 
-    [PosixFact]
+    [UnixFact]
     public async Task A_service_that_writes_its_values_and_exits_while_a_poll_reads_its_ready_file_is_ready_and_its_exit_fails_the_stop()
     {
         // Arrange
@@ -52,25 +52,9 @@ public sealed class ServiceHostProcessTests
 
                 return await File.ReadAllBytesAsync(path, token);
             });
-        IReadOnlyList<(string Variable, string Value)> values;
-        InvalidOperationException? stopFailure = null;
 
         // Act
-        try
-        {
-            values = await host.WaitUntilReady(ct);
-        }
-        finally
-        {
-            try
-            {
-                await host.Stop();
-            }
-            catch (InvalidOperationException exception)
-            {
-                stopFailure = exception;
-            }
-        }
+        var (values, stopFailure) = await ServiceHostReadiness.WaitThenStop(host, ct);
 
         // Assert
         values.ShouldBe(

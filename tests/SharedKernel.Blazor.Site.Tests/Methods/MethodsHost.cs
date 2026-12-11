@@ -38,9 +38,7 @@ internal sealed class MethodsHost : IAsyncDisposable
         app.UseAntiforgery();
         app.MapRazorComponents<MethodsPage>().AllowOnlyGetAndHead(typeof(MethodsErrorPage));
         await app.StartAsync();
-#pragma warning disable CA2000 // The handler is disposed with the client.
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CheckCertificateRevocationList = true }) { BaseAddress = new Uri(app.Urls.Single()) };
-#pragma warning restore CA2000
         return new MethodsHost(app, client);
     }
 

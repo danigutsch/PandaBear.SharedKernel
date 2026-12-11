@@ -44,7 +44,7 @@ public sealed class IdempotencyStartResultTests
     public void AlreadyStarted_rejects_null_entry()
     {
         // Arrange
-        dynamic? entry = null;
+        IdempotencyEntry entry = null!;
 
         // Act, Assert
         ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Action)(() =>

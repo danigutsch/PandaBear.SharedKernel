@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.RepoConfig.Tests;
 
 /// <summary>
@@ -5,15 +7,11 @@ namespace SharedKernel.RepoConfig.Tests;
 /// </summary>
 public sealed class VerifyDevcontainerCommandTests
 {
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Up_runs_with_trace_logging_and_tees_its_log_to_output()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
 
         // Act
@@ -31,15 +29,11 @@ public sealed class VerifyDevcontainerCommandTests
         log.ShouldContain("trace on stderr", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Outcome_error_fails_even_when_the_cli_exits_zero()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         workspace.WriteCli(DevcontainerTestWorkspace.UpScript("{\"outcome\":\"error\",\"containerId\":\"abc123\"}"));
 
@@ -53,15 +47,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.DockerCalls().ShouldBe(["[rm][-f][abc123]"]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Nonzero_up_exit_fails_and_removes_the_reported_container()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         workspace.WriteCli(DevcontainerTestWorkspace.UpScript("{\"outcome\":\"success\",\"containerId\":\"abc123\"}", exitCode: 7));
 
@@ -74,15 +64,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.DockerCalls().ShouldBe(["[rm][-f][abc123]"]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Cleanup_removes_the_last_container_ID_in_the_trace_log()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         workspace.WriteCli(
             "echo '[trace] {\"containerId\":\"first\"}' >&2; printf '%s\\n' '{\"outcome\":\"success\",\"containerId\":\"second\"}'; exit 0");
@@ -95,15 +81,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.DockerCalls().ShouldBe(["[rm][-f][second]"]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Keep_container_skips_removal()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
 
         // Act
@@ -115,15 +97,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.DockerCalls().ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Missing_container_ID_fails_without_metadata_or_cleanup()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         workspace.WriteCli(DevcontainerTestWorkspace.UpScript("{\"outcome\":\"success\"}"));
 
@@ -138,15 +116,11 @@ public sealed class VerifyDevcontainerCommandTests
         File.Exists(Path.Combine(workspace.RootPath, "TestResults", "devcontainer-smoke", "metadata.txt")).ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Metadata_is_written_to_the_log_directory()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         var logDirectory = Path.Combine(workspace.RootPath, "logs", "smoke");
 
@@ -167,15 +141,11 @@ public sealed class VerifyDevcontainerCommandTests
         File.Exists(Path.Combine(logDirectory, "devcontainer-up.log")).ShouldBeTrue();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Exec_commands_run_in_order_in_a_login_shell_with_their_own_logs()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
 
         // Act
@@ -197,15 +167,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.DockerCalls().ShouldBe(["[rm][-f][abc123]"]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Failing_exec_stops_the_run_and_removes_the_container()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         workspace.WriteCli(
             DevcontainerTestWorkspace.UpScript("{\"outcome\":\"success\",\"containerId\":\"abc123\"}"),
@@ -222,15 +188,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.DockerCalls().ShouldBe(["[rm][-f][abc123]"]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Git_directory_is_not_mounted_for_a_main_worktree()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         using var workspace = new DevcontainerTestWorkspace(repository.RootPath);
@@ -243,15 +205,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.CliCalls().ShouldBe([$"[up][--workspace-folder][{repository.RootPath}][--log-level][trace]"]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Git_common_directory_is_mounted_for_a_linked_worktree()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(TestContext.Current.CancellationToken);
         var commit = await repository.RunGit(
@@ -274,15 +232,11 @@ public sealed class VerifyDevcontainerCommandTests
         ]);
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Missing_devcontainer_definition_fails_before_starting_the_cli()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         File.Delete(Path.Combine(workspace.RootPath, ".devcontainer", "devcontainer.json"));
 
@@ -295,15 +249,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.CliCalls().ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Missing_docker_fails_before_starting_the_cli()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
 
         // Act
@@ -320,15 +270,11 @@ public sealed class VerifyDevcontainerCommandTests
         workspace.CliCalls().ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Cli_bootstrap_requires_a_linux_x64_host()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
@@ -343,15 +289,11 @@ public sealed class VerifyDevcontainerCommandTests
         handler.Requests.ShouldBeEmpty();
     }
 
-    [Fact]
+    [LinuxFact]
+    [SupportedOSPlatform("linux")]
     public async Task Cancellation_kills_the_cli_process_tree()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         var pidPath = Path.Combine(workspace.ToolsPath, "grandchild.pid");
         workspace.WriteCli($"sleep 60 & echo $! > '{pidPath}'; wait");

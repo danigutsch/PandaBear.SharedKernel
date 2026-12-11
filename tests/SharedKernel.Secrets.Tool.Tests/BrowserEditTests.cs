@@ -23,7 +23,7 @@ public sealed class BrowserEditTests
         settings.TemporaryRoot.ShouldBe("/dev/shm");
     }
 
-    [Theory(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.Available), Skip = "SOPS edits require a memory-backed file system.")]
+    [SharedMemoryTheory]
     [InlineData(true, 0)]
     [InlineData(true, 2)]
     [InlineData(false, 0)]

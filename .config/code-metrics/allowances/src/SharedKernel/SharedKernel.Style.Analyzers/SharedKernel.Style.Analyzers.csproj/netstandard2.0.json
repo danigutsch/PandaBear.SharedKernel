@@ -3,5 +3,5 @@
   {"symbol": "SharedKernel.Style.Analyzers.ResultProjectionMatch", "metric": "coupling", "actual": 70},
   {"symbol": "SharedKernel.Style.Analyzers.ResultProjectionMatch.Find(Microsoft.CodeAnalysis.CSharp.Syntax.IfStatementSyntax, Microsoft.CodeAnalysis.SemanticModel, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 86},
   {"symbol": "SharedKernel.Style.Analyzers.StyleAnalyzer.AnalyzeUnboundedIoInvocation(Microsoft.CodeAnalysis.Diagnostics.SyntaxNodeAnalysisContext, Microsoft.CodeAnalysis.INamedTypeSymbol?, Microsoft.CodeAnalysis.INamedTypeSymbol?, Microsoft.CodeAnalysis.INamedTypeSymbol?)", "metric": "branchComplexity", "actual": 21},
-  {"symbol": "SharedKernel.Style.Analyzers.StyleAnalyzer", "metric": "coupling", "actual": 131}
+  {"symbol": "SharedKernel.Style.Analyzers.StyleAnalyzer", "metric": "coupling", "actual": 116}
 ]

@@ -36,6 +36,11 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.UndocumentedMember,
             StyleDiagnosticIds.UndocumentedThrownException,
             StyleDiagnosticIds.GuardedResultProjection,
+            StyleDiagnosticIds.EmptyCatchJustification,
+            StyleDiagnosticIds.SuppressionJustification,
+            StyleDiagnosticIds.PragmaJustification,
+            StyleDiagnosticIds.UnrestoredPragma,
+            StyleDiagnosticIds.DynamicType,
         ];
 
         // Act
@@ -1481,6 +1486,35 @@ public sealed class StyleAnalyzerTests
 
         // Assert
         diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+    }
+
+    [Fact]
+    public async Task Default_interface_body_that_implementations_override_does_not_report_skstyle009()
+    {
+        // Arrange
+        const string source = """
+            namespace SharedKernel.Results
+            {
+                public readonly partial struct Result
+                {
+                    public static Result Ok() => default;
+                }
+            }
+
+            namespace Demo
+            {
+                public interface IThemeValidator
+                {
+                    SharedKernel.Results.Result Validate(string theme) => SharedKernel.Results.Result.Ok();
+                }
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]

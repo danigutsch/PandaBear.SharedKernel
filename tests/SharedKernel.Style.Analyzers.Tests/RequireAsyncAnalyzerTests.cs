@@ -193,6 +193,64 @@ public sealed class RequireAsyncAnalyzerTests
     }
 
     [Theory]
+    [InlineData("Task<int> M() => Value<Task<int>>(); static T Value<T>() => default!;")]
+    [InlineData("Task<int> M() { return Value<Task<int>>(); } static T Value<T>() => default!;")]
+    [InlineData("Task M() { using (ExecutionContext.SuppressFlow()) { return Task.Run(() => { }); } }")]
+    [InlineData("Task M() { using var flow = ExecutionContext.SuppressFlow(); return Task.Run(() => { }); }")]
+    public async Task Generic_values_and_returns_under_suppressed_execution_flow_are_not_reported(string member)
+    {
+        // Act
+        var diagnostics = await RequireAsyncScenario.Analyze(member);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Task<int> M() => Load<int>(); static Task<T> Load<T>() => Task.FromResult(default(T)!);")]
+    [InlineData("Task<int> M(Func<Task<int>> load) => load();")]
+    [InlineData("Task M() { using (new MemoryStream()) { return Run(); } }")]
+    [InlineData("Task M() { using var stream = new MemoryStream(); return Run(); }")]
+    public async Task Generic_task_factories_delegate_calls_and_other_using_scopes_are_still_reported(string member)
+    {
+        // Act
+        var diagnostics = await RequireAsyncScenario.Analyze(member);
+
+        // Assert
+        diagnostics.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task A_stream_that_passes_the_array_overloads_to_the_same_overloads_is_not_reported()
+    {
+        // Arrange
+        var compilation = AnalyzerTestHarness.CreateCompilation(RequireAsyncStreamSource.Wrapper(
+            "_inner.ReadAsync(buffer, offset, count, cancellationToken)",
+            "_inner.WriteAsync(buffer, offset, count, cancellationToken)"));
+
+        // Act
+        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new RequireAsyncAnalyzer(), cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_stream_whose_array_overloads_return_another_call_is_reported()
+    {
+        // Arrange
+        var compilation = AnalyzerTestHarness.CreateCompilation(RequireAsyncStreamSource.Wrapper(
+            "Task.FromResult(0).ContinueWith(static task => task.Result, cancellationToken)",
+            "_inner.FlushAsync(cancellationToken)"));
+
+        // Act
+        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new RequireAsyncAnalyzer(), cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.Length.ShouldBe(2, "only a call to the same array overload keeps the overload the caller chose");
+    }
+
+    [Theory]
     [InlineData("TestSource.cs", 1)]
     [InlineData("TestSource.g.cs", 0)]
     public async Task Generated_code_is_not_analyzed(string path, int expected)

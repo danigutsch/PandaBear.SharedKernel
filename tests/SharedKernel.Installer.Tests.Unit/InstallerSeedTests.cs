@@ -1,4 +1,5 @@
 using SharedKernel.Results;
+using SharedKernel.Testing;
 
 namespace SharedKernel.Installer.Tests;
 
@@ -43,11 +44,8 @@ public sealed class InstallerSeedTests
         result.Value.ShouldEndWith("serial: \"ssd-2\"\nhostname: \"site-b\"\nusername: \"operator\"\npassword: \"fixture-hash\"\nkey: \"fixture : [#]\"\nauthorized-keys:\n  - \"" + Key + "\"\n", StringComparison.Ordinal);
     }
 
-    /// <summary>Indicates that the native POSIX shell and awk fixture can run.</summary>
-    public static bool Posix => !OperatingSystem.IsWindows();
-
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
-    [Theory(SkipUnless = nameof(Posix), Skip = "The native installer command runs in a POSIX shell.")]
+    [UnixTheory]
     [InlineData(0, false, 1)]
     [InlineData(1, false, 0)]
     [InlineData(2, false, 1)]
@@ -55,12 +53,12 @@ public sealed class InstallerSeedTests
     public async Task Native_guard_requires_one_matching_whole_disk_and_a_complete_enumeration(int matches, bool interrupted, int expected)
     {
         const string record = "E: SUBSYSTEM=block\nE: DEVTYPE=disk\nE: ID_SERIAL=target\nE: ID_SERIAL_SHORT=target\n\n";
-        using var directory = new Testing.TemporaryDirectory();
+        using var directory = new TemporaryDirectory();
         var records = string.Concat(Enumerable.Repeat(record, matches)) + record.Replace("DEVTYPE=disk", "DEVTYPE=partition", StringComparison.Ordinal)
             + record.Replace("ID_SERIAL=target", "ID_SERIAL=target2", StringComparison.Ordinal).Replace("ID_SERIAL_SHORT=target", "ID_SERIAL_SHORT=target2", StringComparison.Ordinal);
         await File.WriteAllTextAsync(Path.Combine(directory.Path, "records"), records, TestContext.Current.CancellationToken);
-        Testing.FakeExecutable.WriteScript(Path.Combine(directory.Path, "udevadm"), "if [ \"$1\" = settle ]; then exit 0; fi\ncat records\nexit " + (interrupted ? "1" : "0"));
-        Testing.FakeExecutable.WriteScript(Path.Combine(directory.Path, "mktemp"), "printf '%s\\n' \"$PWD/snapshot\"");
+        FakeExecutable.WriteScript(Path.Combine(directory.Path, "udevadm"), "if [ \"$1\" = settle ]; then exit 0; fi\ncat records\nexit " + (interrupted ? "1" : "0"));
+        FakeExecutable.WriteScript(Path.Combine(directory.Path, "mktemp"), "printf '%s\\n' \"$PWD/snapshot\"");
         var seed = UbuntuAutoinstall.Render(Ubuntu, new("target", "host", "guest", Key), new("target", "unlock", "hash"));
         var entry = seed.Value.Split('\n').First(static line => line.TrimStart().StartsWith("- [", StringComparison.Ordinal));
         using var arguments = System.Text.Json.JsonDocument.Parse(entry[(entry.IndexOf('[', StringComparison.Ordinal))..]);

@@ -27,15 +27,10 @@ public sealed class SystemProcessRunnerTests
         child.IsRunning.ShouldBeFalse();
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Forwards_each_output_line_while_the_child_runs()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var directory = new TemporaryDirectory();
         var releasePath = Path.Combine(directory.Path, "release");
         var startInfo = new ProcessStartInfo("/bin/sh")

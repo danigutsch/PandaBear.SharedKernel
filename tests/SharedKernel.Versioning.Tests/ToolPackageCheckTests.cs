@@ -116,10 +116,7 @@ public static class ToolPackageCheckTests
         retained.ShouldBe(original, "A failure before consumption leaves the recorded evidence unchanged.");
     }
 
-    [Fact(
-        SkipType = typeof(FileSystemProbes),
-        SkipUnless = nameof(FileSystemProbes.IsCaseSensitive),
-        Skip = "This file system opens one file for package file names that differ only in case.")]
+    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.IsCaseSensitive), Skip = FileSystemProbes.CaseInsensitiveReason)]
     public static async Task Consume_candidate_rejects_a_package_whose_file_name_differs_from_a_listed_one_only_in_case()
     {
         // Arrange

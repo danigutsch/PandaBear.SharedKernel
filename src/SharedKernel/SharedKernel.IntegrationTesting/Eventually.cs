@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 
 namespace SharedKernel.IntegrationTesting;
 
@@ -29,7 +28,6 @@ public static class Eventually
     /// <exception cref="ArgumentNullException"><paramref name="assertion"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> or <paramref name="interval"/> is not positive.</exception>
     /// <exception cref="TimeoutException">The assertion did not pass in time; the last failure is the inner exception.</exception>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of an attempt is retried and the last one is reported.")]
     public static async Task Succeeds(Func<CancellationToken, Task> assertion, TimeSpan timeout, TimeSpan interval, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(assertion);

@@ -15,7 +15,7 @@ approvals.
 ## Prerequisites
 
 The tool targets the repository's .NET version (`RepositoryTargetFramework`) and rolls forward to a later major runtime when that one is not installed.
-`verify-text-encoding`, `verify-line-endings`, `verify-json`, `verify-gherkin`, `verify-target-frameworks`,
+`verify-text-encoding`, `verify-line-endings`, `verify-json`, `verify-gherkin`, `verify-target-frameworks`, `verify-msbuild-overrides`,
 `dependency snapshot`, `dependency verify-license-exceptions`, and the `automation` steps also need Git on an absolute
 `PATH` entry.
 `verify-devcontainer` needs Docker on an absolute `PATH` entry, a container image with `bash`, and, without
@@ -76,6 +76,7 @@ dotnet repo verify-action-pins --manifest .github/action-pins.json
 dotnet repo verify-dependabot
 dotnet repo verify-target-frameworks
 dotnet repo verify-target-frameworks --root path/to/repository
+dotnet repo verify-msbuild-overrides
 dotnet repo dependency submit --snapshot TestResults/dependency-snapshot.json --repository owner/repository
 dotnet repo dependency verify-license-exceptions --github-output "$GITHUB_OUTPUT"
 dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
@@ -112,6 +113,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `verify-action-pins [--manifest <path>]` | Fails when an external `uses:` reference in `.github/workflows` or `.github/actions` is not pinned to a full 40-character commit SHA, is absent from the manifest (default `.github/action-pins.json`), pins another SHA than the manifest, or lacks the manifest version as its trailing comment. Local `./` references are skipped, `docker://` references fail, and `firstParty` repositories need only the full SHA. See [reusable workflows](../../docs/ci/reusable-workflows.md#pinned-third-party-actions). |
 | `verify-dependabot` | Fails when an `ignore` entry in `.github/dependabot.yml` has no `update-types`. GitHub applies such an entry to security updates as well, so the dependency would never receive a security pull request; list the `version-update:semver-*` types instead. The check is line based and expects block-style YAML. |
 | `verify-target-frameworks` | Checks the target frameworks, roll-forward, lock files, pinned SDK, and `dotnet run --project` lines of the tracked project files against the configured policy; see [Target frameworks](#target-frameworks). |
+| `verify-msbuild-overrides` | Fails when a tracked MSBuild file sets a package version outside `Directory.Packages.props` or suppresses warnings with `NoWarn` without explaining why; see [MSBuild overrides](#msbuild-overrides). |
 | `verify-test-taxonomy` | Checks declared production and test ownership, test types, project names, and seam registers; see [Test taxonomy](#test-taxonomy). |
 | `dependency snapshot` | Generates a dependency snapshot from committed lock files; see [Offline dependency snapshots](#offline-dependency-snapshots). |
 | `dependency trial-upgrade` | Tests a NuGet version set in a disposable checkout and writes review artifacts. See [NuGet upgrade trials](#nuget-upgrade-trials). |
@@ -422,6 +424,39 @@ The properties are read statically, like a local build with no global properties
   command reports it, and so for a value of those properties that still holds `$(`, `@(`, or `%(`. The project has
   no other findings then. An import with such a condition is followed.
 - `Choose`, targets, item metadata, SDK-provided properties, and files outside the Git index are not read.
+
+### MSBuild overrides
+
+`verify-msbuild-overrides` reads the tracked `*.props`, `*.targets`, and `*proj` files without evaluating them and needs
+no configuration. It reports, by file and line:
+
+- a `VersionOverride` attribute or child element of a `PackageReference`;
+- a `Version` attribute or child element of a `PackageReference` in a file whose directory, or a parent directory
+  under the root, has a tracked `Directory.Packages.props`, so a project outside central package management keeps its
+  versions;
+- a `NoWarn` element, such as a `<NoWarn>` property or item metadata, or a `NoWarn` attribute, without an XML comment
+  of at least 20 characters that ends on the line directly above it.
+
+A package version outside `Directory.Packages.props` is an exception that the comment directly above its element
+justifies. The comment starts with `version-override:` and gives a reason of at least 20 characters:
+
+```xml
+<!-- version-override: The packed generator must load in the oldest supported compiler. -->
+<PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="4.8.0" />
+```
+
+Prefer a version in `Directory.Packages.props` that a project selects with a property, as a conditional
+`PackageVersion` item does; items evaluate after every property, so the condition sees the properties of the project
+([central package management](https://learn.microsoft.com/nuget/consume-packages/central-package-management),
+[MSBuild evaluation](https://learn.microsoft.com/visualstudio/msbuild/build-process-overview#evaluation-phase)):
+
+```xml
+<PackageVersion Include="Example" Version="1.0.0" Condition="'$(UseExampleFloor)' == 'true'" />
+<PackageVersion Include="Example" Version="1.2.0" Condition="'$(UseExampleFloor)' != 'true'" />
+```
+
+The check reads files statically: it does not follow imports, so a props file counts as under central package
+management when a `Directory.Packages.props` is at or above its own directory.
 
 ### Repository labels
 
@@ -1034,6 +1069,8 @@ unverified engine teardown retains the rendezvous for diagnosis.
   checked only in the index.
 - `verify-links` reads the working tree, not the Git index, and fails on files larger than 64 MiB.
 - `verify-target-frameworks` reads the working-tree content of the regular files in the Git index, skips files it cannot read in command files, and reports a project or props file larger than 4 MiB or another file larger than 16 MiB.
+- `verify-msbuild-overrides` reads the working-tree content of the regular files in the Git index and reports an MSBuild
+  file that is missing, larger than 4 MiB, or not XML.
 - `dependency verify-license-exceptions` reads the working-tree content of the regular `packages.lock.json`
   files in the Git index, and fails on an approval file larger than 1 MiB or a lock file larger than 64 MiB.
 - `dependency submit` accepts a snapshot of at most 32 MiB, the size that `dependency snapshot` writes.

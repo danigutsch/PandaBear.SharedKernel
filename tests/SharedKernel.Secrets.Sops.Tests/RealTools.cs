@@ -2,18 +2,27 @@ using SharedKernel.Secrets.Age;
 
 namespace SharedKernel.Secrets.Sops.Tests;
 
-/// <summary>Finds the real age, age-keygen, and sops programs in the absolute directories of PATH, so integration tests can skip when they are absent.</summary>
+/// <summary>
+/// Finds the real age, age-keygen, and sops programs in the absolute directories of PATH, so integration tests can skip when they are
+/// absent, or fail when <see cref="HostCapabilities.RequiredVariable"/> lists the missing program.
+/// </summary>
 internal static class RealTools
 {
+    /// <summary>The skip reason of a test that needs the real <c>age</c> and <c>age-keygen</c>.</summary>
+    public const string AgeUnavailableReason = "age and age-keygen are not installed.";
+
+    /// <summary>The skip reason of a test that needs the real <c>age</c>, <c>age-keygen</c>, and <c>sops</c>.</summary>
+    public const string UnavailableReason = "age, age-keygen, and sops are not all installed.";
+
     private static readonly Lazy<string?> AgePath = new(() => Find("age"));
     private static readonly Lazy<string?> AgeKeygenPath = new(() => Find("age-keygen"));
     private static readonly Lazy<string?> SopsPathLazy = new(() => Find("sops"));
 
     /// <summary>Gets a value indicating whether <c>age</c> and <c>age-keygen</c> are installed.</summary>
-    public static bool AgeAvailable => AgePath.Value is not null && AgeKeygenPath.Value is not null;
+    public static bool AgeAvailable => Installed("age", AgePath) & Installed("age-keygen", AgeKeygenPath);
 
     /// <summary>Gets a value indicating whether <c>age</c>, <c>age-keygen</c>, and <c>sops</c> are installed.</summary>
-    public static bool AllAvailable => AgeAvailable && SopsPathLazy.Value is not null;
+    public static bool AllAvailable => AgeAvailable & Installed("sops", SopsPathLazy);
 
     /// <summary>Gets the age adapter over the real programs.</summary>
     public static ProcessAgeTool Age() => new(new SystemToolRunner(), AgePath.Value!, AgeKeygenPath.Value!);
@@ -39,6 +48,9 @@ internal static class RealTools
         var encrypted = await sops.Encrypt(SopsFormat.Yaml, recipients, System.Text.Encoding.UTF8.GetBytes(yaml), cancellationToken);
         await File.WriteAllTextAsync(file, encrypted.ShouldBeSuccess(), cancellationToken);
     }
+
+    private static bool Installed(string command, Lazy<string?> path) =>
+        HostCapabilities.Require(command, path.Value is not null, command + " is not installed.");
 
     private static string? Find(string command)
     {

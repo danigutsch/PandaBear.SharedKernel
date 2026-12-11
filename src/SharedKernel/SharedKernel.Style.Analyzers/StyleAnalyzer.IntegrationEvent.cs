@@ -15,7 +15,7 @@ public sealed partial class StyleAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
-        description: "Types implementing IIntegrationEvent are the contract that crosses a service boundary; the IntegrationEvent suffix tells them apart from domain events and other messages. Enable this rule where the repository names its own event types; names fixed by an external schema, such as generated Protobuf messages, need a scoped suppression.",
+        description: "Types implementing IIntegrationEvent are the contract that crosses a service boundary; the IntegrationEvent suffix tells them apart from domain events and other messages. Enable this rule where the repository names its own event types. A type that has a generated partial declaration, such as a Protobuf message that protoc generates, takes its name from that schema and is not reported.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle022");
 
     private static void AnalyzeIntegrationEventSuffix(
@@ -29,7 +29,8 @@ public sealed partial class StyleAnalyzer
             || type.TypeKind is not (TypeKind.Class or TypeKind.Struct)
             || type.Name.EndsWith(IntegrationEventSuffix, StringComparison.Ordinal)
             || type.Locations.FirstOrDefault(static location => location.IsInSource) is not { } location
-            || !type.AllInterfaces.Any(candidate => SymbolEqualityComparer.Default.Equals(candidate, integrationEventType)))
+            || !type.AllInterfaces.Any(candidate => SymbolEqualityComparer.Default.Equals(candidate, integrationEventType))
+            || type.DeclaringSyntaxReferences.Any(reference => GeneratedSource.Is(reference.SyntaxTree, context.CancellationToken)))
         {
             return;
         }

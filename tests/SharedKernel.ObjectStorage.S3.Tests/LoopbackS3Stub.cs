@@ -49,6 +49,8 @@ internal sealed class LoopbackS3Stub : IDisposable
         }
         catch (AggregateException)
         {
+            // Closing the listener can fault a request still in flight. A fault before that already fails the test through the
+            // SDK client, and throwing from Dispose would replace the test's own failure.
         }
     }
 

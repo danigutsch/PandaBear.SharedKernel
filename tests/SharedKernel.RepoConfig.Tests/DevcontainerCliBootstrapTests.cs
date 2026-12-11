@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 
 namespace SharedKernel.RepoConfig.Tests;
@@ -6,15 +7,11 @@ namespace SharedKernel.RepoConfig.Tests;
 /// <summary>Tests the download, verification, and extraction of the pinned Node.js and Dev Container CLI archives.</summary>
 public sealed class DevcontainerCliBootstrapTests
 {
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Bootstrap_extracts_only_node_and_the_cli_package_and_reuses_the_cache()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         var node = DevcontainerCliArchive.NodeArchive(workspace.CliScript(DevcontainerTestWorkspace.UpScript("{\"outcome\":\"success\",\"containerId\":\"abc123\"}")));
         var cli = DevcontainerCliArchive.CliArchive();
@@ -51,15 +48,11 @@ public sealed class DevcontainerCliBootstrapTests
         metadata.ShouldContain($"devcontainer_cli={Path.Combine(prefix, "cli", DevcontainerCliArchive.CliVersion, "package", "devcontainer.js")}");
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Node_archive_with_a_wrong_hash_fails_before_extracting()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         var node = DevcontainerCliArchive.NodeArchive("#!/bin/sh\n");
         var cli = DevcontainerCliArchive.CliArchive();
@@ -82,15 +75,11 @@ public sealed class DevcontainerCliBootstrapTests
         workspace.CliCalls().ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Cli_archive_with_a_wrong_integrity_fails_before_extracting()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         var node = DevcontainerCliArchive.NodeArchive("#!/bin/sh\n");
         var cli = DevcontainerCliArchive.CliArchive();
@@ -112,15 +101,11 @@ public sealed class DevcontainerCliBootstrapTests
         Directory.Exists(Path.Combine(workspace.RootPath, "TestResults", "devcontainer-tools")).ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task Failed_download_status_fails_the_bootstrap()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         using var workspace = new DevcontainerTestWorkspace();
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
         using var handler = new TestHttpMessageHandler(response);

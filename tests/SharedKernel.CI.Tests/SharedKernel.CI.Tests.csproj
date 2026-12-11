@@ -18,7 +18,6 @@
         <Compile Include="..\SharedKernel.Repository.Tests\ChildProcessId.cs" Link="Fixtures\ChildProcessId.cs" />
         <Compile Include="..\SharedKernel.Repository.Tests\LocalCheckReport.cs" Link="Fixtures\LocalCheckReport.cs" />
         <Compile Include="..\SharedKernel.Repository.Tests\LocalCheckScript.cs" Link="Fixtures\LocalCheckScript.cs" />
-        <Compile Include="..\SharedKernel.Repository.Tests\PosixFactAttribute.cs" Link="Fixtures\PosixFactAttribute.cs" />
         <Compile Include="..\SharedKernel.Repository.Tests\ProcessCall.cs" Link="Fixtures\ProcessCall.cs" />
         <Compile Include="..\SharedKernel.Repository.Tests\ProcessLog.cs" Link="Fixtures\ProcessLog.cs" />
         <Compile Include="..\SharedKernel.Repository.Tests\RepositoryTestScope.cs" Link="Fixtures\RepositoryTestScope.cs" />
@@ -37,6 +36,7 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CI\SharedKernel.CI.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
     </ItemGroup>
 
     <!-- Git environment and process helpers shared with the process tests. -->

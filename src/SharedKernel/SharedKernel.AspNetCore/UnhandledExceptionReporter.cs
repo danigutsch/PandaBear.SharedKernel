@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -27,7 +26,6 @@ public sealed partial class UnhandledExceptionReporter
     /// <param name="logger">The logger that receives the single event per exception.</param>
     /// <param name="meterFactory">The factory that creates the package meter.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="logger"/> or <paramref name="meterFactory"/> is <see langword="null"/>.</exception>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "IMeterFactory owns and disposes the meter.")]
     public UnhandledExceptionReporter(ILogger<UnhandledExceptionReporter> logger, IMeterFactory meterFactory)
     {
         ArgumentNullException.ThrowIfNull(logger);

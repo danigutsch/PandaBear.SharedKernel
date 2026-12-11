@@ -7,9 +7,6 @@ namespace SharedKernel.Aspire.Hosting.Tests;
 /// <summary>Tests the default, ephemeral SQLite database: a fresh temporary directory per run that is deleted when the AppHost stops.</summary>
 public sealed class SqliteEphemeralTests
 {
-    /// <summary>Gets a value indicating whether Unix file modes apply, for <c>SkipUnless</c> conditions.</summary>
-    public static bool IsUnix => !OperatingSystem.IsWindows();
-
     /// <summary>Verifies that the database lives in a directory under the temp path, named after the resource.</summary>
     [Fact]
     public void AddSqlite_without_a_data_directory_places_the_database_under_the_temp_path()
@@ -95,7 +92,7 @@ public sealed class SqliteEphemeralTests
     }
 
     /// <summary>Verifies that the temporary directory, which holds application data, is private to the current user.</summary>
-    [Fact(SkipUnless = nameof(IsUnix), Skip = "Unix file modes do not apply on Windows.")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task Ephemeral_directory_is_accessible_only_by_the_current_user()
     {

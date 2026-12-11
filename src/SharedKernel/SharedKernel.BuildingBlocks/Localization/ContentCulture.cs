@@ -137,7 +137,6 @@ public sealed class ContentCulture : ValueObject
 
     private static bool IsPrivateUse(string singleton) => singleton is "x" or "X";
 
-#pragma warning disable CA1308 // Lower case is the canonical form of a language tag, not a security normalization.
     private static string Canonicalize(string candidate)
     {
         var builder = new StringBuilder(candidate.Length);
@@ -172,5 +171,4 @@ public sealed class ContentCulture : ValueObject
 
         return builder.ToString();
     }
-#pragma warning restore CA1308
 }

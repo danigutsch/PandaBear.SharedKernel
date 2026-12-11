@@ -8,8 +8,18 @@ namespace SharedKernel.RepoConfig.Tests;
 /// </summary>
 internal sealed class TemporaryGitRepository : IDisposable
 {
+    /// <summary>The skip reason of a test that needs a Git version that supports SHA-256 repositories.</summary>
+    public const string Sha256UnsupportedReason = "This Git version does not support SHA-256 repositories.";
+
+    private static readonly Lazy<bool> Sha256Support = new(ProbeSha256);
+
     private readonly Testing.TemporaryGitRepository _repository = new();
     private readonly List<string> _linkedWorktreePaths = [];
+
+    /// <summary>
+    /// Gets a value indicating whether this Git version can create a SHA-256 repository, for xUnit <c>SkipUnless</c> conditions.
+    /// </summary>
+    public static bool SupportsSha256 => Sha256Support.Value;
 
     /// <summary>
     /// Gets the absolute path of the repository root.
@@ -26,18 +36,12 @@ internal sealed class TemporaryGitRepository : IDisposable
     }
 
     /// <summary>
-    /// Tries to initialize the repository with the SHA-256 object format and returns false when this Git version does not support it.
+    /// Runs git init with the SHA-256 object format and disables core.autocrlf.
     /// </summary>
-    public async Task<bool> TryInitializeSha256(CancellationToken cancellationToken)
+    public async Task InitializeSha256(CancellationToken cancellationToken)
     {
-        var result = await RunGit(["init", "--quiet", "--object-format=sha256"], cancellationToken);
-        if (result.ExitCode == 0)
-        {
-            await RunGitChecked(["config", "core.autocrlf", "false"], cancellationToken);
-            return true;
-        }
-
-        return false;
+        await RunGitChecked(["init", "--quiet", "--object-format=sha256"], cancellationToken);
+        await RunGitChecked(["config", "core.autocrlf", "false"], cancellationToken);
     }
 
     /// <summary>
@@ -299,6 +303,13 @@ internal sealed class TemporaryGitRepository : IDisposable
 
     private static string Normalize(string path) =>
         path.Replace(Path.DirectorySeparatorChar, '/').Replace(Path.AltDirectorySeparatorChar, '/');
+
+    private static bool ProbeSha256()
+    {
+        using var probe = new TemporaryGitRepository();
+        var result = probe.RunGit(["init", "--quiet", "--object-format=sha256"], CancellationToken.None).GetAwaiter().GetResult();
+        return result.ExitCode == 0;
+    }
 
     /// <summary>
     /// Exit code and captured output of an in-process tool invocation.

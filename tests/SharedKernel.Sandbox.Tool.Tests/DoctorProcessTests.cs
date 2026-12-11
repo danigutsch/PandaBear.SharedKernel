@@ -25,7 +25,7 @@ public sealed class DoctorProcessTests
         allAnswered.ShouldBeTrue("Each probe says failed or denied for a path that is too long or a sandbox that refuses sockets.");
     }
 
-    [Fact(SkipType = typeof(SocketsProbe), SkipUnless = nameof(SocketsProbe.IsAvailable), Skip = "This environment does not allow Unix sockets.")]
+    [Fact(SkipType = typeof(SocketsProbe), SkipUnless = nameof(SocketsProbe.IsAvailable), Skip = SocketsProbe.UnavailableReason)]
     public async Task Where_sockets_are_allowed_the_probes_bind_connect_and_exchange_a_byte_and_leave_nothing_behind()
     {
         // Arrange
@@ -40,7 +40,7 @@ public sealed class DoctorProcessTests
         Directory.GetFileSystemEntries(folder.Path).ShouldBeEmpty("The socket files are removed again.");
     }
 
-    [Fact(SkipType = typeof(PermissionsProbe), SkipUnless = nameof(PermissionsProbe.CanRestrict), Skip = "File permissions are not enforced for this process.")]
+    [UnprivilegedUnixFact]
     public async Task A_temporary_folder_that_cannot_be_written_is_denied_for_sockets_and_pipes_and_names_the_write_probe_too()
     {
         // Arrange

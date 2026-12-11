@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 
 namespace SharedKernel;
 
@@ -12,7 +11,6 @@ internal static partial class TelemetryGuard
 {
     /// <summary>Runs a telemetry action and contains any non-fatal failure.</summary>
     /// <param name="action">The telemetry action.</param>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Telemetry must never break the host or its failure handling; the failure is surfaced, not swallowed.")]
     public static void Run(Action action)
     {
         try
@@ -35,6 +33,7 @@ internal static partial class TelemetryGuard
         }
         catch (IOException)
         {
+            // Standard error is closed, so there is nowhere left to report to; telemetry must not fail its caller instead.
         }
 
         if (Debugger.IsAttached)

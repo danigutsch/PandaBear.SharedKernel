@@ -53,13 +53,16 @@ public sealed class ProcessStreamReadersTests
     [InlineData(false)]
     public async Task A_stream_a_little_over_the_limit_is_an_error_even_when_the_reads_finished_before_completed_was_called(bool onOutput)
     {
-        // Arrange: the whole stream is read at once, so every read has finished before Completed is called.
+        // Arrange: the read over the limit cancels overflow as it stops, so waiting for that cancellation means every read has
+        // finished before Completed is called; the empty stream ended first.
         using var overflow = new CancellationTokenSource();
+        var overflowed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var big = TextStreams.Reader(new string('a', 8 * 1024 * 1024 + 100));
         await using var readers = onOutput
             ? ProcessStreamReaders.Start(big, TextStreams.Reader(string.Empty), null, overflow, TestContext.Current.CancellationToken)
             : ProcessStreamReaders.Start(TextStreams.Reader(string.Empty), big, null, overflow, TestContext.Current.CancellationToken);
-        await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+        await using var overflowSeen = overflow.Token.Register(() => overflowed.TrySetResult());
+        await overflowed.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         // Act
         Func<Task> act = () => readers.Completed(Drain, TestContext.Current.CancellationToken);

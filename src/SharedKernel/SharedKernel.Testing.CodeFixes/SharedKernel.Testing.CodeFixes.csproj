@@ -29,6 +29,7 @@
         <Compile Include="../SharedKernel.Testing.Analyzers/TestMethodNameSegments.cs" Link="TestMethodNameSegments.cs" />
         <Compile Include="..\SharedKernel.Testing.Analyzers\TestingDiagnosticIds.cs" Link="TestingDiagnosticIds.cs" />
         <Compile Include="..\SharedKernel.Testing.Analyzers\TestScopeValues.cs" Link="TestScopeValues.cs" />
+        <Compile Include="..\SharedKernel.Testing.Analyzers\XunitTestMethods.cs" Link="XunitTestMethods.cs" />
     </ItemGroup>
 
     <ItemGroup>

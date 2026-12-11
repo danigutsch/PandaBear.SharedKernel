@@ -23,7 +23,7 @@ the default .NET analyzer set.
 | `SKSTYLE006` | Warning | Catch filters should not suppress every `OperationCanceledException` without checking the operation token. |
 | `SKSTYLE007` | Warning | Production logging should use source-generated `LoggerMessage` methods instead of direct `ILogger.Log*` calls. |
 | `SKSTYLE008` | Warning | Domain event types implementing `IDomainEvent` should end with `DomainEvent`. |
-| `SKSTYLE009` | Warning | Methods returning `SharedKernel.Results.Result` or `Result<T>`, including async `Task` or `ValueTask` wrappers, must be able to return a failure `Result`; use a non-`Result` return type when every reachable return is successful. Overrides and interface implementations are excluded. |
+| `SKSTYLE009` | Warning | Methods returning `SharedKernel.Results.Result` or `Result<T>`, including async `Task` or `ValueTask` wrappers, must be able to return a failure `Result`; use a non-`Result` return type when every reachable return is successful. Overrides, interface implementations, and default interface bodies, which implementations override, are excluded. |
 | `SKSTYLE010` | Warning | Methods returning `SharedKernel.Results.Result<T>` only as `Ok` or `NotFound` should return `Option<T>`. |
 | `SKSTYLE011` | Disabled; opt-in warning | Review whole-input reads in size-sensitive production scopes. |
 | `SKSTYLE012` | Warning; requires catalog | Replace exact registered C# string literals with the named canonical field. |
@@ -36,6 +36,11 @@ the default .NET analyzer set.
 | `SKSTYLE019` | Disabled by default | Use `Result.Map` for a proven guarded success projection. |
 | `SKSTYLE021` | Warning | A method, local function, or block-bodied lambda that returns a task from another call must be `async` and await it. |
 | `SKSTYLE022` | Disabled; opt-in warning | Concrete types implementing `IIntegrationEvent` should end with `IntegrationEvent`. |
+| `SKSTYLE023` | Warning | Explain an empty `catch` block in a comment inside it. |
+| `SKSTYLE024` | Warning | Give a `SuppressMessage` or `UnconditionalSuppressMessage` a `Justification` that explains it. |
+| `SKSTYLE025` | Warning | End a `#pragma warning disable` with a same-line `//` comment that explains it. |
+| `SKSTYLE026` | Warning | Restore a warning disabled inside a file's code in the same file. |
+| `SKSTYLE027` | Warning | Avoid the `dynamic` type. |
 
 ## Configuration
 
@@ -53,9 +58,16 @@ dotnet_diagnostic.SKSTYLE008.severity = warning
 dotnet_diagnostic.SKSTYLE009.severity = warning
 dotnet_diagnostic.SKSTYLE010.severity = warning
 dotnet_diagnostic.SKSTYLE021.severity = warning
+dotnet_diagnostic.SKSTYLE023.severity = warning
+dotnet_diagnostic.SKSTYLE024.severity = warning
+dotnet_diagnostic.SKSTYLE025.severity = warning
+dotnet_diagnostic.SKSTYLE026.severity = warning
+dotnet_diagnostic.SKSTYLE027.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
+sharedkernel_style_justification_placeholders = <Pending>;Pending;TODO;TBD;FIXME;HACK;N/A;NA;None;Justification;Ignore;Ignored;...
+sharedkernel_style_empty_catch_comment_min_length = 10
 ```
 
 Existing `SKSTYLE001`–`SKSTYLE010` descriptors default to `warning`. `SKSTYLE011` is disabled by default and becomes a warning when explicitly enabled. Repository `.editorconfig` can stage cleanup-heavy
@@ -294,9 +306,10 @@ or use a normal diagnostic suppression. The code fix adds the attribute, adds th
 A file that declares exactly one top-level type must be named after it: `Result.cs` for `Result`, and `Result{T}.cs` for
 `Result<T>`, so a generic type and its non-generic sibling never share a path. Type-name suffixes that repeat arity are
 reported separately by `SKSTYLE005`. Partial types, files with several top-level types (`SKSTYLE004`), nested types, files without a
-path, and generated files are not checked. The code fix renames the file in place and is not offered when the target name is
-taken. Types that share a name across namespaces and cannot share a file name take a
-scoped `.editorconfig` exception with an owner and removal condition.
+path, and generated files are not checked. Types that share a name across namespaces and must share a folder may put the
+leading part of their namespace, without dots, before the type name: `SharedKernelDomainTestTraits.cs` for
+`SharedKernel.Domain.Tests.TestTraits`. The code fix renames the file in place and is not offered when the target name is
+taken.
 
 ## SKSTYLE017
 
@@ -414,7 +427,13 @@ Not reported:
 - a function without a body (abstract, extern, interface, or partial definition), properties, and operators;
 - a function that cannot be `async` or cannot await at the return: a `ref`, `out`, `in`, pointer, or `ref struct`
   parameter, an instance method of a `ref struct`, `[MethodImpl(MethodImplOptions.Synchronized)]`, an `unsafe` context, or
-  any return, pending or not, inside `lock`, `fixed`, or `unsafe`;
+  any return, pending or not, inside `lock`, `fixed`, or `unsafe`, or in the scope of a `using` statement or declaration of
+  `ExecutionContext.SuppressFlow()`, which must be undone on the thread that called it;
+- a call to a method whose declared return type is a type parameter, such as `Value<Task<int>>()` or
+  `Interlocked.Exchange(ref task, null)`: the method hands the task over as a value. A delegate call is still reported;
+- an override of the array-based `Stream.ReadAsync` or `Stream.WriteAsync` that returns the same overload of another
+  stream. Awaiting it raises `CA1835`, and the `Memory` overload that `CA1835` asks for runs a different method of the
+  inner stream than the caller chose;
 - a lambda converted to an expression tree, and a lambda passed for a delegate whose return type is a type parameter,
   such as `Select(x => Load(x))` or `new Lazy<Task<T>>(() => Load())`, where the task is a value and not the callee's contract;
 - expression-bodied lambdas such as `() => store.Load(ct)`, unless `sharedkernel_style_require_async_expression_lambdas = true`
@@ -433,8 +452,7 @@ needs an `if` statement written by hand. Fix All is supported.
 The rewrite changes behavior in two ways that need review. An exception the function threw before returning the task,
 such as a failed argument check, now faults the returned task instead of reaching the caller synchronously; a caller that
 awaits sees no difference. A task returned from inside `try` or `using` is now awaited there, so the `catch` handles its
-failure and the resource is disposed after it completes. A scope that must end on the calling thread, such as
-`ExecutionContext.SuppressFlow()`, cannot hold an await and needs a suppression. Keep a synchronous wrapper that must throw before any
+failure and the resource is disposed after it completes. Keep a synchronous wrapper that must throw before any
 asynchronous work only with a justified suppression on that member:
 
 ```csharp
@@ -467,20 +485,130 @@ public sealed record OrderPlacedIntegrationEvent(Guid OrderId) : IIntegrationEve
 
 Not reported: abstract types and interfaces, which are not events themselves; nested types; generic types that only
 constrain a type parameter to `IIntegrationEvent`; types in a compilation that does not reference
-`SharedKernel.Messaging.IntegrationEvents`; and generated code.
+`SharedKernel.Messaging.IntegrationEvents`; generated code; and partial types with a declaration in a generated file
+(an `<auto-generated>` header or a `.g.cs`, `.generated.cs` or `.designer.cs` name), because a generator such as protoc
+names a Protobuf message class after the message in the `.proto` contract.
 
-The rule is disabled by default, because an event name can belong to an external schema: protoc names a Protobuf
-message class after the message in the `.proto` contract. Enable it where the repository names its own events, and
-switch it off for the files whose names a schema fixes:
+The rule is disabled by default. Enable it where the repository names its own events:
 
 ```ini
 [*.cs]
 dotnet_diagnostic.SKSTYLE022.severity = warning
-
-[src/Orders.Contracts.Protobuf/**.cs]
-dotnet_diagnostic.SKSTYLE022.severity = none
 ```
 
 `SharedKernel.Style.CodeFixes` offers "Rename to '...'": it appends `IntegrationEvent`, replacing a trailing `Event`
 (`OrderPlacedEvent` becomes `OrderPlacedIntegrationEvent`), and updates every reference in the solution. It is not
 offered when the namespace already holds a type with the new name. Fix All is not offered.
+
+## Justification rules
+
+`SKSTYLE023` to `SKSTYLE026` make every deliberate exception explain itself in the code, where a reviewer sees it. They
+share one placeholder list: a justification that equals an entry, ignoring case, white space, and a trailing `.`, `:`, or
+`!`, explains nothing and is reported. The default list is `<Pending>`, `Pending`, `TODO`, `TBD`, `FIXME`, `HACK`, `N/A`,
+`NA`, `None`, `Justification`, `Ignore`, `Ignored`, and `...`. Setting the key replaces the whole list; entries are
+separated by semicolons:
+
+```ini
+[*.cs]
+sharedkernel_style_justification_placeholders = <Pending>;TODO;TBD;FIXME;Reviewed
+sharedkernel_style_empty_catch_comment_min_length = 10
+```
+
+Prefer recognizing a legitimate case in the analyzer over a suppression. When a SharedKernel rule reports a pattern that is
+correct by design, change the rule so it recognizes that pattern structurally, and keep suppressions for the cases that
+cannot be told apart from a mistake by their shape.
+
+### Code fixes
+
+| Rule | Fix | Why |
+| --- | --- | --- |
+| `SKSTYLE023` | None | Only a person knows why an exception may be ignored; inserted text would be a placeholder. |
+| `SKSTYLE024` | None | The same: a generated justification is a placeholder, which the rule rejects. |
+| `SKSTYLE025` | None | The same. |
+| `SKSTYLE026` | Add the matching restore; or replace the pragma with `[SuppressMessage]` on its member | See [SKSTYLE026](#skstyle026). |
+| `SKSTYLE027` | Declare a `dynamic` local with its static type | See [SKSTYLE027](#skstyle027). |
+
+## SKSTYLE023
+
+A `catch` block without statements discards the exception. The block must hold a comment that says why that is correct,
+with or without an exception filter. A comment after the closing brace on the same line counts too. All comments in and
+right after the block are read together; their text, without `//` or `/* */`, must be at least
+`sharedkernel_style_empty_catch_comment_min_length` characters long (default 10) and must not be a placeholder.
+
+```csharp
+catch (IOException) { }                                                   // reported
+catch (IOException) { /* ignored */ }                                     // reported: placeholder
+catch (IOException)
+{
+    // The file may already be gone; deleting it is best effort.        // compliant
+}
+```
+
+A block with a statement, such as `throw;` or a log call, is not checked. Generated code is excluded.
+
+## SKSTYLE024
+
+A `SuppressMessage` or `UnconditionalSuppressMessage` attribute from `System.Diagnostics.CodeAnalysis` must set
+`Justification` to a text that explains why the diagnostic does not apply. Missing, `null`, empty, and white-space
+justifications and placeholders are reported. A constant or a constant expression is read through its value, so
+`Justification = Reasons.Boundary` is checked against the text of `Reasons.Boundary`. Assembly-level attributes, such as
+those in `GlobalSuppressions.cs`, are checked like the others. The diagnostic names the suppressed rule.
+
+The rule recognizes the attribute by its name, `SuppressMessage[Attribute]` or `UnconditionalSuppressMessage[Attribute]`,
+or by a `using` alias in the same file, and then confirms the type through the semantic model. An alias declared as a
+`global using` in another file is not followed.
+
+Use a suppression only when the analyzer cannot tell the legitimate case from a mistake. `SKTEST025` relies on this rule:
+a deliberate unconditional test skip is justified by a `[SuppressMessage("Testing", "SKTEST025", Justification = "...")]`
+on the test method.
+
+## SKSTYLE025
+
+A `#pragma warning disable` directive must end with a `//` comment on the same line that explains why the warning does
+not apply. An empty comment and a placeholder are reported; a comment on the line above does not count. `restore`
+directives need no comment.
+
+```csharp
+#pragma warning disable CA1308                                                     // reported
+#pragma warning disable CA1308 // Media types are compared in their canonical lower case.  // compliant
+```
+
+## SKSTYLE026
+
+A `#pragma warning disable` inside a file's code must be followed by a `#pragma warning restore` for each code it disables,
+so the suppression covers only the code that needs it. A `restore` without codes restores everything; codes match
+without regard to case, and a bare number is the compiler warning `CS` code (`1591` is `CS1591`). A `disable` placed
+before the file's first namespace, type, or top-level statement, for example under the `using` directives, is a deliberate
+whole-file scope and is not reported.
+
+The code fixes act on the statement or member declaration that starts right after the directive, which is the code the
+directive was written for:
+
+- "Add '#pragma warning restore ...'" inserts the restore after that statement or member, with the codes that are still
+  disabled and the directive's indentation. Warnings that the open-ended pragma used to hide later in the file appear
+  again, which is the point. It is not offered when no statement or member follows the directive, for example before a
+  closing brace.
+- "Replace the pragma with [SuppressMessage] on the member" removes the directive and puts one
+  `[SuppressMessage("<category>", "<id>", Justification = "<the pragma's comment>")]` per code on the enclosing type member.
+  It is offered only when every code of the directive is still disabled, the directive has a comment that `SKSTYLE025`
+  accepts, the codes are analyzer diagnostics (a compiler `CS` warning cannot be suppressed by an attribute), and an
+  analyzer loaded in the project declares each code, which supplies the category. The attribute uses the short name when
+  `System.Diagnostics.CodeAnalysis` is imported.
+
+No fix converts a `SuppressMessage` back to a pragma: no diagnostic reports a justified attribute, and the code-fix packages
+hold no refactorings.
+
+## SKSTYLE027
+
+Every written use of the `dynamic` type is reported: locals, parameters, fields, properties, return types, casts, and type
+arguments. `dynamic` moves binding to run time, so a misspelled member or an unexpected overload fails only when the code
+runs, and the runtime binder needs reflection that trimming and NativeAOT cannot keep. A local inferred with `var` from a
+dynamic expression is covered by the `dynamic` written at its source.
+
+The code fix declares a `dynamic` local with the static type of its initializer, for example `int count = 1;`. It is
+offered only when the local is only assigned values of that type and passed by value as an argument, each call it is passed
+to keeps its result's meaning (the result is discarded, awaited as a statement, assigned to an explicitly typed local, or
+the call creates an object), the rewritten document compiles, and each call binds to one of the overloads the runtime binder
+could have chosen. When a call has several candidate overloads, the static type must also be the value's run-time type: a
+non-nullable value type, or a sealed type whose assigned values are new objects or non-null literals. Parameters, fields,
+properties, and return types are part of a contract and get no fix.

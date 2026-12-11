@@ -139,10 +139,15 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             CaseInsensitiveJsonContextRule,
             FileNameRule,
             MemberDocumentationRule,
-            ExceptionDocumentationRule,
+            ExceptionDocumentationAnalysis.Rule,
             GuardedResultProjectionRule,
             GovernedLiteralAnalysis.LiteralRule,
-            GovernedLiteralAnalysis.CatalogRule);
+            GovernedLiteralAnalysis.CatalogRule,
+            EmptyCatchAnalysis.Rule,
+            SuppressionJustificationAnalysis.Rule,
+            PragmaWarningAnalysis.JustificationRule,
+            PragmaWarningAnalysis.UnrestoredRule,
+            DynamicTypeAnalysis.Rule);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -186,7 +191,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxTreeAction(AnalyzeSyntaxTree);
         context.RegisterSyntaxTreeAction(AnalyzeFileName);
         context.RegisterSymbolAction(AnalyzeMemberDocumentation, SymbolKind.NamedType, SymbolKind.Method, SymbolKind.Property, SymbolKind.Field, SymbolKind.Event);
-        context.RegisterOperationBlockAction(AnalyzeExceptionDocumentation);
+        ExceptionDocumentationAnalysis.Initialize(context);
 
         RegisterNamedTypeRules(context, domainEventType);
 
@@ -202,6 +207,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(
             AnalyzeCatchFilter,
             SyntaxKind.CatchFilterClause);
+
+        RegisterJustificationRules(context);
 
         context.RegisterSyntaxNodeAction(
             AnalyzeLoggerInvocation,
@@ -237,6 +244,14 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             SyntaxKind.Parameter);
     }
 
+    private static void RegisterJustificationRules(CompilationStartAnalysisContext context)
+    {
+        EmptyCatchAnalysis.Initialize(context);
+        SuppressionJustificationAnalysis.Initialize(context);
+        PragmaWarningAnalysis.Initialize(context);
+        DynamicTypeAnalysis.Initialize(context);
+    }
+
     private static void AnalyzeSuccessOnlyResultMethod(
         OperationBlockAnalysisContext context,
         INamedTypeSymbol resultFactoryType,
@@ -255,7 +270,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
                 taskOfTType,
                 valueTaskOfTType)
             || method.IsOverride
-            || ImplementsInterfaceContract(method))
+            || ImplementsInterfaceContract(method)
+            || IsDefaultInterfaceBody(method))
         {
             return;
         }
@@ -496,6 +512,10 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
                 method.Name,
                 suggestedName));
     }
+
+    // A default interface body is the fallback that implementations override; the contract returns failures through them.
+    private static bool IsDefaultInterfaceBody(IMethodSymbol method) =>
+        method.ContainingType.TypeKind == TypeKind.Interface && !method.IsStatic && !method.IsSealed && method.DeclaredAccessibility != Accessibility.Private;
 
     private static bool ImplementsInterfaceContract(IMethodSymbol method)
     {

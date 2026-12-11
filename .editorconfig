@@ -72,6 +72,7 @@ dotnet_style_prefer_compound_assignment = true:warning
 dotnet_style_prefer_simplified_interpolation = true:warning
 dotnet_diagnostic.CA2007.severity = warning
 dotnet_code_quality.CA2000.dispose_ownership_transfer_at_method_call = true
+dotnet_code_quality.CA2000.dispose_ownership_transfer_at_constructor = true
 dotnet_style_predefined_type_for_locals_parameters_members = true:silent
 
 [*.cs]
@@ -126,6 +127,9 @@ dotnet_diagnostic.CA1040.severity = warning
 dotnet_diagnostic.CA1303.severity = warning
 dotnet_diagnostic.CA1508.severity = warning
 dotnet_diagnostic.CA1515.severity = warning
+# CA1308 asks for upper-case normalization, but every lower-casing here produces a protocol's canonical form (hosts,
+# schemes, language tags, media types, NuGet IDs, BIP39 words), never a security comparison. Owner decision 2026-12-11.
+dotnet_diagnostic.CA1308.severity = none
 dotnet_diagnostic.CA1711.severity = warning
 dotnet_diagnostic.CA1814.severity = warning
 dotnet_diagnostic.CA1822.severity = warning
@@ -239,6 +243,7 @@ dotnet_diagnostic.CA2025.severity = none
 # Owner: API/Web maintainers. Remove when public framework entrypoints are fully documented or internalized.
 [samples/**.cs]
 dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA1515.severity = none
 
 # CA1716 flags established C# domain terms and package contracts that are expensive to rename
 # across public API consumers. Owner: package/domain maintainers. Revisit on the next major API break.
@@ -275,11 +280,6 @@ dotnet_diagnostic.SKSTYLE018.severity = none
 [*]
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
-
-# protoc names these integration events after the messages of the .proto contracts (SKSTYLE022).
-# Owner: messaging maintainers. Remove when the test contracts no longer come from Protobuf schemas.
-[tests/SharedKernel.Messaging.Protobuf.TestContracts/**.cs]
-dotnet_diagnostic.SKSTYLE022.severity = none
 
 # GitHub API payloads must match property names case-insensitively (SKSTYLE015).
 [src/SharedKernel/SharedKernel.Repositories.GitHub/GitHubProjectJsonContext.cs]

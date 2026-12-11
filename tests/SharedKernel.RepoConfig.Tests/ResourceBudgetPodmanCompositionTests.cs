@@ -6,10 +6,7 @@ namespace SharedKernel.RepoConfig.Tests;
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
 public sealed class ResourceBudgetPodmanCompositionTests
 {
-    /// <summary>Gets whether the Linux process and Podman fixtures can run.</summary>
-    public static bool Linux => OperatingSystem.IsLinux();
-
-    [Theory(SkipUnless = nameof(Linux), Skip = "The outer budget fixture requires Linux.")]
+    [LinuxTheory]
     [InlineData(true, false, false, "Completed")]
     [InlineData(true, true, false, "Retained")]
     [InlineData(true, true, true, "Retained")]
@@ -48,7 +45,7 @@ public sealed class ResourceBudgetPodmanCompositionTests
         File.Exists(fixture.CallerMarker).ShouldBeTrue();
     }
 
-    [Fact(Explicit = true, SkipUnless = nameof(Linux), Skip = "The launched child fixture requires Linux.")]
+    [LinuxFact(Explicit = true)]
     public async Task Runs_the_nested_workload_when_launched_by_the_outer_budget_fixture()
     {
         // Arrange

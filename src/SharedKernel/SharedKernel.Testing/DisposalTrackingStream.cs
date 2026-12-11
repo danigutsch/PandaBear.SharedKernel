@@ -66,7 +66,6 @@ public sealed class DisposalTrackingStream(Stream inner) : Stream
     public override int Read(Span<byte> buffer) => _inner.Read(buffer);
 
     /// <inheritdoc />
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "SKSTYLE021:Await a returned task", Justification = "A pass-through override of the array overload: awaiting it here would require the Memory overload (CA1835) and so call a different inner method than the caller chose.")]
     public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
         _inner.ReadAsync(buffer, offset, count, cancellationToken);
 
@@ -87,7 +86,6 @@ public sealed class DisposalTrackingStream(Stream inner) : Stream
     public override void Write(ReadOnlySpan<byte> buffer) => _inner.Write(buffer);
 
     /// <inheritdoc />
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "SKSTYLE021:Await a returned task", Justification = "A pass-through override of the array overload: awaiting it here would require the Memory overload (CA1835) and so call a different inner method than the caller chose.")]
     public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
         _inner.WriteAsync(buffer, offset, count, cancellationToken);
 

@@ -6,7 +6,7 @@ namespace SharedKernel.Testing.Tests;
 /// <summary>Tests that a browser test starts an application of its own by default and exposes the application's services.</summary>
 public sealed class KestrelPageTestOwnHostTests : OwnHostPageTest
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public void Services_belong_to_the_application_started_for_this_test()
     {
         // Act
@@ -16,7 +16,7 @@ public sealed class KestrelPageTestOwnHostTests : OwnHostPageTest
         registered.ShouldBeSameAs(Owner);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task The_page_reaches_the_application_started_for_this_test()
     {
         // Act

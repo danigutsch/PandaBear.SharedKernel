@@ -20,7 +20,7 @@ public sealed class PlaywrightInputFileTests(ChromiumPageFixture chromium) : ICl
         </script>
         """;
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_file_chosen_before_the_listener_is_attached_still_reaches_it()
     {
         // Arrange
@@ -35,7 +35,7 @@ public sealed class PlaywrightInputFileTests(ChromiumPageFixture chromium) : ICl
         received.ShouldBe(["site.json"]);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task A_batch_keeps_its_file_order_after_the_listener_is_attached()
     {
         // Arrange
@@ -54,7 +54,7 @@ public sealed class PlaywrightInputFileTests(ChromiumPageFixture chromium) : ICl
         received.ShouldBe(["front.txt", "back.txt"]);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Waiting_for_the_listener_preserves_a_native_file_chooser_flow()
     {
         // Arrange
@@ -90,7 +90,7 @@ public sealed class PlaywrightInputFileTests(ChromiumPageFixture chromium) : ICl
         </script>
         """;
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task An_input_replaced_before_it_is_set_up_is_found_again()
     {
         // Arrange
@@ -106,7 +106,7 @@ public sealed class PlaywrightInputFileTests(ChromiumPageFixture chromium) : ICl
         received.ShouldBe(["site.json"]);
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Missing_arguments_are_refused()
     {
         // Arrange

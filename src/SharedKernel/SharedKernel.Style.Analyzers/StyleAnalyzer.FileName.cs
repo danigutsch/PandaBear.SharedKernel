@@ -13,7 +13,7 @@ public sealed partial class StyleAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A file that declares exactly one top-level type should be named after that type. A generic type may add its type parameters in braces, such as Result{T}.cs. Partial types, which are split across files by design, generated files, files with several top-level types, and nested types are not checked.",
+        description: "A file that declares exactly one top-level type should be named after that type. A generic type may add its type parameters in braces, such as Result{T}.cs. A file may also put the leading part of the namespace, without dots, before the type name, such as SharedKernelDomainTestTraits.cs for SharedKernel.Domain.Tests.TestTraits, so types that share a name across namespaces can share a folder. Partial types, which are split across files by design, generated files, files with several top-level types, and nested types are not checked.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle016");
 
     private static void AnalyzeFileName(SyntaxTreeAnalysisContext context)
@@ -32,7 +32,9 @@ public sealed partial class StyleAnalyzer
 
         var typeName = GetTypeName(topLevelTypes[0]);
         var fileName = Path.GetFileNameWithoutExtension(context.Tree.FilePath);
-        if (string.Equals(fileName, typeName, StringComparison.Ordinal) || IsGenericFileName(fileName, typeName, topLevelTypes[0]))
+        if (string.Equals(fileName, typeName, StringComparison.Ordinal)
+            || IsGenericFileName(fileName, typeName, topLevelTypes[0])
+            || IsNamespaceQualifiedFileName(fileName, typeName, topLevelTypes[0]))
         {
             return;
         }
@@ -42,6 +44,22 @@ public sealed partial class StyleAnalyzer
             topLevelTypes[0].GetLocation(),
             Path.GetFileName(context.Tree.FilePath),
             typeName));
+    }
+
+    private static bool IsNamespaceQualifiedFileName(string fileName, string typeName, MemberDeclarationSyntax type)
+    {
+        if (fileName.Length <= typeName.Length || !fileName.EndsWith(typeName, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var qualifier = fileName.Substring(0, fileName.Length - typeName.Length);
+        var namespaceName = string.Concat(type.Ancestors()
+            .OfType<BaseNamespaceDeclarationSyntax>()
+            .Reverse()
+            .SelectMany(static declaration => declaration.Name.ToString().Split('.'))
+            .Select(static part => part.Trim()));
+        return namespaceName.StartsWith(qualifier, StringComparison.Ordinal);
     }
 
     private static bool IsGenericFileName(string fileName, string typeName, MemberDeclarationSyntax type)

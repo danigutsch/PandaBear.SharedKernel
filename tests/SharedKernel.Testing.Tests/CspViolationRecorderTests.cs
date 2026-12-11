@@ -6,7 +6,7 @@ namespace SharedKernel.Testing.Tests;
 /// <summary>Exercises CSP observation against an enforced policy in Chromium.</summary>
 public sealed class CspViolationRecorderTests(ChromiumPageFixture chromium) : IClassFixture<ChromiumPageFixture>
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task The_recorder_observes_document_violations_and_policy_console_messages()
     {
         // Arrange

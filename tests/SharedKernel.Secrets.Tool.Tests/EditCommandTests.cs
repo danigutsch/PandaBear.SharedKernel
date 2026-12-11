@@ -7,11 +7,9 @@ namespace SharedKernel.Secrets.Tool.Tests;
 public sealed class EditCommandTests
 {
     private const string File = "secrets/app.sops.yaml";
-    private const string MemorySkip = "/dev/shm is not a tmpfs here.";
-
     private static readonly string Config = TestRecipients.Config(1, TestRecipients.First);
 
-    [Fact(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.Available), Skip = MemorySkip)]
+    [SharedMemoryFact]
     public async Task Edit_saves_the_new_version_and_removes_the_private_directory()
     {
         // Arrange
@@ -45,7 +43,7 @@ public sealed class EditCommandTests
         Directory.EnumerateFileSystemEntries(memory.Path).ShouldBeEmpty();
     }
 
-    [Fact(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.Available), Skip = MemorySkip)]
+    [SharedMemoryFact]
     public async Task An_edit_that_changed_nothing_leaves_the_file_alone()
     {
         // Arrange
@@ -98,7 +96,7 @@ public sealed class EditCommandTests
         run.Error.ShouldContain("No editor: set VISUAL or EDITOR.", StringComparison.Ordinal);
     }
 
-    [Fact(SkipType = typeof(MemoryRoot), SkipUnless = nameof(MemoryRoot.DiskAvailable), Skip = "The test output directory is not on a disk.")]
+    [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.IsTestOutputOnDisk), Skip = FileSystemProbes.TestOutputNotOnDiskReason)]
     public async Task A_temporary_root_on_a_disk_is_refused_before_anything_is_decrypted()
     {
         // Arrange

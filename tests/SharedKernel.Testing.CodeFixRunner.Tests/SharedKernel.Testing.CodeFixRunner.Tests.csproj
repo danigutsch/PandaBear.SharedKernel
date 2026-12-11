@@ -3,6 +3,8 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <RootNamespace>SharedKernel.Testing.CodeFixRunner.Tests</RootNamespace>
+        <!-- Compiles against the StringTools of the SDK's MSBuild, which MSBuildLocator loads at run time. -->
+        <UseSdkMSBuildStringTools>true</UseSdkMSBuildStringTools>
     </PropertyGroup>
 
     <ItemGroup>
@@ -12,7 +14,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" PrivateAssets="all" />
-        <PackageReference Include="Microsoft.NET.StringTools" VersionOverride="$(CodeFixStringToolsVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+        <PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
         <PackageReference Include="coverlet.MTP">
             <PrivateAssets>all</PrivateAssets>

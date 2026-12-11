@@ -193,7 +193,7 @@ public sealed class AptPackageReaderTests
         await act.ShouldThrow<ArgumentException>();
     }
 
-    [Fact(SkipType = typeof(DpkgProbe), SkipUnless = nameof(DpkgProbe.IsInstalled), Skip = "dpkg-query is not installed.")]
+    [Fact(SkipType = typeof(DpkgProbe), SkipUnless = nameof(DpkgProbe.IsInstalled), Skip = DpkgProbe.NotInstalledReason)]
     public async Task The_real_dpkg_query_lists_installed_packages_that_plan_as_met()
     {
         // Arrange

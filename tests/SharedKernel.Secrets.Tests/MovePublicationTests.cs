@@ -4,14 +4,9 @@ namespace SharedKernel.Secrets.Tests;
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
 public sealed class MovePublicationTests
 {
-    [Fact]
+    [LinuxFact]
     public void Independently_opened_parents_keep_their_identity_after_the_name_is_reused()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var root = new TemporaryDirectory();
         string parent = Path.Join(root.Path, "receipts");
         Directory.CreateDirectory(parent);

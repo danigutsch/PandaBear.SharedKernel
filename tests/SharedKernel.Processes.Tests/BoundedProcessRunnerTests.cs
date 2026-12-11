@@ -8,15 +8,10 @@ namespace SharedKernel.Processes.Tests;
 [Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class BoundedProcessRunnerTests
 {
-    [Fact]
+    [LinuxFact]
     public async Task Collects_the_output_and_exit_code()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         var startInfo = ShellStartInfo.Create("echo out; echo warn >&2; exit 3");
 
         // Act
@@ -29,15 +24,10 @@ public sealed class BoundedProcessRunnerTests
         startInfo.RedirectStandardOutput.ShouldBeTrue("The runner redirects the streams it captures.");
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Forwards_each_line_and_keeps_no_output()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         using var forward = new InvariantStringWriter();
 
         // Act
@@ -49,15 +39,10 @@ public sealed class BoundedProcessRunnerTests
         forward.ToString().ShouldBe("first\n" + "second\n");
     }
 
-    [Fact]
+    [LinuxFact]
     public async Task Endless_forwarded_output_still_ends_at_the_output_limit()
     {
         // Arrange
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
         // Act
         Func<Task> run = () => new BoundedProcessRunner().Run(ShellStartInfo.Create("yes"), TextWriter.Null, TestContext.Current.CancellationToken);
 

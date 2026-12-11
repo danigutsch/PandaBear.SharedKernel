@@ -55,15 +55,10 @@ public sealed class ConsumerVerificationEnvironmentTests
         lines.ShouldContain("second\n" + BuildServersOff + "\n", userMessage: "every step gets the variables, not only the first");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_umask_that_hides_the_clone_from_other_users_stays_pending_without_running_the_command()
     {
         // Arrange
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var ct = TestContext.Current.CancellationToken;
         using var scope = new ConsumerVerificationScope();
         await scope.Commit(ct);

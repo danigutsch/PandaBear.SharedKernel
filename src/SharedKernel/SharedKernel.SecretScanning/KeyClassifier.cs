@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace SharedKernel.SecretScanning;
@@ -26,7 +25,6 @@ internal static class KeyClassifier
     /// <param name="key">Label.</param>
     /// <returns>Normalized label.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="key"/> is <see langword="null"/>.</exception>
-    [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Labels are matched against lowercase multilingual keywords.")]
     public static string Normalize(string key)
     {
         ArgumentNullException.ThrowIfNull(key);

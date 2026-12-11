@@ -151,7 +151,7 @@ public sealed class SnapPackageReaderTests
         noRunner.ShouldThrow<ArgumentNullException>();
     }
 
-    [Fact(SkipType = typeof(SnapProbe), SkipUnless = nameof(SnapProbe.IsReachable), Skip = "snap is not installed or its daemon is not reachable.")]
+    [Fact(SkipType = typeof(SnapProbe), SkipUnless = nameof(SnapProbe.IsReachable), Skip = SnapProbe.UnreachableReason)]
     public async Task The_real_snap_lists_every_snap_that_is_mounted_and_each_plans_as_met()
     {
         // Arrange

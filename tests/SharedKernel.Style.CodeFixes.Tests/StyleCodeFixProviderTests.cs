@@ -1584,7 +1584,9 @@ public sealed class StyleCodeFixProviderTests
                 Analyzers.StyleDiagnosticIds.CaseInsensitiveJsonContext,
                 Analyzers.StyleDiagnosticIds.FileNameMismatch,
                 Analyzers.StyleDiagnosticIds.GuardedResultProjection,
-                Analyzers.StyleDiagnosticIds.ElidedAwait
+                Analyzers.StyleDiagnosticIds.ElidedAwait,
+                Analyzers.StyleDiagnosticIds.UnrestoredPragma,
+                Analyzers.StyleDiagnosticIds.DynamicType
             ]);
     }
 

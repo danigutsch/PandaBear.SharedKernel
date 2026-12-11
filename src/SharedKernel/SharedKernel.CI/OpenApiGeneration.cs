@@ -9,9 +9,6 @@ namespace SharedKernel.CI;
 /// </summary>
 internal static class OpenApiGeneration
 {
-    /// <summary>The host environment that <c>SharedKernel.OpenApi.OpenApiGenerationMode</c> recognizes.</summary>
-    private const string OpenApiGenerationEnvironment = "OpenApiGeneration";
-
     private const string NuGetPackagesEnvironmentVariable = "NUGET_PACKAGES";
     private static readonly string[] UnixPreservedEnvironmentVariables = ["HOME", "TMPDIR"];
     private static readonly string[] WindowsPreservedEnvironmentVariables = ["TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA"];
@@ -74,7 +71,8 @@ internal static class OpenApiGeneration
     /// <summary>
     /// Replaces the child environment with the profile and temporary directories, the repository NuGet cache when the
     /// parent uses it, the variables that the target lists, a <c>PATH</c> of the dotnet host and system directories, and the
-    /// OpenAPI generation settings, which a listed variable cannot replace.
+    /// telemetry and first-run settings, which a listed variable cannot replace. The host environment of the document
+    /// generator is not set here: the project's <c>OpenApiGenerationEnvironment</c> MSBuild property selects it.
     /// </summary>
     /// <param name="startInfo">The process start information whose environment is replaced.</param>
     /// <param name="preserved">Names of parent environment variables to keep when they have a value.</param>
@@ -141,11 +139,6 @@ internal static class OpenApiGeneration
             startInfo.Environment["PATH"] = string.Join(Path.PathSeparator, dotnetDirectory, "/usr/bin", "/bin");
         }
 
-        // The engine stays free of ASP.NET Core, so it spells the host environment names that SharedKernel.AspNetCore governs.
-#pragma warning disable SKSTYLE012
-        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = OpenApiGenerationEnvironment;
-        startInfo.Environment["DOTNET_ENVIRONMENT"] = OpenApiGenerationEnvironment;
-#pragma warning restore SKSTYLE012
         startInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         startInfo.Environment["DOTNET_MULTILEVEL_LOOKUP"] = "0";
         startInfo.Environment["DOTNET_NOLOGO"] = "1";

@@ -433,3 +433,35 @@ SharedKernel.Testing.CultureScope.CultureScope(System.Globalization.CultureInfo!
 SharedKernel.Testing.CultureScope.CultureScope(System.Globalization.CultureInfo! culture, System.Globalization.CultureInfo! uiCulture) -> void
 SharedKernel.Testing.CultureScope.Dispose() -> void
 static SharedKernel.Testing.CultureScope.Run<T>(System.Globalization.CultureInfo! culture, System.Func<T>! action) -> T
+SharedKernel.Testing.PlatformProbes
+const SharedKernel.Testing.PlatformProbes.NotLinuxReason = "The test needs Linux." -> string!
+const SharedKernel.Testing.PlatformProbes.NotUnixReason = "The test needs a Unix host; Windows lacks the file modes, names, links or shell it uses." -> string!
+const SharedKernel.Testing.PlatformProbes.PermissionsNotBindingReason = "File permissions do not bind this process: the host is Windows or the process is privileged." -> string!
+const SharedKernel.Testing.PlatformProbes.NotWindowsReason = "The test needs Windows." -> string!
+static SharedKernel.Testing.PlatformProbes.IsLinux.get -> bool
+static SharedKernel.Testing.PlatformProbes.IsUnix.get -> bool
+static SharedKernel.Testing.PlatformProbes.IsUnprivilegedUnix.get -> bool
+static SharedKernel.Testing.PlatformProbes.IsWindows.get -> bool
+SharedKernel.Testing.UnixTools
+const SharedKernel.Testing.UnixTools.UnavailableReason = "The Unix tools are not available." -> string!
+const SharedKernel.Testing.UnixTools.Shell = "/bin/sh" -> string!
+const SharedKernel.Testing.UnixTools.Cat = "/bin/cat" -> string!
+const SharedKernel.Testing.UnixTools.Env = "/usr/bin/env" -> string!
+const SharedKernel.Testing.UnixTools.Head = "/usr/bin/head" -> string!
+const SharedKernel.Testing.UnixTools.Yes = "/usr/bin/yes" -> string!
+static SharedKernel.Testing.UnixTools.IsAvailable.get -> bool
+const SharedKernel.Testing.FileSystemProbes.SymbolicLinksUnavailableReason = "This system does not let the test create symbolic links." -> string!
+const SharedKernel.Testing.FileSystemProbes.AccessDenialUnavailableReason = "File permissions do not stop this process from reading or writing files." -> string!
+const SharedKernel.Testing.FileSystemProbes.CaseInsensitiveReason = "The temporary-file volume does not distinguish file names by case." -> string!
+const SharedKernel.Testing.FileSystemProbes.SharedMemoryUnavailableReason = "/dev/shm is not a tmpfs here." -> string!
+const SharedKernel.Testing.FileSystemProbes.TestOutputNotOnDiskReason = "The test output directory is not on a disk." -> string!
+static SharedKernel.Testing.FileSystemProbes.IsSharedMemoryTmpfs.get -> bool
+static SharedKernel.Testing.FileSystemProbes.IsTestOutputOnDisk.get -> bool
+SharedKernel.Testing.HostCapabilities
+const SharedKernel.Testing.HostCapabilities.RequiredVariable = "REQUIRE_HOST_CAPABILITIES" -> string!
+static SharedKernel.Testing.HostCapabilities.IsRequired(string! capability) -> bool
+static SharedKernel.Testing.HostCapabilities.Require(string! capability, bool available, string! unavailableReason) -> bool
+const SharedKernel.Testing.FileSystemProbes.SymbolicLinksCapability = "symbolic-links" -> string!
+const SharedKernel.Testing.FileSystemProbes.AccessDenialCapability = "access-denial" -> string!
+const SharedKernel.Testing.FileSystemProbes.SharedMemoryCapability = "shared-memory" -> string!
+const SharedKernel.Testing.UnixTools.Capability = "unix-tools" -> string!

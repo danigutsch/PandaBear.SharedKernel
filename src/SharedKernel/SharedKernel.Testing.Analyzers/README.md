@@ -20,7 +20,7 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST003` | Warning | xUnit test methods should include configured required trait metadata. |
 | `SKTEST004` | Warning | xUnit tests should not hide helper declarations inside test classes or test methods. |
 | `SKTEST005` | Warning | Serial xUnit collection definitions should declare a justification. |
-| `SKTEST006` | Warning | Test code should use repository assertion wrappers instead of direct xUnit assertions. |
+| `SKTEST006` | Warning | Test code should use repository assertion wrappers instead of direct xUnit assertions. Static classes that declare `Should*` extension methods are the wrappers and may call `Xunit.Assert`. |
 | `SKTEST007` | Warning | Complete explicit Arrange/Act/Assert marker sets in xUnit test methods should stay ordered. |
 | `SKTEST008` | Warning | xUnit test methods should not use manual `try`/`catch`/`finally` control flow. |
 | `SKTEST009` | Warning | xUnit trait metadata should use canonical constants when they exist. |
@@ -38,6 +38,8 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST023` | Disabled; opt-in warning | Move direct dependency injection operations out of xUnit test bodies and into typed fixtures. |
 | `SKTEST024` | Disabled (opt-in warning) | Wait for an observable browser condition or event instead of a fixed Playwright delay. |
 | `SKTEST017` | Disabled; opt-in warning | Give every public `Should*` assertion an overload that takes `userMessage`. |
+| `SKTEST025` | Warning | Skip a test or data row only under a condition (`SkipUnless`/`SkipWhen`). |
+| `SKTEST026` | Warning | Wait for a condition instead of a fixed `Thread.Sleep` or `Task.Delay` in a test class. |
 
 See [test assertion conventions](../../../docs/TEST_GUIDELINES.md) for migrations, exception-testing
 exemptions, and the supported code-fix boundaries.
@@ -57,6 +59,8 @@ dotnet_diagnostic.SKTEST007.severity = warning
 dotnet_diagnostic.SKTEST008.severity = warning
 dotnet_diagnostic.SKTEST009.severity = warning
 dotnet_diagnostic.SKTEST011.severity = suggestion
+dotnet_diagnostic.SKTEST025.severity = warning
+dotnet_diagnostic.SKTEST026.severity = warning
 sharedkernel_testing_required_traits = Category=Smoke
 sharedkernel_testing_strict_test_method_casing = false
 
@@ -173,8 +177,18 @@ Test `ActivityListener.ShouldListenTo` lambdas must compare the intended `Activi
 Generated code, method groups and stored predicates are outside this rule's direct-lambda analysis. No code fix
 infers a source instance from a name. Ordinary assertions on `activity.Source.Name` remain valid.
 Identity isolates distinct same-name sources; tests sharing one static source must also correlate trace/parent IDs
-or retain justified serialization. An intentional process-global name-subscription test needs a documented,
-file-scoped `.editorconfig` exception.
+or retain justified serialization.
+
+Matching a name is not reported when no accessible field or property holds the source, so the test cannot compare it by
+identity: the name is compared for equality, or as a `StartsWith` prefix, with a static member of a referenced assembly
+(such as a library's `SourceName` constant) or with a literal that names a referenced assembly or namespace (such as
+`"Npgsql"` or `"Microsoft.AspNetCore"`), and none of those assemblies exposes an accessible `ActivitySource` field or
+property in the named namespace (or anywhere in an assembly matched by a member, or by its name without such a namespace).
+Only an assembly that declares a type of its own in a namespace owns it: types that a source generator or the compiler
+emitted there (file-local types, `GeneratedCode` or `CompilerGenerated` types, types declared only in generated files),
+such as the OpenAPI generator's `Microsoft.AspNetCore.OpenApi.Generated` types in an application assembly, do not count.
+Such a subscription is process-global, so the test must still correlate trace or parent IDs. Names that belong
+to the test's own assembly, and names that match no referenced assembly or namespace, are still reported.
 
 ## SKTEST016
 
@@ -410,3 +424,61 @@ dotnet_diagnostic.SKTEST024.severity = none
 
 [Playwright page API]: https://playwright.dev/dotnet/docs/api/class-page#page-wait-for-timeout
 [Playwright frame API]: https://playwright.dev/dotnet/docs/api/class-frame#frame-wait-for-timeout
+
+## SKTEST025
+
+A test that is always skipped never runs, so the behavior it describes is no longer checked. xUnit v3 models a conditional
+skip on the attribute: `Skip` holds the reason, and `SkipUnless` or `SkipWhen` names a public static `bool` property
+(on the test class, or on `SkipType`) that decides at run time. Without either, `Skip` skips every run. The rule reports:
+
+- `Skip` set to a non-null value without `SkipUnless` or `SkipWhen` on `[Fact]`, `[Theory]`, and any attribute that derives
+  from them;
+- the same on a data attribute that implements `Xunit.v3.IDataAttribute`, such as `[InlineData]` and `[MemberData]`, which
+  skips one data row; and xUnit v2's `Xunit.Sdk.DataAttribute`, which has no condition at all;
+- `Assert.Skip(...)` written as a statement of the test method body itself, when no earlier statement of that body can
+  return first; inside an `if`, a loop, a `switch`, a `try`, a `catch`, a lambda, a local function, or a helper method, a
+  condition decides whether it runs;
+- a `TheoryDataRow` created with a constant `Skip` and without `SkipUnless` or `SkipWhen` in its object initializer, and
+  `WithSkip("...")` called on such a row, directly or after other `With*` calls; a row read from a variable or returned by
+  a method can carry a condition and is not followed, and `WithSkip(null)` turns the skip off;
+- `Assert.SkipWhen(true, ...)` and `Assert.SkipUnless(false, ...)` with a constant condition.
+
+```csharp
+[Fact(Skip = "Flaky on CI")]                                                        // reported
+[Fact(Skip = "Needs Docker", SkipUnless = nameof(Docker.IsAvailable), SkipType = typeof(Docker))]  // compliant
+public void Starts_the_container() => Assert.SkipUnless(Docker.IsAvailable, "Needs Docker");      // compliant
+```
+
+Only `Skip`, `SkipUnless`, and `SkipWhen` written at the usage site are read, so a bare derived attribute such as
+`[LinuxFact]`, whose constructor sets the skip and its condition, is never reported. A derived attribute can also make a
+usage-site `Skip` conditional, because its constructor may set `SkipUnless` or `SkipWhen` and the usage only replaces the
+message: the rule reads the constructors of a derived attribute declared in the same compilation and does not report it
+when one assigns `SkipUnless` or `SkipWhen`. A derived attribute from a referenced assembly hides its constructor body, so
+a `Skip` on it is trusted and not reported. There is no code fix:
+only a person can name the condition. Fix or delete the test, or name the condition. When a test must stay unconditionally
+skipped, justify it with `[SuppressMessage("Testing", "SKTEST025", Justification = "...")]` on the method, which `SKSTYLE024`
+checks.
+
+## SKTEST026
+
+A fixed `Thread.Sleep` or `Task.Delay` in test code is either too short on a slow machine, which makes the test flaky, or
+longer than needed, which slows the suite. The rule reports both, with an `int` or `TimeSpan` duration and with or without a
+cancellation token, in a test class of a compilation that references xUnit. A test class is a type that declares an xUnit
+test method (`[Fact]`, `[Theory]`, or an attribute derived from them) or inherits one from a base class; the types nested in
+it belong to it. A test double outside a test class, such as a fake server that simulates a slow reply, is not checked. Wait for the event, task, or state the test
+depends on, or advance a controlled `TimeProvider`.
+
+Not reported:
+
+- an infinite wait that ends through cancellation: `Timeout.Infinite`, the constant `-1`, or `Timeout.InfiniteTimeSpan`,
+  as in `await Task.Delay(Timeout.InfiniteTimeSpan, ct)`;
+- the `Task.Delay` overloads that take a `TimeProvider`, whose delay a fake provider controls;
+- the interval of a poll: a delay in the body of a `while` or `do` loop, of a `for` loop whose condition reads more than its
+  own counters, or of a counted `for` or `foreach` loop whose body can leave early with `return`, `throw`, or `break`, such
+  as `while (!File.Exists(marker)) { await Task.Delay(20, ct); }`; a counted loop without an exit repeats a fixed wait and
+  is reported, and a lambda or local function inside the loop is not a poll;
+- a timeout: a `Task.Delay` passed to `Task.WhenAny`, as in `await Task.WhenAny(work, Task.Delay(budget, ct))`, which
+  waits for the work and gives up after the budget;
+- Playwright's `WaitForTimeoutAsync`, which `SKTEST024` covers, and unrelated methods named `Delay` or `Sleep`.
+
+There is no code fix: the replacement depends on what the test waits for.

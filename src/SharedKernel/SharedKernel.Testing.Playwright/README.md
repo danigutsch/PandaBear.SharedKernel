@@ -133,12 +133,12 @@ under the MIT License.
 ## Chromium for component tests
 
 Tests that render components without an application host share one Chromium per class through `ChromiumFixture`, an xUnit class
-fixture, and skip when the browser is not installed:
+fixture, and mark each test `[ChromiumFact]` or `[ChromiumTheory]`, which skip it when the browser is not installed:
 
 ```csharp
 public sealed class CardBrowserTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixture>
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Card_is_one_column_on_a_phone()
     {
         // Arrange
@@ -149,9 +149,11 @@ public sealed class CardBrowserTests(ChromiumFixture chromium) : IClassFixture<C
 }
 ```
 
-`Chromium.IsInstalled` launches the browser once per test run to find out. When the environment variable
+The attributes set xUnit's `SkipType = typeof(Chromium)`, `SkipUnless = nameof(Chromium.IsInstalled)` and
+`Skip = Chromium.NotInstalledReason`. `Chromium.IsInstalled` launches the browser once per test run to find out. When the environment variable
 `REQUIRE_BROWSER_TESTS` (`Chromium.RequiredVariable`) is `true`, as in a CI run that installed Chromium on purpose, a failed
-launch throws instead of skipping, so a missing or broken browser fails the run. `Chromium.Launch()` starts Playwright and a
+launch throws instead of skipping, so a missing or broken browser fails the run; `REQUIRE_HOST_CAPABILITIES` of
+`SharedKernel.Testing` does the same for the host capabilities other conditional tests need. `Chromium.Launch()` starts Playwright and a
 headless Chromium without its own sandbox for a fixture of your own; the caller disposes both. `ComponentHtml.Render<TComponent>`
 renders a component with its parameters as static server-side rendering does, with an empty service provider.
 

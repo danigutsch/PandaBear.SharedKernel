@@ -11,7 +11,7 @@ namespace SharedKernel.Blazor.Tests.Browser;
 [Testing.TestScope(Testing.TestScope.System)]
 public sealed class ImagePickerBrowserTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixture>
 {
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Removing_and_moving_keep_focus_on_the_nearest_control_of_the_list()
     {
         // Arrange
@@ -33,7 +33,7 @@ public sealed class ImagePickerBrowserTests(ChromiumFixture chromium) : IClassFi
         await page.CloseAsync();
     }
 
-    [Fact(SkipType = typeof(Chromium), SkipUnless = nameof(Chromium.IsInstalled), Skip = Chromium.NotInstalledReason)]
+    [ChromiumFact]
     public async Task Choosing_a_single_image_closes_the_search_and_returns_focus_to_the_find_button()
     {
         // Arrange

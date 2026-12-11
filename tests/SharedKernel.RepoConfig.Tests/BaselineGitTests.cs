@@ -185,7 +185,7 @@ public sealed class BaselineGitTests
         value5.ShouldBe("only");
     }
 
-    [Fact(SkipUnless = nameof(PosixTestSupport.CanRestrictPermissions), SkipType = typeof(PosixTestSupport), Skip = "Needs POSIX permissions that bind the current user.")]
+    [RestrictedPermissionsFact]
     [UnsupportedOSPlatform("windows")]
     public async Task Verify_and_apply_report_a_hook_that_lost_its_executable_bit()
     {

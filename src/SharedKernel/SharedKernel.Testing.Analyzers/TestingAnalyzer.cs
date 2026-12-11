@@ -16,7 +16,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 {
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
 
-    private const string TestingCategory = "Testing";
+    /// <summary>The category of every testing diagnostic.</summary>
+    internal const string TestingCategory = "Testing";
     private const string ArrangeMarker = "Arrange";
     private const string ActMarker = "Act";
     private const string AssertMarker = "Assert";
@@ -161,7 +162,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [ActivityListenerSourceIdentityRule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule];
+        [ActivityListenerSourceAnalysis.Rule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule, UnconditionalSkipAnalysis.Rule, FixedDurationDelayAnalysis.Rule];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -173,7 +174,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(AnalyzeListenerAssignment, OperationKind.SimpleAssignment);
+        context.RegisterOperationAction(ActivityListenerSourceAnalysis.Analyze, OperationKind.SimpleAssignment);
         context.RegisterSyntaxNodeAction(
             AnalyzePragmaDirective,
             SyntaxKind.PragmaWarningDirectiveTrivia);
@@ -205,6 +206,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
             RegisterStringWriterNewLineAnalysis(compilationContext);
             RegisterDirectDependencyInjectionAnalysis(compilationContext);
             RegisterPlaywrightFixedDelayAnalysis(compilationContext);
+            UnconditionalSkipAnalysis.Initialize(compilationContext);
+            FixedDurationDelayAnalysis.Initialize(compilationContext);
         });
     }
 
@@ -374,7 +377,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         InvocationExpressionSyntax invocationExpression)
     {
         if (context.SemanticModel.GetSymbolInfo(invocationExpression, context.CancellationToken).Symbol is not IMethodSymbol methodSymbol
-            || methodSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) is not "global::Xunit.Assert")
+            || methodSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) is not "global::Xunit.Assert"
+            || IsInsideAssertionExtensions(context.ContainingSymbol))
         {
             return;
         }
@@ -384,6 +388,25 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
                 XunitAssertionWrapperRule,
                 invocationExpression.GetLocation(),
                 methodSymbol.Name));
+    }
+
+    /// <summary>
+    /// Returns true inside a static class that declares an accessible <c>Should*</c> extension method: an assertion wrapper
+    /// library, which builds its assertions on <c>Xunit.Assert</c>.
+    /// </summary>
+    private static bool IsInsideAssertionExtensions(ISymbol? symbol)
+    {
+        var type = symbol as INamedTypeSymbol ?? symbol?.ContainingType;
+        while (type?.ContainingType is not null)
+        {
+            type = type.ContainingType;
+        }
+
+        return type is { IsStatic: true }
+            && type.GetMembers().OfType<IMethodSymbol>().Any(static method =>
+                method.IsExtensionMethod
+                && method.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal
+                && method.Name.StartsWith("Should", StringComparison.Ordinal));
     }
 
     private static void AnalyzeUnsafeAssertion(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation)
@@ -514,12 +537,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
                 action));
     }
 
-    private static bool IsXunitTestMethod(IMethodSymbol methodSymbol)
-    {
-        return methodSymbol.GetAttributes().Any(static attribute =>
-            attribute.AttributeClass?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) is "global::Xunit.FactAttribute"
-                or "global::Xunit.TheoryAttribute");
-    }
+    private static bool IsXunitTestMethod(IMethodSymbol methodSymbol) => XunitTestMethods.IsTest(methodSymbol);
 
     private static void AnalyzeMethodDeclaration(
         SyntaxNodeAnalysisContext context,
