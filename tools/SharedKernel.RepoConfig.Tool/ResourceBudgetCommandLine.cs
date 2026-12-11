@@ -54,10 +54,7 @@ internal static class ResourceBudgetCommandLine
             Description = "Seconds between samples while the command is running.",
             Required = true,
         };
-        var pressure = new Option<decimal>("--maximum-memory-pressure-percent")
-        {
-            Description = "Optional maximum Linux host memory PSI some avg10 percentage, from zero to 100.",
-        };
+        var pressure = ResourceBudgetInputs.MemoryPressure();
         var streak = new Option<int>("--pressure-samples")
         {
             Description = "Consecutive samples above the pressure maximum needed to stop. Defaults to 2.",
@@ -71,11 +68,7 @@ internal static class ResourceBudgetCommandLine
         {
             Description = "Allow nested run-isolated-podman commands to retire their verified private engines before forced shutdown.",
         };
-        var child = new Argument<string[]>("command")
-        {
-            Arity = ArgumentArity.OneOrMore,
-            Description = "Trusted executable and literal arguments. Put '--' before the executable.",
-        };
+        var child = ResourceBudgetInputs.ChildCommand();
         Command command = new(Name, "Run one trusted Linux command within caller-supplied resource floors.")
         {
             workingDirectory, scratch, report, hostMemory, cgroup, scratchSpace,
@@ -89,13 +82,6 @@ internal static class ResourceBudgetCommandLine
             if (result.GetValueOrDefault<int>() is <= 0 or > MaxDelaySeconds)
             {
                 result.AddError("--sample-seconds must be between 1 and 4294967.");
-            }
-        });
-        pressure.Validators.Add(result =>
-        {
-            if (result.GetValueOrDefault<decimal>() is < 0m or > 100m)
-            {
-                result.AddError("--maximum-memory-pressure-percent must be between 0 and 100.");
             }
         });
         streak.Validators.Add(result =>

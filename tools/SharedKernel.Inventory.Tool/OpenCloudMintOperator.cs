@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -18,7 +19,7 @@ internal sealed class OpenCloudMintOperator(OpenCloudHost host)
         var user = new Option<string>("--user") { Required = true, Description = "Rostered account the token is minted for." };
         var output = MintDestination.OutputOption("token");
         var store = MintDestination.StoreOption("token");
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 30, Description = "Deadline per request in seconds." };
+        var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var mint = new Command("mint", "Turn impersonation on for one request, create a WebDAV app token for the account, turn it off again and write the token to the output file or the store.") { site, user, output, store, timeout };
         mint.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), MintDestination.Read(args, output, store), args.GetValue(timeout), ct));
         parent.Subcommands.Add(mint);

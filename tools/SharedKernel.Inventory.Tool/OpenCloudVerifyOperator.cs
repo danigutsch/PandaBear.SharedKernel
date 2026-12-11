@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Net;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -15,7 +16,7 @@ internal sealed class OpenCloudVerifyOperator(OpenCloudHost host)
         var user = new Option<string>("--user") { Required = true, Description = "Account the token belongs to." };
         var reference = new Option<string>("--token-env") { Required = true, Description = "Environment variable holding the token to check." };
         var revoked = new Option<bool>("--revoked") { Description = "Require that the token is refused, as after a revoke." };
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 30, Description = "Deadline per request in seconds." };
+        var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var verify = new Command("verify", "Send a WebDAV request with the token and require that it authenticates, or with --revoked that it is refused.") { site, user, reference, revoked, timeout };
         verify.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), args.GetRequiredValue(reference),
             args.GetValue(revoked), args.GetValue(timeout), ct));

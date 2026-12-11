@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -9,7 +10,7 @@ internal static class SmokeOptions
     internal static Option<string> Site(string description) => new("--site") { Required = true, Description = description };
 
     /// <summary>Creates <c>--timeout</c>, which defaults to ten seconds for each request.</summary>
-    internal static Option<double> Timeout() => new("--timeout") { DefaultValueFactory = _ => 10, Description = "Deadline in seconds for each request." };
+    internal static Option<double> Timeout() => new NumberOption<double>("--timeout", "Deadline in seconds for each request.") { DefaultValueFactory = _ => 10 };
 
     /// <summary>Returns whether the deadline is finite, positive and inside the supported timer range.</summary>
     internal static bool Valid(double seconds) => double.IsFinite(seconds) && seconds > 0 && seconds <= (uint.MaxValue - 1L) / 1000d;

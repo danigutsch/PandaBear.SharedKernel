@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -12,7 +13,7 @@ internal static class MonitoringCommandLine
     {
         var site = new Option<string>("--site") { Required = true, Description = "Path to the versioned site YAML." };
         var pair = new Option<string>("--pair") { Required = true, Description = "Monitoring pair identifier." };
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 10, Description = "Deadline in seconds for each application check." };
+        var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each application check.") { DefaultValueFactory = _ => 10 };
         var verify = new Command("verify", "Verify primary and standby Gatus and ntfy through their declared ingress and direct ports.") { site, pair, timeout };
         verify.SetAction((parsed, token) => Run(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(pair),
             parsed.GetValue(timeout), openTransport, token));

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -19,7 +20,7 @@ internal sealed class OpenCloudRevokeOperator(OpenCloudHost host)
         var controller = new OpenCloudRevokeOperator(host);
         var site = new Option<string>("--site") { Required = true, Description = "Private versioned OpenCloud token declaration." };
         var user = new Option<string>("--user") { Required = true, Description = "Account to sweep. It does not have to be on the roster." };
-        var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 30, Description = "Deadline per request in seconds." };
+        var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var revoke = new Command("revoke", "Delete every app token the account holds and prove that none remains.") { site, user, timeout };
         revoke.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), args.GetValue(timeout), ct));
         parent.Subcommands.Add(revoke);
