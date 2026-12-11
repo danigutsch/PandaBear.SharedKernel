@@ -114,9 +114,10 @@ non-interactive commands and to how they start a UI.
   targets, the changed-code coverage threshold, source patterns, symbol directories, and test ownership, and the `dotnet-stryker`
   version, Stryker config files, and the shards that split a large config file across jobs. The
   [CI tool README](../tools/SharedKernel.CI.Tool/README.md#configuration) describes the format and the selection rules.
-- `dotnet repo verify-links`, `verify-gherkin`, `dependency verify-license-exceptions`, `github sync-labels`, and
-  `baseline verify` and `apply` read `.config/sharedkernel-repo.json`: the documentation files to scan for links, the
-  Gherkin rules, the license exceptions, the repository labels, and the repository baseline files, Git settings, and hooks. Tool engines stay generic: the
+- `dotnet repo verify-links`, `verify-references`, `verify-gherkin`, `dependency verify-license-exceptions`,
+  `github sync-labels`, and `baseline verify` and `apply` read `.config/sharedkernel-repo.json`: the documentation
+  files to scan for links, the tracked files to scan for issue references and the reasoned exclusions, the Gherkin
+  rules, the license exceptions, the repository labels, and the repository baseline files, Git settings, and hooks. Tool engines stay generic: the
   baseline names no forge, owner, or host, and only allowlisted Git settings are accepted. `dotnet repo new` writes that file for a new repository. The
   [repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#configuration) describes the format.
 - `dotnet loadtest run` reads `.config/sharedkernel-k6.json`: the script and results directories, the container engine

@@ -65,6 +65,7 @@ internal static class RepoConfigCommandLine
             CreateVerifyJsonCommand(environment, root),
             CreateVerifyLineEndingsCommand(environment, root),
             CreateVerifyLinksCommand(environment, root),
+            CreateVerifyReferencesCommand(root),
             CreateVerifyGherkinCommand(environment, root),
             CreateVerifyActionPinsCommand(environment, root),
             CreateVerifyDependabotCommand(environment, root),
@@ -672,6 +673,14 @@ internal static class RepoConfigCommandLine
             output,
             error,
             ct));
+        return command;
+    }
+
+    private static Command CreateVerifyReferencesCommand(RootOption root)
+    {
+        Command command = new("verify-references", "Verify that the tracked text files that the references section of .config/sharedkernel-repo.json selects reference no issue or pull request.") { root };
+        SetGuardedAction(command, (parseResult, output, error, ct) =>
+            RepoConfigToolApplication.VerifyReferences(root.GetExistingDirectory(parseResult), output, error, ct));
         return command;
     }
 

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using SharedKernel.CI;
 using SharedKernel.Forgejo;
@@ -8,6 +7,7 @@ using SharedKernel.InputNormalization;
 using SharedKernel.Repositories;
 using SharedKernel.Repositories.Forgejo;
 using SharedKernel.Repositories.GitHub;
+using static SharedKernel.RepoConfig.Tool.GitHubWorkflowFiles;
 
 namespace SharedKernel.RepoConfig.Tool;
 
@@ -433,6 +433,24 @@ internal static class RepoConfigToolApplication
     }
 
     /// <summary>
+    /// Verifies that the tracked text files that the <c>references</c> section of the consumer configuration selects
+    /// reference no issue or pull request.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The consumer configuration has no references section.</exception>
+    public static async Task<int> VerifyReferences(string rootPath, TextWriter output, TextWriter error, CancellationToken ct)
+    {
+        var (fileCount, issues) = await ReferenceVerifier.Verify(rootPath, ct).ConfigureAwait(false);
+        if (issues.Count == 0)
+        {
+            await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Reference validation passed for {fileCount} tracked text files.").AsMemory(), ct).ConfigureAwait(false);
+            return 0;
+        }
+
+        WriteIssues(error, "Reference validation failed:", issues);
+        return 1;
+    }
+
+    /// <summary>
     /// Verifies the feature files that the <c>gherkin</c> section of the consumer configuration selects, or the tracked
     /// feature files that <paramref name="paths"/> name, against its rules.
     /// </summary>
@@ -751,44 +769,5 @@ internal static class RepoConfigToolApplication
         }
     }
 
-    private static async Task AppendWorkflowOutput(
-        IEnumerable<(string Name, string Value)> values,
-        CancellationToken ct)
-    {
-        var path = RequireEnvironmentVariable("GITHUB_OUTPUT");
-        await new KeyValueOutputFile(Path.GetFullPath(path))
-            .Write([.. values.Select(static value => new KeyValuePair<string, string>(value.Name, value.Value))], ct)
-            .ConfigureAwait(false);
-    }
-
-    private static async Task AppendWorkflowSummary(
-        string heading,
-        IEnumerable<(string Name, string Value)> values,
-        CancellationToken ct)
-    {
-        var path = RequireEnvironmentVariable("GITHUB_STEP_SUMMARY");
-        var content = new StringBuilder()
-            .Append("## ").AppendLine(heading)
-            .AppendLine();
-        foreach (var value in values)
-        {
-            content.Append("- ").Append(value.Name).Append(": `").Append(value.Value).AppendLine("`");
-        }
-
-        content.AppendLine();
-        await new MarkdownSummaryFile(Path.GetFullPath(path)).Append(content.ToString(), ct).ConfigureAwait(false);
-    }
-
     private static string FormatBoolean(bool value) => value ? "true" : "false";
-
-    private static string RequireEnvironmentVariable(string name)
-    {
-        var value = Environment.GetEnvironmentVariable(name);
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new InvalidOperationException($"Roadmap automation requires {name}.");
-        }
-
-        return value;
-    }
 }

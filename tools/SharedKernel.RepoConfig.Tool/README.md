@@ -15,7 +15,7 @@ approvals.
 ## Prerequisites
 
 The tool targets the repository's .NET version (`RepositoryTargetFramework`) and rolls forward to a later major runtime when that one is not installed.
-`verify-text-encoding`, `verify-line-endings`, `verify-json`, `verify-gherkin`, `verify-target-frameworks`, `verify-msbuild-overrides`,
+`verify-text-encoding`, `verify-line-endings`, `verify-json`, `verify-references`, `verify-gherkin`, `verify-target-frameworks`, `verify-msbuild-overrides`,
 `dependency snapshot`, `dependency verify-license-exceptions`, and the `automation` steps also need Git on an absolute
 `PATH` entry.
 `verify-devcontainer` needs Docker on an absolute `PATH` entry, a container image with `bash`, and, without
@@ -69,6 +69,7 @@ dotnet repo verify-json
 dotnet repo verify-line-endings
 dotnet repo verify-links
 dotnet repo verify-links roadmap/README.md
+dotnet repo verify-references
 dotnet repo verify-gherkin
 dotnet repo verify-gherkin tests/Features/booking.feature tests/Features/Tours
 dotnet repo verify-action-pins
@@ -109,6 +110,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `verify-json` | Fails when the working-tree content of a `*.json` file in the Git index is missing, not UTF-8, or not JSON. Comments, trailing commas, and a UTF-8 byte order mark are allowed. Each failure names the path, line, and byte. |
 | `verify-line-endings` | Fails when a file in the Git index has CRLF or mixed line endings, staged or in the working tree, while its attributes set `eol=lf`, or LF or mixed line endings in the working tree while they set `eol=crlf`. |
 | `verify-links [<path>...]` | Fails on a broken local link or Markdown anchor, a link that leaves the repository, or an issue or pull request reference in documentation files; see [Documentation links](#documentation-links). |
+| `verify-references` | Fails on an issue or pull request reference in a tracked text file; see [Issue and pull request references](#issue-and-pull-request-references). |
 | `verify-gherkin [<path>...]` | Checks tracked Gherkin feature files against the configured rules; see [Gherkin feature files](#gherkin-feature-files). |
 | `verify-action-pins [--manifest <path>]` | Fails when an external `uses:` reference in `.github/workflows` or `.github/actions` is not pinned to a full 40-character commit SHA, is absent from the manifest (default `.github/action-pins.json`), pins another SHA than the manifest, or lacks the manifest version as its trailing comment. Local `./` references are skipped, `docker://` references fail, and `firstParty` repositories need only the full SHA. See [reusable workflows](../../docs/ci/reusable-workflows.md#pinned-third-party-actions). |
 | `verify-dependabot` | Fails when an `ignore` entry in `.github/dependabot.yml` has no `update-types`. GitHub applies such an entry to security updates as well, so the dependency would never receive a security pull request; list the `version-update:semver-*` types instead. The check is line based and expects block-style YAML. |
@@ -241,23 +243,82 @@ comments, is checked:
   script, marks, decimal and letter numbers, connector punctuation such as `_`, spaces, and `-`, and turns each space
   into `-`, so `ASP.NET Core` becomes `aspnet-core` and a leading emoji leaves a leading `-`. HTML tags are dropped, and
   so are underscores that delimit emphasis outside code spans. A repeated anchor gets the suffix `-1`, `-2`, and so on.
-- GitHub issue and pull request URLs, repository-relative `issues/<n>` and `pull/<n>` paths, and the bare
-  references that follow the list are findings. Color values such as `fill:#e7f5ff`, fragments of URLs, and
-  `Unicode Standard Annex #15` or `UAX #15` are not. A local fragment that starts with a number, such as the anchor
-  of a heading `4. Merge`, reads as a bare reference, so start such a heading with a word, as in `Step 4: Merge`.
+- Issue and pull request references are findings, as `verify-references` defines them; see
+  [Issue and pull request references](#issue-and-pull-request-references). A local fragment that starts with a
+  number, such as the anchor of a heading `4. Merge`, reads as a bare reference, so start such a heading with a
+  word, as in `Step 4: Merge`.
 
-The link forms, then the bare references, as a documentation line would hold them:
+The link forms, as a documentation line would hold them:
 
 ```text
 [text](target)
 [name]: target
 <target>
-#123 GH-123 PR-123 issue-123 owner/name#123
 ```
 
 Lines, whitespace, lowercasing, and percent-decoding follow Python's string rules, so a UTF-8 byte order mark stays
 part of the first line. Each finding names the root-relative path and line of the resolved file; a file that cannot be
 read or is not UTF-8 is a finding. On success the command prints how many files it scanned.
+
+### Issue and pull request references
+
+`verify-references` checks the working-tree content of the tracked text files that the `references` section
+selects, so that no file of the repository cites an issue or pull request; state the durable fact instead. Both
+properties are required:
+
+```json
+{
+  "version": 1,
+  "references": {
+    "include": ["*"],
+    "exclude": [
+      { "path": "roadmap/items/*.json", "reason": "Roadmap items map to GitHub issues for the roadmap sync." },
+      { "path": "src/*/wwwroot/lib/*", "reason": "Vendored third-party files keep their upstream text." }
+    ]
+  }
+}
+```
+
+`include` holds at least one path pattern of the files to scan. Each `exclude` entry names a path pattern of
+included files that are not scanned and the one-line `reason` why they may hold references: files whose content is
+the input or output of a feature that reads or writes issue references, and vendored files. Keep each pattern as
+narrow as the reason allows. In a pattern `*` matches any characters, `/` included, and `?` matches one. An entry
+that matches no scanned file is a finding, so exclusions do not outlive the files they cover. There is no inline
+suppression.
+
+A file is text unless Git sees binary content in the index or the working tree, or its `text` attribute is unset,
+as the `binary` macro unsets it. Symbolic links, submodules, untracked files, and files missing from the working
+tree are skipped. Every line counts, including code, comments, strings, and fenced code in Markdown. These are
+findings:
+
+```text
+https://github.com/owner/name/issues/123
+https://gitlab.com/group/name/-/merge_requests/123
+https://codeberg.org/owner/name/pulls/123
+issues/123  pull/123
+#123  GH-123  PR-123  issue-123  owner/name#123  name#123
+issue 123  pull request 123  merge request 123  epic 123  PR 123  MR 123
+```
+
+An issue, pull request, or merge request URL is one whose path holds an `issues`, `pull`, `pulls`,
+`merge_requests`, or `pull-requests` segment followed by a number. A repository name before `#` needs a number of
+two or more digits, because a single digit, as in `key#2`, is a suffix. Values that only look like references are
+not findings:
+
+- other URLs and their fragments;
+- hexadecimal colors after `fill`, `stroke`, `color`, `background`, or `border` and a `:` or `=`, in the arguments
+  of a CSS color function such as `light-dark(#ffffff, #111827)` or `var(--text, #111)`, and in any declaration
+  of a `.css`, `.less`, `.sass`, or `.scss` file;
+- a string literal or code span that holds only the number, as in `"#2"`, `` `#2` ``, `<c>#2</c>`, or
+  `"#000000"`;
+- character references such as `&#60;` and Mermaid's `List#60;T#62;`;
+- standard names such as `Unicode Standard Annex #15`, `UAX #15`, `UTS #39`, `UTR #36`, `PKCS#12`, and `C#12`;
+- path segments such as `items/#0/name`, file names such as `photo #1.jpg`, and keys such as `"#1":`;
+- C# preprocessor directives, shell, YAML, and `.editorconfig` comments, and shebangs, because `#` there is
+  followed by a letter or a space.
+
+Findings name the path and line. A file that cannot be read, is larger than 64 MiB, or is not UTF-8 is a finding.
+On success the command prints how many files it scanned.
 
 ### Gherkin feature files
 
@@ -1077,6 +1138,8 @@ unverified engine teardown retains the rendezvous for diagnosis.
   with LF in the index, so only the working tree is checked for it. Files missing from the working tree are
   checked only in the index.
 - `verify-links` reads the working tree, not the Git index, and fails on files larger than 64 MiB.
+- `verify-references` reads the working-tree content of the text files in the Git index, skips symbolic links,
+  submodules, and files missing from the working tree, and fails on files larger than 64 MiB.
 - `verify-target-frameworks` reads the working-tree content of the regular files in the Git index, skips files it cannot read in command files, and reports a project or props file larger than 4 MiB or another file larger than 16 MiB.
 - `verify-msbuild-overrides` reads the working-tree content of the regular files in the Git index and reports an MSBuild
   file that is missing, larger than 4 MiB, or not XML.

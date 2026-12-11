@@ -121,6 +121,11 @@ public static class ConsumerConfigurationFile
             throw Invalid(targetFrameworksError);
         }
 
+        if (configuration.References?.FindError() is { } referencesError)
+        {
+            throw Invalid(referencesError);
+        }
+
         return configuration;
     }
 
