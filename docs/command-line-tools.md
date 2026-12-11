@@ -170,7 +170,7 @@ A consumer job that runs before its pinned candidate is staged, such as the job 
    sparse checkout of `src` and `tools` (add `.github` when the job also uses the repository's actions or action pin
    manifest). The cone holds every library a tool can reference, so it never changes when a tool gains an engine. Do
    not check out the whole revision on Windows: generated files under `samples/` and `tests/` pass the 260-character
-   path limit. The [tool engines ADR](adr/20261115-tool-engines-and-thin-wrappers.md#shared-capabilities-and-source-builds)
+   path limit. The [tool engines ADR](adr/20261115-tool-engines-and-thin-wrappers.md#rejected-alternatives)
    records the measurements.
 2. Build inside that checkout with `dotnet build tools/<project> -c Release`, so SharedKernel's `global.json`,
    `NuGet.Config`, and the tool's lock file apply.
@@ -206,6 +206,10 @@ Helpers that two or more tools call live in the library that owns the concept: `
 `GitHubToken` and `GitHubApiClient` in `SharedKernel.GitHub`, and the shared `--root`, `--repository`, and `--forgejo`
 options (`RootOption`, `RepositoryOption`, `ForgejoOption`) in `SharedKernel.CommandLine`. Tools reference those
 projects; they do not link source files from other directories.
+
+A provider library depends on its feature core and on its platform base, such as `SharedKernel.GitHub` or `SharedKernel.Forgejo`, which
+holds only client, authentication, and token concerns; a platform base never depends on a feature library, and a provider library
+exists only for an implementation verified against the provider's current documentation and covered by tests.
 
 `SharedKernel.PlaywrightMcp.Tool` is the first tool whose logic lives in an engine; the other tools move theirs
 incrementally. Each wrapped tool and the libraries it wraps:
