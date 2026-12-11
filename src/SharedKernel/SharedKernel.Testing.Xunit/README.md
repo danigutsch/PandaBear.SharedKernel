@@ -54,15 +54,20 @@ public void Reads_the_process_tree_from_procfs() { }
 public void A_link_is_not_followed(string target) { }
 ```
 
-| Attribute | Runs when |
-| --- | --- |
-| `LinuxFact`, `LinuxTheory` | `PlatformProbes.IsLinux` |
-| `UnixFact`, `UnixTheory` | `PlatformProbes.IsUnix`: any host but Windows |
-| `UnprivilegedUnixFact` | `PlatformProbes.IsUnprivilegedUnix`: a Unix host and a process without privileges |
-| `SymbolicLinkFact`, `SymbolicLinkTheory` | `FileSystemProbes.CanCreateSymbolicLinks` |
-| `AccessDenialFact` | `FileSystemProbes.CanDenyAccess` |
-| `SharedMemoryFact`, `SharedMemoryTheory` | `FileSystemProbes.IsSharedMemoryTmpfs` |
-| `UnixToolsFact`, `UnixToolsTheory` | `UnixTools.IsAvailable` |
+| Attribute | Runs when | Fails instead of skipping when `REQUIRE_HOST_CAPABILITIES` lists |
+| --- | --- | --- |
+| `LinuxFact`, `LinuxTheory` | `PlatformProbes.IsLinux` | (always skips) |
+| `UnixFact`, `UnixTheory` | `PlatformProbes.IsUnix`: any host but Windows | (always skips) |
+| `UnprivilegedUnixFact` | `PlatformProbes.IsUnprivilegedUnix`: a Unix host and a process without privileges | `access-denial` |
+| `SymbolicLinkFact`, `SymbolicLinkTheory` | `FileSystemProbes.CanCreateSymbolicLinks` | `symbolic-links` |
+| `AccessDenialFact` | `FileSystemProbes.CanDenyAccess` | `access-denial` |
+| `SharedMemoryFact`, `SharedMemoryTheory` | `FileSystemProbes.IsSharedMemoryTmpfs` | `shared-memory` |
+| `UnixToolsFact`, `UnixToolsTheory` | `UnixTools.IsAvailable` | `unix-tools` |
+
+A run sets `REQUIRE_HOST_CAPABILITIES` (`HostCapabilities.RequiredVariable`) to the comma-separated capabilities it provides,
+as a CI job does, so a host that lacks one fails the tests that need it instead of skipping them silently. The attributes do
+nothing for this themselves: their probes in `SharedKernel.Testing` throw with the skip reason. The operating-system
+attributes keep skipping, because a run may use another operating system on purpose.
 
 Other named arguments, such as `Explicit` or `Timeout`, still apply: `[LinuxFact(Explicit = true)]`. The browser attributes
 `ChromiumFact` and `ChromiumTheory` are in `SharedKernel.Testing.Playwright`.

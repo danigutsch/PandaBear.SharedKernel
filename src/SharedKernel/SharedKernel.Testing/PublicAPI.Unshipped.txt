@@ -457,3 +457,11 @@ const SharedKernel.Testing.FileSystemProbes.SharedMemoryUnavailableReason = "/de
 const SharedKernel.Testing.FileSystemProbes.TestOutputNotOnDiskReason = "The test output directory is not on a disk." -> string!
 static SharedKernel.Testing.FileSystemProbes.IsSharedMemoryTmpfs.get -> bool
 static SharedKernel.Testing.FileSystemProbes.IsTestOutputOnDisk.get -> bool
+SharedKernel.Testing.HostCapabilities
+const SharedKernel.Testing.HostCapabilities.RequiredVariable = "REQUIRE_HOST_CAPABILITIES" -> string!
+static SharedKernel.Testing.HostCapabilities.IsRequired(string! capability) -> bool
+static SharedKernel.Testing.HostCapabilities.Require(string! capability, bool available, string! unavailableReason) -> bool
+const SharedKernel.Testing.FileSystemProbes.SymbolicLinksCapability = "symbolic-links" -> string!
+const SharedKernel.Testing.FileSystemProbes.AccessDenialCapability = "access-denial" -> string!
+const SharedKernel.Testing.FileSystemProbes.SharedMemoryCapability = "shared-memory" -> string!
+const SharedKernel.Testing.UnixTools.Capability = "unix-tools" -> string!

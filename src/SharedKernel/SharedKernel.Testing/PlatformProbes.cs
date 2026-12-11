@@ -29,7 +29,12 @@ public static class PlatformProbes
 
     /// <summary>
     /// Gets a value indicating whether the process runs on a Unix host without privileges, so file modes bind it: a file without read
-    /// permission cannot be read.
+    /// permission cannot be read. Unlike the operating-system probes, this is the host capability
+    /// <see cref="FileSystemProbes.AccessDenialCapability"/>.
     /// </summary>
-    public static bool IsUnprivilegedUnix => !OperatingSystem.IsWindows() && !Environment.IsPrivilegedProcess;
+    /// <exception cref="InvalidOperationException">File modes do not bind the process and the run requires <see cref="FileSystemProbes.AccessDenialCapability"/>.</exception>
+    public static bool IsUnprivilegedUnix => HostCapabilities.Require(
+        FileSystemProbes.AccessDenialCapability,
+        !OperatingSystem.IsWindows() && !Environment.IsPrivilegedProcess,
+        PermissionsNotBindingReason);
 }

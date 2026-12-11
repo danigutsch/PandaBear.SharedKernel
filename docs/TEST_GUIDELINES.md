@@ -97,6 +97,24 @@ one test project uses three times or more gets a project-local attribute of the 
 Do not override `Skip` on a named attribute, and never skip a test unconditionally. The testing analyzers treat a method
 marked with an attribute derived from `FactAttribute` as a test, so the conventions above still apply to it.
 
+A skip is silent, so a CI job that is meant to provide a capability must not skip for want of it. Such a job lists the host
+capabilities it provides in `REQUIRE_HOST_CAPABILITIES` (`HostCapabilities.RequiredVariable`), separated by commas, and a
+probe of a listed capability that does not hold throws with its skip reason instead of returning `false`, so the test fails:
+
+| Name | Probes |
+| --- | --- |
+| `unix-tools` | `UnixTools.IsAvailable` |
+| `symbolic-links` | `FileSystemProbes.CanCreateSymbolicLinks` |
+| `access-denial` | `FileSystemProbes.CanDenyAccess`, `PlatformProbes.IsUnprivilegedUnix` and project probes that need file permissions to bind the process |
+| `shared-memory` | `FileSystemProbes.IsSharedMemoryTmpfs` |
+| a program's name, such as `age`, `age-keygen`, `sops` or `git` | project probes that find the program on `PATH` |
+
+A capability probe passes its answer through `HostCapabilities.Require(capability, available, reason)`; a new probe of a
+capability does the same, and a probe of a program uses the program's name. The operating system is not a capability:
+`IsLinux`, `IsUnix` and `IsWindows` keep skipping, because CI runs some projects on Windows on purpose. Browser tests have their
+own switch, `REQUIRE_BROWSER_TESTS=true` (`Chromium.RequiredVariable`). Each CI job lists only what holds on its runner; see
+`.github/workflows/ci.yml`. A name that no probe uses requires nothing, so check a new name against the table.
+
 A test must not return early when its condition fails: that reports a pass for a test that did not run. Move the condition
 into a static probe property instead, even one that has to try something, such as a Git feature found by running Git once
 and caching the answer (`TemporaryGitRepository.SupportsSha256` in `SharedKernel.RepoConfig.Tests`). xUnit checks the

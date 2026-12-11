@@ -9,6 +9,9 @@ public static class UnixTools
     /// <summary>The skip reason of a test that runs the Unix tools when one of them is missing.</summary>
     public const string UnavailableReason = "The Unix tools are not available.";
 
+    /// <summary>The <see cref="HostCapabilities"/> name of <see cref="IsAvailable"/>.</summary>
+    public const string Capability = "unix-tools";
+
     /// <summary>The shell.</summary>
     public const string Shell = "/bin/sh";
 
@@ -25,6 +28,9 @@ public static class UnixTools
     public const string Yes = "/usr/bin/yes";
 
     /// <summary>Gets a value indicating whether the shell, <c>cat</c>, <c>env</c>, <c>head</c>, and <c>yes</c> all exist.</summary>
-    public static bool IsAvailable =>
-        File.Exists(Shell) && File.Exists(Cat) && File.Exists(Env) && File.Exists(Head) && File.Exists(Yes);
+    /// <exception cref="InvalidOperationException">One is missing and the run requires <see cref="Capability"/>.</exception>
+    public static bool IsAvailable => HostCapabilities.Require(
+        Capability,
+        File.Exists(Shell) && File.Exists(Cat) && File.Exists(Env) && File.Exists(Head) && File.Exists(Yes),
+        UnavailableReason);
 }
