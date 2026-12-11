@@ -143,6 +143,10 @@ Keep decrypted values short-lived, dispose them, and write them only where you m
 - The sops provider is for Unix-like systems (`sops encrypt` reads `/dev/stdin`), and `Edit` needs a tmpfs or ramfs.
 - Plugin recipients validate here, but the program you run must support them; `sops` support for plugin recipients is its own.
 - Reading the key groups of a file with Shamir thresholds lists every holder; it does not judge the threshold.
+- The atomic replacement calls `renameat2` (with `RENAME_EXCHANGE`), `open`, `fsync`, and `close` from `libc.so.6` through
+  source-generated `LibraryImport` declarations, loaded only from the system loader's directories (`DllImportSearchPath.System32`), so a
+  planted copy next to the application is never loaded. Where the exchange is missing (glibc before 2.28, musl, macOS, Windows, or a file
+  system that answers `EINVAL`), the file is compared just before a rename instead, and a directory that cannot be flushed is skipped.
 
 ### Moving encrypted files
 
