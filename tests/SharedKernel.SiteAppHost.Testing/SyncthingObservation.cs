@@ -37,7 +37,7 @@ internal static class SyncthingObservation
     {
         while (!await condition())
         {
-            await Task.Delay(TimeSpan.FromSeconds(1), ct);
+            await Task.Delay(TimeSpan.FromSeconds(1), TimeProvider.System, ct);
         }
     }
 }

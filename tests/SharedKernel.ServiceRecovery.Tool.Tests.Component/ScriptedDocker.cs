@@ -43,7 +43,7 @@ internal sealed class ScriptedDocker(string directory, params string[] responses
         File.WriteAllText(compose, "services: {}");
         var selected = RecoveryDeployment.Select(site, "host-a", "forge", "site-a", compose, "trusted");
         var docker = new RecoveryDocker(selected, this, Path.Join(directory, "docker"));
-        return new(selected, docker, "abcdef000000", "abcdef111111", "abcdef222222", "123");
+        return new(selected, docker, "abcdef000000", "abcdef111111", "abcdef222222", "123", TimeProvider.System);
     }
 
     /// <inheritdoc />

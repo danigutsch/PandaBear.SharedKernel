@@ -106,7 +106,13 @@ internal sealed class ResourceBudgetPodmanAbort : IDisposable
     /// <summary>Lets the engine own cancellation and acknowledge its actual teardown outcome after a guard stop.</summary>
     /// <exception cref="InvalidOperationException">The inherited cooperative cleanup path is invalid.</exception>
     internal static async Task<int> RunParticipant(
-        Func<CancellationToken, Action<bool>?, Task<int>> run, CancellationToken ct)
+        Func<CancellationToken, Action<bool>?, Task<int>> run, CancellationToken ct) =>
+        await RunParticipant(run, TimeProvider.System, ct).ConfigureAwait(false);
+
+    /// <summary>Lets the engine own cancellation, polling for the guard's stop with the supplied clock.</summary>
+    /// <exception cref="InvalidOperationException">The inherited cooperative cleanup path is invalid.</exception>
+    internal static async Task<int> RunParticipant(
+        Func<CancellationToken, Action<bool>?, Task<int>> run, TimeProvider timeProvider, CancellationToken ct)
     {
         if (Environment.GetEnvironmentVariable(EnvironmentVariable) is not { } directory)
         {
@@ -139,7 +145,7 @@ internal sealed class ResourceBudgetPodmanAbort : IDisposable
 
             using var engine = CancellationTokenSource.CreateLinkedTokenSource(ct);
             using var observation = new CancellationTokenSource();
-            var observeStop = ObserveStop(directory, participant, engine.CancelAsync, observation.Token);
+            var observeStop = ObserveStop(directory, participant, engine.CancelAsync, timeProvider, observation.Token);
             try
             {
                 return await run(engine.Token, result => cleaned = result).ConfigureAwait(false);
@@ -248,13 +254,13 @@ internal sealed class ResourceBudgetPodmanAbort : IDisposable
     }
 
     private static async Task ObserveStop(
-        string directory, string participant, Func<Task> cancelEngine, CancellationToken ct)
+        string directory, string participant, Func<Task> cancelEngine, TimeProvider timeProvider, CancellationToken ct)
     {
         try
         {
             while (!MarkerExists(directory, StopName))
             {
-                await Task.Delay(Interval, ct).ConfigureAwait(false);
+                await Task.Delay(Interval, timeProvider, ct).ConfigureAwait(false);
             }
 
             CreateMarker(participant + AcknowledgedSuffix);

@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Reads what a published address answers and waits for an appliance that restarts, judged from outside rather than from what the appliance says about itself.</summary>
@@ -35,8 +33,8 @@ internal sealed class HomeAssistantIngress(HttpClient http, HomeAssistantPolling
     /// <summary>Waits until the appliance stops answering, which proves that the restart began; reading the verdict off the instance that is being replaced would prove nothing.</summary>
     internal async Task<bool> Stopped(Uri url, CancellationToken ct)
     {
-        var clock = Stopwatch.StartNew();
-        while (clock.Elapsed < polling.Timeout)
+        var started = polling.Time.GetTimestamp();
+        while (polling.Time.GetElapsedTime(started) < polling.Timeout)
         {
             try
             {
@@ -47,7 +45,7 @@ internal sealed class HomeAssistantIngress(HttpClient http, HomeAssistantPolling
                 return true;
             }
 
-            await Task.Delay(polling.Interval, ct).ConfigureAwait(false);
+            await Task.Delay(polling.Interval, polling.Time, ct).ConfigureAwait(false);
         }
 
         return false;
@@ -57,8 +55,8 @@ internal sealed class HomeAssistantIngress(HttpClient http, HomeAssistantPolling
     /// <exception cref="InvalidDataException">The address did not answer within the wait.</exception>
     internal async Task<int> Answered(Uri url, CancellationToken ct)
     {
-        var clock = Stopwatch.StartNew();
-        while (clock.Elapsed < polling.Timeout)
+        var started = polling.Time.GetTimestamp();
+        while (polling.Time.GetElapsedTime(started) < polling.Timeout)
         {
             try
             {
@@ -73,7 +71,7 @@ internal sealed class HomeAssistantIngress(HttpClient http, HomeAssistantPolling
                 // Down is expected, briefly.
             }
 
-            await Task.Delay(polling.Interval, ct).ConfigureAwait(false);
+            await Task.Delay(polling.Interval, polling.Time, ct).ConfigureAwait(false);
         }
 
         throw new InvalidDataException("The appliance did not answer after the restart.");

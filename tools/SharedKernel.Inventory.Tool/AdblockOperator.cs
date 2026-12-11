@@ -139,7 +139,7 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
 
             if (attempt < DownloadAttempts)
             {
-                await (delay ?? Task.Delay)(DownloadInterval, ct).ConfigureAwait(false);
+                await (delay ?? ((wait, token) => Task.Delay(wait, TimeProvider.System, token)))(DownloadInterval, ct).ConfigureAwait(false);
             }
         }
 

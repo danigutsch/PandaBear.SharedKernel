@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using SharedKernel.Processes;
 
 namespace SharedKernel.DevContainers;
@@ -8,8 +7,6 @@ namespace SharedKernel.DevContainers;
 internal sealed class IsolatedPodmanCgroupBudget
 {
     private const string BoundaryFailure = "The caller-owned user systemd slice and its finite memory and swap limits could not be verified.";
-    private const string ObservationFailure = "Could not verify live container placement for the private Podman engine.";
-    private const string MemberFormat = "{{.ID}}\t{{.State.Running}}\t{{.State.Paused}}\t{{.State.Pid}}\t{{.State.ConmonPid}}\t{{.State.StartedAt}}";
     private static readonly TimeSpan ObservationInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(10);
     private readonly string _parent;
@@ -17,15 +14,17 @@ internal sealed class IsolatedPodmanCgroupBudget
     private readonly long _maximumMemory;
     private readonly long _maximumSwap;
     private readonly Func<string, string?> _read;
+    private readonly TimeProvider _time;
 
     private IsolatedPodmanCgroupBudget(
-        string parent, string procRoot, long maximumMemory, long maximumSwap, Func<string, string?> read)
+        string parent, string procRoot, long maximumMemory, long maximumSwap, Func<string, string?> read, TimeProvider time)
     {
         _parent = parent;
         _procRoot = procRoot;
         _maximumMemory = maximumMemory;
         _maximumSwap = maximumSwap;
         _read = read;
+        _time = time;
     }
 
     /// <summary>Resolves the exact active user slice and verifies its physical ancestry and finite budget before engine setup.</summary>
@@ -70,7 +69,7 @@ internal sealed class IsolatedPodmanCgroupBudget
             throw new InvalidOperationException(BoundaryFailure);
         }
 
-        var values = SplitLines(resolved.StandardOutput);
+        var values = PodmanContainerMembers.SplitLines(resolved.StandardOutput);
         const string groupPrefix = "ControlGroup=";
         var group = values.Where(static line => line.StartsWith(groupPrefix, StringComparison.Ordinal)).ToArray();
         if (!values.Contains("Id=" + slice, StringComparer.Ordinal) || !values.Contains("LoadState=loaded", StringComparer.Ordinal)
@@ -88,7 +87,7 @@ internal sealed class IsolatedPodmanCgroupBudget
             if (launcher is not null && LinuxCgroupPlacement.HasUnifiedRootMount(read(Path.Combine(self, "mountinfo")))
                 && LinuxCgroupPlacement.ReadParentLimits(parent, launcher, read) is { } limits)
             {
-                return new IsolatedPodmanCgroupBudget(parent, host.ProcRoot, limits.MemoryMaximumBytes, limits.SwapMaximumBytes, read);
+                return new IsolatedPodmanCgroupBudget(parent, host.ProcRoot, limits.MemoryMaximumBytes, limits.SwapMaximumBytes, read, host.Time);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -179,17 +178,17 @@ internal sealed class IsolatedPodmanCgroupBudget
                     return (observed, BoundaryFailure);
                 }
                 verifyFiles();
-                var ids = await RunningContainers(query, probe.Token).ConfigureAwait(false);
+                var ids = await PodmanContainerMembers.Running(query, probe.Token).ConfigureAwait(false);
                 foreach (var id in ids)
                 {
-                    var members = await Inspect(id, query, probe.Token).ConfigureAwait(false);
+                    var members = await PodmanContainerMembers.Inspect(id, query, probe.Token).ConfigureAwait(false);
                     if (members is not { } live)
                     {
                         continue;
                     }
 
                     var failure = VerifyMember(live.Payload, "payload") ?? VerifyMember(live.Conmon, "conmon");
-                    if (await Inspect(id, query, probe.Token).ConfigureAwait(false) != members)
+                    if (await PodmanContainerMembers.Inspect(id, query, probe.Token).ConfigureAwait(false) != members)
                     {
                         continue;
                     }
@@ -206,7 +205,7 @@ internal sealed class IsolatedPodmanCgroupBudget
                     observed = true;
                 }
 
-                await Task.Delay(ObservationInterval, ct).ConfigureAwait(false);
+                await Task.Delay(ObservationInterval, _time, ct).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -216,7 +215,7 @@ internal sealed class IsolatedPodmanCgroupBudget
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or InvalidOperationException or TimeoutException or OperationCanceledException)
         {
-            return (observed, ObservationFailure);
+            return (observed, PodmanContainerMembers.ObservationFailure);
         }
 
         return (observed, null);
@@ -251,44 +250,6 @@ internal sealed class IsolatedPodmanCgroupBudget
 
     private bool MeetsCeiling((long MemoryMaximumBytes, long SwapMaximumBytes) limits) =>
         limits.MemoryMaximumBytes <= _maximumMemory && limits.SwapMaximumBytes <= _maximumSwap;
-
-    private static async Task<string[]> RunningContainers(
-        Func<string[], CancellationToken, Task<PodmanCommandResult>> query, CancellationToken ct)
-    {
-        var result = await query(["ps", "--quiet", "--no-trunc", "--filter", "status=running", "--filter", "status=paused"], ct)
-            .ConfigureAwait(false);
-        var ids = SplitLines(result.StandardOutput);
-        return result.ExitCode == 0 && ids.All(static id => id.Length == 64 && id.All(char.IsAsciiHexDigitLower))
-            ? ids : throw new InvalidOperationException(ObservationFailure);
-    }
-
-    private static async Task<(int Payload, int Conmon, string StartedAt)?> Inspect(
-        string id, Func<string[], CancellationToken, Task<PodmanCommandResult>> query, CancellationToken ct)
-    {
-        var result = await query(["container", "inspect", "--format", MemberFormat, id], ct).ConfigureAwait(false);
-        if (result.ExitCode != 0)
-        {
-            // A container can be removed between the list and inspect calls.
-            var remaining = await RunningContainers(query, ct).ConfigureAwait(false);
-            return remaining.Contains(id, StringComparer.Ordinal) ? throw new InvalidOperationException(ObservationFailure) : null;
-        }
-
-        var fields = result.StandardOutput.TrimEnd('\r', '\n').Split('\t');
-        if (fields is not [var actual, var running, var paused, var payload, var conmon, var startedAt]
-            || !string.Equals(id, actual, StringComparison.Ordinal)
-            || !bool.TryParse(running, out var isRunning) || !bool.TryParse(paused, out var isPaused)
-            || string.IsNullOrWhiteSpace(startedAt))
-        {
-            throw new InvalidOperationException(ObservationFailure);
-        }
-
-        return isRunning || isPaused ? (ReadPid(payload), ReadPid(conmon), startedAt) : null;
-    }
-
-    private static int ReadPid(string text) =>
-        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) && pid > 0 ? pid : 0;
-
-    private static string[] SplitLines(string text) => text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 
     private static string? ReadFile(string file)
     {

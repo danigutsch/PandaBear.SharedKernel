@@ -10,7 +10,7 @@ internal sealed class RecoveryReservation(RecoveryLease project, RecoveryLease c
         var project = await RecoveryLease.Acquire(selected, "site-operation-" + selected.Deployment.Project, ct).ConfigureAwait(false);
         try
         {
-            var observed = await RecoveryInstance.Open(selected.Deployment, selected.Docker, ct).ConfigureAwait(false);
+            var observed = await RecoveryInstance.Open(selected.Deployment, selected.Docker, selected.Time, ct).ConfigureAwait(false);
             if (observed.Cluster != selected.Cluster || observed.Forgejo != selected.Forgejo || observed.Postgres != selected.Postgres)
             {
                 throw new RecoveryException("The selected deployment changed while acquiring the project reservation.");

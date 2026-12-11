@@ -4,7 +4,7 @@ using SharedKernel.Results;
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Plans, explicitly applies and independently verifies one host's declared service placement.</summary>
-internal sealed class ServiceDeployment(InventoryHost selectedHost, InventoryService[] services, ServiceGuest guest, ServiceInputs inputs)
+internal sealed class ServiceDeployment(InventoryHost selectedHost, InventoryService[] services, ServiceGuest guest, ServiceInputs inputs, TimeProvider? time = null)
 {
     /// <summary>Executes one service command against approved inputs and pinned guest observations.</summary>
     internal static async Task<Result> Run(ManagedHost host, ServiceInputs inputs, string verb, string? identity, TextWriter report, CancellationToken token)
@@ -115,7 +115,7 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
 
         foreach (var service in services.OfType<AuthentikService>().Where(identity => identity.StandbySystemIdentifier is null))
         {
-            if (!await GuestIdentityReadback.Wait(guest.Observer, selectedHost, service, token).ConfigureAwait(false))
+            if (!await GuestIdentityReadback.Wait(guest.Observer, selectedHost, service, time ?? TimeProvider.System, token).ConfigureAwait(false))
             {
                 return Result.Error("The requested OIDC provider did not finish commissioning.");
             }
