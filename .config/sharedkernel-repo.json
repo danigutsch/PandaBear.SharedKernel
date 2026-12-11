@@ -193,6 +193,37 @@
       "*/TestResults/*"
     ]
   },
+  "references": {
+    "include": ["*"],
+    "exclude": [
+      { "path": "tools/SharedKernel.RepoConfig.Tool/README.md", "reason": "Documents the reference forms that verify-links and verify-references reject and the pull request body of roadmap automation." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/LinkCorpus.cs", "reason": "Cases of the issue reference check, which must hold the references that it rejects." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/VerifyLinksCommandTests.cs", "reason": "Cases of the issue reference check, which must hold the references that it rejects." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/VerifyReferencesCommandTests.cs", "reason": "Cases of the issue reference check, which must hold the references that it rejects." },
+      { "path": "tests/SharedKernel.Repositories.Tests/IssueReferenceRulesTests.cs", "reason": "Cases of the issue reference check, which must hold the references that it rejects." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/GitHubRoadmapIntakeExistingItemTests.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/GitHubRoadmapIntakeTestOperations.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/GitHubRoadmapIntakeTests.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/GitHubRoadmapReferenceTests.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/GitHubSubissueCommandTests.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/GitHubSubissueTestOperations.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/RepoConfigScopedWriteTests.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/RepoConfigToolApplicationTests.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/RoadmapAutomationConfigTests.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/RoadmapAutomationTestSetup.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/RoadmapGitHubPublicationTestOperations.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/RoadmapPublishResultCommandTests.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/RoadmapTestContent.cs", "reason": "Tests of the roadmap GitHub sync, intake, and publication, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/TestTaxonomyCommandTests.cs", "reason": "Tests of the test-taxonomy GitHub Project check, whose input names repository issues and whose diagnostics name them." },
+      { "path": "tests/SharedKernel.RepoConfig.Tests/TestTaxonomyTestRepository.cs", "reason": "Tests of the test-taxonomy GitHub Project check, whose input names repository issues and whose diagnostics name them." },
+      { "path": "tests/SharedKernel.Repositories.GitHub.Tests/GitHubIssueReferenceResolverTests.cs", "reason": "Tests of the GitHub issue, Project, and pull request clients, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.Repositories.GitHub.Tests/GitHubProjectSyncTests.cs", "reason": "Tests of the GitHub issue, Project, and pull request clients, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.Repositories.GitHub.Tests/RoadmapGitHubPublisherTests.cs", "reason": "Tests of the GitHub issue, Project, and pull request clients, whose inputs and outputs are issue numbers and references." },
+      { "path": "tests/SharedKernel.Inventory.Tool.Tests.Component/AlphaSite.cs", "reason": "Fixture of the inventory tracker marker, whose value is the tracker reference of a deferred item." },
+      { "path": "tests/SharedKernel.Inventory.Tool.Tests.Component/ForgejoAuditTests.cs", "reason": "Tests of the Forgejo merge audit, whose findings name pull requests as owner/name#number." },
+      { "path": "tests/SharedKernel.Versioning.Tests/VersioningToolTests.cs", "reason": "Tests that read version bumps from merge commit messages, which name the merged pull request." }
+    ]
+  },
   "targetFrameworks": {
     "frameworkProperties": "Directory.Build.props",
     "projects": [
