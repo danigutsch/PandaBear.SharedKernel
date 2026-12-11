@@ -63,6 +63,7 @@
     {"path":"src/SharedKernel/SharedKernel.Domain.EntityFrameworkCore/SharedKernel.Domain.EntityFrameworkCore.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Domain.SourceGenerator/SharedKernel.Domain.SourceGenerator.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Domain/SharedKernel.Domain.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Encodings/SharedKernel.Encodings.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.EntityFrameworkCore.Analyzers/SharedKernel.EntityFrameworkCore.Analyzers.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.EntityFrameworkCore.Npgsql/SharedKernel.EntityFrameworkCore.Npgsql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
@@ -563,6 +564,13 @@
       "migrationException": "The existing test executable retains its current name during the taxonomy migration.",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Domain/SharedKernel.Domain.csproj","type":"Unit","dependency":"in-process","capabilities":["CompositeDomainEventDispatcher","DomainEventDispatch"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Cryptography.Tests.Unit/SharedKernel.Cryptography.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj","type":"Unit","dependency":"in-process","capabilities":["Argon2id","Blake2b","BitwardenKeys","BitwardenEncString","BitwardenRsa"],"lane":"library"}
       ]
     },
     {

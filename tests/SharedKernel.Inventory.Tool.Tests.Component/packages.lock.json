@@ -218,6 +218,9 @@
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Cryptography": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Domain": {
         "type": "Project"
       },
@@ -266,6 +269,7 @@
           "Microsoft.Data.Sqlite": "[11.0.1, )",
           "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.CommandLine": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Cryptography": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Sops": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Yaml": "[0.1.0-alpha.0, )",

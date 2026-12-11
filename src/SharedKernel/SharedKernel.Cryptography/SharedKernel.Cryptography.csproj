@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Shipping hand-written cryptography is a separate decision, so candidates do not pack it. -->
+        <IsPackable>false</IsPackable>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Cryptography</PackageId>
+        <Description>Hand-written BLAKE2b (RFC 7693) and Argon2id (RFC 9106), and the Bitwarden-compatible client key scheme, on top of System.Security.Cryptography, with no third-party package.</Description>
+        <PackageTags>cryptography;argon2id;blake2b;bitwarden;shared-kernel;dotnet</PackageTags>
+        <RootNamespace>SharedKernel.Cryptography</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Cryptography.Tests.Unit" />
+        <InternalsVisibleTo Include="SharedKernel.Inventory.Tool" />
+        <InternalsVisibleTo Include="SharedKernel.Inventory.Tool.Tests.Component" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

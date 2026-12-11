@@ -250,6 +250,9 @@ public sealed class RequiredOptionTests
         technitium metrics-token verify --site
         validate --site
         vaultwarden smoke --site
+        vaultwarden sync apply --site
+        vaultwarden sync plan --site
+        vaultwarden sync verify --site
         webdav verify --account
         webdav verify --collection
         websocket-session home-assistant --endpoint
