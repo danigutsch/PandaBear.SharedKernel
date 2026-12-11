@@ -231,9 +231,8 @@ directories.
 Outside fenced code (lines that start with three backticks or tildes), every line, including inline code and HTML
 comments, is checked:
 
-- Inline links `[text](target)` end at the first `)`; reference definitions `[name]: target` and autolinks
-  `<target>` that hold `://` or start with `#` are checked too. URLs and `mailto:`, `tel:`, and `urn:` targets are
-  not followed.
+- Inline links end at the first `)`; reference definitions and autolinks that hold `://` or start with `#` are
+  checked too (the forms follow the list). URLs and `mailto:`, `tel:`, and `urn:` targets are not followed.
 - A local target is percent-decoded, resolves against the file's directory through symbolic links, and must exist
   inside the root. A target that starts with `/` resolves from the file system root, so it leaves the repository.
 - A fragment in a link to a Markdown file must name a heading anchor of that file, ignoring case. Every line that
@@ -242,9 +241,19 @@ comments, is checked:
   script, marks, decimal and letter numbers, connector punctuation such as `_`, spaces, and `-`, and turns each space
   into `-`, so `ASP.NET Core` becomes `aspnet-core` and a leading emoji leaves a leading `-`. HTML tags are dropped, and
   so are underscores that delimit emphasis outside code spans. A repeated anchor gets the suffix `-1`, `-2`, and so on.
-- GitHub issue and pull request URLs, repository-relative `issues/<n>` and `pull/<n>` paths, and bare references
-  such as `#123`, `GH-123`, `PR-123`, `issue-123`, and `owner/name#123` are findings. Color values such as
-  `fill:#e7f5ff`, URL fragments, and `Unicode Standard Annex #15` or `UAX #15` are not.
+- GitHub issue and pull request URLs, repository-relative `issues/<n>` and `pull/<n>` paths, and the bare
+  references that follow the list are findings. Color values such as `fill:#e7f5ff`, fragments of URLs, and
+  `Unicode Standard Annex #15` or `UAX #15` are not. A local fragment that starts with a number, such as the anchor
+  of a heading `4. Merge`, reads as a bare reference, so start such a heading with a word, as in `Step 4: Merge`.
+
+The link forms, then the bare references, as a documentation line would hold them:
+
+```text
+[text](target)
+[name]: target
+<target>
+#123 GH-123 PR-123 issue-123 owner/name#123
+```
 
 Lines, whitespace, lowercasing, and percent-decoding follow Python's string rules, so a UTF-8 byte order mark stays
 part of the first line. Each finding names the root-relative path and line of the resolved file; a file that cannot be

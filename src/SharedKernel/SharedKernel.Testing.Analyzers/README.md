@@ -198,7 +198,7 @@ It reports direct explicit or target-typed object creation assigned to these nam
 factory calls, bUnit `Render<T>()`, nested lambdas and local functions are outside this rule. Moving construction
 can change evaluation order, so no code fix is registered.
 
-Issues #9 and #58 both originally requested SKTEST010. SKTEST010 retains the activity-listener contract;
+Two earlier requests both asked for SKTEST010. SKTEST010 retains the activity-listener contract;
 SUT construction uses the distinct SKTEST016 identifier.
 
 ## SKTEST017
@@ -342,7 +342,7 @@ an interface as `SKPRX001` and an interface the test assembly cannot implement a
 
 Playwright .NET's `IPage.WaitForURLAsync` and `IFrame.WaitForURLAsync` read the current address and only then subscribe to
 navigation events, which arrive on another thread; a navigation that lands in between is lost and the wait times out
-(microsoft/playwright-dotnet#3364). The rule reports `IPage.WaitForURLAsync` calls with a string argument, the waits that
+(a known Playwright .NET race). The rule reports `IPage.WaitForURLAsync` calls with a string argument, the waits that
 `ExpectPath` can replace; regular expression, predicate and frame waits are not reported. `page.ExpectPath(uri)` and `page.ExpectPath(baseUri, "path")`
 from `SharedKernel.Testing.Playwright` poll the address in the driver instead. The code fix rewrites a page wait for one exact
 absolute `http` or `https` address (a constant, an interpolated string that starts with a literal `http://` or `https://`

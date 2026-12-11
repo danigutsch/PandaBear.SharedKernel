@@ -249,10 +249,9 @@ A password variable that is not set is reported for its device without a request
 
 The command does not prove that a device cannot publish, and it does not enumerate undeclared users; both need the server's own CLI or an administrator credential. It does not read the server's databases.
 
-#### Minimum privilege
+### Minimum privilege
 
-Each declared device signs in as a named ntfy user whose role is `user` and who holds only `read` access on its declared topics (with `auth-default-access` deny-all). `GET /v1/account` is answered for anonymous callers too, so the command compares the reported username with the declared name, and it refuses a device whose role is `admin`, because an ntfy admin reads and writes every topic and bypasses the access list. Source: https://docs.ntfy.sh/config/ (roles, access control).
-
+Each declared device signs in as a named ntfy user whose role is `user` and who holds only `read` access on its declared topics (with `auth-default-access` deny-all). `GET /v1/account` is answered for anonymous callers too, so the command compares the reported username with the declared name, and it refuses a device whose role is `admin`, because an ntfy admin reads and writes every topic and bypasses the access list. Source: <https://docs.ntfy.sh/config/> (roles, access control).
 
 ## Verify a restored ntfy auth database
 
@@ -287,9 +286,9 @@ accounts:
 
 The declaration is validated completely before a credential is read or a request is sent. Passwords come only from the named environment variables; a variable that is unset or a placeholder is reported as `UNPROVEN` for that account and nothing is sent for it. The anonymous probe is the first segment of `shared`, a collection path rather than `/`, because Radicale redirects the root to its web UI before any rights check.
 
-#### Minimum privilege
+### Minimum privilege
 
-The smoke only reads: anonymous `GET` requests, and per account `PROPFIND` at depth 0 plus a `GET` of the canary. Each declared account needs read access only: rights `R` on its principal collection and `r` on its calendar and link collections and on the shared collection (https://radicale.org/v3/ rights, "Permissions from the first matching section are used. If no section matches, access gets denied."). Radicale has no endpoint that reports an account's rights, so the tool cannot refuse an over-privileged account; use the `from_file` rights backend and grant the smoke accounts no `W` or `w`.
+The smoke only reads: anonymous `GET` requests, and per account `PROPFIND` at depth 0 plus a `GET` of the canary. Each declared account needs read access only: rights `R` on its principal collection and `r` on its calendar and link collections and on the shared collection (<https://radicale.org/v3/> rights, "Permissions from the first matching section are used. If no section matches, access gets denied."). Radicale has no endpoint that reports an account's rights, so the tool cannot refuse an over-privileged account; use the `from_file` rights backend and grant the smoke accounts no `W` or `w`.
 
 ## Verify an offline Syncthing restore
 
@@ -325,7 +324,6 @@ under `quietWhenHealthy`. Each entry names its board, title, original expression
 and reason. A temporarily empty target returning data prompts removal of its
 exception. Exit 1 reports a target or configuration failure. Exit 2 reports
 missing evidence from the store.
-
 
 `metrics alerts` reads remote-written `ALERTS` and, for the human-readable
 report, independently queries `rules.evaluatorQuery` before explaining each
@@ -672,7 +670,7 @@ Before any other request, every command asks `GET /api/v1/user` (scope `read:use
 - `operator` must be a site administrator (`is_admin`) for `protection plan|apply|verify`, `access plan|apply|verify`, `runners queue`, `runners verify` and the mint of a `kind: user` registration. They use `/admin/*` routes, which Forgejo guards with `reqSiteAdmin()` and the `read:admin` or `write:admin` scope, or they conclude that nothing else exists from a repository listing that Forgejo narrows for any other account. Scopes: `read:admin` and `read:repository` to read, plus `write:repository` for `protection apply`, `write:organization` and `write:admin` for `access apply`. A user-owned mint creates a temporary `write:user` token for that user, which needs `write:admin`.
 - `delegate` must not be a site administrator for `protection audit` and for the mint of an organization registration. `audit` reads branch protections, closed pull requests and commit statuses of the declared repositories, which needs repository admin (`reqAdmin()` on `/repos/{owner}/{repo}/branch_protections`) and `read:repository`. An organization runner registration needs `reqOrgOwnership()` (an organization owner, or a site administrator) and `write:organization`. A site administrator is refused there because the check can only prove the least privilege when the account has no more.
 
-Sources: https://forgejo.org/docs/latest/user/token-scope/ and https://codeberg.org/forgejo/forgejo/raw/branch/forgejo/routers/api/v1/api.go.
+Sources: <https://forgejo.org/docs/latest/user/token-scope/> and <https://codeberg.org/forgejo/forgejo/raw/branch/forgejo/routers/api/v1/api.go>.
 
 Protection:
 
@@ -894,7 +892,7 @@ Before any other request, every API command asks `GET /api/v3/core/users/me/` an
 - The people group changes that `apply` and `offboard` make need `authentik_core.add_user_to_group` and `remove_user_from_group` and never `enable_group_superuser`; they run as the operator because they also read the whole directory.
 - `/core/users/me/` reports `is_superuser` but not model permissions, so a missing model permission surfaces as an HTTP error, not as a refusal.
 
-Sources: https://docs.goauthentik.io/users-sources/access-control/permissions/ and https://raw.githubusercontent.com/goauthentik/authentik/main/authentik/core/api/users.py
+Sources: <https://docs.goauthentik.io/users-sources/access-control/permissions/> and <https://raw.githubusercontent.com/goauthentik/authentik/main/authentik/core/api/users.py>
 
 Audit:
 
@@ -1151,7 +1149,6 @@ Compares the configuration that is desired for an app with the live one. The liv
 ### Snapshot tasks: `inventory storage snapshots plan|verify --input tasks.json`
 
 Decides which periodic snapshot tasks truly need changing. A configuration module that reports a change on every run for a non-recursive task leaves a lane permanently dirty and breaks the zero-change replay gate, so the comparison happens here. The input is `{"desired": [...], "live": [...]}` (or `-` for standard input); a task is matched on its dataset together with its naming schema (`name_format` on the desired side, `naming_schema` on the live side). The desired fields `recursive`, `lifetime_value`, `lifetime_unit`, `enabled` (default true) and the optional `minute`, `hour`, `day`, `month` and `weekday` are compared with the live `recursive`, `lifetime_value`, `lifetime_unit`, `enabled` and `schedule.minute|hour|dom|month|dow`; the unit is compared singular and in upper case (`days` equals `DAY`), and schedule values as text. `plan` prints `{"actions": [...], "changes_needed": [...]}` with `create`, `update` or `noop` for each desired task and the fields that differ, and exits 0; `verify` prints a line for each task and exits 1 when any task needs a change.
-
 
 ### Pool plan: `inventory storage pools plan --input plan.json`
 
@@ -1452,7 +1449,7 @@ An administrator can create a token for another account only while the service r
 
 `verify --user alice --token-env ALICE_TOKEN` sends a depth-zero PROPFIND with the token and requires 207. With `--revoked` it requires 401, which is how a revoked token is shown not to authenticate; a lost connection never counts as a refusal. The `--timeout` option bounds each request in seconds.
 
-#### Minimum privilege
+### Minimum privilege
 
 `mint` and `revoke` need an administrator: creating a token for another account works only while `AUTH_APP_ENABLE_IMPERSONATION` is on and only for a session whose role carries the account-management permission (opencloud-eu/opencloud, services/auth-app). `admin.username` names that administrator explicitly, and impersonation is on only for the duration of a mint. `verify` needs no administrator: it uses the named account's own token.
 
@@ -1653,6 +1650,7 @@ libraries:                                # optional
 - Accounts are matched without regard to case. An ordinary account is never an administrator, is enabled, locks out after `lockout` failed sign-ins and signs in with its declared password (an account whose password no longer works is reset). The administrator is never judged. Unlisted enabled accounts are disabled, never deleted, only when `disableUnlisted` is true.
 - Every command signs in as the declared `administrator` and needs an administrator: `Library/VirtualFolders` is guarded by `FirstTimeSetupOrElevated`, user creation and policy changes by `RequiresElevation`, and the system configuration writes by `RequiresElevation` (Jellyfin.Api controllers; an administrator is the only account the API offers for these). The account is named by `administrator.name`; no default is assumed. Created ordinary accounts are never administrators.
 - A missing library is created; a library of another type or folder is reported and left for a person, because changing a type deletes the library and its metadata, so `apply` then fails its readback. Undeclared libraries are not judged.
+
 ## Vaultwarden smoke
 
 `inventory vaultwarden smoke --site vaultwarden-smoke.yml [--timeout 10]` proves from outside that a Vaultwarden is alive and still shaped as the site intends. The declaration holds no credential, is validated completely before any request is made, and names exact known keys:
@@ -1766,7 +1764,7 @@ Every command signs in as an account the declaration names. Where the service re
 The declaration names up to three accounts: `owner` (required), `administrator` and `reader` (each `username`, `name`, `passwordRef`). `auth/current_user` reports a display name, not a login, so `name` is what the check compares. Upstream (home-assistant/core): `config/auth/*`, `config/core/update`, `check_config`, `backup/*`, backup upload and the config-flow POST require an administrator; `admin_change_password` additionally requires the owner (`components/config/auth_provider_homeassistant.py`); creating a local credential does not: a live appliance accepted `config/auth/create` and `config/auth_provider/homeassistant/create` from a non-owner administrator; listing config entries has no permission check in the fetched source.
 
 | Command | Account | Refused when |
-|---|---|---|
+| --- | --- | --- |
 | `accounts apply` | administrator; owner with `--reset-password` | without the flag the account is the owner or is not an administrator; with it the account is not the owner |
 | `accounts plan`, `accounts verify`, `config check`, `config plan`, `config apply`, `config verify`, `restore verify`, `restore confirm`, `camera apply` | administrator | the account is the owner, or is not an administrator |
 | `camera plan`, `camera verify` | reader | the account is the owner or an administrator |

@@ -178,7 +178,6 @@ Projects under `tests/` that are not packable (`SharedKernel.Testing.Packaging`,
 `SharedKernel.Aspire.Hosting.Umami.Testing`, `SharedKernel.Redis.Testing`, and `SharedKernel.TestServices.Host`) serve this repository's own suites and are not part of the public surface. Assertion
 packages never depend on a browser, web, or database package, so a consumer takes only the assertions it uses.
 
-
 ## Test project ownership
 
 Every packable project under `src/SharedKernel` has a test project in its reference closure: a project under `tests/` that

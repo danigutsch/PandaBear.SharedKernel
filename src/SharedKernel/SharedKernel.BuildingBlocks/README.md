@@ -32,7 +32,7 @@ The test project mirrors these folders; shared test helpers live next to the typ
 ## Redacted record display
 
 Derive a record from `RedactedDisplayRecord` to display the concrete type
-name followed by ` [redacted]`. The sealed `ToString()` can display the
+name, a space, and `[redacted]`. The sealed `ToString()` can display the
 record even when its fields contain sensitive or default values. For
 structured logging, select only the scalar metadata your application allows.
 
@@ -110,7 +110,6 @@ input. `Restore` rebuilds a stored credit without rules. All copy is the applica
 For reviewed credits that record exact terms, credit roles, notices and source, use
 `PandaBear.SharedKernel.ContentRights`. Its `ContentAttribution.FromImageCredit` adapter carries forward a stored credit with the
 rights facts supplied by the caller. [Reviewed credit guide](../SharedKernel.ContentRights/README.md)
-
 
 `PageWindow.Create(requestedPage, pageSize, total)` computes the page a request shows from the page number in the URL, as Microsoft's
 Blazor guidance recommends for the current page of a paged list

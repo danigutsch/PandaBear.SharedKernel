@@ -47,7 +47,7 @@ Func<Task> asynchronous = () => service.ExecuteLater();
 await asynchronous.ShouldThrow<InvalidOperationException>();
 ```
 
-### Epic #6 evaluation
+### Delegate exception assertion evaluation
 
 The three typed forms, their `userMessage` overloads, and the explicit asynchronous assignable
 variant cover delegate exception assertions. Direct contract tests cover returned exception
@@ -55,10 +55,10 @@ identity, derived exception rejection, and the returned parameter name. There is
 no `Delegate`, `object`, or `Func<ValueTask>` assertion wrapper; unsupported forms must not be
 silently coerced.
 
-The #5 research supports inline lambdas when the call states the action clearly, and named,
+The research behind this package supports inline lambdas when the call states the action clearly, and named,
 typed delegates when they explain intent or preserve overload selection. Captured variables are
 captured by reference, so moving lambdas across statements or into a nested function requires
-more reasoning than a mechanical simplification. #7 therefore adds only the conservative
+more reasoning than a mechanical simplification. The analyzer work therefore adds only the conservative
 `SKTEST011` suggestion described in the analyzer README. It does not add unrelated assertion
 rules or change existing exception semantics.
 

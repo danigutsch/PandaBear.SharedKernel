@@ -535,24 +535,24 @@ text is on the primary colour.
 - `LinkTarget` is every link and image address. `LinkTarget.Create` returns a `Result`, and `LinkTarget.FromString` throws
   `ArgumentException`; there is no implicit conversion from text, so markup writes `Href="@LinkTarget.FromString("/tours")"` for an
   author-controlled literal, and code builds addresses from external data with `Create`. Accepted are:
-  - relative addresses (`/tours`, `tours/one`, `?page=2`, `#top`), but not protocol-relative ones (`//host`);
-  - absolute `http` and `https` addresses that `SharedKernel.BuildingBlocks.WebUrl` accepts: `//`, a host and no user information
-    (`https:host`, `https://user:pw@host` and `https://@host` are refused). The target keeps the address exactly as supplied,
-    not `WebUrl`'s lower-cased scheme and host;
-  - `mailto:` with exactly one address and no query or headers (`?`, `&`, `;`, `,` and `%` are refused);
-  - `tel:` with digits and an optional leading `+`.
+    - relative addresses (`/tours`, `tours/one`, `?page=2`, `#top`), but not protocol-relative ones (`//host`);
+    - absolute `http` and `https` addresses that `SharedKernel.BuildingBlocks.WebUrl` accepts: `//`, a host and no user information
+      (`https:host`, `https://user:pw@host` and `https://@host` are refused). The target keeps the address exactly as supplied,
+      not `WebUrl`'s lower-cased scheme and host;
+    - `mailto:` with exactly one address and no query or headers (`?`, `&`, `;`, `,` and `%` are refused);
+    - `tel:` with digits and an optional leading `+`.
 
   Every address is refused when it has white space anywhere (including `\u0085` and no-break space), a control character or a
   backslash, or is longer than `LinkTarget.MaxLength` (2048, the same as `WebUrl.MaxLength`). Root-relative checks reuse
   `SharedKernel.InputNormalization.WebAssetUriSanitizer`, which also refuses lone surrogates. Error messages never repeat the input.
 - `ResponsiveImage` is the image of `Hero.Image`, `Card.Image` and `GalleryImage.Image`. `ResponsiveImage.Create(src, width,
   height, alt)` is one `img`; the optional `sizes`, `srcSet` and `sources` add responsive candidates:
-  - `ImageCandidate.AtWidth(src, 640)` (`640w`) or `ImageCandidate.AtDensity(src, 2m)` (`2x`) is one `srcset` entry. One set uses
-    one descriptor kind and never repeats a descriptor; `sizes` is required as soon as a width descriptor is used.
-  - `ImageSource.Create("image/avif", candidates)` is one `picture` `source`. The type must be an `image/` media type (it is
-    trimmed and lower-cased). List the most efficient format first: the browser takes the first type it supports. With
-    sources the component renders `<picture>`, each `source` with its `type`, `srcset` and the shared `sizes`, and the `img`
-    last as the fallback.
+    - `ImageCandidate.AtWidth(src, 640)` (`640w`) or `ImageCandidate.AtDensity(src, 2m)` (`2x`) is one `srcset` entry. One set uses
+      one descriptor kind and never repeats a descriptor; `sizes` is required as soon as a width descriptor is used.
+    - `ImageSource.Create("image/avif", candidates)` is one `picture` `source`. The type must be an `image/` media type (it is
+      trimmed and lower-cased). List the most efficient format first: the browser takes the first type it supports. With
+      sources the component renders `<picture>`, each `source` with its `type`, `srcset` and the shared `sizes`, and the `img`
+      last as the fallback.
 
   Every address (the fallback and each candidate) must be root-relative or `https` (`LinkTarget.IsImageSource`), and a candidate
   address must not start or end with a comma, which would split the `srcset`; `Create` throws `ArgumentException` with
@@ -635,25 +635,59 @@ declares `color-scheme: light dark`, so the browser picks the side that matches 
 A plain value (`--site-color-primary: #0f766e;`) applies to both schemes; that is intentional, but check its contrast against the
 dark surface too. `light-dark()` needs a 2024 or later browser (Chrome 123, Firefox 120, Safari 17.5).
 
-| Token | Default (light / dark) | Use |
+The colour tokens default to these `light-dark(light, dark)` values:
+
+```css
+:root {
+    --site-color-primary: light-dark(#1d4ed8, #93c5fd);
+    --site-color-primary-hover: light-dark(#1e40af, #60a5fa);
+    --site-color-on-primary: light-dark(#ffffff, #111827);
+    --site-color-surface: light-dark(#ffffff, #111827);
+    --site-color-surface-alt: light-dark(#f3f4f6, #1f2937);
+    --site-color-text: light-dark(#1f2937, #f3f4f6);
+    --site-color-muted: light-dark(#4b5563, #9ca3af);
+    --site-color-border: light-dark(#d1d5db, #374151);
+    --site-color-accent: light-dark(#b45309, #fbbf24);
+    --site-color-accent-hover: light-dark(#92400e, #f59e0b);
+    --site-color-on-accent: light-dark(#ffffff, #111827);
+    --site-color-focus: light-dark(#1d4ed8, #93c5fd);
+    --site-color-status-neutral: light-dark(#e5e7eb, #374151);
+    --site-color-on-status-neutral: light-dark(#1f2937, #f3f4f6);
+    --site-color-status-info: light-dark(#dbeafe, #1e3a8a);
+    --site-color-on-status-info: light-dark(#1e3a8a, #dbeafe);
+    --site-color-status-success: light-dark(#dcfce7, #14532d);
+    --site-color-on-status-success: light-dark(#14532d, #dcfce7);
+    --site-color-status-warning: light-dark(#fef3c7, #78350f);
+    --site-color-on-status-warning: light-dark(#78350f, #fef3c7);
+    --site-color-status-danger: light-dark(#fee2e2, #7f1d1d);
+    --site-color-on-status-danger: light-dark(#7f1d1d, #fee2e2);
+}
+```
+
+| Colour token | Use |
+| --- | --- |
+| `--site-color-primary` | Links, primary buttons, current items |
+| `--site-color-primary-hover` | Primary and outline buttons on hover |
+| `--site-color-on-primary` | Text on the primary colour |
+| `--site-color-surface` | Page background |
+| `--site-color-surface-alt` | Cards, quotes, contact card |
+| `--site-color-text` | Body text |
+| `--site-color-muted` | Secondary text |
+| `--site-color-border` | Borders and rules |
+| `--site-color-accent` | Divider, secondary buttons |
+| `--site-color-accent-hover` | Secondary buttons on hover |
+| `--site-color-on-accent` | Text on the accent colour |
+| `--site-color-focus` | Focus ring colour |
+| `--site-color-status-neutral`, `--site-color-on-status-neutral` | `StatusBadge` `Neutral`: background, text |
+| `--site-color-status-info`, `--site-color-on-status-info` | `StatusBadge` `Info`: background, text |
+| `--site-color-status-success`, `--site-color-on-status-success` | `StatusBadge` `Success`: background, text |
+| `--site-color-status-warning`, `--site-color-on-status-warning` | `StatusBadge` `Warning`: background, text |
+| `--site-color-status-danger`, `--site-color-on-status-danger` | `StatusBadge` `Danger`: background, text |
+
+The other tokens:
+
+| Token | Default | Use |
 | --- | --- | --- |
-| `--site-color-primary` | `#1d4ed8` / `#93c5fd` | Links, primary buttons, current items |
-| `--site-color-primary-hover` | `#1e40af` / `#60a5fa` | Primary and outline buttons on hover |
-| `--site-color-on-primary` | `#ffffff` / `#111827` | Text on the primary colour |
-| `--site-color-surface` | `#ffffff` / `#111827` | Page background |
-| `--site-color-surface-alt` | `#f3f4f6` / `#1f2937` | Cards, quotes, contact card |
-| `--site-color-text` | `#1f2937` / `#f3f4f6` | Body text |
-| `--site-color-muted` | `#4b5563` / `#9ca3af` | Secondary text |
-| `--site-color-border` | `#d1d5db` / `#374151` | Borders and rules |
-| `--site-color-accent` | `#b45309` / `#fbbf24` | Divider, secondary buttons |
-| `--site-color-accent-hover` | `#92400e` / `#f59e0b` | Secondary buttons on hover |
-| `--site-color-on-accent` | `#ffffff` / `#111827` | Text on the accent colour |
-| `--site-color-focus` | `#1d4ed8` / `#93c5fd` | Focus ring colour |
-| `--site-color-status-neutral`, `--site-color-on-status-neutral` | `#e5e7eb`, `#1f2937` / `#374151`, `#f3f4f6` | `StatusBadge` `Neutral`: background, text |
-| `--site-color-status-info`, `--site-color-on-status-info` | `#dbeafe`, `#1e3a8a` / `#1e3a8a`, `#dbeafe` | `StatusBadge` `Info`: background, text |
-| `--site-color-status-success`, `--site-color-on-status-success` | `#dcfce7`, `#14532d` / `#14532d`, `#dcfce7` | `StatusBadge` `Success`: background, text |
-| `--site-color-status-warning`, `--site-color-on-status-warning` | `#fef3c7`, `#78350f` / `#78350f`, `#fef3c7` | `StatusBadge` `Warning`: background, text |
-| `--site-color-status-danger`, `--site-color-on-status-danger` | `#fee2e2`, `#7f1d1d` / `#7f1d1d`, `#fee2e2` | `StatusBadge` `Danger`: background, text |
 | `--site-focus-ring` | `3px solid` focus colour | `:focus-visible` outline and a card's ring |
 | `--site-font-body` | system UI stack | Body font; no web font is loaded |
 | `--site-font-heading` | `--site-font-body` | Heading font |

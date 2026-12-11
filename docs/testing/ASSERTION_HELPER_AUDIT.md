@@ -102,5 +102,5 @@ also exercise real directories, missing paths and failing assertions.
 - Recorded logs already expose the rendered message, captured state and
   exception independently. Preserve those distinctions in assertions.
 
-This completes the ranked audit and records the first chosen batch for
-[issue 255](https://github.com/danigutsch/PandaBear.SharedKernel/issues/255).
+This completes the ranked audit and records the first chosen batch of shared
+assertion helpers.

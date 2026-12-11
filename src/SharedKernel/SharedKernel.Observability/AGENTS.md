@@ -17,4 +17,4 @@ Instructions for SharedKernel.Observability
 
 ## References
 
-- [docs/CODING_GUIDELINES.md](../../../docs/CODING_GUIDELINES.md)
+- [Repository agent instructions and coding rules](../../../AGENTS.md)

@@ -2,27 +2,35 @@
 
 Install PandaBear.SharedKernel.CodeMetrics.Tool into the consuming repository's local .NET tool manifest from a preview package feed. Restore the manifest and target project before running locally or in CI.
 
-    dotnet tool restore
-    dotnet restore MyLibrary.csproj
-    dotnet tool run code-metrics -- MyLibrary.csproj net11.0 metrics.json
+```shell
+dotnet tool restore
+dotnet restore MyLibrary.csproj
+dotnet tool run code-metrics -- MyLibrary.csproj net11.0 metrics.json
+```
 
 The tool builds the selected trusted project in Release and analyzes its MSBuild Compile items and references. Each JSON row identifies a type, including merged partial declarations. Coupling counts distinct external type definitions resolved from simple names and named member references. The cohesion fraction counts pairs of non-private or explicit-interface instance methods accessing a common declared field or property, including through same-type instance method calls. Zero eligible pairs produce null. Accessors and constructors are excluded as methods. These source-level estimates omit source-generator output and unresolved symbols. Upload the output file as a CI artifact to compare runs on the same framework.
 
 To create a local preview feed from the source checkout:
 
-    dotnet pack tools/SharedKernel.CodeMetrics.Tool -c Release -o /tmp/metrics-feed
+```shell
+dotnet pack tools/SharedKernel.CodeMetrics.Tool -c Release -o /tmp/metrics-feed
+```
 
 From a repository with a local tool manifest, install the package using its exact generated version:
 
-    dotnet tool install PandaBear.SharedKernel.CodeMetrics.Tool --version 0.1.0-alpha.0 --source /tmp/metrics-feed
+```shell
+dotnet tool install PandaBear.SharedKernel.CodeMetrics.Tool --version 0.1.0-alpha.0 --source /tmp/metrics-feed
+```
 
 In GitHub Actions, after checkout, SDK setup, tool restore and project restore, invoke the composite action from a revision containing it:
 
-    - uses: danigutsch/PandaBear.SharedKernel/.github/actions/code-metrics@<commit-sha>
-      with:
-        project: src/MyLibrary/MyLibrary.csproj
-        framework: net11.0
-        output: metrics.json
+```yaml
+- uses: danigutsch/PandaBear.SharedKernel/.github/actions/code-metrics@<commit-sha>
+  with:
+    project: src/MyLibrary/MyLibrary.csproj
+    framework: net11.0
+    output: metrics.json
+```
 
 The same manifest command works in other CI systems.
 
@@ -38,7 +46,9 @@ Routine rows include cognitiveComplexity and its contributing lines and costs. T
 
 To compare two revisions, produce a metrics report in each checkout for the same project and framework using the same tool version. Run:
 
-    dotnet tool run code-metrics -- compare base.json head.json changes.json
+```shell
+dotnet tool run code-metrics -- compare base.json head.json changes.json
+```
 
 The output lists added and removed signatures and routines with changed cognitive or branch scores. Each row gives the source location and both scores. A signature edit appears as removal and addition. A line move alone produces no change.
 
@@ -56,7 +66,9 @@ Commit a target file in the consuming repository. For example, this policy sets 
 }
 ```
 
-    dotnet tool run code-metrics -- check metrics.json targets.json violations.json
+```shell
+dotnet tool run code-metrics -- check metrics.json targets.json violations.json
+```
 
 Each bound is inclusive. Supply both bounds for a range, or set both to the same value for an exact target. Type metrics are coupling, cohesion, methods, pairs, connected, inheritanceDepth and directInterfaces. Routine metrics are parameters, sourceLines, branchComplexity and cognitiveComplexity. A null cohesion is inapplicable and skipped.
 
@@ -68,7 +80,9 @@ File-local types (including their nested types) are compared within their projec
 
 The optional final input to `check` is a violations file from the same project and framework. For example, capture existing violations once with the four-argument command above. Commit the reviewed violations alongside the policy and use a separate output file on subsequent runs.
 
-    dotnet tool run code-metrics -- check metrics.json targets.json regressions.json baseline-violations.json
+```shell
+dotnet tool run code-metrics -- check metrics.json targets.json regressions.json baseline-violations.json
+```
 
 A new symbol must meet the configured bounds. A matching symbol outside a bound passes while its value stays equal to or improves on the committed allowance. The matching key is the metric and fully qualified symbol, plus project-relative file for file-local types and their routines. The baseline records an absolute value. Lower the allowance for an improved upper-bound metric, raise it for an improved lower-bound metric, and remove an allowance once the symbol meets the target or disappears. Review these edits alongside the source change.
 
@@ -80,8 +94,10 @@ A routine metric can exclude specific project-relative directories. For example,
 
 Run a single policy against multiple restored projects from the repository root. Supply a UTF-8 text file with one repository-relative C# project path per line. Generate it from the repository's production roots or CI project selection. For example:
 
-    git ls-files 'src/**/*.csproj' 'tools/**/*.csproj' > projects.txt
-    dotnet tool run code-metrics -- scan projects.txt targets.json baselines TestResults/metrics
+```shell
+git ls-files 'src/**/*.csproj' 'tools/**/*.csproj' > projects.txt
+dotnet tool run code-metrics -- scan projects.txt targets.json baselines TestResults/metrics
+```
 
 For each project the command reads the original target frameworks from its restored `obj/project.assets.json` and measures every framework. `src/Widgets/Widgets.csproj` on `net11.0` writes `report.json` and `violations.json` under `TestResults/metrics/src/Widgets/Widgets.csproj/net11.0/`. Its optional allowance file is `baselines/src/Widgets/Widgets.csproj/net11.0.json`. A project without an allowance receives the full absolute check. Keep inputs outside the output directory. Review each allowance change. For different policies by role, submit a project list and targets for each role.
 

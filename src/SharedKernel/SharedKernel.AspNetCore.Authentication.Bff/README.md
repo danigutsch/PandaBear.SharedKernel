@@ -22,17 +22,17 @@ tested target for token exchange.
 - `UserTokenManager` and `AddUserTokenManagement`: per-session access, refresh and ID tokens, kept in `IDistributedCache`
   and protected with Data Protection, keyed by an opaque session id claim (`BffClaimTypes.SessionId`). The registration
   hooks the OpenID Connect and cookie schemes:
-  - a validated login starts the session from the token endpoint response (`SaveTokens` is not needed);
-  - `GetAccessToken` refreshes the access token with the refresh_token grant when it is within `RefreshBeforeExpiry`
-    (default one minute, which also absorbs clock skew) of expiring. Concurrent callers of one session share one refresh.
-    A rotated refresh token replaces the old one; an answer without one keeps it;
-  - a refresh rejected with `invalid_grant`, or an expired token without a refresh token, ends the token session and
-    returns the typed failure `UserTokenFailure.RefreshFailed`. The cookie is then rejected and signed out on the next
-    request (`RejectCookieWithoutTokenSession`). An identity provider that fails, times out or answers with another OAuth
-    error keeps the tokens for a retry and returns the stored access token while it has not expired, otherwise
-    `IdentityProviderUnavailable`;
-  - cookie sign-out removes the tokens and revokes the refresh token (RFC 7009) when discovery names a
-    `revocation_endpoint` (`RevokeRefreshTokenOnSignOut`).
+    - a validated login starts the session from the token endpoint response (`SaveTokens` is not needed);
+    - `GetAccessToken` refreshes the access token with the refresh_token grant when it is within `RefreshBeforeExpiry`
+      (default one minute, which also absorbs clock skew) of expiring. Concurrent callers of one session share one refresh.
+      A rotated refresh token replaces the old one; an answer without one keeps it;
+    - a refresh rejected with `invalid_grant`, or an expired token without a refresh token, ends the token session and
+      returns the typed failure `UserTokenFailure.RefreshFailed`. The cookie is then rejected and signed out on the next
+      request (`RejectCookieWithoutTokenSession`). An identity provider that fails, times out or answers with another OAuth
+      error keeps the tokens for a retry and returns the stored access token while it has not expired, otherwise
+      `IdentityProviderUnavailable`;
+    - cookie sign-out removes the tokens and revokes the refresh token (RFC 7009) when discovery names a
+      `revocation_endpoint` (`RevokeRefreshTokenOnSignOut`).
 - `AddUserAccessTokenHandler()`: an `HttpClient` handler that attaches the current user's access token.
 - `AddTokenExchangeHandler(audience, scope)`: an `HttpClient` handler that exchanges the user's access token for one
   audience (RFC 8693) and attaches the result. Exchanged tokens are cached per session and audience until they near

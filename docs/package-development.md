@@ -1,6 +1,5 @@
 # Package development and validation
 
-
 Install the SDK pinned in `global.json`. Provider integration tests require a working container runtime; NativeAOT checks also require the platform
 native build toolchain.
 
@@ -64,8 +63,7 @@ first-party portable PDBs bundled in the Packages and Versioning tools. Verify t
 against the downloaded artifact and check the report's manifest and revision before the separately authorized prerelease
 step. The Versioning tool can repeat the archive check offline.
 
-
-### Lock files
+## Lock files
 
 Lock files exist to make restores reproducible for the projects that build, test, and run in CI: tests, tools, samples, and benchmarks. A
 lock file is not packed and does not constrain consumers, so a library under `src` keeps one only when it is needed for the repository's
@@ -94,7 +92,7 @@ The `repository-quality` job of the validation workflow enforces the same rule o
 restores and builds the whole solution, `dotnet release verify-lock-coverage` reads the restored assets of every lock-free library and
 fails, naming `project: package@version`, for a pair that no committed lock resolves, or when a lock-free library has no restored assets.
 
-### Central package versions
+## Central package versions
 
 Every package version is declared in `Directory.Packages.props`. Project files reference packages without a version,
 and `CentralPackageVersionOverrideEnabled` is `false`, so NuGet rejects a `VersionOverride` at restore. When a group of
@@ -118,7 +116,7 @@ only that shape, and the samples it consumes set no selector property, so they g
 `PackageReference`, or a `NoWarn` without an explaining comment directly above it; see the
 [repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#msbuild-overrides).
 
-### Type placement
+## Type placement
 
 Put a type in the package nearest to its callers and its subject. A package with no dependencies is not a home for a type just
 because the type has none either: a reader looking for an object-storage or SQL rule looks in the object-storage or Entity Framework
@@ -130,7 +128,7 @@ is and record the options in an issue: a new package, such as `SharedKernel.Post
 owner's decision. Moving a public type changes its namespace, which
 follows the project, so it is a breaking (`!`) change that lists the old and new type in the pull request.
 
-### Provider packages
+## Provider packages
 
 Neutral capability packages reference no provider SDK: no Entity Framework Core, Npgsql, Dapper, Redis, broker or storage SDK, telemetry
 exporter, or consumer infrastructure. A provider adapter is a separate package named for the capability first and the provider second,
@@ -141,7 +139,7 @@ adapter only for an existing neutral contract, a real integration use case, and 
 adapters or umbrella provider packages. The host owns provider configuration, authentication, retry and timeout policy, schemas,
 migrations, read models, retention, and operational decisions.
 
-### Persistence mapping
+## Persistence mapping
 
 Domain packages do not reference Entity Framework Core. Infrastructure adapters own model configuration, backing fields, value converters,
 and materialization; reusable mechanics live in provider packages such as `SharedKernel.Domain.EntityFrameworkCore`, and consumers own
@@ -150,7 +148,7 @@ properties, and keep a private parameterless constructor only where navigations,
 Do not hide `CS8618` with blanket `null!` initializers or a generator; scope any unavoidable suppression narrowly under the
 [warning policy](ci/warning-policy.md).
 
-### Package requirements
+## Package requirements
 
 Every packable project sets `PackageId` (`PandaBear.` plus the project name), `PackageTags`, and `Description`, ships a `README.md` next to the
 project file, and packs it through `PackageReadmeFile`. `Directory.Build.props` supplies the MIT license expression, the repository URL, type,
@@ -164,7 +162,7 @@ each property only when the consumer has not. `PandaBear.SharedKernel.OpenApi` d
 
 Every package builds one target framework, so package validation is off. A package with several frameworks would set `EnablePackageValidation`; without `PackageValidationBaselineVersion` it runs only the compatible-framework check (CP0002). The baseline validator stays off: it compares a package with a previously released stable version, and no stable version exists while all packages are preview. Set `PackageValidationBaselineVersion` when the first stable release is authorized.
 
-### Source generator packages
+## Source generator packages
 
 Source generators follow one contract:
 
@@ -182,7 +180,7 @@ Source generators follow one contract:
 
 Convention tests check the README, the generated-file header, and `#nullable enable` for every generator project.
 
-### Package-consumption tests
+## Package-consumption tests
 
 `tests/SharedKernel.Testing.Packaging` holds the generic helpers: `NuGetPackageBuilder`, `DotNetCli`, and
 `PackageConsumptionWorkspace`, which writes consumer projects that restore only from a local feed. Put code in that project when it knows

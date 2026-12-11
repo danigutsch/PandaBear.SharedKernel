@@ -36,12 +36,12 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Build the command tree with [System.CommandLine](https://learn.microsoft.com/dotnet/standard/commandline/). It
   has no transitive packages on .NET 8 or later and supports trimming and AOT.
 - Follow the [design guidance](https://learn.microsoft.com/dotnet/standard/commandline/design-guidance):
-  - Names are lowercase kebab-case.
-  - Leaf commands are verbs. A command with subcommands only groups them.
-  - Options are nouns that give the command parameters, never a different action. `--help` and `--version` are
-    the exceptions.
-  - Short aliases are rare. `-o/--output`, `-v/--verbosity`, and `-i/--interactive` keep their conventional
-    meanings.
+    - Names are lowercase kebab-case.
+    - Leaf commands are verbs. A command with subcommands only groups them.
+    - Options are nouns that give the command parameters, never a different action. `--help` and `--version` are
+      the exceptions.
+    - Short aliases are rare. `-o/--output`, `-v/--verbosity`, and `-i/--interactive` keep their conventional
+      meanings.
 - Required options set [`Required = true`](https://learn.microsoft.com/dotnet/standard/commandline/syntax#required-options).
 - Use System.CommandLine defaults for help, version, response files, POSIX bundling, and parse errors. A tool
   that changes a default explains why in a comment next to the change. Help names the root command after the

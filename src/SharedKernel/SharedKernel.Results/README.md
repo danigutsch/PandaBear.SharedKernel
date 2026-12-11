@@ -28,7 +28,7 @@ public static class Example
 }
 ```
 
-## Generic code over Result and Result<T>
+## Generic code over `Result` and `Result<T>`
 
 `Result` and `Result<T>` implement `IResultLike<TSelf>`: status, `IsFailure`, `ErrorDetails`/`TryGetError`, plus static factories
 (`FromError`, `Invalid`, `NotFound`, `Unauthorized`, `Forbidden`, `Conflict`, `Error`, `CriticalError`, `Unavailable`). Constrain generic code with

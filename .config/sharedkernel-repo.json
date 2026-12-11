@@ -160,6 +160,38 @@
     "src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj",
     "src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj"
   ],
+  "links": {
+    "include": [
+      "AGENTS.md",
+      "CONTRIBUTING.md",
+      "NOTICE.md",
+      "README.md",
+      "SECURITY.md",
+      "LICENSE.txt",
+      "LICENSE.ViajantesTurismo.txt",
+      ".agents/*.md",
+      ".github/*.md",
+      "benchmarks/*.md",
+      "docs/*.md",
+      "provenance/*.md",
+      "samples/*.md",
+      "src/*.md",
+      "tests/*.md",
+      "tools/*.md"
+    ],
+    "exclude": [
+      ".git/*",
+      "*/.git/*",
+      ".worktrees/*",
+      "*/.worktrees/*",
+      "bin/*",
+      "*/bin/*",
+      "obj/*",
+      "*/obj/*",
+      "TestResults/*",
+      "*/TestResults/*"
+    ]
+  },
   "targetFrameworks": {
     "frameworkProperties": "Directory.Build.props",
     "projects": [

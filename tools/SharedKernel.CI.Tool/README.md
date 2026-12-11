@@ -707,16 +707,16 @@ dotnet tool run ci -- verify-restore-warnings --log restore.log --report restore
   leaves the lower severities out of the log, so this command cannot see them.
 - An audit that could not run blocks too, because it must not look like a clean audit: the restore passes, but nothing
   was checked against the advisories.
-  - [`NU1900`](https://learn.microsoft.com/nuget/reference/errors-and-warnings/nu1900): NuGet could not get the
-    vulnerability data from a source ("Error occurred while getting package vulnerability data"), or a source returned an
-    advisory with an invalid severity ("has a known unknown severity vulnerability"). The second form names a package and
-    is named `NU1900 <package> <version>`. The first names neither a package nor a source, and the rest of its text is an
-    error message from the network or the feed, so it is named `NU1900 source`.
-  - [`NU1905`](https://learn.microsoft.com/nuget/reference/errors-and-warnings/nu1905): a source in the `auditSources` of
-    `NuGet.Config` did not provide vulnerability data. It is named `NU1905 source <name>` with the source name that NuGet
-    quotes, or `NU1905 source` when the name has a character outside letters, digits, space, and `._:/-`, so credentials
-    in a source URL are never copied. Microsoft suggests the same for builds: treat `NU1905` as an error "to cause build
-    failures when vulnerability checks could not be performed".
+    - [`NU1900`](https://learn.microsoft.com/nuget/reference/errors-and-warnings/nu1900): NuGet could not get the
+      vulnerability data from a source ("Error occurred while getting package vulnerability data"), or a source returned an
+      advisory with an invalid severity ("has a known unknown severity vulnerability"). The second form names a package and
+      is named `NU1900 <package> <version>`. The first names neither a package nor a source, and the rest of its text is an
+      error message from the network or the feed, so it is named `NU1900 source`.
+    - [`NU1905`](https://learn.microsoft.com/nuget/reference/errors-and-warnings/nu1905): a source in the `auditSources` of
+      `NuGet.Config` did not provide vulnerability data. It is named `NU1905 source <name>` with the source name that NuGet
+      quotes, or `NU1905 source` when the name has a character outside letters, digits, space, and `._:/-`, so credentials
+      in a source URL are never copied. Microsoft suggests the same for builds: treat `NU1905` as an error "to cause build
+      failures when vulnerability checks could not be performed".
 
   Restore again once the audit source answers, or record a reviewed exception for the rule and the `source` subject.
   NuGet raises `NU1905` only for `auditSources`; without them it audits against the package sources, and a source that
@@ -802,9 +802,9 @@ and that every `BREAKING CHANGE` or `BREAKING-CHANGE` footer has a description. 
 - `--file <path>` reads a commit message file as UTF-8, as git passes it to a `commit-msg` hook. Trailing whitespace
   is ignored, the `# ------------------------ >8 ------------------------` line that `git commit -v` writes ends the
   message, and lines that start with `#` after optional whitespace are comments. The first remaining non-blank line
-  is the header. The check skips the `fixup! `, `amend! `, and `squash! ` prefixes that `git commit --fixup` and
+  is the header. The check skips the `fixup!`, `amend!`, and `squash!` prefixes, each with its trailing space, that `git commit --fixup` and
   `--squash` write for `git rebase --autosquash`, so the subject after them must pass. A header that starts with
-  `Merge `, `Revert `, or `Reapply `, as git writes for merge commits, reverts, and reverts of reverts, passes.
+  `Merge`, `Revert`, or `Reapply` and a space, as git writes for merge commits, reverts, and reverts of reverts, passes.
 
 Errors are fixed text and never repeat the title or message.
 

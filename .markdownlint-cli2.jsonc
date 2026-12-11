@@ -1,0 +1,43 @@
+{
+  // The Markdown style of the repository documentation, shared with the ViajantesTurismo repository.
+  "config": {
+    "default": true,
+    "MD003": { "style": "atx" },
+    "MD004": { "style": "dash" },
+    "MD007": { "indent": 4 },
+    // Off: the root AGENTS.md, CONTRIBUTING.md, and many package READMEs keep each paragraph on one line, so a
+    // fixed line length is not part of this repository's Markdown style.
+    "MD013": false,
+    "MD024": { "siblings_only": true },
+    "MD025": true,
+    "MD026": { "punctuation": ".,;:!" },
+    "MD029": { "style": "ordered" },
+    "MD030": {
+      "ul_single": 1,
+      "ul_multi": 1,
+      "ol_single": 1,
+      "ol_multi": 1
+    },
+    "MD033": {
+      "allowed_elements": ["details", "summary", "br", "img", "kbd", "sub", "sup"]
+    },
+    "MD035": { "style": "---" },
+    "MD041": false,
+    "MD046": { "style": "fenced" },
+    "MD048": { "style": "backtick" }
+  },
+  "ignores": [
+    // Roslyn release tracking owns the format of these files.
+    "**/AnalyzerReleases.*.md",
+    "**/BenchmarkDotNet.Artifacts/**",
+    "**/node_modules/**",
+    "**/bin/**",
+    "**/obj/**",
+    "**/TestResults/**",
+    "**/logs/**",
+    ".tmp/**",
+    ".worktrees/**",
+    ".idea/**",
+    ".vs/**"
+  ]
+}
