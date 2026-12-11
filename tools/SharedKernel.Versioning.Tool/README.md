@@ -216,8 +216,13 @@ provided no vulnerability data). Without an audit source NuGet audits against th
 `--framework <tfm>` (`consume-candidate`, `consume-packages`, `validate-candidate`) names a target framework to build the
 consumers for, such as `net11.0`; repeat it for several. Without it, the tool consumes the framework(s) set in the repository root's `Directory.Build.props` (`TargetFrameworks`, else `TargetFramework`, with `$(Name)` references resolved in that file) and fails naming the file when that setting is missing or conditional. A value must be `net` plus
 `<major>.<minor>` in lowercase, listed once. The restore, locked restore, build, run, and optional NativeAOT publish run once per
-framework, each in its own workspace and package cache, with the central package versions that a project of that framework
-uses, and a failure names the framework. The manifest records
+framework, each in its own workspace and package cache, with the central package versions that each sample's consumer project
+of that framework uses, and a failure names the framework. A `PackageVersion` item of `Directory.Packages.props`, or its item
+group, applies when it has no condition or one comparison `'$(Property)' == 'value'` or `'$(Property)' != 'value'` that holds
+for the consumer project: the comparison ignores case, `TargetFramework` is the consumed framework, and a property that the
+project does not set is empty, so an item selected with `== 'true'` is skipped and its `!= 'true'` counterpart applies.
+Consumption fails on any other condition, on a condition that tests a property the project sets conditionally, in a target or
+from another value, and on a package that two applying items include. The SDK's own properties are not read. The manifest records
 the consumed frameworks beside the result, as `<platform>PackageConsumptionFrameworks` and, with `--aot`,
 `<platform>NativeAotFrameworks`; `merge-evidence` copies them with the result. The SDK must be able to build each framework.
 `--candidate-directory` must contain exactly one `candidate.json`, searched recursively. `consume-packages` runs

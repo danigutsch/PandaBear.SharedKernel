@@ -104,6 +104,9 @@ projects needs another version than the rest, `Directory.Packages.props` declare
 does for target frameworks, and the project sets the property that selects its version. Items evaluate after every
 property, so the condition sees properties that the project file sets
 ([MSBuild evaluation](https://learn.microsoft.com/visualstudio/msbuild/build-process-overview#evaluation-phase)).
+Write each condition as one `'$(Property)' == 'value'` or `'$(Property)' != 'value'` comparison: package consumption reads
+only that shape, and the samples it consumes set no selector property, so they get the `!= 'true'` versions (see the
+[Versioning tool README](../tools/SharedKernel.Versioning.Tool/README.md#candidates)).
 
 | Property | Version | Why |
 | --- | --- | --- |
