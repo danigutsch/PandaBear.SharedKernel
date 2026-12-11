@@ -16,7 +16,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 {
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
 
-    private const string TestingCategory = "Testing";
+    /// <summary>The category of every testing diagnostic.</summary>
+    internal const string TestingCategory = "Testing";
     private const string ArrangeMarker = "Arrange";
     private const string ActMarker = "Act";
     private const string AssertMarker = "Assert";
@@ -161,7 +162,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [ActivityListenerSourceIdentityRule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule, UnconditionalSkipRule, FixedDurationDelayRule];
+        [ActivityListenerSourceAnalysis.Rule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule, UnconditionalSkipAnalysis.Rule, FixedDurationDelayAnalysis.Rule];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -173,7 +174,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(AnalyzeListenerAssignment, OperationKind.SimpleAssignment);
+        context.RegisterOperationAction(ActivityListenerSourceAnalysis.Analyze, OperationKind.SimpleAssignment);
         context.RegisterSyntaxNodeAction(
             AnalyzePragmaDirective,
             SyntaxKind.PragmaWarningDirectiveTrivia);
@@ -205,8 +206,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
             RegisterStringWriterNewLineAnalysis(compilationContext);
             RegisterDirectDependencyInjectionAnalysis(compilationContext);
             RegisterPlaywrightFixedDelayAnalysis(compilationContext);
-            RegisterUnconditionalSkipAnalysis(compilationContext);
-            RegisterFixedDurationDelayAnalysis(compilationContext);
+            UnconditionalSkipAnalysis.Initialize(compilationContext);
+            FixedDurationDelayAnalysis.Initialize(compilationContext);
         });
     }
 

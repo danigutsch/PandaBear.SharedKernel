@@ -36,7 +36,7 @@ internal static class PragmaToSuppressMessageCodeFix
             || Justification(document, directive) is not { } justification
             || PragmaWarningEdit.Target(directive) is not { } target
             || Member(target) is not { } member
-            || Categories(document.Project, codes) is not { } categories)
+            || DiagnosticCategories.Find(document.Project, codes) is not { } categories)
         {
             return;
         }
@@ -78,26 +78,4 @@ internal static class PragmaToSuppressMessageCodeFix
         target.AncestorsAndSelf()
             .OfType<MemberDeclarationSyntax>()
             .FirstOrDefault(static member => member is not (BaseNamespaceDeclarationSyntax or GlobalStatementSyntax));
-
-    // SuppressMessage requires a category; the analyzers loaded for the project declare it for each diagnostic they report.
-    private static string[]? Categories(Project project, IReadOnlyList<string> codes)
-    {
-        var categories = project.AnalyzerReferences
-            .SelectMany(static reference => reference.GetAnalyzers(LanguageNames.CSharp))
-            .SelectMany(static analyzer => analyzer.SupportedDiagnostics)
-            .GroupBy(static descriptor => descriptor.Id, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(static group => group.Key, static group => group.First().Category, StringComparer.OrdinalIgnoreCase);
-        var result = new string[codes.Count];
-        for (var index = 0; index < codes.Count; index++)
-        {
-            if (!categories.TryGetValue(codes[index], out var category))
-            {
-                return null;
-            }
-
-            result[index] = category;
-        }
-
-        return result;
-    }
 }

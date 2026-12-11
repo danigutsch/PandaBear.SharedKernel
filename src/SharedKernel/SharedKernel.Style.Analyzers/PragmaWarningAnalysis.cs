@@ -5,9 +5,14 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace SharedKernel.Style.Analyzers;
 
-public sealed partial class StyleAnalyzer
+/// <summary>
+/// Reports a <c>#pragma warning disable</c> without a trailing justification comment (SKSTYLE025) and one inside the file's code
+/// that no later directive restores (SKSTYLE026).
+/// </summary>
+internal static class PragmaWarningAnalysis
 {
-    private static readonly DiagnosticDescriptor PragmaJustificationRule = new(
+    /// <summary>The SKSTYLE025 descriptor.</summary>
+    internal static readonly DiagnosticDescriptor JustificationRule = new(
         StyleDiagnosticIds.PragmaJustification,
         title: "Justify a disabled warning",
         messageFormat: "Explain in a comment after '#pragma warning disable {0}' on the same line why the warning does not apply: {1}",
@@ -17,7 +22,8 @@ public sealed partial class StyleAnalyzer
         description: "A '#pragma warning disable' directive must end with a '//' comment on the same line that explains why the warning does not apply. An empty comment and a configured placeholder are reported. Restore directives need no comment.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle025");
 
-    private static readonly DiagnosticDescriptor UnrestoredPragmaRule = new(
+    /// <summary>The SKSTYLE026 descriptor.</summary>
+    internal static readonly DiagnosticDescriptor UnrestoredRule = new(
         StyleDiagnosticIds.UnrestoredPragma,
         title: "Restore a disabled warning in the same file",
         messageFormat: "'#pragma warning disable {0}' stays in effect to the end of the file; add '#pragma warning restore' after the code that needs it",
@@ -27,7 +33,12 @@ public sealed partial class StyleAnalyzer
         description: "A '#pragma warning disable' directive inside a file's code should be followed by a matching restore, so the suppression covers only the code that needs it. A disable before the file's first namespace, type, or statement is a deliberate whole-file scope and needs no restore.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle026");
 
-    private static void AnalyzePragmaWarnings(SyntaxTreeAnalysisContext context)
+    /// <summary>Registers the analysis for the compilation.</summary>
+    /// <param name="context">The compilation start context.</param>
+    internal static void Initialize(CompilationStartAnalysisContext context) =>
+        context.RegisterSyntaxTreeAction(Analyze);
+
+    private static void Analyze(SyntaxTreeAnalysisContext context)
     {
         var root = context.Tree.GetRoot(context.CancellationToken);
         if (!root.ContainsDirectives)
@@ -42,13 +53,13 @@ public sealed partial class StyleAnalyzer
                 && pragma.DisableOrRestoreKeyword.IsKind(SyntaxKind.DisableKeyword)
                 && policy.Reject(TrailingComment(pragma)) is { } rejection)
             {
-                context.ReportDiagnostic(Diagnostic.Create(PragmaJustificationRule, pragma.GetLocation(), DescribeCodes(PragmaWarningScope.Codes(pragma)), rejection));
+                context.ReportDiagnostic(Diagnostic.Create(JustificationRule, pragma.GetLocation(), DescribeCodes(PragmaWarningScope.Codes(pragma)), rejection));
             }
         }
 
         foreach (var (pragma, codes) in PragmaWarningScope.Unrestored(root))
         {
-            context.ReportDiagnostic(Diagnostic.Create(UnrestoredPragmaRule, pragma.GetLocation(), DescribeCodes(codes)));
+            context.ReportDiagnostic(Diagnostic.Create(UnrestoredRule, pragma.GetLocation(), DescribeCodes(codes)));
         }
     }
 

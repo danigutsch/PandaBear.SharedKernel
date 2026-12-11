@@ -31,34 +31,9 @@ internal static class PragmaWarningScope
         var open = new Dictionary<string, List<PragmaWarningDirectiveTriviaSyntax>>(StringComparer.OrdinalIgnoreCase);
         for (var directive = root.GetFirstDirective(); directive is not null; directive = directive.GetNextDirective())
         {
-            if (directive is not PragmaWarningDirectiveTriviaSyntax pragma)
+            if (directive is PragmaWarningDirectiveTriviaSyntax pragma)
             {
-                continue;
-            }
-
-            var codes = Codes(pragma);
-            if (pragma.DisableOrRestoreKeyword.IsKind(SyntaxKind.DisableKeyword))
-            {
-                foreach (var code in codes.IsEmpty ? [AllWarnings] : codes)
-                {
-                    if (!open.TryGetValue(code, out var directives))
-                    {
-                        open[code] = directives = [];
-                    }
-
-                    directives.Add(pragma);
-                }
-            }
-            else if (codes.IsEmpty)
-            {
-                open.Clear();
-            }
-            else
-            {
-                foreach (var code in codes)
-                {
-                    _ = open.Remove(code);
-                }
+                Apply(open, pragma);
             }
         }
 
@@ -69,6 +44,40 @@ internal static class PragmaWarningScope
             .GroupBy(static item => item.Directive)
             .OrderBy(static group => group.Key.SpanStart)
             .Select(group => (group.Key, group.Select(static item => item.Code).OrderBy(code => Order(group.Key, code)).ToImmutableArray()))];
+    }
+
+    // Opens each code a disable names, or every warning when it names none; a restore closes the codes it names, or all of them.
+    private static void Apply(Dictionary<string, List<PragmaWarningDirectiveTriviaSyntax>> open, PragmaWarningDirectiveTriviaSyntax pragma)
+    {
+        var codes = Codes(pragma);
+        if (pragma.DisableOrRestoreKeyword.IsKind(SyntaxKind.DisableKeyword))
+        {
+            Open(open, pragma, codes.IsEmpty ? [AllWarnings] : codes);
+        }
+        else if (codes.IsEmpty)
+        {
+            open.Clear();
+        }
+        else
+        {
+            foreach (var code in codes)
+            {
+                _ = open.Remove(code);
+            }
+        }
+    }
+
+    private static void Open(Dictionary<string, List<PragmaWarningDirectiveTriviaSyntax>> open, PragmaWarningDirectiveTriviaSyntax pragma, ImmutableArray<string> codes)
+    {
+        foreach (var code in codes)
+        {
+            if (!open.TryGetValue(code, out var directives))
+            {
+                open[code] = directives = [];
+            }
+
+            directives.Add(pragma);
+        }
     }
 
     /// <summary>Returns the warning codes a directive names, with a bare number written as the compiler warning <c>CS</c> code.</summary>

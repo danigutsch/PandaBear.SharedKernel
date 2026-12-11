@@ -5,13 +5,15 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace SharedKernel.Style.Analyzers;
 
-public sealed partial class StyleAnalyzer
+/// <summary>Reports a <c>SuppressMessage</c> or <c>UnconditionalSuppressMessage</c> attribute without a real justification (SKSTYLE024).</summary>
+internal static class SuppressionJustificationAnalysis
 {
     private const string SuppressMessageName = "SuppressMessage";
     private const string UnconditionalSuppressMessageName = "UnconditionalSuppressMessage";
     private const string JustificationArgumentName = "Justification";
 
-    private static readonly DiagnosticDescriptor SuppressionJustificationRule = new(
+    /// <summary>The SKSTYLE024 descriptor.</summary>
+    internal static readonly DiagnosticDescriptor Rule = new(
         StyleDiagnosticIds.SuppressionJustification,
         title: "Justify a suppressed diagnostic",
         messageFormat: "Give the suppression of '{0}' a Justification that explains it: {1}",
@@ -21,19 +23,18 @@ public sealed partial class StyleAnalyzer
         description: "A SuppressMessage or UnconditionalSuppressMessage attribute, including an assembly-level one in GlobalSuppressions.cs, must set Justification to a text that explains why the diagnostic does not apply. A missing, empty, or white-space justification and a configured placeholder such as <Pending> are reported. A constant is read through its value.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle024");
 
-    private static void RegisterJustificationRules(CompilationStartAnalysisContext context)
+    /// <summary>Registers the analysis for the compilation.</summary>
+    /// <param name="context">The compilation start context.</param>
+    internal static void Initialize(CompilationStartAnalysisContext context)
     {
         var suppressMessage = context.Compilation.GetTypeByMetadataName("System.Diagnostics.CodeAnalysis.SuppressMessageAttribute");
         var unconditionalSuppressMessage = context.Compilation.GetTypeByMetadataName("System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute");
-        context.RegisterSyntaxNodeAction(AnalyzeEmptyCatch, SyntaxKind.CatchClause);
         context.RegisterSyntaxNodeAction(
-            syntaxContext => AnalyzeSuppressionJustification(syntaxContext, suppressMessage, unconditionalSuppressMessage),
+            syntaxContext => Analyze(syntaxContext, suppressMessage, unconditionalSuppressMessage),
             SyntaxKind.Attribute);
-        context.RegisterSyntaxTreeAction(AnalyzePragmaWarnings);
-        context.RegisterSyntaxNodeAction(AnalyzeDynamicType, SyntaxKind.IdentifierName);
     }
 
-    private static void AnalyzeSuppressionJustification(
+    private static void Analyze(
         SyntaxNodeAnalysisContext context,
         INamedTypeSymbol? suppressMessage,
         INamedTypeSymbol? unconditionalSuppressMessage)
@@ -63,7 +64,7 @@ public sealed partial class StyleAnalyzer
             && context.SemanticModel.GetConstantValue(positional[1].Expression, context.CancellationToken) is { HasValue: true, Value: string id }
             ? id
             : "the diagnostic";
-        context.ReportDiagnostic(Diagnostic.Create(SuppressionJustificationRule, attribute.GetLocation(), checkId, rejection));
+        context.ReportDiagnostic(Diagnostic.Create(Rule, attribute.GetLocation(), checkId, rejection));
     }
 
     // Binding every attribute would be wasteful; a suppression is named directly or through a using alias in the same file.

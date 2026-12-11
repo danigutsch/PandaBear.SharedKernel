@@ -6,9 +6,11 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace SharedKernel.Style.Analyzers;
 
-public sealed partial class StyleAnalyzer
+/// <summary>Reports an empty catch block without a comment that explains why the exception is ignored (SKSTYLE023).</summary>
+internal static class EmptyCatchAnalysis
 {
-    private static readonly DiagnosticDescriptor EmptyCatchJustificationRule = new(
+    /// <summary>The SKSTYLE023 descriptor.</summary>
+    internal static readonly DiagnosticDescriptor Rule = new(
         StyleDiagnosticIds.EmptyCatchJustification,
         title: "Explain an empty catch block",
         messageFormat: "Explain in a comment inside this empty catch block why the exception is ignored: {0}",
@@ -18,7 +20,12 @@ public sealed partial class StyleAnalyzer
         description: "An empty catch block discards an exception without a trace. A comment inside the block, or after its closing brace on the same line, must say why that is correct. The comment must reach a configurable minimum length and must not be a placeholder.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle023");
 
-    private static void AnalyzeEmptyCatch(SyntaxNodeAnalysisContext context)
+    /// <summary>Registers the analysis for the compilation.</summary>
+    /// <param name="context">The compilation start context.</param>
+    internal static void Initialize(CompilationStartAnalysisContext context) =>
+        context.RegisterSyntaxNodeAction(Analyze, SyntaxKind.CatchClause);
+
+    private static void Analyze(SyntaxNodeAnalysisContext context)
     {
         var catchClause = (CatchClauseSyntax)context.Node;
         if (catchClause.Block.Statements.Count != 0)
@@ -38,7 +45,7 @@ public sealed partial class StyleAnalyzer
 
         if (rejection is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(EmptyCatchJustificationRule, catchClause.CatchKeyword.GetLocation(), rejection));
+            context.ReportDiagnostic(Diagnostic.Create(Rule, catchClause.CatchKeyword.GetLocation(), rejection));
         }
     }
 

@@ -33,8 +33,8 @@ internal static class StaticTypeForDynamicCodeFix
             || model.GetDeclaredSymbol(variable, ct) is not ILocalSymbol local
             || model.GetTypeInfo(initializer, ct).Type is not { TypeKind: not (TypeKind.Dynamic or TypeKind.Error) } staticType
             || staticType.IsAnonymousType
-            || Uses(scope, local, staticType, model, ct) is not { } calls
-            || (calls.Exists(static call => call.Candidates.Length > 1) && !IsExactRuntimeType(staticType, initializer, scope, local, model, ct)))
+            || DynamicLocalCalls.Find(scope, local, staticType, model, ct) is not { } calls
+            || (calls.Exists(static call => call.Candidates.Length > 1) && !DynamicLocalCalls.HasExactRuntimeType(staticType, initializer, scope, local, model, ct)))
         {
             return;
         }
@@ -57,83 +57,6 @@ internal static class StaticTypeForDynamicCodeFix
             diagnostic);
     }
 
-    // Returns the calls the local is passed to, in document order, or null when the local is used in any other way.
-    private static List<(SyntaxNode Node, string[] Candidates)>? Uses(BlockSyntax scope, ILocalSymbol local, ITypeSymbol staticType, SemanticModel model, CancellationToken ct)
-    {
-        var calls = new List<(SyntaxNode Node, string[] Candidates)>();
-        foreach (var reference in scope.DescendantNodes().OfType<IdentifierNameSyntax>())
-        {
-            if (reference.Identifier.ValueText != local.Name
-                || !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(reference, ct).Symbol, local))
-            {
-                continue;
-            }
-
-            if (reference.Parent is AssignmentExpressionSyntax { Parent: ExpressionStatementSyntax } assignment
-                && assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
-                && assignment.Left == reference
-                && SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(assignment.Right, ct).Type, staticType))
-            {
-                continue;
-            }
-
-            if (reference.Parent is not ArgumentSyntax { RefKindKeyword.RawKind: 0, Parent: ArgumentListSyntax { Parent: { } call } }
-                || !IsResultKept(call)
-                || Candidates(model.GetSymbolInfo(call, ct)) is not { Length: > 0 } candidates)
-            {
-                return null;
-            }
-
-            if (!calls.Exists(existing => existing.Node == call))
-            {
-                calls.Add((call, [.. candidates.OfType<IMethodSymbol>().Select(static method => CandidateId(method))]));
-            }
-        }
-
-        calls.Sort(static (left, right) => left.Node.SpanStart.CompareTo(right.Node.SpanStart));
-        return calls;
-    }
-
-    // With one applicable overload the compiler names it as the symbol; with several, the runtime binder chooses among the candidates.
-    private static ImmutableArray<ISymbol> Candidates(SymbolInfo info) =>
-        info.Symbol is IMethodSymbol method
-            ? [method]
-            : info.CandidateReason == CandidateReason.LateBound ? info.CandidateSymbols : [];
-
-    // A dynamic call is itself dynamic; a static call keeps the meaning of the surrounding code only when its result is discarded
-    // or converted to an explicitly declared type. A constructor call has the static type of the object it creates either way.
-    private static bool IsResultKept(SyntaxNode call) => call switch
-    {
-        BaseObjectCreationExpressionSyntax => true,
-        InvocationExpressionSyntax { Parent: ExpressionStatementSyntax } => true,
-        InvocationExpressionSyntax { Parent: AwaitExpressionSyntax { Parent: ExpressionStatementSyntax } } => true,
-        InvocationExpressionSyntax { Parent: EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } } } =>
-            !declaration.Type.IsVar && declaration.Type is not IdentifierNameSyntax { Identifier.ValueText: "dynamic" },
-        _ => false,
-    };
-
-    // With several overloads, the runtime binder chooses by the value's run-time type, which equals the static type only for a
-    // non-nullable value type or a sealed type whose values are never null.
-    private static bool IsExactRuntimeType(ITypeSymbol type, ExpressionSyntax initializer, BlockSyntax scope, ILocalSymbol local, SemanticModel model, CancellationToken ct)
-    {
-        if (type.IsValueType)
-        {
-            return type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T;
-        }
-
-        if (!type.IsSealed)
-        {
-            return false;
-        }
-
-        var values = scope.DescendantNodes().OfType<AssignmentExpressionSyntax>()
-            .Where(assignment => SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left, ct).Symbol, local))
-            .Select(static assignment => assignment.Right)
-            .Prepend(initializer);
-        return values.All(static value => value is BaseObjectCreationExpressionSyntax or InterpolatedStringExpressionSyntax or ArrayCreationExpressionSyntax
-            or LiteralExpressionSyntax { RawKind: not (int)SyntaxKind.NullLiteralExpression and not (int)SyntaxKind.DefaultLiteralExpression });
-    }
-
     private static async Task<bool> BindsToCandidates(Document updated, List<(SyntaxNode Node, string[] Candidates)> calls, CancellationToken ct)
     {
         var root = await updated.GetSyntaxRootAsync(ct).ConfigureAwait(false);
@@ -147,11 +70,6 @@ internal static class StaticTypeForDynamicCodeFix
         return rewritten.Length == calls.Count
             && rewritten.Zip(calls, (node, call) => (node, call.Candidates))
                 .All(pair => model.GetSymbolInfo(pair.node, ct).Symbol is IMethodSymbol bound
-                    && pair.Candidates.Contains(CandidateId(bound), StringComparer.Ordinal));
+                    && pair.Candidates.Contains(DynamicLocalCalls.CandidateId(bound), StringComparer.Ordinal));
     }
-
-    // The rewritten document binds in a new compilation, whose source symbols never equal the original ones, so the overloads are
-    // compared by their documentation comment IDs.
-    private static string CandidateId(IMethodSymbol method) =>
-        method.OriginalDefinition.GetDocumentationCommentId() ?? method.OriginalDefinition.ToDisplayString();
 }
