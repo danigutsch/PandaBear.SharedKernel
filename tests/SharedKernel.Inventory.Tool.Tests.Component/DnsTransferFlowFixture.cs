@@ -59,8 +59,15 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
     /// <summary>Queues both independent disposable sessions.</summary>
     internal void Login()
     {
-        _primary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","token":"first-session"}""");
-        _secondary.EnqueueJson(BadSecondaryCredential ? HttpStatusCode.Forbidden : HttpStatusCode.OK, """{"status":"ok","token":"second-session"}""");
+        _primary.EnqueueJson(HttpStatusCode.OK, TechnitiumLogin.Json("first-session"));
+        _secondary.EnqueueJson(BadSecondaryCredential ? HttpStatusCode.Forbidden : HttpStatusCode.OK, TechnitiumLogin.Json("second-session"));
+    }
+
+    /// <summary>Queues a primary session whose account holds Administration rights, and an ordinary secondary session, then the primary logout.</summary>
+    internal void LoginWithAdministration()
+    {
+        _primary.EnqueueJson(HttpStatusCode.OK, TechnitiumLogin.Json("first-session", (true, false, false)));
+        _primary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
     }
 
     /// <summary>Queues both authority settings and zone snapshots.</summary>
@@ -123,7 +130,7 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         var result = await root.Parse(["dns-transfer", mode, "--records", _file, "--primary-api", _pair.PrimaryOrigin, "--secondary-api", _pair.SecondaryOrigin,
-                "--primary-address", _pair.PrimaryAddress, "--secondary-address", _pair.SecondaryAddress, "--key-name", _pair.KeyName])
+                "--primary-address", _pair.PrimaryAddress, "--secondary-address", _pair.SecondaryAddress, "--key-name", _pair.KeyName, "--primary-user", "primary-service", "--secondary-user", "secondary-service"])
             .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         var value = output.ToString();
         return (result, value.Length == 0 ? [] : JsonNode.Parse(value)!.AsObject(), error.ToString());

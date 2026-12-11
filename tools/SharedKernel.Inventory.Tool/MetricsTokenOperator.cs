@@ -86,7 +86,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             using var open = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var session = new TechnitiumApi(http);
-            await session.Login(site.Admin.User, password, ct).ConfigureAwait(false);
+            await session.LoginAsAdministrator(site.Admin.User, password, ct).ConfigureAwait(false);
             try
             {
                 return await Create(io, new(session, new(open)), new(http), site, destination, ct).ConfigureAwait(false);

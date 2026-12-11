@@ -78,13 +78,32 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
     }
 
     /// <summary>Queues a disposable administrative session without logging its value.</summary>
-    internal void Login() => Api.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","token":"disposable-session"}""");
+    internal void Login() => Api.EnqueueJson(HttpStatusCode.OK, TechnitiumLogin.Json("disposable-session"));
 
-    /// <summary>Queues a native zone listing.</summary>
+    /// <summary>Queues a native zone listing; without a type the zone is unlisted and the follow-up read answers as the server does for an absent zone.</summary>
     internal void Zones(string? type)
     {
         var listed = type is null ? "" : """{"name":"workshop.test","type":"TYPE"}""".Replace("TYPE", type, StringComparison.Ordinal);
         Api.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","response":{"zones":[ZONES]}}""".Replace("ZONES", listed, StringComparison.Ordinal));
+        if (type is null)
+        {
+            Api.EnqueueJson(HttpStatusCode.OK, """{"status":"error","errorMessage":"No such zone was found for: workshop.test"}""");
+        }
+    }
+
+    /// <summary>Queues a listing that omits the zone and the read answer the server gives an account that may not view it.</summary>
+    internal void HiddenZone()
+    {
+        Api.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","response":{"zones":[]}}""");
+        Api.EnqueueJson(HttpStatusCode.OK, """{"status":"error","errorMessage":"Access was denied."}""");
+    }
+
+    /// <summary>Queues a listing that omits the zone and an unexpected answer to the follow-up read.</summary>
+    /// <param name="answer">The native JSON answer to the read.</param>
+    internal void UnlistedZoneAnswer(string answer)
+    {
+        Api.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","response":{"zones":[]}}""");
+        Api.EnqueueJson(HttpStatusCode.OK, answer);
     }
 
     /// <summary>Queues a full native zone read.</summary>
@@ -105,7 +124,7 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
     {
         var operation = new DnsRecordOperator(() => Api, _ => "disposable-pass", this, this);
         var root = new RootCommand { DnsRecordCommandLine.Create(operation) };
-        List<string> args = ["dns-records", mode, "--records", _file, "--api", "http://localhost:5380"];
+        List<string> args = ["dns-records", mode, "--records", _file, "--api", "http://localhost:5380", "--user", "service"];
         if (mode != "plan")
         {
             args.AddRange(["--dns-server", "192.0.2.13", "--dns-port", "8053"]);

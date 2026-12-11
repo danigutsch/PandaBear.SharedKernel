@@ -455,9 +455,9 @@ technitium_dns:
 
 ```sh
 inventory dns-records summary --records records.yml
-inventory dns-records plan --records records.yml --api https://dns-admin.workshop.test --password-env SITE_DNS_PASSWORD
-inventory dns-records verify --records records.yml --api https://dns-admin.workshop.test --password-env SITE_DNS_PASSWORD --dns-server 192.0.2.53
-inventory dns-records apply --records records.yml --api https://dns-admin.workshop.test --password-env SITE_DNS_PASSWORD --dns-server 192.0.2.53
+inventory dns-records plan --records records.yml --api https://dns-admin.workshop.test --user dns-records --password-env SITE_DNS_PASSWORD
+inventory dns-records verify --records records.yml --api https://dns-admin.workshop.test --user dns-records --password-env SITE_DNS_PASSWORD --dns-server 192.0.2.53
+inventory dns-records apply --records records.yml --api https://dns-admin.workshop.test --user dns-records --password-env SITE_DNS_PASSWORD --dns-server 192.0.2.53
 ```
 
 `plan` reports pending changes without writing. `apply` creates missing primary zones and records and updates the exact current record data. An unexpected zone type or multiple live records at a managed owner and type prevents writes across the plan. External records stay in place and appear in the report. An unexpected external record causes `verify` to fail.
@@ -472,7 +472,7 @@ inventory dns-records apply --records records.yml --api https://dns-admin.worksh
 version: 1
 endpoint: https://dns2.example.test
 admin:
-  username: admin
+  username: dns-recovery
   passwordRef: SECONDARY_DNS_PASSWORD
 ttl: 30
 owner: recovery-v1
@@ -1223,10 +1223,44 @@ parity:
 A Technitium v15 primary and secondary can replicate the declared zones over TCP on port 53. Provide distinct administration credentials in `DNS_TRANSFER_PRIMARY_PASSWORD` and `DNS_TRANSFER_SECONDARY_PASSWORD`. Provide the site's raw TSIG secret in `DNS_TRANSFER_TSIG_SECRET`. The operator encodes it for the native HMAC-SHA256 setting. BIND `dig` must be available on the controller.
 
 ```sh
-inventory dns-transfer verify --records records.yml --primary-api https://primary.workshop.test --secondary-api https://secondary.workshop.test --primary-address 192.0.2.10 --secondary-address 192.0.2.12 --key-name workshop-transfer
+inventory dns-transfer verify --records records.yml --primary-api https://primary.workshop.test --secondary-api https://secondary.workshop.test --primary-address 192.0.2.10 --secondary-address 192.0.2.12 --key-name workshop-transfer --primary-user dns-transfer --secondary-user dns-transfer
 ```
 
 Use `apply` with the same arguments to converge the transfer key, primary transfer and NOTIFY settings, and the secondary's source, transport and key. Verification requires matching administrative ownership, independent authoritative SOA serials and the declared A, TXT and SRV records on both listeners. A prior NOTIFY failure produces a warning when the data are current. A failed operation can be retried after the identified problem is resolved. Both commands return nonzero when verification fails.
+
+## Technitium accounts and least privilege
+
+No command has a built-in account name. `dns-records plan|verify|apply` requires `--user`, `dns-transfer verify|apply` requires `--primary-user` and `--secondary-user`, and every declaration-driven command (`technitium adblock`, `technitium dhcp`, `technitium metrics-token`, `technitium admin-password`, `dns-records recovery`) names its account in the declaration's `admin.username`. Use one dedicated account per command family and never the built-in administrator.
+
+Every command except `metrics-token` and `admin-password` signs in with `includeInfo=true`, reads the `info.permissions.Administration` entry of the login response and refuses an account that holds any Administration right (View, Modify or Delete), or one whose login does not report permissions, before it sends any other request. The refusal exits with code 2 and prints `Refused before any change: DNS account '<name>' holds Administration permission (View, Modify, Delete). This command never needs it. Sign in with a dedicated account that has no Administration permission.` It never prints the password or the session token. Create the account in the console under Administration, Users, and grant only the rights below (Technitium documents them per call in its `APIDOCS.md`: <https://github.com/TechnitiumSoftware/DnsServer/blob/master/APIDOCS.md>). Grant per-zone rights under Zones, then the zone's Permissions.
+
+Each right below was confirmed against a live Technitium server (digest-pinned image): the command ran with exactly these rights, then once more for every right withheld on its own, and each withholding made it fail or report a different result. Rights that are absent from a row were not demanded by any call the command makes. A new account belongs to the built-in Everyone group, which by default grants View on the Dashboard, Zones, Cache, Allowed, Blocked, Apps, DnsClient, DhcpServer and Logs sections; rights add up, so a user entry of "no View" does not take that View away. Settings and Administration have no Everyone entry. The listed View rights are what the calls demand, whether the account holds them directly or through Everyone.
+
+| Command | Section rights to grant | Per-zone rights on each declared zone | Leave out |
+| --- | --- | --- | --- |
+| `dns-records plan`, `verify` | Zones: View | View (without it the server hides the zone; every verb then refuses with exit 2 rather than planning to create it) | Everything else, including Zones Modify |
+| `dns-records apply` | Zones: View, plus Modify only when a declared zone does not exist yet (the account then holds the rights of the zone it creates) | View, Modify | Administration, Settings |
+| `dns-records recovery plan`, `verify` | Zones: View | View on the override child zone | Everything else |
+| `dns-records recovery apply` | Zones: View, plus Modify only when the override child zone does not exist yet | View, Modify on an existing child zone | Administration, Settings |
+| `dns-transfer verify` | Both servers: Settings: View; Zones: View, Modify (Technitium requires Zones Modify even for `zones/options/get`) | View, on both servers | Administration, Settings Modify |
+| `dns-transfer apply` | Both servers: Settings: View, Modify; Zones: View, Modify | Primary: View, Delete (`zones/options/set` requires Zone Delete; Zone Modify is not demanded). Secondary: none when apply creates the zone, because its creator holds the rights; View, Delete when the secondary zone already exists | Administration |
+| `adblock plan` | Settings: View; Dashboard: View; Allowed: View; Blocked: View | | Administration, DnsClient, every Modify and Delete |
+| `adblock verify` | The `plan` rights, plus DnsClient: View | | Administration, every Modify and Delete |
+| `adblock apply` | The `verify` rights, plus Settings: Modify; Allowed: Modify; Blocked: Modify | | Administration |
+| `dhcp plan`, `verify` | DhcpServer: View | | Administration, Modify |
+| `dhcp apply` | DhcpServer: View, Modify | | Administration |
+| `admin-password` | None. `user/changePassword` documents `PERMISSIONS: None` and changes the signed-in account's own password | | Administration (the command signs in with `includeInfo=false` and applies no refusal) |
+
+### Granting rights without removing other accounts
+
+Technitium's `admin/permissions/set` replaces the whole user list of the section it names, and `zones/permissions/set` replaces the whole user list of the zone. Granting a right to one account therefore removes every other account's entry for that section or zone, and so does a console or script that sets only the new account. Always read the current list first, then set the full list:
+
+1. Read: `GET /api/admin/permissions/get?section=<Section>&includeUsersAndGroups=true` (or `/api/zones/permissions/get?zone=<zone>&includeUsersAndGroups=true`). It needs Administration: View (Zones: Modify and Zone: View for a zone).
+2. Build the new `userPermissions` value from every row of `userPermissions` in that answer, as `user|view|modify|delete` rows joined by `|` (`user1|true|false|false|user2|true|true|false`), and add or change only the row of the account you grant.
+3. Set it once with that full value. Omitting `groupPermissions` keeps the section's groups as they are; give the full group list too only when you intend to change it.
+4. Read the section again and confirm that every earlier account is still listed.
+
+Two commands need an administrator because Technitium itself requires it, and they apply no refusal. They still name their account explicitly. `metrics-token mint` creates a user (Administration: Modify), sets its Dashboard permission and later deletes sessions and a failed user (Administration: Delete). It then proves the minted token is view-only. Run it with a short-lived administrator and never keep that account's credential in a service's environment.
 
 ## Technitium blocking policy
 
@@ -1236,7 +1270,7 @@ Use `apply` with the same arguments to converge the transfer key, primary transf
 version: 1
 endpoint: https://dns-admin.example.test
 admin:
-  username: admin
+  username: dns-adblock
   passwordRef: TECHNITIUM_ADMIN_PASSWORD
 mode: enforce
 blocking:
@@ -1275,7 +1309,7 @@ Output is JSON with names, counts and response codes. It never contains the admi
 version: 1
 endpoint: https://dns-admin.example.test
 admin:
-  username: admin
+  username: dns-admin
   passwordRef: TECHNITIUM_ADMIN_PASSWORD
 metrics:
   user: metrics
@@ -1296,7 +1330,7 @@ The token is delivered only to the owner-only file named by `--output` or to the
 version: 1
 endpoint: https://dns-admin.example.test
 admin:
-  username: admin
+  username: dns-dhcp
   passwordRef: TECHNITIUM_ADMIN_PASSWORD
 cutover: false
 listener:
@@ -1323,7 +1357,7 @@ Creating a Technitium scope builds it enabled, and that makes this server the ne
 
 ## Technitium administrator password
 
-`inventory technitium admin-password verify|apply --site password.yml` changes the administrator password from a previous value to the declared one. Technitium reads its initial password once, so redeploying an application never changes an existing password; the change needs the current one.
+`inventory technitium admin-password verify|apply --site password.yml` changes the password of the account that `admin.username` names, from a previous value to the declared one. The account signs in as itself and changes only its own password: Technitium's `user/changePassword` documents `PERMISSIONS: None`, so the account needs no section or zone right and the command applies no Administration refusal (it signs in with `includeInfo=false`). Name the account whose password must rotate: a dedicated service account, or the built-in administrator whose initial password must be replaced. It never changes another account's password. Technitium reads its initial password once, so redeploying an application never changes an existing password; the change needs the current one.
 
 ```yaml
 version: 1

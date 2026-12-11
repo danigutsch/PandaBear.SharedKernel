@@ -21,8 +21,8 @@ internal static class DnsRecordCommandLine
                 _ => "Create and update declared records, re-plan and verify them through authoritative DNS."
             }) { records };
             var api = new Option<string>("--api") { Required = true, Description = "Origin of the site's administration API." };
-            var user = new Option<string>("--user") { DefaultValueFactory = _ => "admin", Description = "Site administrator username." };
-            var credential = new Option<string>("--password-env") { DefaultValueFactory = _ => "TECHNITIUM_PASSWORD", Description = "Environment variable holding the administrator password." };
+            var user = new Option<string>("--user") { Required = true, Description = "DNS account to sign in with. It must hold no Administration permission; see the README for the rights to grant." };
+            var credential = new Option<string>("--password-env") { DefaultValueFactory = _ => "TECHNITIUM_PASSWORD", Description = "Environment variable holding the account password." };
             var server = new Option<string>("--dns-server") { Required = true, Description = "IP address of the independent authoritative DNS listener." };
             var port = new Option<int>("--dns-port") { DefaultValueFactory = _ => 53, Description = "TCP port of the authoritative DNS listener." };
             if (mode != "summary")

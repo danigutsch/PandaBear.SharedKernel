@@ -64,6 +64,12 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
                 await session.Logout(CancellationToken.None).ConfigureAwait(false);
             }
         }
+        catch (TechnitiumPrivilegeRefusal refusal)
+        {
+            await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
+            return TechnitiumPrivilegeRefusal.ExitCode;
+        }
+
         catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);

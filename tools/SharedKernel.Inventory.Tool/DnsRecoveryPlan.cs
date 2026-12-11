@@ -22,6 +22,7 @@ internal sealed record DnsRecoveryPlan(string Zone, bool Create, AuthoritativeDn
         var zone = record.Name;
         if (!(await api.Zones(ct).ConfigureAwait(false)).TryGetValue(zone, out var native))
         {
+            await api.ConfirmAbsent(zone, ct).ConfigureAwait(false);
             return new(zone, true, record, null);
         }
 

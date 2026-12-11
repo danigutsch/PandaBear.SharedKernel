@@ -16,7 +16,7 @@ public sealed class DnsRecordFlowTests
         exit.ShouldBe(0, error);
         result["plan"]!["missing_records"]!.AsArray().Count.ShouldBe(4);
         f.Queries.ShouldBeEmpty();
-        f.Api.Requests.Select(r => r.PathAndQuery).ShouldBe(["/api/user/login", "/api/zones/list", "/api/user/logout"]);
+        f.Api.Requests.Select(r => r.PathAndQuery).ShouldBe(["/api/user/login", "/api/zones/list", "/api/zones/records/get", "/api/user/logout"]);
         f.Api.Requests[0].Body.ShouldContain("pass=disposable-pass", StringComparison.Ordinal);
         f.Api.Requests[1].Message.Headers.Authorization!.Scheme.ShouldBe("Bearer");
     }
