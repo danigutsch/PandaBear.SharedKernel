@@ -231,6 +231,18 @@ public sealed class SopsMetadataReaderTests
     }
 
     [Fact]
+    public void YAML_and_JSON_files_for_the_same_recipients_keep_the_same_envelope_text()
+    {
+        // Act
+        var fromYaml = SopsMetadataReader.Read(SopsSamples.Yaml(Both), SopsFormat.Yaml).ShouldBeSuccess();
+        var fromJson = SopsMetadataReader.Read(SopsSamples.Json(Both), SopsFormat.Json).ShouldBeSuccess();
+
+        // Assert
+        fromYaml.Envelopes.OrderBy(static e => e.Key, StringComparer.Ordinal).ShouldBe(fromJson.Envelopes.OrderBy(static e => e.Key, StringComparer.Ordinal));
+        fromYaml.Envelopes[TestRecipients.First].ShouldBe(AgeEnvelopes.For(TestRecipients.First).Trim());
+    }
+
+    [Fact]
     public void YAML_with_null_values_and_quoted_scalars_is_read()
     {
         // Arrange
