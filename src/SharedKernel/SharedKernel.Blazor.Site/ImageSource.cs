@@ -40,9 +40,7 @@ public sealed class ImageSource : ValueObject
     public static ImageSource Create(string type, IEnumerable<ImageCandidate> candidates)
     {
         ArgumentNullException.ThrowIfNull(type);
-#pragma warning disable CA1308 // Lower case is the canonical form of a case-insensitive media type, not a security normalization.
         var normalized = type.Trim().ToLowerInvariant();
-#pragma warning restore CA1308
         if (!IsImageMediaType(normalized))
         {
             throw new ArgumentException("A picture source type must be an image media type such as image/avif.", nameof(type));

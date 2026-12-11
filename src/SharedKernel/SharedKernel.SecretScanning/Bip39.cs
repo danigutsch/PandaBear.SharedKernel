@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -20,7 +19,6 @@ internal static class Bip39
     /// <param name="word">Word.</param>
     /// <returns>Normalized word.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="word"/> is <see langword="null"/>.</exception>
-    [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The BIP39 wordlist and Electrum normalization are lowercase.")]
     public static string NormalizeWord(string word)
     {
         ArgumentNullException.ThrowIfNull(word);

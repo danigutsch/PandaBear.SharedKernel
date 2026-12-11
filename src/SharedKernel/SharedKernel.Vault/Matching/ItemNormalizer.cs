@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using SharedKernel.InputNormalization;
 using SharedKernel.SecretScanning;
@@ -8,7 +7,6 @@ namespace SharedKernel.Vault.Matching;
 /// <summary>
 /// Comparison keys for item values. Keys are used to compare and group values; they are never written to the output.
 /// </summary>
-[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Hosts, user names, and titles are specified as lowercase keys; they are compared ordinally and never displayed or written.")]
 public static class ItemNormalizer
 {
     /// <summary>

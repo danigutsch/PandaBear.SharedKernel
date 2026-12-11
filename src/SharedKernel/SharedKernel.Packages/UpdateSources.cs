@@ -48,9 +48,7 @@ public sealed class UpdateSources : IDisposable
     /// <returns>The sources; the caller disposes them.</returns>
     public static UpdateSources CreateDefault()
     {
-#pragma warning disable CA2000 // The client owns the handler, and the returned object owns the client.
         var client = new HttpClient(PackageHttp.CreateHandler());
-#pragma warning restore CA2000
         var registry = new RegistryReleaseSource(client, TimeProvider.System);
         return new UpdateSources(new OsvAdvisorySource(client, TimeProvider.System), registry, registry, TimeProvider.System, client);
     }

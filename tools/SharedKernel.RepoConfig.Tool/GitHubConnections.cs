@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net.Http.Headers;
 using SharedKernel.GitHub;
 using SharedKernel.Repositories.GitHub;
@@ -48,7 +47,6 @@ internal static class GitHubConnections
         }
     }
 
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned connection owns and disposes the handler.")]
     private static GitHubConnection Create(HttpClient? client, string? token, string missingTokenMessage)
     {
         if (client is not null)

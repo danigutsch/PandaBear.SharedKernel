@@ -87,9 +87,7 @@ public static class DevPackPlanner
         EnsureSingleSegment(version);
 
         var root = FirstNonBlank(globalPackagesDirectory, Environment.GetEnvironmentVariable("NUGET_PACKAGES")) ?? DefaultGlobalPackagesDirectory();
-#pragma warning disable CA1308 // NuGet stores package folders in lower case.
         var target = Path.Combine(root, packageId.ToLowerInvariant(), version.ToLowerInvariant());
-#pragma warning restore CA1308
         if (!Directory.Exists(target))
         {
             return false;

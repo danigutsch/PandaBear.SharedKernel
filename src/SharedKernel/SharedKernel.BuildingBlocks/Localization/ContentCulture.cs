@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using SharedKernel.Domain;
 using SharedKernel.Results;
@@ -138,7 +137,6 @@ public sealed class ContentCulture : ValueObject
 
     private static bool IsPrivateUse(string singleton) => singleton is "x" or "X";
 
-    [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Lower case is the canonical form of a language tag, not a security normalization.")]
     private static string Canonicalize(string candidate)
     {
         var builder = new StringBuilder(candidate.Length);

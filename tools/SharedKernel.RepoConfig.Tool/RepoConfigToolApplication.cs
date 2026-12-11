@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
@@ -249,7 +248,6 @@ internal static class RepoConfigToolApplication
     /// <paramref name="force"/> is set without <c>FORGEJO_TOKEN</c>, the repository is not <c>owner/name</c>, the
     /// configuration is invalid, or Forgejo rejects a request.
     /// </exception>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The store owns and disposes the handler.")]
     public static async Task<int> SyncForgejoLabels(
         string rootPath,
         string repository,

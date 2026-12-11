@@ -13,9 +13,7 @@ internal sealed class VersionAnsweringRunner(IToolRunner inner, string version =
             return await inner.Run(request, cancellationToken);
         }
 
-#pragma warning disable CA2000 // Ownership passes to the caller, which disposes the result.
         return new ToolResult(0, SecretBytes.CopyOf(System.Text.Encoding.UTF8.GetBytes(version)), string.Empty);
-#pragma warning restore CA2000
     }
 
     /// <inheritdoc />
