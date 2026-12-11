@@ -12,3 +12,9 @@ paths = [
   '''(^|/)\.nuget/''',
   '''(^|/)(bin|obj|artifacts|TestResults)/'''
 ]
+
+[[allowlists]]
+description = "Synthetic cryptography known-answer vectors derived from made-up inputs and checked against OpenSSL and the RFCs; they hold no real key"
+paths = [
+  '''(^|/)tests/SharedKernel\.Cryptography\.Tests\.Unit/CryptographyVectors\.json$'''
+]

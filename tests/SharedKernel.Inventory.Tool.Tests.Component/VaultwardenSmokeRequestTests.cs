@@ -134,6 +134,6 @@ public sealed class VaultwardenSmokeRequestTests
         output.ToString().ShouldContain("Prove the vault is alive, framing headers, security-key host, single sign-on, closed registration and the issuer. Makes no change; exits 1 on any failure.", StringComparison.Ordinal);
         using var top = new InvariantStringWriter();
         await root.Parse(["vaultwarden", "--help"]).InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = top }, TestContext.Current.CancellationToken);
-        top.ToString().ShouldContain("Check a Vaultwarden deployment from a private versioned declaration.", StringComparison.Ordinal);
+        top.ToString().ShouldContain("Check a Vaultwarden deployment and keep its shared collection in step with a private versioned declaration.", StringComparison.Ordinal);
     }
 }

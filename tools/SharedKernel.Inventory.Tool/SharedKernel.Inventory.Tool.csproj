@@ -35,6 +35,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.CommandLine/SharedKernel.CommandLine.csproj" />

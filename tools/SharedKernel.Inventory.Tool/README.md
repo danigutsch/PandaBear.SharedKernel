@@ -1672,3 +1672,39 @@ At least one section is required. The whole file is validated before a credentia
 The POST requests are exactly these: the flow executor answers (`/api/v3/flows/executor/<flow>/`, identification, password, code), `/application/o/token/` (a form with the code and client secret), and `/identity/connect/token` of Vaultwarden (the API-key sign-in). Everything else is a GET. No output contains a password, secret, token, cookie, cipher text, identifier from the vault item or decrypted content.
 
 Exit codes: 0 when everything was proven, 1 when anything failed or was unproven or the declaration is invalid.
+
+## Shared secrets in a Vaultwarden organization collection
+
+`inventory vaultwarden sync plan|apply|verify --site vault.yml [--root dir] [--age-identity file] [--inventory file]` converges the items of one organization collection from the site's encrypted store, signing in as a non-human sync account. The tool speaks the server's HTTP API directly: it starts no child process for the vault, and a private key never leaves the process. Key derivation, the encrypted-string format and the RSA key wrapping are hand-written on `System.Security.Cryptography` in the internal `SharedKernel.Cryptography` library, with Argon2id (RFC 9106) and BLAKE2b (RFC 7693) implemented there too; no third-party package is used.
+
+Privilege: the sync account needs the smallest organization role that may edit any collection, which in Vaultwarden is a manager with access to all collections. Items are read through `GET api/ciphers/organization-details`, which Vaultwarden guards with `ManagerHeadersLoose` (a manager, a custom member or above) and then with `can_list_all_ciphers()`, and `can_edit_any_collection()` (`has_full_access() || has_custom_permission(EditAnyCollection)`) satisfies that; items are written through `ciphers/create`, `ciphers/{id}/admin` and `delete-admin`, and a collection is created through `POST api/organizations/{id}/collections`, which a manager may do only with access to all collections. The server shows such a manager as role 4 (custom) whose `permissions.editAnyCollection` is true. The command refuses before any change an administrator, an ordinary user, a manager or custom member without that right, and an owner unless the declaration sets `organization.create: true`, which is the only case that needs ownership (creating the organization makes the account its owner). The rule was read from the upstream source (`src/api/core/organizations.rs`, `src/db/models/organization.rs`, `src/auth.rs`) of the main branch and is proven against the tool's own fake server and two real servers, not against every upstream release. The account email must be ASCII, because Bitwarden lowercases it with full Unicode case mapping before it derives the key. An item `uri` must be an absolute http or https address without a user name or password. No account, device or field names are built in except the default device label `sharedkernel-vault-sync` and the default hidden-field name `token` of a note.
+
+```yaml
+version: 1
+endpoint: https://vault.example.test       # https, or http for a loopback address only
+account:
+  email: sync@example.test
+  name: Sync
+  passwordRef: VAULT_MASTER                # environment variable name, or passwordSecret: "app.sops.yaml#vault.master"
+  register: true                           # apply may register the account when it does not exist
+  kdf: {type: argon2id, iterations: 3, memoryMiB: 64, parallelism: 4}   # or {type: pbkdf2, iterations: 600000}
+  maxMemoryMiB: 1024                       # optional ceiling for Argon2id memory, at most 1024
+organization:
+  name: Home
+  create: true                             # apply may create the organization when the account belongs to none by that name
+collection: Shared
+items:
+  - {name: alpha token, kind: note, secret: "app.sops.yaml#vault.alpha", field: token}
+  - {name: beta login, secret: "app.sops.yaml#vault.beta", username: svc, uri: "https://beta.example.test", seedOnly: true}
+```
+
+Behaviour:
+
+- A declaration names references only. A master password is an environment variable name or an encrypted-store reference; every item value is an encrypted-store reference read through the same audited SOPS path as the other protected commands, one value at a time, after the recipient policy check when `--inventory` is given. Nothing secret appears in output, plan lines, exceptions, temporary files or the process argument list.
+- `plan` and `verify` send only reads and the sign-in that proves the credential. `apply` runs the cryptographic self-test first, before any registration, and then converges. Every `apply` ends with a fresh read and requires every declared item to match.
+- The declared key derivation must equal what the server announces. Nothing is ever derived under announced settings: a server that announces anything other than the declared settings, including values outside the supported ranges or above the declared memory ceiling, receives no sign-in. A server also announces invented settings for an address it does not know, so with `register: true` that case is treated as a missing account and `apply` registers it under the declared settings. An answer that is not in the documented shape is refused.
+- A refused sign-in is tried once. With `register: true`, `apply` then asks the server to register the account; a server that declines (the address is taken with another master password, registration is closed, or verification needs mail) is reported and not retried.
+- Items are matched by decrypted name within the collection. Two live items with the declared name are refused. An update starts from the live item and changes only the attributes the site declares, so a second factor, a custom field or an extra address that a person added survives. `seedOnly: true` writes the value only when the item does not exist.
+- Deletion policy: nothing is ever deleted. Items in the collection that the declaration does not mention are reported as `NOTE` and left alone. When a declared item exists with another type, the old item moves to the trash, where a person can restore it, and the new one is created.
+
+Not covered: inviting and confirming members, per-person and custodial collections, and the metrics gauge and heartbeat.

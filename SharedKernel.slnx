@@ -300,6 +300,8 @@
   <Project Path="src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj" />
   <Project Path="tests/SharedKernel.Packages.Tests/SharedKernel.Packages.Tests.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Encodings/SharedKernel.Encodings.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj" />
+  <Project Path="tests/SharedKernel.Cryptography.Tests.Unit/SharedKernel.Cryptography.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.SecretScanning/SharedKernel.SecretScanning.csproj" />
   <Project Path="tests/SharedKernel.SecretScanning.Tests/SharedKernel.SecretScanning.Tests.csproj" />
   <Project Path="tests/SharedKernel.Encodings.Tests/SharedKernel.Encodings.Tests.csproj" />

@@ -40,6 +40,7 @@
     "src/SharedKernel/SharedKernel.CommandLine/SharedKernel.CommandLine.csproj",
     "src/SharedKernel/SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj",
     "src/SharedKernel/SharedKernel.ContentRights/SharedKernel.ContentRights.csproj",
+    "src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj",
     "src/SharedKernel/SharedKernel.DevContainers/SharedKernel.DevContainers.csproj",
     "src/SharedKernel/SharedKernel.DispositionHold.Abstractions/SharedKernel.DispositionHold.Abstractions.csproj",
     "src/SharedKernel/SharedKernel.DispositionHold.EntityFrameworkCore/SharedKernel.DispositionHold.EntityFrameworkCore.csproj",
