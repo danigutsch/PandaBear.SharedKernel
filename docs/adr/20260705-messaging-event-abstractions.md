@@ -1,6 +1,7 @@
 # ADR-033: Messaging event abstractions and the CloudEvents boundary
 
-**Status**: Accepted - 2026-07-19. Absorbs ADR-024, CloudEvents as an integration-event adapter (2026-06-21).
+**Status**: Accepted - 2026-07-19. Absorbs ADR-024, CloudEvents as an integration-event adapter (2026-06-21). Amended
+2026-12-11: the EF Core outbox and transport rows hold an `EventEnvelope` instead of deriving from it, as decided here.
 
 ## Context
 
@@ -23,6 +24,9 @@ terms.
 - Durable records compose the envelope with their own state: an outbox message has an envelope plus publish state, and an inbox
   message has an envelope plus processing state. Provider packages such as
   `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` own those rows; they are storage records, not public contracts.
+  The EF Core rows store the envelope fields in their own columns and expose them as one `Envelope`. They do not map it as an
+  EF Core complex type: EF Core 11's in-memory provider, which consumers' tests use, fails to query complex types, and `FromSql`,
+  which the atomic PostgreSQL claims use, ignores configured complex column names and expects the prefixed default names.
 - Source generation is not used for the row shape: generators handle mechanical mapping, diagnostics, and serializer registration,
   as [generated messaging dispatch ownership](20260719-generated-messaging-dispatch-ownership.md) decides, and not persistence state.
 
@@ -31,15 +35,18 @@ terms.
 - A custom envelope format instead of the CloudEvents attributes, where the standard already supplies the interoperability metadata.
 - The CloudEvents SDK in the neutral contract packages: it would leak envelope concerns into every caller.
 - Transport envelopes for domain events: local facts and cross-process messages have different lifecycles.
-- An inheritance hierarchy for the shared envelope fields. It couples unrelated records to one CLR hierarchy and forces an EF
-  inheritance mapping (table per hierarchy, per type, or per concrete type) before there is a measured need. A base type, if one is
-  ever introduced, stays an internal implementation detail and does not replace the envelope concept.
+- An inheritance hierarchy for the shared envelope fields. It couples unrelated storage records to the public `EventEnvelope`
+  type, lets a row stand in wherever an envelope is expected, and needs an EF inheritance mapping (table per hierarchy, per type,
+  or per concrete type) as soon as the base is mapped. A base type, if one is ever introduced, stays an internal implementation
+  detail and does not replace the envelope concept.
 - A `SharedKernel.Events` namespace: `Events` can mean domain, integration, event-sourced, or CloudEvents events here.
 
 ## Consequences
 
 - Integration-event contracts stay typed and dependency-light; interoperability mapping is explicit adapter code.
 - Outbox and inbox records can share envelope validation without sharing persistence state.
+- A relay or consumer passes the row's envelope to `IEventEnvelopePublisher`, so a publisher receives an `EventEnvelope` and
+  never a storage row.
 - There is one more package, `SharedKernel.Messaging`, between the contracts and the providers.
 
 [Decision index](../README.md); [CloudEvents specification](https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md).

@@ -60,8 +60,8 @@ existing global listeners, so resolving an uninitialized static source inside th
 Use exact source identity in predicates, including helper files. Preserve trace or parent
 correlation when tests intentionally share a static source. SKTEST010 enforces direct name-based predicates;
 SKTEST016 keeps explicitly named SUT construction out of a complete explicit AAA Act block. Neither has an
-automatic move/inference fix. SKSTYLE014 requires TimeProvider for wall-clock reads; pass controlled providers
-for time-dependent assertions rather than depending on elapsed real time.
+automatic move/inference fix. SKSTYLE014 requires TimeProvider for wall-clock reads and SKSTYLE028 for production
+delays; pass controlled providers for time-dependent assertions rather than depending on elapsed real time.
 
 ## Conditional tests
 
@@ -177,7 +177,6 @@ Projects under `tests/` that are not packable (`SharedKernel.Testing.Packaging`,
 `SharedKernel.Testing.Integration`, `SharedKernel.Testing.Scenarios`, `SharedKernel.Testing.System`,
 `SharedKernel.Aspire.Hosting.Umami.Testing`, `SharedKernel.Redis.Testing`, and `SharedKernel.TestServices.Host`) serve this repository's own suites and are not part of the public surface. Assertion
 packages never depend on a browser, web, or database package, so a consumer takes only the assertions it uses.
-
 
 ## Test project ownership
 

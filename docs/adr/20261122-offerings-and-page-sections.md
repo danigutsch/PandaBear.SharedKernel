@@ -20,22 +20,22 @@ optional typed list. This record decides how SharedKernel models what they share
   (`PageSections.Blazor`, and an `Offerings.Blazor` once both applications render the same tour template); the models reference no
   display package, as Galleries does.
 - **The generic concept is an offering, not a tour.** No Tours package exists. What makes an offering a tour is application data:
-  - its price kinds, an application enum with `PriceKindRule(Kind, Repeatable, NeedsLabel, IsBase)` rules whose order is the display
-    order;
-  - its metric kinds, another application enum with `MetricRule(Kind, Scope, Min, Max, Decimals, AllowsRange, AllowsApproximate)` rules.
+    - its price kinds, an application enum with `PriceKindRule(Kind, Repeatable, NeedsLabel, IsBase)` rules whose order is the display
+      order;
+    - its metric kinds, another application enum with `MetricRule(Kind, Scope, Min, Max, Decimals, AllowsRange, AllowsApproximate)` rules.
   A tour's distance, elevation gain, transfer and difficulty are metrics. A metric is a decimal with an optional upper end and an
   approximate flag, at the offering's scope, a step's or both. Typed fields per tour fact were rejected because every new fact would
   change SharedKernel's public API. A string-keyed bag was rejected because it loses validation and order, and string member keys are
   avoided in this repository. What has no generic meaning stays in the application: V2's route cities, terrain note and extension flag.
 - **Each application extends the shared models through type parameters, not inheritance.**
-  - `Offering<TImageId, TPriceKind, TMetric>` takes the application's enums, which are stored by name.
-  - `PageSection<TImageId, TLink, TExtra>` takes the application's validated link target and a struct extension whose `default` means
-    none (`NoExtra` for applications without one). Definitions hold the raw link input instead (`TLinkInput`), and an
-    `IPageSectionContext<TImageId, TLinkInput, TLink, TExtra>` turns it into the target and validates the extension, so an opaque target
-    such as V2's `NavTarget`, V2's settings block and its tour-information condition stay in V2. The extension members have default
-    bodies, so an application without an extension writes only the link check and its image knowledge.
-  - Both read BuildingBlocks' `IImageEligibility<TImageId>`, which Galleries' `IAlbumPhotoEligibility` now derives from, so one image
-    index serves every content rule.
+    - `Offering<TImageId, TPriceKind, TMetric>` takes the application's enums, which are stored by name.
+    - `PageSection<TImageId, TLink, TExtra>` takes the application's validated link target and a struct extension whose `default` means
+      none (`NoExtra` for applications without one). Definitions hold the raw link input instead (`TLinkInput`), and an
+      `IPageSectionContext<TImageId, TLinkInput, TLink, TExtra>` turns it into the target and validates the extension, so an opaque target
+      such as V2's `NavTarget`, V2's settings block and its tour-information condition stay in V2. The extension members have default
+      bodies, so an application without an extension writes only the link check and its image knowledge.
+    - Both read BuildingBlocks' `IImageEligibility<TImageId>`, which Galleries' `IAlbumPhotoEligibility` now derives from, so one image
+      index serves every content rule.
 - **Image primitives shared by both live in BuildingBlocks' `Media` folder**: `IImageEligibility` and, added with the owner's approval
   during the build, `ImageCredit` with `ImageLicense`, the attribution of a third-party image (title, author, source, licence and a
   change note, the Creative Commons practice). The credit is a value an application keeps on its image library, not a part of an

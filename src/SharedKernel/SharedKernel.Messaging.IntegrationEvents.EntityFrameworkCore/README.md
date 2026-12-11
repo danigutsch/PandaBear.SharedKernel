@@ -16,6 +16,40 @@ exception text. Applications govern access to the field and retention of existin
 
 Transport consumers retry a failing message without limit unless `IntegrationEventOutboxRelayOptions.MaxConsumeAttempts` is set. When a message reaches that limit it is poisoned: it stops being claimed, so later messages for the same consumer keep flowing. Use `IntegrationEventTransportPoison.CountPoisoned` to alert on poisoned messages and `IntegrationEventTransportPoison.ReleasePoisoned` to return one to delivery with a fresh attempt budget after the cause is fixed. Release from an audited operator workflow; the package does not record who released a message. Adding the poison column and index requires a migration in the context that owns the transport table. `LastConsumeError` holds only the exception type name, never its message, because messages can embed payload or personal data. Each failed attempt is logged through `ILogger` with the exception, consumer name, message id and attempt number; poisoning logs at error level. Read the exception text from logs, not the table.
 
+### Deferring a message without using an attempt
+
+A consumer can be in a known, temporary state in which it must not handle messages yet and must not lose them,
+such as a projection that an operator is recovering. Set `IntegrationEventOutboxRelayOptions.DeferConsumeWhen` to a
+rule that returns `true` for the exception the handler throws in that state:
+
+```csharp
+services.AddPostgreSqlIntegrationEventTransportConsumer<ConsumerDbContext>(
+    "destination",
+    options =>
+    {
+        options.MaxConsumeAttempts = 10;
+        options.DeferConsumeWhen = static exception => exception is ProjectionRecoveringException;
+    });
+```
+
+When the rule matches, the consumer releases the message for a later retry without counting an attempt, so a
+deferred message is never poisoned, whatever the attempt limit. Its attempt count and `LastConsumeError` stay as they
+were. To avoid a busy loop, each deferral waits twice as long as the message waited before, starting at one second
+and capped at five minutes, the same cap as failed attempts. Later messages for the consumer keep flowing while one is
+deferred. Each deferral is logged at information level with event id 2103 (`MessageHandlingDeferred`), the consumer
+name, message id, attempt count, exception type and next attempt time. The exception itself is not attached, so its
+message, which can carry payload data, is not logged. The rule runs inside the consumer's batch, so it must not throw;
+an exception from the rule ends the batch.
+
+Use a deferral only for a state that the consumer will leave on its own or through a planned operator action, and
+match only the exception that reports that state. An ordinary failure, such as a bug, invalid data or an unavailable
+dependency, must not match: it has to keep counting toward `MaxConsumeAttempts` so that it is poisoned and an operator
+sees it. A message that stays deferred is retried every five minutes until the state ends.
+
+Deferral needs no schema change. Delivery inspection lists a deferred message as pending, with its next attempt time.
+`IntegrationEventMessagingHealth.ReadTransport` does not count a deferral as a retry: only a message that has also
+failed at least once is counted there.
+
 `IntegrationEventMessagingHealth.ReadOutbox` reports unpublished messages and publication retries.
 `ReadTransport` reports terminal failures and delivery retries for one selected consumer. Each
 method reads counts and oldest timestamps together from the supplied context's table mappings.
@@ -28,6 +62,11 @@ A separate query context can map the writer's outbox table with
 writer through `ConfigureIntegrationEventStorage<TContext>()` and set
 `ExcludeOutboxFromMigrations` on the query context. The mapping leaves writer and relay
 registration with the owning context.
+
+Outbox and transport rows store the envelope fields in their own columns, such as `EventId` and
+`Payload`, and are not `EventEnvelope` instances. The relay and the transport consumer pass a
+new `EventEnvelope` built from those columns to `IEventEnvelopePublisher`, never the row. Code
+that reads rows through EF Core metadata reads the envelope fields as properties of the row.
 
 ## Install and example
 

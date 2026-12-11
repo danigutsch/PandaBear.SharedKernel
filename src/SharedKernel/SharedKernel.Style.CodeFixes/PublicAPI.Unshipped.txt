@@ -31,3 +31,5 @@ const SharedKernel.Style.Analyzers.StyleDiagnosticIds.SuppressionJustification =
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.PragmaJustification = "SKSTYLE025" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.UnrestoredPragma = "SKSTYLE026" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.DynamicType = "SKSTYLE027" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.DelayWithoutTimeProvider = "SKSTYLE028" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.RuleExemptionReason = "SKSTYLE029" -> string!

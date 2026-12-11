@@ -135,7 +135,7 @@ public sealed class LoadTestRunner
             if (hostExecutable is not null)
             {
                 host = ManagedHost.Start(hostExecutable, scenario.Name, scenario.Host!, settings.Root, runDirectory, relativeRunDirectory, container is not null);
-                target = await host.WaitUntilReady(settings.AllowExternalTarget, _healthCheckHandler, ct).ConfigureAwait(false);
+                target = await host.WaitUntilReady(settings.AllowExternalTarget, _healthCheckHandler, TimeProvider.System, ct).ConfigureAwait(false);
                 await error.WriteLineAsync(("Host ready: " + LoadTestTarget.Format(target)).AsMemory(), CancellationToken.None).ConfigureAwait(false);
             }
 

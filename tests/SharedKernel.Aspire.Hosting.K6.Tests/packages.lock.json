@@ -483,6 +483,9 @@
           "CommunityToolkit.Aspire.Hosting.k6": "[17.0.0, )"
         }
       },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"
       },
@@ -492,6 +495,7 @@
       "PandaBear.SharedKernel.Testing": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

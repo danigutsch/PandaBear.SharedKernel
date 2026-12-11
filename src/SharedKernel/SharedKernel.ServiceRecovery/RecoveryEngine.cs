@@ -10,6 +10,7 @@ public sealed class RecoveryEngine
     private readonly IToolRunner _runner;
     private readonly string _docker;
     private readonly ProcessAgeTool _age;
+    private readonly TimeProvider _time;
 
     /// <summary>Creates a native provider using the declared program resolver and bounded tool runner.</summary>
     /// <param name="runner">Runs the native Docker and age tools.</param>
@@ -17,10 +18,23 @@ public sealed class RecoveryEngine
     /// <exception cref="ArgumentNullException">The runner or resolver is null.</exception>
     /// <exception cref="RecoveryException">Docker is unavailable.</exception>
     public RecoveryEngine(IToolRunner runner, IExecutableResolver programs)
+        : this(runner, programs, TimeProvider.System)
+    {
+    }
+
+    /// <summary>Creates a native provider whose waits for a restored repository follow the supplied clock.</summary>
+    /// <param name="runner">Runs the native Docker and age tools.</param>
+    /// <param name="programs">Resolves absolute executable paths.</param>
+    /// <param name="time">Bounds and paces the waits, such as <see cref="TimeProvider.System"/>.</param>
+    /// <exception cref="ArgumentNullException">The runner, resolver or clock is null.</exception>
+    /// <exception cref="RecoveryException">Docker is unavailable.</exception>
+    public RecoveryEngine(IToolRunner runner, IExecutableResolver programs, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(programs);
+        ArgumentNullException.ThrowIfNull(time);
         _runner = runner;
+        _time = time;
         _docker = programs.Find("docker") ?? throw new RecoveryException("The Docker CLI is required.");
         _age = ProcessAgeTool.Find(runner, programs);
     }
@@ -98,6 +112,6 @@ public sealed class RecoveryEngine
     private async Task<RecoveryInstance> Open(RecoveryDeployment deployment, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(deployment);
-        return await RecoveryInstance.Open(deployment, new RecoveryDocker(deployment, _runner, _docker), ct).ConfigureAwait(false);
+        return await RecoveryInstance.Open(deployment, new RecoveryDocker(deployment, _runner, _docker), _time, ct).ConfigureAwait(false);
     }
 }

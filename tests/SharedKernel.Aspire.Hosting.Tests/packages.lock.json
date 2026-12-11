@@ -622,6 +622,9 @@
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
       },
@@ -634,6 +637,7 @@
       "PandaBear.SharedKernel.Testing": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

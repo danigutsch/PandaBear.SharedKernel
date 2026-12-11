@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.Processes;
@@ -28,9 +27,9 @@ internal static class GuestIdentityReadback
     }
 
     /// <summary>Waits for the initial native blueprint reconciliation after explicitly applying a site.</summary>
-    internal static async Task<bool> Wait(IProcessRunner observer, InventoryHost host, AuthentikService service, CancellationToken token)
+    internal static async Task<bool> Wait(IProcessRunner observer, InventoryHost host, AuthentikService service, TimeProvider time, CancellationToken token)
     {
-        var watch = Stopwatch.StartNew();
+        var started = time.GetTimestamp();
         do
         {
             if (await Check(observer, host, service, token).ConfigureAwait(false))
@@ -38,9 +37,9 @@ internal static class GuestIdentityReadback
                 return true;
             }
 
-            await Task.Delay(TimeSpan.FromSeconds(5), token).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromSeconds(5), time, token).ConfigureAwait(false);
         }
-        while (watch.Elapsed < TimeSpan.FromMinutes(3));
+        while (time.GetElapsedTime(started) < TimeSpan.FromMinutes(3));
 
         return false;
     }

@@ -417,8 +417,39 @@ jobs:
         uses: ./.github/actions/setup-dotnet-tool
         with:
           project: tools/SharedKernel.Documentation.Tool
+      - name: Build only repository tooling for documentation changes
+        if: needs.selection.outputs.build_required == 'false'
+        uses: ./.github/actions/setup-dotnet-tool
+        with:
+          project: tools/SharedKernel.RepoConfig.Tool
       - name: Verify generated architecture
         run: dotnet run --project tools/SharedKernel.Documentation.Tool -c Release --no-build --no-restore -- verify --config docs/architecture/generated-diagrams.json
+      - name: Verify documentation links
+        run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-links --root .
+      - name: Verify text encoding, line endings and JSON
+        run: |
+          dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-text-encoding --root .
+          dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-line-endings --root .
+          dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-json --root .
+      - name: Lint Markdown
+        uses: DavidAnson/markdownlint-cli2-action@ded1f9488f68a970bc66ea5619e13e9b52e601cd # v23.2.0
+        with:
+          globs: |
+            README.md
+            AGENTS.md
+            CONTRIBUTING.md
+            SECURITY.md
+            NOTICE.md
+            docs/**/*.md
+            .agents/**/*.md
+            .github/**/*.md
+            src/**/*.md
+            tests/**/*.md
+            benchmarks/**/*.md
+            samples/**/*.md
+            tools/**/*.md
+            provenance/**/*.md
+          config: .markdownlint-cli2.jsonc
 
   published-candidate-consumption:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_version != '' && inputs.candidate_version != inputs.baseline_candidate_version }}

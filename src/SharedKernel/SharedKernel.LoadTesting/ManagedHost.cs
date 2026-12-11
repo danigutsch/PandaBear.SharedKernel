@@ -87,28 +87,29 @@ internal sealed class ManagedHost : IAsyncDisposable
     /// <summary>Waits for the ready file and then for a success status from the health path.</summary>
     /// <param name="allowExternal">Whether the host may report a base URL other than a loopback host.</param>
     /// <param name="healthCheckHandler">Sends the health probes; it should use no proxy and follow no redirect.</param>
+    /// <param name="time">Measures the timeouts and the interval between polls.</param>
     /// <param name="ct">Cancels the wait.</param>
     /// <returns>The validated base URL, with an unspecified address replaced by the loopback address.</returns>
     /// <exception cref="InvalidOperationException">The host exited, reported an invalid base URL, or timed out.</exception>
-    public async Task<Uri> WaitUntilReady(bool allowExternal, HttpMessageHandler healthCheckHandler, CancellationToken ct)
+    public async Task<Uri> WaitUntilReady(bool allowExternal, HttpMessageHandler healthCheckHandler, TimeProvider time, CancellationToken ct)
     {
-        var started = Stopwatch.GetTimestamp();
+        var started = time.GetTimestamp();
         string? value;
         while ((value = await ReadReadyFile(ct).ConfigureAwait(false)) is null)
         {
             ThrowIfExited();
-            if (Stopwatch.GetElapsedTime(started) >= TimeSpan.FromSeconds(_configuration.ReadyTimeoutSeconds))
+            if (time.GetElapsedTime(started) >= TimeSpan.FromSeconds(_configuration.ReadyTimeoutSeconds))
             {
                 throw new InvalidOperationException(string.Create(
                     CultureInfo.InvariantCulture,
                     $"The host of scenario {_scenario} did not write {_configuration.ReadyFileVariable} within {_configuration.ReadyTimeoutSeconds} seconds. {_logHint}"));
             }
 
-            await Task.Delay(PollInterval, ct).ConfigureAwait(false);
+            await Task.Delay(PollInterval, time, ct).ConfigureAwait(false);
         }
 
         var target = LoadTestTarget.Parse(LoadTestTarget.ToLoopback(value), _configuration.ReadyFileVariable, allowExternal);
-        await WaitForHealth(new Uri(LoadTestTarget.Format(target) + _configuration.HealthPath, UriKind.Absolute), healthCheckHandler, ct).ConfigureAwait(false);
+        await WaitForHealth(new Uri(LoadTestTarget.Format(target) + _configuration.HealthPath, UriKind.Absolute), healthCheckHandler, time, ct).ConfigureAwait(false);
         return target;
     }
 
@@ -128,11 +129,11 @@ internal sealed class ManagedHost : IAsyncDisposable
         _process.Dispose();
     }
 
-    private async Task WaitForHealth(Uri health, HttpMessageHandler healthCheckHandler, CancellationToken ct)
+    private async Task WaitForHealth(Uri health, HttpMessageHandler healthCheckHandler, TimeProvider time, CancellationToken ct)
     {
         // The handler belongs to the caller, which configures it to reach only the host: no proxy and no redirect.
         using var client = new HttpClient(healthCheckHandler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
-        var started = Stopwatch.GetTimestamp();
+        var started = time.GetTimestamp();
         while (true)
         {
             ThrowIfExited();
@@ -154,14 +155,14 @@ internal sealed class ManagedHost : IAsyncDisposable
                 }
             }
 
-            if (Stopwatch.GetElapsedTime(started) >= TimeSpan.FromSeconds(_configuration.HealthTimeoutSeconds))
+            if (time.GetElapsedTime(started) >= TimeSpan.FromSeconds(_configuration.HealthTimeoutSeconds))
             {
                 throw new InvalidOperationException(string.Create(
                     CultureInfo.InvariantCulture,
                     $"The host of scenario {_scenario} did not answer {health} with a success status within {_configuration.HealthTimeoutSeconds} seconds. {_logHint}"));
             }
 
-            await Task.Delay(PollInterval, ct).ConfigureAwait(false);
+            await Task.Delay(PollInterval, time, ct).ConfigureAwait(false);
         }
     }
 

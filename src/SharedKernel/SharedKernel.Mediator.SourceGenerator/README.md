@@ -19,6 +19,10 @@ project and emits generated source for the mediator toolchain.
 - Reports discovery diagnostics for missing handlers, multiple
   handlers, invalid request-handler signatures, inaccessible
   handlers, and duplicate generated registrations
+- Leaves out a missing-handler (`SKMED001`) or pipeline-arity (`SKMED020`)
+  diagnostic for a type marked `[RuleExemption("<rule>", "<reason>")]`
+  from `PandaBear.SharedKernel.CodeAnalysis`, such as a test fixture
+  that a test passes to a behavior directly
 - Emits generated DI registration for handlers, pipelines,
   notifications, and stream handlers
 - Emits the generated `AppMediator` shell plus request, stream,

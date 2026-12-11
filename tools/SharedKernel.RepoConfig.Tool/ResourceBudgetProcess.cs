@@ -17,7 +17,12 @@ internal static class ResourceBudgetProcess
         await Run(startInfo, cooperativePodmanCleanup: false, ct).ConfigureAwait(false);
 
     /// <summary>Optionally lets the verified nested Podman command complete its own bounded teardown.</summary>
-    internal static async Task<ChildResult> Run(ProcessStartInfo startInfo, bool cooperativePodmanCleanup, CancellationToken ct)
+    internal static async Task<ChildResult> Run(ProcessStartInfo startInfo, bool cooperativePodmanCleanup, CancellationToken ct) =>
+        await Run(startInfo, cooperativePodmanCleanup, TimeProvider.System, ct).ConfigureAwait(false);
+
+    /// <summary>Runs the child as above, timing the teardown and the exit verification with the supplied clock.</summary>
+    internal static async Task<ChildResult> Run(
+        ProcessStartInfo startInfo, bool cooperativePodmanCleanup, TimeProvider timeProvider, CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
         {
@@ -50,14 +55,14 @@ internal static class ResourceBudgetProcess
             {
                 var observed = Capture(root, ReadProc, exitedRootIsObserved: false);
                 var podmanTeardown = podman is null ? (ResourceBudgetPodmanAbort.Outcome?)null
-                    : await podman.RequestStop(process).ConfigureAwait(false);
+                    : await podman.RequestStop(process, timeProvider).ConfigureAwait(false);
                 if (podman is not null && !process.HasExited)
                 {
                     observed = ObserveAfterStop(observed, root, ReadProc);
                 }
 
                 await ProcessTree.Terminate(process, ExitTimeout).ConfigureAwait(false);
-                var cleanup = await Verify(observed).ConfigureAwait(false);
+                var cleanup = await Verify(observed, timeProvider).ConfigureAwait(false);
                 return new ChildResult(null, cleanup with { PodmanTeardown = podmanTeardown });
             }
         }
@@ -155,10 +160,10 @@ internal static class ResourceBudgetProcess
         return new Observation(identities, complete);
     }
 
-    private static async Task<Cleanup> Verify(Observation observed)
+    private static async Task<Cleanup> Verify(Observation observed, TimeProvider timeProvider)
     {
         var complete = observed.Complete;
-        var timer = Stopwatch.StartNew();
+        var started = timeProvider.GetTimestamp();
         int remaining;
         do
         {
@@ -173,12 +178,12 @@ internal static class ResourceBudgetProcess
                 complete &= valid;
             }
 
-            if (remaining == 0 || timer.Elapsed >= ExitTimeout)
+            if (remaining == 0 || timeProvider.GetElapsedTime(started) >= ExitTimeout)
             {
                 break;
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(50)).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeProvider).ConfigureAwait(false);
         }
         while (true);
 

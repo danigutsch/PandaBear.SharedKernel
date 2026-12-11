@@ -43,7 +43,8 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
             return 1;
         }
 
-        var environment = new RecoveryEnvironment(openTransport ?? RecoveryTransport.Open, readSecret ?? Environment.GetEnvironmentVariable, time ?? TimeProvider.System, delay ?? (static (wait, token) => Task.Delay(wait, token)), seconds);
+        var clock = time ?? TimeProvider.System;
+        var environment = new RecoveryEnvironment(openTransport ?? RecoveryTransport.Open, readSecret ?? Environment.GetEnvironmentVariable, clock, delay ?? ((wait, token) => Task.Delay(wait, clock, token)), seconds);
         var verdicts = (service, site) switch
         {
             ("authentik", { Authentik: { } authentik }) => await RecoveryAuthentikRun.Run(authentik, environment, ct).ConfigureAwait(false),

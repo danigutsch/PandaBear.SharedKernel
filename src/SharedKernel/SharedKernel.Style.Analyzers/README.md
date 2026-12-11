@@ -41,6 +41,8 @@ the default .NET analyzer set.
 | `SKSTYLE025` | Warning | End a `#pragma warning disable` with a same-line `//` comment that explains it. |
 | `SKSTYLE026` | Warning | Restore a warning disabled inside a file's code in the same file. |
 | `SKSTYLE027` | Warning | Avoid the `dynamic` type. |
+| `SKSTYLE028` | Warning | Drive a `Task.Delay` or `Thread.Sleep` in production code through a `TimeProvider`. |
+| `SKSTYLE029` | Warning | Name a rule that reads exemptions and give a reason in a `[RuleExemption]`. |
 
 ## Configuration
 
@@ -63,6 +65,8 @@ dotnet_diagnostic.SKSTYLE024.severity = warning
 dotnet_diagnostic.SKSTYLE025.severity = warning
 dotnet_diagnostic.SKSTYLE026.severity = warning
 dotnet_diagnostic.SKSTYLE027.severity = warning
+dotnet_diagnostic.SKSTYLE028.severity = warning
+dotnet_diagnostic.SKSTYLE029.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
@@ -286,6 +290,38 @@ via `GetUtcNow().UtcDateTime`, and checks that the edited project compiles. Miss
 no fix. Local `DateTime.Now`/`Today` conversions require a deliberate timezone and `DateTime.Kind` policy, so those
 remain diagnostic-only. Fix All is not offered for provider selection.
 
+## SKSTYLE028
+
+A `Task.Delay` or `Thread.Sleep` that takes no `TimeProvider` waits on the system clock, so a test of the code can only
+wait as long as the code does. Pass the injected `TimeProvider` to the `Task.Delay(TimeSpan, TimeProvider)` or
+`Task.Delay(TimeSpan, TimeProvider, CancellationToken)` overload, which a fake provider advances, and await it instead of
+blocking a thread in `Thread.Sleep`, which has no provider overload. Use `TimeProvider.System` where the system clock is the
+intended boundary, the same way `SKSTYLE014` treats clock reads.
+
+```csharp
+await Task.Delay(PollInterval, ct);                // reported
+await Task.Delay(PollInterval, _timeProvider, ct); // compliant
+```
+
+Reported: calls of the other `Task.Delay` overloads, with an `int` or a `TimeSpan` duration and with or without a token, and
+of `Thread.Sleep`, including the interval of a poll loop and the timeout passed to `Task.WhenAny`, and method groups such
+as `delay ?? Task.Delay` that are called later through a delegate.
+
+Not reported:
+
+- an infinite wait that ends through cancellation: `Timeout.Infinite`, the constant `-1`, or `Timeout.InfiniteTimeSpan`,
+  as in `await Task.Delay(Timeout.InfiniteTimeSpan, ct)`, which `SKTEST026` allows too;
+- test code: a compilation that references a test framework (xUnit's `FactAttribute`, NUnit's `TestAttribute`, MSTest's
+  `TestMethodAttribute`, or TUnit's `TestAttribute`) is not checked, because `SKTEST026` judges delays there by test class
+  and lets a test double simulate a slow dependency;
+- types of the same name outside `System.Threading.Tasks` and `System.Threading`, and generated code.
+
+`SharedKernel.Style.CodeFixes` offers "Pass the in-scope TimeProvider" for a `Task.Delay` call when exactly one accessible,
+non-nullable provider local, parameter, field, or readable property is in scope, as for `SKSTYLE014`. It inserts the provider
+before the token and turns a millisecond count into `TimeSpan.FromMilliseconds(...)`, because only the `TimeSpan` overloads
+take a provider. No fix is offered for `Thread.Sleep`, whose caller must become asynchronous, for a method group, or for
+named arguments; the edited project must compile. Fix All is not offered.
+
 ## SKSTYLE015
 
 Disabled by default. Enable it for scopes whose `JsonSerializerContext` types deserialize external API payloads, so
@@ -453,11 +489,14 @@ The rewrite changes behavior in two ways that need review. An exception the func
 such as a failed argument check, now faults the returned task instead of reaching the caller synchronously; a caller that
 awaits sees no difference. A task returned from inside `try` or `using` is now awaited there, so the `catch` handles its
 failure and the resource is disposed after it completes. Keep a synchronous wrapper that must throw before any
-asynchronous work only with a justified suppression on that member:
+asynchronous work only with a rule exemption on that member, from the `PandaBear.SharedKernel.CodeAnalysis` package. It
+also covers the local functions and lambdas declared inside the member, and on a type it covers the type's members:
 
 ```csharp
-[SuppressMessage("Style", "SKSTYLE021", Justification = "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
+[RuleExemption("SKSTYLE021", "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
 ```
+
+The rule ignores an exemption whose reason is empty or white space, and [SKSTYLE029](#skstyle029) reports it.
 
 ```ini
 [*.cs]
@@ -502,8 +541,8 @@ offered when the namespace already holds a type with the new name. Fix All is no
 
 ## Justification rules
 
-`SKSTYLE023` to `SKSTYLE026` make every deliberate exception explain itself in the code, where a reviewer sees it. They
-share one placeholder list: a justification that equals an entry, ignoring case, white space, and a trailing `.`, `:`, or
+`SKSTYLE023` to `SKSTYLE026` and `SKSTYLE029` make every deliberate exception explain itself in the code, where a reviewer
+sees it. They share one placeholder list: a justification that equals an entry, ignoring case, white space, and a trailing `.`, `:`, or
 `!`, explains nothing and is reported. The default list is `<Pending>`, `Pending`, `TODO`, `TBD`, `FIXME`, `HACK`, `N/A`,
 `NA`, `None`, `Justification`, `Ignore`, `Ignored`, and `...`. Setting the key replaces the whole list; entries are
 separated by semicolons:
@@ -516,7 +555,9 @@ sharedkernel_style_empty_catch_comment_min_length = 10
 
 Prefer recognizing a legitimate case in the analyzer over a suppression. When a SharedKernel rule reports a pattern that is
 correct by design, change the rule so it recognizes that pattern structurally, and keep suppressions for the cases that
-cannot be told apart from a mistake by their shape.
+cannot be told apart from a mistake by their shape. For SharedKernel's own rules that read it, mark such a declaration with
+`[RuleExemption("<rule>", "<reason>")]` from `PandaBear.SharedKernel.CodeAnalysis` instead of a suppression; see
+[SKSTYLE029](#skstyle029).
 
 ### Code fixes
 
@@ -527,6 +568,7 @@ cannot be told apart from a mistake by their shape.
 | `SKSTYLE025` | None | The same. |
 | `SKSTYLE026` | Add the matching restore; or replace the pragma with `[SuppressMessage]` on its member | See [SKSTYLE026](#skstyle026). |
 | `SKSTYLE027` | Declare a `dynamic` local with its static type | See [SKSTYLE027](#skstyle027). |
+| `SKSTYLE029` | None | Only a person knows why a declaration is exempt; inserted text would be a placeholder. |
 
 ## SKSTYLE023
 
@@ -597,6 +639,33 @@ directive was written for:
 
 No fix converts a `SuppressMessage` back to a pragma: no diagnostic reports a justified attribute, and the code-fix packages
 hold no refactorings.
+
+## SKSTYLE029
+
+`SharedKernel.CodeAnalysis.RuleExemptionAttribute`, from the `PandaBear.SharedKernel.CodeAnalysis` package, exempts one
+type or member, and the code declared inside it, from one SharedKernel rule:
+
+```csharp
+using SharedKernel.CodeAnalysis;
+
+[RuleExemption("SKSTYLE021", "The double must throw synchronously to model a cache that fails before it returns a task.")]
+public Task RemoveAsync(string key, CancellationToken token) => ...;
+```
+
+Unlike `#pragma warning disable` or `[SuppressMessage]`, the exemption is read by the rule itself, so the rule can require a
+reason and refuse to be silenced by an empty one. It cannot be applied to an assembly or a module. Only these rules read it:
+
+| Rule | Exempted declaration |
+| --- | --- |
+| `SKSTYLE021` | The method, or the type that contains it, whose returned task is not awaited. |
+| `SKMED001` | The request or stream request type without a handler. |
+| `SKMED020` | The pipeline behavior type with an unsupported number of type parameters. |
+
+`SKSTYLE029` reports an exemption whose rule identifier is empty or white space, names a rule that does not read
+exemptions (such as `CA1031` or `SKSTYLE009`, which would ignore it), or whose reason is missing, empty, white space, or a
+placeholder from the shared list. The rule identifier is compared without regard to case or surrounding white space, and
+constants are read through their values. Prefer changing a rule so it recognizes a legitimate shape; an exemption is for
+the cases that only a reason can justify.
 
 ## SKSTYLE027
 

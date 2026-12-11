@@ -52,6 +52,8 @@ SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventReg
 SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventRegistration<TContext>.AsDefaultOutbox() -> SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventRegistration<TContext!>!
 SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventOutboxRelayOptions.MaxConsumeAttempts.get -> int?
 SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventOutboxRelayOptions.MaxConsumeAttempts.set -> void
+SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventOutboxRelayOptions.DeferConsumeWhen.get -> System.Func<System.Exception!, bool>?
+SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventOutboxRelayOptions.DeferConsumeWhen.set -> void
 SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventTransportPoison
 static SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventTransportPoison.CountPoisoned<TContext>(TContext! dbContext, string! consumerName, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventTransportPoison.ReleasePoisoned<TContext>(TContext! dbContext, string! consumerName, string! eventId, System.DateTimeOffset releasedAt, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!

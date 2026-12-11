@@ -93,6 +93,9 @@ public sealed class ValidationBehavior<TRequest> : IPipelineBehavior<TRequest, i
 }
 ```
 
+A behavior that fixes its response type on purpose, such as a test fixture that a test invokes directly, is not reported
+when it carries `[RuleExemption("SKMED020", "<reason>")]` from `PandaBear.SharedKernel.CodeAnalysis`.
+
 ### `SKMED007` missing `[EnumeratorCancellation]`
 
 ```csharp

@@ -17,13 +17,13 @@ internal static class ServiceHostReadiness
         InvalidOperationException? stopFailure = null;
         try
         {
-            values = await host.WaitUntilReady(cancellationToken);
+            values = await host.WaitUntilReady(TimeProvider.System, cancellationToken);
         }
         finally
         {
             try
             {
-                await host.Stop();
+                await host.Stop(TimeProvider.System);
             }
             catch (InvalidOperationException exception)
             {

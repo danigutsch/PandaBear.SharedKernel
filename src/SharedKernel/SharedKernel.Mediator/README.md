@@ -57,6 +57,7 @@ public sealed class ConflictBehavior<TRequest, TResponse> : ConcurrencyConflictB
 
   For a manually composed pipeline, `services.AddConcurrencyConflictHandling<TRequest, TResponse>()` registers the closed behavior; calling
   it twice for the same pair adds nothing.
+
 - **Ordering:** lower stage and order run first (outermost). Place the behavior outside the transaction behavior (a lower order within
   `PipelineStage.Transaction`, or an earlier stage), so the transaction rolls back first and the conflict is converted afterwards. Inside the
   transaction, a conflict raised while the transaction commits or is retried would escape the conversion, and handlers would run against a
@@ -65,7 +66,6 @@ public sealed class ConflictBehavior<TRequest, TResponse> : ConcurrencyConflictB
 - **Stale data found by the handler:** when a handler compares the loaded version with the caller's and finds it outdated, return
   `ConcurrencyConflictResults.Stale()` (or `Stale<T>()`). It is the same `Conflict` result, code and message as the behavior's, so a stale
   form and a lost race look identical.
-
 
 ## Unique violation handling
 
@@ -94,6 +94,7 @@ services.AddUniqueViolationHandling(map => map
 
   `AddUniqueViolationHandling(configure)` registers one `UniqueRuleMap` singleton. Calling it again merges the new rules into the same
   map, so modules can each contribute their own; mapping the same rule twice throws.
+
 - **Registration:** the package assembly is not a mediator module, so the generator does not discover the class. Derive a sealed class in
   your own module assembly. The derived class must forward the optional map so dependency injection can supply it:
 
@@ -106,10 +107,10 @@ public sealed class UniqueBehavior<TRequest, TResponse>(UniqueRuleMap? map = nul
 
   For a manually composed pipeline, `services.AddUniqueViolationHandling<TRequest, TResponse>()` registers the closed behavior; calling it
   twice for the same pair adds nothing. Without a registered map the behavior answers every violation with a conflict.
+
 - **Ordering:** like the concurrency behavior, place it outside the transaction behavior so the transaction rolls back before the
   violation is converted. Both behaviors catch different exceptions, so their relative order does not change the outcome; keeping them
   adjacent (for example concurrency at `-100` and unique violation at `-90`) is the convention.
-
 
 ## AOT and Trimming
 

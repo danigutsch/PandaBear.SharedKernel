@@ -38,6 +38,8 @@ This Roslyn component provides focused, safe code fixes for the diagnostics in
   comment over as the justification.
 - `SKSTYLE027` can declare a `dynamic` local with the static type of its initializer when every call it is passed to keeps
   its overload and the result keeps its meaning.
+- `SKSTYLE028` can pass the one non-nullable `TimeProvider` in scope to a `Task.Delay` call, converting a millisecond
+  count to `TimeSpan.FromMilliseconds(...)`. It is not offered for `Thread.Sleep`, method groups, or named arguments.
 
 `SKSTYLE023`, `SKSTYLE024`, and `SKSTYLE025` deliberately offer no code fix: only a person knows why an exception may be
 ignored or a diagnostic suppressed, and generated text would be a placeholder that the rules reject. See the analyzer

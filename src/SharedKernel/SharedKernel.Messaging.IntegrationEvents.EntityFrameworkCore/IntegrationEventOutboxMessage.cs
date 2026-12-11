@@ -3,7 +3,7 @@ namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 /// <summary>
 /// Represents a durable outbound integration event message waiting for publication.
 /// </summary>
-internal sealed class IntegrationEventOutboxMessage : EventEnvelope, IIntegrationEventOutboxMessage
+internal sealed class IntegrationEventOutboxMessage : IIntegrationEventOutboxMessage
 {
     /// <summary>Maximum stored length of the last publish error; longer text is truncated.</summary>
     internal const int LastPublishErrorMaxLength = 2000;
@@ -15,60 +15,38 @@ internal sealed class IntegrationEventOutboxMessage : EventEnvelope, IIntegratio
     /// Initializes a new instance of the <see cref="IntegrationEventOutboxMessage" /> class.
     /// </summary>
     /// <param name="id">The outbox message identifier.</param>
-    /// <param name="envelopeSpec">The envelope specification name.</param>
-    /// <param name="envelopeSpecVersion">The envelope specification version.</param>
-    /// <param name="eventId">The event identifier used for idempotency and tracing.</param>
-    /// <param name="source">The event source.</param>
-    /// <param name="eventType">The stable event type identifier.</param>
-    /// <param name="eventVersion">The optional event contract version.</param>
-    /// <param name="time">The time at which the event occurred.</param>
-    /// <param name="subject">The optional event subject.</param>
-    /// <param name="dataContentType">The optional payload content type.</param>
-    /// <param name="dataSchema">The optional payload schema.</param>
-    /// <param name="payload">The optional serialized event payload.</param>
-    /// <param name="payloadEncoding">The payload encoding.</param>
-    /// <param name="extensionAttributesJson">The optional serialized extension attribute object.</param>
+    /// <param name="envelope">The event envelope whose fields the message stores.</param>
     /// <param name="enqueuedAt">The time at which the message was enqueued.</param>
     /// <param name="workflowCorrelationId">The optional application-supplied workflow identity.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="id" /> is empty.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="envelope" /> is <see langword="null"/>.</exception>
     public IntegrationEventOutboxMessage(
         Guid id,
-        string envelopeSpec,
-        string envelopeSpecVersion,
-        string eventId,
-        Uri source,
-        string eventType,
-        int? eventVersion,
-        DateTimeOffset? time,
-        string? subject,
-        string? dataContentType,
-        Uri? dataSchema,
-        string? payload,
-        EventPayloadEncoding payloadEncoding,
-        string? extensionAttributesJson,
+        EventEnvelope envelope,
         DateTimeOffset enqueuedAt,
         Guid? workflowCorrelationId = null)
-        : base(
-            envelopeSpec,
-            envelopeSpecVersion,
-            eventId,
-            source,
-            eventType,
-            eventVersion,
-            time,
-            subject,
-            dataContentType,
-            dataSchema,
-            payload,
-            payloadEncoding,
-            extensionAttributesJson)
     {
         if (id == Guid.Empty)
         {
             throw new ArgumentException("Outbox message id must not be empty.", nameof(id));
         }
 
+        ArgumentNullException.ThrowIfNull(envelope);
+
         Id = id;
+        EnvelopeSpec = envelope.EnvelopeSpec;
+        EnvelopeSpecVersion = envelope.EnvelopeSpecVersion;
+        EventId = envelope.EventId;
+        Source = envelope.Source;
+        EventType = envelope.EventType;
+        EventVersion = envelope.EventVersion;
+        Time = envelope.Time;
+        Subject = envelope.Subject;
+        DataContentType = envelope.DataContentType;
+        DataSchema = envelope.DataSchema;
+        Payload = envelope.Payload;
+        PayloadEncoding = envelope.PayloadEncoding;
+        ExtensionAttributesJson = envelope.ExtensionAttributesJson;
         EnqueuedAt = enqueuedAt;
         WorkflowCorrelationId = workflowCorrelationId;
     }
@@ -78,10 +56,72 @@ internal sealed class IntegrationEventOutboxMessage : EventEnvelope, IIntegratio
     /// </summary>
     private IntegrationEventOutboxMessage()
     {
+        EnvelopeSpec = string.Empty;
+        EnvelopeSpecVersion = string.Empty;
+        EventId = string.Empty;
+        Source = new Uri("urn:empty");
+        EventType = string.Empty;
     }
 
     /// <inheritdoc />
     public Guid Id { get; private set; }
+
+    /// <summary>Gets the envelope specification name. Stored in its own column.</summary>
+    public string EnvelopeSpec { get; private set; }
+
+    /// <summary>Gets the envelope specification version. Stored in its own column.</summary>
+    public string EnvelopeSpecVersion { get; private set; }
+
+    /// <summary>Gets the event identifier used for idempotency and tracing. Stored in its own column.</summary>
+    public string EventId { get; private set; }
+
+    /// <summary>Gets the event source. Stored in its own column.</summary>
+    public Uri Source { get; private set; }
+
+    /// <summary>Gets the stable event type identifier. Stored in its own column.</summary>
+    public string EventType { get; private set; }
+
+    /// <summary>Gets the optional event contract version. Stored in its own column.</summary>
+    public int? EventVersion { get; private set; }
+
+    /// <summary>Gets the time at which the event occurred. Stored in its own column.</summary>
+    public DateTimeOffset? Time { get; private set; }
+
+    /// <summary>Gets the optional event subject. Stored in its own column.</summary>
+    public string? Subject { get; private set; }
+
+    /// <summary>Gets the optional payload content type. Stored in its own column.</summary>
+    public string? DataContentType { get; private set; }
+
+    /// <summary>Gets the optional payload schema. Stored in its own column.</summary>
+    public Uri? DataSchema { get; private set; }
+
+    /// <summary>Gets the optional serialized event payload. Stored in its own column.</summary>
+    public string? Payload { get; private set; }
+
+    /// <summary>Gets the payload encoding. Stored in its own column.</summary>
+    public EventPayloadEncoding PayloadEncoding { get; private set; }
+
+    /// <summary>Gets the optional serialized extension attribute object. Stored in its own column.</summary>
+    public string? ExtensionAttributesJson { get; private set; }
+
+    /// <summary>
+    /// Gets the event envelope the message holds, built from its stored columns.
+    /// </summary>
+    public EventEnvelope Envelope => new(
+        EnvelopeSpec,
+        EnvelopeSpecVersion,
+        EventId,
+        Source,
+        EventType,
+        EventVersion,
+        Time,
+        Subject,
+        DataContentType,
+        DataSchema,
+        Payload,
+        PayloadEncoding,
+        ExtensionAttributesJson);
 
     /// <inheritdoc />
     public DateTimeOffset EnqueuedAt { get; private set; }

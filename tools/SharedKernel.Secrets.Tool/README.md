@@ -59,10 +59,10 @@ dotnet secrets --help
 ```
 
 - `browse` lists SOPS and age documents. Select a file to see its creation rule and public recipient labels. Redirected output contains only metadata. Press Esc to close the browser.
-  - F2 reviews the selected document using `--identity` or `SOPS_AGE_KEY_FILE`. The editor starts masked. Press F2 in the editor to reveal or hide UTF-8 text. Ctrl+S asks for confirmation with Cancel selected. Esc discards the draft. The SOPS editor uses a memory-backed workspace and preserves the existing data key and recipient labels. Standalone age headers hide the original audience, so saving asks you to enter and confirm every output recipient.
-  - F3 moves the ciphertext to a free repository-relative name under an equivalent creation rule. The destination directory must already exist. See the [move and recovery details](../../src/SharedKernel/SharedKernel.Secrets/README.md#moving-encrypted-files).
-  - F4 opens the existing creation-rule configuration. Review the ordered JSON rules before saving. The first matching rule applies. A successful policy edit changes how the tool evaluates files. Use `verify` to check the current ciphertext against the updated policy.
-  - If a standalone age or policy save is interrupted, the original may be under `<name>.moving` beside a staging file. Preserve these files and any newer destination. Inspect them and recover the original under a free name before retrying.
+    - F2 reviews the selected document using `--identity` or `SOPS_AGE_KEY_FILE`. The editor starts masked. Press F2 in the editor to reveal or hide UTF-8 text. Ctrl+S asks for confirmation with Cancel selected. Esc discards the draft. The SOPS editor uses a memory-backed workspace and preserves the existing data key and recipient labels. Standalone age headers hide the original audience, so saving asks you to enter and confirm every output recipient.
+    - F3 moves the ciphertext to a free repository-relative name under an equivalent creation rule. The destination directory must already exist. See the [move and recovery details](../../src/SharedKernel/SharedKernel.Secrets/README.md#moving-encrypted-files).
+    - F4 opens the existing creation-rule configuration. Review the ordered JSON rules before saving. The first matching rule applies. A successful policy edit changes how the tool evaluates files. Use `verify` to check the current ciphertext against the updated policy.
+    - If a standalone age or policy save is interrupted, the original may be under `<name>.moving` beside a staging file. Preserve these files and any newer destination. Inspect them and recover the original under a free name before retrying.
 - `keygen` runs `age-keygen`, which writes the identity file with mode 0600, and prints only the public recipient. It never
   overwrites a file. Back the file up; the tool cannot recover a lost key.
 - `encrypt` finds the first creation rule that matches the new file, reads the plaintext from standard input (up to 16 MiB),
@@ -89,13 +89,13 @@ dotnet secrets --help
   `cannot decrypt` (exit 1). `--prove-absent-identity <file>` is the negative check for a revoked key: it must **not** decrypt
   (`CAN decrypt but must not` is exit 1). It only means something next to a `--prove-with-identity` that decrypts, so it is refused
   alone and skipped when no holder decrypted. Both can be repeated.
-  - Every identity must first be a **readable regular file of age secret keys** (`AGE-SECRET-KEY-1...` lines and comments). A missing,
-    empty, garbage, unreadable, or comment-only file, a directory, a FIFO or device (which would block; reads time out after five
-    seconds), an SSH private key, or a plugin identity is exit 2 before any trial. SSH identities cannot be proven absent: an SSH key
-    that is still a recipient would decrypt, so the tool refuses rather than guess.
-  - Only two outcomes are verdicts about an identity: success, and sops saying the identity matches none of the file's recipients.
-    Every other failure (a bad MAC, a parse error, a corrupted `enc`, a missing file, an unreadable identity, a timeout) is exit 2 and
-    says `file could not be decrypted (not an identity verdict)`. A corrupted file therefore never reads as "this holder cannot decrypt".
+    - Every identity must first be a **readable regular file of age secret keys** (`AGE-SECRET-KEY-1...` lines and comments). A missing,
+      empty, garbage, unreadable, or comment-only file, a directory, a FIFO or device (which would block; reads time out after five
+      seconds), an SSH private key, or a plugin identity is exit 2 before any trial. SSH identities cannot be proven absent: an SSH key
+      that is still a recipient would decrypt, so the tool refuses rather than guess.
+    - Only two outcomes are verdicts about an identity: success, and sops saying the identity matches none of the file's recipients.
+      Every other failure (a bad MAC, a parse error, a corrupted `enc`, a missing file, an unreadable identity, a timeout) is exit 2 and
+      says `file could not be decrypted (not an identity verdict)`. A corrupted file therefore never reads as "this holder cannot decrypt".
 - `recipients update` makes a file's recipients exactly its rule's while keeping the data key, as `sops updatekeys` does. **To
   change who can read a file, change its rule** in the configuration and run it: it previews the recipients it would add and
   remove, and with `--force` (and an identity that can decrypt) writes the new version. When it removes a recipient or another

@@ -16,7 +16,7 @@ Pass the production compilations and the same catalog text used by SKSTYLE012 to
 `GovernedConstantGuard.Validate(compilations, catalogText)`. Assert that it returns no errors. The guard checks that
 each catalogued constant has its intended value and that other non-generated C# declarations do not duplicate or
 redirect it. Owners whose source assembly is outside the supplied compilations can be resolved from references.
-The [catalog format](../SharedKernel.Style.Analyzers/README.md#skstyle012) also supports documented compatibility
+The [catalog format](../SharedKernel.Style.Analyzers/README.md#governed-literals) also supports documented compatibility
 exceptions. Check one set of target-framework compilations at a time.
 
 `GovernedLiteralManifest.Compile(path)` reconstructs a semantic compilation from a build's captured inputs. Write a

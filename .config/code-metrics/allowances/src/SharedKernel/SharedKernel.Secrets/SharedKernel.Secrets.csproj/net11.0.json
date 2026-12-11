@@ -6,7 +6,6 @@
   {"symbol": "SharedKernel.Secrets.SopsMetadataReader.ReadAge(System.Text.Json.JsonElement, System.Collections.Generic.List<SharedKernel.Secrets.AgeRecipient>, System.Collections.Generic.HashSet<string>, System.Collections.Generic.Dictionary<string, string>, out string)", "metric": "cognitiveComplexity", "actual": 42},
   {"symbol": "SharedKernel.Secrets.SopsYamlSubset.Read(string)", "metric": "cognitiveComplexity", "actual": 17},
   {"symbol": "SharedKernel.Secrets.SopsYamlSubset.ClassifyTopLevel(string)", "metric": "branchComplexity", "actual": 33},
-  {"symbol": "SharedKernel.Secrets.SopsYamlSubset.Parser.ParseSequence(int, int)", "metric": "cognitiveComplexity", "actual": 17},
   {"symbol": "SharedKernel.Secrets.SystemToolRunner.Run(SharedKernel.Secrets.ToolRequest, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 93},
   {"symbol": "SharedKernel.Secrets.ToolStreams.Start(System.IO.Stream, System.ReadOnlyMemory<byte>, System.IO.Stream, SharedKernel.Secrets.ToolOutputBuffer, System.IO.Stream, SharedKernel.Secrets.ToolOutputBuffer, System.Threading.CancellationTokenSource, System.Threading.CancellationToken)", "metric": "parameters", "actual": 8},
   {"symbol": "SharedKernel.Secrets.VerifyOperation.Examine(SharedKernel.Secrets.SecretsPrograms, SharedKernel.Secrets.ScanEntry, SharedKernel.Secrets.SopsCreationRuleSet, SharedKernel.Secrets.GitBase?, SharedKernel.Secrets.VerifyOperation.Tally, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 16},

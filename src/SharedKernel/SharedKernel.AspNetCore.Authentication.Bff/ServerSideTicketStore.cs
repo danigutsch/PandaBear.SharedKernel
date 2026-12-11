@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -8,6 +7,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SharedKernel.CodeAnalysis;
 using static SharedKernel.AspNetCore.Authentication.Bff.TicketStoreMetrics;
 
 namespace SharedKernel.AspNetCore.Authentication.Bff;
@@ -30,7 +30,6 @@ public sealed partial class ServerSideTicketStore : ITicketStore
 {
     // This persisted purpose is shared by running versions and survives namespace changes.
     private const string ProtectorPurpose = "PandaBear.AspNetCore.Authentication.Bff.ServerSideTicketStore.v1";
-    private const string SessionStartedItem = ".sharedkernel.bff.session-started";
 
     private readonly IDistributedCache _cache;
     private readonly IDataProtector _protector;
@@ -105,7 +104,7 @@ public sealed partial class ServerSideTicketStore : ITicketStore
         ArgumentNullException.ThrowIfNull(ticket);
 
         var key = string.Concat(_options.KeyPrefix, WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32)));
-        ticket.Properties.Items[SessionStartedItem] = _timeProvider.GetUtcNow().ToString("O", CultureInfo.InvariantCulture);
+        SessionLifetime.Start(ticket, _timeProvider.GetUtcNow());
         await RenewAsync(key, ticket, cancellationToken).ConfigureAwait(false);
         return key;
     }
@@ -128,8 +127,9 @@ public sealed partial class ServerSideTicketStore : ITicketStore
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(ticket);
 
-        var expiresAt = GetExpiry(ticket);
-        if (expiresAt <= _timeProvider.GetUtcNow())
+        var now = _timeProvider.GetUtcNow();
+        var expiresAt = SessionLifetime.Expiry(ticket, _options.AbsoluteLifetime, now);
+        if (expiresAt <= now)
         {
             await RemoveFromCache(key, cancellationToken).ConfigureAwait(false);
             return;
@@ -208,7 +208,8 @@ public sealed partial class ServerSideTicketStore : ITicketStore
             throw;
         }
 
-        if (ticket is null || GetExpiry(ticket) <= _timeProvider.GetUtcNow())
+        var now = _timeProvider.GetUtcNow();
+        if (ticket is null || SessionLifetime.Expiry(ticket, _options.AbsoluteLifetime, now) <= now)
         {
             if (ticket is null)
             {
@@ -234,8 +235,8 @@ public sealed partial class ServerSideTicketStore : ITicketStore
         await RemoveAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
-#pragma warning disable SKSTYLE021 // The store's tests pin that a synchronous cache failure is thrown to the caller, not returned as a faulted task.
     /// <inheritdoc />
+    [RuleExemption("SKSTYLE021", "The store's tests pin that a synchronous cache failure is thrown to the caller, not returned as a faulted task.")]
     public Task RemoveAsync(string key, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -243,6 +244,7 @@ public sealed partial class ServerSideTicketStore : ITicketStore
         return RemoveFromCache(key, cancellationToken);
     }
 
+    [RuleExemption("SKSTYLE021", "The store's tests pin that a synchronous cache failure is thrown to the caller, not returned as a faulted task.")]
     private Task RemoveFromCache(string key, CancellationToken cancellationToken)
     {
         Task removal;
@@ -258,7 +260,6 @@ public sealed partial class ServerSideTicketStore : ITicketStore
 
         return removal.IsCompletedSuccessfully || removal.IsCanceled ? removal : ObserveCacheRemoval(removal);
     }
-#pragma warning restore SKSTYLE021
 
     private static async Task ObserveCacheRemoval(Task removal)
     {
@@ -271,19 +272,6 @@ public sealed partial class ServerSideTicketStore : ITicketStore
             RecordFailure(Operation.CacheRemove);
             throw;
         }
-    }
-
-    /// <summary>
-    /// The earlier of the ticket's own expiry and the end of the absolute lifetime counted from the session's first store.
-    /// </summary>
-    private DateTimeOffset GetExpiry(AuthenticationTicket ticket)
-    {
-        var started = ticket.Properties.Items.TryGetValue(SessionStartedItem, out var value)
-            && DateTimeOffset.TryParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)
-            ? parsed
-            : ticket.Properties.IssuedUtc ?? _timeProvider.GetUtcNow();
-        var absoluteEnd = started.Add(_options.AbsoluteLifetime);
-        return ticket.Properties.ExpiresUtc is { } expiresUtc && expiresUtc < absoluteEnd ? expiresUtc : absoluteEnd;
     }
 
     [LoggerMessage(4307, LogLevel.Warning, "A stored cookie ticket could not be read and was removed. Error type: {ErrorType}.", EventName = "UnreadableTicketRemoved")]

@@ -21,8 +21,8 @@ internal static class FixedDurationDelayAnalysis
 
     /// <summary>Registers the analysis for the compilation.</summary>
     /// <param name="context">The compilation start context.</param>
-    /// <remarks>Only test classes in test projects are checked: production code can have a legitimate fixed back-off, and a
-    /// test double outside a test class can simulate a slow dependency on purpose.</remarks>
+    /// <remarks>Only test classes in test projects are checked: SKSTYLE028 covers production code, and a test double outside a
+    /// test class can simulate a slow dependency on purpose.</remarks>
     internal static void Initialize(CompilationStartAnalysisContext context)
     {
         var compilation = context.Compilation;

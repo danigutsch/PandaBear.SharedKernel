@@ -6,7 +6,7 @@ documentation on public APIs. Do not add the Async suffix to methods.
 Omit `SharedKernel` and `ViajantesTurismo` from constant, type, and member names when their namespace already identifies the owner.
 
 Read the touched flow before editing. Prove production audit gaps with failing regression tests before changing behavior. Keep libraries host-agnostic
-and dependency-light. Keep application compatibility in the application repository. Implement reusable tooling as .NET tools, including commands invoked by CI. Generic tool engines live here; a consuming repository supplies application policy and data through configuration files and arguments. Git source is public at https://github.com/danigutsch/PandaBear.SharedKernel. Registry publication remains deferred; do not publish packages. Package IDs use PandaBear.SharedKernel.*; assembly names, project names and C# namespaces use SharedKernel.*.
+and dependency-light. Keep application compatibility in the application repository. Implement reusable tooling as .NET tools, including commands invoked by CI. Generic tool engines live here; a consuming repository supplies application policy and data through configuration files and arguments. Git source is public at <https://github.com/danigutsch/PandaBear.SharedKernel>. Registry publication remains deferred; do not publish packages. Package IDs use PandaBear.SharedKernel.*; assembly names, project names and C# namespaces use SharedKernel.*.
 
 Libraries listed in `lockExemptProjects` of `.config/sharedkernel-repo.json` keep no `packages.lock.json`; every other project does. Retention is minimal: a `src` library keeps its lock only when it locks a package version that no other retained lock covers (see docs/package-development.md, "Lock files").
 
@@ -14,7 +14,7 @@ Restore with `dotnet restore SharedKernel.slnx --locked-mode`, build with `dotne
 `dotnet test --solution SharedKernel.slnx -c Release --no-build --no-restore`. Use MTP filters for local debugging; CI selects complete projects. Do
 not cap parallel test modules. Use Conventional Commits.
 
-Read docs/development.md and docs/README.md. Run formatting and generated-diagram drift checks before review. Git publication is authorized to the public danigutsch/PandaBear.SharedKernel repository. Registry publication, GitHub releases and prereleases, stable tags, and consumer adoption remain separate actions requiring their own authorization. Sign commits with the existing user configuration.
+Read docs/development.md and docs/README.md. Run formatting, generated-diagram drift, and documentation link checks before review. Git publication is authorized to the public danigutsch/PandaBear.SharedKernel repository. Registry publication, GitHub releases and prereleases, stable tags, and consumer adoption remain separate actions requiring their own authorization. Sign commits with the existing user configuration.
 
 All packages remain preview (prerelease) for now. CI must calculate prerelease candidates only; do not create stable packages, tags, or releases without separate authorization.
 

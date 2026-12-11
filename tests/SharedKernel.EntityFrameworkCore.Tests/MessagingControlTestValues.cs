@@ -27,19 +27,20 @@ internal static class MessagingControlTestValues
     public static IntegrationEventOutboxMessage CreateOutbox(
         string? payload, DateTimeOffset enqueuedAt, Guid? workflowCorrelationId = null) => new(
         Guid.CreateVersion7(),
-        CloudEventConstants.Spec,
-        CloudEventConstants.SpecVersion,
-        Guid.CreateVersion7().ToString("D"),
-        new Uri("urn:test:admin"),
-        "admin.tour.created",
-        1,
-        enqueuedAt,
-        "private-subject",
-        "application/json",
-        null,
-        payload,
-        EventPayloadEncoding.Json,
-        null,
+        new EventEnvelope(
+            CloudEventConstants.Spec,
+            CloudEventConstants.SpecVersion,
+            Guid.CreateVersion7().ToString("D"),
+            new Uri("urn:test:admin"),
+            "admin.tour.created",
+            1,
+            enqueuedAt,
+            "private-subject",
+            "application/json",
+            null,
+            payload,
+            EventPayloadEncoding.Json,
+            null),
         enqueuedAt,
         workflowCorrelationId);
 }

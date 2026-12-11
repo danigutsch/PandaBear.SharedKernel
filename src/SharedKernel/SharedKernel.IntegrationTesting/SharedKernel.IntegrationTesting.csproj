@@ -19,6 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" />
         <ProjectReference Include="..\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
     </ItemGroup>
 

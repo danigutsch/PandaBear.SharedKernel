@@ -2,7 +2,7 @@
 namespace SharedKernel.ServiceRecovery;
 
 /// <summary>Holds the verified native identities of one selected deployment.</summary>
-internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDocker docker, string forgejo, string postgres, string image, string cluster)
+internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDocker docker, string forgejo, string postgres, string image, string cluster, TimeProvider time)
 {
     /// <summary>Gets the selected site and Compose project.</summary>
     internal RecoveryDeployment Deployment { get; } = deployment;
@@ -16,12 +16,14 @@ internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDo
     internal string Image { get; } = image;
     /// <summary>Gets the live PostgreSQL system identifier.</summary>
     internal string Cluster { get; } = cluster;
+    /// <summary>Gets the clock that bounds the waits on this deployment.</summary>
+    internal TimeProvider Time { get; } = time;
     /// <summary>Gets the validated PostgreSQL database name.</summary>
     internal string Database => Deployment.Postgres.DatabaseName;
 
     /// <summary>Resolves the existing containers and the native database cluster identifier.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal static async Task<RecoveryInstance> Open(RecoveryDeployment deployment, RecoveryDocker docker, CancellationToken ct)
+    internal static async Task<RecoveryInstance> Open(RecoveryDeployment deployment, RecoveryDocker docker, TimeProvider time, CancellationToken ct)
     {
         var forgejo = await docker.Container(deployment.Forgejo.Id, new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -40,7 +42,7 @@ internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDo
             throw new RecoveryException("Cannot establish the independent PostgreSQL cluster identity.");
         }
 
-        return new RecoveryInstance(deployment, docker, forgejo, postgres, image, cluster);
+        return new RecoveryInstance(deployment, docker, forgejo, postgres, image, cluster, time);
     }
 
     /// <summary>Reads the source database connection flag independently.</summary>
@@ -62,8 +64,8 @@ internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDo
     /// <summary>Waits for the restored protected Git file to become readable.</summary>
     internal async Task<string> WaitForBlob(string token, CancellationToken ct)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(TimeSpan.FromMinutes(2));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2), Time);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         while (true)
         {
             try
@@ -72,7 +74,7 @@ internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDo
             }
             catch (RecoveryException) when (!limit.IsCancellationRequested)
             {
-                await Task.Delay(TimeSpan.FromSeconds(1), limit.Token).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromSeconds(1), Time, limit.Token).ConfigureAwait(false);
             }
         }
     }

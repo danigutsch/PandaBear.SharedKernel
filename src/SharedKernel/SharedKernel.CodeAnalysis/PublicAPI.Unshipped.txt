@@ -1,0 +1,5 @@
+#nullable enable
+SharedKernel.CodeAnalysis.RuleExemptionAttribute
+SharedKernel.CodeAnalysis.RuleExemptionAttribute.Reason.get -> string!
+SharedKernel.CodeAnalysis.RuleExemptionAttribute.RuleExemptionAttribute(string! ruleId, string! reason) -> void
+SharedKernel.CodeAnalysis.RuleExemptionAttribute.RuleId.get -> string!

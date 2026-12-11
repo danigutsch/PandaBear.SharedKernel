@@ -31,36 +31,37 @@ public sealed class IntegrationEventOutboxMessageTests
         // Act
         var message = new IntegrationEventOutboxMessage(
             id,
-            CloudEventConstants.Spec,
-            CloudEventConstants.SpecVersion,
-            eventId.ToString("D"),
-            source,
-            ConsumerTestIntegrationEvent.EventType,
-            ConsumerTestIntegrationEvent.EventVersion,
-            occurredAt,
-            "tour-1",
-            JsonContentType,
-            new Uri("https://schemas.example/test-created.json"),
-            "{}",
-            EventPayloadEncoding.Json,
-            "{\"traceparent\":\"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00\"}",
+            new EventEnvelope(
+                CloudEventConstants.Spec,
+                CloudEventConstants.SpecVersion,
+                eventId.ToString("D"),
+                source,
+                ConsumerTestIntegrationEvent.EventType,
+                ConsumerTestIntegrationEvent.EventVersion,
+                occurredAt,
+                "tour-1",
+                JsonContentType,
+                new Uri("https://schemas.example/test-created.json"),
+                "{}",
+                EventPayloadEncoding.Json,
+                "{\"traceparent\":\"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00\"}"),
             enqueuedAt);
 
         // Assert
         message.Id.ShouldBe(id);
-        message.EnvelopeSpec.ShouldBe(CloudEventConstants.Spec);
-        message.EnvelopeSpecVersion.ShouldBe(CloudEventConstants.SpecVersion);
-        message.EventId.ShouldBe(eventId.ToString("D"));
-        message.Source.ShouldBe(source);
-        message.EventType.ShouldBe(ConsumerTestIntegrationEvent.EventType);
-        message.EventVersion.ShouldBe(ConsumerTestIntegrationEvent.EventVersion);
-        message.Time.ShouldBe(occurredAt);
-        message.Subject.ShouldBe("tour-1");
-        message.DataContentType.ShouldBe(JsonContentType);
-        message.DataSchema.ShouldBe(new Uri("https://schemas.example/test-created.json"));
-        message.Payload.ShouldBe("{}");
-        message.PayloadEncoding.ShouldBe(EventPayloadEncoding.Json);
-        message.ExtensionAttributesJson.ShouldContain("traceparent", StringComparison.Ordinal);
+        message.Envelope.EnvelopeSpec.ShouldBe(CloudEventConstants.Spec);
+        message.Envelope.EnvelopeSpecVersion.ShouldBe(CloudEventConstants.SpecVersion);
+        message.Envelope.EventId.ShouldBe(eventId.ToString("D"));
+        message.Envelope.Source.ShouldBe(source);
+        message.Envelope.EventType.ShouldBe(ConsumerTestIntegrationEvent.EventType);
+        message.Envelope.EventVersion.ShouldBe(ConsumerTestIntegrationEvent.EventVersion);
+        message.Envelope.Time.ShouldBe(occurredAt);
+        message.Envelope.Subject.ShouldBe("tour-1");
+        message.Envelope.DataContentType.ShouldBe(JsonContentType);
+        message.Envelope.DataSchema.ShouldBe(new Uri("https://schemas.example/test-created.json"));
+        message.Envelope.Payload.ShouldBe("{}");
+        message.Envelope.PayloadEncoding.ShouldBe(EventPayloadEncoding.Json);
+        message.Envelope.ExtensionAttributesJson.ShouldContain("traceparent", StringComparison.Ordinal);
         message.EnqueuedAt.ShouldBe(enqueuedAt);
         message.PublishedAt.ShouldBeNull();
     }
@@ -73,19 +74,20 @@ public sealed class IntegrationEventOutboxMessageTests
         {
             _ = new IntegrationEventOutboxMessage(
                 Guid.Empty,
-                CloudEventConstants.Spec,
-                CloudEventConstants.SpecVersion,
-                Guid.CreateVersion7().ToString("D"),
-                new Uri("urn:test:source"),
-                ConsumerTestIntegrationEvent.EventType,
-                ConsumerTestIntegrationEvent.EventVersion,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                "{}",
-                EventPayloadEncoding.Json,
-                null,
+                new EventEnvelope(
+                    CloudEventConstants.Spec,
+                    CloudEventConstants.SpecVersion,
+                    Guid.CreateVersion7().ToString("D"),
+                    new Uri("urn:test:source"),
+                    ConsumerTestIntegrationEvent.EventType,
+                    ConsumerTestIntegrationEvent.EventVersion,
+                    TimeProvider.System.GetUtcNow(),
+                    null,
+                    JsonContentType,
+                    null,
+                    "{}",
+                    EventPayloadEncoding.Json,
+                    null),
                 TimeProvider.System.GetUtcNow());
         };
 
@@ -97,6 +99,19 @@ public sealed class IntegrationEventOutboxMessageTests
     }
 
     [Fact]
+    public void Rejects_missing_envelope()
+    {
+        // Arrange
+        Action create = () => _ = new IntegrationEventOutboxMessage(Guid.CreateVersion7(), null!, TimeProvider.System.GetUtcNow());
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("envelope");
+    }
+
+    [Fact]
     public void MarkPublished_sets_publication_time()
     {
         // Arrange
@@ -104,19 +119,20 @@ public sealed class IntegrationEventOutboxMessageTests
         var publishedAt = occurredAt.AddMinutes(1);
         var message = new IntegrationEventOutboxMessage(
             Guid.CreateVersion7(),
-            CloudEventConstants.Spec,
-            CloudEventConstants.SpecVersion,
-            Guid.CreateVersion7().ToString("D"),
-            new Uri("urn:test:source"),
-            ConsumerTestIntegrationEvent.EventType,
-            ConsumerTestIntegrationEvent.EventVersion,
-            occurredAt,
-            null,
-            JsonContentType,
-            null,
-            "{}",
-            EventPayloadEncoding.Json,
-            null,
+            new EventEnvelope(
+                CloudEventConstants.Spec,
+                CloudEventConstants.SpecVersion,
+                Guid.CreateVersion7().ToString("D"),
+                new Uri("urn:test:source"),
+                ConsumerTestIntegrationEvent.EventType,
+                ConsumerTestIntegrationEvent.EventVersion,
+                occurredAt,
+                null,
+                JsonContentType,
+                null,
+                "{}",
+                EventPayloadEncoding.Json,
+                null),
             occurredAt);
 
         // Act
@@ -246,8 +262,10 @@ public sealed class IntegrationEventOutboxMessageTests
 
         // Assert
         publishedCount.ShouldBe(1);
-        publisher.Published.Count.ShouldBe(1);
+        var published = publisher.Published.ShouldHaveSingleItem();
         var message = ConsumerMessagingTestServices.GetSingleOutboxMessage(provider);
+        published.ShouldBeOfType<EventEnvelope>();
+        published.EventId.ShouldBe(message.Envelope.EventId);
         message.PublishedAt.ShouldBe(timeProvider.GetUtcNow());
         message.ClaimedBy.ShouldBeNull();
         message.ClaimedUntil.ShouldBeNull();

@@ -30,9 +30,9 @@ Anything marked unverified could not be confirmed in those sources.
   output that needs the password.
 - Every argument is a file name or an option. An argument that starts with `@`, such as `@bitwarden.json`, names a
   file called `@bitwarden.json`; the tool reads no response files, so it never splits an export into arguments.
-- The tool reads a zip export only within the size limits in [step 4](#4-inspect-the-exports).
+- The tool reads a zip export only within the size limits in [step 4](#step-4-inspect-the-exports).
 
-## 1. Prepare a working folder
+## Step 1: Prepare a working folder
 
 1. Create a folder on an encrypted disk and work in it. Several files in this guide hold your passwords, and
    some of them are not encrypted. A deleted file can stay readable on the disk; disk encryption keeps it
@@ -91,7 +91,7 @@ Anything marked unverified could not be confirmed in those sources.
    If you installed the tool package instead, `dotnet vault` is on your path and you skip the alias. In
    every new shell, define the alias again and run `ulimit -c 0`.
 
-## 2. Export Keeper with Commander
+## Step 2: Export Keeper with Commander
 
 Export Keeper with
 [Keeper Commander](https://docs.keeper.io/en/keeperpam/commander-cli/command-reference/import-and-export-commands),
@@ -149,7 +149,7 @@ and include the files; without `--zip`, the export lists no attachments at all
    On enterprise accounts, a Keeper administrator can block exports
    ([Keeper](https://docs.keeper.io/en/user-guides/export-and-reports/vault-export)).
 
-   The tool reads `keeper.zip` only within the limits in [step 4](#4-inspect-the-exports): at most 1000 entries
+   The tool reads `keeper.zip` only within the limits in [step 4](#step-4-inspect-the-exports): at most 1000 entries
    and 100 MiB of expanded files. If the zip breaks a limit, you also need an export without attachments, as
    [When a zip breaks a limit](#when-a-zip-breaks-a-limit) describes.
 
@@ -158,7 +158,7 @@ and include the files; without `--zip`, the export lists no attachments at all
    ([Commander source](https://github.com/Keeper-Security/Commander/blob/v18.1.8/keepercommander/cli.py)), and run
    `deactivate`.
 
-## 3. Export Bitwarden
+## Step 3: Export Bitwarden
 
 1. Restore anything you want to keep from the Bitwarden trash: "No export formats include trash items"
    ([Bitwarden](https://bitwarden.com/help/export-your-data/)).
@@ -178,7 +178,7 @@ and include the files; without `--zip`, the export lists no attachments at all
      the item, so items that share a name get folders such as `Bank` and `Bank_1`
      ([Bitwarden clients](https://github.com/bitwarden/clients/blob/main/libs/tools/export-vault-core/src/services/individual-vault-export.service.ts)),
      and the tool cannot tell which of those items a file belongs to. Step 4 tells you what to do about it. The
-     tool reads the zip only within the limits in [step 4](#4-inspect-the-exports).
+     tool reads the zip only within the limits in [step 4](#step-4-inspect-the-exports).
 
    Do not use `.csv`: only JSON exports include cards, identities, passkeys, and SSH keys. Do not use the
    **Account restricted** export type: such a file can only be imported into the account that created it, because
@@ -195,7 +195,7 @@ An individual export leaves out items that an organization owns
 ([Bitwarden](https://bitwarden.com/help/export-your-data/)). They stay in the organization and are not part of
 this merge. If you exported a zip, write `bitwarden.zip` wherever this guide writes `bitwarden.json`.
 
-## 4. Inspect the exports
+## Step 4: Inspect the exports
 
 1. Check each zip against the tool's limits. An input that breaks a limit stops `inspect` and `merge` with exit
    code 3 and a message that names the limit:
@@ -274,7 +274,7 @@ unzip -p keeper.zip export.json |
 unzip -l bitwarden.zip
 ```
 
-## 5. Merge
+## Step 5: Merge
 
 1. Run merge with a decisions file and a report:
 
@@ -330,7 +330,7 @@ code 1 and starts no further write; a write that it cancels deletes its temporar
 with part of the file in it, only when the process ends during a write: when it is killed, or when a write is still
 running 1.5 seconds after Ctrl+C. Delete it.
 
-## 6. Prepare an empty Vaultwarden vault
+## Step 6: Prepare an empty Vaultwarden vault
 
 Vaultwarden creates every imported item as a new item and never updates or deduplicates existing ones
 ([Vaultwarden source](https://github.com/dani-garcia/vaultwarden/blob/main/src/api/core/ciphers.rs)), and
@@ -386,7 +386,7 @@ To bring your existing account back to its state before the purge, for example a
   every account on the server, so this sets every account, not only yours, back to the time of the backup. On a
   server that other people use, restore from `vaultwarden-backup.zip` instead.
 
-## 7. Import the merged export
+## Step 7: Import the merged export
 
 1. Sign in to your Vaultwarden web vault with the account from step 6.
 2. Open **Tools** > **Import**. The page address ends in `#/tools/import`.
@@ -423,7 +423,7 @@ Vaultwarden does not take item dates from the file, so every imported item shows
 ([Vaultwarden source](https://github.com/dani-garcia/vaultwarden/blob/main/src/db/models/cipher.rs)). Keep the
 exports until you have verified the vault.
 
-## 8. Upload attachments
+## Step 8: Upload attachments
 
 A JSON import cannot carry files, so "Upload file attachments to the new vault individually"
 ([Bitwarden](https://bitwarden.com/help/import-data/)). The **Attachments to upload** table in
@@ -470,7 +470,7 @@ front of it needs a matching body size limit, such as `client_max_body_size 525M
 `USER_ATTACHMENT_LIMIT` caps each account's attachment storage in kilobytes
 ([Vaultwarden](https://github.com/dani-garcia/vaultwarden/blob/main/.env.template)).
 
-## 9. Verify the vault
+## Step 9: Verify the vault
 
 1. Compare item counts. Export **My vault** as `.json (Encrypted)` with the export type **Password protected**,
    as in step 3, save it as `check.json` in the working folder, and run:
@@ -532,7 +532,7 @@ front of it needs a matching body size limit, such as `client_max_body_size 525M
 When the report flags a Bitwarden account recovery code, the tool leaves it where it is. Move it out of the
 vault that it protects.
 
-## 10. Clean up
+## Step 10: Clean up
 
 1. Switch your devices to Vaultwarden. Close your Keeper and Bitwarden accounts only after you have verified the
    new vault, attachments included.
@@ -595,7 +595,7 @@ An AI agent can propose the decisions that a merge needs without seeing a passwo
 brief, a JSON file without secret values, and writes its own decisions file; you run every command that reads or
 writes the vaults.
 
-1. Run the merge of [step 5](#5-merge) with a brief. Share the notes the agent may read before you do, as described
+1. Run the merge of [step 5](#step-5-merge) with a brief. Share the notes the agent may read before you do, as described
    below, or run this command again after you share them: the brief shows the notes that `decisions.json` shares when
    the brief is written.
 
@@ -630,7 +630,7 @@ writes the vaults.
    [The decisions file](#the-decisions-file) describes, and run the same command again. The review UI does not see the
    agent's decisions, so decide in the file. Before the import, read **Decided by agent** and **Rejected by agent** in
    `merge-report.md`.
-5. Delete `brief.json` and `agent.json` in [step 10](#10-clean-up).
+5. Delete `brief.json` and `agent.json` in [step 10](#step-10-clean-up).
 
 ## Organize with an agent
 
@@ -853,7 +853,7 @@ or enlarge the terminal.
    writes `merged.json` as merge does. Without `--output`, the review saves decisions only. A JSON import cannot carry
    files, so after you quit, the review lists each attachment to upload and where to find it, as the **Attachments to
    upload** tables of the merge report do, including the files of attachment folders that match no item or several
-   items. Use that list in [8. Upload attachments](#8-upload-attachments).
+   items. Use that list in [step 8](#step-8-upload-attachments).
 7. `Ctrl+Q` or `Esc` quits; `Ctrl+C` does not. With unsaved decisions, the review asks whether to save them first. `F1`
    lists every key.
 

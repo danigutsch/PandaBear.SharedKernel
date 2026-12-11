@@ -244,6 +244,7 @@ before they moved into its own block as 4002 and 4003.
 | `SharedKernel.Mediator.EntityFrameworkCore` | 2001 | `OutcomeHookFailed` | Error | `RequestName`, `HookKind`, `HookType`, `ErrorType` |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2101 | `MessageHandlingFailed` | Warning | `ConsumerName`, `MessageId`, `Attempt`; the exception is attached |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2102 | `MessagePoisoned` | Error | `ConsumerName`, `MessageId`, `Attempt`; the exception is attached |
+| `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2103 | `MessageHandlingDeferred` | Information | `ConsumerName`, `MessageId`, `ErrorType`, `Attempt`, `NextAttemptAt`; no exception is attached |
 | `SharedKernel.Scheduling` | 3001 | `PollingCycleFailed` | Error | `ServiceName`, `ErrorType` |
 | `SharedKernel.AspNetCore` | 4001 | `UnhandledException` | Error | `ErrorType`, `RouteTemplate`, `StatusCode`, `TraceId` |
 | `SharedKernel.AspNetCore` | 4002 | `AuthenticationEvent` | Warning; Information for a `challenge` with `missing_token` | `SecurityEvent`, `Reason`, `Scheme`, `RouteTemplate`, `TraceId` |

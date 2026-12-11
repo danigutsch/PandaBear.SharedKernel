@@ -23,7 +23,7 @@ play no part. It removes the metadata that can reveal where and with what a phot
 | --- | --- | --- |
 | JPEG | APP1 (Exif with GPS, XMP), APP13 (Photoshop, IPTC), COM, fill bytes, bytes after the end marker | JFIF, the ICC profile (APP2), every other segment, the scans |
 | PNG | `eXIf`, `tEXt`, `iTXt`, `zTXt`, `tIME`, bytes after `IEND` | every other chunk with its CRC, including `iCCP` |
-| WebP | `EXIF`, `XMP ` and their `VP8X` flags; the RIFF size is rewritten | every other chunk, including `ICCP`, and the other flags |
+| WebP | `EXIF`, `XMP` (its chunk ID ends with a space) and their `VP8X` flags; the RIFF size is rewritten | every other chunk, including `ICCP`, and the other flags |
 | AVIF (opt-in) | nothing | everything: the file is returned unchanged |
 
 The result is a `Result<SanitizedImage>` from `PandaBear.SharedKernel.Results`: the format, the cleaned bytes, the width and height, the

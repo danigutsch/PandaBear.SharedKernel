@@ -96,6 +96,28 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
     }
 
     /// <summary>
+    /// Runs the PostgreSQL transport consumer once for one message with the given publisher, clock, attempt limit and
+    /// deferral rule, and returns the number consumed.
+    /// </summary>
+    public async ValueTask<int> ConsumeWithDeferral(
+        IEventEnvelopePublisher publisher,
+        TimeProvider timeProvider,
+        int maxConsumeAttempts,
+        Func<Exception, bool> deferConsumeWhen,
+        CancellationToken ct)
+    {
+        await using var provider = CreateConsumerProvider(
+            publisher,
+            ServiceLifetime.Singleton,
+            timeProvider,
+            maxConsumeAttempts,
+            deferConsumeWhen);
+        var consumer = provider.GetRequiredService<PostgreSqlIntegrationEventTransportConsumer<TransportDbContext>>();
+
+        return await consumer.ConsumePending(1, ct);
+    }
+
+    /// <summary>
     /// Runs the transport consumer with a scoped controlled publisher and the given batch size, and returns the number consumed.
     /// </summary>
     public async ValueTask<int> ConsumeBatchWith(ControlledEventEnvelopePublisher publisher, int batchSize, CancellationToken ct)
@@ -197,7 +219,8 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
         IEventEnvelopePublisher publisher,
         ServiceLifetime publisherLifetime = ServiceLifetime.Singleton,
         TimeProvider? timeProvider = null,
-        int? maxConsumeAttempts = null)
+        int? maxConsumeAttempts = null,
+        Func<Exception, bool>? deferConsumeWhen = null)
     {
         var services = new ServiceCollection();
         services.AddDbContext<TransportDbContext>(options => options.UseNpgsql(dataSource));
@@ -214,6 +237,9 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
         services.Configure<IntegrationEventOutboxRelayOptions>(
             IntegrationEventOptionsNames.Consumer<TransportDbContext>(),
             options => options.MaxConsumeAttempts = maxConsumeAttempts);
+        services.Configure<IntegrationEventOutboxRelayOptions>(
+            IntegrationEventOptionsNames.Consumer<TransportDbContext>(),
+            options => options.DeferConsumeWhen = deferConsumeWhen);
 
         return services.BuildServiceProvider();
     }

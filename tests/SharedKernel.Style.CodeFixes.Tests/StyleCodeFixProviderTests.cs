@@ -1586,7 +1586,8 @@ public sealed class StyleCodeFixProviderTests
                 Analyzers.StyleDiagnosticIds.GuardedResultProjection,
                 Analyzers.StyleDiagnosticIds.ElidedAwait,
                 Analyzers.StyleDiagnosticIds.UnrestoredPragma,
-                Analyzers.StyleDiagnosticIds.DynamicType
+                Analyzers.StyleDiagnosticIds.DynamicType,
+                Analyzers.StyleDiagnosticIds.DelayWithoutTimeProvider
             ]);
     }
 

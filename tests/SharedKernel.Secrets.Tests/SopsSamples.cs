@@ -39,4 +39,8 @@ internal static class SopsSamples
     /// <summary>A bare <c>sops:</c> block listing only <paramref name="recipients"/>, as a forger would write it.</summary>
     public static string FakeBlock(params string[] recipients) =>
         "sops:\n    age:\n" + string.Concat(recipients.Select(r => $"        - recipient: {r}\n          enc: |\n{AgeEnvelopes.Indented(r, 12)}")) + "    version: 3.13.0\n";
+
+    /// <summary>A <c>sops:</c> block whose mappings nest <paramref name="levels"/> deep below the block before a scalar leaf.</summary>
+    public static string NestedBlock(int levels) =>
+        "sops:\n" + string.Concat(Enumerable.Range(1, levels).Select(static depth => new string(' ', depth * 2) + "k" + depth + ":\n")) + new string(' ', (levels + 1) * 2) + "leaf: 1\n";
 }

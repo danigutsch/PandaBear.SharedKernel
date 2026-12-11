@@ -6,7 +6,6 @@ from 19:15:00 inclusive to 20:45:00 exclusive. The workflow list was observed at
 There were 35 pull request runs and three push runs across four workflows. All were terminal with one
 attempt each. The push runs reported one trunk revision. This 90-minute sample contains a concentrated
 native-stack review wave. Use comparable triggers and runner labels when comparing later changes.
-[#267](https://github.com/danigutsch/PandaBear.SharedKernel/issues/267)
 
 The 202 job records include 141 assigned jobs, 25 skipped jobs and 36 cancellations before assignment.
 Of the assigned jobs, 128 succeeded, four failed and nine were cancelled. Assigned jobs used 456.20
@@ -143,6 +142,4 @@ This inventory includes all in-window run IDs and the exact evidence links for r
 | Security baseline | `pull_request` | 20:30:15 | success | 3.90 | 8.52 | [Run 45695572317](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45695572317) |
 | PR Metadata | `pull_request` | 20:30:49 | success | 2.00 | 1.67 | [Run 45695670505](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45695670505) |
 
-Use these workflow and job definitions when comparing the later changes.
-[Solution scope #268](https://github.com/danigutsch/PandaBear.SharedKernel/issues/268) ·
-[CI efficiency #272](https://github.com/danigutsch/PandaBear.SharedKernel/issues/272)
+Use these workflow and job definitions when comparing the later solution-scope and CI efficiency changes.

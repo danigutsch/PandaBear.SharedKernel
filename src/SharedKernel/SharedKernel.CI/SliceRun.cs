@@ -178,7 +178,7 @@ internal static class SliceRun
                     var variables = service.RequiredVariables(tests.Select(static test => test.Project));
                     var host = ServiceHost.Start(slice, service, options.Configuration, root, execution, start, selectedVariables: variables);
                     hosts.Add(host);
-                    handed.AddRange(await host.WaitUntilReady(ct).ConfigureAwait(false));
+                    handed.AddRange(await host.WaitUntilReady(time, ct).ConfigureAwait(false));
                     return host.ReadyMessage();
                 }).ConfigureAwait(false);
             }
@@ -270,7 +270,7 @@ internal static class SliceRun
             {
                 try
                 {
-                    await Phase(ServiceHost.StopPhaseName(host.Slice), host.Stop).ConfigureAwait(false);
+                    await Phase(ServiceHost.StopPhaseName(host.Slice), () => host.Stop(time)).ConfigureAwait(false);
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or ObjectDisposedException)
                 {

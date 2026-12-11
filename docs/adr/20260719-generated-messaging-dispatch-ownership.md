@@ -75,5 +75,4 @@ Domain dispatch contracts live in the `SharedKernel.Domain` namespace, with EF i
 
 [Decision index](../README.md).
 
-
 Reviewed for the standalone library: 2026-10-20. Namespaces above and project/assembly identities use `SharedKernel.*`; package IDs remain `PandaBear.SharedKernel.*`.

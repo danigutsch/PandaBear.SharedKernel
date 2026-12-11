@@ -18,6 +18,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.AspNetCore.Authentication.Bff.Tests" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>

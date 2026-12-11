@@ -464,7 +464,6 @@ private void Remove(Guid id) => Customers = [.. Customers!.Where(row => row.Id !
 protected override Task OnAfterRenderAsync(bool firstRender) => _delete.MoveFocus();
 ```
 
-
 ## Creating or editing a record
 
 `EditSession<TKey, TForm, TRecord>` is the lifecycle of a page that creates a record (no key) or edits one (a key). The constructor

@@ -143,11 +143,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             GuardedResultProjectionRule,
             GovernedLiteralAnalysis.LiteralRule,
             GovernedLiteralAnalysis.CatalogRule,
-            EmptyCatchAnalysis.Rule,
-            SuppressionJustificationAnalysis.Rule,
-            PragmaWarningAnalysis.JustificationRule,
-            PragmaWarningAnalysis.UnrestoredRule,
-            DynamicTypeAnalysis.Rule);
+            DelayAnalysis.Rule).AddRange(JustificationRules.Descriptors);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -161,6 +157,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterOperationAction(AnalyzeCurrentTime, OperationKind.PropertyReference);
         context.RegisterCompilationStartAction(InitializeCompilation);
+        context.RegisterCompilationStartAction(DelayAnalysis.Initialize);
     }
 
     private static void InitializeCompilation(CompilationStartAnalysisContext context)
@@ -208,7 +205,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             AnalyzeCatchFilter,
             SyntaxKind.CatchFilterClause);
 
-        RegisterJustificationRules(context);
+        JustificationRules.Initialize(context);
 
         context.RegisterSyntaxNodeAction(
             AnalyzeLoggerInvocation,
@@ -242,14 +239,6 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(
             syntaxContext => AnalyzeParameter(syntaxContext, cancellationTokenType),
             SyntaxKind.Parameter);
-    }
-
-    private static void RegisterJustificationRules(CompilationStartAnalysisContext context)
-    {
-        EmptyCatchAnalysis.Initialize(context);
-        SuppressionJustificationAnalysis.Initialize(context);
-        PragmaWarningAnalysis.Initialize(context);
-        DynamicTypeAnalysis.Initialize(context);
     }
 
     private static void AnalyzeSuccessOnlyResultMethod(

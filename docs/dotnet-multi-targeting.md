@@ -71,8 +71,8 @@ newer one:
   [PostgreSQL provider](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0) targets `net11.0`
   and requires EF Core `[11.0.0, 12.0.0)` (nuspec checked 2026-12-08), so the EF packages, `Microsoft.Data.Sqlite.Core`,
   the Data Protection EF provider, and the EF health check advance together.
-  - EF Core 11 is not binary compatible with code built against EF Core 10, so an application must use EF Core 11 and
-    Npgsql 11 to adopt these SharedKernel packages.
+    - EF Core 11 is not binary compatible with code built against EF Core 10, so an application must use EF Core 11 and
+      Npgsql 11 to adopt these SharedKernel packages.
 - `Microsoft.NETCore.App` 11 contains the `Microsoft.Extensions.*.Abstractions` packages for caching, configuration,
   dependency injection, diagnostics, file providers, hosting, and logging, plus `Options` and `Primitives`. No project
   references them, so they are not dependencies of the packages.
@@ -91,7 +91,7 @@ it build two versions again:
 | `dotnet ci install-playwright` | Uses the installer of the first framework folder of a multi-framework test project |
 | Governed-literal guard | Checks each framework's compiler-input manifest separately |
 
-A repository that builds several frameworks needs these patterns (*verified locally* in PR #396, which built
+A repository that builds several frameworks needs these patterns (*verified locally* by a build of
 `net10.0;net11.0`):
 
 - **Projects:** a project that sets `TargetFrameworks` must clear an inherited `TargetFramework`

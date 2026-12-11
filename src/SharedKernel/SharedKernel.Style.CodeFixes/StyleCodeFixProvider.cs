@@ -35,6 +35,7 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
         [StyleDiagnosticIds.ElidedAwait] = AwaitReturnedTaskCodeFix.Register,
         [StyleDiagnosticIds.UnrestoredPragma] = RegisterUnrestoredPragmaFixes,
         [StyleDiagnosticIds.DynamicType] = StaticTypeForDynamicCodeFix.Register,
+        [StyleDiagnosticIds.DelayWithoutTimeProvider] = PassTimeProviderCodeFix.Register,
     };
 
     /// <inheritdoc />
@@ -54,7 +55,8 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
             StyleDiagnosticIds.GuardedResultProjection,
             StyleDiagnosticIds.ElidedAwait,
             StyleDiagnosticIds.UnrestoredPragma,
-            StyleDiagnosticIds.DynamicType
+            StyleDiagnosticIds.DynamicType,
+            StyleDiagnosticIds.DelayWithoutTimeProvider
         ];
 
     /// <inheritdoc />

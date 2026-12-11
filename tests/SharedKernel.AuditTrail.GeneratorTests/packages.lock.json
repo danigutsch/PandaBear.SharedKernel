@@ -249,6 +249,9 @@
       "PandaBear.SharedKernel.AuditTrail.SourceGenerator": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Domain": {
         "type": "Project"
       },
@@ -261,6 +264,7 @@
       "PandaBear.SharedKernel.Testing": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

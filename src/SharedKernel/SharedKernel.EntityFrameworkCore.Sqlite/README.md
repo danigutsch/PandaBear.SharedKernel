@@ -42,7 +42,7 @@ search keys instead: `SearchFold.Of(text)` is the key, computed in SQL by the de
 The key is `SearchKey.Of` of `PandaBear.SharedKernel.InputNormalization`, a host-agnostic fold you can also use in memory: lone
 surrogates become U+FFFD, the text is decomposed (NFD), nonspacing, spacing combining and enclosing marks are dropped, the rest is
 lowercased with the invariant culture, white-space runs become one space with none at either end, and the result is composed again
-(NFC). Every letter and digit of every script stays: `Eslovênia` → `eslovenia`, `  São   Paulo` → `sao paulo`, `Москва` → `москва`,
+(NFC). Every letter and digit of every script stays: `Eslovênia` → `eslovenia`, `São   Paulo` with two leading spaces → `sao paulo`, `Москва` → `москва`,
 `東京` and `ß` unchanged. It is not `Slug.CreateLenient`: a slug is an ASCII URL identifier that turns `東京`, `Москва` and `ß` into
 separators, so those words could never be found, and its rules belong to URLs.
 

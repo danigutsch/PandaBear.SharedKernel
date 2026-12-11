@@ -5,14 +5,14 @@ namespace SharedKernel.Secrets;
 
 /// <summary>
 /// Reads the key holders from the <c>sops</c> block of an encrypted YAML or JSON file, without decrypting anything and
-/// without a YAML library. It fails closed: a file it does not fully understand is an error, never an empty list.
+/// without a third-party YAML library. It fails closed: a file it does not fully understand is an error, never an empty list.
 /// </summary>
 /// <remarks>
 /// Age recipients come from <c>sops.age[].recipient</c> and from <c>sops.key_groups[].age[].recipient</c>. Any other
 /// non-empty key-holder list (such as <c>kms</c>, <c>pgp</c>, or <c>hc_vault</c>) is reported by name in
 /// <see cref="SopsFileRecipients.OtherKeyTypes"/>, because its holders can read the file too. A repeated property name in
-/// the <c>sops</c> block is an error. YAML is read as the subset that SOPS writes: block mappings and sequences, plain and
-/// quoted scalars, block scalars, and empty flow collections.
+/// the <c>sops</c> block is an error. YAML is read with the shared reader of <c>SharedKernel.ConfigurationFiles.Yaml</c>, limited to
+/// the subset that SOPS writes: block mappings and sequences, plain and quoted scalars, literal block scalars, and empty flow collections.
 /// </remarks>
 public static class SopsMetadataReader
 {

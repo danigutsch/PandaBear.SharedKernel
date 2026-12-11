@@ -228,13 +228,14 @@ internal sealed class ServiceHost
     /// file, so a service that wrote its values and then exited is ready, and an exit fails the wait only when the read that followed it
     /// found no values.
     /// </summary>
+    /// <param name="time">Measures the ready timeout and the interval between polls.</param>
     /// <param name="ct">Cancels the wait.</param>
     /// <returns>The value variables with their values, in the order of the configuration; a value is never part of a message.</returns>
     /// <exception cref="InvalidOperationException">The service exited, or did not write its values in time.</exception>
     /// <exception cref="InvalidDataException">The ready file is larger than 4 KiB or does not hand over each value variable once.</exception>
-    public async Task<IReadOnlyList<(string Variable, string Value)>> WaitUntilReady(CancellationToken ct)
+    public async Task<IReadOnlyList<(string Variable, string Value)>> WaitUntilReady(TimeProvider time, CancellationToken ct)
     {
-        var started = Stopwatch.GetTimestamp();
+        var started = time.GetTimestamp();
         var timeout = TimeSpan.FromSeconds(_configuration.ReadyTimeoutSeconds);
         while (true)
         {
@@ -252,14 +253,14 @@ internal sealed class ServiceHost
                     CultureInfo.InvariantCulture, $"The service of slice {Slice} exited with code {_process.ExitCode} before it was ready. {_logHint}"));
             }
 
-            if (Stopwatch.GetElapsedTime(started) >= timeout)
+            if (time.GetElapsedTime(started) >= timeout)
             {
                 throw new InvalidOperationException(string.Create(
                     CultureInfo.InvariantCulture,
                     $"The service of slice {Slice} did not write {_configuration.ReadyFileVariable} within {_configuration.ReadyTimeoutSeconds} seconds. {_logHint}"));
             }
 
-            await Task.Delay(PollInterval, ct).ConfigureAwait(false);
+            await Task.Delay(PollInterval, time, ct).ConfigureAwait(false);
         }
     }
 
@@ -267,13 +268,14 @@ internal sealed class ServiceHost
     /// Closes the service's standard input, waits for it to exit gracefully for as long as its stop timeout allows, kills its
     /// process tree only after that, finishes the logs, and deletes the ready file's directory.
     /// </summary>
+    /// <param name="time">Measures how long the stop took, for its description.</param>
     /// <returns>A description of the stop.</returns>
     /// <exception cref="InvalidOperationException">
     /// The service had to be killed, exited with a failure code that no earlier message reported, or left its ready file behind.
     /// </exception>
-    public async Task<string> Stop()
+    public async Task<string> Stop(TimeProvider time)
     {
-        var started = Stopwatch.GetTimestamp();
+        var started = time.GetTimestamp();
         var exitedEarly = _process.HasExited;
         CloseInput();
         var stopTimeout = TimeSpan.FromSeconds(_configuration.StopTimeoutSeconds);
@@ -319,7 +321,7 @@ internal sealed class ServiceHost
             ? throw new InvalidOperationException(string.Join(Environment.NewLine, problems))
             : string.Create(
                 CultureInfo.InvariantCulture,
-                $"Stopped the service of slice {Slice} in {Stopwatch.GetElapsedTime(started).TotalSeconds:F1} seconds; exit code {exitCode}.{Environment.NewLine}");
+                $"Stopped the service of slice {Slice} in {time.GetElapsedTime(started).TotalSeconds:F1} seconds; exit code {exitCode}.{Environment.NewLine}");
     }
 
     private async Task<IReadOnlyList<(string Variable, string Value)>?> ReadValues(CancellationToken ct)
