@@ -44,12 +44,14 @@ public sealed class VaultwardenWriterTests
     public void Every_encrypted_value_of_a_document_differs_from_its_text_and_uses_a_fresh_iv()
     {
         using var key = Key();
+        // A space never occurs in "2.<base64>|<base64>|<base64>", so the password can only appear if it was not encrypted.
+        const string password = "pass word";
         var item = new VaultwardenItem("name", VaultwardenItemKind.Login, "f#k", "svc", "https://a", "n", null, false);
-        var first = VaultwardenCipherWriter.Create(item, "pw", "o", "u", key);
-        var second = VaultwardenCipherWriter.Create(item, "pw", "o", "u", key);
+        var first = VaultwardenCipherWriter.Create(item, password, "o", "u", key);
+        var second = VaultwardenCipherWriter.Create(item, password, "o", "u", key);
         first["name"]!.GetValue<string>().ShouldStartWith("2.", StringComparison.Ordinal);
         first["name"]!.GetValue<string>().ShouldNotBe(second["name"]!.GetValue<string>());
-        first["login"]!["password"]!.GetValue<string>().ShouldNotContain("pw", StringComparison.Ordinal);
+        first["login"]!["password"]!.GetValue<string>().ShouldNotContain(password, StringComparison.Ordinal);
     }
 
     [Fact]
