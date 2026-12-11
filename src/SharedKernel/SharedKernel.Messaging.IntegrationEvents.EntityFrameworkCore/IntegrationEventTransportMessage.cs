@@ -223,4 +223,18 @@ internal sealed class IntegrationEventTransportMessage : IIntegrationEventInboxM
         ClaimedBy = null;
         ClaimedUntil = null;
     }
+
+    /// <summary>
+    /// Records a consume attempt that the consumer deferred and releases the claim until the next attempt. The attempt
+    /// count and the last error are kept, because a deferral is not a failure.
+    /// </summary>
+    /// <param name="deferredAt">When the attempt was deferred.</param>
+    /// <param name="nextAttemptAt">When the message becomes eligible again.</param>
+    public void MarkConsumeDeferred(DateTimeOffset deferredAt, DateTimeOffset nextAttemptAt)
+    {
+        LastConsumeAttemptAt = deferredAt;
+        NextConsumeAttemptAt = nextAttemptAt;
+        ClaimedBy = null;
+        ClaimedUntil = null;
+    }
 }

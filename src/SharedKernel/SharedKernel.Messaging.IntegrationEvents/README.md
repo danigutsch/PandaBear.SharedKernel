@@ -87,6 +87,11 @@ always require the unkeyed application dispatcher; they must never dispatch back
 Neither path borrows another context's keyed publisher. Configure application event handlers and
 business destinations in the consuming application.
 
+A handler exception counts as a failed delivery attempt. When a handler throws because its consumer is in a known,
+temporary state, such as a projection under recovery, register that exception with the consumer option
+`DeferConsumeWhen`: the message is retried later with backoff without using an attempt, so it is not poisoned.
+Ordinary failures must keep counting. The EF Core package README describes the rule, its backoff and its logging.
+
 Existing individual registration methods retain their behavior, including automatic hosting by
 `AddPostgreSqlIntegrationEventTransportConsumer`. Use either registration style for each component;
 the fluent API does not require migrating existing single-context callers.

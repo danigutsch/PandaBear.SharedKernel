@@ -115,6 +115,34 @@ public sealed class IntegrationEventTransportMessageTests
     }
 
     [Fact]
+    public void MarkConsumeDeferred_schedules_a_retry_and_keeps_the_attempt_count_and_last_error()
+    {
+        // Arrange
+        var message = new IntegrationEventTransportMessage(
+            Guid.CreateVersion7(),
+            "catalog",
+            TransportEnvelopeFactory.Create("event-deferred"),
+            TimeProvider.System.GetUtcNow());
+        var failedAt = new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
+        message.MarkConsumeFailed(failedAt, failedAt.AddSeconds(1), "handler type");
+        var deferredAt = failedAt.AddSeconds(1);
+        var nextAttemptAt = deferredAt.AddSeconds(2);
+
+        // Act
+        message.MarkConsumeDeferred(deferredAt, nextAttemptAt);
+
+        // Assert
+        message.ConsumeAttempts.ShouldBe(1);
+        message.LastConsumeError.ShouldBe("handler type");
+        message.LastConsumeAttemptAt.ShouldBe(deferredAt);
+        message.NextConsumeAttemptAt.ShouldBe(nextAttemptAt);
+        message.PoisonedAt.ShouldBeNull();
+        message.ProcessedAt.ShouldBeNull();
+        message.ClaimedBy.ShouldBeNull();
+        message.ClaimedUntil.ShouldBeNull();
+    }
+
+    [Fact]
     public void MarkPoisoned_records_the_final_attempt_and_leaves_no_retry_scheduled()
     {
         // Arrange

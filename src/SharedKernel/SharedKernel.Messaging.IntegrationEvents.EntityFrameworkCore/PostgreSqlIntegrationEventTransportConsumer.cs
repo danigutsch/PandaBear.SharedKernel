@@ -11,7 +11,7 @@ namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 /// <param name="scopeFactory">Factory for the per-batch service scope.</param>
 /// <param name="timeProvider">Clock for claim and retry times.</param>
 /// <param name="options">Monitor that supplies the per-context consumer options.</param>
-/// <param name="logger">Logger that receives each failed attempt with its exception; stored failure state keeps only the exception type.</param>
+/// <param name="logger">Logger that receives each failed attempt with its exception and each deferred attempt with its exception type only; stored failure state keeps only the exception type.</param>
 /// <param name="consumerName">Name of the consumer whose messages are handled.</param>
 internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TContext>(
     IServiceScopeFactory scopeFactory,
@@ -21,6 +21,8 @@ internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TConte
     string consumerName)
     where TContext : DbContext
 {
+    private const int MaxRetryDelaySeconds = 300;
+
     /// <summary>Consumes one batch sized by the context's configured consumer options and returns how many messages were handled.</summary>
     public async ValueTask<int> ConsumePending(CancellationToken ct) =>
         await ConsumePending(options.Get(IntegrationEventOptionsNames.Consumer<TContext>()).BatchSize, ct).ConfigureAwait(false);
@@ -64,7 +66,13 @@ internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TConte
             catch (Exception exception) when (ShouldRecordConsumeFailure(exception, ct))
             {
                 var attemptedAt = timeProvider.GetUtcNow();
-                if (message.ConsumeAttempts + 1 >= consumerOptions.MaxConsumeAttempts)
+                if (consumerOptions.DeferConsumeWhen?.Invoke(exception) == true)
+                {
+                    var nextAttemptAt = attemptedAt.Add(GetDeferralDelay(message));
+                    message.MarkConsumeDeferred(attemptedAt, nextAttemptAt);
+                    LogConsumeDeferred(consumerName, message.Id, message.ConsumeAttempts, DescribeConsumeFailure(exception), nextAttemptAt);
+                }
+                else if (message.ConsumeAttempts + 1 >= consumerOptions.MaxConsumeAttempts)
                 {
                     message.MarkPoisoned(attemptedAt, DescribeConsumeFailure(exception));
                     LogMessagePoisoned(exception, consumerName, message.Id, message.ConsumeAttempts);
@@ -87,9 +95,23 @@ internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TConte
 
     private static TimeSpan GetRetryDelay(int failedAttempts)
     {
-        var seconds = Math.Min(300, Math.Pow(2, Math.Min(failedAttempts, 8)));
+        var seconds = Math.Min(MaxRetryDelaySeconds, Math.Pow(2, Math.Min(failedAttempts, 8)));
 
         return TimeSpan.FromSeconds(seconds);
+    }
+
+    /// <summary>
+    /// Doubles the delay the message waited before this attempt, kept between one second and the retry cap, so repeated
+    /// deferrals back off without a stored deferral counter. A message that never waited starts at one second.
+    /// </summary>
+    private static TimeSpan GetDeferralDelay(IntegrationEventTransportMessage message)
+    {
+        var previousDelay = (message.NextConsumeAttemptAt - message.LastConsumeAttemptAt) ?? TimeSpan.Zero;
+
+        return TimeSpan.FromTicks(Math.Clamp(
+            previousDelay.Ticks * 2,
+            TimeSpan.TicksPerSecond,
+            MaxRetryDelaySeconds * TimeSpan.TicksPerSecond));
     }
 
     private static bool ShouldRecordConsumeFailure(Exception exception, CancellationToken ct)
@@ -107,6 +129,9 @@ internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TConte
 
     [LoggerMessage(2101, LogLevel.Warning, "Transport consumer {ConsumerName} failed to handle message {MessageId} on attempt {Attempt}; it will be retried", EventName = "MessageHandlingFailed")]
     private partial void LogConsumeFailed(Exception exception, string consumerName, Guid messageId, int attempt);
+
+    [LoggerMessage(2103, LogLevel.Information, "Transport consumer {ConsumerName} deferred message {MessageId} on {ErrorType} without using an attempt ({Attempt} used); it will be retried at {NextAttemptAt}", EventName = "MessageHandlingDeferred")]
+    private partial void LogConsumeDeferred(string consumerName, Guid messageId, int attempt, string errorType, DateTimeOffset nextAttemptAt);
 
     [LoggerMessage(2102, LogLevel.Error, "Transport consumer {ConsumerName} poisoned message {MessageId} after attempt {Attempt}", EventName = "MessagePoisoned")]
     private partial void LogMessagePoisoned(Exception exception, string consumerName, Guid messageId, int attempt);

@@ -230,6 +230,141 @@ public sealed class PostgreSqlIntegrationEventTransportTests(PostgreSqlFixture f
     }
 
     [Fact]
+    public async Task A_deferred_message_keeps_its_attempt_count_and_is_not_poisoned_at_the_limit()
+    {
+        // Arrange
+        const string eventId = "consumer-deferred-after-failure";
+        var ct = TestContext.Current.CancellationToken;
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero));
+        await Scenario.SeedMessage(eventId, ct);
+        var failing = new RecordingEventEnvelopePublisher { Failure = new InvalidOperationException("handler failed") };
+        var recovering = new RecordingEventEnvelopePublisher
+        {
+            Failure = new ConsumerRecoveringException("projection for jane@example.com is recovering"),
+        };
+        await Scenario.ConsumeWithDeferral(failing, timeProvider, 2, ConsumerRecoveringException.Matches, ct);
+        var failed = await Scenario.GetMessage(eventId, ct);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        // Act
+        var consumed = await Scenario.ConsumeWithDeferral(recovering, timeProvider, 2, ConsumerRecoveringException.Matches, ct);
+
+        // Assert
+        consumed.ShouldBe(1);
+        var message = await Scenario.GetMessage(eventId, ct);
+        message.ConsumeAttempts.ShouldBe(1);
+        message.PoisonedAt.ShouldBeNull();
+        message.ProcessedAt.ShouldBeNull();
+        message.LastConsumeError.ShouldBe(typeof(InvalidOperationException).FullName);
+        message.LastConsumeAttemptAt.ShouldBe(timeProvider.GetUtcNow());
+        var failureDelay = failed.NextConsumeAttemptAt - failed.LastConsumeAttemptAt;
+        failureDelay.ShouldBe(TimeSpan.FromSeconds(1));
+        message.NextConsumeAttemptAt.ShouldBe(timeProvider.GetUtcNow().AddSeconds(2));
+        message.ClaimedBy.ShouldBeNull();
+        message.ClaimedUntil.ShouldBeNull();
+        var log = Scenario.LogRecords[^1];
+        log.Level.ShouldBe(LogLevel.Information);
+        log.EventId.Id.ShouldBe(2103);
+        log.EventId.Name.ShouldBe("MessageHandlingDeferred");
+        log.Exception.ShouldBeNull();
+        log.Message.ShouldNotContain("jane@example.com", StringComparison.Ordinal);
+        log.State.ShouldContain(new KeyValuePair<string, object?>("ConsumerName", "catalog"));
+        log.State.ShouldContain(new KeyValuePair<string, object?>("MessageId", message.Id));
+        log.State.ShouldContain(new KeyValuePair<string, object?>("Attempt", 1));
+        log.State.ShouldContain(new KeyValuePair<string, object?>("ErrorType", typeof(ConsumerRecoveringException).FullName));
+        log.State.ShouldContain(new KeyValuePair<string, object?>("NextAttemptAt", message.NextConsumeAttemptAt));
+    }
+
+    [Fact]
+    public async Task A_deferred_message_waits_for_its_retry_time_and_is_then_handled()
+    {
+        // Arrange
+        const string eventId = "consumer-deferred-then-handled";
+        var ct = TestContext.Current.CancellationToken;
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero));
+        await Scenario.SeedMessage(eventId, ct);
+        var recovering = new RecordingEventEnvelopePublisher { Failure = new ConsumerRecoveringException() };
+        var healthy = new RecordingEventEnvelopePublisher();
+
+        // Act
+        var deferred = await Scenario.ConsumeWithDeferral(recovering, timeProvider, 1, ConsumerRecoveringException.Matches, ct);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(500));
+        var early = await Scenario.ConsumeWithDeferral(healthy, timeProvider, 1, ConsumerRecoveringException.Matches, ct);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(500));
+        var due = await Scenario.ConsumeWithDeferral(healthy, timeProvider, 1, ConsumerRecoveringException.Matches, ct);
+
+        // Assert
+        (deferred, early, due).ShouldBe((1, 0, 1));
+        healthy.Published.ShouldHaveSingleItem().EventId.ShouldBe(eventId);
+        var message = await Scenario.GetMessage(eventId, ct);
+        message.ProcessedAt.ShouldBe(timeProvider.GetUtcNow());
+        message.ConsumeAttempts.ShouldBe(0);
+        message.PoisonedAt.ShouldBeNull();
+        message.LastConsumeError.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Repeated_deferrals_back_off_up_to_five_minutes_and_never_poison_the_message()
+    {
+        // Arrange
+        const string eventId = "consumer-deferred-repeatedly";
+        var ct = TestContext.Current.CancellationToken;
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero));
+        await Scenario.SeedMessage(eventId, ct);
+        var recovering = new RecordingEventEnvelopePublisher { Failure = new ConsumerRecoveringException() };
+        var delays = new List<TimeSpan>();
+
+        // Act
+        for (var deferral = 0; deferral < 11; deferral++)
+        {
+            var consumed = await Scenario.ConsumeWithDeferral(
+                recovering,
+                timeProvider,
+                1,
+                ConsumerRecoveringException.Matches,
+                ct);
+            consumed.ShouldBe(1);
+            var deferred = await Scenario.GetMessage(eventId, ct);
+            var delay = deferred.NextConsumeAttemptAt.GetValueOrDefault() - timeProvider.GetUtcNow();
+            delays.Add(delay);
+            timeProvider.Advance(delay);
+        }
+
+        // Assert
+        delays.Select(static delay => delay.TotalSeconds).ShouldBe([1, 2, 4, 8, 16, 32, 64, 128, 256, 300, 300]);
+        recovering.Attempts.ShouldBe(11);
+        var message = await Scenario.GetMessage(eventId, ct);
+        message.ConsumeAttempts.ShouldBe(0);
+        message.PoisonedAt.ShouldBeNull();
+        message.LastConsumeError.ShouldBeNull();
+        Scenario.LogRecords.Select(static record => record.EventId.Id).Distinct().ShouldBe([2103]);
+    }
+
+    [Fact]
+    public async Task An_exception_outside_the_deferral_rule_still_counts_and_poisons_the_message()
+    {
+        // Arrange
+        const string eventId = "consumer-not-deferred";
+        var ct = TestContext.Current.CancellationToken;
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero));
+        await Scenario.SeedMessage(eventId, ct);
+        var failing = new RecordingEventEnvelopePublisher { Failure = new InvalidOperationException("handler failed") };
+
+        // Act
+        var consumed = await Scenario.ConsumeWithDeferral(failing, timeProvider, 1, ConsumerRecoveringException.Matches, ct);
+
+        // Assert
+        consumed.ShouldBe(1);
+        var message = await Scenario.GetMessage(eventId, ct);
+        message.ConsumeAttempts.ShouldBe(1);
+        message.PoisonedAt.ShouldBe(timeProvider.GetUtcNow());
+        message.LastConsumeError.ShouldBe(typeof(InvalidOperationException).FullName);
+        var log = Scenario.LogRecords.ShouldHaveSingleItem();
+        log.EventId.Name.ShouldBe("MessagePoisoned");
+        log.Exception.ShouldBeSameAs(failing.Failure);
+    }
+
+    [Fact]
     public async Task Consumer_uses_one_scope_and_processes_a_claimed_batch_sequentially()
     {
         // Arrange
