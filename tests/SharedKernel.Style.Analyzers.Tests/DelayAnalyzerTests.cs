@@ -95,12 +95,14 @@ public sealed class DelayAnalyzerTests
         diagnostics.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task A_compilation_that_references_xUnit_is_test_code_and_is_not_reported()
+    [Theory]
+    [InlineData("public async Task Run() => await Task.Delay(100);")]
+    [InlineData("public Func<int, Task> Wait() => Task.Delay;")]
+    public async Task A_compilation_that_references_xUnit_is_test_code_and_is_not_reported(string member)
     {
         // Act
         var diagnostics = await DelayScenario.Analyze(
-            DelayScenario.Source("public async Task Run() => await Task.Delay(100);"),
+            DelayScenario.Source(member),
             [typeof(FactAttribute).Assembly]);
 
         // Assert

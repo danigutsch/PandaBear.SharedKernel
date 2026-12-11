@@ -28,39 +28,42 @@ internal static class DelayAnalysis
         "TUnit.Core.TestAttribute",
     ];
 
-    /// <summary>Registers the analysis for a compilation that references no test framework.</summary>
+    /// <summary>Registers the analysis for the compilation; it reports nothing in one that declares or references a test attribute.</summary>
     /// <param name="context">The compilation start context.</param>
     internal static void Initialize(CompilationStartAnalysisContext context)
     {
         var compilation = context.Compilation;
-        if (TestAttributes.Any(name => !compilation.GetTypesByMetadataName(name).IsEmpty))
-        {
-            return;
-        }
-
         var task = compilation.GetTypeByMetadataName("System.Threading.Tasks.Task");
         var thread = compilation.GetTypeByMetadataName("System.Threading.Thread");
         var timeout = compilation.GetTypeByMetadataName("System.Threading.Timeout");
         var timeProvider = compilation.GetTypeByMetadataName("System.TimeProvider");
+
+        // Finding a test attribute searches every referenced assembly, so the search waits for the first delay to report.
+        var testCode = new Lazy<bool>(() => DeclaresTests(compilation));
         context.RegisterOperationAction(
-            operationContext => AnalyzeInvocation(operationContext, task, thread, timeout, timeProvider),
+            operationContext => AnalyzeInvocation(operationContext, task, thread, timeout, timeProvider, testCode),
             OperationKind.Invocation);
         context.RegisterOperationAction(
-            operationContext => AnalyzeMethodReference(operationContext, task, thread, timeProvider),
+            operationContext => AnalyzeMethodReference(operationContext, task, thread, timeProvider, testCode),
             OperationKind.MethodReference);
     }
+
+    private static bool DeclaresTests(Compilation compilation) =>
+        TestAttributes.Any(name => !compilation.GetTypesByMetadataName(name).IsEmpty);
 
     private static void AnalyzeInvocation(
         OperationAnalysisContext context,
         INamedTypeSymbol? task,
         INamedTypeSymbol? thread,
         INamedTypeSymbol? timeout,
-        INamedTypeSymbol? timeProvider)
+        INamedTypeSymbol? timeProvider,
+        Lazy<bool> testCode)
     {
         var invocation = (IInvocationOperation)context.Operation;
         if (Name(invocation.TargetMethod, task, thread, timeProvider) is not { } name
             || invocation.Arguments.FirstOrDefault(static argument => argument.Parameter?.Ordinal == 0) is not { } duration
-            || IsInfinite(duration.Value, timeout))
+            || IsInfinite(duration.Value, timeout)
+            || testCode.Value)
         {
             return;
         }
@@ -73,10 +76,11 @@ internal static class DelayAnalysis
         OperationAnalysisContext context,
         INamedTypeSymbol? task,
         INamedTypeSymbol? thread,
-        INamedTypeSymbol? timeProvider)
+        INamedTypeSymbol? timeProvider,
+        Lazy<bool> testCode)
     {
         var reference = (IMethodReferenceOperation)context.Operation;
-        if (Name(reference.Method, task, thread, timeProvider) is { } name)
+        if (Name(reference.Method, task, thread, timeProvider) is { } name && !testCode.Value)
         {
             context.ReportDiagnostic(Diagnostic.Create(Rule, reference.Syntax.GetLocation(), name));
         }
