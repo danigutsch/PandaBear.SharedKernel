@@ -27,6 +27,8 @@ Module README files beside source own consumer usage and examples. Samples and b
 
 ## Architecture decisions
 
+An architecture decision record names a choice between real alternatives, the alternatives it rejected, and what the choice costs. A rule that follows from platform guidance or an existing guideline belongs in that guideline, and a feature's options and formats belong in its README.
+
 - [Result pattern over exceptions](adr/20251108-result-pattern-over-exceptions.md)
 - [Domain and building-block split](adr/20260621-split-sharedkernel-domain-and-building-blocks.md)
 - [PostgreSQL primitives without a neutral abstraction](adr/20260624-provider-specific-sharedkernel-infrastructure-modules.md)
@@ -38,8 +40,8 @@ Module README files beside source own consumer usage and examples. Samples and b
 - [Telemetry privacy by default](adr/20261031-telemetry-privacy-by-default.md)
 - [Repo new command](adr/20261108-repo-new-command.md)
 - [Sandbox tool](adr/20261108-sandbox-tool.md)
-- [Sandbox settings](adr/20261109-sandbox-settings.md)
 - [Packages tool](adr/20261108-packages-tool.md)
+- [Sandbox settings](adr/20261109-sandbox-settings.md)
 - [Package advisories and release dates](adr/20261109-package-advisories.md)
 - [Socket-free check lane](adr/20261109-socket-free-check-lane.md)
 - [Secrets engine and tool](adr/20261109-secrets-engine.md)
