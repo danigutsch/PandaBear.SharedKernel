@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.IntegrationTesting;
 
@@ -75,7 +76,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
     /// <exception cref="InvalidOperationException">
     /// Thrown when the start delegate calls this method on the same instance from its synchronous part.
     /// </exception>
-    [SuppressMessage("Style", "SKSTYLE021", Justification = "A keyed demand retries synchronous refusal of a released entry. Failures from the start delegate must stay on the returned task.")]
+    [RuleExemption("SKSTYLE021", "A keyed demand retries synchronous refusal of a released entry. Failures from the start delegate must stay on the returned task.")]
     public Task<T> Get(CancellationToken ct)
     {
         // Lock is recursive and nothing is published until the delegate returns, so a nested call would start again, forever.

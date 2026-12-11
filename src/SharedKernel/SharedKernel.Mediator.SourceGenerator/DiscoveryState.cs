@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.Mediator.SourceGenerator;
 
@@ -52,4 +53,18 @@ internal sealed class DiscoveryState
     public HashSet<string> DiagnosedInvalidHandlerKeys { get; }
 
     public HashSet<string> DiagnosedUnmarkedAssemblies { get; }
+
+    /// <summary>
+    /// Adds the diagnostic unless the declaration it reports, or a type that contains it, carries a
+    /// <c>RuleExemption</c> from its rule with a reason.
+    /// </summary>
+    /// <param name="diagnostic">The diagnostic of a rule that reads exemptions.</param>
+    /// <param name="declaration">The type that the diagnostic reports.</param>
+    public void AddUnlessExempt(Diagnostic diagnostic, ISymbol declaration)
+    {
+        if (!RuleExemptions.Exempts(declaration, diagnostic.Id))
+        {
+            Diagnostics.Add(diagnostic);
+        }
+    }
 }

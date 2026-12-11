@@ -30,3 +30,4 @@ SKSTYLE025 | Style | Warning | pragma warning disable directives should carry a 
 SKSTYLE026 | Style | Warning | pragma warning disable directives inside code should be restored in the same file
 SKSTYLE027 | Style | Warning | Avoid the dynamic type
 SKSTYLE028 | Style | Warning | Production code should drive Task.Delay and Thread.Sleep waits through TimeProvider
+SKSTYLE029 | Style | Warning | RuleExemption attributes should name the rule and state a real reason

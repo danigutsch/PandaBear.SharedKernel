@@ -361,12 +361,13 @@ internal static partial class DiscoveryModelBuilder
         IAssemblySymbol primaryAssembly,
         DiscoveryState discoveryState)
     {
-        discoveryState.Diagnostics.Add(
+        discoveryState.AddUnlessExempt(
             Diagnostic.Create(
                 MediatorDiagnosticDescriptors.InvalidPipelineGenericArity,
                 GetDiagnosticLocation(pipeline.TypeSymbol, primaryAssembly),
                 pipeline.MetadataName,
-                pipeline.TypeParameters.Length));
+                pipeline.TypeParameters.Length),
+            pipeline.TypeSymbol);
     }
 
     private static void ReportNeverAppliesPipeline(

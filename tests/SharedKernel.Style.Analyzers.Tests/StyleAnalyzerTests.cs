@@ -42,6 +42,7 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.UnrestoredPragma,
             StyleDiagnosticIds.DynamicType,
             StyleDiagnosticIds.DelayWithoutTimeProvider,
+            StyleDiagnosticIds.RuleExemptionReason,
         ];
 
         // Act

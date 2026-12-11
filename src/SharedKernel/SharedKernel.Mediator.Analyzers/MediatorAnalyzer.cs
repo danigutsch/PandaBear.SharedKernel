@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -49,10 +48,10 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
         }
 
         var options = MediatorAnalyzerConfigOptions.Parse(context.Options.AnalyzerConfigOptionsProvider);
-        var pipelineTypeParameterDiagnostics = new ConcurrentDictionary<string, Diagnostic>(StringComparer.Ordinal);
+        var pipelineArity = new PipelineArityAnalysis(symbols.PipelineInterface, symbols.StreamPipelineInterface);
 
         context.RegisterSymbolAction(
-            symbolContext => AnalyzeNamedType(symbolContext, symbols, options, pipelineTypeParameterDiagnostics),
+            symbolContext => AnalyzeNamedType(symbolContext, symbols, options, pipelineArity),
             SymbolKind.NamedType);
 
         context.RegisterOperationAction(
@@ -64,7 +63,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
         SymbolAnalysisContext context,
         DiscoverySymbols symbols,
         MediatorAnalyzerConfigOptions options,
-        ConcurrentDictionary<string, Diagnostic> pipelineTypeParameterDiagnostics)
+        PipelineArityAnalysis pipelineArity)
     {
         if (context.Symbol is not INamedTypeSymbol type
             || type.TypeKind is TypeKind.Interface or TypeKind.Delegate
@@ -75,7 +74,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
 
         AnalyzeHandlerType(context, type, symbols);
         AnalyzeStreamHandlerType(context, type, symbols);
-        AnalyzePipelineType(context, type, symbols, pipelineTypeParameterDiagnostics);
+        pipelineArity.Analyze(context, type);
         AnalyzeStreamType(context, type, symbols, options);
     }
 
@@ -200,34 +199,6 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
                     GetDiagnosticLocation(type),
                     type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                     requestType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
-        }
-    }
-
-    private static void AnalyzePipelineType(
-        SymbolAnalysisContext context,
-        INamedTypeSymbol type,
-        DiscoverySymbols symbols,
-        ConcurrentDictionary<string, Diagnostic> pipelineTypeParameterDiagnostics)
-    {
-        if (!type.AllInterfaces.Any(
-                candidate => SymbolEqualityComparer.Default.Equals(candidate.OriginalDefinition, symbols.PipelineInterface)
-                             || SymbolEqualityComparer.Default.Equals(candidate.OriginalDefinition, symbols.StreamPipelineInterface)))
-        {
-            return;
-        }
-
-        if (type.TypeParameters.Length is > 0 and not 2)
-        {
-            var diagnostic = Diagnostic.Create(
-                MediatorAnalyzerDescriptors.InvalidPipelineGenericArity,
-                GetDiagnosticLocation(type),
-                type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-                type.TypeParameters.Length);
-
-            if (pipelineTypeParameterDiagnostics.TryAdd(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), diagnostic))
-            {
-                context.ReportDiagnostic(diagnostic);
-            }
         }
     }
 

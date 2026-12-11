@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.Style.Analyzers;
 
@@ -55,12 +56,19 @@ public sealed class RequireAsyncAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (ElidedAwait.Elides(context.Node, context.SemanticModel, types, context.CancellationToken))
+        if (ElidedAwait.Elides(context.Node, context.SemanticModel, types, context.CancellationToken)
+            && !RuleExemptions.Exempts(Function(context), StyleDiagnosticIds.ElidedAwait))
         {
             var (location, name) = Describe(context.Node);
             context.ReportDiagnostic(Diagnostic.Create(Rule, location, name));
         }
     }
+
+    // A method or local function declares its symbol; a lambda or anonymous method binds to one whose container is the member.
+    private static ISymbol? Function(SyntaxNodeAnalysisContext context) =>
+        context.Node is MethodDeclarationSyntax or LocalFunctionStatementSyntax
+            ? context.SemanticModel.GetDeclaredSymbol(context.Node, context.CancellationToken)
+            : context.SemanticModel.GetSymbolInfo(context.Node, context.CancellationToken).Symbol;
 
     private static bool IncludesExpressionLambdas(SyntaxNodeAnalysisContext context)
     {

@@ -42,6 +42,7 @@ the default .NET analyzer set.
 | `SKSTYLE026` | Warning | Restore a warning disabled inside a file's code in the same file. |
 | `SKSTYLE027` | Warning | Avoid the `dynamic` type. |
 | `SKSTYLE028` | Warning | Drive a `Task.Delay` or `Thread.Sleep` in production code through a `TimeProvider`. |
+| `SKSTYLE029` | Warning | Name a rule that reads exemptions and give a reason in a `[RuleExemption]`. |
 
 ## Configuration
 
@@ -65,6 +66,7 @@ dotnet_diagnostic.SKSTYLE025.severity = warning
 dotnet_diagnostic.SKSTYLE026.severity = warning
 dotnet_diagnostic.SKSTYLE027.severity = warning
 dotnet_diagnostic.SKSTYLE028.severity = warning
+dotnet_diagnostic.SKSTYLE029.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
@@ -487,11 +489,14 @@ The rewrite changes behavior in two ways that need review. An exception the func
 such as a failed argument check, now faults the returned task instead of reaching the caller synchronously; a caller that
 awaits sees no difference. A task returned from inside `try` or `using` is now awaited there, so the `catch` handles its
 failure and the resource is disposed after it completes. Keep a synchronous wrapper that must throw before any
-asynchronous work only with a justified suppression on that member:
+asynchronous work only with a rule exemption on that member, from the `PandaBear.SharedKernel.CodeAnalysis` package. It
+also covers the local functions and lambdas declared inside the member, and on a type it covers the type's members:
 
 ```csharp
-[SuppressMessage("Style", "SKSTYLE021", Justification = "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
+[RuleExemption("SKSTYLE021", "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
 ```
+
+The rule ignores an exemption whose reason is empty or white space, and [SKSTYLE029](#skstyle029) reports it.
 
 ```ini
 [*.cs]
@@ -536,8 +541,8 @@ offered when the namespace already holds a type with the new name. Fix All is no
 
 ## Justification rules
 
-`SKSTYLE023` to `SKSTYLE026` make every deliberate exception explain itself in the code, where a reviewer sees it. They
-share one placeholder list: a justification that equals an entry, ignoring case, white space, and a trailing `.`, `:`, or
+`SKSTYLE023` to `SKSTYLE026` and `SKSTYLE029` make every deliberate exception explain itself in the code, where a reviewer
+sees it. They share one placeholder list: a justification that equals an entry, ignoring case, white space, and a trailing `.`, `:`, or
 `!`, explains nothing and is reported. The default list is `<Pending>`, `Pending`, `TODO`, `TBD`, `FIXME`, `HACK`, `N/A`,
 `NA`, `None`, `Justification`, `Ignore`, `Ignored`, and `...`. Setting the key replaces the whole list; entries are
 separated by semicolons:
@@ -550,7 +555,9 @@ sharedkernel_style_empty_catch_comment_min_length = 10
 
 Prefer recognizing a legitimate case in the analyzer over a suppression. When a SharedKernel rule reports a pattern that is
 correct by design, change the rule so it recognizes that pattern structurally, and keep suppressions for the cases that
-cannot be told apart from a mistake by their shape.
+cannot be told apart from a mistake by their shape. For SharedKernel's own rules that read it, mark such a declaration with
+`[RuleExemption("<rule>", "<reason>")]` from `PandaBear.SharedKernel.CodeAnalysis` instead of a suppression; see
+[SKSTYLE029](#skstyle029).
 
 ### Code fixes
 
@@ -561,6 +568,7 @@ cannot be told apart from a mistake by their shape.
 | `SKSTYLE025` | None | The same. |
 | `SKSTYLE026` | Add the matching restore; or replace the pragma with `[SuppressMessage]` on its member | See [SKSTYLE026](#skstyle026). |
 | `SKSTYLE027` | Declare a `dynamic` local with its static type | See [SKSTYLE027](#skstyle027). |
+| `SKSTYLE029` | None | Only a person knows why a declaration is exempt; inserted text would be a placeholder. |
 
 ## SKSTYLE023
 
@@ -631,6 +639,33 @@ directive was written for:
 
 No fix converts a `SuppressMessage` back to a pragma: no diagnostic reports a justified attribute, and the code-fix packages
 hold no refactorings.
+
+## SKSTYLE029
+
+`SharedKernel.CodeAnalysis.RuleExemptionAttribute`, from the `PandaBear.SharedKernel.CodeAnalysis` package, exempts one
+type or member, and the code declared inside it, from one SharedKernel rule:
+
+```csharp
+using SharedKernel.CodeAnalysis;
+
+[RuleExemption("SKSTYLE021", "The double must throw synchronously to model a cache that fails before it returns a task.")]
+public Task RemoveAsync(string key, CancellationToken token) => ...;
+```
+
+Unlike `#pragma warning disable` or `[SuppressMessage]`, the exemption is read by the rule itself, so the rule can require a
+reason and refuse to be silenced by an empty one. It cannot be applied to an assembly or a module. Only these rules read it:
+
+| Rule | Exempted declaration |
+| --- | --- |
+| `SKSTYLE021` | The method, or the type that contains it, whose returned task is not awaited. |
+| `SKMED001` | The request or stream request type without a handler. |
+| `SKMED020` | The pipeline behavior type with an unsupported number of type parameters. |
+
+`SKSTYLE029` reports an exemption whose rule identifier is empty or white space, names a rule that does not read
+exemptions (such as `CA1031` or `SKSTYLE009`, which would ignore it), or whose reason is missing, empty, white space, or a
+placeholder from the shared list. The rule identifier is compared without regard to case or surrounding white space, and
+constants are read through their values. Prefer changing a rule so it recognizes a legitimate shape; an exemption is for
+the cases that only a reason can justify.
 
 ## SKSTYLE027
 

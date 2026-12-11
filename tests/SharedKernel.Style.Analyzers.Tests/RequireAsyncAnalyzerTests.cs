@@ -275,6 +275,34 @@ public sealed class RequireAsyncAnalyzerTests
             .ShouldBe(["=>", "M"]);
     }
 
+    [Theory]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKSTYLE021", "Callers rely on the synchronous argument check.")] Task<int> M() => Inner();""")]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("skstyle021", "Callers rely on the synchronous argument check.")] Task<int> M() => Inner();""")]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKSTYLE021", "Callers rely on the synchronous argument check.")] Task<int> M() { return Local(); Task<int> Local() => Inner(); }""")]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKSTYLE021", "Callers rely on the synchronous argument check.")] void M() { Func<Task<int>> load = () => { return Inner(); }; }""")]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKSTYLE021", "The double throws synchronously like the real store.")] private sealed class Double { Task<int> M() => Inner(); }""")]
+    public async Task A_function_exempted_from_the_rule_with_a_reason_is_not_reported(string member)
+    {
+        // Act
+        var diagnostics = await RequireAsyncScenario.Analyze(member);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKSTYLE009", "Callers rely on the synchronous argument check.")] Task<int> M() => Inner();""")]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKSTYLE021", " ")] Task<int> M() => Inner();""")]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKSTYLE021", "Callers rely on the synchronous argument check.")] void Other() { } Task<int> M() => Inner();""")]
+    public async Task An_exemption_from_another_rule_without_a_reason_or_on_another_member_does_not_hide_the_diagnostic(string member)
+    {
+        // Act
+        var diagnostics = await RequireAsyncScenario.Analyze(member);
+
+        // Assert
+        diagnostics.ShouldHaveSingleItem();
+    }
+
     [Fact]
     public void Analyzer_rejects_a_null_context()
     {

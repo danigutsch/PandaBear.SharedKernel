@@ -187,8 +187,12 @@
       "PandaBear.SharedKernel.AspNetCore.Authentication.Bff": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.1, )"
+          "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.1, )",
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )"
         }
+      },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"
@@ -199,6 +203,7 @@
       "PandaBear.SharedKernel.Testing": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

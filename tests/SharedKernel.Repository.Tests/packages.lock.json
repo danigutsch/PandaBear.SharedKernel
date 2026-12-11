@@ -207,6 +207,9 @@
           "System.CommandLine": "[3.0.1, )"
         }
       },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.CodeMetrics.Tool": {
         "type": "Project",
         "dependencies": {
@@ -272,6 +275,7 @@
       "PandaBear.SharedKernel.Testing": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

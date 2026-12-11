@@ -512,10 +512,14 @@
         "resolved": "18.1.0",
         "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw=="
       },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.IntegrationTesting": {
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting.Testing": "[17.0.1, )",
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Testing.Xunit": "[0.1.0-alpha.0, )"
         }
       },
@@ -525,6 +529,7 @@
       "PandaBear.SharedKernel.Testing": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },

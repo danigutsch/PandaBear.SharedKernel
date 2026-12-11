@@ -1,3 +1,4 @@
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.Results;
@@ -8,7 +9,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// Command whose declared lock names are supplied by the test.
 /// </summary>
 /// <param name="LockNames">The advisory lock names the command declares.</param>
-#pragma warning disable SKMED001 // This fixture invokes the transaction behavior directly.
+[RuleExemption("SKMED001", "This fixture invokes the transaction behavior directly.")]
 internal sealed record ResultTransactionTestCommand(IReadOnlyList<string> LockNames) : ICommand<Result>, ITransactionLockDeclaration
 {
     /// <summary>Gets a synthetic actor identifier that must stay out of diagnostics.</summary>
@@ -19,4 +20,3 @@ internal sealed record ResultTransactionTestCommand(IReadOnlyList<string> LockNa
 
     IReadOnlyList<string> ITransactionLockDeclaration.TransactionLocks => LockNames;
 }
-#pragma warning restore SKMED001

@@ -29,8 +29,9 @@ internal static partial class DiscoveryModelBuilder
 
             if (compatibleAccessibleHandlerCount == 0)
             {
-                discoveryState.Diagnostics.Add(
-                    Diagnostic.Create(MediatorDiagnosticDescriptors.MissingHandler, location, metadataName));
+                discoveryState.AddUnlessExempt(
+                    Diagnostic.Create(MediatorDiagnosticDescriptors.MissingHandler, location, metadataName),
+                    contract.TypeSymbol);
             }
             else if (compatibleAccessibleHandlerCount > 1)
             {
@@ -90,10 +91,13 @@ internal static partial class DiscoveryModelBuilder
 
         var location = GetDiagnosticLocation(requestContract.Location, requestContract.IsInPrimaryAssembly);
 
-        var diagnostic = descriptor.Id == MediatorDiagnosticIds.MissingHandler
-            ? Diagnostic.Create(descriptor, location, request.MetadataName)
-            : Diagnostic.Create(descriptor, location, request.MetadataName, handlerCount);
-        discoveryState.Diagnostics.Add(diagnostic);
+        if (descriptor.Id == MediatorDiagnosticIds.MissingHandler)
+        {
+            discoveryState.AddUnlessExempt(Diagnostic.Create(descriptor, location, request.MetadataName), requestContract.TypeSymbol);
+            return;
+        }
+
+        discoveryState.Diagnostics.Add(Diagnostic.Create(descriptor, location, request.MetadataName, handlerCount));
     }
 
     private static void ReportInvalidHandlerSignature(

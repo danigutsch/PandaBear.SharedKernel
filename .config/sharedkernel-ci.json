@@ -359,7 +359,7 @@
         ] },
         { "tests": "SharedKernel.Repository.Tests", "covers": ["src/SharedKernel/SharedKernel.CI/*", "tools/SharedKernel.CI.Tool/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
         { "tests": "SharedKernel.Results.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Results/*"] },
-        { "tests": "SharedKernel.Style.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Roslyn/*"] },
+        { "tests": "SharedKernel.Style.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Roslyn/*", "src/SharedKernel/SharedKernel.CodeAnalysis/*"] },
         { "tests": "SharedKernel.Testing.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.CodeFixes/*"] },
         { "tests": "SharedKernel.Testing.CodeFixRunner.Tests", "covers": ["src/SharedKernel/SharedKernel.CodeFixes.MSBuild/*"] },
         { "tests": "SharedKernel.Testing.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Testing/*"] },

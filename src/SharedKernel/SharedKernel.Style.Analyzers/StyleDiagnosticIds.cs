@@ -109,4 +109,7 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for a <c>Task.Delay</c> or <c>Thread.Sleep</c> in production code that takes no <c>TimeProvider</c>.</summary>
     public const string DelayWithoutTimeProvider = "SKSTYLE028";
+
+    /// <summary>Diagnostic emitted for a <c>RuleExemption</c> attribute without a rule identifier or a real reason.</summary>
+    public const string RuleExemptionReason = "SKSTYLE029";
 }

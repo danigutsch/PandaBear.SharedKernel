@@ -32,6 +32,7 @@
   <Project Path="src/SharedKernel/SharedKernel.Branding/SharedKernel.Branding.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.CodeAnalysis/SharedKernel.CodeAnalysis.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.CodeFixes.MSBuild/SharedKernel.CodeFixes.MSBuild.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.DocumentRendering/SharedKernel.DocumentRendering.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.DocumentRendering.Pdf/SharedKernel.DocumentRendering.Pdf.csproj" />

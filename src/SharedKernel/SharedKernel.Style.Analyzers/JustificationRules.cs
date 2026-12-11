@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace SharedKernel.Style.Analyzers;
 
 /// <summary>
-/// Groups the rules that make a deliberate exception explain itself (SKSTYLE023 to SKSTYLE026) and the rule
+/// Groups the rules that make a deliberate exception explain itself (SKSTYLE023 to SKSTYLE026 and SKSTYLE029) and the rule
 /// against the <c>dynamic</c> type (SKSTYLE027), which the style analyzer registers together.
 /// </summary>
 internal static class JustificationRules
@@ -18,6 +18,7 @@ internal static class JustificationRules
         PragmaWarningAnalysis.JustificationRule,
         PragmaWarningAnalysis.UnrestoredRule,
         DynamicTypeAnalysis.Rule,
+        RuleExemptionAnalysis.Rule,
     ];
 
     /// <summary>Registers the analysis of every grouped rule for the compilation.</summary>
@@ -28,5 +29,6 @@ internal static class JustificationRules
         SuppressionJustificationAnalysis.Initialize(context);
         PragmaWarningAnalysis.Initialize(context);
         DynamicTypeAnalysis.Initialize(context);
+        RuleExemptionAnalysis.Initialize(context);
     }
 }

@@ -141,6 +141,40 @@ public sealed class MediatorAnalyzerTests
         diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidPipelineGenericArity);
     }
 
+    [Theory]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKMED020", "The fixture fixes the response type.")]""", 0)]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKMED001", "The fixture fixes the response type.")]""", 1)]
+    [InlineData("""[SharedKernel.CodeAnalysis.RuleExemption("SKMED020", "")]""", 1)]
+    public async Task Only_an_exemption_from_the_arity_rule_with_a_reason_hides_a_pipeline_with_one_type_parameter(string attribute, int expected)
+    {
+        // Arrange
+        var source = $$"""
+            using SharedKernel.Mediator;
+
+            namespace Demo;
+
+            public sealed record CreateTour(string Name) : ICommand<int>;
+
+            public sealed class CreateTourHandler : ICommandHandler<CreateTour, int>
+            {
+                public ValueTask<int> Handle(CreateTour request, CancellationToken ct) => ValueTask.FromResult(42);
+            }
+
+            {{attribute}}
+            public sealed class ValidationBehavior<TRequest> : IPipelineBehavior<TRequest, int>
+                where TRequest : IRequest<int>
+            {
+                public ValueTask<int> Handle(TRequest request, RequestHandlerContinuation<int> next, CancellationToken ct) => next();
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.Count(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidPipelineGenericArity).ShouldBe(expected);
+    }
+
     [Fact]
     public async Task Mediator_call_without_available_CancellationToken_forwarding_reports_diagnostic()
     {
