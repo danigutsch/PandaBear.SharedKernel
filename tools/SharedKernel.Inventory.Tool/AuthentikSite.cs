@@ -1,5 +1,4 @@
 using System.Text;
-using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.IO;
 using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
 
@@ -19,7 +18,7 @@ internal sealed record AuthentikSite(Uri Server, string TokenReference, Authenti
     {
         var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw new FormatException("The declaration is larger than 256 KiB.");
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server", "tokenRef"], ["audit", "blueprints", "people"]);
+        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server", "tokenRef"], ["audit", "blueprints", "people"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         {
             throw new FormatException("Only version 1 is supported.");

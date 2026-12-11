@@ -86,9 +86,10 @@ format and each command's exact behavior.
 ## Seams and the runner
 
 `IAgeTool` (`GenerateIdentity`, `Encrypt`, `Decrypt`) and `ISopsTool` (`Encrypt`, `Decrypt`, `DecryptValue`, `UpdateKeys`,
-`Rotate`, `Edit`, `TrialDecrypt`, `ListRecipients`, `VerifyRecipients`) are what the providers implement over `IToolRunner`.
-`UpdateKeys`, `Rotate`, and `Edit` take the encrypted document the caller read, work on a private copy, and return the new
-encrypted document; they never read or write the file. `ToolRuns.RunToSuccess` turns a run into a result whose error is one
+`Rotate`, `SetValue`, `Edit`, `TrialDecrypt`, `ListRecipients`, `VerifyRecipients`) are what the providers implement over `IToolRunner`.
+`UpdateKeys`, `Rotate`, `SetValue`, and `Edit` take the encrypted document the caller read, work on a private copy, and return the new
+encrypted document; they never read or write the file. `EncryptedFileReplacement.Replace` is the matching write: it puts a new document in place of the
+file only while the file still holds the bytes the caller read, and flushes it to disk. `ToolRuns.RunToSuccess` turns a run into a result whose error is one
 line without the program's output, and `ToolRuns.CheckFileArgument` checks a path before it becomes an argument. `SystemToolRunner` is the real
 runner:
 

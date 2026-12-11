@@ -37,7 +37,7 @@ internal sealed record HomeAssistantSite(Uri Origin, string Username, string Nam
     {
         var bytes = await BoundedReader.ReadFile(path, 65_536, ct).ConfigureAwait(false) ?? throw Invalid();
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "endpoint", "owner", "location"], ["people", "camera", "configuration", "backupTarget", "restore"]);
+        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "endpoint", "owner", "location"], ["people", "camera", "configuration", "backupTarget", "restore"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         { throw Invalid(); }
         var owner = Fields(root["owner"], "username", "name", "language", "passwordRef");

@@ -180,6 +180,36 @@ internal sealed class PostgresTlsFixture : IDisposable
     internal async Task<(int ExitCode, string Output)> MintWith(string output, Func<PostgresTlsDeclaration, DateTimeOffset, PostgresTlsIdentity> create)
         => await Run(["mint", "--site", PathOf("private-pg.yml"), "--output", PathOf(output)], Declaration, null, create);
 
+    /// <summary>Mints with the site's credentials options, so that the store options can be given.</summary>
+    /// <param name="store">The synthetic site store.</param>
+    /// <param name="destination">The destination options.</param>
+    internal async Task<(int ExitCode, string Output)> MintInto(CustodyStore store, params string[] destination)
+    {
+        this.store = store;
+        return await Run(["mint", "--site", PathOf("private-pg.yml"), .. destination, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity], Declaration, null);
+    }
+
+    /// <summary>Mints with a store option but without the credentials options.</summary>
+    /// <param name="destination">The destination options.</param>
+    internal async Task<(int ExitCode, string Output)> MintWithoutCredentials(params string[] destination)
+        => await Run(["mint", "--site", PathOf("private-pg.yml"), .. destination], Declaration, null);
+
+    /// <summary>Verifies with a store source but without the credentials options.</summary>
+    /// <param name="source">The source options.</param>
+    internal async Task<(int ExitCode, string Output)> VerifyWithoutCredentials(params string[] source)
+        => await Run(["verify", "--site", PathOf("private-pg.yml"), .. source], Declaration, null);
+
+    /// <summary>Verifies a pair that the store holds, with the site's credentials options.</summary>
+    /// <param name="store">The synthetic site store.</param>
+    /// <param name="source">The source options.</param>
+    internal async Task<(int ExitCode, string Output)> VerifyFromStore(CustodyStore store, params string[] source)
+    {
+        this.store = store;
+        return await Run(["verify", "--site", PathOf("private-pg.yml"), .. source, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity], Declaration, null);
+    }
+
+    private CustodyStore? store;
+
     private async Task<(int ExitCode, string Output)> Run(string[] arguments, string? declaration, DateTimeOffset? at, Func<PostgresTlsDeclaration, DateTimeOffset, PostgresTlsIdentity>? create = null, bool useDefaultOperator = false)
     {
         if (declaration is null)
@@ -192,6 +222,11 @@ internal sealed class PostgresTlsFixture : IDisposable
         }
 
         var root = new RootCommand { PostgresTlsCommandLine.Create(useDefaultOperator ? null : new PostgresTlsOperator(new FixedTimeProvider(at ?? Now), create)) };
+        if (store is not null)
+        {
+            new CustodyOptions().Attach(root, store.Tools);
+        }
+
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         var result = await root.Parse(["postgres", "tls", .. arguments]).InvokeAsync(

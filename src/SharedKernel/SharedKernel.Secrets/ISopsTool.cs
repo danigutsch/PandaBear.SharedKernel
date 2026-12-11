@@ -56,6 +56,20 @@ public interface ISopsTool
     Task<Result<string>> Rotate(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, AgeRecipientSet recipients, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns the document with the value that <paramref name="reference"/>'s key path names set to <paramref name="value"/>, as <c>sops set</c> does: the key is
+    /// created when it is missing, and the data key, the recipients and every other value keep their ciphertext. The value reaches sops only on its standard
+    /// input, never in an argument, and the provider works on the document it is given and never reads or writes the file.
+    /// </summary>
+    /// <param name="document">The encrypted document, as read from the file.</param>
+    /// <param name="format">The document's format.</param>
+    /// <param name="identity">An identity file that can decrypt the data key.</param>
+    /// <param name="reference">Names the key to set; its file part is not used.</param>
+    /// <param name="value">The new text value, as UTF-8.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <returns>The new encrypted document.</returns>
+    Task<Result<string>> SetValue(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lets a person edit the decrypted document with <c>sops edit</c> on the caller's terminal and returns the new
     /// encrypted document, or the document as it was when nothing changed. The data key is kept. sops decrypts a copy of
     /// the file inside <see cref="SopsEditSession.PrivateDirectory"/> and removes its plaintext there; the adapter removes

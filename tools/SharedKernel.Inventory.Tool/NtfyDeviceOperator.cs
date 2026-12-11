@@ -24,7 +24,7 @@ internal sealed class NtfyDeviceOperator(Func<HttpMessageHandler>? openTransport
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var probe = new NtfyProbe(new NtfyApi(http, TimeSpan.FromSeconds(seconds)), site.Servers);
         var failed = false;
-        await foreach (var outcome in Outcomes(site, probe, readSecret ?? Environment.GetEnvironmentVariable, ct).ConfigureAwait(false))
+        await foreach (var outcome in Outcomes(site, probe, readSecret ?? SiteCustody.Read, ct).ConfigureAwait(false))
         {
             failed |= await Report(io, outcome, ct).ConfigureAwait(false);
         }

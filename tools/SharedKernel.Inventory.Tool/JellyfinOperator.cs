@@ -65,7 +65,7 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
 
     private Dictionary<string, string> Secrets(JellyfinSite site, out string? missing)
     {
-        var read = readSecret ?? Environment.GetEnvironmentVariable;
+        var read = readSecret ?? SiteCustody.Read;
         var found = new Dictionary<string, string>(StringComparer.Ordinal);
         missing = null;
         foreach (var reference in site.References.Concat(site.Administrator.PreviousPasswordRef is { } previous ? [previous] : []))

@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Text.Json.Nodes;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -12,11 +11,11 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ForgejoRunnerMint
 {
     /// <summary>Mints the registration, as the administrator for an organization and as the user for a user.</summary>
-    internal static async Task<int> Run(InvocationConfiguration io, ForgejoApi admin, ForgejoRunnerRegistration registration, string outputPath, CancellationToken ct)
+    internal static async Task<int> Run(InvocationConfiguration io, ForgejoApi admin, ForgejoRunnerRegistration registration, MintDestination destination, CancellationToken ct)
     {
         if (!registration.IsUser)
         {
-            return await Register(io, new(admin), registration, outputPath, ct).ConfigureAwait(false);
+            return await Register(io, new(admin), registration, destination, ct).ConfigureAwait(false);
         }
 
         var tokens = new ForgejoRunnerApi(admin);
@@ -25,7 +24,7 @@ internal static class ForgejoRunnerMint
         var cleaned = false;
         try
         {
-            code = await Register(io, new(admin.As(temporary.Secret)), registration, outputPath, ct).ConfigureAwait(false);
+            code = await Register(io, new(admin.As(temporary.Secret)), registration, destination, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -35,7 +34,7 @@ internal static class ForgejoRunnerMint
         return cleaned ? code : 1;
     }
 
-    private static async Task<int> Register(InvocationConfiguration io, ForgejoRunnerApi api, ForgejoRunnerRegistration registration, string outputPath, CancellationToken ct)
+    private static async Task<int> Register(InvocationConfiguration io, ForgejoRunnerApi api, ForgejoRunnerRegistration registration, MintDestination destination, CancellationToken ct)
     {
         foreach (var row in (await api.Runners(registration.Scope, ct).ConfigureAwait(false)).Where(row => ForgejoApi.OptionalText(row, "name") == registration.Name))
         {
@@ -57,15 +56,15 @@ internal static class ForgejoRunnerMint
 
         try
         {
-            SecureFile.WriteAllText(outputPath, minted.Token, overwrite: false, ct);
+            await destination.Deliver(minted.Token, ct).ConfigureAwait(false);
         }
         catch (IOException)
         {
-            await io.Error.WriteLineAsync($"FAIL {registration.Display}: registered as {minted.Uuid}, but the token could not be written to the output file and is lost. Run the mint again with a new output file; it replaces this registration.".AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync($"FAIL {registration.Display}: registered as {minted.Uuid}, but the token could not be written to {destination.Where} and is lost. Run the mint again with a new destination; it replaces this registration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
-        await io.Output.WriteLineAsync($"OK {registration.Display}: registered as {minted.Uuid}; the token was written to the output file. Record the uuid with the runner declaration.".AsMemory(), ct).ConfigureAwait(false);
+        await io.Output.WriteLineAsync($"OK {registration.Display}: registered as {minted.Uuid}; the token was written to {destination.Where}. Record the uuid with the runner declaration.".AsMemory(), ct).ConfigureAwait(false);
         return 0;
     }
 

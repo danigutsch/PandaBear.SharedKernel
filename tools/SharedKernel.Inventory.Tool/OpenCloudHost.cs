@@ -14,7 +14,7 @@ internal sealed class OpenCloudHost(Func<HttpMessageHandler>? openTransport = nu
     internal HttpMessageHandler Transport() => (openTransport ?? DnsRecordOperator.Transport)();
 
     /// <summary>Reads the secret that an environment reference names.</summary>
-    internal string? Secret(string reference) => (readSecret ?? Environment.GetEnvironmentVariable)(reference);
+    internal string? Secret(string reference) => (readSecret ?? SiteCustody.Read)(reference);
 
     /// <summary>Resolves the declared switch commands, or returns <see langword="null"/> when one cannot be found.</summary>
     internal OpenCloudSwitchRunner? Switches(OpenCloudSwitch plan, string withheldVariable)

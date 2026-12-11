@@ -6,9 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 public sealed class PostgresTlsCommandLineTests
 {
     [Theory]
-    [InlineData("tls mint --site s.yml", "--output")]
     [InlineData("tls mint --output out", "--site")]
-    [InlineData("tls verify --site s.yml", "--material")]
     [InlineData("tls verify --material in", "--site")]
     public void A_missing_required_option_is_a_parse_error_that_names_it(string line, string missing)
     {
@@ -47,6 +45,6 @@ public sealed class PostgresTlsCommandLineTests
         all.Where(static command => string.IsNullOrWhiteSpace(command.Description)).ShouldBeEmpty();
         all.SelectMany(static command => command.Options).Where(static option => string.IsNullOrWhiteSpace(option.Description)).ShouldBeEmpty();
         tls.Subcommands.SelectMany(static command => command.Options).Select(static option => option.Name).Order().Distinct().ToArray()
-            .ShouldBe(["--material", "--output", "--rotate", "--site"]);
+            .ShouldBe(["--from-store-certificate", "--from-store-key", "--material", "--output", "--rotate", "--site", "--store-certificate", "--store-key"]);
     }
 }

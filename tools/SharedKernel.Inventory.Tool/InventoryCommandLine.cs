@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class InventoryCommandLine
 {
     /// <summary>Creates commands that read the operator-supplied site file.</summary>
-    internal static RootCommand Create()
+    internal static RootCommand Create(SiteStoreTools? custodyTools = null)
     {
         var site = new Option<string>("--site") { Required = true, Description = "Path to a versioned site YAML file." };
         var connection = new Option<string>("--connection-network") { Description = "Use addresses on this network for Ansible connections." };
@@ -29,6 +29,7 @@ internal static class InventoryCommandLine
         }
 
         root.Directives.Add(new DiagramDirective());
+        new CustodyOptions().Attach(root, custodyTools ?? SiteStoreTools.System);
         return root;
     }
 

@@ -19,7 +19,7 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
             return InventoryCommandLine.Report(io.Error, invalid);
         }
 
-        var secret = readSecret ?? Environment.GetEnvironmentVariable;
+        var secret = readSecret ?? SiteCustody.Read;
         var left = secret("DNS_TRANSFER_PRIMARY_PASSWORD");
         var right = secret("DNS_TRANSFER_SECONDARY_PASSWORD");
         var key = secret("DNS_TRANSFER_TSIG_SECRET");

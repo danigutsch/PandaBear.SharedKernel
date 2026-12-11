@@ -16,7 +16,7 @@ internal static class TechnitiumSiteFile
     {
         var bytes = await BoundedReader.ReadFile(path, 65_536, ct).ConfigureAwait(false) ?? throw Invalid();
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(Utf8.GetString(bytes, offset, bytes.Length - offset)), keys);
+        var root = Fields(SiteYaml.Read(Utf8.GetString(bytes, offset, bytes.Length - offset)), keys);
         return root["version"].IsPlain && Text(root["version"]) == "1" ? root : throw Invalid();
     }
 

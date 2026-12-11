@@ -36,7 +36,8 @@ internal sealed class PostgresTlsVerifier(PostgresTlsDeclaration declaration, Ti
         }
     }
 
-    private async Task Judge(byte[] key, byte[] certificate, SmokeReport report)
+    /// <summary>Judges an identity that is held in memory and has not been written to a directory.</summary>
+    internal async Task Judge(byte[] key, byte[] certificate, SmokeReport report)
     {
         using var parsed = Parse(certificate);
         if (parsed is null)

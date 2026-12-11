@@ -27,7 +27,7 @@ internal sealed record GeneratorSite(string Directory, GeneratorDomain? Domain, 
     {
         var bytes = await BoundedReader.ReadFile(path, MaxBytes, ct).ConfigureAwait(false) ?? throw new FormatException("The declaration is larger than 256 KiB.");
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = GeneratorMapping.Read(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), "The declaration", ["version"],
+        var root = GeneratorMapping.Read(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), "The declaration", ["version"],
             ["domain", "people", "dav", "bookmarks", "portal", "clients", "interface"]);
         if (!root["version"].IsPlain || root["version"].Text != "1")
         {

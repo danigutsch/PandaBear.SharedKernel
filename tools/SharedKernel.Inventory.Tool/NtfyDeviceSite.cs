@@ -19,7 +19,7 @@ internal sealed record NtfyDeviceSite(IReadOnlyDictionary<string, Uri> Servers, 
     {
         var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw Invalid("The declaration is larger than 256 KiB.");
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "servers", "devices"], ["drill"]);
+        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "servers", "devices"], ["drill"]);
         if (!root["version"].IsPlain || Text(root["version"]) != "1")
         {
             throw Invalid("Only version 1 is supported.");

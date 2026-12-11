@@ -16,7 +16,7 @@ internal static class WebDavCommandLine
         var timeout = new Option<double>("--timeout") { DefaultValueFactory = _ => 15, Description = "Deadline per request in seconds, including the response body." };
         var verify = new Command("verify", "Check the anonymous challenge and verify a staged write, MOVE, byte readback and cleanup for every account.") { collection, accounts, timeout };
         verify.SetAction((p, ct) => Run(p.InvocationConfiguration, p.GetRequiredValue(collection), p.GetRequiredValue(accounts), p.GetValue(timeout),
-            openTransport, readSecret ?? Environment.GetEnvironmentVariable, ct));
+            openTransport, readSecret ?? SiteCustody.Read, ct));
         return new Command("webdav", "Verify a declared WebDAV collection.") { verify };
     }
 

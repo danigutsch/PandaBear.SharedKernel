@@ -11,7 +11,7 @@ namespace SharedKernel.Secrets;
 /// kept. Elsewhere, or on a file system that cannot swap names, the file is compared just before a rename instead. The
 /// directory is flushed to disk afterwards, so the new name survives a crash.
 /// </summary>
-internal static class EncryptedFileReplacement
+public static class EncryptedFileReplacement
 {
     private const string Changed = "The file changed while the operation ran; nothing was written. Run it again.";
 

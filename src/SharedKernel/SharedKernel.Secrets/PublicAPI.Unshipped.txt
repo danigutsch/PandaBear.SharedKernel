@@ -117,6 +117,8 @@ const SharedKernel.Secrets.EncryptedFilePath.MaxLength = 1024 -> int
 SharedKernel.Secrets.EncryptedFilePath.ResolveUnder(string! root) -> SharedKernel.Results.Result<string!>
 override SharedKernel.Secrets.EncryptedFilePath.ToString() -> string!
 SharedKernel.Secrets.EncryptedFilePath.Value.get -> string!
+SharedKernel.Secrets.EncryptedFileReplacement
+static SharedKernel.Secrets.EncryptedFileReplacement.Replace(string! destination, byte[]! expected, string! document, System.TimeSpan readTimeout, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 SharedKernel.Secrets.IAgeTool
 SharedKernel.Secrets.IAgeTool.Decrypt(SharedKernel.Secrets.AgeIdentityRef! identity, System.ReadOnlyMemory<byte> ciphertext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SecretBytes!>>!
 SharedKernel.Secrets.IAgeTool.Encrypt(SharedKernel.Secrets.AgeRecipientSet! recipients, System.ReadOnlyMemory<byte> plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<string!>>!
@@ -128,6 +130,7 @@ SharedKernel.Secrets.ISopsTool.Edit(System.ReadOnlyMemory<byte> document, Shared
 SharedKernel.Secrets.ISopsTool.Encrypt(SharedKernel.Secrets.SopsFormat format, SharedKernel.Secrets.AgeRecipientSet! recipients, System.ReadOnlyMemory<byte> plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<string!>>!
 SharedKernel.Secrets.ISopsTool.ListRecipients(string! absoluteFile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.SopsFileRecipients!>>!
 SharedKernel.Secrets.ISopsTool.Rotate(System.ReadOnlyMemory<byte> document, SharedKernel.Secrets.SopsFormat format, SharedKernel.Secrets.AgeIdentityRef! identity, SharedKernel.Secrets.AgeRecipientSet! recipients, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<string!>>!
+SharedKernel.Secrets.ISopsTool.SetValue(System.ReadOnlyMemory<byte> document, SharedKernel.Secrets.SopsFormat format, SharedKernel.Secrets.AgeIdentityRef! identity, SharedKernel.Secrets.SecretRef! reference, System.ReadOnlyMemory<byte> value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<string!>>!
 SharedKernel.Secrets.ISopsTool.TrialDecrypt(string! absoluteFile, SharedKernel.Secrets.AgeIdentityRef! identity, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Secrets.SopsTrial!>!
 SharedKernel.Secrets.ISopsTool.UpdateKeys(System.ReadOnlyMemory<byte> document, SharedKernel.Secrets.SopsFormat format, SharedKernel.Secrets.AgeIdentityRef! identity, SharedKernel.Secrets.AgeRecipientSet! recipients, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<string!>>!
 SharedKernel.Secrets.ISopsTool.VerifyRecipients(string! absoluteFile, SharedKernel.Secrets.SopsCreationRule! rule, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.RecipientVerification!>>!

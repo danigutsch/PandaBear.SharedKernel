@@ -23,6 +23,84 @@ The renderer uses aliases for Ansible connections by default. With `--connection
 
 Use `--document` to render one of the private YAML mappings declared under `variableDocuments`. Each key is the destination relative to the consumer's inventory or chezmoi source. The tool writes to standard output. Run it from a private workspace when the site contains real data.
 
+## Credentials, rosters and minted values from the site's encrypted store
+
+Every command that reads a credential names it in its declaration as an environment variable (`tokenRef`, `passwordRef`, `--token-env` and the like). Two options of the whole command tree let a site keep those values, and the lists that repeat people, in its encrypted store instead of in a wrapper:
+
+```sh
+inventory <any command> --credentials credentials.yml --credentials-identity /abs/path/to/identity.txt ...
+```
+
+The directory of `credentials.yml` is the site store: every encrypted file, roster and `--store` target is a path below it, never above it and never through a link. `--credentials-identity` is the age identity file that decrypts the store, as `--age-identity` is for the commands that deploy services and verify their readback; it is read only when a value is actually needed. The identity is passed to sops only as the path in `SOPS_AGE_KEY_FILE`, the one way every library operation uses it, and sops is found on the path.
+
+```yaml
+version: 1
+credentials:                              # optional: a document without it only fixes the store directory
+  FORGE_TOKEN:                            # the name a declaration references
+    secret: secrets/forge.sops.yaml#forge.token
+  FORGE_TOKEN_PREVIOUS:
+    secret: secrets/forge.sops.yaml#forge.token
+    revision: HEAD                        # the copy of that file in this revision, for a rotation's previous value
+    optional: true                        # an absent source is skipped
+  ADMIN_PASSWORD:
+    env: SOME_OTHER_VARIABLE              # another environment variable (the default for a name that is not listed)
+```
+
+A name that is already set in the environment keeps that value, so an operator can override any entry. A name that the document does not list is read from the environment exactly as before. An entry whose name ends with `*` covers every name with that prefix, such as one password per person: `HA_PERSON_*: {secret: users.sops.yaml#password_{name}, optional: true}` makes `HA_PERSON_alice` read `password_alice` (the rest of the name may hold letters, digits, `_` and `-` only; the longest prefix wins). A listed name is resolved only when a command asks for it, once per run, so a command decrypts nothing it does not reference. A source that holds no value (no such file, no such key, no such file in that revision, an empty value) is skipped when it is `optional` and otherwise stops the command with `REFUSING: Credential NAME has no value in its source.`; a file that exists but cannot be decrypted, a revision that git does not know, a missing identity or a value with a NUL character stops the command even when the source is optional. The messages name the credential and never a value, a key or a directory. Decrypted values live in the process only: they are never put on an argument list, in output, in an exception or in a temporary file (a revision's ciphertext is copied to a private temporary directory, which is removed, because sops reads a file).
+
+### Recipient policy
+
+`policy: <site declaration>` in the credentials document names a site declaration (relative to the document, inside the store) with the `recipientGroups` and `secrets` that `check-secrets` and the protected commands enforce. When it is named, every encrypted file that the credentials path decrypts, rosters included, or writes with `--store` must be declared there, and the age recipients in its sops metadata must be exactly the declared group. The check runs before any decryption, on the copy at a revision as well as on the working tree, before the preflight of a store and again on the new ciphertext before it replaces the file. A file that is not declared, whose metadata cannot be read or whose recipients differ stops the command with `REFUSING:` and a fixed message. Without `policy` the credentials path trusts the files it is pointed at, which is the state of the world before this option.
+
+### Lists from a roster
+
+Anywhere a declaration expects a list, a mapping with the single key `each` produces that list from rows of the store: the people of a group, the accounts that have a per-service flag, the devices and the topics each may read.
+
+```yaml
+members:
+  each:
+    from:
+      secret: people.sops.yaml#people     # an encrypted list of mappings; or  file: devices.yaml#ntfy_devices  for a plain file
+    where:                                # optional; a mapping holds when every entry does, a sequence of mappings when one does
+      authentik_groups: family            # a list field holds a value when one item equals it; also {contains: x}, {in: [a, b]}, {not: x}
+    with:                                 # optional: bind the one row of another source that a condition finds, as a field of this row
+      owner:
+        from: {secret: people.sops.yaml#people}
+        where: {username: "{person}"}
+    as:
+      username: "{username}"
+      displayName: "{display_name}"
+      passwordRef: "{password_var|upper}"
+      groups: "{authentik_groups}"        # a value that is exactly one placeholder keeps its type: a list stays a list
+```
+
+`where` entries may name a dotted field (`services.forgejo_ssh_keys`), and a missing part is simply absent, so a roster may omit an optional section; the matchers are a literal, `in`, `contains`, `not` and `present: true|false` (not null, not empty, not false). `as` is rendered once per row: `{field}` or `{outer.field}` take a value from the row, then from each enclosing row; `{field|upper}` upper-cases; `{{` and `}}` are literal braces; a nested `each` produces a nested list, whose `where` can compare with the enclosing row (`in: "{servers}"`) or with a value that `with` bound (`"{owner.authentik_groups}": {contains: admins}`). A reference to a field that no row has, a lookup that does not find exactly one row, an unknown matcher or a source that is not a list of mappings makes the declaration invalid, so a typo never yields an empty list. A source is read once per run, a roster has at most 10000 rows and a template nests at most four levels. The template is replaced by the list it produces before the command reads its declaration, so every other rule of the declaration still applies and the same declaration with the list written out is read identically. A mapping, such as a location that a local untracked file holds, is spliced with `include: {file: local.yml#location}` (or `secret:`); it is replaced by the value as written, decimals unquoted. Roster templates need `--credentials`, because its directory locates the roster; plain files are read only from below that directory, at most 1 MiB each.
+
+### Keeping a minted value
+
+`postgres tls mint` keeps the certificate and the private key as two keys of one encrypted file, set in one atomic replacement, with `--store-certificate <file>#<key> --store-key <file>#<key>` (both, the same file, different keys); `postgres tls verify --from-store-certificate ... --from-store-key ...` proves such a pair from the store without writing it to disk, and fails with `half-entered TLS pair` when one half is missing. The commands that mint a single secret (`technitium metrics-token mint`, `opencloud token mint`, `forgejo runners mint`) take, besides `--output`, `--store <file>#<key path>`: the key of an existing encrypted file below the store that receives the value. Give `--output`, `--store` or both. The command checks first that the file exists and decrypts with the identity, so nothing is minted that cannot be kept. The value is set with `sops set --value-stdin` on a private copy, so every other value, the data key and the recipients stay; the new version replaces the file only while the file still holds the bytes that were read, is flushed to disk, and is read back and compared before the command reports success. A file that changed meanwhile, a failed set or a value that does not read back fails the command (the minting commands discard what they minted exactly as they do when an `--output` cannot be written). Only ciphertext is written. Needs sops 3.11.0 or newer, the first release whose `set` accepts `--value-stdin` (sops 3.11.0 release notes); an older or unidentifiable sops is refused before anything is set.
+
+### Replacing a site's thin wrappers
+
+With placeholders, a site's wrappers reduce to these invocations; the registry and rotation records (when a secret was last rotated, a plaintext identifier written next to a registration) remain the site's own policy.
+
+```sh
+# credentials: every command, no wrapper
+inventory forgejo smoke --site forgejo-smoke.yml --credentials <store>/credentials.yml --credentials-identity <abs path to identity.txt>
+# people, accounts, devices, access: the roster is a template in the declaration (members, accounts, devices, topics, admins and keys)
+inventory authentik people plan --site authentik.yml --credentials <store>/credentials.yml --credentials-identity <identity>
+inventory forgejo access apply --site forgejo.yml --credentials ... --credentials-identity ...
+inventory home-assistant accounts plan --site home-assistant.yml --credentials ... --credentials-identity ...
+# minting that keeps its secret in the store
+inventory technitium metrics-token mint --site metrics.yml --store <file>#<key> --credentials ... --credentials-identity ...
+inventory opencloud token mint --site opencloud.yml --user <name> --store <file>#<key> --credentials ... --credentials-identity ...
+inventory forgejo runners mint --site forgejo.yml --owner <org> --name <runner> --store <file>#<key> --credentials ... --credentials-identity ...
+inventory postgres tls mint --site postgres-tls.yml --store-certificate <file>#<cert key> --store-key <file>#<key key> --credentials ... --credentials-identity ...
+inventory postgres tls verify --site postgres-tls.yml --from-store-certificate <file>#<cert key> --from-store-key <file>#<key key> --credentials ... --credentials-identity ...
+```
+
+What does not move into the tool: recording the identifier that a runner mint prints (a line edit of a plaintext variables file), the per-verb stand-in for an absent location, queries to a metrics store beyond the `inventory victoriametrics` commands, and anything that renders client backups or pushes files to a device.
+
 ## Provision an Ubuntu service host
 
 A host can declare management access alongside its addresses and hardware facts. The network selects exactly one controller-reachable address. Keep the independently recorded Ed25519 host entry in the site directory and supply the absolute SSH identity path through the declared environment variable.
@@ -1206,7 +1284,7 @@ metrics:
 
 The dedicated user is lowercase letters, digits, `.`, `_` or `-`, and can never be the administrator. `mint --output metrics.token` logs in as the administrator, refuses an existing user of that name, creates the user with a random password that is never kept, grants it Dashboard view only, and creates the token. The token is kept only after it reads `/api/dashboard/metrics/text` with a nonempty text body and is refused on `/api/settings/get` and `/api/admin/users/list`. Only an explicit access-denied answer counts as a refusal, so a timeout, a server error or an unrecognised reply fails the run. When any step fails, the token is revoked and the user that this run created is deleted, so a retry starts clean. A cleanup that cannot finish is reported with the user to remove in the console.
 
-The token is delivered only to the owner-only file named by `--output`. The file must not exist, its directory must, and an existing file is never replaced. The token never appears on standard output, standard error or in a URL.
+The token is delivered only to the owner-only file named by `--output` or to the key named by `--store` (see the section on the site's encrypted store). The file must not exist, its directory must, and an existing file is never replaced. The token never appears on standard output, standard error or in a URL.
 
 `verify` checks a stored token without any administrator access. It reads the token from the environment variable named by `--token-env`, which defaults to `TECHNITIUM_METRICS_TOKEN`, and applies the same two proofs. A token that cannot read metrics or can reach Settings or Administration fails.
 

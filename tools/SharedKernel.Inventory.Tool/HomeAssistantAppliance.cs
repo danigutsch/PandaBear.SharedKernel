@@ -28,7 +28,7 @@ internal sealed class HomeAssistantAppliance(Func<HttpMessageHandler>? openTrans
             var api = new HomeAssistantApi(http, site);
             await using (api.ConfigureAwait(false))
             {
-                return await work(new(site, api, http, io.Output, readSecret ?? Environment.GetEnvironmentVariable, polling ?? HomeAssistantPolling.Default), timeout.Token).ConfigureAwait(false);
+                return await work(new(site, api, http, io.Output, readSecret ?? SiteCustody.Read, polling ?? HomeAssistantPolling.Default), timeout.Token).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is IOException or HttpRequestException or WebSocketException or JsonException or InvalidOperationException or FormatException

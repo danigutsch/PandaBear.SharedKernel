@@ -27,7 +27,7 @@ internal sealed class AuthentikSession(Func<HttpMessageHandler>? openTransport =
             return 1;
         }
 
-        var token = (readSecret ?? Environment.GetEnvironmentVariable)(site.TokenReference)?.Trim();
+        var token = (readSecret ?? SiteCustody.Read)(site.TokenReference)?.Trim();
         if (string.IsNullOrEmpty(token) || token.Length > 4096 || !token.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' or '~' or '+' or '/' or '='))
         {
             await io.Error.WriteLineAsync("The Authentik API token named by the declaration is missing or malformed.".AsMemory(), ct).ConfigureAwait(false);
