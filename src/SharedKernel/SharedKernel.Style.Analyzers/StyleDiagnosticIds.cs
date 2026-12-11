@@ -106,4 +106,7 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for a use of the <c>dynamic</c> type.</summary>
     public const string DynamicType = "SKSTYLE027";
+
+    /// <summary>Diagnostic emitted for a <c>Task.Delay</c> or <c>Thread.Sleep</c> in production code that takes no <c>TimeProvider</c>.</summary>
+    public const string DelayWithoutTimeProvider = "SKSTYLE028";
 }

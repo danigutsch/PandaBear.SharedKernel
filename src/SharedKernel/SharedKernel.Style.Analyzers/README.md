@@ -41,6 +41,7 @@ the default .NET analyzer set.
 | `SKSTYLE025` | Warning | End a `#pragma warning disable` with a same-line `//` comment that explains it. |
 | `SKSTYLE026` | Warning | Restore a warning disabled inside a file's code in the same file. |
 | `SKSTYLE027` | Warning | Avoid the `dynamic` type. |
+| `SKSTYLE028` | Warning | Drive a `Task.Delay` or `Thread.Sleep` in production code through a `TimeProvider`. |
 
 ## Configuration
 
@@ -63,6 +64,7 @@ dotnet_diagnostic.SKSTYLE024.severity = warning
 dotnet_diagnostic.SKSTYLE025.severity = warning
 dotnet_diagnostic.SKSTYLE026.severity = warning
 dotnet_diagnostic.SKSTYLE027.severity = warning
+dotnet_diagnostic.SKSTYLE028.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
@@ -285,6 +287,38 @@ including derived provider types. It preserves `DateTimeOffset` via `GetUtcNow()
 via `GetUtcNow().UtcDateTime`, and checks that the edited project compiles. Missing or ambiguous providers receive
 no fix. Local `DateTime.Now`/`Today` conversions require a deliberate timezone and `DateTime.Kind` policy, so those
 remain diagnostic-only. Fix All is not offered for provider selection.
+
+## SKSTYLE028
+
+A `Task.Delay` or `Thread.Sleep` that takes no `TimeProvider` waits on the system clock, so a test of the code can only
+wait as long as the code does. Pass the injected `TimeProvider` to the `Task.Delay(TimeSpan, TimeProvider)` or
+`Task.Delay(TimeSpan, TimeProvider, CancellationToken)` overload, which a fake provider advances, and await it instead of
+blocking a thread in `Thread.Sleep`, which has no provider overload. Use `TimeProvider.System` where the system clock is the
+intended boundary, the same way `SKSTYLE014` treats clock reads.
+
+```csharp
+await Task.Delay(PollInterval, ct);                // reported
+await Task.Delay(PollInterval, _timeProvider, ct); // compliant
+```
+
+Reported: calls of the other `Task.Delay` overloads, with an `int` or a `TimeSpan` duration and with or without a token, and
+of `Thread.Sleep`, including the interval of a poll loop and the timeout passed to `Task.WhenAny`, and method groups such
+as `delay ?? Task.Delay` that are called later through a delegate.
+
+Not reported:
+
+- an infinite wait that ends through cancellation: `Timeout.Infinite`, the constant `-1`, or `Timeout.InfiniteTimeSpan`,
+  as in `await Task.Delay(Timeout.InfiniteTimeSpan, ct)`, which `SKTEST026` allows too;
+- test code: a compilation that references a test framework (xUnit's `FactAttribute`, NUnit's `TestAttribute`, MSTest's
+  `TestMethodAttribute`, or TUnit's `TestAttribute`) is not checked, because `SKTEST026` judges delays there by test class
+  and lets a test double simulate a slow dependency;
+- types of the same name outside `System.Threading.Tasks` and `System.Threading`, and generated code.
+
+`SharedKernel.Style.CodeFixes` offers "Pass the in-scope TimeProvider" for a `Task.Delay` call when exactly one accessible,
+non-nullable provider local, parameter, field, or readable property is in scope, as for `SKSTYLE014`. It inserts the provider
+before the token and turns a millisecond count into `TimeSpan.FromMilliseconds(...)`, because only the `TimeSpan` overloads
+take a provider. No fix is offered for `Thread.Sleep`, whose caller must become asynchronous, for a method group, or for
+named arguments; the edited project must compile. Fix All is not offered.
 
 ## SKSTYLE015
 

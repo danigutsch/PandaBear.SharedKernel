@@ -482,3 +482,7 @@ Not reported:
 - Playwright's `WaitForTimeoutAsync`, which `SKTEST024` covers, and unrelated methods named `Delay` or `Sleep`.
 
 There is no code fix: the replacement depends on what the test waits for.
+
+Production code, in a compilation without a test framework, is covered by
+[`SKSTYLE028`](../SharedKernel.Style.Analyzers/README.md#skstyle028), which requires a `TimeProvider` for every finite
+delay, poll intervals and timeouts included.

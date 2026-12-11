@@ -32,22 +32,12 @@ internal static class UseTimeProviderCodeFix
             return;
         }
 
-        var providers = model.LookupSymbols(expression.SpanStart).Where(static symbol => IsProvider(symbol)).ToArray();
-        if (providers.Length != 1)
+        if (TimeProviderInScope.Find(model, expression.SpanStart) is not { } receiver)
         {
             return;
         }
 
-        var provider = providers[0];
-        var name = SyntaxFacts.GetKeywordKind(provider.Name) == SyntaxKind.None ? provider.Name : "@" + provider.Name;
-        var receiver = SyntaxFactory.ParseExpression(name);
-        var bound = model.GetSpeculativeSymbolInfo(expression.SpanStart, receiver, SpeculativeBindingOption.BindAsExpression).Symbol;
-        if (!SymbolEqualityComparer.Default.Equals(bound, provider))
-        {
-            return;
-        }
-
-        var replacement = SyntaxFactory.ParseExpression(name + suffix).WithTriviaFrom(expression).WithAdditionalAnnotations(Formatter.Annotation);
+        var replacement = SyntaxFactory.ParseExpression(receiver.ToString() + suffix).WithTriviaFrom(expression).WithAdditionalAnnotations(Formatter.Annotation);
         var updated = context.Document.WithSyntaxRoot(root.ReplaceNode(expression, replacement));
         var compilation = await updated.Project.GetCompilationAsync(context.CancellationToken).ConfigureAwait(false);
         if (compilation is null || compilation.GetDiagnostics(context.CancellationToken).Any(static d => d.Severity == DiagnosticSeverity.Error))
@@ -56,31 +46,5 @@ internal static class UseTimeProviderCodeFix
         }
 
         context.RegisterCodeFix(CodeAction.Create("Use the in-scope TimeProvider", _ => Task.FromResult(updated), "UseTimeProvider"), diagnostic);
-    }
-
-    private static bool IsProvider(ISymbol symbol)
-    {
-        var type = symbol switch
-        {
-            ILocalSymbol local => local.Type,
-            IParameterSymbol parameter => parameter.Type,
-            IFieldSymbol field => field.Type,
-            IPropertySymbol { GetMethod: not null, IsIndexer: false } property => property.Type,
-            _ => null,
-        };
-        if (type?.NullableAnnotation == NullableAnnotation.Annotated)
-        {
-            return false;
-        }
-
-        for (var current = type as INamedTypeSymbol; current is not null; current = current.BaseType)
-        {
-            if (current.ToDisplayString() == "System.TimeProvider")
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

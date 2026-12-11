@@ -29,3 +29,4 @@ SKSTYLE024 | Style | Warning | SuppressMessage attributes should state a real ju
 SKSTYLE025 | Style | Warning | pragma warning disable directives should carry a trailing justification comment
 SKSTYLE026 | Style | Warning | pragma warning disable directives inside code should be restored in the same file
 SKSTYLE027 | Style | Warning | Avoid the dynamic type
+SKSTYLE028 | Style | Warning | Production code should drive Task.Delay and Thread.Sleep waits through TimeProvider

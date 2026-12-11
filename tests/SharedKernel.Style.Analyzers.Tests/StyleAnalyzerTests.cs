@@ -41,6 +41,7 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.PragmaJustification,
             StyleDiagnosticIds.UnrestoredPragma,
             StyleDiagnosticIds.DynamicType,
+            StyleDiagnosticIds.DelayWithoutTimeProvider,
         ];
 
         // Act

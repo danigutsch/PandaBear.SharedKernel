@@ -1,0 +1,69 @@
+using System.Collections.Immutable;
+using System.Reflection;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using SharedKernel.Testing.Roslyn;
+
+namespace SharedKernel.Style.Analyzers.Tests;
+
+/// <summary>Runs the style analyzer over production or test code for SKSTYLE028 and keeps its diagnostics.</summary>
+internal static class DelayScenario
+{
+    private const string DiagnosticId = "SKSTYLE028";
+
+    // The test host loads xUnit, so its trusted platform assemblies would make every compilation test code.
+    private static readonly Lazy<MetadataReference[]> PlatformReferences = new(static () =>
+        [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES").ShouldNotBeNull()).Split(Path.PathSeparator)
+            .Where(static path => !Path.GetFileName(path).StartsWith("xunit", StringComparison.OrdinalIgnoreCase))
+            .Select(static path => MetadataReference.CreateFromFile(path))]);
+
+    private const string Usings = """
+        using System;
+        using System.Threading;
+        using System.Threading.Tasks;
+
+        """;
+
+    /// <summary>Compiles the member in a class of a production compilation, which references no test framework.</summary>
+    /// <param name="member">The member under test.</param>
+    /// <param name="path">The file path given to the syntax tree.</param>
+    public static async Task<ImmutableArray<Diagnostic>> Production(string member, string path = "TestSource.cs") =>
+        await Analyze(Source(member), [], path);
+
+    /// <summary>Compiles the source in a compilation that references the given test framework assemblies.</summary>
+    /// <param name="source">The C# source, which gets the default usings.</param>
+    /// <param name="references">The assemblies the compilation references besides the platform.</param>
+    /// <param name="path">The file path given to the syntax tree.</param>
+    public static async Task<ImmutableArray<Diagnostic>> Analyze(string source, IEnumerable<Assembly> references, string path = "TestSource.cs")
+    {
+        var tree = CSharpSyntaxTree.ParseText(Usings + source, new CSharpParseOptions(LanguageVersion.Preview), path: path);
+        var compilation = CSharpCompilation.Create(
+            "SharedKernel.Style.Analyzers.Tests.Delay",
+            [tree],
+            [.. PlatformReferences.Value, .. references.Select(static assembly => MetadataReference.CreateFromFile(assembly.Location))],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .ShouldBeEmpty();
+        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new StyleAnalyzer(), cancellationToken: TestContext.Current.CancellationToken);
+        return [.. diagnostics.Where(static diagnostic => diagnostic.Id == DiagnosticId)];
+    }
+
+    /// <summary>Returns a class that holds the member and a provider and token to pass.</summary>
+    /// <param name="member">The member under test.</param>
+    public static string Source(string member) => $$"""
+        public sealed class Worker(TimeProvider time)
+        {
+            private readonly TimeProvider _time = time;
+
+            public TimeProvider Time => _time;
+
+            {{member}}
+        }
+        """;
+
+    /// <summary>Returns the source text a diagnostic points at.</summary>
+    /// <param name="diagnostic">The diagnostic.</param>
+    public static string Text(Diagnostic diagnostic) =>
+        diagnostic.Location.SourceTree.ShouldNotBeNull().GetText(TestContext.Current.CancellationToken).ToString(diagnostic.Location.SourceSpan);
+}
