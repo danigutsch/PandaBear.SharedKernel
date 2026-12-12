@@ -525,3 +525,19 @@ SharedKernel.Repositories.MsBuildOverrideVerifier
 const SharedKernel.Repositories.MsBuildOverrideVerifier.MinimumReasonLength = 20 -> int
 const SharedKernel.Repositories.MsBuildOverrideVerifier.VersionExceptionMarker = "version-override:" -> string!
 static SharedKernel.Repositories.MsBuildOverrideVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+SharedKernel.Repositories.ReferenceVerification
+SharedKernel.Repositories.ReferenceVerification.Deconstruct(out int FileCount, out System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>! Issues) -> void
+SharedKernel.Repositories.ReferenceVerification.FileCount.get -> int
+SharedKernel.Repositories.ReferenceVerification.FileCount.init -> void
+SharedKernel.Repositories.ReferenceVerification.Issues.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!
+SharedKernel.Repositories.ReferenceVerification.Issues.init -> void
+SharedKernel.Repositories.ReferenceVerification.ReferenceVerification(int FileCount, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>! Issues) -> void
+SharedKernel.Repositories.ReferenceVerifier
+override SharedKernel.Repositories.ReferenceVerification.Equals(object? obj) -> bool
+override SharedKernel.Repositories.ReferenceVerification.GetHashCode() -> int
+override SharedKernel.Repositories.ReferenceVerification.ToString() -> string!
+static SharedKernel.Repositories.ReferenceVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferenceVerification!>!
+SharedKernel.Repositories.ReferenceVerification.<Clone>$() -> SharedKernel.Repositories.ReferenceVerification!
+SharedKernel.Repositories.ReferenceVerification.Equals(SharedKernel.Repositories.ReferenceVerification? other) -> bool
+static SharedKernel.Repositories.ReferenceVerification.operator !=(SharedKernel.Repositories.ReferenceVerification? left, SharedKernel.Repositories.ReferenceVerification? right) -> bool
+static SharedKernel.Repositories.ReferenceVerification.operator ==(SharedKernel.Repositories.ReferenceVerification? left, SharedKernel.Repositories.ReferenceVerification? right) -> bool

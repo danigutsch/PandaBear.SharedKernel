@@ -426,6 +426,8 @@ jobs:
         run: dotnet run --project tools/SharedKernel.Documentation.Tool -c Release --no-build --no-restore -- verify --config docs/architecture/generated-diagrams.json
       - name: Verify documentation links
         run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-links --root .
+      - name: Verify that no tracked file references an issue or pull request
+        run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-references --root .
       - name: Verify text encoding, line endings and JSON
         run: |
           dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-text-encoding --root .

@@ -48,7 +48,7 @@ internal static class GherkinCorpus
         ["tests/corpus/scenario-unnamed.feature"] = "Feature: Scenario unnamed\n    Scenario:\n    Scenario Outline\n        Examples:\n",
         ["tests/corpus/scenario-long.feature"] = "Feature: Scenario long\n    Scenario: " + LongScenarioName + "\n",
         ["tests/corpus/scenario-wide.feature"] = "Feature: Scenario wide\n    Scenario: " + WideScenarioName + "\n",
-        ["tests/corpus/scenario-dup.feature"] = "Feature: Scenario dup\n    Scenario: same\n    Scenario Outline: same\n        Examples:\n    Scenario: item #1\n    Scenario: item #2\n    Scenario: same\n",
+        ["tests/corpus/scenario-dup.feature"] = "Feature: Scenario dup\n    Scenario: same\n    Scenario Outline: same\n        Examples:\n    Scenario: item # first\n    Scenario: item # second\n    Scenario: same\n",
         ["tests/corpus/outline.feature"] = "Feature: Outline\n    Scenario Outline: first\n        Given <x>\n    Scenario: plain\n        Examples:\n    Scenario Outline: second\n        Scenarios:\n    Rule: r\n    Scenario Outline: third\n        Examples: e\n    Scenario Template: fourth\n    Scenario Outline: last\n",
         ["tests/corpus/no-scenario.feature"] = "Feature: No scenario\n    Background:\n        Given x\n",
         ["tests/corpus/example-keyword.feature"] = "Feature: Example keyword\n    Example: e\n        Given x\n",

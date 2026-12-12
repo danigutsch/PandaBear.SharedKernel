@@ -12,8 +12,8 @@ namespace SharedKernel.InputNormalization;
 /// <para>
 /// A zero width joiner U+200D is kept between two emoji of an emoji ZWJ sequence (UTS #51 ED-15a and ED-16), and in the
 /// conjunct context of UTS #39 section 3.1.1.1 condition B. A zero width non-joiner U+200C is kept where it breaks a
-/// cursive connection (condition A1) and in the conjunct context of condition A2. UAX #31 moved these conditions to UTS
-/// #39 in Unicode 15.1, and UTS #55 section 5.1.3 recommends applying them.
+/// cursive connection (condition A1) and in the conjunct context of condition A2. UAX #31 moved these conditions to
+/// UTS #39 in Unicode 15.1, and UTS #55 section 5.1.3 recommends applying them.
 /// </para>
 /// <para>
 /// The conditions are approximated, and every approximation keeps fewer joiners than the standards allow, except that the

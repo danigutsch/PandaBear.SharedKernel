@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using SharedKernel.Markdown;
@@ -6,32 +5,20 @@ using SharedKernel.Markdown;
 namespace SharedKernel.Repositories;
 
 /// <summary>
-/// The text rules of <c>verify-links</c>: lines, fenced code, headings and their anchors, link targets, and issue and
-/// pull request references. Whitespace, word boundaries, lowercasing, line breaks, percent-decoding, and URL parsing
-/// follow Python's <c>str</c>, <c>re</c>, and <c>urllib.parse</c>, so that results match the Python link linter that
-/// the command replaces. Heading anchors follow GitHub's instead, because GitHub renders the documents.
+/// The text rules of <c>verify-links</c>: lines, fenced code, headings and their anchors, link targets, and the issue
+/// and pull request references that <see cref="IssueReferenceRules"/> finds. Whitespace, word boundaries, lowercasing,
+/// line breaks, percent-decoding, and URL parsing follow Python's <c>str</c>, <c>re</c>, and <c>urllib.parse</c>, so
+/// that results match the Python link linter that the command replaces. Heading anchors follow GitHub's instead,
+/// because GitHub renders the documents.
 /// </summary>
 internal static partial class MarkdownLinkRules
 {
     /// <summary>
     /// The finding for a direct GitHub issue or pull request URL.
     /// </summary>
-    public const string GitHubIssueOrPullRequestUrl =
-        "direct GitHub issue/PR link is not allowed; summarize durable context or link a maintained doc instead";
+    public const string GitHubIssueOrPullRequestUrl = IssueReferenceRules.GitHubIssueOrPullRequestUrl;
 
-    private const string RepositoryRelativeIssueOrPullRequest =
-        "repo-relative issue/PR link is not allowed; summarize durable context or link a maintained doc instead";
-
-    private const string BareIssueOrPullRequestReference =
-        "bare issue/PR reference is not allowed; summarize durable context or link a maintained doc instead";
-
-    // Python's whitespace (str.isspace and re's \s) adds the information separators U+001C to U+001F to .NET's.
-    private const string Space = @"\s\x1C-\x1F";
-
-    // Python's \w holds letters, numbers, and the underscore, but not the combining marks and connectors of .NET's \w.
-    private const string Word = @"\p{L}\p{N}_";
-    private const string Boundary = "(?:(?<=[" + Word + "])(?![" + Word + "])|(?<![" + Word + "])(?=[" + Word + "]))";
-    private const string TokenTrim = "<>()[]{}\"'`.,;";
+    private const string Space = PythonText.Space;
 
     /// <summary>
     /// Splits text into lines as Python's universal newlines and <c>str.splitlines</c> do.
@@ -81,26 +68,7 @@ internal static partial class MarkdownLinkRules
     /// <summary>
     /// Returns the issue and pull request reference findings of a line outside fenced code.
     /// </summary>
-    public static IEnumerable<string> PolicyFindings(string line)
-    {
-        if (SplitSpace(line).Any(static token => IsGitHubIssueOrPullRequestUrl(token.Trim(TokenTrim.ToCharArray()))))
-        {
-            yield return GitHubIssueOrPullRequestUrl;
-        }
-
-        if (RepositoryRelativeIssueOrPullRequestPattern().IsMatch(line))
-        {
-            yield return RepositoryRelativeIssueOrPullRequest;
-        }
-
-        var withoutExemptions = NonTrackerNumericHashPattern().Replace(
-            ColorValuePattern().Replace(ExternalUrlPattern().Replace(line, string.Empty), string.Empty),
-            string.Empty);
-        if (IssueOrPullRequestIdentifierPattern().IsMatch(withoutExemptions) || BareIssueOrPullRequestPattern().IsMatch(withoutExemptions))
-        {
-            yield return BareIssueOrPullRequestReference;
-        }
-    }
+    public static IEnumerable<string> PolicyFindings(string line) => IssueReferenceRules.Findings(line, ReferenceSyntax.Text);
 
     /// <summary>
     /// Returns the link targets of a line outside fenced code: inline links up to the first <c>)</c>, reference
@@ -157,42 +125,10 @@ internal static partial class MarkdownLinkRules
     }
 
     /// <summary>
-    /// Reports whether <paramref name="value"/> parses, as <c>urllib.parse.urlparse</c> parses it, to an
-    /// <c>http</c> or <c>https</c> URL on <c>github.com</c> whose path names an issue or pull request number.
+    /// Reports whether <paramref name="value"/> is a GitHub issue or pull request URL; see
+    /// <see cref="IssueReferenceRules.IsGitHubIssueOrPullRequestUrl"/>.
     /// </summary>
-    public static bool IsGitHubIssueOrPullRequestUrl(string value)
-    {
-        var url = TrimLeading(value, static character => character <= ' ').Replace("\t", string.Empty, StringComparison.Ordinal)
-            .Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", string.Empty, StringComparison.Ordinal);
-        var colon = url.IndexOf(':', StringComparison.Ordinal);
-        if (colon <= 0
-            || !char.IsAsciiLetter(url[0])
-            || !url[..colon].All(static character => char.IsAsciiLetterOrDigit(character) || character is '+' or '-' or '.')
-            || !(url[..colon].Equals("http", StringComparison.OrdinalIgnoreCase) || url[..colon].Equals("https", StringComparison.OrdinalIgnoreCase)))
-        {
-            return false;
-        }
-
-        url = url[(colon + 1)..];
-        if (!url.StartsWith("//", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        var netlocEnd = url.IndexOfAny(['/', '?', '#'], 2);
-        netlocEnd = netlocEnd < 0 ? url.Length : netlocEnd;
-        if (url[2..netlocEnd] != "github.com")
-        {
-            return false;
-        }
-
-        var path = url[netlocEnd..];
-        path = path.Split('#', 2)[0].Split('?', 2)[0];
-        var parameters = path.IndexOf(';', Math.Max(path.LastIndexOf('/', StringComparison.Ordinal), 0), StringComparison.Ordinal);
-        path = parameters < 0 ? path : path[..parameters];
-        var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length >= 4 && parts[2] is "issues" or "pull" && IsDigits(parts[3]);
-    }
+    public static bool IsGitHubIssueOrPullRequestUrl(string value) => IssueReferenceRules.IsGitHubIssueOrPullRequestUrl(value);
 
     /// <summary>
     /// Decodes percent-escapes as <c>urllib.parse.unquote</c> does: runs of <c>%XX</c> decode as UTF-8, invalid
@@ -219,93 +155,15 @@ internal static partial class MarkdownLinkRules
         return dot > 0 && dot < name.Length - 1 ? name[dot..] : string.Empty;
     }
 
-    private static bool IsDigits(string value)
-    {
-        if (value.Length == 0)
-        {
-            return false;
-        }
+    private static string TrimSpace(string value) => PythonText.TrimTrailing(PythonText.TrimLeading(value, PythonText.IsSpace), PythonText.IsSpace);
 
-        for (var index = 0; index < value.Length; index += char.IsSurrogatePair(value, index) ? 2 : 1)
-        {
-            if (CharUnicodeInfo.GetDigitValue(value, index) < 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool IsSpace(char character) => char.IsWhiteSpace(character) || character is >= '\x1C' and <= '\x1F';
-
-    private static string TrimSpace(string value) => TrimTrailing(TrimStartSpace(value), IsSpace);
-
-    private static string TrimStartSpace(string value) => TrimLeading(value, IsSpace);
-
-    private static string TrimLeading(string value, Func<char, bool> trimmed)
-    {
-        var start = 0;
-        while (start < value.Length && trimmed(value[start]))
-        {
-            start++;
-        }
-
-        return value[start..];
-    }
-
-    private static string TrimTrailing(string value, Func<char, bool> trimmed)
-    {
-        var end = value.Length;
-        while (end > 0 && trimmed(value[end - 1]))
-        {
-            end--;
-        }
-
-        return value[..end];
-    }
-
-    private static IEnumerable<string> SplitSpace(string value)
-    {
-        var start = -1;
-        for (var index = 0; index <= value.Length; index++)
-        {
-            var space = index == value.Length || IsSpace(value[index]);
-            if (space && start >= 0)
-            {
-                yield return value[start..index];
-                start = -1;
-            }
-            else if (!space && start < 0)
-            {
-                start = index;
-            }
-        }
-    }
+    private static IEnumerable<string> SplitSpace(string value) => PythonText.SplitSpace(value);
 
     [GeneratedRegex(@"\A[" + Space + @"]{0,3}\[[^\]]+\]:[" + Space + "]+([^" + Space + "]+)")]
     private static partial Regex ReferenceDefinitionPattern();
 
     [GeneratedRegex("<([^<>\"]+)>")]
     private static partial Regex AutolinkPattern();
-
-    [GeneratedRegex(@"(?:\A|[" + Space + @"(`])(?:\.{0,2}/)*(?:issues|pull)/\d+" + Boundary)]
-    private static partial Regex RepositoryRelativeIssueOrPullRequestPattern();
-
-    [GeneratedRegex("(?:" + Boundary + @"(?:GH|PR)-\d+" + Boundary + "|" + Boundary + @"issue-\d+" + Boundary + "|" + Boundary + @"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#\d+" + Boundary + ")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex IssueOrPullRequestIdentifierPattern();
-
-    [GeneratedRegex(@"(?<![A-Za-z0-9])#\d+" + Boundary)]
-    private static partial Regex BareIssueOrPullRequestPattern();
-
-    [GeneratedRegex(Boundary + "[a-z][a-z0-9+.-]*://[^" + Space + "<>()`]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex ExternalUrlPattern();
-
-    [GeneratedRegex(Boundary + "(?:fill|stroke|color|background(?:-color)?|border(?:-color)?)[" + Space + "]*[:=][" + Space + "]*#[0-9a-f]{3,8}" + Boundary, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex ColorValuePattern();
-
-    [GeneratedRegex(Boundary + "(?:Unicode Standard Annex|UAX)[" + Space + @"]+#\d+" + Boundary, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex NonTrackerNumericHashPattern();
 
     [GeneratedRegex("(?:%[0-9a-fA-F]{2})+")]
     private static partial Regex PercentEscapesPattern();

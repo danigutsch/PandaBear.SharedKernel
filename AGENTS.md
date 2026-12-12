@@ -14,7 +14,7 @@ Restore with `dotnet restore SharedKernel.slnx --locked-mode`, build with `dotne
 `dotnet test --solution SharedKernel.slnx -c Release --no-build --no-restore`. Use MTP filters for local debugging; CI selects complete projects. Do
 not cap parallel test modules. Use Conventional Commits.
 
-Read docs/development.md and docs/README.md. Run formatting, generated-diagram drift, and documentation link checks before review. Git publication is authorized to the public danigutsch/PandaBear.SharedKernel repository. Registry publication, GitHub releases and prereleases, stable tags, and consumer adoption remain separate actions requiring their own authorization. Sign commits with the existing user configuration.
+Read docs/development.md and docs/README.md. Run formatting, generated-diagram drift, documentation link, and issue reference checks before review. Repository files state durable facts and never reference an issue or pull request. Git publication is authorized to the public danigutsch/PandaBear.SharedKernel repository. Registry publication, GitHub releases and prereleases, stable tags, and consumer adoption remain separate actions requiring their own authorization. Sign commits with the existing user configuration.
 
 All packages remain preview (prerelease) for now. CI must calculate prerelease candidates only; do not create stable packages, tags, or releases without separate authorization.
 

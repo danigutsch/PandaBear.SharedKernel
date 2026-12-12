@@ -155,7 +155,7 @@ public sealed class SiteScrimTests
     [Fact]
     public void An_on_primary_colour_that_no_scrim_makes_readable_is_an_error_on_its_field()
     {
-        // Arrange: white on #808080 is 3.94:1, so even an opaque scrim leaves normal text below 4.5:1.
+        // Arrange: white on `#808080` is 3.94:1, so even an opaque scrim leaves normal text below 4.5:1.
         var colors = ThemeFixtures.DefaultColorsWith(ThemeColorRole.Text, ThemeFixtures.Pair("#808080", "#f3f4f6"));
         var draft = SiteTheme.CreateDraft(colors, SiteTheme.Default.Typography).ShouldBeSuccess();
 

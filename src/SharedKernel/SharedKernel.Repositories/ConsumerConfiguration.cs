@@ -14,6 +14,7 @@ namespace SharedKernel.Repositories;
 /// <c>dependency snapshot</c> then does not require. A project that is not listed must still have a lock file.
 /// </param>
 /// <param name="TargetFrameworks">The target framework policy that <c>verify-target-frameworks</c> checks the projects against, if any.</param>
+/// <param name="References">The tracked text files that <c>verify-references</c> scans for issue and pull request references, if any.</param>
 internal sealed record ConsumerConfiguration(
     int Version,
     LicenseExceptionConfiguration? LicenseExceptions = null,
@@ -22,4 +23,5 @@ internal sealed record ConsumerConfiguration(
     IReadOnlyList<RepositoryLabel>? Labels = null,
     BaselineConfiguration? Baseline = null,
     IReadOnlyList<string>? LockExemptProjects = null,
-    TargetFrameworkConfiguration? TargetFrameworks = null);
+    TargetFrameworkConfiguration? TargetFrameworks = null,
+    ReferenceConfiguration? References = null);

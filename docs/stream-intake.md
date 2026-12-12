@@ -53,7 +53,7 @@ directories. Do not infer an application-wide threshold from one developer-machi
 MemoryStream, then validates the header, scans, decodes, hashes, and stores the content. Its existing
 `CopyToMemory` enforces maximum length but retains the complete accepted payload in managed memory.
 That is the concrete multi-pass use case. Customer CSV imports that can remain single-pass should keep
-streaming. Application adoption and its compatibility tests remain in ViajantesTurismo#705.
+streaming. Application adoption and its compatibility tests remain in ViajantesTurismo.
 
 A consuming upload/import flow uses:
 
