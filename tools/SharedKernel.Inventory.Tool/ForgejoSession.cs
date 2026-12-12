@@ -2,79 +2,25 @@ using System.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>Reads a declaration, then its credential, then opens one short, nonredirecting, token-authenticated session.</summary>
+/// <summary>Runs one Forgejo command in a <see cref="ProtectedSession{TSite, TApi}"/> as the site administrator or the delegate.</summary>
 internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
 {
+    private static readonly ProtectedService<ForgejoSite, ForgejoApi> Service = new("Forgejo", ForgejoSite.Read,
+        static value => string.IsNullOrWhiteSpace(value) ? null : value.Trim(), "The Forgejo API token named by the declaration is missing.", TimeSpan.FromSeconds(120),
+        static (http, site, token) => new ForgejoApi(http, site.Server, token!), "the token, its scope and the server");
+
+    private readonly ProtectedSession<ForgejoSite, ForgejoApi> session = new(Service, openTransport, readSecret);
+
     /// <summary>Validates the declaration completely before reading the token or making any request, then runs one command.</summary>
     /// <param name="io">The invocation streams.</param>
     /// <param name="path">The declaration path.</param>
-    /// <param name="section">Names the section the command needs, such as <c>protection</c>, and tests whether the declaration has it.</param>
+    /// <param name="section">Names the section the command needs, such as <c>protection</c>, tests whether the declaration has it, and chooses the role it runs as.</param>
     /// <param name="run">Runs the command against the open session.</param>
     /// <param name="ct">Cancels the command.</param>
     internal async Task<int> Run(InvocationConfiguration io, string path, (string Name, Func<ForgejoSite, bool> Present, Func<ForgejoSite, ForgejoRole> Role) section,
         Func<ForgejoApi, ForgejoSite, CancellationToken, Task<int>> run, CancellationToken ct)
-    {
-        var site = await ReadSite(io, path, ct).ConfigureAwait(false);
-        if (site is null)
-        {
-            return 1;
-        }
-
-        if (!section.Present(site))
-        {
-            await io.Error.WriteLineAsync($"The Forgejo site declaration has no {section.Name} section.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
-        }
-
-        var role = section.Role(site);
-        var credential = role == ForgejoRole.SiteAdmin ? site.Operator : site.Delegate;
-        if (credential is null)
-        {
-            await io.Error.WriteLineAsync("The Forgejo site declaration has no delegate section.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
-        }
-
-        var token = (readSecret ?? SiteCustody.Read)(credential.TokenReference);
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            await io.Error.WriteLineAsync("The Forgejo API token named by the declaration is missing.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
-        }
-
-        try
-        {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeout.CancelAfter(TimeSpan.FromSeconds(120));
-            using var handler = (openTransport ?? OperatorHttp.Handler)();
-            using var http = new HttpClient(handler, disposeHandler: false);
-            var api = new ForgejoApi(http, site.Server, token.Trim());
-            var refusal = await ForgejoCaller.Refusal(api, credential.Account, role, timeout.Token).ConfigureAwait(false);
-            if (refusal is not null)
-            {
-                await io.Error.WriteLineAsync(refusal.AsMemory(), ct).ConfigureAwait(false);
-                return 2;
-            }
-
-            return await run(api, site, timeout.Token).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (OperationFailure.Is(ex, ct))
-        {
-            var status = ex is HttpRequestException { StatusCode: { } code } ? $" (HTTP {(int)code})" : string.Empty;
-            await io.Error.WriteLineAsync($"Forgejo did not confirm the declared state{status}. Check the token, its scope and the server; no state is assumed.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 1;
-        }
-    }
-
-    private static async Task<ForgejoSite?> ReadSite(InvocationConfiguration io, string path, CancellationToken ct)
-    {
-        try
-        {
-            return await ForgejoSite.Read(path, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (InputFailure.Handles(ex))
-        {
-            await io.Error.WriteLineAsync(InputFailure.Message("Forgejo site declaration", ex).AsMemory(), ct).ConfigureAwait(false);
-            return null;
-        }
-    }
+        => await session.Run(io, path, site => section.Present(site) ? null : $"has no {section.Name} section.",
+            new(site => section.Role(site) == ForgejoRole.SiteAdmin ? site.Operator : site.Delegate,
+                (api, site, account, token) => ForgejoCaller.Refusal(api, account, section.Role(site), token)),
+            run, ct).ConfigureAwait(false);
 }

@@ -2,53 +2,20 @@ using System.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>Reads a declaration completely, checks that it has the section a command needs, then opens one nonredirecting transport and runs the command.</summary>
+/// <summary>Runs one Immich command in a <see cref="ProtectedSession{TSite, TApi}"/>. The command signs in itself with the credentials it reads, so the session sends no token.</summary>
 internal sealed class ImmichSession(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
 {
+    private static readonly ProtectedService<ImmichSite, ImmichApi> Service = new("Immich", ImmichSite.Read, static _ => null, string.Empty, Timeout.InfiniteTimeSpan,
+        static (http, site, _) => new ImmichApi(http, site.Server), "the credential, its permissions and the server");
+
+    private readonly ProtectedSession<ImmichSite, ImmichApi> session = new(Service, openTransport, readSecret);
+
     /// <summary>Validates the declaration before any credential is read or any request is made, then runs one command.</summary>
     /// <param name="io">The invocation streams.</param>
     /// <param name="path">The declaration path.</param>
-    /// <param name="needs">Returns a message when the declaration lacks what the command needs, otherwise <see langword="null"/>.</param>
-    /// <param name="run">Runs the command against the declaration, a client for the instance and a reader of environment variables.</param>
+    /// <param name="needs">Returns what the declaration lacks for the command, or <see langword="null"/>.</param>
+    /// <param name="run">Runs the command against the declaration, a client for the instance and a reader of credentials.</param>
     /// <param name="ct">Cancels the command.</param>
     internal async Task<int> Run(InvocationConfiguration io, string path, Func<ImmichSite, string?> needs, Func<ImmichSite, ImmichApi, Func<string, string?>, CancellationToken, Task<int>> run, CancellationToken ct)
-    {
-        var site = await ReadSite(io, path, ct).ConfigureAwait(false);
-        if (site is null)
-        {
-            return 1;
-        }
-
-        if (needs(site) is { } missing)
-        {
-            await io.Error.WriteLineAsync(("The Immich site declaration " + missing).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
-        }
-
-        try
-        {
-            using var handler = (openTransport ?? OperatorHttp.Handler)();
-            using var http = new HttpClient(handler, disposeHandler: false);
-            return await run(site, new ImmichApi(http, site.Server), readSecret ?? SiteCustody.Read, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (OperationFailure.Is(ex, ct))
-        {
-            var status = ex is HttpRequestException { StatusCode: { } code } ? $" (HTTP {(int)code})" : string.Empty;
-            await io.Error.WriteLineAsync($"Immich did not confirm the declared state{status}. Check the credential, its permissions and the server; no state is assumed.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 1;
-        }
-    }
-
-    private static async Task<ImmichSite?> ReadSite(InvocationConfiguration io, string path, CancellationToken ct)
-    {
-        try
-        {
-            return await ImmichSite.Read(path, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (InputFailure.Handles(ex))
-        {
-            await io.Error.WriteLineAsync(InputFailure.Message("Immich site declaration", ex).AsMemory(), ct).ConfigureAwait(false);
-            return null;
-        }
-    }
+        => await session.Run(io, path, needs, null, (api, site, token) => run(site, api, session.Secrets, token), ct).ConfigureAwait(false);
 }
