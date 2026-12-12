@@ -30,6 +30,22 @@ services.AddDbContext<AppReadDbContext>(options =>
 
 A module that needs a SaveChanges hook registers an `IDbContextConfiguration<TContext>` that adds an interceptor with `AddInterceptors` ([Interceptors](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/interceptors)); `AddDomainEventDispatch<TContext>()` in `PandaBear.SharedKernel.Domain.EntityFrameworkCore` works this way.
 
+## Context-keyed defaults
+
+A provider package that registers a service once per context keys it by `typeof(TContext)`. `AddContextKeyedDefault<TService, TContext>(chooseCall)`
+records the context and registers a scoped, unkeyed `TService` that resolves the keyed service of the default context: the context chosen with
+`ChooseContextKeyedDefault<TService, TContext>()`, or the only registered one. With several contexts and no choice, resolving the unkeyed service
+throws an `InvalidOperationException` that names the contexts and `chooseCall`, instead of binding whichever registered first. The idempotency
+store and the integration event outbox use it:
+
+```csharp
+services.TryAddKeyedScoped<IIdempotencyStore>(typeof(TContext), (provider, _) => provider.GetRequiredService<EfIdempotencyStore<TContext>>());
+services.AddContextKeyedDefault<IIdempotencyStore, TContext>("UseDefaultIdempotencyStore<TContext>()");
+
+// UseDefaultIdempotencyStore<TContext>() chooses the default:
+services.ChooseContextKeyedDefault<IIdempotencyStore, TContext>();
+```
+
 ## Design: explicit composition over generated configuration
 
 Three ways to remove per-context configuration boilerplate were compared:

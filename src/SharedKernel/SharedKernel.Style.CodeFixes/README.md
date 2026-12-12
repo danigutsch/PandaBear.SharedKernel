@@ -45,6 +45,9 @@ This Roslyn component provides focused, safe code fixes for the diagnostics in
 ignored or a diagnostic suppressed, and generated text would be a placeholder that the rules reject. See the analyzer
 README's justification rules.
 
+`SKSTYLE030` deliberately offers no code fix: whether a grant becomes a public API, moves to its only user, or a
+linked source file depends on what the other assembly uses. See the analyzer README's `SKSTYLE030` section.
+
 `SKSTYLE011` deliberately offers no code fix: a safe bound, unit, rejection policy, and ownership
 cannot be inferred from a whole-read invocation. Async conversion does not bound allocations;
 truncating input or choosing an arbitrary limit changes behavior. Regression tests protect the

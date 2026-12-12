@@ -14,7 +14,6 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Cryptography.Tests.Unit" />
-        <InternalsVisibleTo Include="SharedKernel.Inventory.Tool" />
         <InternalsVisibleTo Include="SharedKernel.Inventory.Tool.Tests.Component" />
     </ItemGroup>
 

@@ -17,7 +17,7 @@ internal sealed class SecurityEventTestFixture : IDisposable
 
     private readonly ServiceProvider _provider;
 
-    private SecurityEventTestFixture(ServiceProvider provider, MeterCollector meters, RecordingLogger<SecurityEventReporter> logger)
+    private SecurityEventTestFixture(ServiceProvider provider, MeterCollector meters, RecordingLogger<AuthenticationEventReporter> logger)
     {
         _provider = provider;
         Meters = meters;
@@ -28,17 +28,17 @@ internal sealed class SecurityEventTestFixture : IDisposable
     public MeterCollector Meters { get; }
 
     /// <summary>The recording logger.</summary>
-    public RecordingLogger<SecurityEventReporter> Logger { get; }
+    public RecordingLogger<AuthenticationEventReporter> Logger { get; }
 
     /// <summary>The service provider.</summary>
     public IServiceProvider Services => _provider;
 
     /// <summary>Creates the fixture; the optional callback configures the JWT bearer options before telemetry is registered.</summary>
     public static SecurityEventTestFixture Create(Action<JwtBearerOptions>? jwt = null,
-        ILogger<SecurityEventReporter>? logger = null, IMeterFactory? meterFactory = null, int telemetryRegistrations = 1)
+        ILogger<AuthenticationEventReporter>? logger = null, IMeterFactory? meterFactory = null, int telemetryRegistrations = 1)
     {
-        var meters = new MeterCollector(AspNetCoreTelemetry.MeterName);
-        var recording = new RecordingLogger<SecurityEventReporter>();
+        var meters = new MeterCollector(AuthenticationTelemetry.MeterName);
+        var recording = new RecordingLogger<AuthenticationEventReporter>();
         var services = new ServiceCollection();
         services.AddSingleton(meterFactory ?? meters);
         services.AddSingleton(logger ?? recording);

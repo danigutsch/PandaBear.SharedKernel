@@ -43,6 +43,7 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.DynamicType,
             StyleDiagnosticIds.DelayWithoutTimeProvider,
             StyleDiagnosticIds.RuleExemptionReason,
+            StyleDiagnosticIds.InternalsVisibleToNonTestAssembly,
         ];
 
         // Act

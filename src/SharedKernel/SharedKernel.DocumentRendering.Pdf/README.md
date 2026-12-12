@@ -25,6 +25,13 @@ and XMP metadata fall outside this shape. Resubmit fresh renderer output
 if normalization needs to be retried. Operate on renderer-owned bytes
 from controlled document templates.
 
+`NormalizeNumbered` normalizes the same way and also numbers the pages.
+The input must be A4 pages that reserve a 20 mm bottom margin, as the
+[Chromium renderer](../SharedKernel.DocumentRendering.Pdf.Chromium/README.md)
+prints them with `includePageNumbers: true`. Each page number is centered
+in that margin, drawn with vector strokes and marked as a pagination
+artifact.
+
 The normalizer places its bounded input and two-date update in a private
 temporary directory. qpdf reads just the trailer, Info and catalog for
 the update. The rewrite retains the other Info properties and uses

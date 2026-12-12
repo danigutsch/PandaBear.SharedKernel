@@ -21,6 +21,7 @@ policy. Each consuming application owns those decisions.
   configuration. `AddForwardedClientIp` forwards the resolved visitor identity to a downstream client (see below).
 - `AddClientAddressTrustValidation` with `ClientAddressTrustOptions`: a startup check that a host with a feature keyed on the
   client address knows where that address comes from (see [Client address trust](#client-address-trust)).
+  `DeclareRemoteAddressPolicy` puts a rate-limit policy that partitions by the remote address under that check.
 - `RequireExplicitAllowedHosts`: a startup check that a host outside Development does not accept every `Host` header by
   default (see [Explicit allowed hosts](#explicit-allowed-hosts)).
 - `AddConfiguredOriginsPolicy`: a CORS policy from a configuration section of allowed origins.
@@ -83,7 +84,7 @@ policy. Each consuming application owns those decisions.
   ```
 
 - `AddUnhandledExceptionHandler` and `AspNetCoreTelemetry`: an opt-in unhandled-exception handler and the names of the
-  meter, instruments, tags and log event identifiers of the ASP.NET Core telemetry family.
+  meter, counter, tags and log event identifier that it emits.
 - `HostEnvironmentVariableNames.AspNetCoreEnvironment` and `HostEnvironmentVariableNames.DotNetEnvironment` for C#
   environment-variable lookups in web hosts. These constants name host integration inputs without choosing an
   environment or application policy. Their canonical ownership is registered in the

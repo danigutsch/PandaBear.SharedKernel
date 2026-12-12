@@ -4,7 +4,10 @@ using Microsoft.Win32.SafeHandles;
 
 namespace SharedKernel.IO;
 
-/// <summary>Opens entries relative to an existing Linux directory and checks metadata on the retained descriptor.</summary>
+/// <summary>
+/// Opens entries relative to an existing Linux directory and checks metadata on the retained descriptor. This source file and
+/// <see cref="LinuxFileStatus"/> are linked into SharedKernel.Secrets.
+/// </summary>
 [SupportedOSPlatform("linux")]
 internal static partial class LinuxFileEntry
 {

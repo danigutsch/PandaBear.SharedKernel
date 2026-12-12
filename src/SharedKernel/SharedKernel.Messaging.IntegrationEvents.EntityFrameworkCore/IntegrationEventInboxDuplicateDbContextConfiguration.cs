@@ -15,7 +15,7 @@ internal sealed class IntegrationEventInboxDuplicateDbContextConfiguration<TCont
     public void ConfigureModel(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
-        var parent = modelBuilder.Entity<IdempotencyEntryEntity>().Metadata;
+        var parent = IdempotencyEntryModel.Entity(modelBuilder);
         var tableName = options.Value.TableName;
         if (string.Equals(tableName, parent.GetTableName(), StringComparison.Ordinal))
         {
@@ -28,8 +28,11 @@ internal sealed class IntegrationEventInboxDuplicateDbContextConfiguration<TCont
         entity.Property(row => row.ConsumerName).HasMaxLength(IntegrationEventTransportMessage.ConsumerNameMaxLength);
         entity.HasIndex(row => new { row.ConsumerName, row.EventId }).IsUnique();
         entity.HasIndex(row => new { row.ConsumerName, row.LastObservedAt, row.EventId }).IsDescending(false, true, true);
-        entity.HasOne<IdempotencyEntryEntity>().WithOne()
-            .HasForeignKey<IntegrationEventInboxDuplicateObservation>(row => new { row.Scope, row.Key })
+        entity.HasOne(parent.Name, navigationName: null).WithOne()
+            .HasForeignKey(
+                entity.Metadata.Name,
+                nameof(IntegrationEventInboxDuplicateObservation.Scope),
+                nameof(IntegrationEventInboxDuplicateObservation.Key))
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

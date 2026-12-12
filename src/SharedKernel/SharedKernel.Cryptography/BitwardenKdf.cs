@@ -5,15 +5,15 @@ namespace SharedKernel.Cryptography;
 /// <param name="Iterations">The PBKDF2 iterations or the Argon2id passes.</param>
 /// <param name="MemoryMebibytes">The Argon2id memory in MiB; 0 for PBKDF2.</param>
 /// <param name="Parallelism">The Argon2id lanes; 0 for PBKDF2.</param>
-internal readonly record struct BitwardenKdf(bool Argon2id, int Iterations, int MemoryMebibytes, int Parallelism)
+public readonly record struct BitwardenKdf(bool Argon2id, int Iterations, int MemoryMebibytes, int Parallelism)
 {
     /// <summary>Gets the Bitwarden numeric identifier of the function: 0 for PBKDF2, 1 for Argon2id.</summary>
-    internal int Type => Argon2id ? 1 : 0;
+    public int Type => Argon2id ? 1 : 0;
 
     /// <summary>Checks the settings against the ranges that the tool derives keys for. Runs before any derivation or allocation.</summary>
     /// <param name="maximumMemoryMebibytes">The declared ceiling for Argon2id memory.</param>
     /// <exception cref="InvalidDataException">A setting is outside its range.</exception>
-    internal void Validate(int maximumMemoryMebibytes)
+    public void Validate(int maximumMemoryMebibytes)
     {
         if (Argon2id)
         {

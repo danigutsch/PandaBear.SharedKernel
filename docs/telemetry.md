@@ -45,11 +45,18 @@ Meter `SharedKernel.AspNetCore` (`AspNetCoreTelemetry.MeterName`). No activity s
 | Instrument | Kind | Unit | Description | Attributes |
 | --- | --- | --- | --- | --- |
 | `sharedkernel.aspnetcore.unhandled_exceptions` | Counter | `{exception}` | Unhandled exceptions by exception type and route template. | `error.type` (full type name, `AggregateException` and `TargetInvocationException` unwrapped), `http.route` (matched template or `unmatched`), `sharedkernel.aspnetcore.handled` (bool) |
-| `sharedkernel.aspnetcore.authentication.events` | Counter | `{event}` | JWT bearer authentication failures, challenges and forbidden results. | `sharedkernel.aspnetcore.authentication.event`, `sharedkernel.aspnetcore.authentication.reason`, `sharedkernel.aspnetcore.authentication.scheme` |
-| `sharedkernel.aspnetcore.rate_limit.rejections` | Counter | `{request}` | Requests rejected by a rate-limit policy. | `sharedkernel.aspnetcore.rate_limit.policy` |
 
-The authentication and rate-limiting counters are registered by `SharedKernel.AspNetCore.Authentication` and
-`SharedKernel.AspNetCore.RateLimiting` but created by the core package, so they share its meter. See
+See [ASP.NET Core error and security telemetry](aspnetcore-error-and-security-telemetry.md).
+
+### SharedKernel.AspNetCore.Authentication
+
+Meter `SharedKernel.AspNetCore.Authentication` (`AuthenticationTelemetry.MeterName`). No activity source.
+
+| Instrument | Kind | Unit | Description | Attributes |
+| --- | --- | --- | --- | --- |
+| `sharedkernel.aspnetcore.authentication.events` | Counter | `{event}` | JWT bearer authentication failures, challenges and forbidden results. | `sharedkernel.aspnetcore.authentication.event`, `sharedkernel.aspnetcore.authentication.reason`, `sharedkernel.aspnetcore.authentication.scheme` |
+
+`AddAuthenticationEventTelemetry` creates it. See
 [ASP.NET Core error and security telemetry](aspnetcore-error-and-security-telemetry.md).
 
 ### SharedKernel.AspNetCore.RateLimiting
@@ -58,11 +65,12 @@ Meter `SharedKernel.AspNetCore.RateLimiting` (`RateLimitingTelemetry.MeterName`)
 
 | Instrument | Kind | Unit | Description | Attributes |
 | --- | --- | --- | --- | --- |
+| `sharedkernel.aspnetcore.rate_limit.rejections` | Counter | `{request}` | Requests rejected by a rate-limit policy. | `sharedkernel.aspnetcore.rate_limit.policy` |
 | `sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks` | Counter | `{decision}` | Rate-limit decisions taken on the process-local allowance because the shared store did not answer. | `sharedkernel.aspnetcore.rate_limit.policy` |
 
-The shared remote-IP fixed-window policies (`AddSharedRemoteIpFixedWindowPolicy`) create it through `AddSharedFixedWindowRateLimiting`,
-which the Redis store registration of `SharedKernel.AspNetCore.RateLimiting.Redis` calls. The policy tag is the one the rejection
-counter carries. No measurement or log entry carries a client address, a store address or a failure message; the outage events carry
+`AddRateLimitEventTelemetry` creates the rejection counter. The shared remote-IP fixed-window policies
+(`AddSharedRemoteIpFixedWindowPolicy`) create the fallback counter through `AddSharedFixedWindowRateLimiting`, which the Redis store registration of `SharedKernel.AspNetCore.RateLimiting.Redis` calls. Both counters carry the policy
+tag. No measurement or log entry carries a client address, a store address or a failure message; the outage events carry
 the failure's full type name only, and each is logged once per outage, not once per decision.
 
 ### SharedKernel.AspNetCore.WebAnalytics
@@ -233,12 +241,13 @@ below for every event.
 | `SharedKernel.AspNetCore.WebAnalytics` | 4200-4299 |
 | `SharedKernel.AspNetCore.Authentication.Bff` | 4300-4399 |
 | `SharedKernel.AspNetCore.RateLimiting` | 4400-4499 |
+| `SharedKernel.AspNetCore.Authentication` | 4500-4599 |
 | `SharedKernel.Blazor` | 7000-7099 |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9000-9099 |
 | `SharedKernel.Aspire.Hosting.Umami` | 9100-9199 |
 
-The block 4100-4199 stays unassigned: published previews used 4101 and 4102 for `AuthenticationEvent` and `RateLimitRejection`, which
-are 4002 and 4003, so reusing an ID there would give it two meanings in stored logs.
+The block 4100-4199 and the IDs 4002 and 4003 stay unassigned: published previews used 4101 and 4002 for `AuthenticationEvent`, which
+is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing one of them would give it two meanings in stored logs.
 
 ### Events
 
@@ -251,8 +260,6 @@ are 4002 and 4003, so reusing an ID there would give it two meanings in stored l
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2103 | `MessageHandlingDeferred` | Information | `ConsumerName`, `MessageId`, `ErrorType`, `Attempt`, `NextAttemptAt`; no exception is attached |
 | `SharedKernel.Scheduling` | 3001 | `PollingCycleFailed` | Error | `ServiceName`, `ErrorType` |
 | `SharedKernel.AspNetCore` | 4001 | `UnhandledException` | Error | `ErrorType`, `RouteTemplate`, `StatusCode`, `TraceId` |
-| `SharedKernel.AspNetCore` | 4002 | `AuthenticationEvent` | Warning; Information for a `challenge` with `missing_token` | `SecurityEvent`, `Reason`, `Scheme`, `RouteTemplate`, `TraceId` |
-| `SharedKernel.AspNetCore` | 4003 | `RateLimitRejection` | Warning | `Policy`, `StatusCode`, `RouteTemplate`, `TraceId` |
 | `SharedKernel.AspNetCore` | 4004 | `UnsafeRedirectTargetIgnored` | Warning | none |
 | `SharedKernel.AspNetCore.WebAnalytics` | 4201 | `PageViewSendRejected` | Warning | `Target`, `StatusCode` |
 | `SharedKernel.AspNetCore.WebAnalytics` | 4202 | `PageViewSendFailed` | Warning | `Target`, `ErrorType` |
@@ -274,6 +281,8 @@ are 4002 and 4003, so reusing an ID there would give it two meanings in stored l
 | `SharedKernel.AspNetCore.RateLimiting` | 4401 | `SharedStoreNotConfigured` | Warning; Information in the Development environment; once per policy | `Policy` |
 | `SharedKernel.AspNetCore.RateLimiting` | 4402 | `SharedStoreUnavailable` | Warning; once when an outage starts | `ErrorType`, `Policy` |
 | `SharedKernel.AspNetCore.RateLimiting` | 4403 | `SharedStoreRestored` | Information; once when the store answers again | `Policy` |
+| `SharedKernel.AspNetCore.RateLimiting` | 4404 | `RateLimitRejection` | Warning | `Policy`, `StatusCode`, `RouteTemplate`, `TraceId` |
+| `SharedKernel.AspNetCore.Authentication` | 4501 | `AuthenticationEvent` | Warning; Information for a `challenge` with `missing_token` | `SecurityEvent`, `Reason`, `Scheme`, `RouteTemplate`, `TraceId` |
 | `SharedKernel.Blazor` | 7001 | `HandledUiFailure` | Error | `Operation`, `ErrorType`, `TraceId` |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9001 | `EphemeralDirectoryNotDeleted` | Warning | `Directory`; the exception is attached |
 | `SharedKernel.Aspire.Hosting.Umami` | 9101 | `WebsiteSetupStarted` | Information | `Endpoint`, `Username` |

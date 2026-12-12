@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace SharedKernel.AspNetCore;
 
 /// <summary>
-/// Remembers which policies of a <see cref="RateLimiterOptions"/> instance partition by remote address, so the startup check of
+/// Remembers which policies of a <see cref="RateLimiterOptions"/> instance partition by remote address, as
+/// <see cref="RemoteAddressPolicyRateLimiterOptionsExtensions.DeclareRemoteAddressPolicy"/> declares them, so the startup check of
 /// <see cref="ClientAddressTrustOptions"/> can see them. The options type has no place to keep this.
 /// </summary>
 internal static class RemoteAddressPolicies

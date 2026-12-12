@@ -264,3 +264,9 @@ override SharedKernel.Packages.AptArchive.GetHashCode() -> int
 override SharedKernel.Packages.AptArchive.ToString() -> string!
 static SharedKernel.Packages.AptArchive.operator !=(SharedKernel.Packages.AptArchive? left, SharedKernel.Packages.AptArchive? right) -> bool
 static SharedKernel.Packages.AptArchive.operator ==(SharedKernel.Packages.AptArchive? left, SharedKernel.Packages.AptArchive? right) -> bool
+SharedKernel.Packages.PackageConfigurationEdit
+SharedKernel.Packages.PackageConfigurationEdit.Configuration.get -> SharedKernel.Packages.PackagesConfiguration!
+SharedKernel.Packages.PackageConfigurationEdit.EntriesFor(SharedKernel.Packages.PackageManagerKind manager) -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Packages.PackageConfigurationEdit.Prepare(SharedKernel.Packages.PackageManagerKind manager, string![]! entries) -> byte[]?
+SharedKernel.Packages.PackageConfigurationEdit.Save(byte[]! replacement, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static SharedKernel.Packages.PackageConfigurationEdit.Open(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageConfigurationEdit!>!

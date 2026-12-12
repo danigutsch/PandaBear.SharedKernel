@@ -128,6 +128,24 @@ is and record the options in an issue: a new package, such as `SharedKernel.Post
 owner's decision. Moving a public type changes its namespace, which
 follows the project, so it is a breaking (`!`) change that lists the old and new type in the pull request.
 
+## Internal visibility
+
+`InternalsVisibleTo` names only test assemblies. A grant to another library, a tool or a host is a hidden contract between separately
+versioned packages: a consumer can combine versions whose internals no longer match, and the public API baselines never see the shared
+members. `SKSTYLE030` in `PandaBear.SharedKernel.Style.Analyzers` reports such a grant, from an `<InternalsVisibleTo Include="..." />` item or
+an `[assembly: InternalsVisibleTo("...")]` attribute, and the build fails on it. When two projects need the same code, choose one of:
+
+- a documented public API of the owning package, with its `PublicAPI.Unshipped.txt` entries and README, when the code is a contract that
+  other callers can use too, such as `ContextKeyedDefaultServiceCollectionExtensions` in `SharedKernel.EntityFrameworkCore`;
+- the code moved to its only user, such as the authentication and rate-limit event reporters, each in the package whose events it reports;
+- a small internal source file linked into both projects with `<Compile Include="..\Owner\File.cs" Link="File.cs" />`, for constants and
+  helpers without a contract of their own, such as `TelemetryGuard.cs` and `IntegrationEventEnvelopeConstants.cs`.
+
+Do not make a large internal surface public only to satisfy the rule. A test assembly matches `*Tests` or `*.Tests.*`;
+`DynamicProxyGenAssembly2`, which mocking libraries emit, is allowed too. The repository `.editorconfig` also allows the shared test-service
+host and the recovery test support in `tests/`, which are built with the tests and never packed; see the
+[analyzer README](../src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle030) for the option.
+
 ## Provider packages
 
 Neutral capability packages reference no provider SDK: no Entity Framework Core, Npgsql, Dapper, Redis, broker or storage SDK, telemetry

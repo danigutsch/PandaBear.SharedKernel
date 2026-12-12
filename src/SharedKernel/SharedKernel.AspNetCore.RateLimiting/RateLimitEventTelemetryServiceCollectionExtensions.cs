@@ -27,7 +27,7 @@ public static class RateLimitEventTelemetryServiceCollectionExtensions
 
         services.AddMetrics();
         services.AddClientAddressTrustValidation();
-        services.TryAddSingleton<SecurityEventReporter>();
+        services.TryAddSingleton<RateLimitRejectionReporter>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<RateLimiterOptions>, RateLimiterSecurityEventsPostConfigureOptions>());
         return services;
     }

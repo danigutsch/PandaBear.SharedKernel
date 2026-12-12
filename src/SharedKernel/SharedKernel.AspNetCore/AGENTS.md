@@ -12,8 +12,9 @@ Instructions for `src/SharedKernel/SharedKernel.AspNetCore/`.
   `SharedKernel.AspNetCore.Authentication` (the only JwtBearer consumer), `SharedKernel.AspNetCore.RateLimiting`,
   `SharedKernel.AspNetCore.Localization`, `SharedKernel.AspNetCore.Seo`, `SharedKernel.AspNetCore.WebAnalytics` and
   `SharedKernel.Idempotency.AspNetCore`.
-- The core exposes its internal telemetry helpers and `SecurityEventReporter` to the Authentication, RateLimiting and WebAnalytics
-  packages with `InternalsVisibleTo`; keep them internal rather than publishing them.
+- `InternalsVisibleTo` names only test assemblies (`SKSTYLE030`). The sibling packages do not see the core's internals: each one
+  reports its own events, links the small internal helpers it shares with the core (`TelemetryGuard.cs`, `TelemetryHttpContext.cs`)
+  with `<Compile Include="..." Link="..." />`, and calls the core only through its public API, such as `DeclareRemoteAddressPolicy`.
 
 ## Rules
 

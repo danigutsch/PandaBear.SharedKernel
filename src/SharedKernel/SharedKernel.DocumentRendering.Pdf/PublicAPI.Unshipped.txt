@@ -1,4 +1,5 @@
 #nullable enable
 SharedKernel.DocumentRendering.Pdf.QpdfDocumentNormalizer
 SharedKernel.DocumentRendering.Pdf.QpdfDocumentNormalizer.Normalize(System.ReadOnlyMemory<byte> generatedPdf, System.DateTimeOffset documentDate, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.ReadOnlyMemory<byte>>!
+SharedKernel.DocumentRendering.Pdf.QpdfDocumentNormalizer.NormalizeNumbered(System.ReadOnlyMemory<byte> generatedPdf, System.DateTimeOffset documentDate, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.ReadOnlyMemory<byte>>!
 SharedKernel.DocumentRendering.Pdf.QpdfDocumentNormalizer.QpdfDocumentNormalizer(string! executablePath, int maxPdfBytes, System.TimeSpan timeout) -> void

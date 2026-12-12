@@ -13,7 +13,7 @@ internal sealed class SecurityEventTestFixture : IDisposable
 {
     private readonly ServiceProvider _provider;
 
-    private SecurityEventTestFixture(ServiceProvider provider, MeterCollector meters, RecordingLogger<SecurityEventReporter> logger)
+    private SecurityEventTestFixture(ServiceProvider provider, MeterCollector meters, RecordingLogger<RateLimitRejectionReporter> logger)
     {
         _provider = provider;
         Meters = meters;
@@ -24,17 +24,17 @@ internal sealed class SecurityEventTestFixture : IDisposable
     public MeterCollector Meters { get; }
 
     /// <summary>The recording logger.</summary>
-    public RecordingLogger<SecurityEventReporter> Logger { get; }
+    public RecordingLogger<RateLimitRejectionReporter> Logger { get; }
 
     /// <summary>The service provider.</summary>
     public IServiceProvider Services => _provider;
 
     /// <summary>Creates the fixture; the optional callback configures the rate limiter options before telemetry is registered.</summary>
     public static SecurityEventTestFixture Create(Action<RateLimiterOptions>? rateLimiter = null,
-        ILogger<SecurityEventReporter>? logger = null, IMeterFactory? meterFactory = null)
+        ILogger<RateLimitRejectionReporter>? logger = null, IMeterFactory? meterFactory = null)
     {
-        var meters = new MeterCollector(AspNetCoreTelemetry.MeterName);
-        var recording = new RecordingLogger<SecurityEventReporter>();
+        var meters = new MeterCollector(RateLimitingTelemetry.MeterName);
+        var recording = new RecordingLogger<RateLimitRejectionReporter>();
         var services = new ServiceCollection();
         services.AddSingleton(meterFactory ?? meters);
         services.AddSingleton(logger ?? recording);

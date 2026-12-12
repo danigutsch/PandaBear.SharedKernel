@@ -36,12 +36,12 @@ public sealed class SecurityEventTelemetryTests
 
         // Assert
         var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
-        measurement.Instrument.ShouldBe(AspNetCoreTelemetry.AuthenticationEventsCounterName);
-        measurement.Tags.Keys.ShouldBeEquivalentTo(AspNetCoreTelemetry.EventTag, AspNetCoreTelemetry.ReasonTag, AspNetCoreTelemetry.SchemeTag);
-        measurement.Tags[AspNetCoreTelemetry.EventTag].ShouldBe("authentication_failed");
-        measurement.Tags[AspNetCoreTelemetry.ReasonTag].ShouldBe(reason);
+        measurement.Instrument.ShouldBe(AuthenticationTelemetry.EventsCounterName);
+        measurement.Tags.Keys.ShouldBeEquivalentTo(AuthenticationTelemetry.EventTag, AuthenticationTelemetry.ReasonTag, AuthenticationTelemetry.SchemeTag);
+        measurement.Tags[AuthenticationTelemetry.EventTag].ShouldBe("authentication_failed");
+        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe(reason);
         var record = fixture.Logger.Records.ShouldHaveSingleItem();
-        record.EventId.Id.ShouldBe(AspNetCoreTelemetry.AuthenticationEventId);
+        record.EventId.Id.ShouldBe(AuthenticationTelemetry.AuthenticationEventId);
         record.Exception.ShouldBeNull("the exception object must not be attached to the log record");
         fixture.ShouldLeakNothing(SecurityEventTestFixture.Token, SensitiveMessage, "alice@example.com", "secret-subject");
     }
@@ -59,8 +59,8 @@ public sealed class SecurityEventTelemetryTests
 
         // Assert
         var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AspNetCoreTelemetry.EventTag].ShouldBe("challenge");
-        measurement.Tags[AspNetCoreTelemetry.ReasonTag].ShouldBe("missing_token");
+        measurement.Tags[AuthenticationTelemetry.EventTag].ShouldBe("challenge");
+        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe("missing_token");
         fixture.Logger.Records.ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Information);
     }
 
@@ -82,7 +82,7 @@ public sealed class SecurityEventTelemetryTests
 
         // Assert
         var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AspNetCoreTelemetry.ReasonTag].ShouldBe("token_expired");
+        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe("token_expired");
         fixture.ShouldLeakNothing(SecurityEventTestFixture.Token, SensitiveMessage, "alice@example.com");
     }
 
@@ -103,8 +103,8 @@ public sealed class SecurityEventTelemetryTests
 
         // Assert
         var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AspNetCoreTelemetry.EventTag].ShouldBe("forbidden");
-        measurement.Tags[AspNetCoreTelemetry.ReasonTag].ShouldBe("insufficient_permission");
+        measurement.Tags[AuthenticationTelemetry.EventTag].ShouldBe("forbidden");
+        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe("insufficient_permission");
         fixture.ShouldLeakNothing(SecurityEventTestFixture.Token, "secret-subject", "secret-permission");
     }
 
@@ -184,11 +184,11 @@ public sealed class SecurityEventTelemetryTests
     public async Task Shared_events_instance_is_wrapped_once_and_reports_the_scheme_that_raised_the_event()
     {
         // Arrange
-        using var meters = new MeterCollector(AspNetCoreTelemetry.MeterName);
+        using var meters = new MeterCollector(AuthenticationTelemetry.MeterName);
         var shared = new JwtBearerEvents();
         var services = new ServiceCollection();
         services.AddSingleton<IMeterFactory>(meters);
-        services.AddSingleton<ILogger<SecurityEventReporter>>(new RecordingLogger<SecurityEventReporter>());
+        services.AddSingleton<ILogger<AuthenticationEventReporter>>(new RecordingLogger<AuthenticationEventReporter>());
         services.AddAuthentication()
             .AddJwtBearer("first", options => options.Events = shared)
             .AddJwtBearer("second", options => options.Events = shared);
@@ -204,7 +204,7 @@ public sealed class SecurityEventTelemetryTests
 
         // Assert
         var measurement = meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AspNetCoreTelemetry.SchemeTag].ShouldBe("second");
+        measurement.Tags[AuthenticationTelemetry.SchemeTag].ShouldBe("second");
     }
 
     [Fact]

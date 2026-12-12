@@ -31,12 +31,12 @@ internal static class SecurityEventTestApp
     /// <param name="meters">The meter factory and collector.</param>
     /// <param name="logger">The logger that records reporter output.</param>
     /// <returns>The started application.</returns>
-    public static async Task<WebApplication> Start(MeterCollector meters, RecordingLogger<SecurityEventReporter> logger)
+    public static async Task<WebApplication> Start(MeterCollector meters, RecordingLogger<AuthenticationEventReporter> logger)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton<IMeterFactory>(meters);
-        builder.Services.AddSingleton<ILogger<SecurityEventReporter>>(logger);
+        builder.Services.AddSingleton<ILogger<AuthenticationEventReporter>>(logger);
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {

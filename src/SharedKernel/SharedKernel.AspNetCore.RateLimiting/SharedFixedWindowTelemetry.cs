@@ -61,7 +61,7 @@ internal sealed partial class SharedFixedWindowTelemetry
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        TelemetryGuard.Run(() => _fallbacks?.Add(1, new KeyValuePair<string, object?>(AspNetCoreTelemetry.PolicyTag, policyName)));
+        TelemetryGuard.Run(() => _fallbacks?.Add(1, new KeyValuePair<string, object?>(RateLimitingTelemetry.PolicyTag, policyName)));
         if (Interlocked.Exchange(ref _unavailable, 1) == 0)
         {
             var errorType = (exception.InnerException ?? exception).GetType().FullName;

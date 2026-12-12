@@ -1,1 +1,47 @@
 #nullable enable
+SharedKernel.Cryptography.BitwardenEncString
+SharedKernel.Cryptography.BitwardenKdf
+SharedKernel.Cryptography.BitwardenKdf.Argon2id.get -> bool
+SharedKernel.Cryptography.BitwardenKdf.Argon2id.init -> void
+SharedKernel.Cryptography.BitwardenKdf.BitwardenKdf() -> void
+SharedKernel.Cryptography.BitwardenKdf.BitwardenKdf(bool Argon2id, int Iterations, int MemoryMebibytes, int Parallelism) -> void
+SharedKernel.Cryptography.BitwardenKdf.Deconstruct(out bool Argon2id, out int Iterations, out int MemoryMebibytes, out int Parallelism) -> void
+SharedKernel.Cryptography.BitwardenKdf.Equals(SharedKernel.Cryptography.BitwardenKdf other) -> bool
+SharedKernel.Cryptography.BitwardenKdf.Iterations.get -> int
+SharedKernel.Cryptography.BitwardenKdf.Iterations.init -> void
+SharedKernel.Cryptography.BitwardenKdf.MemoryMebibytes.get -> int
+SharedKernel.Cryptography.BitwardenKdf.MemoryMebibytes.init -> void
+SharedKernel.Cryptography.BitwardenKdf.Parallelism.get -> int
+SharedKernel.Cryptography.BitwardenKdf.Parallelism.init -> void
+SharedKernel.Cryptography.BitwardenKdf.Type.get -> int
+SharedKernel.Cryptography.BitwardenKdf.Validate(int maximumMemoryMebibytes) -> void
+SharedKernel.Cryptography.BitwardenKey
+SharedKernel.Cryptography.BitwardenKey.BitwardenKey(System.ReadOnlySpan<byte> bytes) -> void
+SharedKernel.Cryptography.BitwardenKey.Bytes.get -> System.ReadOnlySpan<byte>
+SharedKernel.Cryptography.BitwardenKey.Dispose() -> void
+SharedKernel.Cryptography.BitwardenKey.Encryption.get -> System.ReadOnlySpan<byte>
+SharedKernel.Cryptography.BitwardenKey.Mac.get -> System.ReadOnlySpan<byte>
+SharedKernel.Cryptography.BitwardenKeys
+SharedKernel.Cryptography.BitwardenRsa
+SharedKernel.Cryptography.CryptographySelfTest
+const SharedKernel.Cryptography.BitwardenKey.Length = 64 -> int
+const SharedKernel.Cryptography.CryptographySelfTest.Failure = "The built-in cryptography self-test failed; no account was touched." -> string!
+override SharedKernel.Cryptography.BitwardenKdf.GetHashCode() -> int
+override SharedKernel.Cryptography.BitwardenKey.ToString() -> string!
+static SharedKernel.Cryptography.BitwardenEncString.Decrypt(string! value, SharedKernel.Cryptography.BitwardenKey! key) -> byte[]!
+static SharedKernel.Cryptography.BitwardenEncString.DecryptText(string! value, SharedKernel.Cryptography.BitwardenKey! key) -> string!
+static SharedKernel.Cryptography.BitwardenEncString.Encrypt(System.ReadOnlySpan<byte> plaintext, SharedKernel.Cryptography.BitwardenKey! key) -> string!
+static SharedKernel.Cryptography.BitwardenEncString.EncryptText(string! text, SharedKernel.Cryptography.BitwardenKey! key) -> string!
+static SharedKernel.Cryptography.BitwardenKdf.operator !=(SharedKernel.Cryptography.BitwardenKdf left, SharedKernel.Cryptography.BitwardenKdf right) -> bool
+static SharedKernel.Cryptography.BitwardenKdf.operator ==(SharedKernel.Cryptography.BitwardenKdf left, SharedKernel.Cryptography.BitwardenKdf right) -> bool
+static SharedKernel.Cryptography.BitwardenKey.Generate() -> SharedKernel.Cryptography.BitwardenKey!
+static SharedKernel.Cryptography.BitwardenKeys.MasterKey(System.ReadOnlySpan<byte> password, string! email, SharedKernel.Cryptography.BitwardenKdf kdf) -> byte[]!
+static SharedKernel.Cryptography.BitwardenKeys.MasterPasswordHash(System.ReadOnlySpan<byte> masterKey, System.ReadOnlySpan<byte> password) -> string!
+static SharedKernel.Cryptography.BitwardenKeys.Stretch(System.ReadOnlySpan<byte> masterKey) -> SharedKernel.Cryptography.BitwardenKey!
+static SharedKernel.Cryptography.BitwardenRsa.Generate(out byte[]! publicKey, out byte[]! privateKey) -> void
+static SharedKernel.Cryptography.BitwardenRsa.PublicKeyOf(System.ReadOnlySpan<byte> privateKey) -> byte[]!
+static SharedKernel.Cryptography.BitwardenRsa.Unwrap(string! value, System.ReadOnlySpan<byte> privateKey) -> byte[]!
+static SharedKernel.Cryptography.BitwardenRsa.Wrap(System.ReadOnlySpan<byte> payload, System.ReadOnlySpan<byte> publicKey) -> string!
+static SharedKernel.Cryptography.CryptographySelfTest.Passes() -> bool
+~override SharedKernel.Cryptography.BitwardenKdf.Equals(object obj) -> bool
+~override SharedKernel.Cryptography.BitwardenKdf.ToString() -> string

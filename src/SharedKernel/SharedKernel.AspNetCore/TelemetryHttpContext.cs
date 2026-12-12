@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Routing;
 
 namespace SharedKernel.AspNetCore;
 
-/// <summary>Reads the bounded request facts that telemetry may carry.</summary>
+/// <summary>
+/// Reads the bounded request facts that telemetry may carry. This source file is linked into the Authentication and RateLimiting
+/// packages, which report their own events.
+/// </summary>
 internal static class TelemetryHttpContext
 {
     /// <summary>Gets the matched route template, never the raw request path.</summary>

@@ -7,19 +7,33 @@ using SharedKernel.IO;
 
 namespace SharedKernel.Packages;
 
-/// <summary>Prepares changes to a single manager's declaration against an exact file snapshot.</summary>
-internal sealed class PackageConfigurationEdit(
-    string root,
-    byte[] original,
-    PackagesConfigurationDocument document,
-    PackagesConfiguration configuration)
+/// <summary>
+/// Edits the repository's package declaration, <see cref="PackagesConfiguration.RelativePath"/>, one manager at a time against the
+/// exact file snapshot it was opened from, so a save never overwrites a change made in the meantime.
+/// </summary>
+public sealed class PackageConfigurationEdit
 {
+    private readonly string _root;
+    private readonly byte[] _original;
+    private readonly PackagesConfigurationDocument _document;
+
+    private PackageConfigurationEdit(string root, byte[] original, PackagesConfigurationDocument document, PackagesConfiguration configuration)
+    {
+        _root = root;
+        _original = original;
+        _document = document;
+        Configuration = configuration;
+    }
+
     /// <summary>Gets the validated declaration used to observe installed packages and update decisions.</summary>
-    internal PackagesConfiguration Configuration { get; } = configuration;
+    public PackagesConfiguration Configuration { get; }
 
     /// <summary>Opens the repository's package declaration for editing without changing it.</summary>
+    /// <param name="root">The repository root.</param>
+    /// <param name="cancellationToken">Cancels reading the declaration.</param>
+    /// <returns>The edit, holding the snapshot that <see cref="Save"/> compares the file with.</returns>
     /// <exception cref="InvalidOperationException">The path is linked, or the declaration is missing, oversized or invalid.</exception>
-    internal static async Task<PackageConfigurationEdit> Open(string root, CancellationToken cancellationToken)
+    public static async Task<PackageConfigurationEdit> Open(string root, CancellationToken cancellationToken)
     {
         byte[]? original;
         try
@@ -42,22 +56,27 @@ internal sealed class PackageConfigurationEdit(
     }
 
     /// <summary>Returns the existing entries for one manager, in file order.</summary>
-    internal IReadOnlyList<string> EntriesFor(PackageManagerKind manager) => document.Packages.GetValueOrDefault(PackageManagers.Id(manager)) ?? [];
+    /// <param name="manager">The package manager.</param>
+    /// <returns>The manager's entries; empty when the declaration has none.</returns>
+    public IReadOnlyList<string> EntriesFor(PackageManagerKind manager) => _document.Packages.GetValueOrDefault(PackageManagers.Id(manager)) ?? [];
 
     /// <summary>Prepares a validated replacement, or returns null if the declaration does not change.</summary>
+    /// <param name="manager">The package manager whose entries are replaced.</param>
+    /// <param name="entries">The manager's new entries, in file order.</param>
+    /// <returns>The complete replacement file, or <see langword="null"/> when the entries are unchanged.</returns>
     /// <exception cref="InvalidOperationException">An entry is invalid, has another owner, or would make the file oversized.</exception>
-    internal byte[]? Prepare(PackageManagerKind manager, string[] entries)
+    public byte[]? Prepare(PackageManagerKind manager, string[] entries)
     {
         if (EntriesFor(manager).SequenceEqual(entries, StringComparer.Ordinal))
         {
             return null;
         }
 
-        var packages = new Dictionary<string, string[]>(document.Packages, StringComparer.Ordinal)
+        var packages = new Dictionary<string, string[]>(_document.Packages, StringComparer.Ordinal)
         {
             [PackageManagers.Id(manager)] = entries,
         };
-        var updated = document with { Packages = packages };
+        var updated = _document with { Packages = packages };
         PackagesConfiguration.Validate(updated);
 
         var buffer = new ArrayBufferWriter<byte>();
@@ -72,11 +91,14 @@ internal sealed class PackageConfigurationEdit(
     }
 
     /// <summary>Saves an explicitly confirmed replacement if the original file still matches.</summary>
+    /// <param name="replacement">The replacement returned by <see cref="Prepare"/>.</param>
+    /// <param name="cancellationToken">Cancels the save before the file is replaced.</param>
+    /// <returns>A task that completes when the file is replaced.</returns>
     /// <exception cref="InvalidOperationException">The path is linked, another edit holds the lock, or the file changed.</exception>
-    internal async Task Save(byte[] replacement, CancellationToken cancellationToken)
+    public async Task Save(byte[] replacement, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var path = ResolvePath(root);
+        var path = ResolvePath(_root);
         using var writeLock = AcquireLock(path);
         await VerifyOriginal(cancellationToken).ConfigureAwait(false);
 
@@ -148,7 +170,7 @@ internal sealed class PackageConfigurationEdit(
 
     private async Task VerifyOriginal(CancellationToken cancellationToken)
     {
-        var path = ResolvePath(root);
+        var path = ResolvePath(_root);
         byte[]? current;
         try
         {
@@ -159,7 +181,7 @@ internal sealed class PackageConfigurationEdit(
             throw Changed(exception);
         }
 
-        if (current is null || !current.AsSpan().SequenceEqual(original))
+        if (current is null || !current.AsSpan().SequenceEqual(_original))
         {
             throw Changed();
         }

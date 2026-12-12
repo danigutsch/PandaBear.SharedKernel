@@ -1,10 +1,9 @@
 # ASP.NET Core error and security telemetry
 
 Three opt-in registrations make unexpected errors and security events observable without exposing
-exception text, tokens or claims. Each lives in the package that owns its concern, and all of them share the
-meter `SharedKernel.AspNetCore`. Packages remain preview (prerelease). Nothing here is on by default.
+exception text, tokens or claims. Each lives in the package that owns its concern and has that package's meter. Packages remain preview (prerelease). Nothing here is on by default.
 
-| Registration | Package | Namespace |
+| Registration | Package | Meter and namespace |
 | --- | --- | --- |
 | `AddUnhandledExceptionHandler` | `PandaBear.SharedKernel.AspNetCore` | `SharedKernel.AspNetCore` |
 | `AddAuthenticationEventTelemetry` | `PandaBear.SharedKernel.AspNetCore.Authentication` | `SharedKernel.AspNetCore.Authentication` |
@@ -21,8 +20,8 @@ var app = builder.Build();
 app.UseExceptionHandler();                             // required so the framework calls the handler
 ```
 
-Export the meter with `metrics.AddInstrumentation()` from `SharedKernel.Observability`, whose `SharedKernel.*` pattern covers it, or
-by adding the meter name `SharedKernel.AspNetCore` (`AspNetCoreTelemetry.MeterName`, in the core package). The
+Export the meters with `metrics.AddInstrumentation()` from `SharedKernel.Observability`, whose `SharedKernel.*` pattern covers them, or
+by adding each meter name: `AspNetCoreTelemetry.MeterName`, `AuthenticationTelemetry.MeterName` and `RateLimitingTelemetry.MeterName`. The
 [telemetry standard](telemetry.md) lists every SharedKernel name.
 
 `AddAuthenticationEventTelemetry` wraps, after all other configuration, the `JwtBearerEvents` of every
@@ -114,9 +113,9 @@ characters is reported as `unmatched`, so a caller mistake cannot leak a path, t
 
 | Signal | Name | Values |
 | --- | --- | --- |
-| Log event | `EventId` 4002 `AuthenticationEvent`, Warning (Information for a `challenge` with `missing_token`, which is routine anonymous traffic) | `SecurityEvent`, `Reason`, `Scheme`, `RouteTemplate`, `TraceId` |
+| Log event | `EventId` 4501 `AuthenticationEvent`, Warning (Information for a `challenge` with `missing_token`, which is routine anonymous traffic) | `SecurityEvent`, `Reason`, `Scheme`, `RouteTemplate`, `TraceId` |
 | Counter | `sharedkernel.aspnetcore.authentication.events` | `sharedkernel.aspnetcore.authentication.event` = `authentication_failed`, `challenge`, `forbidden`; `sharedkernel.aspnetcore.authentication.reason`; `sharedkernel.aspnetcore.authentication.scheme` |
-| Log event | `EventId` 4003 `RateLimitRejection`, Warning | `Policy`, `StatusCode`, `RouteTemplate`, `TraceId` |
+| Log event | `EventId` 4404 `RateLimitRejection`, Warning | `Policy`, `StatusCode`, `RouteTemplate`, `TraceId` |
 | Counter | `sharedkernel.aspnetcore.rate_limit.rejections` | `sharedkernel.aspnetcore.rate_limit.policy` (the endpoint's `EnableRateLimiting` name, else `none`) |
 
 The `sharedkernel.aspnetcore.rate_limit.policy` label comes from the matched endpoint's metadata. A rejection by a global limiter (`GlobalLimiter`) has no

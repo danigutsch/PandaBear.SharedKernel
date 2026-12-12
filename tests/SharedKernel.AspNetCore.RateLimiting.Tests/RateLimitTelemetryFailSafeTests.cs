@@ -22,7 +22,7 @@ public sealed class RateLimitTelemetryFailSafeTests
                 ran = true;
                 return ValueTask.CompletedTask;
             },
-            logger: fault == "logger" ? new ThrowingLogger<SecurityEventReporter>() : null,
+            logger: fault == "logger" ? new ThrowingLogger<RateLimitRejectionReporter>() : null,
             meterFactory: fault == "factory" ? new ThrowingMeterFactory() : null);
         fixture.Meters.ThrowOnMeasurement = fault == "listener";
         var rejected = fixture.Services.GetRequiredService<IOptions<RateLimiterOptions>>().Value.OnRejected.ShouldNotBeNull();

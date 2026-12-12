@@ -14,8 +14,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- The internal telemetry guard keeps a failing meter listener from failing a page. -->
-        <ProjectReference Include="..\SharedKernel.AspNetCore\SharedKernel.AspNetCore.csproj" />
+        <!-- The telemetry guard keeps a failing meter listener from failing a page. -->
+        <Compile Include="..\SharedKernel.AspNetCore\TelemetryGuard.cs" Link="TelemetryGuard.cs" />
     </ItemGroup>
 
     <ItemGroup>

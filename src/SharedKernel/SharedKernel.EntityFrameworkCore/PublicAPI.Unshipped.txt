@@ -64,3 +64,6 @@ SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSink<TDbContext, TEntry>.S
 virtual SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSink<TDbContext, TEntry>.OnAppended(TDbContext! dbContext, TEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSinkServiceCollectionExtensions
 static SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSinkServiceCollectionExtensions.AddSaveChangesAuditTrailSink<TDbContext, TEntry>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.EntityFrameworkCore.ContextKeyedDefaultServiceCollectionExtensions
+static SharedKernel.EntityFrameworkCore.ContextKeyedDefaultServiceCollectionExtensions.AddContextKeyedDefault<TService, TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! chooseCall) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.EntityFrameworkCore.ContextKeyedDefaultServiceCollectionExtensions.ChooseContextKeyedDefault<TService, TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

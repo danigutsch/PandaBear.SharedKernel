@@ -5,6 +5,12 @@ const SharedKernel.AspNetCore.Authentication.ApiAuthenticationDefaults.IssuerCon
 const SharedKernel.AspNetCore.Authentication.ApiAuthenticationDefaults.PermissionClaimType = "permission" -> string!
 const SharedKernel.AspNetCore.Authentication.ApiAuthenticationDefaults.RolesClaimType = "roles" -> string!
 const SharedKernel.AspNetCore.Authentication.ApiAuthenticationDefaults.SubjectClaimType = "sub" -> string!
+const SharedKernel.AspNetCore.Authentication.AuthenticationTelemetry.AuthenticationEventId = 4501 -> int
+const SharedKernel.AspNetCore.Authentication.AuthenticationTelemetry.EventsCounterName = "sharedkernel.aspnetcore.authentication.events" -> string!
+const SharedKernel.AspNetCore.Authentication.AuthenticationTelemetry.EventTag = "sharedkernel.aspnetcore.authentication.event" -> string!
+const SharedKernel.AspNetCore.Authentication.AuthenticationTelemetry.MeterName = "SharedKernel.AspNetCore.Authentication" -> string!
+const SharedKernel.AspNetCore.Authentication.AuthenticationTelemetry.ReasonTag = "sharedkernel.aspnetcore.authentication.reason" -> string!
+const SharedKernel.AspNetCore.Authentication.AuthenticationTelemetry.SchemeTag = "sharedkernel.aspnetcore.authentication.scheme" -> string!
 SharedKernel.AspNetCore.Authentication.AntiforgerySignOutEndpointRouteBuilderExtensions
 SharedKernel.AspNetCore.Authentication.ApiAuthenticationDefaults
 SharedKernel.AspNetCore.Authentication.ApiAuthenticationServiceCollectionExtensions
@@ -18,6 +24,7 @@ SharedKernel.AspNetCore.Authentication.ApiBearerScheme.PermissionsByRole.get -> 
 SharedKernel.AspNetCore.Authentication.ApiBearerScheme.PermissionsByRole.init -> void
 SharedKernel.AspNetCore.Authentication.ApiSecurityApplicationBuilderExtensions
 SharedKernel.AspNetCore.Authentication.AuthenticationEventTelemetryServiceCollectionExtensions
+SharedKernel.AspNetCore.Authentication.AuthenticationTelemetry
 SharedKernel.AspNetCore.Authentication.AuthorizationPolicyBuilderExtensions
 SharedKernel.AspNetCore.Authentication.ClaimsPrincipalExtensions
 static SharedKernel.AspNetCore.Authentication.AntiforgerySignOutEndpointRouteBuilderExtensions.MapAntiforgeryProtectedSignOut(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, string! localAuthenticationScheme, string! remoteAuthenticationScheme, string! redirectUri) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

@@ -1199,7 +1199,7 @@ public sealed class MediatorCodeFixProviderTests
     }
 
     [Fact]
-    public async Task Inaccessible_module_handler_can_add_internalsvisibleto()
+    public async Task Inaccessible_module_handler_is_not_granted_internals_visible_to_the_host()
     {
         // Arrange
         const string moduleSource = """
@@ -1238,17 +1238,10 @@ public sealed class MediatorCodeFixProviderTests
 
         // Act
         var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => candidate.Title.Contains("InternalsVisibleTo", StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var friendAssemblySource = await workspace.GetDocumentText(
-            "MediatorInternalsVisibleTo.SharedKernel.Mediator.CodeFixes.Tests.Primary.cs");
-        var diagnosticsAfterFix = await workspace.GetGeneratorDiagnostics();
-        var generatedSource = await workspace.GetGeneratedSource("SharedKernel.Mediator.Generated.DependencyInjection.g.cs");
 
         // Assert
-        friendAssemblySource.ShouldContain("[assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo(\"SharedKernel.Mediator.CodeFixes.Tests.Primary\")]", StringComparison.Ordinal);
-        diagnosticsAfterFix.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.InaccessibleRegistrationType);
-        generatedSource.ShouldContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
+        offeredActions.ShouldNotContain(static candidate => candidate.Title.Contains("InternalsVisibleTo", StringComparison.Ordinal));
+        offeredActions.ShouldContain(static candidate => string.Equals(candidate.Title, CodeFixTitles.MakeTypePublic, StringComparison.Ordinal));
     }
 
     [Fact]

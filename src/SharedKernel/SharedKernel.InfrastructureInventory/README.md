@@ -22,3 +22,8 @@ network or a declared `ansible_host` variable, Ansible connects using the host a
 consumer's private environment because the document includes host identities.
 
 The optional `recipientGroups` and `secrets` declarations describe repository-relative SOPS files. Each group has an ID, a `shared` flag, and separate `admins` and `owners` lists of public age recipients. List the owning person or host under `owners`. Mark shared custody explicitly, including files used by several services under one owner. More than one owner recipient also implies shared custody. Such a group requires two distinct admin recipients regardless of how many owners it has. Assign each encrypted file exactly once using `path` and `recipientGroup`. Validation checks these declarations in memory. The SOPS provider checks the files against their declared access.
+
+`SyncthingDeviceId.IsValid` accepts only a canonical native Syncthing device ID: eight dash-separated groups of seven
+base32 characters with a valid Luhn mod 32 check digit after each 13 characters. The validator applies it to the Syncthing
+identities and peers of the inventory. `SyncthingDeviceId.MatchesFingerprint` also checks that an ID encodes a given SHA-256
+certificate fingerprint, as a restore does before it trusts a device certificate.

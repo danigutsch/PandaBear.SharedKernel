@@ -1,6 +1,6 @@
-namespace SharedKernel.AspNetCore;
+namespace SharedKernel.AspNetCore.Authentication;
 
-/// <summary>Names the bounded authentication event and reason values that the security-event reporter and its producers agree on.</summary>
+/// <summary>Names the bounded authentication event and reason values that <see cref="AuthenticationEventReporter"/> and the wrapped JWT bearer events agree on.</summary>
 internal static class AuthenticationEventNames
 {
     /// <summary>The event tag value for a failed token validation.</summary>

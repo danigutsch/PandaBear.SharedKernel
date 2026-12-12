@@ -12,6 +12,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Include="..\SharedKernel.Messaging.IntegrationEvents\IntegrationEventEnvelopeConstants.cs" Link="IntegrationEventEnvelopeConstants.cs" />
     </ItemGroup>
 
     <ItemGroup>

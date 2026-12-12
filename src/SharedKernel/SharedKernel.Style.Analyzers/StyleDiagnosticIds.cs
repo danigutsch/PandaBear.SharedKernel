@@ -112,4 +112,7 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for a <c>RuleExemption</c> attribute without a rule identifier or a real reason.</summary>
     public const string RuleExemptionReason = "SKSTYLE029";
+
+    /// <summary>Diagnostic emitted for an <c>InternalsVisibleTo</c> grant to an assembly that is not a test assembly.</summary>
+    public const string InternalsVisibleToNonTestAssembly = "SKSTYLE030";
 }
