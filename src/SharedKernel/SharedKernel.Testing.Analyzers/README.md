@@ -111,7 +111,7 @@ names keep their declared casing:
 (and diagnostic IDs such as `SKTEST004`), `SQL`, `Task`, `TimeOnly`, `TimeSpan`, `URI`, `URL`, `UI`, `UTC`,
 `ValidationMessage`, `ValueTask`, `XML`, and `xUnit`.
 
-`Json` and `Guid` are no longer accepted; write `JSON` and `GUID`.
+`Json` and `Guid` are reported; write `JSON` and `GUID`.
 
 ### Repository segments
 
@@ -197,9 +197,6 @@ xUnit Fact/Theory methods only when they contain exactly one ordered `// Arrange
 It reports direct explicit or target-typed object creation assigned to these names in Act. Other variable names,
 factory calls, bUnit `Render<T>()`, nested lambdas and local functions are outside this rule. Moving construction
 can change evaluation order, so no code fix is registered.
-
-Two earlier requests both asked for SKTEST010. SKTEST010 retains the activity-listener contract;
-SUT construction uses the distinct SKTEST016 identifier.
 
 ## SKTEST017
 

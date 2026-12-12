@@ -51,18 +51,6 @@ var app = builder.Build();
 app.UseApiSecurity();
 ```
 
-## Migrating from SharedKernel.AspNetCore
-
-All types moved out of `PandaBear.SharedKernel.AspNetCore` (namespace `SharedKernel.AspNetCore`) into this package and
-namespace `SharedKernel.AspNetCore.Authentication`: `ApiAuthenticationDefaults`, `ApiAuthenticationServiceCollectionExtensions`,
-`ApiBearerScheme`, `ApiSecurityApplicationBuilderExtensions`, `AuthorizationPolicyBuilderExtensions`,
-`ClaimsPrincipalExtensions` and `AntiforgerySignOutEndpointRouteBuilderExtensions`. Add the package reference and
-replace `using SharedKernel.AspNetCore;` with `using SharedKernel.AspNetCore.Authentication;` where these types are used.
-
-`AddSecurityEventTelemetry()` was split by concern: call `AddAuthenticationEventTelemetry()` from this package for the JWT
-bearer events and `AddRateLimitEventTelemetry()` from `PandaBear.SharedKernel.AspNetCore.RateLimiting` for rate-limit
-rejections. Meter, instrument, tag and log event names are unchanged.
-
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.AspNetCore.Authentication`. C# namespace: `SharedKernel.AspNetCore.Authentication`.

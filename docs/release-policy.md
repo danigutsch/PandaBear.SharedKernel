@@ -12,7 +12,7 @@ Only the newest prereleases and the protected consumer pins are kept. The manual
 
 Successful package-affecting changes on main produce `<target>-alpha.<run>.<attempt>` candidates. Pull requests validate candidate artifacts before merge. Repository documentation-only changes skip packing; a README inside a package project remains an artifact input. Unknown history and uncertain inputs select full validation. Nightly validation covers the complete library and package consumers.
 
-Use the C# `calculate` command. Prerelease builds follow the target-version convention: the version core names the release the previews lead to, and only the prerelease identifier advances between candidates. Without a reachable `v*` tag the target is the initial development version `0.1.0`. When the latest reachable `v*` tag is a prerelease, its version core is the fixed target, whatever the commit types since then. After a stable tag, the highest Conventional Commit impact since that tag selects the next target on each run until a prerelease tag fixes it. Breaking changes remain documented and reported in `release_impact`. Moving to a new target is a deliberate release decision recorded by a new prerelease tag. A run identifier is required so preview calculation never emits a stable identity. Previously produced preview versions retain their identities and are not overwritten. Stable calculation releases the same target core, applying a Conventional Commit bump only after a stable tag; the reusable SemVer calculator always applies the bump. A stable release requires separate authorization.
+Use the C# `calculate` command. Prerelease builds follow the target-version convention: the version core names the release the previews lead to, and only the prerelease identifier advances between candidates. Without a reachable `v*` tag the target is the initial development version `0.1.0`. When the latest reachable `v*` tag is a prerelease, its version core is the fixed target, whatever the commit types since then. After a stable tag, the highest Conventional Commit impact since that tag selects the next target on each run until a prerelease tag fixes it. Breaking changes remain documented and reported in `release_impact`. Moving to a new target is a deliberate release decision recorded by a new prerelease tag. A run identifier is required so preview calculation never emits a stable identity. A produced preview version keeps its identity and is never overwritten. Stable calculation releases the same target core, applying a Conventional Commit bump only after a stable tag; the reusable SemVer calculator always applies the bump. A stable release requires separate authorization.
 
 CI appends workflow run number and attempt as an ordered prerelease identifier. Build metadata alone does not distinguish NuGet identities. One coordinated package version describes the release; unique candidate identifiers distinguish artifacts without incrementing the release core for every build.
 
@@ -48,27 +48,8 @@ The repository owner owns support for every released version. [Security support]
 
 ## API and source compatibility
 
-C# namespaces follow their project and assembly names, `SharedKernel.*`; command names and `PandaBear.SharedKernel.*` package IDs retain their documented identities. The [namespace decision](adr/20261124-sharedkernel-namespaces.md) records the breaking source change back from `PandaBear.*`. Preserve API compatibility and breaking-change gates and mark deliberate breaks in Conventional Commit history. Keep previous candidates and evidence for rollback, as the [prerelease retention](#prerelease-retention) allows.
+C# namespaces follow their project and assembly names, `SharedKernel.*`; command names and `PandaBear.SharedKernel.*` package IDs retain their documented identities. The [namespace decision](adr/20261124-sharedkernel-namespaces.md) records why namespaces and package IDs differ. Preserve API compatibility and breaking-change gates and mark deliberate breaks in Conventional Commit history. Keep previous candidates and evidence for rollback, as the [prerelease retention](#prerelease-retention) allows.
 
 Release tooling is documented in the root README and [versioning tool guide](../tools/SharedKernel.Versioning.Tool/README.md). Release preparation itself does not authorize registry publication.
 
 References: [library versioning](https://learn.microsoft.com/en-us/dotnet/standard/library-guidance/versioning), [NuGet versions](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning), and [package authoring](https://learn.microsoft.com/en-us/nuget/create-packages/package-authoring-best-practices).
-
-## Idempotency contracts package migration
-
-The contracts package is now `PandaBear.SharedKernel.Idempotency.Abstractions`; the existing
-`SharedKernel.Idempotency` namespace remains unchanged; the project and assembly become
-`SharedKernel.Idempotency.Abstractions`.
-This is a breaking preview package-identity change. Consumers must replace direct references
-and refresh their candidate pins and lock files together; do not install both identities.
-The separate `PandaBear.SharedKernel.Idempotency.EntityFrameworkCore` provider now depends on
-the renamed contracts package. HTTP retry state belongs to HttpClients; application request
-fingerprinting and transaction/replay policy remain in the consuming application.
-
-## Disposition hold packages
-
-`PandaBear.SharedKernel.DispositionHold.Abstractions` and
-`PandaBear.SharedKernel.DispositionHold.EntityFrameworkCore` are new preview packages. They define a
-jurisdiction-neutral hold model and a fail-closed guard, and a PostgreSQL store for it. They encode no
-retention period and no legal rule; see the [decision](adr/20261031-disposition-hold.md). Adding them to
-a consumer is a separate adoption step.
