@@ -56,6 +56,9 @@ internal sealed class ForgejoSmokeFixture : IDisposable
     /// <summary>Gets or sets a value indicating whether no server answers until the request is cancelled.</summary>
     internal bool Hang { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the tool reads its credentials through the site custody instead of <see cref="Secrets"/>.</summary>
+    internal bool ThroughCustody { get; set; }
+
     /// <summary>Gets how many times the tool asked for a credential.</summary>
     internal int SecretReads { get; private set; }
 
@@ -75,7 +78,7 @@ internal sealed class ForgejoSmokeFixture : IDisposable
             await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         }
 
-        var root = new RootCommand { ForgejoCommandLine.Create(smoke: real ? new ForgejoSmokeOperator() : new ForgejoSmokeOperator(Open, Secret)) };
+        var root = new RootCommand { ForgejoCommandLine.Create(smoke: real ? new ForgejoSmokeOperator() : new ForgejoSmokeOperator(Open, ThroughCustody ? null : Secret)) };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         var result = await root.Parse(["forgejo", "smoke", "--site", path, "--timeout", timeout]).InvokeAsync(

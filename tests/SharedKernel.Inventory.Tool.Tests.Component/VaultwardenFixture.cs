@@ -63,6 +63,9 @@ internal sealed class VaultwardenFixture : IDisposable
     /// <summary>Gets the encrypted store's raw values, by reference; these win over <see cref="Stored"/>.</summary>
     internal Dictionary<string, byte[]> StoredBytes { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets or sets a value indicating whether the tool reads the master password through the site custody instead of <see cref="Variables"/>.</summary>
+    internal bool ThroughCustody { get; set; }
+
     /// <summary>Gets how many times the tool opened a transport.</summary>
     internal int Transports { get; private set; }
 
@@ -102,7 +105,7 @@ internal sealed class VaultwardenFixture : IDisposable
         var writesBefore = Server.Writes.Count;
         var path = Path.Join(directory.Path, "private-vault.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
-        var worker = new VaultwardenOperator(Open, Variables.GetValueOrDefault, Read, SelfTest, Deadline);
+        var worker = new VaultwardenOperator(Open, ThroughCustody ? null : Variables.GetValueOrDefault, Read, SelfTest, Deadline);
         var root = new RootCommand { VaultwardenCommandLine.Create(sync: worker) };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
