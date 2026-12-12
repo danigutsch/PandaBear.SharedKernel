@@ -19,7 +19,7 @@ internal static class MetricTargets
             {
                 foreach (var limit in limits)
                 {
-                    foreach (var (row, symbol, file) in limit.Measurements(type, baselinePath is not null))
+                    foreach (var (row, symbol, file) in limit.Measurements(type))
                     {
                         Evaluate(row, symbol, file, limit);
                     }
@@ -147,9 +147,11 @@ internal static class MetricTargets
 
         private bool IsExcluded(string file) => ExcludedPrefixes.Any(prefix => file.StartsWith(prefix, StringComparison.Ordinal));
 
-        internal IEnumerable<(JsonElement Row, string Symbol, string? Scope)> Measurements(JsonElement type, bool usesBaseline)
+        internal IEnumerable<(JsonElement Row, string Symbol, string? Scope)> Measurements(JsonElement type)
         {
-            bool local = type.TryGetProperty("fileLocal", out var fileLocal) && fileLocal.GetBoolean();
+            bool local = type.TryGetProperty("fileLocal", out var fileLocal)
+                ? fileLocal.GetBoolean()
+                : throw new InvalidDataException("A measured type has no fileLocal; check reports written by the measure command.");
             if (Routine)
             {
                 foreach (var row in type.GetProperty("routines").EnumerateArray())
@@ -165,14 +167,13 @@ internal static class MetricTargets
             else if ((MinMethods is null || type.GetProperty("methods").GetInt32() >= MinMethods)
                 && (!StatefulOnly || type.GetProperty("stateful").GetBoolean()))
             {
-                string? scope = local && type.TryGetProperty("file", out var path) ? path.GetString() : null;
-                if (usesBaseline && local && scope is null)
-                {
-                    throw new InvalidDataException("Re-measure file-local types to check their allowances.");
-                }
-
-                yield return (type, type.GetProperty("type").GetString()!, scope);
+                yield return (type, type.GetProperty("type").GetString()!, local ? SourceFile(type) : null);
             }
         }
+
+        private static string SourceFile(JsonElement type) =>
+            type.TryGetProperty("file", out var path) && path.GetString() is { Length: > 0 } file
+                ? file
+                : throw new InvalidDataException("A file-local measured type has no file; check reports written by the measure command.");
     }
 }

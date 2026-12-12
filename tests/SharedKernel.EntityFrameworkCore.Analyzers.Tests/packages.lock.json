@@ -288,6 +288,9 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "PandaBear.SharedKernel.AuditTrail": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.BuildingBlocks": {
         "type": "Project",
         "dependencies": {
@@ -306,6 +309,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[11.0.1, )",
+          "PandaBear.SharedKernel.AuditTrail": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }

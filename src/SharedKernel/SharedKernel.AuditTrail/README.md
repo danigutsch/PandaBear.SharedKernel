@@ -12,7 +12,7 @@ with the audited state change.
 
 ## Usage
 
-Implement `IAuditTrailEntry` for an audit record and `IAuditTrailSink<TAuditTrailEntry>.Append` for storage. `AuditTrailMappingAttribute` declares mappings consumed by the optional audit generator. Applications own retention, access control, event selection, and exclusion of secrets or personal data from audit payloads.
+Implement `IAuditTrailEntry` for an audit record and `IAuditTrailSink<TAuditTrailEntry>.Append` for storage. With Entity Framework Core, register `SaveChangesAuditTrailSink<TDbContext, TEntry>` from `PandaBear.SharedKernel.EntityFrameworkCore` instead of writing a sink: it adds each entry to the save that is running, so the entry commits with the audited change. `AuditTrailMappingAttribute` declares mappings consumed by the optional audit generator. Applications own retention, access control, event selection, and exclusion of secrets or personal data from audit payloads.
 
 ## Package identity and availability
 

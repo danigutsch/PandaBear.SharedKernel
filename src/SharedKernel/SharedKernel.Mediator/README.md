@@ -28,6 +28,32 @@ The package now also exposes an optional activity-based observability behavior:
   `sharedkernel.mediator.outcome` and, on failure, `error.type`. The generated dispatch emits the `mediator.send`,
   `mediator.stream`, `mediator.publish` and `mediator.notification.handle` spans and the `sharedkernel.mediator.*` metrics,
   with durations in seconds; the [telemetry standard](../../../docs/telemetry.md) lists them.
+- When the response is a `Result` or `Result<T>`, `ActivityBehavior` also tags the span with
+  `sharedkernel.mediator.result.status` (`MediatorTelemetry.TagResultStatus`): the result's status in snake_case, such as `ok`,
+  `invalid` or `not_found`. A failed result is a successful dispatch (`sharedkernel.mediator.outcome` stays `success`), so this tag is
+  what shows it in traces. The value set is closed and carries no request data, so the tag is always on; other responses get no tag.
+
+## Pipeline behaviors in this package
+
+The package assembly is not a mediator module, so the generator does not discover its behaviors. Each one is a class you derive, sealed
+and with its pipeline position, in your own module assembly; the generator then applies it to every request that meets its constraints.
+Narrow the constraint (for example to `ICommand<TResponse>`) to apply a behavior to fewer requests.
+
+```csharp
+[PipelineOrder(PipelineStage.Validation, Order = -100)]
+public sealed class StopCancelled<TRequest, TResponse> : CancellationGuardBehavior<TRequest, TResponse>
+    where TRequest : IRequest<TResponse>;
+
+[PipelineOrder(PipelineStage.Observability)]
+public sealed class Trace<TRequest, TResponse> : ActivityBehavior<TRequest, TResponse>
+    where TRequest : IRequest<TResponse>;
+```
+
+- `CancellationGuardBehavior<TRequest, TResponse>` throws `OperationCanceledException` for the request's token when the caller has
+  already cancelled it, so no later behavior, transaction or handler starts work. Place it first (the lowest stage and order).
+- `ActivityBehavior<TRequest, TResponse>` starts the `mediator.handle` span described above. It records what runs inside it, so its
+  position decides which behaviors the span covers.
+- `ConcurrencyConflictBehavior` and `UniqueViolationBehavior`, below, follow the same pattern.
 
 ## Concurrency conflict handling
 

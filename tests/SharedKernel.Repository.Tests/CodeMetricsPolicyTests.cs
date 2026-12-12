@@ -6,7 +6,7 @@ namespace SharedKernel.Repository.Tests;
 public sealed class CodeMetricsPolicyTests
 {
     private const string Report = """
-        [{"type":"Ledger","methods":2,"cohesion":null,"routines":[{"name":"Ledger.Read()","parameters":1}]}]
+        [{"type":"Ledger","fileLocal":false,"methods":2,"cohesion":null,"routines":[{"name":"Ledger.Read()","parameters":1}]}]
         """;
 
     [Theory]
@@ -63,7 +63,7 @@ public sealed class CodeMetricsPolicyTests
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         const string policy = """{"cohesion":{"min":0.30,"minMethods":4,"statefulOnly":true}}""";
-        var report = JsonSerializer.Serialize(new[] { new { type = "Ledger", cohesion = 0.25, methods, stateful } });
+        var report = JsonSerializer.Serialize(new[] { new { type = "Ledger", fileLocal = false, cohesion = 0.25, methods, stateful } });
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output");
@@ -79,13 +79,39 @@ public sealed class CodeMetricsPolicyTests
     {
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
-        var report = JsonSerializer.Serialize(new[] { new { type = "Ledger", cohesion = actual } });
+        var report = JsonSerializer.Serialize(new[] { new { type = "Ledger", fileLocal = false, cohesion = actual } });
         var baseline = JsonSerializer.Serialize(new[] { new { symbol = "Ledger", metric = "cohesion", actual = prior } });
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "baseline"), baseline, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), """{"cohesion":{"min":0.30}}""", ct);
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output", "baseline");
         result.ExitCode.ShouldBe(expected, result.Error);
+    }
+
+    [Theory]
+    [InlineData("""[{"type":"Ledger","methods":2,"routines":[{"name":"Ledger.Read()","parameters":1,"file":"a.cs"}]}]""", false, "fileLocal")]
+    [InlineData("""[{"type":"Ledger","methods":2,"routines":[{"name":"Ledger.Read()","parameters":1,"file":"a.cs"}]}]""", true, "fileLocal")]
+    [InlineData("""[{"type":"Local","fileLocal":true,"methods":2,"routines":[]}]""", false, "file")]
+    [InlineData("""[{"type":"Local","fileLocal":true,"methods":2,"routines":[]}]""", true, "file")]
+    public async Task Rejects_a_report_that_does_not_state_where_each_type_is_scoped(string report, bool withBaseline, string missing)
+    {
+        // Arrange
+        using var scope = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), """{"methods":{"max":5},"parameters":{"max":7}}""", ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "baseline"), "[]", ct);
+        string[] arguments = withBaseline
+            ? ["check", "report", "policy", "output", "baseline"]
+            : ["check", "report", "policy", "output"];
+
+        // Act
+        var result = await CodeMetricsProcess.RunTool(scope.Path, arguments);
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+        result.Error.ShouldContain($"no {missing};", StringComparison.Ordinal);
+        File.Exists(Path.Combine(scope.Path, "output")).ShouldBeFalse();
     }
 
     [Theory]
@@ -110,7 +136,7 @@ public sealed class CodeMetricsPolicyTests
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         const string report = """
-            [{"type":"Database","routines":[
+            [{"type":"Database","fileLocal":false,"routines":[
                 {"name":"Build","file":"Persistence/Migrations/Model.cs","sourceLines":120,"parameters":8},
                 {"name":"Load","file":"Persistence/MigrationsReader/Load.cs","sourceLines":80,"parameters":1}]}]
             """;

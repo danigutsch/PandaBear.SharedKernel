@@ -112,6 +112,25 @@ public Task<Result> Save(CancellationToken ct) => db.SaveChangesAsResult(parser,
 }, ct);
 ```
 
+## Audit entries in the same save
+
+`CurrentSaveChangesDbContext.Current` is the context whose SaveChanges is running on the current async flow; the domain-event dispatch
+interceptor of `PandaBear.SharedKernel.Domain.EntityFrameworkCore` sets it while handlers run. `SaveChangesAuditTrailSink<TDbContext, TEntry>`
+is the `IAuditTrailSink<TEntry>` of `PandaBear.SharedKernel.AuditTrail` for that case: it adds each entry to the running
+`TDbContext` save, so the entry is written in the same transaction as the change it records. An append while no `TDbContext` is saving,
+including during another context's save, throws `InvalidOperationException` and stages nothing; a cancelled token throws before anything is
+added. The context maps `TEntry` like any other entity.
+
+Register one sink per entry type; a second registration for the same entry type adds nothing and an existing sink is kept:
+
+```csharp
+services.AddSaveChangesAuditTrailSink<AppWriteDbContext, OrderAuditRecord>();
+services.AddSaveChangesAuditTrailSink<AppWriteDbContext, RefundAuditRecord>();
+```
+
+When an entry needs more bookkeeping in the same save, derive a sink, override `OnAppended(dbContext, entry, ct)`, which runs after the
+entry was added, and register the derived class as the entry's `IAuditTrailSink<TEntry>` instead.
+
 ## JSON list columns
 
 `property.HasJsonConversion()` maps an `IReadOnlyList<T>` of plain values (strings, numbers, ids, small records) to one required JSON

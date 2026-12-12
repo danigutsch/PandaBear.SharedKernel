@@ -98,3 +98,4 @@ virtual SharedKernel.Mediator.RequestHandlerContinuation<TResponse>.Invoke() -> 
 virtual SharedKernel.Mediator.StreamHandlerContinuation<TResponse>.Invoke() -> System.Collections.Generic.IAsyncEnumerable<TResponse>!
 ~override SharedKernel.Mediator.Unit.Equals(object obj) -> bool
 ~override SharedKernel.Mediator.Unit.ToString() -> string
+static SharedKernel.Mediator.MediatorTelemetry.TagResultStatus.get -> string!
