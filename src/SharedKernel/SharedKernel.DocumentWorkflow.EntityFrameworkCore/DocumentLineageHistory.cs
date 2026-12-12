@@ -6,7 +6,7 @@ internal static class DocumentLineageHistory
     /// <summary>Returns whether the candidate keeps every stored revision, its provenance, evidence and sealed state.</summary>
     public static bool Preserves(DocumentLineage stored, DocumentLineage candidate)
     {
-        if (candidate.Id != stored.Id || candidate.SourceId != stored.SourceId || candidate.HighestRevision < stored.HighestRevision ||
+        if (candidate.SourceId != stored.SourceId || candidate.HighestRevision < stored.HighestRevision ||
             candidate.HighestFinalizedRevision < stored.HighestFinalizedRevision)
         {
             return false;
@@ -34,14 +34,14 @@ internal static class DocumentLineageHistory
 
         return before.Status switch
         {
-            DocumentLifecycleStatus.Finalized => SealedUnchanged(before, after) &&
-                after.Status is DocumentLifecycleStatus.Finalized or DocumentLifecycleStatus.Superseded or DocumentLifecycleStatus.Voided,
+            DocumentLifecycleStatus.Finalized => SealedUnchanged(before, after),
             DocumentLifecycleStatus.Superseded or DocumentLifecycleStatus.Voided =>
                 SealedUnchanged(before, after) && after.Status == before.Status && after.VoidReason == before.VoidReason,
             _ => after.Status != DocumentLifecycleStatus.DraftGenerated || before.Status == DocumentLifecycleStatus.DraftGenerated,
         };
     }
 
+    /// <summary>Compares the sealed state; a revision that keeps its artifact is finalized, superseded or voided.</summary>
     private static bool SealedUnchanged(DocumentRevision before, DocumentRevision after) =>
         after.Artifact == before.Artifact && after.FinalizedAt == before.FinalizedAt && after.Review.Revision == before.Review.Revision;
 

@@ -228,6 +228,8 @@ public sealed class DocumentLineageLifecycleTests
         lineage.PendingAuditEntries.Take(5).ShouldAllSatisfy(entry => entry.RevisionId.ShouldBe(first.Id));
         lineage.PendingAuditEntries.Skip(5).ShouldAllSatisfy(entry => entry.RevisionId.ShouldBe(second.Id));
         lineage.PendingAuditEntries.ShouldAllSatisfy(entry => entry.LineageId.ShouldBe(lineage.Id));
+        lineage.PendingAuditEntries.ShouldAllSatisfy(entry => entry.ActorPseudonym.ShouldBe("staff-1"));
+        lineage.PendingAuditEntries.Select(entry => entry.RevisionNumber).ShouldBe([1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
         lineage.PendingAuditEntries[^1].ReasonCode.ShouldBe("administrative");
         lineage.PendingAuditEntries[^1].OccurredAtUtc.ShouldBe(Now.AddMinutes(8).UtcDateTime);
         lineage.PendingAuditEntries[^1].ToString().ShouldNotContain("administrative", StringComparison.Ordinal);

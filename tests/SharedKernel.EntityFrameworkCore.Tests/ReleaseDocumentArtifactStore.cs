@@ -11,11 +11,19 @@ internal sealed class ReleaseDocumentArtifactStore : IDocumentArtifactStore
     /// <summary>Gets how many write requests the store handled.</summary>
     public int Writes => Volatile.Read(ref writes);
 
+    /// <summary>Gets or sets work that another writer completes while the artifact is being stored.</summary>
+    public Func<CancellationToken, Task>? DuringWrite { get; set; }
+
     /// <inheritdoc />
-    public ValueTask<Result<string>> Write(DocumentArtifactWrite artifact, CancellationToken ct)
+    public async ValueTask<Result<string>> Write(DocumentArtifactWrite artifact, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         Interlocked.Increment(ref writes);
-        return ValueTask.FromResult(Result.Ok("private/release-1"));
+        if (DuringWrite is not null)
+        {
+            await DuringWrite(ct);
+        }
+
+        return Result.Ok("private/release-1");
     }
 }

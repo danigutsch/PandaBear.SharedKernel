@@ -14,8 +14,7 @@ public sealed class DocumentRevision
         Guid? replacesRevisionId,
         DocumentOrigin origin,
         DocumentContent content,
-        ReviewHistory review,
-        DateTimeOffset createdAt)
+        ReviewHistory review)
     {
         Id = id;
         LineageId = lineageId;
@@ -24,8 +23,6 @@ public sealed class DocumentRevision
         Origin = origin;
         Content = content;
         Review = review;
-        CreatedAt = createdAt;
-        UpdatedAt = createdAt;
     }
 
     /// <summary>Gets the revision identity.</summary>
@@ -53,7 +50,7 @@ public sealed class DocumentRevision
     public DocumentLifecycleStatus Status { get; private set; } = DocumentLifecycleStatus.DraftGenerated;
 
     /// <summary>Gets when the revision was generated.</summary>
-    public DateTimeOffset CreatedAt { get; }
+    public DateTimeOffset CreatedAt { get; private init; }
 
     /// <summary>Gets when the revision last changed.</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -91,15 +88,33 @@ public sealed class DocumentRevision
     /// <returns>The redacted representation.</returns>
     public override string ToString() => $"{nameof(DocumentRevision)} [redacted]";
 
-    /// <summary>Creates a freshly generated draft with its own empty review.</summary>
+    /// <summary>Creates the first generated draft of a lineage with its own empty review.</summary>
     internal static DocumentRevision Create(
-        Guid lineageId, int number, Guid? replacesRevisionId, DocumentOrigin origin, DocumentContent content,
-        IEnumerable<string> lanes, DateTimeOffset createdAt, DateTimeOffset retentionExpiresAt)
+        Guid lineageId, DocumentOrigin origin, DocumentContent content, IEnumerable<string> lanes, DateTimeOffset createdAt,
+        DateTimeOffset retentionExpiresAt)
+    {
+        const int number = 1;
+        var id = Guid.CreateVersion7(createdAt);
+        return new DocumentRevision(
+            id, lineageId, number, null, origin, content, StartReview(lineageId, id, number, origin, content, lanes))
+        {
+            CreatedAt = createdAt,
+            UpdatedAt = createdAt,
+            RetentionExpiresAt = retentionExpiresAt,
+        };
+    }
+
+    /// <summary>Creates the draft that replaces this revision, carrying its staff overrides and review lanes.</summary>
+    internal DocumentRevision Regenerate(
+        int number, DocumentOrigin origin, DocumentContent content, DateTimeOffset createdAt, DateTimeOffset retentionExpiresAt)
     {
         var id = Guid.CreateVersion7(createdAt);
-        var review = ReviewHistory.Start(new ReviewRevision(1, content.CalculateHash(lineageId, id, number, origin)), lanes);
-        return new DocumentRevision(id, lineageId, number, replacesRevisionId, origin, content, review, createdAt)
+        var carried = content.CarryStaffOverrides(Content);
+        return new DocumentRevision(
+            id, LineageId, number, Id, origin, carried, StartReview(LineageId, id, number, origin, carried, Review.Lanes))
         {
+            CreatedAt = createdAt,
+            UpdatedAt = createdAt,
             RetentionExpiresAt = retentionExpiresAt,
         };
     }
@@ -129,10 +144,10 @@ public sealed class DocumentRevision
         }
 
         return new DocumentRevision(
-            snapshot.Id, snapshot.LineageId, snapshot.Number, snapshot.ReplacesRevisionId, snapshot.Origin, snapshot.Content, review,
-            snapshot.CreatedAt)
+            snapshot.Id, snapshot.LineageId, snapshot.Number, snapshot.ReplacesRevisionId, snapshot.Origin, snapshot.Content, review)
         {
             Status = snapshot.Status,
+            CreatedAt = snapshot.CreatedAt,
             UpdatedAt = snapshot.UpdatedAt,
             RetentionExpiresAt = snapshot.RetentionExpiresAt,
             FinalizedAt = snapshot.FinalizedAt,
@@ -150,7 +165,8 @@ public sealed class DocumentRevision
                 Change(DocumentLifecycleStatus.InReview, at);
                 return Result.Ok();
             case DocumentLifecycleStatus.ChangesRequested:
-                return ResetReview(Content, DocumentLifecycleStatus.InReview, at);
+                ResetReview(Content, DocumentLifecycleStatus.InReview, at);
+                return Result.Ok();
             default:
                 return Result.Conflict("This revision cannot enter human review.");
         }
@@ -184,8 +200,8 @@ public sealed class DocumentRevision
         }
 
         var phase = Status == DocumentLifecycleStatus.DraftGenerated ? Status : DocumentLifecycleStatus.InReview;
-        var reset = ResetReview(Content.WithStaffOverride(fieldId, value), phase, at);
-        return reset.IsFailure ? reset.ConvertError<bool>() : Result.Ok(true);
+        ResetReview(Content.WithStaffOverride(fieldId, value), phase, at);
+        return Result.Ok(true);
     }
 
     /// <summary>Records an approval for the expected lane after checking that the provenance is still current.</summary>
@@ -230,26 +246,9 @@ public sealed class DocumentRevision
             return Result.Conflict("The request for changes targets a stale review revision.");
         }
 
-        var history = Review;
-        if (Status == DocumentLifecycleStatus.Approved)
-        {
-            var restarted = history.StartRevision(new ReviewRevision(checked(history.Revision.Number + 1), history.Revision.ContentHash));
-            if (restarted.IsFailure)
-            {
-                return restarted.ConvertError();
-            }
-
-            history = restarted.Value;
-        }
-
-        var recorded = history.RecordHumanDecision(
-            history.Revision, history.ExpectedHumanLane!, ReviewDecision.ChangesRequested, actorPseudonym, at, reasonCode);
-        if (recorded.IsFailure)
-        {
-            return recorded.ConvertError();
-        }
-
-        Review = recorded.Value;
+        var history = Status == DocumentLifecycleStatus.Approved ? RestartReview(Review.Revision.ContentHash) : Review;
+        Review = history.RecordHumanDecision(
+            history.Revision, history.ExpectedHumanLane!, ReviewDecision.ChangesRequested, actorPseudonym, at, reasonCode).Value;
         Change(DocumentLifecycleStatus.ChangesRequested, at);
         return Result.Ok();
     }
@@ -306,20 +305,20 @@ public sealed class DocumentRevision
         UpdatedAt = at;
     }
 
-    private Result ResetReview(DocumentContent content, DocumentLifecycleStatus status, DateTimeOffset at)
+    private void ResetReview(DocumentContent content, DocumentLifecycleStatus status, DateTimeOffset at)
     {
-        var restarted = Review.StartRevision(new ReviewRevision(
-            checked(Review.Revision.Number + 1), content.CalculateHash(LineageId, Id, Number, Origin)));
-        if (restarted.IsFailure)
-        {
-            return restarted.ConvertError();
-        }
-
-        Review = restarted.Value;
+        Review = RestartReview(content.CalculateHash(LineageId, Id, Number, Origin));
         Content = content;
         Change(status, at);
-        return Result.Ok();
     }
+
+    /// <summary>Starts the next review revision; its number always advances, so the review history accepts it.</summary>
+    private ReviewHistory RestartReview(string contentHash) =>
+        Review.StartRevision(new ReviewRevision(checked(Review.Revision.Number + 1), contentHash)).Value;
+
+    private static ReviewHistory StartReview(
+        Guid lineageId, Guid id, int number, DocumentOrigin origin, DocumentContent content, IEnumerable<string> lanes) =>
+        ReviewHistory.Start(new ReviewRevision(1, content.CalculateHash(lineageId, id, number, origin)), lanes);
 
     private static bool HasConsistentRecords(DocumentRevisionSnapshot snapshot)
     {

@@ -31,10 +31,27 @@ internal sealed class ReleaseNoteConsumer : IDocumentSource<string>, IDocumentTe
     /// <summary>Gets or sets whether storage returns a transient failure.</summary>
     public bool ArtifactStoreUnavailable { get; set; }
 
+    /// <summary>Gets or sets whether reading the source returns a transient failure.</summary>
+    public bool SourceUnavailable { get; set; }
+
+    /// <summary>Gets or sets whether the source becomes unavailable after storage.</summary>
+    public bool LoseSourceAfterArtifactWrite { get; set; }
+
+    /// <summary>Gets or sets the handle returned instead of the generated one.</summary>
+    public string? ReturnedHandle { get; set; }
+
+    /// <summary>Gets the name of the most recently stored artifact.</summary>
+    public string? StoredArtifactName { get; private set; }
+
     /// <inheritdoc />
     public ValueTask<Result<(string Version, string Data)>> Read(Guid sourceId, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        if (SourceUnavailable)
+        {
+            return ValueTask.FromResult(Result.Unavailable<(string Version, string Data)>("The release source is unavailable."));
+        }
+
         return ValueTask.FromResult(Result.Ok((SourceVersion, BuildNumber)));
     }
 
@@ -80,11 +97,13 @@ internal sealed class ReleaseNoteConsumer : IDocumentSource<string>, IDocumentTe
         }
 
         artifacts.TryAdd(handle, text);
+        StoredArtifactName = artifact.Name;
+        SourceUnavailable = LoseSourceAfterArtifactWrite;
         if (ChangeSourceAfterArtifactWrite)
         {
             SourceVersion = "build-2";
         }
 
-        return ValueTask.FromResult(Result.Ok(handle));
+        return ValueTask.FromResult(Result.Ok(ReturnedHandle ?? handle));
     }
 }

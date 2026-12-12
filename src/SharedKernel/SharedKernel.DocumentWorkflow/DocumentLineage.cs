@@ -87,8 +87,7 @@ public sealed class DocumentLineage
             return generated.ConvertError<DocumentLineage>();
         }
 
-        var revision = DocumentRevision.Create(
-            id, 1, null, origin, content, lanes, context.OccurredAt, context.OccurredAt + draftRetention);
+        var revision = DocumentRevision.Create(id, origin, content, lanes, context.OccurredAt, context.OccurredAt + draftRetention);
         var lineage = new DocumentLineage(id, origin.SourceId, [revision], 1, 0, null);
         lineage.Record(revision, DocumentLifecycleOperation.Generate, context);
         return Result.Ok(lineage);
@@ -213,9 +212,8 @@ public sealed class DocumentLineage
                 "Generate the revision from the source of the lineage.");
         }
 
-        var revision = DocumentRevision.Create(
-            Id, checked(HighestRevision + 1), replaced.Id, origin, content.CarryStaffOverrides(replaced.Content),
-            replaced.Review.Lanes, context.OccurredAt, context.OccurredAt + draftRetention);
+        var revision = replaced.Regenerate(
+            checked(HighestRevision + 1), origin, content, context.OccurredAt, context.OccurredAt + draftRetention);
         revisions.Add(revision);
         HighestRevision = revision.Number;
         Record(revision, DocumentLifecycleOperation.Regenerate, context);

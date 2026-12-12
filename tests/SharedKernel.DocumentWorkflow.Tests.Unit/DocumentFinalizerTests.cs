@@ -36,6 +36,7 @@ public sealed class DocumentFinalizerTests
         artifact.RetentionPolicyId.ShouldBe("retention-policy-1");
         artifact.ToString().ShouldNotContain(artifact.Reference, StringComparison.Ordinal);
         consumer.ArtifactCount.ShouldBe(1);
+        consumer.StoredArtifactName.ShouldBe(artifact.Name);
         consumer.ReadArtifact(artifact.Reference).ShouldBe(Encoding.UTF8.GetString(bytes));
         lineage.PendingAuditEntries.Count(entry => entry.Operation == DocumentLifecycleOperation.Finalize).ShouldBe(1);
     }
@@ -110,6 +111,56 @@ public sealed class DocumentFinalizerTests
         statusAfterFailure.ShouldBe(DocumentLifecycleStatus.Approved);
         retried.ShouldBeSuccess();
         consumer.ArtifactCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task An_unavailable_source_fails_finalization_before_and_after_storage()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var consumer = new ReleaseNoteConsumer();
+        var lineage = await Generate(consumer, ct);
+        var revision = Approve(lineage, lineage.Revisions[0]);
+        var finalizer = Finalizer(consumer);
+
+        // Act
+        consumer.SourceUnavailable = true;
+        var beforeStorage = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
+        var storedBefore = consumer.ArtifactCount;
+        consumer.SourceUnavailable = false;
+        consumer.LoseSourceAfterArtifactWrite = true;
+        var afterStorage = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
+
+        // Assert
+        beforeStorage.ShouldBeFailure(ResultStatus.Unavailable, ResultErrorCodes.Unavailable);
+        storedBefore.ShouldBe(0);
+        afterStorage.ShouldBeFailure(ResultStatus.Unavailable, ResultErrorCodes.Unavailable);
+        consumer.ArtifactCount.ShouldBe(1);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        revision.Artifact.ShouldBeNull();
+        lineage.HighestFinalizedRevision.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("oversized")]
+    public async Task An_unusable_store_handle_leaves_the_revision_approved(string returned)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handle = returned == "oversized" ? new string('h', DocumentArtifact.MaximumReferenceLength + 1) : returned;
+        var consumer = new ReleaseNoteConsumer { ReturnedHandle = handle };
+        var lineage = await Generate(consumer, ct);
+        var revision = Approve(lineage, lineage.Revisions[0]);
+
+        // Act
+        var result = await Finalizer(consumer).FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
+
+        // Assert
+        result.ShouldBeFailure(ResultStatus.Error, ResultErrorCodes.Error);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        revision.Artifact.ShouldBeNull();
+        lineage.PendingAuditEntries.ShouldNotContain(entry => entry.Operation == DocumentLifecycleOperation.Finalize);
     }
 
     [Fact]

@@ -116,6 +116,71 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
+    public async Task Incomplete_or_contradictory_stored_records_are_reported_as_invalid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var version = await PersistSealed(database, lineage, ct);
+        FormattableString[] corruptions =
+        [
+            $"""UPDATE document_workflow.revisions SET "Payload" = {"null"};""",
+            $"""UPDATE document_workflow.revisions SET "Payload" = {"{}"};""",
+            $"""UPDATE document_workflow.revisions SET "Payload" = {"""{"Sections":[null]}"""};""",
+            $"""UPDATE document_workflow.revisions SET "Payload" = {"""{"Sections":[{"Heading":"Build"}]}"""};""",
+            $"""UPDATE document_workflow.revisions SET "ArtifactReference" = NULL;""",
+            $"""UPDATE document_workflow.revisions SET "ArtifactName" = NULL;""",
+            $"""UPDATE document_workflow.revisions SET "ArtifactLength" = NULL;""",
+            $"""UPDATE document_workflow.revisions SET "ArtifactSha256" = NULL;""",
+            $"""UPDATE document_workflow.revisions SET "ArtifactMediaType" = NULL;""",
+            $"""UPDATE document_workflow.revisions SET "ArtifactRendererVersion" = NULL;""",
+            $"""UPDATE document_workflow.revisions SET "ArtifactRetentionPolicyId" = NULL;""",
+            $"""UPDATE document_workflow.revisions SET "FinalizedAt" = NULL;""",
+            $"""UPDATE document_workflow.lineages SET "HighestFinalizedRevision" = 0;""",
+            $"""UPDATE document_workflow.lineages SET "Version" = 0;""",
+        ];
+
+        // Act
+        var results = new List<Result<PersistedDocumentLineage>>();
+        foreach (var corruption in corruptions)
+        {
+            results.Add(await database.LoadAfter(corruption, lineage.Id, ct));
+        }
+
+        var intact = await database.Run(store => store.Load(lineage.Id, ct));
+
+        // Assert
+        results.ShouldAllSatisfy(result => result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid));
+        intact.ShouldBeSuccess().Version.ShouldBe(version);
+    }
+
+    [Fact]
+    public async Task Content_without_branding_is_stored_and_restored_without_branding()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var source = new ReleaseDocumentSource();
+        var branded = source.Create("ready");
+        var content = new DocumentContent(branded.Language, branded.Title, branded.Sections, null);
+        var lineage = DocumentLineage.Create(
+            Guid.CreateVersion7(), new DocumentOrigin(Guid.CreateVersion7(), "build-1", source.TemplateId, source.TemplateVersion), content,
+            DocumentReviewLanes.SingleReviewer, DraftRetention, Context()).ShouldBeSuccess();
+
+        // Act
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
+
+        // Assert
+        created.ShouldBeSuccess();
+        var restored = loaded.ShouldBeSuccess().Lineage.Revisions.ShouldHaveSingleItem();
+        restored.Content.Branding.ShouldBeNull();
+        restored.Content.Title.ShouldBe("Release note");
+        restored.Review.Revision.ShouldBe(lineage.Revisions[0].Review.Revision);
+    }
+
+    [Fact]
     public async Task A_lineage_can_only_start_once_with_its_first_generated_draft()
     {
         // Arrange
@@ -295,6 +360,29 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
         remaining.Lineage.CanRegenerate(finalized.Id).ShouldBeTrue();
         var purgedRevisions = audit.Where(entry => entry.Operation == DocumentLifecycleOperation.PurgeDraft).Select(entry => entry.RevisionId);
         purgedRevisions.Order().ShouldBe(new[] { abandoned.Revisions[0].Id, expiringDraft.Id }.Order());
+    }
+
+    [Fact]
+    public async Task A_purge_that_loses_to_a_concurrent_writer_deletes_and_audits_nothing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var version = created.ShouldBeSuccess().Version;
+        lineage.BeginReview(lineage.Revisions[0].Id, Context(1)).ShouldBeSuccess();
+
+        // Act
+        var race = await database.RacePurge(RecordedAt + DraftRetention, lineage, version, ct);
+        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
+        var audit = await database.ReadAudit(ct);
+
+        // Assert
+        race.Purge.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
+        race.Writer.ShouldBeSuccess().Version.ShouldBe(version + 1);
+        loaded.ShouldBeSuccess().Lineage.Revisions.ShouldHaveSingleItem().Status.ShouldBe(DocumentLifecycleStatus.InReview);
+        audit.ShouldNotContain(entry => entry.Operation == DocumentLifecycleOperation.PurgeDraft);
     }
 
     [Fact]

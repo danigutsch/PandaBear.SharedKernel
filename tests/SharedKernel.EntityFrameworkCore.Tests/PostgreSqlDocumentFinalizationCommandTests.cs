@@ -183,6 +183,80 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     }
 
     [Fact]
+    public async Task Finalization_requires_the_hosts_transaction()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var artifacts = new ReleaseDocumentArtifactStore();
+        var source = new ReleaseDocumentSource();
+        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
+        var approved = await PersistApproved(source, scenario, ct);
+        var request = ToRequest(approved);
+
+        // Act
+        Func<Task> finalize = () => scenario.FinalizeWithoutTransaction(request, ct);
+        await finalize.ShouldThrow<InvalidOperationException>();
+        var unchanged = await scenario.Run(store => store.LoadByRevision(request.RevisionId, ct));
+
+        // Assert
+        unchanged.ShouldBeSuccess().Version.ShouldBe(approved.Version);
+        artifacts.Writes.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Replay_after_a_partial_restore_reports_that_the_artifact_is_not_recoverable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var artifacts = new ReleaseDocumentArtifactStore();
+        var source = new ReleaseDocumentSource();
+        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
+        var approved = await PersistApproved(source, scenario, ct);
+        var request = ToRequest(approved);
+        var committed = await scenario.Finalize(request, ct);
+        committed.ShouldBeSuccess();
+        await scenario.RewindVersion(approved.Lineage.Id, approved.Version, ct);
+
+        // Act
+        var replay = await scenario.Finalize(request, ct);
+
+        // Assert
+        replay.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        artifacts.Writes.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_review_withdrawn_during_artifact_storage_wins_over_the_finalization()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var artifacts = new ReleaseDocumentArtifactStore();
+        var source = new ReleaseDocumentSource();
+        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
+        var approved = await PersistApproved(source, scenario, ct);
+        var request = ToRequest(approved);
+        approved.Lineage.RequestChanges(request.RevisionId, request.Reviewed, "withdrawn", Context(2)).ShouldBeSuccess();
+        artifacts.DuringWrite = async token =>
+        {
+            var withdrawn = await scenario.Run(store => store.Save(approved.Lineage, approved.Version, token));
+            withdrawn.ShouldBeSuccess();
+        };
+
+        // Act
+        var lost = await scenario.Finalize(request, ct);
+        var loaded = await scenario.Run(store => store.LoadByRevision(request.RevisionId, ct));
+        var audit = await scenario.ReadAudit(ct);
+
+        // Assert
+        lost.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
+        var revision = loaded.ShouldBeSuccess().Lineage.Revisions.ShouldHaveSingleItem();
+        revision.Status.ShouldBe(DocumentLifecycleStatus.ChangesRequested);
+        revision.Artifact.ShouldBeNull();
+        audit[^1].Operation.ShouldBe(DocumentLifecycleOperation.RequestChanges);
+        audit.ShouldNotContain(entry => entry.Operation == DocumentLifecycleOperation.Finalize);
+    }
+
+    [Fact]
     public async Task An_audit_exception_rolls_back_saved_metadata_and_the_idempotency_claim()
     {
         // Arrange

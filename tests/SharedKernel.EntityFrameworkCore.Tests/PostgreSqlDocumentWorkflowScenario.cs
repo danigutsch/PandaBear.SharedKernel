@@ -101,6 +101,14 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new FinalizeDocumentRevisionCommand(request), ct);
     }
 
+    /// <summary>Invokes the finalization handler outside a transaction, as a misconfigured host does.</summary>
+    public async Task FinalizeWithoutTransaction(DocumentFinalizationRequest request, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        _ = await scope.ServiceProvider.GetRequiredService<FinalizeDocumentRevisionHandler<DocumentWorkflowTestContext, string>>()
+            .Handle(request, ct);
+    }
+
     /// <summary>Reads committed lifecycle audit entries in insertion order from a fresh scope.</summary>
     public async ValueTask<DocumentLifecycleAuditEntry[]> ReadAudit(CancellationToken ct)
     {
@@ -160,6 +168,45 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         }
 
         return (await waiting, winner);
+    }
+
+    /// <summary>Holds a purge at its save while another writer commits a change of the same lineage.</summary>
+    public async ValueTask<(Result<DocumentDraftPurgeResult> Purge, Result<PersistedDocumentLineage> Writer)> RacePurge(
+        DateTimeOffset now, DocumentLineage changed, long version, CancellationToken ct)
+    {
+        gate.Arm();
+        var waiting = Purge(now, 10, ct).AsTask();
+        Result<PersistedDocumentLineage> writer;
+        try
+        {
+            await gate.Entered.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            writer = await Run(store => store.Save(changed, version, ct));
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        return (await waiting, writer);
+    }
+
+    /// <summary>Loads a lineage after a storage change that is rolled back afterwards.</summary>
+    public async ValueTask<Result<PersistedDocumentLineage>> LoadAfter(FormattableString change, Guid lineageId, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<DocumentWorkflowTestContext>();
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        await context.Database.ExecuteSqlAsync(change, ct);
+        return await scope.ServiceProvider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowTestContext>>().Load(lineageId, ct);
+    }
+
+    /// <summary>Returns the lineage row to an earlier version, as a partial restore of the database does.</summary>
+    public async Task RewindVersion(Guid lineageId, long version, CancellationToken ct)
+    {
+        await using var command = dataSource.CreateCommand("""UPDATE document_workflow.lineages SET "Version" = $1 WHERE "Id" = $2;""");
+        command.Parameters.Add(new NpgsqlParameter { Value = version });
+        command.Parameters.Add(new NpgsqlParameter { Value = lineageId });
+        await command.ExecuteNonQueryAsync(ct);
     }
 
     /// <summary>Sets unrecognized or malformed payload data on the test revisions.</summary>

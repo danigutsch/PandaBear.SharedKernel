@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.AuditTrail;
-using SharedKernel.BuildingBlocks;
 using SharedKernel.DispositionHold;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Results;
@@ -85,7 +84,7 @@ public sealed class DocumentWorkflowStore<TContext>(
             .SingleOrDefaultAsync(stored => stored.Id == lineage.Id, ct).ConfigureAwait(false);
         if (row is null || row.Version != expectedVersion)
         {
-            return Stale<PersistedDocumentLineage>();
+            return DocumentWorkflowSave.Stale<PersistedDocumentLineage>();
         }
 
         var stored = Restore(row);
@@ -133,70 +132,8 @@ public sealed class DocumentWorkflowStore<TContext>(
             throw new InvalidOperationException("Purging document drafts requires an active EF transaction.");
         }
 
-        var expired = await dbContext.Set<DocumentRevisionRow>().AsNoTracking()
-            .Where(revision => revision.FinalizedAt == null && revision.RetentionExpiresAt <= now)
-            .OrderBy(static revision => revision.RetentionExpiresAt).ThenBy(static revision => revision.Id).Take(batchSize)
-            .Select(static revision => new { revision.Id, revision.LineageId }).ToListAsync(ct).ConfigureAwait(false);
-        if (expired.Count == 0)
-        {
-            return Result.Ok(new DocumentDraftPurgeResult(0, 0));
-        }
-
-        var lineageIds = expired.Select(static revision => revision.LineageId).Distinct().Order().ToArray();
-        var held = await FindHeld(lineageIds, holds, holdScopeKind, now, ct).ConfigureAwait(false);
-        var purgeable = expired.Where(revision => !held.Contains(revision.LineageId)).Select(static revision => revision.Id).ToHashSet();
-        var purged = 0;
-        foreach (var lineageId in lineageIds.Where(id => !held.Contains(id)))
-        {
-            var row = await dbContext.Set<DocumentLineageRow>().Include(lineage => lineage.Revisions)
-                .SingleAsync(lineage => lineage.Id == lineageId, ct).ConfigureAwait(false);
-            foreach (var revision in row.Revisions.Where(revision =>
-                purgeable.Contains(revision.Id) && revision.FinalizedAt is null && revision.RetentionExpiresAt <= now).ToArray())
-            {
-                row.Revisions.Remove(revision);
-                dbContext.Remove(revision);
-                purged++;
-                await auditSink.Append(new DocumentLifecycleAuditEntry(
-                    lineageId, revision.Id, revision.Number, DocumentLifecycleOperation.PurgeDraft, operation.ActorPseudonym,
-                    operation.CorrelationId, null, operation.OccurredAt.UtcDateTime), ct).ConfigureAwait(false);
-            }
-
-            if (row.Revisions.Count == 0)
-            {
-                dbContext.Remove(row);
-            }
-            else
-            {
-                row.Touch();
-            }
-        }
-
-        var saved = await Save(ct).ConfigureAwait(false);
-        return saved.IsFailure
-            ? saved.ConvertError<DocumentDraftPurgeResult>()
-            : Result.Ok(new DocumentDraftPurgeResult(purged, expired.Count - purgeable.Count));
-    }
-
-    private static async ValueTask<HashSet<Guid>> FindHeld(
-        Guid[] lineageIds, IDispositionHoldGuard holds, string kind, DateTimeOffset now, CancellationToken ct)
-    {
-        var decision = await holds.Check([.. lineageIds.Select(id => DocumentLineageHoldScope.For(kind, id))], now, ct).ConfigureAwait(false);
-        var held = new HashSet<Guid>();
-        if (decision.IsClear)
-        {
-            return held;
-        }
-
-        foreach (var lineageId in lineageIds)
-        {
-            var single = await holds.Check([DocumentLineageHoldScope.For(kind, lineageId)], now, ct).ConfigureAwait(false);
-            if (!single.IsClear)
-            {
-                held.Add(lineageId);
-            }
-        }
-
-        return held;
+        return await new DocumentDraftPurge<TContext>(dbContext, parser, auditSink)
+            .Run(now, batchSize, holds, holdScopeKind, operation, ct).ConfigureAwait(false);
     }
 
     private static Result<PersistedDocumentLineage> Restore(DocumentLineageRow row)
@@ -225,7 +162,7 @@ public sealed class DocumentWorkflowStore<TContext>(
             await auditSink.Append(entry, ct).ConfigureAwait(false);
         }
 
-        var saved = await Save(ct).ConfigureAwait(false);
+        var saved = await DocumentWorkflowSave.Run(dbContext, parser, ct).ConfigureAwait(false);
         if (saved.IsFailure)
         {
             return saved.ConvertError<PersistedDocumentLineage>();
@@ -235,28 +172,6 @@ public sealed class DocumentWorkflowStore<TContext>(
         return Result.Ok(new PersistedDocumentLineage(lineage, row.Version));
     }
 
-    private async ValueTask<Result> Save(CancellationToken ct)
-    {
-        try
-        {
-            await dbContext.SaveChangesTranslatingConflicts(parser, ct).ConfigureAwait(false);
-            return Result.Ok();
-        }
-        catch (ConcurrencyConflictException)
-        {
-            return Stale<bool>().ConvertError();
-        }
-        catch (UniqueConstraintViolationException exception) when (exception.Rule is
-            DocumentWorkflowDbContextConfiguration<TContext>.RevisionNumberRule or DocumentWorkflowDbContextConfiguration<TContext>.ReplacementRule)
-        {
-            return Stale<bool>().ConvertError();
-        }
-    }
-
     private static Result<PersistedDocumentLineage> LineageNotFound() =>
         Result.NotFound<PersistedDocumentLineage>("The document lineage was not found.");
-
-    private static Result<T> Stale<T>()
-        where T : notnull =>
-        Result<T>.FromError(new ResultError("The document lineage changed. Reload it and try again.", ResultErrorCodes.ConcurrencyConflict));
 }
