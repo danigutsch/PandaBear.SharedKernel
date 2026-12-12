@@ -28,13 +28,14 @@ SharedKernel.Mediator.ScopedSenderServiceCollectionExtensions
 static SharedKernel.Mediator.ScopedSenderServiceCollectionExtensions.AddScopedSender(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.Mediator.ScopedSenderServiceCollectionExtensions.AddScopedSender(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.IServiceProvider!, System.Threading.Tasks.ValueTask>! scopeInitializer) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 SharedKernel.Mediator.UniqueRuleMap
-SharedKernel.Mediator.UniqueRuleMap.Add(string! rule, string! field, string! message) -> SharedKernel.Mediator.UniqueRuleMap!
+const SharedKernel.Mediator.UniqueRuleMap.ValidationDetail = "One or more validation errors occurred." -> string!
+SharedKernel.Mediator.UniqueRuleMap.AddConflict(string! rule, string! code, string! message) -> SharedKernel.Mediator.UniqueRuleMap!
+SharedKernel.Mediator.UniqueRuleMap.AddFieldError(string! rule, string! field, string! message) -> SharedKernel.Mediator.UniqueRuleMap!
 SharedKernel.Mediator.UniqueRuleMap.UniqueRuleMap() -> void
 SharedKernel.Mediator.UniqueViolationBehavior<TRequest, TResponse>
 SharedKernel.Mediator.UniqueViolationBehavior<TRequest, TResponse>.Handle(TRequest request, SharedKernel.Mediator.RequestHandlerContinuation<TResponse>! next, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<TResponse>
 SharedKernel.Mediator.UniqueViolationBehavior<TRequest, TResponse>.UniqueViolationBehavior(SharedKernel.Mediator.UniqueRuleMap? map = null) -> void
 const SharedKernel.Mediator.UniqueViolationBehavior<TRequest, TResponse>.ConflictMessage = "A value that must be unique is already in use." -> string!
-const SharedKernel.Mediator.UniqueViolationBehavior<TRequest, TResponse>.ValidationDetail = "One or more validation errors occurred." -> string!
 SharedKernel.Mediator.UniqueViolationServiceCollectionExtensions
 static SharedKernel.Mediator.UniqueViolationServiceCollectionExtensions.AddUniqueViolationHandling(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Mediator.UniqueRuleMap!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.Mediator.UniqueViolationServiceCollectionExtensions.AddUniqueViolationHandling<TRequest, TResponse>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

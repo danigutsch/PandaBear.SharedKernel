@@ -12,43 +12,60 @@ public sealed class ResultError : IEquatable<ResultError>
     private const string ValidationErrorMessagesMustNotContainNullOrWhitespaceMessage = "Validation error messages must be non-empty.";
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ResultError"/> class.
-    /// </summary>
-    /// <param name="detail">Specific explanation of the problem instance.</param>
-    /// <param name="code">Stable machine-readable error code.</param>
-    /// <param name="validationErrors">Optional validation errors keyed by field name.</param>
-    public ResultError(
-        string detail,
-        string code = ResultErrorCodes.Error,
-        IReadOnlyDictionary<string, string[]>? validationErrors = null)
-        : this(detail, code, CloneValidationErrors(validationErrors))
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ResultError"/> class.
+    /// Initializes a new instance of the <see cref="ResultError"/> class. The status follows from the code: a code that is not one of
+    /// <see cref="ResultErrorCodes"/> makes a <see cref="ResultStatus.Error"/>. The error of <see cref="Result.Conflict(string, string)"/> is
+    /// a conflict with a code of the application.
     /// </summary>
     /// <param name="detail">Specific explanation of the problem instance.</param>
     /// <param name="code">Stable machine-readable error code.</param>
     /// <param name="validationErrors">Optional validation errors keyed by field name.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="detail"/> or <paramref name="code"/> is <see langword="null"/>, empty, or white-space.</exception>
-    internal ResultError(
+    public ResultError(
+        string detail,
+        string code = ResultErrorCodes.Error,
+        IReadOnlyDictionary<string, string[]>? validationErrors = null)
+        : this(detail, code, CloneValidationErrors(validationErrors), status: null)
+    {
+    }
+
+    private ResultError(
         string detail,
         string code,
-        IReadOnlyDictionary<string, IReadOnlyList<string>>? validationErrors)
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? validationErrors,
+        ResultStatus? status)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(detail);
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
 
         Detail = detail;
         Code = code;
+        Status = status ?? ResultErrorStatusMap.Find(code) ?? ResultStatus.Error;
         this.validationErrors = validationErrors;
+    }
+
+    /// <summary>Creates a conflict with a code of the application.</summary>
+    /// <param name="detail">Specific explanation of the problem instance.</param>
+    /// <param name="code">Stable machine-readable error code.</param>
+    /// <returns>The error.</returns>
+    /// <exception cref="ArgumentException">An argument is null, empty or white space, or the code belongs to another status.</exception>
+    internal static ResultError CreateConflict(string detail, string code)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+
+        return ResultErrorStatusMap.Find(code) is null or ResultStatus.Conflict
+            ? new ResultError(detail, code, validationErrors: null, ResultStatus.Conflict)
+            : throw new ArgumentException("A conflict cannot take the code of another status.", nameof(code));
     }
 
     /// <summary>
     /// Gets the stable machine-readable error code.
     /// </summary>
     public string Code { get; }
+
+    /// <summary>
+    /// Gets the failure status of a result that carries this error.
+    /// </summary>
+    public ResultStatus Status { get; }
 
     /// <summary>
     /// Gets specific explanation of the problem instance.
@@ -73,7 +90,8 @@ public sealed class ResultError : IEquatable<ResultError>
             return true;
         }
 
-        return string.Equals(Code, other.Code, StringComparison.Ordinal)
+        return Status == other.Status
+            && string.Equals(Code, other.Code, StringComparison.Ordinal)
             && string.Equals(Detail, other.Detail, StringComparison.Ordinal)
             && ValidationErrorsEqual(validationErrors, other.validationErrors);
     }
@@ -85,6 +103,7 @@ public sealed class ResultError : IEquatable<ResultError>
     public override int GetHashCode()
     {
         var hash = new HashCode();
+        hash.Add(Status);
         hash.Add(Code, StringComparer.Ordinal);
         hash.Add(Detail, StringComparer.Ordinal);
 

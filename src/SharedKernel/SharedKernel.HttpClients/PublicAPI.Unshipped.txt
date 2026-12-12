@@ -17,6 +17,8 @@ SharedKernel.HttpClients.HttpOutcome.Location.get -> System.Uri?
 SharedKernel.HttpClients.HttpOutcome.Location.init -> void
 SharedKernel.HttpClients.HttpOutcome.Message.get -> string?
 SharedKernel.HttpClients.HttpOutcome.Message.init -> void
+SharedKernel.HttpClients.HttpOutcome.ProblemCode.get -> string?
+SharedKernel.HttpClients.HttpOutcome.ProblemCode.init -> void
 SharedKernel.HttpClients.HttpOutcome.StatusCode.get -> System.Net.HttpStatusCode?
 SharedKernel.HttpClients.HttpOutcome.StatusCode.init -> void
 SharedKernel.HttpClients.HttpOutcome.ValidationErrors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>?
@@ -30,6 +32,8 @@ SharedKernel.HttpClients.HttpOutcome<TValue>.Location.get -> System.Uri?
 SharedKernel.HttpClients.HttpOutcome<TValue>.Location.init -> void
 SharedKernel.HttpClients.HttpOutcome<TValue>.Message.get -> string?
 SharedKernel.HttpClients.HttpOutcome<TValue>.Message.init -> void
+SharedKernel.HttpClients.HttpOutcome<TValue>.ProblemCode.get -> string?
+SharedKernel.HttpClients.HttpOutcome<TValue>.ProblemCode.init -> void
 SharedKernel.HttpClients.HttpOutcome<TValue>.StatusCode.get -> System.Net.HttpStatusCode?
 SharedKernel.HttpClients.HttpOutcome<TValue>.StatusCode.init -> void
 SharedKernel.HttpClients.HttpOutcome<TValue>.ValidationErrors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>?

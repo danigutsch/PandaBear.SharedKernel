@@ -15,7 +15,7 @@ public sealed class NpgsqlUniqueViolationParserTests
     private readonly NpgsqlUniqueViolationParser parser = new();
 
     [Fact]
-    public void A_unique_violation_reports_its_constraint_and_table()
+    public void A_unique_violation_reports_its_constraint_schema_and_table()
     {
         // Arrange
         var exception = new DbUpdateException("save failed", UniqueViolationTestExceptions.Postgres(PostgresErrorCodes.UniqueViolation, "IX_customers_email", "customers"));
@@ -26,6 +26,7 @@ public sealed class NpgsqlUniqueViolationParserTests
         // Assert
         parsed.ShouldBeTrue();
         violation.ConstraintName.ShouldBe("IX_customers_email");
+        violation.Schema.ShouldBe("sales");
         violation.Table.ShouldBe("customers");
         violation.Columns.ShouldBeEmpty();
     }

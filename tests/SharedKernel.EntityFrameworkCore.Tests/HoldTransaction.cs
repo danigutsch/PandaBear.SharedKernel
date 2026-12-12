@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
+using SharedKernel.EntityFrameworkCore.Npgsql;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
@@ -63,6 +64,10 @@ internal sealed class HoldTransaction : IAsyncDisposable
     /// <summary>Rolls the open transaction back to a savepoint, releasing locks taken after it.</summary>
     public async ValueTask RollbackToSavepoint(string name, CancellationToken ct) =>
         await dbContext.Database.CurrentTransaction!.RollbackToSavepointAsync(name, ct);
+
+    /// <summary>Saves staged changes as a host does, so a violated rule is reported by name.</summary>
+    public async Task SaveTranslatingConflicts(CancellationToken ct) =>
+        await dbContext.SaveChangesTranslatingConflicts(new NpgsqlUniqueViolationParser(), ct);
 
     /// <summary>Saves staged changes and commits the open transaction.</summary>
     public async ValueTask Commit(CancellationToken ct)

@@ -46,6 +46,35 @@ public sealed class UniqueViolationBehaviorTests
     }
 
     [Fact]
+    public async Task A_rule_mapped_to_a_conflict_becomes_a_conflict_with_its_code_and_message()
+    {
+        // Arrange
+        var map = new UniqueRuleMap().AddConflict(UniqueViolationTestTypes.MappedRule, "already_created", "The tour already exists.");
+        var behavior = new UniqueViolationBehavior<UniqueViolationTestTypes.CreateTour, Result>(map);
+        var valuedBehavior = new UniqueViolationBehavior<UniqueViolationTestTypes.LoadTour, Result<string>>(map);
+
+        // Act
+        var result = await behavior.Handle(
+            new UniqueViolationTestTypes.CreateTour(),
+            () => throw UniqueViolationTestTypes.CreateViolation(UniqueViolationTestTypes.MappedRule),
+            CancellationToken.None);
+        var valuedResult = await valuedBehavior.Handle(
+            new UniqueViolationTestTypes.LoadTour(),
+            () => throw UniqueViolationTestTypes.CreateViolation(UniqueViolationTestTypes.MappedRule),
+            CancellationToken.None);
+
+        // Assert
+        result.ShouldBe(Result.Conflict("The tour already exists.", "already_created"));
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        var error = result.ErrorDetails.ShouldNotBeNull();
+        error.Code.ShouldBe("already_created");
+        error.Detail.ShouldBe("The tour already exists.");
+        error.ValidationErrors.ShouldBeNull();
+        valuedResult.Status.ShouldBe(ResultStatus.Conflict);
+        valuedResult.ErrorDetails.ShouldBe(error);
+    }
+
+    [Fact]
     public async Task An_unmapped_rule_becomes_a_conflict_result()
     {
         // Arrange

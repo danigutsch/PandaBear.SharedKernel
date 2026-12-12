@@ -100,22 +100,27 @@ public sealed class ConflictBehavior<TRequest, TResponse> : ConcurrencyConflictB
 `SharedKernel.BuildingBlocks.UniqueConstraintViolationException` (thrown by `SaveChangesTranslatingConflicts`); the behavior turns it into a
 failed result instead of a 500.
 
-- **Converts:** only `UniqueConstraintViolationException`. A rule that is mapped becomes `ResultStatus.Invalid` with one field error (the
-  mapped field and message, summary `One or more validation errors occurred.`). A rule that is not mapped, or an application without a
-  map, becomes `ResultStatus.Conflict` with the fixed message `A value that must be unique is already in use.`. The rule name is an
-  internal identifier: it, the exception text and the inner exception are never copied into the result. Only the mapped message, which
-  you write, reaches callers.
+- **Converts:** only `UniqueConstraintViolationException`, to the failure that its rule is mapped to:
+    - `AddFieldError(rule, field, message)`: `ResultStatus.Invalid` with one field error and the summary
+      `One or more validation errors occurred.`. Use it for a value that the caller entered and can change.
+    - `AddConflict(rule, code, message)`: `ResultStatus.Conflict` with the code and message. Use it for the key of a record whose ID the
+      caller sends: a repeated create violates the key, and the caller recognizes the code and loads the record that already exists.
+    - A rule that is not mapped, or an application without a map: `ResultStatus.Conflict` with the code `conflict` and the fixed message
+      `A value that must be unique is already in use.`.
+
+  The rule name is an internal identifier: it, the exception text and the inner exception are never copied into the result. Only the
+  mapped code and message, which you write, reach callers.
 - **Does not convert:** any other exception, including `OperationCanceledException`, which propagate unchanged. A returned result,
   successful or failed, passes through untouched.
 - **Does not replace a pre-check:** keep the existence check in the handler for the friendly, common-case error. This behavior only
   covers the race that the check cannot close.
-- **Mapping rules:** the map is application configuration. `Add(rule, field, message)` is fluent, rejects blank arguments and rejects a
-  rule that is already mapped (`ArgumentException`). Rule names are compared ordinally.
+- **Mapping rules:** the map is application configuration. Both methods are fluent and reject blank arguments and a rule that is already
+  mapped (`ArgumentException`). `AddConflict` also rejects the `ResultErrorCodes` code of another status. Rule names are compared ordinally.
 
 ```csharp
 services.AddUniqueViolationHandling(map => map
-    .Add("Customer.Email", "email", "An account with this email already exists.")
-    .Add("Tour.Code", "code", "A tour with this code already exists."));
+    .AddFieldError("customer.email", "email", "An account with this email already exists.")
+    .AddConflict("customer.id", "already_created", "This customer already exists."));
 ```
 
   `AddUniqueViolationHandling(configure)` registers one `UniqueRuleMap` singleton. Calling it again merges the new rules into the same

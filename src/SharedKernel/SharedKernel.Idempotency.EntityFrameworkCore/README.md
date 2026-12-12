@@ -10,6 +10,44 @@ Entity Framework Core persistence provider for reusable idempotency stores.
 
 Register `AddIdempotencyStore<TContext>()` with the owning DbContext and optionally configure `IdempotencyStorageOptions`. The package persists reusable idempotency state through EF Core. The application owns provider selection, schema/table policy, migrations, request scope, and the surrounding business operation.
 
+## Starting inside the caller's transaction
+
+`TryStart` can run in a transaction that the caller owns, so the entry, the business change and the completion
+(`StageCompletion`) commit together. `TryStart` saves the context, including changes the caller already staged.
+
+When two requests start the same operation at once, the primary key of the table decides. The second request waits until the
+transaction of the first one ends and then gets the store's normal answer:
+
+| First request | Second request gets |
+| --- | --- |
+| committed without completing | `Started` is false, and the entry is in progress |
+| committed after `StageCompletion` | `Started` is false, and the entry is completed with its fingerprint |
+| rolled back | `Started` is true: the second request owns the operation |
+
+The same holds for two requests that restart one expired entry. The transaction of the second request stays usable: its save runs
+behind a savepoint, so its staged changes are still pending and it can go on or commit. EF Core sets that savepoint in a
+transaction begun on the context. The store sets it with the `SAVEPOINT` statement of PostgreSQL and SQLite when the context saves
+without automatic savepoints, or when the connection takes part in a `System.Transactions` transaction (Npgsql enlists by default).
+The store takes no lock of its own and does not retry.
+
+Use read committed isolation, PostgreSQL's default. A repeatable read or serializable transaction cannot see the entry that the
+first request committed, so the failed save propagates as `DbUpdateException`; roll the transaction back and run it again. A
+`TransactionScope` is serializable unless its options say otherwise.
+
+```csharp
+await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+var start = await store.TryStart(operation, clock.GetUtcNow(), TimeSpan.FromMinutes(5), ct);
+if (!start.Started)
+{
+    return Answer(start.ExistingEntry);
+}
+
+dbContext.Add(order);
+await store.StageCompletion(operation, clock.GetUtcNow(), order.Id.ToString("N"), ct);
+await dbContext.SaveChangesAsync(ct);
+await transaction.CommitAsync(ct);
+```
+
 ## Retention owner and purge
 
 `TryStart` can record a nullable, indexed `RetentionOwner` (opaque, at most 128 characters) in a column of the

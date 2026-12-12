@@ -41,4 +41,14 @@ internal static class HttpResultTestSupport
         problem.ProblemDetails.Detail.ShouldBe(expectedDetail);
         JsonSerializer.Serialize(problem.ProblemDetails).Contains(Secret, StringComparison.Ordinal).ShouldBeFalse();
     }
+
+    /// <summary>Reads the JSON body that a result wrote.</summary>
+    /// <param name="context">The context of <see cref="ConcurrencyTestSupport.NewContext"/>.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The parsed body.</returns>
+    internal static async Task<JsonDocument> ReadBody(HttpContext context, CancellationToken ct)
+    {
+        context.Response.Body.Position = 0;
+        return await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: ct);
+    }
 }

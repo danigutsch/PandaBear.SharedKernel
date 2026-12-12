@@ -1,4 +1,5 @@
 using System.Data;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Npgsql;
 using SharedKernel.DispositionHold;
 using SharedKernel.DispositionHold.EntityFrameworkCore;
@@ -88,6 +89,31 @@ public sealed class PostgreSqlDispositionHoldTests(PostgreSqlFixture fixture) : 
 
         // Assert
         decision.HoldIds.ShouldBe([hold.Id]);
+    }
+
+    [Fact]
+    public async Task A_repeated_hold_identifier_is_reported_by_its_rule_and_places_no_second_hold()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scope = DispositionScope.From("document", "doc-1");
+        var id = Guid.CreateVersion7();
+        await using var first = await Scenario.Open(beginTransaction: true, ct);
+        await first.Store.Add(DispositionHoldTestData.Place(scope, id: id), ct);
+        await first.Commit(ct);
+        await using var repeat = await Scenario.Open(beginTransaction: true, ct);
+        await repeat.Store.Add(DispositionHoldTestData.Place(scope, purposeCode: "repeated", id: id), ct);
+
+        // Act
+        Func<Task> save = async () => await repeat.SaveTranslatingConflicts(ct);
+        var thrown = await save.ShouldThrow<UniqueConstraintViolationException>();
+        await repeat.Rollback(ct);
+
+        // Assert
+        thrown.Rule.ShouldBe(DispositionHoldUniqueRules.HoldId);
+        await using var purge = await Scenario.Open(beginTransaction: true, ct);
+        var decision = await purge.Guard.Check([scope], Placed.AddDays(2), ct);
+        decision.HoldIds.ShouldBe([id]);
     }
 
     [Fact]

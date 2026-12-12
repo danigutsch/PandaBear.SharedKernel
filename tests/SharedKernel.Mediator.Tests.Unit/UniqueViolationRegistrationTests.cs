@@ -25,7 +25,7 @@ public sealed class UniqueViolationRegistrationTests
     {
         // Arrange
         await using var provider = new ServiceCollection()
-            .AddUniqueViolationHandling(static map => map.Add(UniqueViolationTestTypes.MappedRule, UniqueViolationTestTypes.MappedField, UniqueViolationTestTypes.MappedMessage))
+            .AddUniqueViolationHandling(static map => map.AddFieldError(UniqueViolationTestTypes.MappedRule, UniqueViolationTestTypes.MappedField, UniqueViolationTestTypes.MappedMessage))
             .AddUniqueViolationHandling<UniqueViolationTestTypes.CreateTour, Result>()
             .BuildServiceProvider();
         var behavior = provider.GetRequiredService<IPipelineBehavior<UniqueViolationTestTypes.CreateTour, Result>>();
@@ -67,8 +67,8 @@ public sealed class UniqueViolationRegistrationTests
     {
         // Arrange
         var services = new ServiceCollection()
-            .AddUniqueViolationHandling(static map => map.Add("first", "email", "first taken"))
-            .AddUniqueViolationHandling(static map => map.Add("second", "code", "second taken"))
+            .AddUniqueViolationHandling(static map => map.AddFieldError("first", "email", "first taken"))
+            .AddUniqueViolationHandling(static map => map.AddFieldError("second", "code", "second taken"))
             .AddUniqueViolationHandling<UniqueViolationTestTypes.CreateTour, Result>();
         await using var provider = services.BuildServiceProvider();
         var behavior = provider.GetRequiredService<IPipelineBehavior<UniqueViolationTestTypes.CreateTour, Result>>();
@@ -88,10 +88,10 @@ public sealed class UniqueViolationRegistrationTests
     public void Configuring_the_same_rule_twice_is_rejected()
     {
         // Arrange
-        var services = new ServiceCollection().AddUniqueViolationHandling(static map => map.Add("r", "email", "taken"));
+        var services = new ServiceCollection().AddUniqueViolationHandling(static map => map.AddFieldError("r", "email", "taken"));
 
         // Act
-        Action act = () => services.AddUniqueViolationHandling(static map => map.Add("r", "email", "taken"));
+        Action act = () => services.AddUniqueViolationHandling(static map => map.AddFieldError("r", "email", "taken"));
 
         // Assert
         act.ShouldThrow<ArgumentException>();

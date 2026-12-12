@@ -25,7 +25,7 @@ public sealed class RegistrationAndAnnotationTests
     public void An_existing_parser_registration_is_kept()
     {
         // Arrange
-        var custom = new FixedUniqueViolationParser(new UniqueViolation(null, null, []));
+        var custom = new FixedUniqueViolationParser(new UniqueViolation(null, null, null, []));
         var services = new ServiceCollection().AddSingleton<IUniqueViolationParser>(custom).AddSqliteUniqueViolationParser();
 
         // Act
@@ -57,7 +57,7 @@ public sealed class RegistrationAndAnnotationTests
 
         // Assert
         index.IsUnique.ShouldBeTrue();
-        index.FindAnnotation(UniqueRuleIndexBuilderExtensions.AnnotationName)!.Value.ShouldBe(AccountDbContext.EmailRule);
+        index.FindAnnotation(UniqueRuleBuilderExtensions.AnnotationName)!.Value.ShouldBe(AccountDbContext.EmailRule);
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public sealed class RegistrationAndAnnotationTests
     public void A_null_builder_is_rejected()
     {
         // Arrange
-        Action act = () => UniqueRuleIndexBuilderExtensions.HasUniqueRule<Account>(null!, "rule");
+        Action act = () => UniqueRuleBuilderExtensions.HasUniqueRule<Account>(null!, "rule");
 
         // Act & Assert
         act.ShouldThrow<ArgumentNullException>();

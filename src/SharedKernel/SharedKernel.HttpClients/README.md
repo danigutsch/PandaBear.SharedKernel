@@ -11,6 +11,26 @@ Reusable HTTP client helpers, validation responses, defaults, and telemetry.
 HttpClient defaults (standard resilience without retries of unsafe methods, then service discovery, and telemetry) come from
 `AddApplicationDefaults` in `PandaBear.SharedKernel.ServiceDefaults`. Use `HttpOutcomeMapper.Send` to map bounded HTTP responses into `HttpOutcome` or `HttpOutcome<T>`; `ContractHttpValidation` supports validation-error exceptions when that calling convention is required. `ProgressStreamContent` reports transferred bytes, while `UploadOperationState` tracks operation identity and terminal state. Keep credentials, endpoint configuration, and application retry policy in the consumer; propagate cancellation and retain response-size limits.
 
+## Problem codes
+
+`HttpOutcome.ProblemCode` and `HttpOutcome<T>.ProblemCode` are the machine-readable error code of a failed response: the `code` member of
+its JSON problem body, as `PandaBear.SharedKernel.Results.AspNet` writes it. Use it when the status alone does not say what to do. For
+example, a create with a caller-sent ID that is repeated after a lost answer gets a 409, and the code tells it from any other conflict:
+
+```csharp
+var outcome = await HttpOutcomeMapper.Send(client, request, HttpStatusCode.Created, validationProblemJson, ct);
+if (outcome is { Kind: HttpOutcomeKind.Conflict, ProblemCode: "already_created" })
+{
+    return await LoadExisting(id, ct);
+}
+```
+
+The code is `null` when the response has none. The mapper reads it from responses with a status of 400 and above and a JSON content type,
+at most 64 KiB (for a 400, the limit of the validation problem) and no more than `HttpClient.MaxResponseContentBufferSize`, within the
+client timeout. It accepts 1 to 128 visible ASCII characters. A missing, malformed, oversized or unreadable body never changes the
+outcome: it keeps its kind and status and has no code. The outcome, its message and the telemetry never contain the body, and the
+telemetry does not contain the code. The server chooses the code, so compare it with the codes you know and do not show it.
+
 ## Standard resilience customization
 
 Set `ServiceDefaultsOptions.ConfigureResilience` to customize the shared standard resilience

@@ -43,14 +43,14 @@ public static class ContractHttpValidation
             return;
         }
 
-        if (!HttpOutcomeMapper.HasJsonContentType(response.Content))
+        if (!HttpJsonBody.HasJsonContentType(response.Content))
         {
             throw new ContractValidationException("Validation problem response body was not JSON.");
         }
 
-        var body = await HttpOutcomeMapper.ReadResponseBody(
+        var body = await HttpJsonBody.Read(
             response.Content,
-            HttpOutcomeMapper.MaximumJsonResponseBodyBytes,
+            HttpJsonBody.MaximumBytes,
             ct).ConfigureAwait(false);
         if (body.TransportFailed)
         {

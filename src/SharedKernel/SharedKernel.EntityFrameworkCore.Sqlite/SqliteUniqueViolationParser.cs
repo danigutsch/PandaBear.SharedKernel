@@ -20,7 +20,7 @@ public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        violation = new UniqueViolation(null, null, []);
+        violation = new UniqueViolation(null, null, null, []);
         for (var current = exception.InnerException; current is not null; current = current.InnerException)
         {
             if (current is SqliteException { SqliteErrorCode: ConstraintError, SqliteExtendedErrorCode: UniqueExtendedError or PrimaryKeyExtendedError } sqlite
@@ -35,7 +35,7 @@ public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
 
     private static bool TryRead(string message, out UniqueViolation violation)
     {
-        violation = new UniqueViolation(null, null, []);
+        violation = new UniqueViolation(null, null, null, []);
         var start = message.IndexOf(Marker, StringComparison.Ordinal);
         if (start < 0)
         {
@@ -52,7 +52,7 @@ public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
                 return false;
             }
 
-            violation = new UniqueViolation(name[..end], null, []);
+            violation = new UniqueViolation(name[..end], null, null, []);
             return true;
         }
 
@@ -77,7 +77,7 @@ public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
             return false;
         }
 
-        violation = new UniqueViolation(null, table, columns);
+        violation = new UniqueViolation(null, null, table, columns);
         return true;
     }
 }

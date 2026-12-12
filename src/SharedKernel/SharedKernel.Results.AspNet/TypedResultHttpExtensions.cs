@@ -9,7 +9,8 @@ namespace SharedKernel.Results.AspNet;
 /// </summary>
 /// <remarks>
 /// Every failure body is the one <see cref="ResultHttpExtensions.ToHttpResult(Result)"/> sends: field messages for an invalid result, the
-/// result's detail for other client failures, and a fixed detail for a server-side failure (HTTP 5xx).
+/// result's detail for other client failures, and a fixed detail for a server-side failure (HTTP 5xx). The body of a client failure carries
+/// the <see cref="ResultError.Code"/> in the member <see cref="ResultHttpExtensions.ProblemCodeMember"/>; a server-side failure carries no code.
 /// </remarks>
 public static class TypedResultHttpExtensions
 {
@@ -24,7 +25,7 @@ public static class TypedResultHttpExtensions
         where TResult : struct, IResultLike<TResult>
     {
         var error = RequireFailure(result, ResultStatus.Invalid, "400 validation problem");
-        return TypedResults.ValidationProblem(FieldMessages(error), error.Detail);
+        return TypedResults.ValidationProblem(FieldMessages(error), error.Detail, extensions: CodeOf(error));
     }
 
     /// <summary>Converts a not-found result to a 404 response whose body is a problem with the result's detail.</summary>
@@ -41,7 +42,7 @@ public static class TypedResultHttpExtensions
 
     /// <summary>
     /// Converts a conflict result, including a stale version (<see cref="ResultErrorCodes.ConcurrencyConflict"/>), to a 409 response whose
-    /// body is a problem with the result's detail.
+    /// body is a problem with the result's detail and code.
     /// </summary>
     /// <typeparam name="TResult"><see cref="Result"/> or <see cref="Result{T}"/>.</typeparam>
     /// <param name="result">The conflict result.</param>
@@ -78,11 +79,15 @@ public static class TypedResultHttpExtensions
             {
                 Detail = error.Detail,
                 Status = StatusCodes.Status400BadRequest,
+                Extensions = CodeOf(error),
             });
         }
 
         var statusCode = result.Status.ToHttpStatusCode();
-        return TypedResults.Problem(detail: ResultHttpExtensions.PublicDetail(statusCode, error.Detail), statusCode: statusCode);
+        return TypedResults.Problem(
+            detail: ResultHttpExtensions.PublicDetail(statusCode, error.Detail),
+            statusCode: statusCode,
+            extensions: statusCode < StatusCodes.Status500InternalServerError ? CodeOf(error) : null);
     }
 
     /// <summary>
@@ -147,7 +152,10 @@ public static class TypedResultHttpExtensions
     }
 
     private static ProblemDetails ClientProblem(int statusCode, ResultError error) =>
-        TypedResults.Problem(detail: error.Detail, statusCode: statusCode).ProblemDetails;
+        TypedResults.Problem(detail: error.Detail, statusCode: statusCode, extensions: CodeOf(error)).ProblemDetails;
+
+    private static Dictionary<string, object?> CodeOf(ResultError error) =>
+        new(StringComparer.Ordinal) { [ResultHttpExtensions.ProblemCodeMember] = error.Code };
 
     private static Dictionary<string, string[]> FieldMessages(ResultError error)
     {

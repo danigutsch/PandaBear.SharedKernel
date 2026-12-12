@@ -191,7 +191,7 @@ public readonly struct Result : IEquatable<Result>, IResultLike<Result>
     }
 
     /// <summary>
-    /// Creates a failed result from an existing error; the status is derived from <see cref="ResultError.Code"/>.
+    /// Creates a failed result from an existing error; the status is <see cref="ResultError.Status"/>.
     /// </summary>
     /// <param name="resultError">The error to carry.</param>
     /// <returns>The failed result.</returns>
@@ -297,7 +297,19 @@ public readonly struct Result : IEquatable<Result>, IResultLike<Result>
     /// </summary>
     /// <param name="detail">The error detail.</param>
     /// <returns>A failed result.</returns>
-    public static Result Conflict(string detail) => new(ResultStatus.Conflict, CreateError(detail, ResultErrorCodes.Conflict));
+    public static Result Conflict(string detail) => Conflict(detail, ResultErrorCodes.Conflict);
+
+    /// <summary>
+    /// Creates a failed conflict result with a code of the application, so a caller can tell this conflict from any other.
+    /// </summary>
+    /// <param name="detail">The error detail.</param>
+    /// <param name="code">The stable machine-readable code, for example <c>already_created</c>.</param>
+    /// <returns>A failed result.</returns>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="detail"/> or <paramref name="code"/> is null, empty or white space, or <paramref name="code"/> is the
+    /// <see cref="ResultErrorCodes"/> code of another status.
+    /// </exception>
+    public static Result Conflict(string detail, string code) => new(ResultStatus.Conflict, ResultError.CreateConflict(detail, code));
 
     /// <summary>
     /// Creates a failed conflict result.
@@ -306,7 +318,21 @@ public readonly struct Result : IEquatable<Result>, IResultLike<Result>
     /// <param name="detail">The error detail.</param>
     /// <returns>A failed result.</returns>
     public static Result<T> Conflict<T>(string detail)
-        where T : notnull => new(ResultStatus.Conflict, default, CreateError(detail, ResultErrorCodes.Conflict));
+        where T : notnull => Conflict<T>(detail, ResultErrorCodes.Conflict);
+
+    /// <summary>
+    /// Creates a failed conflict result with a code of the application, so a caller can tell this conflict from any other.
+    /// </summary>
+    /// <typeparam name="T">The success value type.</typeparam>
+    /// <param name="detail">The error detail.</param>
+    /// <param name="code">The stable machine-readable code, for example <c>already_created</c>.</param>
+    /// <returns>A failed result.</returns>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="detail"/> or <paramref name="code"/> is null, empty or white space, or <paramref name="code"/> is the
+    /// <see cref="ResultErrorCodes"/> code of another status.
+    /// </exception>
+    public static Result<T> Conflict<T>(string detail, string code)
+        where T : notnull => new(ResultStatus.Conflict, default, ResultError.CreateConflict(detail, code));
 
     /// <summary>
     /// Creates a failed error result.

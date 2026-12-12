@@ -86,6 +86,9 @@ public sealed class Hold
     public bool IsReleased => ReleasedAt is not null;
 
     /// <summary>Places a hold.</summary>
+    /// <param name="id">
+    /// The hold identifier that the caller sends. A caller that repeats a request with the same identifier does not place a second hold.
+    /// </param>
     /// <param name="scope">What the hold restrains.</param>
     /// <param name="basis">Why the hold exists.</param>
     /// <param name="purposeCode">The opaque purpose code.</param>
@@ -97,8 +100,9 @@ public sealed class Hold
     /// <param name="expiresAt">When the hold stops restraining disposition by itself, or <see langword="null" />.</param>
     /// <returns>The placed hold.</returns>
     /// <exception cref="ArgumentNullException">Thrown when an identifier is null.</exception>
-    /// <exception cref="ArgumentException">Thrown when the scope is default, the basis is undefined, an identifier is invalid, or the dates are not ordered.</exception>
+    /// <exception cref="ArgumentException">Thrown when the identifier is empty, the scope is default, the basis is undefined, an identifier is invalid, or the dates are not ordered.</exception>
     public static Hold Place(
+        Guid id,
         DispositionScope scope,
         HoldBasis basis,
         string? purposeCode,
@@ -109,6 +113,11 @@ public sealed class Hold
         DateTimeOffset reviewDueAt,
         DateTimeOffset? expiresAt = null)
     {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("The hold identifier must not be empty.", nameof(id));
+        }
+
         _ = scope.Kind;
         if (!Enum.IsDefined(basis))
         {
@@ -126,7 +135,7 @@ public sealed class Hold
         }
 
         return new Hold(
-            Guid.CreateVersion7(),
+            id,
             scope,
             basis,
             DispositionIdentifier.Require(purposeCode, nameof(purposeCode), MaxIdentifierLength),
