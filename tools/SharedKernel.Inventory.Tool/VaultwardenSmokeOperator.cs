@@ -1,5 +1,5 @@
 using System.CommandLine;
-using System.Text;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -14,7 +14,7 @@ internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTra
     internal static void AddCommand(Command parent, VaultwardenSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the vault origin, its single sign-on application and the optional security-key host.");
+        var site = new SiteOption("Private versioned declaration of the vault origin, its single sign-on application and the optional security-key host.");
         var timeout = SmokeOptions.Timeout();
         var smoke = new Command("smoke", "Prove the vault is alive, framing headers, security-key host, single sign-on, closed registration and the issuer. Makes no change; exits 1 on any failure.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>
@@ -39,7 +39,7 @@ internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTra
             return 1;
         }
 
-        using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+        using var handler = (openTransport ?? OperatorHttp.Handler)();
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var client = new SmokeClient(http, TimeSpan.FromSeconds(seconds), "inventory-vaultwarden-smoke");
         var probe = new VaultwardenSmokeProbe(client, site.Server);
@@ -64,9 +64,9 @@ internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTra
         {
             return await VaultwardenSmokeSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Vaultwarden smoke declaration: " + ex.Message : "Invalid Vaultwarden smoke declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Vaultwarden smoke declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

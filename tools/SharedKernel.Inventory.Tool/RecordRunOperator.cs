@@ -30,7 +30,7 @@ internal sealed class RecordRunOperator(Func<HttpMessageHandler>? openTransport 
         {
             site = await RecordRunDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid apply-record declaration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -76,7 +76,7 @@ internal sealed class RecordRunOperator(Func<HttpMessageHandler>? openTransport 
         var outcome = "skipped";
         if (push)
         {
-            var failure = await RecordRunPush.Send(openTransport ?? MetricCommandLine.OpenHandler, site.PushUrl, RecordRunState.Render(site.Prefix, lane, exitCode, entry, now), deadline ?? TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+            var failure = await RecordRunPush.Send(openTransport ?? OperatorHttp.Handler, site.PushUrl, RecordRunState.Render(site.Prefix, lane, exitCode, entry, now), deadline ?? TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
             outcome = failure is null ? "pushed" : "failed";
             if (failure is not null)
             {

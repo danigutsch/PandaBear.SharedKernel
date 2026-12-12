@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,19 +17,13 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
     internal static void AddCommands(Command parent, AuthentikBlueprintOperator? operation = null)
     {
         var worker = operation ?? new();
-        foreach (var verb in new[] { "plan", "apply", "verify" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned Authentik declaration with a blueprints section and an API token reference." };
-            var command = new Command(verb, verb switch
-            {
-                "plan" => "Read the blueprint instances and report which declared ones exist and how their last import ended. Exits 1 only when a declared instance is missing.",
-                "apply" => "Re-apply every declared instance, read each back, and exit 1 unless every one ended successful. Never touches an undeclared instance.",
-                _ => "Read the blueprint instances and exit 1 unless every declared instance exists and ended successful."
-            }) { site };
-            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("blueprints", static declared => declared.Blueprints is not null, AuthentikRole.Operator),
-                (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.Blueprints!, verb, token), ct));
-            parent.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(parent, "Private versioned Authentik declaration with a blueprints section and an API token reference.",
+        [
+            new("plan", "Read the blueprint instances and report which declared ones exist and how their last import ended. Exits 1 only when a declared instance is missing."),
+            new("apply", "Re-apply every declared instance, read each back, and exit 1 unless every one ended successful. Never touches an undeclared instance."),
+            new("verify", "Read the blueprint instances and exit 1 unless every declared instance exists and ended successful."),
+        ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("blueprints", static declared => declared.Blueprints is not null, AuthentikRole.Operator),
+            (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.Blueprints!, verb, token), ct));
     }
 
     private static async Task<int> Execute(TextWriter output, AuthentikApi api, AuthentikBlueprintDeclaration declaration, string verb, CancellationToken ct)

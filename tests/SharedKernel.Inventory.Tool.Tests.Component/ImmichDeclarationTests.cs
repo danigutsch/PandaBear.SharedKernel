@@ -49,7 +49,7 @@ public sealed class ImmichDeclarationTests
         await File.WriteAllBytesAsync(path, [0xFF, 0xFE, 0xFD], TestContext.Current.CancellationToken);
         var binary = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", path], CancellationToken.None);
         binary.ExitCode.ShouldBe(1);
-        binary.Output.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
+        binary.Output.ShouldContain("Invalid Immich site declaration: The declaration is not valid UTF-8.", StringComparison.Ordinal);
     }
 
     [Fact]

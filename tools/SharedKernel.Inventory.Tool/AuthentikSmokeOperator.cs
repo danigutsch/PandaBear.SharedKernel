@@ -1,5 +1,5 @@
 using System.CommandLine;
-using System.Text;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -14,7 +14,7 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
     internal static void AddCommand(Command parent, AuthentikSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the Authentik origin, its applications and the optional break-glass account.");
+        var site = new SiteOption("Private versioned declaration of the Authentik origin, its applications and the optional break-glass account.");
         var timeout = SmokeOptions.Timeout();
         var smoke = new Command("smoke", "Prove health, the login flow, discovery, a real authorization request and the break-glass login. Makes no change; exits 1 on any failure.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>
@@ -39,7 +39,7 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
             return 1;
         }
 
-        using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+        using var handler = (openTransport ?? OperatorHttp.Handler)();
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var client = new SmokeClient(http, TimeSpan.FromSeconds(seconds), "inventory-authentik-smoke");
         var probe = new AuthentikSmokeProbe(client, site.Server);
@@ -92,9 +92,9 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
         {
             return await AuthentikSmokeSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Authentik smoke declaration: " + ex.Message : "Invalid Authentik smoke declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Authentik smoke declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

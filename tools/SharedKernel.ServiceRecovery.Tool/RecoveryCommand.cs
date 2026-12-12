@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Custody;
 using SharedKernel.Processes;
 using SharedKernel.Secrets;
 
@@ -7,8 +8,12 @@ namespace SharedKernel.ServiceRecovery.Tool;
 /// <summary>Builds the recovery commands used on trusted controllers.</summary>
 internal static class RecoveryCommand
 {
+    /// <summary>The credential name of the read-only Forgejo API token, taken from the environment or the credentials document.</summary>
+    internal const string TokenName = "SERVICE_RECOVERY_TOKEN";
+
     /// <summary>Constructs the operator command tree.</summary>
-    internal static RootCommand Create()
+    /// <param name="custodyTools">The programs that read the site store, or <see langword="null"/> for the ones on the path.</param>
+    internal static RootCommand Create(SiteStoreTools? custodyTools = null)
     {
         var root = new RootCommand("Back up, fence, restore and verify a Forgejo service declared by the site.");
         foreach (var name in new[] { "backup", "fence", "restore", "verify" })
@@ -29,10 +34,8 @@ internal static class RecoveryCommand
             }
 
             var archive = new Option<string>("--archive") { Required = true, Description = "Encrypted archive path." };
-            var token = new Option<string>("--token-env") { DefaultValueFactory = _ => "SERVICE_RECOVERY_TOKEN", Description = "Name of the variable holding the resolved read-only Forgejo API token." };
             var identity = new Option<string>("--identity") { Required = true, Description = "Operator-selected age archive identity file." };
             command.Options.Add(archive);
-            command.Options.Add(token);
             if (name is "restore" or "verify")
             {
                 command.Options.Add(identity);
@@ -43,7 +46,7 @@ internal static class RecoveryCommand
                 try
                 {
                     var deployment = await primary.Read(parsed, ct).ConfigureAwait(false);
-                    var bearer = Environment.GetEnvironmentVariable(parsed.GetValue(token)!) ?? throw new InvalidOperationException("The API token reference is unavailable.");
+                    var bearer = SiteCustody.Read(TokenName) is { Length: > 0 } value ? value : throw new InvalidOperationException("The API token reference is unavailable.");
                     var file = Path.GetFullPath(parsed.GetValue(archive)!);
                     var engine = new RecoveryEngine(new SystemToolRunner(TimeSpan.FromHours(2)), PathExecutableResolver.Default);
                     if (name is "backup" or "fence")
@@ -86,6 +89,7 @@ internal static class RecoveryCommand
             root.Subcommands.Add(command);
         }
 
+        new CustodyOptions().Attach(root, custodyTools ?? SiteStoreTools.System);
         return root;
     }
 }

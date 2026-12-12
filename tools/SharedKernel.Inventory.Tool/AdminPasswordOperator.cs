@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -15,13 +16,11 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
     internal static void AddCommands(Command parent, AdminPasswordOperator? operation = null)
     {
         var controller = operation ?? new();
-        foreach (var verb in new[] { "verify", "apply" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned administrator password declaration." };
-            var command = new Command(verb, verb == "verify" ? "Require that the declared password authenticates; nothing is changed." : "Change the password from a previous value to the declared one, then prove it.") { site };
-            command.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, verb, args.GetRequiredValue(site), ct));
-            parent.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(parent, "Private versioned administrator password declaration.",
+        [
+            new("verify", "Require that the declared password authenticates; nothing is changed."),
+            new("apply", "Change the password from a previous value to the declared one, then prove it."),
+        ], (args, verb, site, ct) => controller.Run(args.InvocationConfiguration, verb, site, ct));
     }
 
     private async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
@@ -31,7 +30,7 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
         {
             site = await AdminPasswordDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Technitium administrator password declaration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -48,13 +47,13 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
         var candidates = site.Previous.Select(read).OfType<string>().Where(value => value.Length > 0 && value != desired).Distinct(StringComparer.Ordinal).ToList();
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var (code, message) = await new AdminPasswordChange(new(http, site.Admin.User), desired, candidates).Run(verb == "apply", ct).ConfigureAwait(false);
             await (code == 0 ? io.Output : io.Error).WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);
             return code;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync("FAIL Technitium did not give a recognisable answer. Check the server and whether the password was changed before retrying.".AsMemory(), ct).ConfigureAwait(false);
             return 1;

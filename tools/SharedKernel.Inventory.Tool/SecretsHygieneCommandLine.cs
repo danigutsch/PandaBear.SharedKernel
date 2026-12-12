@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -10,7 +11,7 @@ internal static class SecretsHygieneCommandLine
     internal static Command Create(SecretsFilesOperator? files = null)
     {
         var filesOperator = files ?? new();
-        var filesSite = SmokeOptions.Site("Versioned declaration with a files section.");
+        var filesSite = new SiteOption("Versioned declaration with a files section.");
         var verifyFiles = new Command("verify", "Ask sops, with no key, whether every declared store is still encrypted. Exits 1 when any store is not proven encrypted, none is found or sops is missing.") { filesSite };
         verifyFiles.SetAction((parsed, ct) => filesOperator.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(filesSite), ct));
 
@@ -25,7 +26,7 @@ internal static class SecretsHygieneCommandLine
 
     private static Command DocCommand(string name, string description, bool write)
     {
-        var site = SmokeOptions.Site("Versioned declaration with a document section.");
+        var site = new SiteOption("Versioned declaration with a document section.");
         var command = new Command(name, description) { site };
         command.SetAction((parsed, ct) => SecretsDocOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), write, ct));
         return command;

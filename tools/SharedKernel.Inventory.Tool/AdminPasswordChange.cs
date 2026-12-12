@@ -68,7 +68,7 @@ internal sealed class AdminPasswordChange(AdminPasswordApi api, string desired, 
         {
             await api.Logout(token, CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, CancellationToken.None))
+        catch (Exception ex) when (OperationFailure.Is(ex, CancellationToken.None))
         {
             // The session expires on its own; the change has already been decided.
         }

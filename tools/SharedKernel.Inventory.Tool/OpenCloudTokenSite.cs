@@ -1,5 +1,5 @@
 using static SharedKernel.Inventory.Tool.OpenCloudSiteFile;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,7 +16,7 @@ internal sealed record OpenCloudTokenSite(Uri Server, string AdminUser, string A
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown value.</exception>
     internal static async Task<OpenCloudTokenSite> Read(string path, CancellationToken ct)
     {
-        var root = await OpenCloudSiteFile.Read(path, ["server", "admin", "roster", "impersonation", "expiry"], [], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["server", "admin", "roster", "impersonation", "expiry"], [], ct).ConfigureAwait(false);
         var admin = Fields(root["admin"], "username", "tokenRef");
         var roster = Items(root["roster"]).Select(static item => Scalar(item, OpenCloudNames.IsUser)).ToArray();
         if (roster.Length is 0 or > 256 || roster.Distinct(StringComparer.Ordinal).Count() != roster.Length)

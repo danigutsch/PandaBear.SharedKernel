@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -63,18 +62,10 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
     /// <summary>Recognizes native success responses to DAV writes.</summary>
     internal static bool Written(HttpStatusCode status) => status is HttpStatusCode.OK or HttpStatusCode.Created or HttpStatusCode.NoContent;
 
-    /// <summary>Recognizes a transport failure or request deadline while preserving caller cancellation.</summary>
-    internal static bool Failed(Exception error, CancellationToken ct)
-        => error is HttpRequestException or IOException || (error is OperationCanceledException && !ct.IsCancellationRequested);
-
     private async Task<(HttpStatusCode Status, bool Matches)> Send(HttpRequestMessage request, byte[]? expected, CancellationToken ct)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(timeout);
         request.Headers.Authorization = authorization;
-        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
-        var bytes = response.StatusCode == HttpStatusCode.OK && expected is not null
-            ? await BoundedReader.ReadContent(response.Content, expected.Length, deadline.Token).ConfigureAwait(false) : null;
-        return (response.StatusCode, bytes is not null && bytes.AsSpan().SequenceEqual(expected));
+        return await OperatorHttp.Send(client, request, timeout, response => response.StatusCode == HttpStatusCode.OK && expected is not null ? expected.Length : null,
+            (response, bytes) => (response.StatusCode, bytes is not null && bytes.AsSpan().SequenceEqual(expected)), ct).ConfigureAwait(false);
     }
 }

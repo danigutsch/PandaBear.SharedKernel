@@ -14,9 +14,9 @@ internal static class StandbyAccessOperator
         {
             declaration = await StandbyAccessReader.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception exception) when (AccessInputFailure.Handles(exception))
+        catch (Exception exception) when (InputFailure.Handles(exception))
         {
-            return await AccessInputFailure.Report(io, "access policy declaration", exception, ct).ConfigureAwait(false);
+            return await InputFailure.Report(io, "access policy declaration", exception, ct).ConfigureAwait(false);
         }
 
         try
@@ -24,9 +24,9 @@ internal static class StandbyAccessOperator
             var bytes = await EndpointFiles.Read(declaration.File.Directory, declaration.File.Reference, ct).ConfigureAwait(false);
             observation = StandbyAccessObservation.Read(PolicyNodes.FromJson(bytes));
         }
-        catch (Exception exception) when (AccessInputFailure.Handles(exception))
+        catch (Exception exception) when (InputFailure.Handles(exception))
         {
-            return await AccessInputFailure.Report(io, "standby observation", exception, ct).ConfigureAwait(false);
+            return await InputFailure.Report(io, "standby observation", exception, ct).ConfigureAwait(false);
         }
 
         var report = new SmokeReport(io, ct);

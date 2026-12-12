@@ -1,5 +1,5 @@
 using System.CommandLine;
-using System.Text;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -15,7 +15,7 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
     internal static void AddCommand(Command parent, RadicaleSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the Radicale origin, the shared collection, its link and canary, the collections of every home and the accounts.");
+        var site = new SiteOption("Private versioned declaration of the Radicale origin, the shared collection, its link and canary, the collections of every home and the accounts.");
         var timeout = SmokeOptions.Timeout();
         var smoke = new Command("smoke", "Prove through the ingress that anonymous access is refused, discovery is Radicale's own redirect and every declared account reads its collections and the shared canary. Makes no change; exits 1 on any failure.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>
@@ -40,7 +40,7 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
             return 1;
         }
 
-        using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+        using var handler = (openTransport ?? OperatorHttp.Handler)();
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var probe = new RadicaleSmokeProbe(new SmokeClient(http, TimeSpan.FromSeconds(seconds), "inventory-radicale-smoke"), site);
         var report = new SmokeReport(io, ct);
@@ -83,9 +83,9 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
         {
             return await RadicaleSmokeSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Radicale smoke declaration: " + ex.Message : "Invalid Radicale smoke declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Radicale smoke declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

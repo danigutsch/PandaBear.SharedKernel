@@ -1,29 +1,24 @@
 using System.CommandLine;
-using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.IO;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Validates an explicit site transfer pair and exports its native locators without resolving credentials.</summary>
 internal static class DnsTransferDeclaration
 {
-    private static readonly UTF8Encoding Utf8 = new(false, true);
-
     /// <summary>Reads one bounded site declaration and writes its validated fields for the controller.</summary>
     internal static async Task<int> Describe(InvocationConfiguration io, string path, CancellationToken ct)
     {
         try
         {
-            var bytes = await BoundedReader.ReadFile(path, 1_048_576, ct).ConfigureAwait(false) ?? throw Invalid();
-            var start = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-            var site = Read(SiteYaml.Read(Utf8.GetString(bytes, start, bytes.Length - start)));
+            var site = Read(await DeclarationFile.Read(path, ["records", "secrets", "primary", "secondary", "transfer"], [], ct).ConfigureAwait(false));
             await io.Output.WriteLineAsync(site.ToJsonString().AsMemory(), ct).ConfigureAwait(false);
             return 0;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or FormatException or NotSupportedException)
+        catch (Exception error) when (InputFailure.Handles(error))
         {
             await io.Error.WriteLineAsync("Invalid DNS transfer site declaration or locator.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -31,13 +26,11 @@ internal static class DnsTransferDeclaration
     }
 
     /// <exception cref="FormatException">The site does not identify a distinct pair and three unique credential references.</exception>
-    private static JsonObject Read(YamlValue root)
+    private static JsonObject Read(Dictionary<string, YamlValue> site)
     {
-        var site = Fields(root, "version", "records", "secrets", "primary", "secondary", "transfer");
-        var version = site["version"];
         var records = Text(site["records"]);
         var secrets = Text(site["secrets"]);
-        if (!version.IsPlain || Text(version) != "1" || !RepositoryPath.IsValid(records) || !RepositoryPath.IsValid(secrets))
+        if (!RepositoryPath.IsValid(records) || !RepositoryPath.IsValid(secrets))
         {
             throw Invalid();
         }

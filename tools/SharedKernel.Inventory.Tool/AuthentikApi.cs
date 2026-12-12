@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
 
@@ -50,13 +49,12 @@ internal sealed class AuthentikApi
         using var request = new HttpRequestMessage(method, path);
         if (body is not null)
         {
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+            request.Content = OperatorHttp.Json(body);
         }
 
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
-        var bytes = await BoundedReader.ReadContent(response.Content, MaxBytes, ct).ConfigureAwait(false) ?? throw Malformed();
-        return bytes.Length == 0 ? null : JsonNode.Parse(bytes);
+        return await OperatorHttp.ReadJson(response, MaxBytes, Malformed, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reads a path whose answer is a JSON array of objects, without paging.</summary>

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
 
@@ -11,15 +12,15 @@ internal static class HomeAssistantBackupTargetCommandLine
     internal static Command Create(HomeAssistantAppliance appliance)
     {
         var group = new Command("backup-target", "Compare the declared backup mount with the supervisor's mount listing that you supply. Reads files only.");
-        foreach (var verb in new[] { "plan", "verify", "confirm" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned site declaration with the backupTarget section." };
-            var live = new Option<string>("--live") { Required = true, Description = "The JSON that the supervisor's GET /mounts answered, saved by whoever can reach the supervisor." };
-            var command = new Command(verb, Describe(verb)) { site, live };
-            command.SetAction((args, ct) => appliance.Run(args.InvocationConfiguration, args.GetRequiredValue(site), static declared => declared.BackupTarget is not null,
-                "The backup target could not be compared.", (context, token) => Execute(context, verb, args.GetRequiredValue(live), token), ct));
-            group.Subcommands.Add(command);
-        }
+        var live = new Option<string>("--live") { Required = true, Description = "The JSON that the supervisor's GET /mounts answered, saved by whoever can reach the supervisor." };
+        DeclaredStateCommand.Add(group, "Private versioned site declaration with the backupTarget section.",
+        [
+            new("plan", "Report what would make the mount true, without failing."),
+            new("verify", "Fail when the mount is missing, different or not the default backup location."),
+            new("confirm", "Fail unless the mount is in step and its state is active, as it must be after an apply."),
+        ], (args, verb, site, ct) => appliance.Run(args.InvocationConfiguration, site, static declared => declared.BackupTarget is not null,
+            "The backup target could not be compared.", (context, token) => Execute(context, verb, args.GetRequiredValue(live), token), ct),
+            (_, command) => command.Options.Add(live));
 
         return group;
     }

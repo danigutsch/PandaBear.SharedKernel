@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -20,9 +19,9 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
         {
             site = await JellyfinSiteReader.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Jellyfin site declaration: " + ex.Message : "Invalid Jellyfin site declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Jellyfin site declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -42,7 +41,7 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(Deadline);
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(60) };
             return await new JellyfinReconciliation(new JellyfinApi(http, site.Origin, site.DeviceId), site, secrets).Execute(io.Output, verb, timeout.Token).ConfigureAwait(false);
         }
@@ -61,7 +60,7 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
             await io.Error.WriteLineAsync($"Jellyfin did not answer as expected (status {(ex.StatusCode is { } status ? (int)status : 0)}); stopped without further changes.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return 1;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync("Jellyfin did not confirm the declared state.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return 1;

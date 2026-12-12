@@ -63,10 +63,10 @@ internal sealed record MintDestination(string? Output, SecretRef? Store, string?
 
         try
         {
-            await (SiteCustody.ActiveStore ?? throw new CustodyRefusal("--store needs --credentials, whose directory is the site store.")).Check(Store, ct).ConfigureAwait(false);
+            await (SiteCustody.ActiveStore ?? throw new CustodyRefusalException("--store needs --credentials, whose directory is the site store.")).Check(Store, ct).ConfigureAwait(false);
             return null;
         }
-        catch (CustodyRefusal refusal)
+        catch (CustodyRefusalException refusal)
         {
             return refusal.Message;
         }
@@ -82,7 +82,7 @@ internal sealed record MintDestination(string? Output, SecretRef? Store, string?
             {
                 await SiteCustody.ActiveStore!.Store(Store, value, ct).ConfigureAwait(false);
             }
-            catch (CustodyRefusal refusal)
+            catch (CustodyRefusalException refusal)
             {
                 throw new IOException(refusal.Message, refusal);
             }

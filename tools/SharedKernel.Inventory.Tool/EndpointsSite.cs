@@ -11,7 +11,7 @@ internal sealed record EndpointsSite(string Directory, EndpointCertificateSectio
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous or holds an unknown or invalid value.</exception>
     internal static async Task<EndpointsSite> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version"], ["certificates", "listeners", "links"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, [], ["certificates", "listeners", "links"], ct).ConfigureAwait(false);
         return root.Count == 1
             ? throw new FormatException("Declare at least one of certificates, listeners and links.")
             : new(Path.GetDirectoryName(Path.GetFullPath(path))!,

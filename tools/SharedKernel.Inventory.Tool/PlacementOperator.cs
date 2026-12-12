@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -71,9 +70,9 @@ internal static class PlacementOperator
         {
             declaration = await PlacementDeclaration.Read(site, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await Refuse(io, ex is FormatException ? "Invalid placement declaration: " + ex.Message : "Invalid placement declaration.", ct).ConfigureAwait(false);
+            await Refuse(io, InputFailure.Message("placement declaration", ex), ct).ConfigureAwait(false);
             return null;
         }
 

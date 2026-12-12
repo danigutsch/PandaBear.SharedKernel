@@ -16,7 +16,7 @@ internal static class WebDavReadback
         {
             failure = await Transfer(client, collection, target, staged, ct).ConfigureAwait(false);
         }
-        catch (Exception error) when (WebDavClient.Failed(error, ct))
+        catch (Exception error) when (OperatorHttp.NoAnswer(error, ct))
         {
             failure = "The DAV exchange was interrupted or timed out.";
         }

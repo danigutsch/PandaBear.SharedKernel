@@ -1,7 +1,5 @@
-using System.Text;
 using SharedKernel.ConfigurationFiles.Yaml;
-using SharedKernel.IO;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -17,13 +15,7 @@ internal sealed record NtfyDeviceSite(IReadOnlyDictionary<string, Uri> Servers, 
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<NtfyDeviceSite> Read(string path, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw Invalid("The declaration is larger than 256 KiB.");
-        var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "servers", "devices"], ["drill"]);
-        if (!root["version"].IsPlain || Text(root["version"]) != "1")
-        {
-            throw Invalid("Only version 1 is supported.");
-        }
+        var root = await DeclarationFile.Read(path, ["servers", "devices"], ["drill"], ct).ConfigureAwait(false);
 
         var servers = ReadServers(root["servers"]);
         var devices = Items(root["devices"]).Select(item => ReadDevice(item, servers)).ToArray();

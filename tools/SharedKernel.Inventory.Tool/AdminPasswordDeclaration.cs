@@ -1,4 +1,4 @@
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 using static SharedKernel.Inventory.Tool.TechnitiumSiteFile;
 
 namespace SharedKernel.Inventory.Tool;
@@ -12,7 +12,7 @@ internal sealed record AdminPasswordDeclaration(TechnitiumAdmin Admin, IReadOnly
     /// <exception cref="FormatException">A field is missing, unknown or malformed, or a reference is repeated.</exception>
     internal static async Task<AdminPasswordDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await TechnitiumSiteFile.Read(path, ct, "version", "endpoint", "admin", "previous").ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["endpoint", "admin", "previous"], [], ct).ConfigureAwait(false);
         var admin = TechnitiumAdmin.Read(root["endpoint"], root["admin"]);
         var previous = Items(root["previous"]).Select(Reference).ToList();
 

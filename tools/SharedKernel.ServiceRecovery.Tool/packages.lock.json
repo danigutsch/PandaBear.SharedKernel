@@ -20,6 +20,15 @@
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Custody": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InfrastructureInventory.Yaml": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets.Sops": "[0.1.0-alpha.0, )",
+          "System.CommandLine": "[3.0.1, )"
+        }
+      },
       "PandaBear.SharedKernel.Domain": {
         "type": "Project"
       },
@@ -80,6 +89,13 @@
         }
       },
       "PandaBear.SharedKernel.Secrets.Age": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Secrets.Sops": {
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",

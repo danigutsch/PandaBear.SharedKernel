@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,7 +17,7 @@ internal static class ProfileCommandLine
 
     private static Command Leaf(string name, string description, Func<GeneratorSite, string, CancellationToken, Task<GeneratedFile>> build)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned declaration with a people section, a domain and the profile section." };
+        var site = new SiteOption("Private versioned declaration with a people section, a domain and the profile section.");
         var person = new Option<string>("--person") { Required = true, Description = "User name of a declared member of the profile's group." };
         var check = new Option<bool>("--check") { Description = "Fail when the file on disk differs from a fresh render. Writes nothing." };
         var command = new Command(name, description) { site, person, check };

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- The custody of the homelab tools is their own implementation detail, so candidates do not pack it. -->
+        <IsPackable>false</IsPackable>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Custody</PackageId>
+        <Description>The credentials and site store that the inventory and service recovery tools read secrets from: the --credentials document, its encrypted site store and recipient policy, and the custody of one command run.</Description>
+        <PackageTags>secrets;sops;age;custody;shared-kernel;dotnet</PackageTags>
+        <RootNamespace>SharedKernel.Custody</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Custody.Tests.Component" />
+        <InternalsVisibleTo Include="SharedKernel.Inventory.Tool.Tests.Component" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.CommandLine" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj" />
+        <ProjectReference Include="../SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj" />
+        <ProjectReference Include="../SharedKernel.Secrets.Sops/SharedKernel.Secrets.Sops.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

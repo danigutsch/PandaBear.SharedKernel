@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Reads one site declaration, opens one transport and maps every failure of a reconciliation to one generic message.</summary>
 internal sealed class HomeAssistantAppliance(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null, HomeAssistantPolling? polling = null)
 {
-    private readonly Func<HttpMessageHandler> transport = openTransport ?? DnsRecordOperator.Transport;
+    private readonly Func<HttpMessageHandler> transport = openTransport ?? OperatorHttp.Handler;
 
     /// <summary>Validates the whole declaration before any credential is read or request is sent, then runs the reconciliation.</summary>
     internal async Task<int> Run(InvocationConfiguration io, string path, Func<HomeAssistantSite, bool> declares, string failure,
@@ -51,7 +51,7 @@ internal sealed class HomeAssistantAppliance(Func<HttpMessageHandler>? openTrans
             var site = await HomeAssistantSite.Read(path, ct).ConfigureAwait(false);
             return declares(site) ? site : throw new FormatException("The command's declaration section is absent.");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Home Assistant site declaration.".AsMemory(), ct).ConfigureAwait(false);
             return null;

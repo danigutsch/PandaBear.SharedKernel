@@ -24,6 +24,7 @@ Choose the packages your project needs. Each package has its own README with req
 | Work with durable events and integration messages | [Event sourcing](src/SharedKernel/SharedKernel.EventSourcing/README.md) · [Integration events](src/SharedKernel/SharedKernel.Messaging.IntegrationEvents/README.md) |
 | Accept JPEG, PNG and WebP uploads by their bytes and strip location and camera metadata, and accept WOFF2 font uploads only when their structure is sound, without a native library | [Upload sanitizing](src/SharedKernel/SharedKernel.UploadSanitizing/README.md) |
 | Derive and open Bitwarden-compatible vault keys with hand-written Argon2id, BLAKE2b and encrypted strings (internal, not packed) | [Cryptography](src/SharedKernel/SharedKernel.Cryptography/README.md) |
+| Take the homelab tools' credentials from a site's encrypted store through one `--credentials` document (not packed) | [Custody](src/SharedKernel/SharedKernel.Custody/README.md) |
 | Rewind bounded uploads or imports for multiple passes, and write private files | [IO](src/SharedKernel/SharedKernel.IO/README.md) · [IO analyzers](src/SharedKernel/SharedKernel.IO.Analyzers/README.md) |
 | Decode Bech32 (age keys) and encode Base32 (TOTP secrets) | [Encodings](src/SharedKernel/SharedKernel.Encodings/README.md) |
 | Find credentials, keys, tokens, recovery codes, and seed phrases in text, and inspect and convert SSH private keys | [Secret scanning](src/SharedKernel/SharedKernel.SecretScanning/README.md) |

@@ -1,6 +1,6 @@
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.Secrets;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -11,7 +11,7 @@ internal static class TemplateSource
 
     /// <summary>Reads the list that <c>from</c> names.</summary>
     /// <exception cref="FormatException">The source is malformed, or what it names is not a list of mappings.</exception>
-    /// <exception cref="CustodyRefusal">There is no site store, or the file cannot be read.</exception>
+    /// <exception cref="CustodyRefusalException">There is no site store, or the file cannot be read.</exception>
     internal static IReadOnlyList<Dictionary<string, object?>> Rows(YamlValue from)
     {
         var data = Value(from);
@@ -21,7 +21,7 @@ internal static class TemplateSource
 
     /// <summary>Reads whatever the source names: a list, a mapping or a scalar.</summary>
     /// <exception cref="FormatException">The source is malformed.</exception>
-    /// <exception cref="CustodyRefusal">There is no site store, or the file cannot be read.</exception>
+    /// <exception cref="CustodyRefusalException">There is no site store, or the file cannot be read.</exception>
     internal static object? Value(YamlValue from)
     {
         var fields = Fields(from, [], ["secret", "file"]);

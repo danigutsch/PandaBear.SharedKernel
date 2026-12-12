@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -11,29 +12,31 @@ internal static class HomeAssistantConfigCommandLine
     internal static Command Create(HomeAssistantAppliance appliance)
     {
         var group = new Command("config", "Stage, check and deliver the declared configuration files and HTTP settings.") { Stage(appliance), Check(appliance) };
-        foreach (var verb in new[] { "plan", "apply", "verify" })
-        {
-            var site = Site();
-            var supplied = new Option<string>("--appliance-configuration") { Description = "A copy of the appliance's configuration.yaml. Without it the file is neither compared nor required." };
-            var restart = new Option<bool>("--restart") { Description = "Restart even when the HTTP settings are in step, because the configuration file was delivered another way." };
-            var command = new Command(verb, verb == "apply" ? "Check, stage the HTTP settings, restart if needed, confirm the trial and read everything again." : "Read the appliance and report drift without changing anything.") { site, supplied };
-            if (verb == "apply")
+        var supplied = new Option<string>("--appliance-configuration") { Description = "A copy of the appliance's configuration.yaml. Without it the file is neither compared nor required." };
+        var restart = new Option<bool>("--restart") { Description = "Restart even when the HTTP settings are in step, because the configuration file was delivered another way." };
+        DeclaredStateCommand.Add(group, SiteDescription,
+        [
+            new("plan", "Read the appliance and report drift without changing anything."),
+            new("apply", "Check, stage the HTTP settings, restart if needed, confirm the trial and read everything again."),
+            new("verify", "Read the appliance and report drift without changing anything."),
+        ], (args, verb, site, ct) => appliance.Run(args.InvocationConfiguration, site, static declared => declared.Configuration is not null,
+            "Home Assistant did not confirm the declared configuration.",
+            (context, token) => new HomeAssistantConfigReconciliation(context).Execute(verb, args.GetValue(supplied), args.GetValue(restart), token), ct, Limit),
+            (verb, command) =>
             {
-                command.Options.Add(restart);
-            }
-
-            command.SetAction((args, ct) => appliance.Run(args.InvocationConfiguration, args.GetRequiredValue(site), static declared => declared.Configuration is not null,
-                "Home Assistant did not confirm the declared configuration.",
-                (context, token) => new HomeAssistantConfigReconciliation(context).Execute(verb, args.GetValue(supplied), args.GetValue(restart), token), ct, Limit));
-            group.Subcommands.Add(command);
-        }
+                command.Options.Add(supplied);
+                if (verb == "apply")
+                {
+                    command.Options.Add(restart);
+                }
+            });
 
         return group;
     }
 
     private static Command Stage(HomeAssistantAppliance appliance)
     {
-        var site = Site();
+        var site = new SiteOption(SiteDescription);
         var current = new Option<string>("--current") { Description = "The appliance's configuration.yaml. Without it the stock file of a fresh appliance is staged." };
         var output = new Option<string>("--output") { Required = true, Description = "Where to write the staged configuration.yaml." };
         var http = new Option<string>("--http-settings-output") { Required = true, Description = "Where to write the HTTP settings object." };
@@ -47,13 +50,12 @@ internal static class HomeAssistantConfigCommandLine
 
     private static Command Check(HomeAssistantAppliance appliance)
     {
-        var site = Site();
+        var site = new SiteOption(SiteDescription);
         var command = new Command("check", "Ask the appliance to validate the configuration it holds. Changes nothing.") { site };
         command.SetAction((args, ct) => appliance.Run(args.InvocationConfiguration, args.GetRequiredValue(site), static declared => declared.Configuration is not null,
             "Home Assistant did not answer the configuration check.", (context, token) => new HomeAssistantConfigReconciliation(context).Check(token), ct));
         return command;
     }
 
-    private static Option<string> Site()
-        => new("--site") { Required = true, Description = "Private versioned site declaration with the owner, credential reference and configuration section." };
+    private const string SiteDescription = "Private versioned site declaration with the owner, credential reference and configuration section.";
 }

@@ -25,6 +25,8 @@
     <ItemGroup>
         <Using Include="SharedKernel.Testing" />
         <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="SharedKernel.Custody" />
+        <Using Include="SharedKernel.Custody.Tests" />
         <Using Include="SharedKernel.Inventory.Tool" />
         <Using Include="Xunit" />
     </ItemGroup>
@@ -39,6 +41,12 @@
     <ItemGroup>
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing.Http/SharedKernel.Testing.Http.csproj" />
         <Compile Include="..\SharedKernel.InfrastructureInventory.Yaml.Tests.Unit\ServiceArtifactFixture.cs" Link="ServiceArtifactFixture.cs" />
+        <Compile Include="..\SharedKernel.Custody.Tests.Component\CustodyStore.cs" Link="Shared\CustodyStore.cs" />
+        <Compile Include="..\SharedKernel.Custody.Tests.Component\FakeGitRunner.cs" Link="Shared\FakeGitRunner.cs" />
+        <Compile Include="..\SharedKernel.Custody.Tests.Component\FakeSopsDocument.cs" Link="Shared\FakeSopsDocument.cs" />
+        <Compile Include="..\SharedKernel.Custody.Tests.Component\FakeSopsTool.cs" Link="Shared\FakeSopsTool.cs" />
+        <Compile Include="..\SharedKernel.Custody.Tests.Component\ScopedEnvironmentVariable.cs" Link="Shared\ScopedEnvironmentVariable.cs" />
+        <Compile Include="..\SharedKernel.Custody.Tests.Component\ThrowingToolRunner.cs" Link="Shared\ThrowingToolRunner.cs" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />

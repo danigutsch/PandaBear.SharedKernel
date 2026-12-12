@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,31 +14,27 @@ internal static class AuthentikPeopleOperator
     /// <summary>Registers <c>plan</c>, <c>apply</c> and <c>verify</c> under <paramref name="parent"/>.</summary>
     internal static void AddCommands(Command parent, AuthentikSession session)
     {
-        foreach (var verb in new[] { "plan", "apply", "verify" })
-        {
-            var site = AuthentikPeopleCommandLine.SiteOption();
-            var links = new Option<string?>("--links-file") { Description = "Where apply writes set-password links that Authentik could not email, readable only by its owner. Required while a person still needs a password." };
-            var mfa = new Option<bool>("--require-admin-mfa") { Description = "Fail while a member of the declared admin group has no confirmed second factor." };
-            var command = new Command(verb, verb switch
+        var links = new Option<string?>("--links-file") { Description = "Where apply writes set-password links that Authentik could not email, readable only by its owner. Required while a person still needs a password." };
+        var mfa = new Option<bool>("--require-admin-mfa") { Description = "Fail while a member of the declared admin group has no confirmed second factor." };
+        DeclaredStateCommand.Add(parent, AuthentikPeopleCommandLine.SiteDescription,
+        [
+            new("plan", "Read the live users and groups and report what apply would change. Never changes anything."),
+            new("apply", "Create and update the declared accounts, converge their groups, deliver set-password links, then read back and require a match. Never deletes an account."),
+            new("verify", "Read the live users and groups and exit 1 on any difference."),
+        ], (args, verb, site, ct) => session.Run(args.InvocationConfiguration, site, ("people", static declared => declared.People is not null, AuthentikRole.Operator),
+            (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), token), ct),
+            (verb, command) =>
             {
-                "plan" => "Read the live users and groups and report what apply would change. Never changes anything.",
-                "apply" => "Create and update the declared accounts, converge their groups, deliver set-password links, then read back and require a match. Never deletes an account.",
-                _ => "Read the live users and groups and exit 1 on any difference."
-            }) { site };
-            if (verb == "apply")
-            {
-                command.Options.Add(links);
-            }
+                if (verb == "apply")
+                {
+                    command.Options.Add(links);
+                }
 
-            if (verb == "verify")
-            {
-                command.Options.Add(mfa);
-            }
-
-            command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Operator),
-                (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), token), ct));
-            parent.Subcommands.Add(command);
-        }
+                if (verb == "verify")
+                {
+                    command.Options.Add(mfa);
+                }
+            });
     }
 
     private static async Task<int> Execute(TextWriter output, AuthentikApi api, AuthentikPeopleDeclaration declaration, string verb, string? linksFile, bool requireMfa, CancellationToken ct)

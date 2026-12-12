@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -10,7 +11,7 @@ internal static class DnsTransferCommandLine
     {
         operation ??= new();
         var root = new Command("dns-transfer", "Verify or reconcile TSIG-authenticated replication between two authoritative servers.");
-        var site = Required("--site", "Versioned transfer pair declaration with repository-relative file and credential references.");
+        var site = new SiteOption("Versioned transfer pair declaration with repository-relative file and credential references.");
         var describe = new Command("describe", "Validate the site declaration and emit its controller bindings.") { site };
         describe.SetAction((p, ct) => DnsTransferDeclaration.Describe(p.InvocationConfiguration, p.GetRequiredValue(site), ct));
         root.Subcommands.Add(describe);

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -10,7 +11,7 @@ internal static class HeartbeatCommandLine
     internal static Command Create(HeartbeatOperator? operation = null)
     {
         var controller = operation ?? new();
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned heartbeat declaration." };
+        var site = new SiteOption("Private versioned heartbeat declaration.");
         var service = new Option<string>("--service") { Required = true, Description = "Service that reports; it must be listed in the declaration." };
         var result = new Option<string?>("--result") { Description = "success or failure to report a result. Without it, the controller heartbeat is pushed." };
         result.AcceptOnlyFromAmong("success", "failure");

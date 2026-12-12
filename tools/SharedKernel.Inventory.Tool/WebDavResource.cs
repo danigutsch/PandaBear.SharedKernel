@@ -50,7 +50,7 @@ internal sealed class WebDavResource(WebDavClient client, Uri collection)
 
             return await client.Delete(Address, CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception error) when (WebDavClient.Failed(error, CancellationToken.None))
+        catch (Exception error) when (OperatorHttp.NoAnswer(error, CancellationToken.None))
         {
             return false;
         }

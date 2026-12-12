@@ -83,7 +83,7 @@ public sealed class AdblockDeclarationTests
     {
         using var fixture = new AdblockFixture();
 
-        var result = await fixture.Run("verify", AdblockFixture.Declaration + new string('#', 70_000));
+        var result = await fixture.Run("verify", AdblockFixture.Declaration + new string('#', 270_000));
 
         result.Exit.ShouldBe(1);
         fixture.Server.Requests.ShouldBeEmpty();

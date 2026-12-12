@@ -1,6 +1,6 @@
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.InfrastructureInventory;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,7 +16,7 @@ internal sealed record AuthentikSmokeSite(Uri Server, IReadOnlyList<AuthentikApp
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<AuthentikSmokeSite> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "server", "applications"], ["forwardAuth", "breakGlass", "storeProofs"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["server", "applications"], ["forwardAuth", "breakGlass", "storeProofs"], ct).ConfigureAwait(false);
         var applications = Items(root["applications"]).Select(Application).ToArray();
         var forward = root.TryGetValue("forwardAuth", out var hosts) ? Items(hosts).Select(static host => SmokeDeclaration.Origin(host)).ToArray() : [];
         if (applications.Length == 0 || applications.Select(static app => app.Slug).Distinct(StringComparer.Ordinal).Count() != applications.Length

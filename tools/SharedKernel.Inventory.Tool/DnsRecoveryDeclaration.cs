@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.InfrastructureInventory;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -26,7 +26,7 @@ internal sealed record DnsRecoveryDeclaration(TechnitiumAdmin Admin, int Ttl, st
     /// <exception cref="FormatException">A field is missing, unknown, duplicated or malformed.</exception>
     internal static async Task<DnsRecoveryDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "endpoint", "admin", "ttl", "owner", "targets", "names"], [], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["endpoint", "admin", "ttl", "owner", "targets", "names"], [], ct).ConfigureAwait(false);
         var admin = Fields(root["admin"], "username", "passwordRef");
         var user = Text(admin["username"]);
         if (user != user.Trim() || user.Length > 255)

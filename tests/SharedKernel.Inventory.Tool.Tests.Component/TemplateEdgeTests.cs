@@ -70,7 +70,7 @@ public sealed class TemplateEdgeTests
         using var store = new CustodyStore();
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: \"#rows\"}\n    as: x\n");
 
-        (await expand.ShouldThrow<CustodyRefusal>()).Message.ShouldBe("A roster file is a relative path inside the site store.");
+        (await expand.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("A roster file is a relative path inside the site store.");
     }
 
     [Fact]

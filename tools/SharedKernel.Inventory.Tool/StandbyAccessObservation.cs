@@ -13,7 +13,7 @@ internal sealed record StandbyAccessObservation(IReadOnlyDictionary<string, Json
     {
         var root = PolicyNodes.Object(node, "The observation");
         PolicyNodes.Exact(root, "The observation", ["version", "stacks"], ["variables"]);
-        if (PolicyNodes.Get(root, "version") is not JsonValue version || !version.TryGetValue<long>(out var number) || number != 1)
+        if (!DeclarationFile.IsVersionOne(PolicyNodes.Get(root, "version")))
         {
             throw new FormatException("Only version 1 of the observation is supported.");
         }

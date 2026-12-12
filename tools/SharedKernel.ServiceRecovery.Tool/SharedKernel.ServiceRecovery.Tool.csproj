@@ -22,6 +22,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.InfrastructureInventory.Yaml/SharedKernel.InfrastructureInventory.Yaml.csproj" />
         <ProjectReference Include="../../src/SharedKernel/SharedKernel.InfrastructureInventory/SharedKernel.InfrastructureInventory.csproj" />

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
@@ -18,19 +19,13 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
     internal static void AddCommands(Command parent, ForgejoAccessOperator? operation = null)
     {
         var worker = operation ?? new();
-        foreach (var verb in new[] { "plan", "apply", "verify" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned Forgejo declaration with an access section and an API token reference." };
-            var command = new Command(verb, verb switch
-            {
-                "plan" => "Read team membership and report who apply would add.",
-                "apply" => "Add the declared people who have an account, then read back and require a match. Never removes anyone.",
-                _ => "Read team membership and exit 1 when a declared person with an account is missing."
-            }) { site };
-            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("access", static declared => declared.Owners is not null, static _ => ForgejoRole.SiteAdmin),
-                (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.Owners!, verb, token), ct));
-            parent.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(parent, "Private versioned Forgejo declaration with an access section and an API token reference.",
+        [
+            new("plan", "Read team membership and report who apply would add."),
+            new("apply", "Add the declared people who have an account, then read back and require a match. Never removes anyone."),
+            new("verify", "Read team membership and exit 1 when a declared person with an account is missing."),
+        ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("access", static declared => declared.Owners is not null, static _ => ForgejoRole.SiteAdmin),
+            (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.Owners!, verb, token), ct));
     }
 
     private static async Task<ForgejoAccessPlan> Build(ForgejoApi api, ForgejoOwnersDeclaration declaration, CancellationToken ct)

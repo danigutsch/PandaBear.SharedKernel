@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -12,7 +13,7 @@ internal static class AuthentikMfaResetOperator
     /// <summary>Registers <c>mfa-reset</c> under <paramref name="parent"/>.</summary>
     internal static void AddCommand(Command parent, AuthentikSession session)
     {
-        var site = AuthentikPeopleCommandLine.SiteOption();
+        var site = new SiteOption(AuthentikPeopleCommandLine.SiteDescription);
         var person = new Option<string>("--person") { Required = true, Description = "The declared username whose devices are deleted." };
         var ack = new Option<bool>("--ack") { Description = "Actually delete. Without it nothing changes." };
         var command = new Command("mfa-reset", "Delete one declared person's authenticator devices so that they enroll again at their next login. A dry run without --ack.") { site, person, ack };

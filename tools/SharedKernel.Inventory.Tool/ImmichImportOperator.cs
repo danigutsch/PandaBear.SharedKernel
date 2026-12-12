@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -15,7 +16,7 @@ internal sealed class ImmichImportOperator(Func<HttpMessageHandler>? openTranspo
     internal static void AddCommand(Command parent, ImmichImportOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned Immich declaration with a photos section that names the key and its non-administrator owner." };
+        var site = new SiteOption("Private versioned Immich declaration with a photos section that names the key and its non-administrator owner.");
         var source = new Option<string>("--source") { Required = true, Description = "The folder to import, as the camera wrote it. Always read recursively; never modified." };
         var execute = new Option<bool>("--execute") { Description = "Upload. Without it the run only reads and reports what it would upload." };
         var command = new Command("import", "Import a folder of photographs and prove the server holds every file by checksum. Never deletes, moves or modifies the source.") { site, source, execute };

@@ -33,8 +33,8 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
 
         try
         {
-            using var primaryHttp = Client(pair.PrimaryOrigin);
-            using var secondaryHttp = Client(pair.SecondaryOrigin);
+            using var primaryHttp = OperatorHttp.Client(openTransport, pair.PrimaryOrigin);
+            using var secondaryHttp = OperatorHttp.Client(openTransport, pair.SecondaryOrigin);
             var primary = new TechnitiumApi(primaryHttp);
             var secondary = new TechnitiumApi(secondaryHttp);
             await primary.Login(pair.PrimaryUser, left, ct).ConfigureAwait(false);
@@ -62,14 +62,12 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
             return TechnitiumPrivilegeRefusal.ExitCode;
         }
 
-        catch (Exception error) when (DnsRecordOperator.IsOperationFailure(error, ct))
+        catch (Exception error) when (OperationFailure.Is(error, ct))
         {
             await io.Error.WriteLineAsync("DNS transfer could not complete. Check the two management sessions, native responses and authoritative listeners.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
     }
-
-    private HttpClient Client(string value) => new((openTransport ?? DnsRecordOperator.Transport)()) { BaseAddress = new Uri(value) };
 
     private async Task<int> Execute(TextWriter output, bool apply, IReadOnlyList<PrimaryDnsZone> zones, DnsTransferPair pair, string key,
         DnsTransferSession session, CancellationToken ct)

@@ -1,5 +1,5 @@
 using System.Net;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -18,7 +18,7 @@ internal sealed record PostgresTlsDeclaration(string Subject, IReadOnlyList<stri
     /// <exception cref="FormatException">A field is missing, unknown or malformed.</exception>
     internal static async Task<PostgresTlsDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "subject", "names", "days"], [], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["subject", "names", "days"], [], ct).ConfigureAwait(false);
         var names = Items(root["names"]).Select(static node => Name(Text(node))).ToList();
         if (names.Count is 0 or > 16 || names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Count)
         {

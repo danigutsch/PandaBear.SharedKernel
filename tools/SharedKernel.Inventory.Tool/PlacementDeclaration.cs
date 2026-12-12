@@ -1,5 +1,5 @@
 using SharedKernel.ConfigurationFiles.Yaml;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,7 +16,7 @@ internal sealed record PlacementDeclaration(string? Mode, PlacementHosts Hosts, 
     /// <exception cref="FormatException">A key is missing, unknown or duplicated, or a host, service or declaration is malformed.</exception>
     internal static async Task<PlacementDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "hosts", "facts"], ["mode", "declared"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["hosts", "facts"], ["mode", "declared"], ct).ConfigureAwait(false);
         var hosts = ReadHosts(root["hosts"]);
         return new(root.TryGetValue("mode", out var mode) && mode.Kind == YamlValueKind.Scalar ? mode.Text : null, hosts, ReadFacts(root["facts"], hosts),
             root.TryGetValue("declared", out var declared) ? ReadDeclared(declared, hosts) : new Dictionary<string, PlacementDeclared>(StringComparer.Ordinal));

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -10,19 +11,12 @@ internal static class JellyfinCommandLine
     {
         var worker = operation ?? new();
         var root = new Command("jellyfin", "Complete the Jellyfin startup wizard and converge the administrator, settings, accounts and libraries from a private declaration.");
-        foreach (var verb in new[] { "plan", "apply", "verify" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned Jellyfin declaration with password environment variable references." };
-            var description = verb switch
-            {
-                "plan" => "Report pending work. Sends only reads, plus the sign-ins that prove each credential.",
-                "apply" => "Complete the wizard and converge what differs, then sign in afresh and require a match.",
-                _ => "Compare the server with the declaration, sending only reads and sign-ins; exits 1 on drift."
-            };
-            var command = new Command(verb, description) { site };
-            command.SetAction((parsed, ct) => worker.Run(parsed.InvocationConfiguration, verb, parsed.GetRequiredValue(site), ct));
-            root.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(root, "Private versioned Jellyfin declaration with password environment variable references.",
+        [
+            new("plan", "Report pending work. Sends only reads, plus the sign-ins that prove each credential."),
+            new("apply", "Complete the wizard and converge what differs, then sign in afresh and require a match."),
+            new("verify", "Compare the server with the declaration, sending only reads and sign-ins; exits 1 on drift."),
+        ], (parsed, verb, site, ct) => worker.Run(parsed.InvocationConfiguration, verb, site, ct));
 
         root.Subcommands.Add(JellyfinRestoreOperator.Create());
         return root;

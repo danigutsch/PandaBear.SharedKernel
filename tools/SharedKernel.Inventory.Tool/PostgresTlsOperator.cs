@@ -65,7 +65,7 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
                 {
                     await SiteCustody.ActiveStore!.StoreMany([(target.Certificate, identity.Certificate), (target.Key, identity.Key)], ct).ConfigureAwait(false);
                 }
-                catch (CustodyRefusal refusal)
+                catch (CustodyRefusalException refusal)
                 {
                     await io.Error.WriteLineAsync($"Minting stopped: {refusal.Message} Nothing was written to the output directory; mint again.".AsMemory(), ct).ConfigureAwait(false);
                     return 1;
@@ -118,10 +118,10 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
 
         try
         {
-            await (SiteCustody.ActiveStore ?? throw new CustodyRefusal("--store-certificate needs --credentials, whose directory is the site store.")).Check(stored.Reference.Value.Certificate, ct).ConfigureAwait(false);
+            await (SiteCustody.ActiveStore ?? throw new CustodyRefusalException("--store-certificate needs --credentials, whose directory is the site store.")).Check(stored.Reference.Value.Certificate, ct).ConfigureAwait(false);
             return null;
         }
-        catch (CustodyRefusal refusal)
+        catch (CustodyRefusalException refusal)
         {
             return refusal.Message;
         }
@@ -162,7 +162,7 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
 
     private async Task<int> VerifyStored(PostgresTlsDeclaration declaration, (SecretRef Certificate, SecretRef Key) target, SmokeReport report, CancellationToken ct)
     {
-        var store = SiteCustody.ActiveStore ?? throw new CustodyRefusal("--from-store-certificate needs --credentials, whose directory is the site store.");
+        var store = SiteCustody.ActiveStore ?? throw new CustodyRefusalException("--from-store-certificate needs --credentials, whose directory is the site store.");
         var certificate = await store.Read(target.Certificate, null, ct).ConfigureAwait(false);
         var key = await store.Read(target.Key, null, ct).ConfigureAwait(false);
         if (string.IsNullOrEmpty(certificate) || string.IsNullOrEmpty(key))
@@ -190,9 +190,9 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
         {
             return await PostgresTlsDeclaration.Read(site, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid PostgreSQL TLS declaration: " + ex.Message : "Invalid PostgreSQL TLS declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("PostgreSQL TLS declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.InfrastructureInventory.Sops;
 using SharedKernel.InfrastructureInventory.Yaml;
 using ResultError = SharedKernel.Results.ResultError;
@@ -11,7 +12,7 @@ internal static class InventoryCommandLine
     /// <summary>Creates commands that read the operator-supplied site file.</summary>
     internal static RootCommand Create(SiteStoreTools? custodyTools = null)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Path to a versioned site YAML file." };
+        var site = new SiteOption("Path to a versioned site YAML file.");
         var connection = new Option<string>("--connection-network") { Description = "Use addresses on this network for Ansible connections." };
         var document = new Option<string>("--document") { Description = "Render the named private group_vars or .chezmoidata document." };
         var validate = new Command("validate", "Check the site schema, references and hardware requirements.") { site };

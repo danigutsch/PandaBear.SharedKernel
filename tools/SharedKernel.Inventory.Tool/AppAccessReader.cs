@@ -12,7 +12,7 @@ internal static class AppAccessReader
     /// <exception cref="FormatException">The declaration is incomplete, ambiguous or holds an unknown or invalid value.</exception>
     internal static async Task<AppAccessDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await AccessDeclarationFile.Root(path, ["observed", "schema", "serviceTypes", "policy"], ["references", "tiers", "resilienceTier", "placements", "placement", "dataRoot"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.ReadNodes(path, ["observed", "schema", "serviceTypes", "policy"], ["references", "tiers", "resilienceTier", "placements", "placement", "dataRoot"], ct).ConfigureAwait(false);
         var references = root.ContainsKey("references") ? PolicyNodes.Object(PolicyNodes.Get(root, "references"), "references") : new JsonObject();
         PolicyNodes.Exact(references, "references", [], ["coverage", "tier", "placement"]);
         var policy = PolicyNodes.Object(PolicyNodes.Get(root, "policy"), "policy");

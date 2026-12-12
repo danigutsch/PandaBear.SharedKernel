@@ -1,6 +1,6 @@
 using System.Net;
 using SharedKernel.ConfigurationFiles.Yaml;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,7 +13,7 @@ internal sealed record RecoverySite(RecoveryAuthentikSite? Authentik, RecoveryVa
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<RecoverySite> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version"], ["authentik", "vaultwarden"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, [], ["authentik", "vaultwarden"], ct).ConfigureAwait(false);
         return root.Count > 1 ? new(root.TryGetValue("authentik", out var authentik) ? RecoveryAuthentikSite.Read(authentik) : null, root.TryGetValue("vaultwarden", out var vault) ? RecoveryVaultwardenSite.Read(vault) : null)
             : throw new FormatException("Declare at least one service section.");
     }

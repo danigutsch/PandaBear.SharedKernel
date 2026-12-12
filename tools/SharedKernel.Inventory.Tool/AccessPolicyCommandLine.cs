@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,7 +17,7 @@ internal static class AccessPolicyCommandLine
 
     private static Command Group(string name, string description, Func<InvocationConfiguration, string, CancellationToken, Task<int>> run)
     {
-        var site = SmokeOptions.Site("Versioned access policy declaration.");
+        var site = new SiteOption("Versioned access policy declaration.");
         var verify = new Command("verify", "Prints OK or FAIL per check and exits 1 when any check failed or an input could not be trusted.") { site };
         verify.SetAction((parsed, ct) => run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), ct));
         return new Command(name, description) { verify };

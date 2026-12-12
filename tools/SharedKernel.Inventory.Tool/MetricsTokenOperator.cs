@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Security.Cryptography;
 
 namespace SharedKernel.Inventory.Tool;
@@ -15,11 +16,11 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
     internal static void AddCommands(Command parent, MetricsTokenOperator? operation = null)
     {
         var controller = operation ?? new();
-        var verifySite = new Option<string>("--site") { Required = true, Description = "Private versioned metrics token declaration." };
+        var verifySite = new SiteOption("Private versioned metrics token declaration.");
         var reference = new Option<string>("--token-env") { DefaultValueFactory = _ => "TECHNITIUM_METRICS_TOKEN", Description = "Environment variable holding the token to verify." };
         var verify = new Command("verify", "Require that the token reads metrics and is refused Settings and Administration.") { verifySite, reference };
         verify.SetAction((args, ct) => controller.Verify(args.InvocationConfiguration, args.GetRequiredValue(verifySite), args.GetValue(reference), ct));
-        var mintSite = new Option<string>("--site") { Required = true, Description = "Private versioned metrics token declaration." };
+        var mintSite = new SiteOption("Private versioned metrics token declaration.");
         var output = MintDestination.OutputOption("token");
         var store = MintDestination.StoreOption("token");
         var mint = new Command("mint", "Create the dedicated user and token, prove it is view-only and write it to the output file or the store.") { mintSite, output, store };
@@ -45,13 +46,13 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
 
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var failure = await Prove(new(http), token, ct).ConfigureAwait(false);
             await (failure is null ? io.Output : io.Error).WriteLineAsync((failure ?? "OK The token reads metrics and is refused Settings and Administration.").AsMemory(), ct).ConfigureAwait(false);
             return failure is null ? 0 : 1;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync("FAIL Technitium did not give a recognisable answer, so the token's rights were not measured.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -82,7 +83,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
 
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             using var open = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var session = new TechnitiumApi(http);
@@ -96,7 +97,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
                 await session.Logout(CancellationToken.None).ConfigureAwait(false);
             }
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync("FAIL Technitium did not complete the metrics token request. Nothing was kept; check the console for a leftover user.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -154,7 +155,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
                 await api.Revoke(token, CancellationToken.None).ConfigureAwait(false);
             }
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, CancellationToken.None))
+        catch (Exception ex) when (OperationFailure.Is(ex, CancellationToken.None))
         {
             clean = false;
         }
@@ -163,7 +164,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         {
             await api.DeleteUser(user, CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, CancellationToken.None))
+        catch (Exception ex) when (OperationFailure.Is(ex, CancellationToken.None))
         {
             clean = false;
         }
@@ -182,7 +183,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         {
             return await MetricsTokenDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Technitium metrics token declaration.".AsMemory(), ct).ConfigureAwait(false);
             return null;

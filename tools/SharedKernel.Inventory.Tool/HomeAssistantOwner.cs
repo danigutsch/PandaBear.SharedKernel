@@ -12,7 +12,7 @@ internal static class HomeAssistantOwner
     {
         var endpoint = new UriBuilder(site.Origin) { Scheme = site.Origin.Scheme == "https" ? "wss" : "ws", Port = site.Origin.Port, Path = "/api/websocket" };
         using var socket = new ClientWebSocket();
-        using var handler = DnsRecordOperator.Transport();
+        using var handler = OperatorHttp.Handler();
         using var transport = new HttpMessageInvoker(handler, disposeHandler: false);
         await socket.ConnectAsync(endpoint.Uri, transport, ct).ConfigureAwait(false);
         var session = new ApplianceSessionProtocol("home-assistant", new ApplianceJsonSocket(socket));

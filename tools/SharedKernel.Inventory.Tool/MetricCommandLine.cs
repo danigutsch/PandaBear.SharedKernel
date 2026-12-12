@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Text.Json;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
@@ -25,7 +26,7 @@ internal static class MetricCommandLine
 
     private static Command Operation(string name, string description, bool assess, Func<HttpMessageHandler>? openTransport, TimeProvider? clock)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Path to the versioned site YAML." };
+        var site = new SiteOption("Path to the versioned site YAML.");
         var service = new Option<string>("--service") { Required = true, Description = "VictoriaMetrics service ID." };
         var command = new Command(name, description) { site, service };
         command.SetAction((parsed, token) => Read(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), assess, openTransport, clock, token));
@@ -55,7 +56,7 @@ internal static class MetricCommandLine
         }
 
         var origin = MetricInspectionCommand.Origin(loaded.Value, service)!;
-        using var transport = (openTransport ?? OpenHandler)();
+        using var transport = (openTransport ?? OperatorHttp.Handler)();
         using var client = new HttpClient(transport, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(10) };
         var snapshot = await MetricSnapshotReader.Read(client, origin, service.Observations, token).ConfigureAwait(false);
         if (snapshot.TryGetError(out var error))
@@ -76,7 +77,4 @@ internal static class MetricCommandLine
         await output.Output.WriteLineAsync(json.AsMemory(), token).ConfigureAwait(false);
         return readings.Values.Any(sample => sample is null) ? 2 : 0;
     }
-
-    /// <summary>Creates the credential-free transport for the selected site endpoint.</summary>
-    internal static HttpClientHandler OpenHandler() => new() { AllowAutoRedirect = false, UseCookies = false };
 }

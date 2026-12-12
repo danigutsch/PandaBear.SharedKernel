@@ -1,5 +1,5 @@
 using SharedKernel.ConfigurationFiles.Yaml;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,7 +13,7 @@ internal sealed record VaultwardenSmokeSite(Uri Server, VaultwardenSmokeSso Sso,
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<VaultwardenSmokeSite> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "server", "sso"], ["webauthnRpId"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["server", "sso"], ["webauthnRpId"], ct).ConfigureAwait(false);
         var sso = Fields(root["sso"], "provider", "slug");
         return new(SmokeDeclaration.Origin(root["server"]), new(SmokeDeclaration.Origin(sso["provider"]), SmokeDeclaration.Identifier(sso["slug"], "sso.slug")),
             root.TryGetValue("webauthnRpId", out var rp) ? Host(rp) : null);

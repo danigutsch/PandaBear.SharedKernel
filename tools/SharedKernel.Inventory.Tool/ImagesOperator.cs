@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -18,9 +17,9 @@ internal sealed class ImagesOperator(Func<HttpMessageHandler>? openTransport = n
         {
             site = await ImagesSite.Read(command.Path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid images declaration: " + ex.Message : "Invalid images declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("images declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -31,7 +30,7 @@ internal sealed class ImagesOperator(Func<HttpMessageHandler>? openTransport = n
         }
 
         var asks = command.Action is ImagesAction.Published or ImagesAction.PinsUpdate || (command.Action == ImagesAction.PinsVerify && !command.Offline);
-        using var handler = asks ? (openTransport ?? DnsRecordOperator.Transport)() : null;
+        using var handler = asks ? (openTransport ?? OperatorHttp.Handler)() : null;
         using var http = handler is null ? null : new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var registry = http is null ? null : new RegistryClient(http, TimeSpan.FromSeconds(command.Seconds));
         switch (command.Action)

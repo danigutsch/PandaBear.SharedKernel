@@ -1,5 +1,5 @@
 using SharedKernel.ConfigurationFiles.Yaml;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 using static SharedKernel.Inventory.Tool.TechnitiumSiteFile;
 
 namespace SharedKernel.Inventory.Tool;
@@ -19,7 +19,7 @@ internal sealed record DhcpDeclaration(TechnitiumAdmin Admin, bool Cutover, bool
     /// <exception cref="FormatException">A field is missing, unknown, duplicated or malformed, or a reservation is unsafe.</exception>
     internal static async Task<DhcpDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await TechnitiumSiteFile.Read(path, ct, "version", "endpoint", "admin", "cutover", "listener", "scope").ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["endpoint", "admin", "cutover", "listener", "scope"], [], ct).ConfigureAwait(false);
         var listener = Fields(root["listener"], "hostNetwork", "publishedUdp67");
         return new(TechnitiumAdmin.Read(root["endpoint"], root["admin"]), Flag(root["cutover"]), Flag(listener["hostNetwork"]), Flag(listener["publishedUdp67"]), ReadScope(root["scope"]));
     }

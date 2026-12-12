@@ -11,7 +11,7 @@ internal static class MonitoringCommandLine
     /// <summary>Creates the monitoring verification command and its operator options.</summary>
     internal static Command Create(Func<HttpMessageHandler>? openTransport = null, HeartbeatOperator? heartbeat = null)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Path to the versioned site YAML." };
+        var site = new SiteOption("Path to the versioned site YAML.");
         var pair = new Option<string>("--pair") { Required = true, Description = "Monitoring pair identifier." };
         var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each application check.") { DefaultValueFactory = _ => 10 };
         var verify = new Command("verify", "Verify primary and standby Gatus and ntfy through their declared ingress and direct ports.") { site, pair, timeout };
@@ -42,7 +42,7 @@ internal static class MonitoringCommandLine
             return 1;
         }
 
-        using var client = new HttpClient((openTransport ?? Open)()) { Timeout = Timeout.InfiniteTimeSpan };
+        using var client = OperatorHttp.Client(openTransport);
         var failures = 0;
         foreach (var check in MonitoringCheck.For(pair))
         {
@@ -58,6 +58,4 @@ internal static class MonitoringCommandLine
 
         return failures == 0 ? 0 : 1;
     }
-
-    private static HttpClientHandler Open() => new() { AllowAutoRedirect = false, UseCookies = false };
 }

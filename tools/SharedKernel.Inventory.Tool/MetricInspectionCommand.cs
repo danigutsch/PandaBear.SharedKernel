@@ -11,7 +11,7 @@ internal static class MetricInspectionCommand
     /// <summary>Binds a native read to one declared store and the requested output format.</summary>
     internal static void Add(Command parent, Command command, Func<ParseResult, MetricInspection> getView, Func<HttpMessageHandler>? transport, bool allowJson = true)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Versioned site YAML." };
+        var site = new SiteOption("Versioned site YAML.");
         var service = new Option<string?>("--service") { Description = "Select a VictoriaMetrics service when multiple stores are declared." };
         var root = new Option<string?>("--root") { Description = "Site root containing mounted rule files. Defaults to the site file's directory." };
         var endpoint = new Option<string?>("--endpoint") { Description = "Explicit HTTP(S) transport endpoint for this invocation." };
@@ -51,7 +51,7 @@ internal static class MetricInspectionCommand
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("REJECTED: supply an absolute metrics endpoint.".AsMemory(), token).ConfigureAwait(false);
                 return 1;
             }
-            using var client = new HttpClient((transport ?? MetricCommandLine.OpenHandler)()) { Timeout = Timeout.InfiniteTimeSpan };
+            using var client = OperatorHttp.Client(transport);
             var runner = new MetricInspectionRunner(client, TimeSpan.FromSeconds(seconds), parsed.InvocationConfiguration.Output, parsed.InvocationConfiguration.Error);
             return await runner.Run(() => getView(parsed), choices[0], origin,
                 parsed.GetValue(root) ?? Path.GetDirectoryName(Path.GetFullPath(file))!,

@@ -44,6 +44,14 @@ internal sealed partial class K6ConfigurationJsonContext : JsonSerializerContext
   Validation beyond the JSON shape, such as `"version": 1` and the meaning of each value, stays with the caller, which
   reports it as `<relative path>: <JSON path> <problem>`.
 
+## Bounded configuration text
+
+`ConfigurationTextFile.Read(path, description, maxBytes, cancellationToken)` reads a small text file, such as a YAML
+declaration, before the caller parses it: at most `maxBytes` (a whole number of KiB), a leading UTF-8 byte order mark
+removed, and invalid UTF-8 refused. Both refusals are a `FormatException` whose message starts with `description`:
+`<description> is larger than <n> KiB.` or `<description> is not valid UTF-8.` I/O failures propagate as
+`IOException` or `UnauthorizedAccessException`.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.ConfigurationFiles`. C# namespace: `SharedKernel.ConfigurationFiles`. Assembly/project identity: `SharedKernel.ConfigurationFiles`.

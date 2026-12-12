@@ -26,7 +26,7 @@ internal static class RecordRunPush
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
             return response.IsSuccessStatusCode ? null : string.Create(CultureInfo.InvariantCulture, $"the store answered HTTP {(int)response.StatusCode}");
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             return ex is OperationCanceledException ? "the store did not answer in time" : "the store could not be reached";
         }

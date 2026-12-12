@@ -1,6 +1,5 @@
 using System.Net.Http.Headers;
 using System.Text;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -42,27 +41,21 @@ internal sealed class SmokeClient(HttpClient http, TimeSpan deadline, string age
 
     private async Task<SmokeAnswer> Send(HttpMethod method, Uri url, HttpContent? content, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(deadline);
-        try
+        using var request = new HttpRequestMessage(method, url) { Content = content };
+        request.Headers.UserAgent.Add(new ProductInfoHeaderValue(agent, "1"));
+        foreach (var (name, value) in headers ?? new Dictionary<string, string>())
         {
-            using var request = new HttpRequestMessage(method, url) { Content = content };
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue(agent, "1"));
-            foreach (var (name, value) in headers ?? new Dictionary<string, string>())
-            {
-                request.Headers.TryAddWithoutValidation(name, value);
-            }
+            request.Headers.TryAddWithoutValidation(name, value);
+        }
 
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-            var bytes = await BoundedReader.ReadContent(response.Content, maxBytes, limit.Token).ConfigureAwait(false);
-            var cookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? values.Select(static value => Pair(value)).ToArray() : [];
-            var location = response.Headers.Location is { IsAbsoluteUri: false } relative ? new Uri(url, relative) : response.Headers.Location;
-            return new((int)response.StatusCode, location, bytes is null ? string.Empty : Encoding.UTF8.GetString(bytes), cookies, Received(response), bytes);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
-        {
-            return SmokeAnswer.Silent;
-        }
+        return await OperatorHttp.TrySend(http, request, deadline, _ => maxBytes, (response, bytes) => Answer(url, response, bytes), ct).ConfigureAwait(false) ?? SmokeAnswer.Silent;
+    }
+
+    private static SmokeAnswer Answer(Uri url, HttpResponseMessage response, byte[]? bytes)
+    {
+        var cookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? values.Select(static value => Pair(value)).ToArray() : [];
+        var location = response.Headers.Location is { IsAbsoluteUri: false } relative ? new Uri(url, relative) : response.Headers.Location;
+        return new((int)response.StatusCode, location, bytes is null ? string.Empty : Encoding.UTF8.GetString(bytes), cookies, Received(response), bytes);
     }
 
     private static Dictionary<string, string> Received(HttpResponseMessage response)

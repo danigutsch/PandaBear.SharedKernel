@@ -273,7 +273,7 @@ public sealed class AuthentikAuditTests
     {
         using var f = new AuthentikFixture();
         await File.WriteAllBytesAsync(f.PathOf("private-authentik.yml"), [0xFF, 0xFE, 0xFD], TestContext.Current.CancellationToken);
-        (await f.Run("audit", "verify", declared: false)).Output.ShouldContain("Invalid Authentik site declaration.", StringComparison.Ordinal);
+        (await f.Run("audit", "verify", declared: false)).Output.ShouldContain("Invalid Authentik site declaration: The declaration is not valid UTF-8.", StringComparison.Ordinal);
         File.Delete(f.PathOf("private-authentik.yml"));
         Directory.CreateDirectory(f.PathOf("private-authentik.yml"));
         (await f.Run("audit", "verify", declared: false)).Output.ShouldContain("Invalid Authentik site declaration.", StringComparison.Ordinal);

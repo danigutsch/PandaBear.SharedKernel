@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -9,18 +10,12 @@ internal static class DhcpCommandLine
     internal static void Add(Command parent, DhcpOperator? operation = null)
     {
         var controller = operation ?? new();
-        foreach (var verb in new[] { "summary", "plan", "verify", "apply" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned DHCP declaration." };
-            var command = new Command(verb, verb switch
-            {
-                "summary" => "Print the validated declaration without contacting any server.",
-                "plan" => "Read the server and list what apply would change without changing it.",
-                "verify" => "Fail on drift, or on a scope that exists before the declared cutover.",
-                _ => "Create or converge the scope and its reservations when the declaration sets cutover: true, then read it again."
-            }) { site };
-            command.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, verb, args.GetRequiredValue(site), ct));
-            parent.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(parent, "Private versioned DHCP declaration.",
+        [
+            new("summary", "Print the validated declaration without contacting any server."),
+            new("plan", "Read the server and list what apply would change without changing it."),
+            new("verify", "Fail on drift, or on a scope that exists before the declared cutover."),
+            new("apply", "Create or converge the scope and its reservations when the declaration sets cutover: true, then read it again."),
+        ], (args, verb, site, ct) => controller.Run(args.InvocationConfiguration, verb, site, ct));
     }
 }

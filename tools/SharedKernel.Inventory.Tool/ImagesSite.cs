@@ -11,7 +11,7 @@ internal sealed record ImagesSite(string Directory, ImagePinsSection? Pins, stri
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous or holds an unknown or invalid value.</exception>
     internal static async Task<ImagesSite> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version"], ["pins", "published", "parity"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, [], ["pins", "published", "parity"], ct).ConfigureAwait(false);
         return root.Count == 1
             ? throw new FormatException("Declare at least one of pins, published and parity.")
             : new(Path.GetDirectoryName(Path.GetFullPath(path))!,

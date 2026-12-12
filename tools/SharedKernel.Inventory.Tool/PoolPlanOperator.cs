@@ -14,9 +14,9 @@ internal static class PoolPlanOperator
             var bytes = await PolicyInputFile.Read(input, true, ct, openStandardInput).ConfigureAwait(false);
             plan = PoolPlanner.Plan(PoolPlanReader.Read(PolicyNodes.FromJson(bytes))).ToJsonString();
         }
-        catch (Exception exception) when (AccessInputFailure.Handles(exception))
+        catch (Exception exception) when (InputFailure.Handles(exception))
         {
-            return await AccessInputFailure.Report(io, "pool plan input", exception, ct).ConfigureAwait(false);
+            return await InputFailure.Report(io, "pool plan input", exception, ct).ConfigureAwait(false);
         }
 
         await io.Output.WriteLineAsync(plan.AsMemory(), ct).ConfigureAwait(false);

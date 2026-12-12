@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Security.Cryptography;
-using System.Text;
 using SharedKernel.Cryptography;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
@@ -30,9 +29,9 @@ internal sealed class VaultwardenOperator(Func<HttpMessageHandler>? openTranspor
         {
             site = await VaultwardenSiteReader.Read(request.Declaration, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid vault declaration: " + ex.Message : "Invalid vault declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("vault declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -62,7 +61,7 @@ internal sealed class VaultwardenOperator(Func<HttpMessageHandler>? openTranspor
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(deadline);
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(60) };
             return await new VaultwardenReconciliation(new VaultwardenApi(http, site.Origin, site.DeviceId), site, values, selfTest ?? CryptographySelfTest.Passes)
                 .Execute(io.Output, verb, timeout.Token).ConfigureAwait(false);
@@ -82,7 +81,7 @@ internal sealed class VaultwardenOperator(Func<HttpMessageHandler>? openTranspor
             await io.Error.WriteLineAsync("A cryptographic check failed; stopped without further changes.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return 1;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync("The server did not confirm the declared state.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return 1;

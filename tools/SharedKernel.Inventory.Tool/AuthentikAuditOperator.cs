@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
@@ -18,24 +19,22 @@ internal sealed class AuthentikAuditOperator(Func<HttpMessageHandler>? openTrans
     internal static void AddCommands(Command parent, AuthentikAuditOperator? operation = null)
     {
         var worker = operation ?? new();
-        foreach (var verb in new[] { "verify", "export" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned Authentik declaration with an audit section and an API token reference." };
-            var output = new Option<string?>("--output") { Description = "Write the export to this file, atomically and readable only by its owner, instead of standard output." };
-            var command = new Command(verb, verb == "verify"
-                ? "List every audited kind read-only and exit 1 when an object is neither declared, recorded live-only nor managed by Authentik."
-                : "Export kind, identity, owner and verdict of every audited object as JSON. Never exports an object.") { site };
-            if (verb == "export")
+        var output = new Option<string?>("--output") { Description = "Write the export to this file, atomically and readable only by its owner, instead of standard output." };
+        DeclaredStateCommand.Add(parent, "Private versioned Authentik declaration with an audit section and an API token reference.",
+        [
+            new("verify", "List every audited kind read-only and exit 1 when an object is neither declared, recorded live-only nor managed by Authentik."),
+            new("export", "Export kind, identity, owner and verdict of every audited object as JSON. Never exports an object."),
+        ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("audit", static declared => declared.Audit is not null, AuthentikRole.Operator),
+            (api, declared, token) => verb == "verify"
+                ? Verify(args.InvocationConfiguration.Output, api, declared.Audit!, token)
+                : Export(args.InvocationConfiguration, api, declared.Audit!, args.GetValue(output), token), ct),
+            (verb, command) =>
             {
-                command.Options.Add(output);
-            }
-
-            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("audit", static declared => declared.Audit is not null, AuthentikRole.Operator),
-                (api, declared, token) => verb == "verify"
-                    ? Verify(args.InvocationConfiguration.Output, api, declared.Audit!, token)
-                    : Export(args.InvocationConfiguration, api, declared.Audit!, args.GetValue(output), token), ct));
-            parent.Subcommands.Add(command);
-        }
+                if (verb == "export")
+                {
+                    command.Options.Add(output);
+                }
+            });
     }
 
     private static async Task<int> Verify(TextWriter output, AuthentikApi api, AuthentikAuditDeclaration audit, CancellationToken ct)

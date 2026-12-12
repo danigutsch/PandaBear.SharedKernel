@@ -9,7 +9,7 @@ internal static class StandbyAccessReader
     /// <exception cref="FormatException">The declaration is incomplete, ambiguous or holds an unknown or invalid value.</exception>
     internal static async Task<StandbyAccessDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await AccessDeclarationFile.Root(path, ["observed", "serviceTypes", "tlsModes", "bindKeys", "policy"], [], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.ReadNodes(path, ["observed", "serviceTypes", "tlsModes", "bindKeys", "policy"], [], ct).ConfigureAwait(false);
         var policy = PolicyNodes.Object(PolicyNodes.Get(root, "policy"), "policy");
         if (policy.Count == 0)
         {

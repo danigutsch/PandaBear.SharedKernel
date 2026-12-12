@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -15,18 +16,12 @@ internal sealed class ImmichAdminOperator(Func<HttpMessageHandler>? openTranspor
     internal static void AddCommands(Command parent, ImmichAdminOperator? operation = null)
     {
         var worker = operation ?? new();
-        foreach (var verb in new[] { "plan", "verify", "apply" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned Immich declaration with an admin section." };
-            var command = new Command(verb, verb switch
-            {
-                "plan" => "List what apply would change, including creating the first administrator. Only reads.",
-                "verify" => "Fail when the administrator does not exist or any declared value differs. Only reads.",
-                _ => "Create the first administrator when none exists, converge the declared settings, then read again and require a match."
-            }) { site };
-            command.SetAction((args, ct) => worker.Run(args.InvocationConfiguration, verb, args.GetRequiredValue(site), ct));
-            parent.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(parent, "Private versioned Immich declaration with an admin section.",
+        [
+            new("plan", "List what apply would change, including creating the first administrator. Only reads."),
+            new("verify", "Fail when the administrator does not exist or any declared value differs. Only reads."),
+            new("apply", "Create the first administrator when none exists, converge the declared settings, then read again and require a match."),
+        ], (args, verb, site, ct) => worker.Run(args.InvocationConfiguration, verb, site, ct));
     }
 
     private static string? NeedsAdmin(ImmichSite site) => site.Admin is null ? "has no admin section." : null;

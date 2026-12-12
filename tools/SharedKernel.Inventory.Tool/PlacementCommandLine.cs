@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -8,7 +9,7 @@ internal static class PlacementCommandLine
     /// <summary>Creates the <c>placement</c> command.</summary>
     internal static Command Create()
     {
-        var site = SmokeOptions.Site("Versioned declaration with the three hosts, the facts of every service and where each is declared to run.");
+        var site = new SiteOption("Versioned declaration with the three hosts, the facts of every service and where each is declared to run.");
         var mode = new Option<string?>("--mode") { Description = "Override the declared mode for this run." };
         mode.AcceptOnlyFromAmong(PlacementModes.Names);
         var json = new Option<bool>("--json") { Description = "Write JSON instead of text." };

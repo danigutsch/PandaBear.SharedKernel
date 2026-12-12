@@ -1,6 +1,6 @@
 using SharedKernel.ConfigurationFiles.Yaml;
 using static SharedKernel.Inventory.Tool.EndpointDeclaration;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 

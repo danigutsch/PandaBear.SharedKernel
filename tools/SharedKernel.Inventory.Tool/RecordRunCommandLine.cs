@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,7 +14,7 @@ internal static class RecordRunCommandLine
     internal static void Add(Command parent, Func<HttpMessageHandler>? openTransport, TimeProvider? clock, RecordRunOperator? operation = null)
     {
         var controller = operation ?? new(openTransport, clock);
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned apply-record declaration." };
+        var site = new SiteOption("Private versioned apply-record declaration.");
         var exit = new Option<int>("--exit-code") { Required = true, Description = "The exit code the lane ended with, 0 to 255." };
         var lane = new Option<string?>("--lane") { Description = "The lane. Without it the lane is the playbook of the command given after --." };
         var noPush = new Option<bool>("--no-push") { Description = "Write the state file only." };

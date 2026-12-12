@@ -12,7 +12,7 @@ internal static class RecoveryTransport
     {
         if (address is null)
         {
-            return DnsRecordOperator.Transport();
+            return OperatorHttp.Handler();
         }
 
         using var trust = EndpointTrust.Open(null);

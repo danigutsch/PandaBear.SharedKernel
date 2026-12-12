@@ -30,7 +30,7 @@ internal sealed class HeartbeatOperator(Func<HttpMessageHandler>? openTransport 
         {
             site = await HeartbeatDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid heartbeat declaration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;

@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Net;
-using System.Text;
 using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
@@ -16,7 +15,7 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
     internal static void AddCommand(Command parent, RecoveryOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the existing test identities and data that are read.");
+        var site = new SiteOption("Private versioned declaration of the existing test identities and data that are read.");
         var service = new Option<string>("--service") { Required = true, Description = "The recovered service to read: authentik or vaultwarden. OpenCloud is read by 'opencloud restore verify'." };
         service.AcceptOnlyFromAmong("authentik", "vaultwarden");
         var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each request.") { DefaultValueFactory = _ => 20 };
@@ -72,9 +71,9 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
         {
             return await RecoverySite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid recovery declaration: " + ex.Message : "Invalid recovery declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("recovery declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

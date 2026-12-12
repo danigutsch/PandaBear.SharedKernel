@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -17,7 +18,7 @@ internal static class CatalogCommandLine
 
     private static Command Leaf(string name, string description, Func<GeneratorSite, CancellationToken, Task<GeneratedFile>> build)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned declaration with the section of this page." };
+        var site = new SiteOption("Private versioned declaration with the section of this page.");
         var check = new Option<bool>("--check") { Description = "Exit 1 when the committed page differs from a fresh render. Writes nothing." };
         var command = new Command(name, description) { site, check };
         command.SetAction((parsed, ct) => GeneratorOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), parsed.GetValue(check), declared => build(declared, ct), ct));

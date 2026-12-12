@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool;
@@ -11,8 +10,7 @@ internal static class PoolPlanReader
     internal static PoolPlanInput Read(JsonNode? root)
     {
         var document = PoolPlanFields.Record(root, "The pool plan input", ["version", "pool", "disks", "pools", "importable"], []);
-        var version = PolicyNodes.Get(document, "version");
-        if (PolicyNodes.Kind(version) != JsonValueKind.Number || PolicyNodes.Number(version) != 1)
+        if (!DeclarationFile.IsVersionOne(PolicyNodes.Get(document, "version")))
         {
             throw new FormatException("The pool plan input must declare version 1.");
         }

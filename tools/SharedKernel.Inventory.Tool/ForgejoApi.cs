@@ -1,8 +1,6 @@
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.Forgejo;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -41,7 +39,7 @@ internal sealed class ForgejoApi
         request.Headers.Authorization = authorization;
         if (body is not null)
         {
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+            request.Content = OperatorHttp.Json(body);
         }
 
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -87,8 +85,7 @@ internal sealed class ForgejoApi
 
     private static async Task<JsonNode?> Read(HttpResponseMessage response, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadContent(response.Content, MaxBytes, ct).ConfigureAwait(false) ?? throw Malformed();
-        return bytes.Length == 0 ? null : JsonNode.Parse(bytes);
+        return await OperatorHttp.ReadJson(response, MaxBytes, Malformed, ct).ConfigureAwait(false);
     }
 
     private static InvalidDataException Malformed() => new("The Forgejo response was incomplete, oversized or not in the documented shape.");

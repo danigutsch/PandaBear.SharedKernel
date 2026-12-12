@@ -1,4 +1,4 @@
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,7 +13,7 @@ internal sealed record FirmwareRoster(int StaleAfterDays, IReadOnlyList<Firmware
     /// <exception cref="FormatException">A key is missing or unknown, or a device is incomplete or malformed; the message names the device by its position.</exception>
     internal static async Task<FirmwareRoster> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "devices", "staleAfterDays"], [], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["devices", "staleAfterDays"], [], ct).ConfigureAwait(false);
         var devices = new List<FirmwareDevice>();
         foreach (var (index, item) in Items(root["devices"]).Index())
         {

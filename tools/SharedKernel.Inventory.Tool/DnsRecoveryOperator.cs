@@ -29,7 +29,7 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
         {
             site = await DnsRecoveryDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid recovery DNS declaration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -62,7 +62,7 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
     {
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = admin.Origin };
             var session = new TechnitiumApi(http);
             await session.Login(admin.User, password, ct).ConfigureAwait(false);
@@ -94,7 +94,7 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
             return TechnitiumPrivilegeRefusal.ExitCode;
         }
 
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync(Failed.AsMemory(), ct).ConfigureAwait(false);
             return 1;

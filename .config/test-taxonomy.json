@@ -65,6 +65,7 @@
     {"path":"src/SharedKernel/SharedKernel.Domain.SourceGenerator/SharedKernel.Domain.SourceGenerator.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Domain/SharedKernel.Domain.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Encodings/SharedKernel.Encodings.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.EntityFrameworkCore.Analyzers/SharedKernel.EntityFrameworkCore.Analyzers.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.EntityFrameworkCore.Npgsql/SharedKernel.EntityFrameworkCore.Npgsql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
@@ -749,12 +750,20 @@
       ]
     },
     {
+      "path": "tests/SharedKernel.Custody.Tests.Component/SharedKernel.Custody.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj","type":"Component","dependency":"in-process","capabilities":["SiteCustody"],"lane":"library"}
+      ]
+    },
+    {
       "path": "tests/SharedKernel.ServiceRecovery.Tool.Tests.Component/SharedKernel.ServiceRecovery.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
       "migrationException": "The recovery command validates its arguments and its engine contract in one process.",
       "seams": [
         {"sut":"tools/SharedKernel.ServiceRecovery.Tool/SharedKernel.ServiceRecovery.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"},
-        {"sut":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"}
       ]
     },
     {

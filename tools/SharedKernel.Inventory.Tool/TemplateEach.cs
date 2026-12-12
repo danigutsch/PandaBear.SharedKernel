@@ -1,5 +1,5 @@
 using SharedKernel.ConfigurationFiles.Yaml;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -21,14 +21,14 @@ internal static class TemplateEach
 
     /// <summary>Reads the value that <c>include</c> names.</summary>
     /// <exception cref="FormatException">The source is malformed.</exception>
-    /// <exception cref="CustodyRefusal">A source cannot be read.</exception>
+    /// <exception cref="CustodyRefusalException">A source cannot be read.</exception>
     internal static object? Include(YamlValue node) => TemplateSource.Value(node.Entries[0].Value);
 
     /// <summary>Evaluates the mapping that <c>each</c> holds.</summary>
     /// <param name="node">The mapping with <c>from</c> and <c>as</c>.</param>
     /// <param name="outer">The scope of the enclosing row, or <see langword="null"/> at the top.</param>
     /// <exception cref="FormatException">The template is malformed, nests too deeply, or a lookup does not find exactly one row.</exception>
-    /// <exception cref="CustodyRefusal">A source cannot be read.</exception>
+    /// <exception cref="CustodyRefusalException">A source cannot be read.</exception>
     internal static List<object?> Evaluate(YamlValue node, TemplateScope? outer)
     {
         if (Depth(outer) >= MaxDepth)

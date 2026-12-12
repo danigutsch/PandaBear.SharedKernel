@@ -15,7 +15,7 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
     internal static void AddCommands(Command parent, OpenCloudHost host)
     {
         var controller = new OpenCloudRestoreOperator(host);
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned restored-instance declaration." };
+        var site = new SiteOption("Private versioned restored-instance declaration.");
         var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var verify = new Command("verify", "Log in to the restored instance, require a named account, drives and the declared files with their exact content.") { site, timeout };
         verify.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetValue(timeout), ct));
@@ -29,7 +29,7 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
         {
             site = await OpenCloudRestoreSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await OpenCloudHost.Refuse(io, "Invalid OpenCloud restore declaration.", ct).ConfigureAwait(false);
             return 1;
@@ -80,7 +80,7 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
             await OpenCloudHost.Report(io, $"ok: {site.Account} authenticated, {verdict.Drives} drive(s) served, {verdict.Verified} declared file(s) verified", ct).ConfigureAwait(false);
             return 0;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await OpenCloudHost.Refuse(io, "FAIL The restored instance did not give a recognisable answer, so nothing was proven.", ct).ConfigureAwait(false);
             return 1;

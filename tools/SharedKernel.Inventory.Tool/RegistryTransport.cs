@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,30 +15,20 @@ internal sealed class RegistryTransport(HttpClient http, TimeSpan deadline)
     /// <returns>The reply, or <see langword="null"/> when there was none within the deadline.</returns>
     internal async Task<RegistryReply?> Send(HttpMethod method, Uri url, string? bearer, string? accept, int maxBody, CancellationToken ct)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(deadline);
-        try
+        using var request = new HttpRequestMessage(method, url);
+        request.Headers.UserAgent.Add(new ProductInfoHeaderValue("inventory-images", "1"));
+        if (accept is not null)
         {
-            using var request = new HttpRequestMessage(method, url);
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("inventory-images", "1"));
-            if (accept is not null)
-            {
-                request.Headers.TryAddWithoutValidation("Accept", accept);
-            }
-
-            if (bearer is not null)
-            {
-                request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + bearer);
-            }
-
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-            var body = maxBody > 0 ? await BoundedReader.ReadContent(response.Content, maxBody, limit.Token).ConfigureAwait(false) : null;
-            return new((int)response.StatusCode, Header(response, "WWW-Authenticate"), Header(response, "Docker-Content-Digest"), Header(response, "ETag"), body);
+            request.Headers.TryAddWithoutValidation("Accept", accept);
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
+
+        if (bearer is not null)
         {
-            return null;
+            request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + bearer);
         }
+
+        return await OperatorHttp.TrySend(http, request, deadline, _ => maxBody > 0 ? maxBody : null,
+            static (response, body) => new RegistryReply((int)response.StatusCode, Header(response, "WWW-Authenticate"), Header(response, "Docker-Content-Digest"), Header(response, "ETag"), body), ct).ConfigureAwait(false);
     }
 
     private static string Header(HttpResponseMessage response, string name)
