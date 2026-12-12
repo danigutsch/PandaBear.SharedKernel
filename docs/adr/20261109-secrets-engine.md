@@ -1,6 +1,6 @@
 # Secrets engine and tool
 
-Date: 2026-11-09, amended 2026-11-17. Status: accepted.
+Date: 2026-11-09. Status: accepted.
 
 Repositories that keep secrets in git encrypt them with [age](https://age-encryption.org) and [SOPS](https://getsops.io). Three
 questions recur and are easy to get wrong: is this recipient a public key or a private identity, does this file open for exactly the
@@ -16,9 +16,9 @@ lays out. The [engine README](../../src/SharedKernel/SharedKernel.Secrets/README
 - **Run the programs; implement no cryptography.** The engine runs `age`, `age-keygen`, and `sops` and adds no NuGet package, direct or
   transitive, beyond SharedKernel libraries. The core holds what needs no program and defines the `IAgeTool` and `ISopsTool` seams; each
   program has its own provider library, so a consumer that only verifies references neither.
-- **Read recipients with a purpose-built reader, not a YAML library.** `sops.age[].recipient` is the only metadata the checks need. The
-  reader handles the subset SOPS writes, converts it to JSON, reuses the JSON reader, and fails closed: anything else is an error, never an
-  empty recipient list.
+- **Read recipients without a third-party YAML library.** `sops.age[].recipient` is the only metadata the checks need. A line scan finds
+  the one `sops:` block, the repository's reader in `SharedKernel.ConfigurationFiles.Yaml` parses it, and a SOPS layer accepts only the
+  subset SOPS writes. The reader fails closed: anything else is an error, never an empty recipient list.
 - **Judge files by name inside a rule's scope.** Every regular file inside the scope of a creation rule must be named `*.sops.*`, or
   `verify` exits 2 and lists it as not judged. There is no content sniffing and no ignore list in scope.
 - **A pass says "labels consistent", never "verified".** A static check cannot bind an X25519 label to its stanza, so a label is proven
@@ -35,24 +35,24 @@ lays out. The [engine README](../../src/SharedKernel/SharedKernel.Secrets/README
 ## Rejected alternatives
 
 - In-process cryptography or an age or SOPS library: it would add a dependency and its transitive packages to a security tool.
-- A YAML library for the metadata: the same dependency cost, and it parses far more than the checks trust.
-- Detecting SOPS files by content inside a rule's scope. The fourth, fifth, and sixth reviews each found a spelling go-yaml reads that
-  the detector missed, the last a base64-encoded `sops` key with none of its letters in the file, so content inspection cannot be made
-  airtight.
+- A third-party YAML library for the metadata: the same dependency cost, and it parses far more than the checks trust.
+- Detecting SOPS files by content inside a rule's scope. go-yaml reads spellings that a detector misses, such as a base64-encoded `sops`
+  key with none of its letters in the file, so content inspection cannot be made airtight.
 - `sops edit` on its own: it decrypts to a file under `TMPDIR`, which can be on a disk.
 
 ## Cost
 
 - The supply chain of `age` and `sops` moves to the machine: pin and verify the programs where you install them.
-- The repository owns the SOPS YAML subset reader, a second YAML reader beside `SharedKernel.ConfigurationFiles`.
+- The repository owns the SOPS subset layer and the YAML reader under it; a change to that reader can change which encrypted files the
+  engine accepts.
 - A `.gitkeep`, a README, or any other non-secret file in a scoped directory must be renamed or moved out.
 - `edit` needs a memory-backed file system, which Windows and macOS do not offer, and a tmpfs can still be written to swap.
 - Where the platform cannot exchange names, a change made between the final comparison and the rename is lost.
 
 ## Deferred
 
-- Extracting the vault manager's redaction and PEM helpers. Bech32 has moved to `SharedKernel.Encodings`, which this library and the
-  vault manager share.
+- Extracting the vault manager's redaction and PEM helpers into a shared library. `SharedKernel.Encodings` holds the Bech32 code that
+  this library and the vault manager share.
 - Byte input and output in `SharedKernel.Processes`, once a second engine needs it, so `SystemToolRunner` can move there.
 - An `edit` for systems without a memory-backed file system, such as Windows and macOS.
 - dotenv, ini, and binary SOPS formats; SOPS key groups with thresholds beyond listing their holders.

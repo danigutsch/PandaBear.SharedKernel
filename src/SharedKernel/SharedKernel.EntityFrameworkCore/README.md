@@ -42,7 +42,7 @@ Three ways to remove per-context configuration boilerplate were compared:
 
 The decision is explicit composition. The boilerplate a generator or code fix would remove is a context's constructor parameter and the loop that calls `ConfigureConventions` and `ConfigureModel`; this repository has nine such contexts, all in test projects, none in `src` or `samples`, and the baselines reduce the per-context wiring to one registration line per side. That is not enough repeated, real boilerplate to justify a generated or scaffolded file, and generated configuration would hide the option a reader needs to see. Revisit the decision when a consuming repository reports repeated partial contexts that the baselines do not cover.
 
-To migrate a context that implements `IDbContextConfiguration<TContext>` for the baseline behavior, delete the tracking option from that implementation and register the matching baseline before it. Implementations that set other options or model configuration stay unchanged.
+A context whose `IDbContextConfiguration<TContext>` sets the tracking option itself can leave it out and register the matching baseline before the implementation instead; other options and model configuration stay in the implementation.
 
 ## Install and example
 

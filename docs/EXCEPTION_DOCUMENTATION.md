@@ -17,4 +17,4 @@ The compiler checks XML structure/references and configured missing-public-docum
 
 Reference: [Microsoft recommended XML documentation tags](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/xmldoc/recommended-tags).
 
-Reviewed 2026-10-20. Library maintainers own this guidance and its enforcement boundaries.
+Library maintainers own this guidance and its enforcement boundaries.

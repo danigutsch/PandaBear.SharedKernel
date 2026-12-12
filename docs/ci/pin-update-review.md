@@ -24,4 +24,4 @@ Restore the previous reviewed pin when an update fails before rollout. After per
 
 Reference: [GitHub secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use).
 
-Reviewed 2026-10-20. Library maintainers own this guidance and its enforcement boundaries.
+Library maintainers own this guidance and its enforcement boundaries.

@@ -2,11 +2,11 @@
 
 Date: 2026-11-22. Status: accepted.
 
-Both ViajantesTurismo applications sell tours and build their public pages from content sections. ViajantesTurismo V2 keeps a tour
-model and a page-section model in its site context; the original application keeps a catalog tour and a plain-text page body. The two
-tour models conflict: duration is nights in one and days in the other, publication is per aggregate in one and per translation in the
-other, the itinerary is plain text in one and structured in the other, and one requires four fixed prices while the other has an
-optional typed list. This record decides how SharedKernel models what they share, building on the BuildingBlocks package of
+Two ViajantesTurismo applications sell tours and build their public pages from content sections. One keeps a tour model and a
+page-section model in its site context; the other keeps a catalog tour and a plain-text page body. The two tour models conflict:
+duration is nights in one and days in the other, publication is per aggregate in one and per translation in the other, the
+itinerary is plain text in one and structured in the other, and one requires four fixed prices while the other has an optional
+typed list. This record decides how SharedKernel models what they share, building on the BuildingBlocks package of
 [ADR-022](20260621-split-sharedkernel-domain-and-building-blocks.md).
 
 ## Decision

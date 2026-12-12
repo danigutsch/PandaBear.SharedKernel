@@ -41,8 +41,8 @@ tested target for token exchange.
 - `AddBlazorServerCurrentUser()`: lets the handlers find the user of a Blazor Server circuit, where no HTTP request is
   current, by publishing the circuit's services to handlers created by `IHttpClientFactory`.
 - `IUserSessionLock`: serializes refresh, exchange and sign-out per session. The default locks in-process. Register a
-  distributed implementation (for example a PostgreSQL advisory lock) when one session's requests can reach several
-  instances at once.
+  distributed implementation (for example a PostgreSQL advisory lock) before `AddUserTokenManagement` when one session's
+  requests can reach several instances at once.
 - `IUserTokenCacheConcurrency`: register a singleton adapter for the same cache backing store to make refresh writes
   and cleanup atomic across processes. The protected value read under the session lock serves as the opaque version.
   Atomically update a matching, active entry with its original session expiration, and delete a matching entry only.
@@ -118,32 +118,6 @@ The `sharedkernel.bff.session_ticket.failures` counter has one dimension named
 An unreadable cached ticket counts as an `unprotect` failure. A failed cleanup counts separately as
 `cache_remove`. Successful operations, normal misses, expired tickets, and cancellation do not increment
 the counter.
-
-## Migrating the ViajantesTurismo Management BFF off Duende
-
-The old Management web project (`src/ViajantesTurismo.Management.Web`) is the behaviour reference. Each class maps to this
-package as follows.
-
-| Old repository | This package |
-| --- | --- |
-| `ProtectedDistributedTicketStore` | `ServerSideTicketStore` via `AddServerSideTicketStore(configure: o => { o.KeyPrefix = "management-ticket:"; o.AbsoluteLifetime = TimeSpan.FromHours(8); })`. Keys are still 32 random bytes, Base64Url, behind a prefix; protection is still key-bound; unreadable or expired tickets are still removed. The Data Protection purpose changed, so existing sessions sign in once more after the switch. |
-| `ManagementCookieTicketCacheEntry` (EF entity of the PostgreSQL-backed cache) | Unchanged: it is the storage of the application's `IDistributedCache`, which both stores keep using. |
-| `ProtectedDistributedUserTokenStore` (Duende `IUserTokenStore`, ~530 lines) | `UserTokenManager`. One protected token set per session replaces Duende's per-scope/resource entries: per-resource tokens come from token exchange. The `:revoked` marker and `ClearAll` become `SignOut`, which removes the tokens under the session lock. `ExecuteForActiveSession` is internal locking. DPoP stays unsupported. |
-| PostgreSQL advisory lock inside `ProtectedDistributedUserTokenStore` | An application `IUserSessionLock` built on `SharedKernel.Npgsql`'s transaction advisory lock, registered before `AddUserTokenManagement`; or the in-process default when sessions stay on one instance. |
-| `ProtectedDistributedAudienceTokenStore` | Internal exchanged-token cache of `UserTokenManager`: same source-token fingerprint binding, refresh one minute before expiry (`RefreshBeforeExpiry`), expiry capped at the session's end, removal at sign-out. The fixed audience list becomes the audiences registered with `AddTokenExchangeHandler`. |
-| `KeycloakAudienceTokenExchangeHandler` and `AddKeycloakAudienceTokenExchangeHandler(audience)` | `AddTokenExchangeHandler(audience, scope: audience)`. The request, the answer checks (Bearer, `issued_token_type` access token, a different token, a positive lifetime) and the HTTPS token-endpoint rule are kept. Drop the preceding `AddUserAccessTokenHandler()`: the handler gets the user token itself. |
-| `ManagementAuthenticationDefaults.KeycloakTokenExchangeHttpClientName` (no redirects) | `UserTokenManagementDefaults.IdentityProviderHttpClientName`: no redirects, plus a timeout and no retry handlers. |
-| `ManagementTokenSession` and the `urn:viajantes:management:token-session-*` claims | Internal session reading of `BffClaimTypes.SessionId` and `BffClaimTypes.SessionExpiresAt`; lifetime from `UserTokenManagementOptions.SessionLifetime`. |
-| `ManagementOpenIdConnectEvents` (stores tokens on `TokenValidated`) | Built in: `AddUserTokenManagement` starts the session after a validated login. Remove `EventsType = typeof(ManagementOpenIdConnectEvents)`. A missing refresh token is now allowed; the session then ends when the access token expires. |
-| `ManagementCookieAuthenticationEvents` (cleanup on `SigningOut`) | Built in: cookie sign-out calls `UserTokenManager.SignOut`, which also revokes the refresh token. Remove `EventsType = typeof(ManagementCookieAuthenticationEvents)`. |
-| `AddOpenIdConnectAccessTokenManagement().AddBlazorServerAccessTokenManagement<ProtectedDistributedUserTokenStore>()` | `AddUserTokenManagement()` and `AddBlazorServerCurrentUser()`. |
-| `.AddUserAccessTokenHandler().AddKeycloakAudienceTokenExchangeHandler(ApiAudienceNames.Admin)` | `.AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin)` |
-
-The old tests map to `SharedKernel.AspNetCore.Authentication.Bff.Tests`: ticket store round trips, tampering and expiry
-(`ServerSideTicketStoreTests`); token storage, refresh, coalescing, rotation, failure and isolation (`UserTokenManagerTests`);
-exchange caching and answer validation (`TokenExchangeTests`); sign-out (`SignOutTests`); event wiring
-(`AuthenticationEventTests`); and the handlers (`TokenHandlerTests`, `CurrentUserAccessorTests`). Keep the old repository's
-PostgreSQL-hosted tests for the application's own lock and cache.
 
 ## Package identity and availability
 

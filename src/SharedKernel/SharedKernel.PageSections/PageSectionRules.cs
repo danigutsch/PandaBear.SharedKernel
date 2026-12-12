@@ -1,6 +1,6 @@
 namespace SharedKernel.PageSections;
 
-/// <summary>The limits of page sections. The defaults are ViajantesTurismo V2's.</summary>
+/// <summary>The limits of page sections, with defaults that suit a public content site.</summary>
 public sealed class PageSectionRules
 {
     private readonly int _maxSections = 60;

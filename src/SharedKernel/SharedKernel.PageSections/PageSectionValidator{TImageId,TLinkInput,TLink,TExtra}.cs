@@ -5,7 +5,7 @@ using SharedKernel.Results;
 
 namespace SharedKernel.PageSections;
 
-/// <summary>Validates one section, ViajantesTurismo V2's rules. Messages never echo the input.</summary>
+/// <summary>Validates one section against the section rules. Messages never echo the input.</summary>
 /// <typeparam name="TImageId">The image id type.</typeparam>
 /// <typeparam name="TLinkInput">The application's raw link target.</typeparam>
 /// <typeparam name="TLink">The application's validated link target.</typeparam>
