@@ -20,16 +20,6 @@ internal static class ErrorCatalogModelBuilder
             ["Unavailable"] = ("Unavailable", "unavailable"),
         };
 
-    private static readonly Dictionary<string, string> InvalidFieldTemplates
-        = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["Required"] = "{label} is required.",
-            ["TooLong"] = "{label} cannot exceed {maxLength} characters.",
-            ["TooShort"] = "{label} must be at least {minLength} characters.",
-            ["NotDefined"] = "{label} must be a defined selection.",
-            ["OutOfRange"] = "{label} must be between {minimum} and {maximum}.",
-        };
-
     public static ImmutableArray<ErrorCatalogEntryModel> Build(
         ClassDeclarationSyntax classDeclaration,
         SemanticModel semanticModel,
@@ -127,12 +117,11 @@ internal static class ErrorCatalogModelBuilder
 
     private static string? DetailTemplate(InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod, out string status, out string code)
     {
-        if (InvalidFieldTemplates.TryGetValue(invokedMethod.Name, out var template)
-            && string.Equals(invokedMethod.ContainingType.ToDisplayString(), "SharedKernel.Results.InvalidField", StringComparison.Ordinal))
+        if (ErrorDetailTemplate.ForInvalidField(invocation, invokedMethod) is { } invalidFieldTemplate)
         {
             status = "Invalid";
             code = "invalid";
-            return RenderInvalidField(template, invocation, invokedMethod);
+            return invalidFieldTemplate;
         }
 
         if (!IsResultFactory(invokedMethod, out status, out code))
@@ -140,37 +129,7 @@ internal static class ErrorCatalogModelBuilder
             return null;
         }
 
-        var detailExpression = FindArgumentExpression(invocation, invokedMethod, "detail");
-        return detailExpression is null ? null : RenderTemplate(detailExpression);
-    }
-
-    private static string RenderInvalidField(string template, InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod)
-    {
-        var builder = new System.Text.StringBuilder(template);
-        foreach (var parameter in invokedMethod.Parameters)
-        {
-            var argument = FindArgumentExpression(invocation, invokedMethod, parameter.Name);
-            if (string.Equals(parameter.Name, "label", StringComparison.Ordinal)
-                && (argument is null || argument.IsKind(SyntaxKind.NullLiteralExpression)))
-            {
-                argument = FindArgumentExpression(invocation, invokedMethod, "field");
-            }
-
-            builder.Replace("{" + parameter.Name + "}", argument is null ? "{" + parameter.Name + "}" : RenderArgument(argument));
-        }
-
-        return builder.ToString();
-    }
-
-    private static string RenderArgument(ExpressionSyntax expression)
-    {
-        return expression switch
-        {
-            LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression)
-                => Convert.ToString(literal.Token.Value, System.Globalization.CultureInfo.InvariantCulture) ?? literal.Token.Text,
-            LiteralExpressionSyntax or InterpolatedStringExpressionSyntax => RenderTemplate(expression),
-            _ => "{" + expression + "}",
-        };
+        return ErrorDetailTemplate.ForDetailArgument(invocation, invokedMethod);
     }
 
     private static bool ReturnsResult(ITypeSymbol type)
@@ -209,60 +168,6 @@ internal static class ErrorCatalogModelBuilder
         status = metadata.Status;
         code = metadata.Code;
         return true;
-    }
-
-    private static ExpressionSyntax? FindArgumentExpression(InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod, string parameterName)
-    {
-        for (var index = 0; index < invocation.ArgumentList.Arguments.Count; index++)
-        {
-            var argument = invocation.ArgumentList.Arguments[index];
-            if (argument.NameColon?.Name.Identifier.ValueText == parameterName)
-            {
-                return argument.Expression;
-            }
-
-            if (index < invokedMethod.Parameters.Length && string.Equals(invokedMethod.Parameters[index].Name, parameterName, StringComparison.Ordinal))
-            {
-                return argument.Expression;
-            }
-        }
-
-        return null;
-    }
-
-    private static string RenderTemplate(ExpressionSyntax expression)
-    {
-        return expression switch
-        {
-            LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression) => literal.Token.ValueText,
-            InterpolatedStringExpressionSyntax interpolated => RenderInterpolatedTemplate(interpolated),
-            _ => expression.ToString(),
-        };
-    }
-
-    private static string RenderInterpolatedTemplate(InterpolatedStringExpressionSyntax interpolated)
-    {
-        var builder = new System.Text.StringBuilder();
-
-        foreach (var content in interpolated.Contents)
-        {
-            switch (content)
-            {
-                case InterpolatedStringTextSyntax text:
-                    builder.Append(text.TextToken.ValueText);
-                    break;
-                case InterpolationSyntax interpolation:
-                    builder.Append('{').Append(interpolation.Expression.ToString());
-                    if (interpolation.FormatClause is not null)
-                    {
-                        builder.Append(':').Append(interpolation.FormatClause.FormatStringToken.ValueText);
-                    }
-                    builder.Append('}');
-                    break;
-            }
-        }
-
-        return builder.ToString();
     }
 
     private static string CreateIdentifier(string providerTypeName, ISymbol memberSymbol)
