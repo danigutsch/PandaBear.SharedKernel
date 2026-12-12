@@ -9,7 +9,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>One request with its own context and idempotency store inside an open transaction that the request owns.</summary>
 internal sealed class AmbientIdempotencyCaller : IAsyncDisposable
 {
-    private static readonly TransactionOptions ReadCommitted = new() { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted };
+    private static readonly TransactionOptions ReadCommitted = new() { IsolationLevel = IsolationLevel.ReadCommitted };
 
     private readonly AmbientIdempotencyDbContext dbContext;
     private readonly CommittableTransaction? enlisted;
