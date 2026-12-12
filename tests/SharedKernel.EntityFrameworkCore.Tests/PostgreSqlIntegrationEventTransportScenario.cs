@@ -233,7 +233,7 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
         };
         services.AddSingleton(timeProvider ?? TimeProvider.System);
         services.AddSingleton<ILogger<PostgreSqlIntegrationEventTransportConsumer<TransportDbContext>>>(logger);
-        services.AddPostgreSqlIntegrationEventTransportConsumer<TransportDbContext>(ConsumerName);
+        services.AddIntegrationEvents<TransportDbContext>().WithPostgreSqlTransportConsumer(ConsumerName).WithHostedConsumer();
         services.Configure<IntegrationEventOutboxRelayOptions>(
             IntegrationEventOptionsNames.Consumer<TransportDbContext>(),
             options => options.MaxConsumeAttempts = maxConsumeAttempts);

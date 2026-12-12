@@ -86,7 +86,7 @@ public sealed class InvocationReceiverConformanceTests
     }
 
     [Fact]
-    public void Omitting_the_receiver_keeps_legacy_identifier_counting()
+    public void Omitting_the_receiver_counts_every_invocation_of_the_method_name()
     {
         // Arrange
         using var workspace = Fixture.Create(Fixture.Initializers + "\nPostgreSqlEventSourcingSchema.Register<Initialize>();", """

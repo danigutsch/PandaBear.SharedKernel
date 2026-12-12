@@ -50,7 +50,7 @@ To compare two revisions, produce a metrics report in each checkout for the same
 dotnet tool run code-metrics -- compare base.json head.json changes.json
 ```
 
-The output lists added and removed signatures and routines with changed cognitive or branch scores. Each row gives the source location and both scores. A signature edit appears as removal and addition. A line move alone produces no change.
+The output lists added and removed signatures and routines with changed cognitive or branch scores. Each row gives the source location and both scores. A signature edit appears as removal and addition. A line move alone produces no change. A report whose measured types lack `fileLocal`, or that repeats a routine signature, is not a report of this tool: the command writes no output and exits with 2.
 
 Cohesion follows directly invoked local functions. Uninvoked local functions and anonymous-function bodies are excluded from the containing method's shared-state count.
 
@@ -105,5 +105,3 @@ An empty list, missing restore, or failed measurement fails the scan. Exit 1 mea
 
 For generic signatures containing a nullable value-type parameter, the report spells out `System.Nullable<T>`.
 This distinguishes overloads taking a nullable value from overloads taking a nullable reference of the same type parameter name.
-Re-measure both revisions with the same tool when comparing such signatures across tool versions. Older reports can give
-both overloads the same name and cannot identify which one changed.

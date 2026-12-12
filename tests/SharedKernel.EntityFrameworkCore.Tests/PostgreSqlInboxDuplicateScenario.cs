@@ -1,10 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SharedKernel.Idempotency;
@@ -27,7 +23,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
 
     /// <summary>Creates a database using a custom inbox schema and parent table name.</summary>
     internal static async Task<PostgreSqlInboxDuplicateScenario> Create(
-        PostgreSqlFixture fixture, CancellationToken ct, bool enableObservations = true, bool initializeLegacy = false,
+        PostgreSqlFixture fixture, CancellationToken ct, bool enableObservations = true,
         string observationTable = "observations", string? overlappingPrefix = null)
     {
         var database = await fixture.CreateIsolatedDatabase(ct);
@@ -55,18 +51,9 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
             services.AddDbContext<ConsumerTransportDbContext>(options => options.UseNpgsql(dataSource)
                 .EnableServiceProviderCaching(false)
                 .LogTo(commands.Enqueue, [RelationalEventId.CommandExecuted]));
-            if (initializeLegacy)
-            {
-                services.AddIntegrationEventInbox<LegacyInboxContext>(ConfigureInbox);
-                services.AddDbContext<LegacyInboxContext>(options => options.UseNpgsql(dataSource));
-                services.UseDefaultIdempotencyStore<ConsumerTransportDbContext>();
-            }
-
             provider = services.BuildServiceProvider();
             await using var scope = provider.CreateAsyncScope();
-            DbContext context = initializeLegacy
-                ? scope.ServiceProvider.GetRequiredService<LegacyInboxContext>()
-                : scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
+            var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
             await context.Database.EnsureCreatedAsync(ct);
             return new PostgreSqlInboxDuplicateScenario(database, dataSource, provider, commands);
         }
@@ -93,29 +80,6 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         await using var scope = provider.CreateAsyncScope();
         var recorder = scope.ServiceProvider.GetRequiredService<IntegrationEventInboxDuplicateRecorder<ConsumerTransportDbContext>>();
         await recorder.Record(IdempotencyScope.From("inbox.event"), Guid.CreateVersion7(), DateTimeOffset.UnixEpoch, ct);
-    }
-
-    /// <summary>Persists an operation with the legacy model and applies the opt-in context's generated migration SQL.</summary>
-    internal async Task<IReadOnlyList<MigrationOperation>> CompleteLegacyAndMigrate(
-        IdempotencyOperation operation, DateTimeOffset completedAt, CancellationToken ct)
-    {
-        await using var scope = provider.CreateAsyncScope();
-        var legacy = scope.ServiceProvider.GetRequiredService<LegacyInboxContext>();
-        var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
-        var store = scope.ServiceProvider.GetRequiredKeyedService<IIdempotencyStore>(typeof(LegacyInboxContext));
-        await store.TryStart(operation, completedAt, TimeSpan.FromMinutes(5), ct);
-        await store.Complete(operation, completedAt, "legacy fingerprint", ct);
-        var source = legacy.GetService<IDesignTimeModel>().Model;
-        var target = context.GetService<IDesignTimeModel>().Model;
-        var changes = context.GetService<IMigrationsModelDiffer>()
-            .GetDifferences(source.GetRelationalModel(), target.GetRelationalModel());
-        var commandsToApply = context.GetService<IMigrationsSqlGenerator>().Generate(changes, target);
-        foreach (var command in commandsToApply)
-        {
-            await context.Database.ExecuteSqlRawAsync(command.CommandText, ct);
-        }
-
-        return changes;
     }
 
     /// <summary>Attempts to start an inbox operation from an independent scope.</summary>
@@ -296,19 +260,5 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         }
 
         return false;
-    }
-
-    private sealed class LegacyInboxContext(
-        DbContextOptions<LegacyInboxContext> options,
-        IEnumerable<IDbContextConfiguration<LegacyInboxContext>> configurations) : DbContext(options)
-    {
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            base.OnModelCreating(modelBuilder);
-            foreach (var configuration in configurations)
-            {
-                configuration.ConfigureModel(modelBuilder);
-            }
-        }
     }
 }

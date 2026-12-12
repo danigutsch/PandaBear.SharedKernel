@@ -23,5 +23,3 @@ log categories, which are type names, did not match the `SharedKernel` prefix th
 - The change from `PandaBear.*` was source-breaking. Consumers adopt it in one step: replace `using PandaBear.` with `using SharedKernel.`
   and `global::PandaBear.` with `global::SharedKernel.`, and update any other qualified name. Public API baselines record it, and the
   Conventional Commit history marks it as breaking.
-- The three persisted Data Protection purposes in `SharedKernel.AspNetCore.Authentication.Bff` keep their established `PandaBear.*`
-  values, so replicas share tickets and tokens across the change when they use the same key ring, application name and cache keys.

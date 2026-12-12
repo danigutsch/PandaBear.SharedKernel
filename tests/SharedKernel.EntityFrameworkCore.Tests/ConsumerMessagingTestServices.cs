@@ -114,12 +114,12 @@ internal static class ConsumerMessagingTestServices
     }
 
     /// <summary>
-    /// Returns the single IHostedService descriptor registered by the PostgreSQL transport consumer.
+    /// Returns the single IHostedService descriptor registered by the hosted PostgreSQL transport consumer.
     /// </summary>
     public static ServiceDescriptor GetPostgreSqlTransportConsumerHostedServiceDescriptor()
     {
         var services = new ServiceCollection();
-        services.AddPostgreSqlIntegrationEventTransportConsumer<ConsumerOutboxDbContext>("consumer");
+        services.AddIntegrationEvents<ConsumerOutboxDbContext>().WithPostgreSqlTransportConsumer("consumer").WithHostedConsumer();
 
         return services
             .Where(service => service.ServiceType == typeof(IHostedService))

@@ -11,38 +11,38 @@ public sealed class ImageCreditAttributionTests
         // Arrange
         const string source = "https://archive.example.org/photos/serra";
         const string terms = "https://creativecommons.org/licenses/by/4.0/legalcode.en";
-        var legacy = ImageCredit.Create("Ana Silva", "Serra Azul", source, "CC BY 4.0", terms, modified: true).ShouldBeSuccess();
+        var imageCredit = ImageCredit.Create("Ana Silva", "Serra Azul", source, "CC BY 4.0", terms, modified: true).ShouldBeSuccess();
 
         // Act
-        var imported = ContentAttribution.FromImageCredit(legacy, ContentLicenseKind.CcBy,
+        var imported = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.CcBy,
             "Cropped for this gallery", ContentCreditEntityKind.Person).ShouldBeSuccess();
         var credit = imported.ToPublicCredit();
 
         // Assert
         imported.DeclaredOriginalSourceUrl.ShouldBe(source);
-        credit.Title.ShouldBe(legacy.Title);
-        credit.Parties.ShouldBe([new ContentCreditParty(legacy.Author, ContentCreditRole.Creator, ContentCreditEntityKind.Person)]);
+        credit.Title.ShouldBe(imageCredit.Title);
+        credit.Parties.ShouldBe([new ContentCreditParty(imageCredit.Author, ContentCreditRole.Creator, ContentCreditEntityKind.Person)]);
         credit.OriginalSourceUrl.ShouldNotBeNull().Value.ShouldBe(source);
-        credit.License.DeclaredTerms.ShouldBe(legacy.License.Code);
+        credit.License.DeclaredTerms.ShouldBe(imageCredit.License.Code);
         credit.License.DeclaredTermsUrl.ShouldBe(terms);
         credit.License.CanonicalTermsUrl.ShouldNotBeNull().Value.ShouldBe("https://creativecommons.org/licenses/by/4.0/");
         credit.ModificationNotice.ShouldBe("Cropped for this gallery");
     }
 
     [Fact]
-    public void Retains_legacy_terms_without_resolving_an_unreviewed_license()
+    public void Retains_declared_terms_without_resolving_an_unreviewed_license()
     {
         // Arrange
         const string terms = "https://creativecommons.org/licenses/by/4.0/";
-        var legacy = ImageCredit.Create("Archive account", null, null, "CC BY 4.0", terms, modified: false).ShouldBeSuccess();
+        var imageCredit = ImageCredit.Create("Archive account", null, null, "CC BY 4.0", terms, modified: false).ShouldBeSuccess();
 
         // Act
-        var credit = ContentAttribution.FromImageCredit(legacy, ContentLicenseKind.Unknown).ShouldBeSuccess().ToPublicCredit();
+        var credit = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.Unknown).ShouldBeSuccess().ToPublicCredit();
 
         // Assert
-        credit.Parties.ShouldBe([new ContentCreditParty(legacy.Author, ContentCreditRole.Creator)]);
+        credit.Parties.ShouldBe([new ContentCreditParty(imageCredit.Author, ContentCreditRole.Creator)]);
         credit.License.Kind.ShouldBe(ContentLicenseKind.Unknown);
-        credit.License.DeclaredTerms.ShouldBe(legacy.License.Code);
+        credit.License.DeclaredTerms.ShouldBe(imageCredit.License.Code);
         credit.License.DeclaredTermsUrl.ShouldBe(terms);
         credit.License.CanonicalTermsUrl.ShouldBeNull();
         credit.ModificationNotice.ShouldBeNull();
@@ -52,10 +52,10 @@ public sealed class ImageCreditAttributionTests
     public void Does_not_suggest_a_terms_URL_from_the_display_code()
     {
         // Arrange
-        var legacy = ImageCredit.Create("Archive account", null, null, "CC BY 4.0", null, modified: false).ShouldBeSuccess();
+        var imageCredit = ImageCredit.Create("Archive account", null, null, "CC BY 4.0", null, modified: false).ShouldBeSuccess();
 
         // Act
-        var credit = ContentAttribution.FromImageCredit(legacy, ContentLicenseKind.CcBy).ShouldBeSuccess().ToPublicCredit();
+        var credit = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.CcBy).ShouldBeSuccess().ToPublicCredit();
 
         // Assert
         credit.License.Kind.ShouldBe(ContentLicenseKind.CcBy);
@@ -77,10 +77,10 @@ public sealed class ImageCreditAttributionTests
         string code, ContentLicenseKind kind, string terms)
     {
         // Arrange
-        var legacy = ImageCredit.Create("Archive account", "Serra Azul", null, code, null, modified: false).ShouldBeSuccess();
+        var imageCredit = ImageCredit.Create("Archive account", "Serra Azul", null, code, null, modified: false).ShouldBeSuccess();
 
         // Act
-        var credit = ContentAttribution.FromImageCreditWithKnownTerms(legacy).ShouldBeSuccess().ToPublicCredit();
+        var credit = ContentAttribution.FromImageCreditWithKnownTerms(imageCredit).ShouldBeSuccess().ToPublicCredit();
 
         // Assert
         credit.License.Kind.ShouldBe(kind);
@@ -97,10 +97,10 @@ public sealed class ImageCreditAttributionTests
         const string source = "https://archive.example.org/photos/serra";
         const string terms = "https://creativecommons.org/licenses/by-sa/3.0/br/deed.pt";
         const string change = "Cropped for the gallery";
-        var legacy = ImageCredit.Create("Archive account", "Serra Azul", source, "CC BY-SA 3.0", terms, modified: true).ShouldBeSuccess();
+        var imageCredit = ImageCredit.Create("Archive account", "Serra Azul", source, "CC BY-SA 3.0", terms, modified: true).ShouldBeSuccess();
 
         // Act
-        var credit = ContentAttribution.FromImageCreditWithKnownTerms(legacy, change).ShouldBeSuccess().ToPublicCredit();
+        var credit = ContentAttribution.FromImageCreditWithKnownTerms(imageCredit, change).ShouldBeSuccess().ToPublicCredit();
 
         // Assert
         credit.OriginalSourceUrl.ShouldNotBeNull().Value.ShouldBe(source);
@@ -119,10 +119,10 @@ public sealed class ImageCreditAttributionTests
     public void Opt_in_preserves_unknown_or_conflicting_terms_as_unresolved(string code, string? terms)
     {
         // Arrange
-        var legacy = ImageCredit.Create("Archive account", null, null, code, terms, modified: false).ShouldBeSuccess();
+        var imageCredit = ImageCredit.Create("Archive account", null, null, code, terms, modified: false).ShouldBeSuccess();
 
         // Act
-        var credit = ContentAttribution.FromImageCreditWithKnownTerms(legacy).ShouldBeSuccess().ToPublicCredit();
+        var credit = ContentAttribution.FromImageCreditWithKnownTerms(imageCredit).ShouldBeSuccess().ToPublicCredit();
 
         // Assert
         credit.License.Kind.ShouldBe(ContentLicenseKind.Unknown);
@@ -135,10 +135,10 @@ public sealed class ImageCreditAttributionTests
     public void Opt_in_revalidates_a_restored_image_terms_URL()
     {
         // Arrange
-        var legacy = ImageCredit.Restore("Archive account", null, null, ImageLicense.Restore("CC BY 4.0", "x"), modified: false);
+        var imageCredit = ImageCredit.Restore("Archive account", null, null, ImageLicense.Restore("CC BY 4.0", "x"), modified: false);
 
         // Act
-        var result = ContentAttribution.FromImageCreditWithKnownTerms(legacy);
+        var result = ContentAttribution.FromImageCreditWithKnownTerms(imageCredit);
 
         // Assert
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("termsUrl").ShouldBeTrue();
@@ -151,10 +151,10 @@ public sealed class ImageCreditAttributionTests
     public void A_recorded_change_needs_public_wording(string? notice)
     {
         // Arrange
-        var legacy = ImageCredit.Create("Archive account", null, null, "Archive terms", null, modified: true).ShouldBeSuccess();
+        var imageCredit = ImageCredit.Create("Archive account", null, null, "Archive terms", null, modified: true).ShouldBeSuccess();
 
         // Act
-        var result = ContentAttribution.FromImageCredit(legacy, ContentLicenseKind.Unknown, notice);
+        var result = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.Unknown, notice);
 
         // Assert
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("modificationNotice").ShouldBeTrue();
@@ -164,11 +164,11 @@ public sealed class ImageCreditAttributionTests
     public void Reports_terms_that_do_not_identify_the_reviewed_license()
     {
         // Arrange
-        var legacy = ImageCredit.Create("Archive account", null, null, "CC BY 4.0",
+        var imageCredit = ImageCredit.Create("Archive account", null, null, "CC BY 4.0",
             "https://creativecommons.org/licenses/by-sa/4.0/", modified: false).ShouldBeSuccess();
 
         // Act
-        var result = ContentAttribution.FromImageCredit(legacy, ContentLicenseKind.CcBy);
+        var result = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.CcBy);
 
         // Assert
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("termsUrl").ShouldBeTrue();
@@ -178,11 +178,11 @@ public sealed class ImageCreditAttributionTests
     public void Revalidates_the_source_of_a_restored_image_credit()
     {
         // Arrange
-        var legacy = ImageCredit.Restore("Archive account", null, "invalid source",
+        var imageCredit = ImageCredit.Restore("Archive account", null, "invalid source",
             ImageLicense.Restore("Archive terms", null), modified: false);
 
         // Act
-        var result = ContentAttribution.FromImageCredit(legacy, ContentLicenseKind.Unknown);
+        var result = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.Unknown);
 
         // Assert
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("originalSourceUrl").ShouldBeTrue();

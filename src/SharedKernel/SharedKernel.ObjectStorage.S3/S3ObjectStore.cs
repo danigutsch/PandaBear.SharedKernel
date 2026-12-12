@@ -274,8 +274,8 @@ public sealed class S3ObjectStore(
 
     private void ValidatePrefix(string prefix)
     {
-        // Retain the legacy null-as-empty behavior of the string API.
-        if (!ObjectStoragePrefix.TryFrom(prefix ?? string.Empty, out _, options.MaxObjectKeyLength))
+        ArgumentNullException.ThrowIfNull(prefix);
+        if (!ObjectStoragePrefix.TryFrom(prefix, out _, options.MaxObjectKeyLength))
         {
             throw new ArgumentException("Object prefix must be relative and must not include dot segments.", nameof(prefix));
         }

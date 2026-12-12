@@ -183,19 +183,20 @@ public sealed class InMemoryObjectStoreStorageTests
     }
 
     [Fact]
-    public static async Task Listing_rejects_a_prefix_with_dot_segments_and_treats_null_as_empty()
+    public static async Task Listing_rejects_a_prefix_with_dot_segments_and_a_null_prefix()
     {
         // Arrange
         var store = new InMemoryObjectStore();
         store.Seed("media/a.jpg", [1], "image/jpeg");
 
         // Act
-        Func<Task> act = () => store.ListKeys("../media/", TestContext.Current.CancellationToken).AsTask();
-        var all = await store.ListKeys(null!, TestContext.Current.CancellationToken);
+        Func<Task> dotSegments = () => store.ListKeys("../media/", TestContext.Current.CancellationToken).AsTask();
+        Func<Task> missing = () => store.ListObjects(null!, TestContext.Current.CancellationToken).AsTask();
 
         // Assert
-        (await act.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("prefix");
-        all.ShouldBe(["media/a.jpg"]);
+        (await dotSegments.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("prefix");
+        (await missing.ShouldThrow<ArgumentNullException>()).ParamName.ShouldBe("prefix");
+        store.Calls.ShouldBeEmpty();
     }
 
     [Fact]

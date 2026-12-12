@@ -156,12 +156,12 @@ public sealed class ContextQualifiedMessagingRegistrationTests
         var workflowCorrelationId = Guid.CreateVersion7();
         await using var scenario = ContextQualifiedMessagingScenario.Create();
         var eventId = await scenario.EnqueueInFirstContext(workflowCorrelationId, ct);
-        var legacyEventId = await scenario.EnqueueInFirstContext(workflowCorrelationId: null, ct);
+        var uncorrelatedEventId = await scenario.EnqueueInFirstContext(workflowCorrelationId: null, ct);
         var workflowFilter = new IntegrationEventDeliveryFilter(null, null, null)
         {
             WorkflowCorrelationId = workflowCorrelationId
         };
-        var legacyFilter = new IntegrationEventDeliveryFilter(legacyEventId.ToString("D"), null, null);
+        var uncorrelatedFilter = new IntegrationEventDeliveryFilter(uncorrelatedEventId.ToString("D"), null, null);
 
         // Act
         var pending = await scenario.ReadFirstOutbox(workflowFilter, ct);
@@ -169,7 +169,7 @@ public sealed class ContextQualifiedMessagingRegistrationTests
         var secondPublished = await scenario.PublishFirstRelay(ct);
         var transported = await scenario.ReadFirstTransport("first-consumer", workflowFilter, ct);
         var otherConsumer = await scenario.ReadFirstTransport("second-consumer", workflowFilter, ct);
-        var legacy = await scenario.ReadFirstTransport("first-consumer", legacyFilter, ct);
+        var uncorrelated = await scenario.ReadFirstTransport("first-consumer", uncorrelatedFilter, ct);
 
         // Assert
         firstPublished.ShouldBe(1);
@@ -181,7 +181,7 @@ public sealed class ContextQualifiedMessagingRegistrationTests
         transportedEntry.EventId.ShouldBe(pendingEntry.EventId);
         transportedEntry.WorkflowCorrelationId.ShouldBe(pendingEntry.WorkflowCorrelationId);
         otherConsumer.Entries.ShouldBeEmpty();
-        legacy.Entries.ShouldHaveSingleItem().WorkflowCorrelationId.ShouldBeNull();
+        uncorrelated.Entries.ShouldHaveSingleItem().WorkflowCorrelationId.ShouldBeNull();
     }
 
     [Fact]

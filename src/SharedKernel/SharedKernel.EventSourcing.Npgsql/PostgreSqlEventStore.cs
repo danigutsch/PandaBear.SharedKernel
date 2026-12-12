@@ -89,7 +89,7 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
     }
 
     /// <summary>
-    /// Creates or upgrades the provider schema and tables.
+    /// Creates the provider schema and tables that do not exist yet.
     /// </summary>
     /// <param name="ct">The cancellation token.</param>
     public async ValueTask Initialize(CancellationToken ct) => await PostgreSqlEventSourcingSchema.Initialize(dataSource, options, ct);

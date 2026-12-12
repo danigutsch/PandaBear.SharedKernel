@@ -326,28 +326,8 @@ public static class IntegrationEventOutboxServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Adds a PostgreSQL-backed integration-event transport consumer for one durable queue.
-    /// </summary>
-    /// <param name="services">The service collection to configure.</param>
-    /// <param name="consumerName">The durable consumer queue name.</param>
-    /// <param name="configureOptions">An optional delegate that configures polling behavior.</param>
-    /// <typeparam name="TContext">The DbContext type that reads the transport table.</typeparam>
-    /// <returns>The configured service collection.</returns>
+    /// <summary>Registers the options, validator, storage, and consumer of the PostgreSQL transport for one durable queue; <see cref="IntegrationEventRegistration{TContext}.WithHostedConsumer"/> adds the hosted service.</summary>
     /// <remarks>The consumer requires an unkeyed application <see cref="IEventEnvelopePublisher" />.</remarks>
-    public static IServiceCollection AddPostgreSqlIntegrationEventTransportConsumer<TContext>(
-        this IServiceCollection services,
-        string consumerName,
-        Action<IntegrationEventOutboxRelayOptions>? configureOptions = null)
-        where TContext : DbContext
-    {
-        AddPostgreSqlIntegrationEventTransportConsumerCore<TContext>(services, consumerName, configureOptions);
-        services.AddHostedService<PostgreSqlIntegrationEventTransportConsumerHostedService<TContext>>();
-
-        return services;
-    }
-
-    /// <summary>Registers the options, validator, and storage of the PostgreSQL transport consumer without adding the hosted service, so tests can drive the consumer directly.</summary>
     /// <exception cref="ArgumentException">Thrown when <paramref name="consumerName"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
     internal static void AddPostgreSqlIntegrationEventTransportConsumerCore<TContext>(
