@@ -30,10 +30,11 @@ public static class Example
 
 ## Generic code over `Result` and `Result<T>`
 
-`Result` and `Result<T>` implement `IResultLike<TSelf>`: status, `IsFailure`, `ErrorDetails`/`TryGetError`, plus static factories
-(`FromError`, `Invalid`, `NotFound`, `Unauthorized`, `Forbidden`, `Conflict`, `Error`, `CriticalError`, `Unavailable`). Constrain generic code with
-`where TResponse : struct, IResultLike<TResponse>` (no boxing) so an open-generic behavior can short-circuit with
-`TResponse.Invalid("Validation failed", "name", "Name is required")` for both shapes.
+`Result` and `Result<T>` implement `IResultLike<TSelf>`, which adds static factories (`FromError`, `Invalid`, `NotFound`,
+`Unauthorized`, `Forbidden`, `Conflict`, `Error`, `CriticalError`, `Unavailable`) to the non-generic `IResultLike` outcome (`Status`,
+`IsSuccess`, `IsFailure`, `ErrorDetails`/`TryGetError`). Constrain generic code with `where TResponse : struct, IResultLike<TResponse>`
+(no boxing) so an open-generic behavior can short-circuit with `TResponse.Invalid("Validation failed", "name", "Name is required")` for
+both shapes. Code that only observes a response of any type, such as the mediator activity behavior, tests `response is IResultLike`.
 
 `default(Result)` and `default(Result<T>)` were never produced by an operation, so they are invalid: `Status` is `Unknown`, `IsSuccess` and
 `IsFailure` are both false, and `Match` throws `InvalidOperationException`. In generic code test `IsSuccess` for the success path and treat

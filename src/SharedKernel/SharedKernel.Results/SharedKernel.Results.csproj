@@ -12,10 +12,6 @@
         <PackCompilerOutputs>true</PackCompilerOutputs>
     </PropertyGroup>
 
-    <ItemGroup>
-        <!-- The mediator activity behavior reads the status of any result through the internal IResultStatus. -->
-        <InternalsVisibleTo Include="SharedKernel.Mediator" />
-    </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.Results.SourceGenerator\SharedKernel.Results.SourceGenerator.csproj"
