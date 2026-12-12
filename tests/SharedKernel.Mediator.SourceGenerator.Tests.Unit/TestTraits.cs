@@ -1,9 +1,9 @@
-namespace SharedKernel.Mediator.GeneratorTests;
+namespace SharedKernel.Mediator.SourceGenerator.Tests.Unit;
 
 /// <summary>
-/// Shared trait constants for mediator source generator tests.
+/// Trait constants for mediator source generator tests.
 /// </summary>
-public static class TestTraits
+internal static class TestTraits
 {
     /// <summary>
     /// Component value for source generator tests.

@@ -1,2 +1,2 @@
 [assembly: Trait(SharedKernel.Testing.TestTraitNames.ScopeName, "unit")]
-[assembly: Trait(SharedKernel.Testing.TestTraitNames.AreaName, SharedKernel.Mediator.Tests.TestTraits.AbstractionsComponent)]
+[assembly: Trait(SharedKernel.Testing.TestTraitNames.AreaName, SharedKernel.Mediator.Tests.Unit.TestTraits.AbstractionsComponent)]

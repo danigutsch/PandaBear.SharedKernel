@@ -345,8 +345,8 @@ A file that declares exactly one top-level type must be named after it: `Result.
 `Result<T>`, so a generic type and its non-generic sibling never share a path. Type-name suffixes that repeat arity are
 reported separately by `SKSTYLE005`. Partial types, files with several top-level types (`SKSTYLE004`), nested types, files without a
 path, and generated files are not checked. Types that share a name across namespaces and must share a folder may put the
-leading part of their namespace, without dots, before the type name: `SharedKernelDomainTestTraits.cs` for
-`SharedKernel.Domain.Tests.TestTraits`. The code fix renames the file in place and is not offered when the target name is
+leading part of their namespace, without dots, before the type name: `ContosoSalesLimits.cs` for
+`Contoso.Sales.Rules.Limits`. The code fix renames the file in place and is not offered when the target name is
 taken.
 
 ## SKSTYLE017

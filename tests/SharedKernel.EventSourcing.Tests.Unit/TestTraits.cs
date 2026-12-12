@@ -1,9 +1,9 @@
-namespace SharedKernel.EventSourcing.Tests;
+namespace SharedKernel.EventSourcing.Tests.Unit;
 
 /// <summary>
-/// Shared trait constants for SharedKernel event-sourcing tests.
+/// Trait constants for SharedKernel event-sourcing tests.
 /// </summary>
-public static class TestTraits
+internal static class TestTraits
 {
     /// <summary>
     /// Component value for SharedKernel event-sourcing tests.

@@ -1,9 +1,9 @@
-namespace SharedKernel.Results.Tests;
+namespace SharedKernel.Results.Tests.Unit;
 
 /// <summary>
-/// Shared trait constants for functional SharedKernel tests.
+/// Trait constants for functional SharedKernel tests.
 /// </summary>
-public static class TestTraits
+internal static class TestTraits
 {
     /// <summary>
     /// Component value for SharedKernel functional tests.

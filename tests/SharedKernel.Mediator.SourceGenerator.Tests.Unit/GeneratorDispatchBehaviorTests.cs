@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using SharedKernel.Mediator.GeneratorTests;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Mediator;
 

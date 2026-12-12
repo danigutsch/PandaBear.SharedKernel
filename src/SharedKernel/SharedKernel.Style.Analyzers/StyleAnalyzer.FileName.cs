@@ -13,7 +13,7 @@ public sealed partial class StyleAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A file that declares exactly one top-level type should be named after that type. A generic type may add its type parameters in braces, such as Result{T}.cs. A file may also put the leading part of the namespace, without dots, before the type name, such as SharedKernelDomainTestTraits.cs for SharedKernel.Domain.Tests.TestTraits, so types that share a name across namespaces can share a folder. Partial types, which are split across files by design, generated files, files with several top-level types, and nested types are not checked.",
+        description: "A file that declares exactly one top-level type should be named after that type. A generic type may add its type parameters in braces, such as Result{T}.cs. A file may also put the leading part of the namespace, without dots, before the type name, such as ContosoSalesLimits.cs for Contoso.Sales.Rules.Limits, so types that share a name across namespaces can share a folder. Partial types, which are split across files by design, generated files, files with several top-level types, and nested types are not checked.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle016");
 
     private static void AnalyzeFileName(SyntaxTreeAnalysisContext context)

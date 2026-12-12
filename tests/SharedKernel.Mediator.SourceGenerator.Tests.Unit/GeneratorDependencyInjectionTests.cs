@@ -1,5 +1,4 @@
 using System.Globalization;
-using SharedKernel.Mediator.GeneratorTests;
 
 namespace SharedKernel.Mediator.SourceGenerator.Tests.Unit;
 

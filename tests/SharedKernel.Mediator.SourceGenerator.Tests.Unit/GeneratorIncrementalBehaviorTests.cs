@@ -1,6 +1,5 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using SharedKernel.Mediator.GeneratorTests;
 
 namespace SharedKernel.Mediator.SourceGenerator.Tests.Unit;
 
