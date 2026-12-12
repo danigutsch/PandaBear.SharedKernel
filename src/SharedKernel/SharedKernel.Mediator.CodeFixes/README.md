@@ -23,8 +23,8 @@ The project now provides safe fixes for the currently implemented generator diag
 - `SKMED006` can replace an incorrect forwarded cancellation token with the in-scope `ct`.
 - `SKMED007` can add `[EnumeratorCancellation]` to async stream handler and pipeline
   `Handle(...)` iterator parameters.
-- `SKMED010` can either make an inaccessible registration type public or add
-  `InternalsVisibleTo(...)`.
+- `SKMED010` can make an inaccessible registration type public. It does not add
+  `InternalsVisibleTo(...)`: a grant names only test assemblies (`SKSTYLE030`).
 - `SKMED011` can add `[assembly: MediatorModule]` for cross-assembly discovery.
 
 The project also provides safe fixes for closely related compiler diagnostics:

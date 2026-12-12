@@ -43,6 +43,7 @@ the default .NET analyzer set.
 | `SKSTYLE027` | Warning | Avoid the `dynamic` type. |
 | `SKSTYLE028` | Warning | Drive a `Task.Delay` or `Thread.Sleep` in production code through a `TimeProvider`. |
 | `SKSTYLE029` | Warning | Name a rule that reads exemptions and give a reason in a `[RuleExemption]`. |
+| `SKSTYLE030` | Warning | Grant `InternalsVisibleTo` only to test assemblies. |
 
 ## Configuration
 
@@ -67,11 +68,13 @@ dotnet_diagnostic.SKSTYLE026.severity = warning
 dotnet_diagnostic.SKSTYLE027.severity = warning
 dotnet_diagnostic.SKSTYLE028.severity = warning
 dotnet_diagnostic.SKSTYLE029.severity = warning
+dotnet_diagnostic.SKSTYLE030.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
 sharedkernel_style_justification_placeholders = <Pending>;Pending;TODO;TBD;FIXME;HACK;N/A;NA;None;Justification;Ignore;Ignored;...
 sharedkernel_style_empty_catch_comment_min_length = 10
+sharedkernel_style_internals_visible_to_test_assemblies = *Tests, *.Tests.*, DynamicProxyGenAssembly2
 ```
 
 Existing `SKSTYLE001`–`SKSTYLE010` descriptors default to `warning`. `SKSTYLE011` is disabled by default and becomes a warning when explicitly enabled. Repository `.editorconfig` can stage cleanup-heavy
@@ -665,6 +668,46 @@ exemptions (such as `CA1031` or `SKSTYLE009`, which would ignore it), or whose r
 placeholder from the shared list. The rule identifier is compared without regard to case or surrounding white space, and
 constants are read through their values. Prefer changing a rule so it recognizes a legitimate shape; an exemption is for
 the cases that only a reason can justify.
+
+## SKSTYLE030
+
+An assembly may let only its test assemblies see its internals. A grant to another library, a tool or a host is a hidden contract
+between separately versioned assemblies: the two packages must ship matching versions, and the shared members bypass the public API
+baselines. The rule reads the assembly's `InternalsVisibleToAttribute` instances once per compilation, so it catches both forms:
+
+```xml
+<InternalsVisibleTo Include="Sample.Infrastructure" />                              <!-- reported, without a location -->
+<InternalsVisibleTo Include="Sample.Domain.Tests" />                                <!-- compliant -->
+```
+
+```csharp
+[assembly: InternalsVisibleTo("Sample.Api")]                                        // reported at the attribute
+[assembly: InternalsVisibleTo("Sample.Tests, PublicKey=0024000004800000...")]      // compliant: the key is ignored
+```
+
+The SDK writes `InternalsVisibleTo` items to a generated file, so their diagnostic has no location and names the granting and the
+granted assembly. A target is a test assembly when its name, without a `, PublicKey=...` suffix, matches a pattern without regard to
+case. `*` stands for any run of characters. The default patterns are:
+
+| Pattern | Matches |
+| --- | --- |
+| `*Tests` | `Sample.Tests`, `Sample.UnitTests`, `Sample.GeneratorTests`, `Sample.ArchitectureTests` |
+| `*.Tests.*` | `Sample.Tests.Unit`, `Sample.Tests.Integration`, `Sample.Tests.Component` |
+| `DynamicProxyGenAssembly2` | The proxy assembly that Castle DynamicProxy, used by Moq and NSubstitute, emits to mock internal types |
+
+Test-support libraries such as `Sample.Testing` and test hosts are not test assemblies by default: a packed `*.Testing` library is
+versioned like any other. A repository with other test names sets
+`sharedkernel_style_internals_visible_to_test_assemblies` to its comma-separated patterns, which replace the default list,
+so keep the defaults it still needs. A `;` starts a comment in an analyzer config file and cuts the list short:
+
+```ini
+[*]
+sharedkernel_style_internals_visible_to_test_assemblies = *Tests, *.Tests.*, DynamicProxyGenAssembly2, Sample.TestHost
+```
+
+Fix a reported grant instead of widening the list: publish a documented API of the owning package, move the code to its only
+user, or link a small internal source file into both projects with `<Compile Include="..." Link="..." />`. There is no code fix,
+because the choice depends on what the other assembly uses.
 
 ## SKSTYLE027
 

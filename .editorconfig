@@ -280,6 +280,9 @@ dotnet_diagnostic.SKSTYLE018.severity = none
 [*]
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
+# SKSTYLE030: besides test projects, the shared test-service host and the recovery test support may see the internals of the
+# test-support projects in tests/; both are test infrastructure, built with the tests and never packed.
+sharedkernel_style_internals_visible_to_test_assemblies = *Tests, *.Tests.*, DynamicProxyGenAssembly2, SharedKernel.TestServices.Host, SharedKernel.ServiceRecovery.Testing
 
 # GitHub API payloads must match property names case-insensitively (SKSTYLE015).
 [src/SharedKernel/SharedKernel.Repositories.GitHub/GitHubProjectJsonContext.cs]

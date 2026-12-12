@@ -4,17 +4,14 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
-using SharedKernel.Mediator.SourceGenerator;
 
 namespace SharedKernel.Mediator.CodeFixes;
 
 /// <summary>
-/// Repairs inaccessible registration types by making them public or granting friend access.
+/// Repairs inaccessible registration types by making them public; granting <c>InternalsVisibleTo</c> to the host is not offered, because a grant names only test assemblies.
 /// </summary>
 internal static class InaccessibleRegistrationTypeCodeFix
 {
-    private const string DiagnosticPropertyPrimaryAssemblyName = "PrimaryAssemblyName";
-
     /// <summary>
     /// Registers safe fixes for inaccessible registration diagnostics.
     /// </summary>
@@ -43,24 +40,6 @@ internal static class InaccessibleRegistrationTypeCodeFix
                 createChangedDocument: cancellationToken => MakeTypePublicAsync(context.Document, diagnostic, cancellationToken),
                 equivalenceKey: "MakeMediatorRegistrationTypePublic"),
             diagnostic);
-
-        if (diagnostic.Properties.TryGetValue(DiagnosticPropertyPrimaryAssemblyName, out var primaryAssemblyNameValue)
-            && !string.IsNullOrWhiteSpace(primaryAssemblyNameValue))
-        {
-            var primaryAssemblyName = primaryAssemblyNameValue!;
-            if (string.Equals(context.Document.Project.AssemblyName, primaryAssemblyName, StringComparison.Ordinal)
-                || await HasInternalsVisibleToAsync(context.Document.Project, primaryAssemblyName, context.CancellationToken).ConfigureAwait(false))
-            {
-                return;
-            }
-
-            context.RegisterCodeFix(
-                CodeAction.Create(
-                    title: $"Add InternalsVisibleTo(\"{primaryAssemblyName}\")",
-                    createChangedSolution: cancellationToken => AddInternalsVisibleToAsync(context.Document, primaryAssemblyName, cancellationToken),
-                    equivalenceKey: $"AddMediatorInternalsVisibleTo:{primaryAssemblyName}"),
-                diagnostic);
-        }
     }
 
     private static async Task<Document> MakeTypePublicAsync(
@@ -124,50 +103,5 @@ internal static class InaccessibleRegistrationTypeCodeFix
         return declaration
             .WithModifiers(modifiers)
             .WithAdditionalAnnotations(Formatter.Annotation);
-    }
-
-    private static async Task<bool> HasInternalsVisibleToAsync(
-        Project project,
-        string primaryAssemblyName,
-        CancellationToken cancellationToken)
-    {
-        var compilation = await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
-        if (compilation is null)
-        {
-            return false;
-        }
-
-        var attributeSymbol = compilation.GetTypeByMetadataName(MetadataNames.InternalsVisibleToAttribute);
-        if (attributeSymbol is null)
-        {
-            return false;
-        }
-
-        return compilation.Assembly.GetAttributes().Any(
-            attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, attributeSymbol)
-                         && attribute.ConstructorArguments.Length == 1
-                         && attribute.ConstructorArguments[0].Value is string friendAssemblyName
-                         && string.Equals(friendAssemblyName, primaryAssemblyName, StringComparison.Ordinal));
-    }
-
-    private static Task<Solution> AddInternalsVisibleToAsync(
-        Document document,
-        string primaryAssemblyName,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var sanitizedAssemblyName = string.Concat(
-            primaryAssemblyName.Select(static character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
-        var fileName = $"MediatorInternalsVisibleTo.{sanitizedAssemblyName}.cs";
-        var source = $$"""
-            [assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("{{primaryAssemblyName}}")]
-            """;
-        var filePath = document.FilePath is null
-            ? fileName
-            : Path.Combine(Path.GetDirectoryName(document.FilePath) ?? string.Empty, fileName);
-        var updatedProject = document.Project.AddDocument(fileName, source, folders: document.Folders, filePath: filePath).Project;
-
-        return Task.FromResult(updatedProject.Solution);
     }
 }
