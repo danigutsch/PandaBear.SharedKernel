@@ -42,7 +42,7 @@ internal static class MonitoringCommandLine
             return 1;
         }
 
-        using var client = new HttpClient((openTransport ?? OperatorHttp.Handler)()) { Timeout = Timeout.InfiniteTimeSpan };
+        using var client = OperatorHttp.Client(openTransport);
         var failures = 0;
         foreach (var check in MonitoringCheck.For(pair))
         {

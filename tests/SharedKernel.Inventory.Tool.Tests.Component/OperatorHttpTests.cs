@@ -17,6 +17,18 @@ public sealed class OperatorHttpTests
     }
 
     [Theory]
+    [InlineData("http://127.0.0.1:5380/")]
+    [InlineData(null)]
+    public void A_client_leaves_the_deadline_to_its_requests(string? origin)
+    {
+        using var http = OperatorHttp.Client(null, origin);
+
+        var address = http.BaseAddress?.AbsoluteUri;
+        address.ShouldBe(origin);
+        http.Timeout.ShouldBe(Timeout.InfiniteTimeSpan);
+    }
+
+    [Theory]
     [InlineData(2, 2)]
     [InlineData(1, null)]
     public async Task A_body_is_read_only_up_to_its_bound(int bound, int? expected)

@@ -13,6 +13,12 @@ internal static class OperatorHttp
     /// <summary>Creates the transport of one operator session.</summary>
     internal static HttpClientHandler Handler() => new() { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, CheckCertificateRevocationList = true };
 
+    /// <summary>Creates a client that owns its transport and has no deadline of its own, because every request carries one.</summary>
+    /// <param name="openTransport">Opens the transport, or <see langword="null"/> for <see cref="Handler"/>.</param>
+    /// <param name="origin">The absolute address that relative requests go to, or <see langword="null"/> when every request is absolute.</param>
+    internal static HttpClient Client(Func<HttpMessageHandler>? openTransport, string? origin = null)
+        => new((openTransport ?? Handler)()) { BaseAddress = origin is null ? null : new Uri(origin), Timeout = Timeout.InfiniteTimeSpan };
+
     /// <summary>Returns whether a request got no answer: the connection failed, or its own deadline passed while the caller's cancellation did not.</summary>
     /// <param name="error">The failure.</param>
     /// <param name="ct">The caller's cancellation, which is never treated as a missing answer.</param>

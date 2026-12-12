@@ -34,7 +34,7 @@ internal static class WebDavCommandLine
         }
 
         var timeout = TimeSpan.FromSeconds(seconds);
-        using var http = new HttpClient((openTransport ?? OperatorHttp.Handler)()) { Timeout = Timeout.InfiniteTimeSpan };
+        using var http = OperatorHttp.Client(openTransport);
         var challenge = await Challenge(http, collection, timeout, ct).ConfigureAwait(false);
         if (!challenge)
         {
