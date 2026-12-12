@@ -233,8 +233,8 @@ below for every event.
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9000-9099 |
 | `SharedKernel.Aspire.Hosting.Umami` | 9100-9199 |
 
-The block 4100-4199 is retired: `SharedKernel.AspNetCore` used 4101 for `AuthenticationEvent` and 4102 for `RateLimitRejection`
-before they moved into its own block as 4002 and 4003.
+The block 4100-4199 stays unassigned: published previews used 4101 and 4102 for `AuthenticationEvent` and `RateLimitRejection`, which
+are 4002 and 4003, so reusing an ID there would give it two meanings in stored logs.
 
 ### Events
 

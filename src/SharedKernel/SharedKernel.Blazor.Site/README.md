@@ -10,15 +10,10 @@ landmarks, need no JavaScript and no interactive render mode, and work with stat
 upper-case letter or holds a character an HTML attribute name cannot hold throws `InvalidOperationException` naming it, so a misspelled
 parameter fails instead of silently becoming an attribute. Write pass-through HTML attributes in lower case.
 
-## Migrate heading parameters
-
-Use `Heading` in place of `Title` on `Card`, `Hero`, `Section`, `AlbumSection`, `ContactCard`, `PhotoCreditsPage`, and
-`VideoLink`. Update Razor attributes and typed parameter bindings, then rebuild callers against the new package. The
-`Title` accessors on these seven components were renamed. `PageHead.Title` still sets the document title.
-
-Blazor matches parameter names without regard to case. The visible heading and the root HTML `title` can now be set
-separately, for example `<Card Heading="Atacama" title="Tour information" />`. An `@attributes` dictionary can also
-carry `title` to the root element.
+`Card`, `Hero`, `Section`, `AlbumSection`, `ContactCard`, `PhotoCreditsPage`, and `VideoLink` take their visible heading in
+`Heading`; `PageHead.Title` sets the document title. Blazor matches parameter names without regard to case, so a lower-case
+`title` attribute reaches the root element as the HTML `title`, for example `<Card Heading="Atacama" title="Tour information" />`.
+An `@attributes` dictionary can also carry `title` to the root element.
 
 ## Usage
 
@@ -189,8 +184,8 @@ popover is Baseline 2025 too, but it opens centred in the top layer, and placing
 (Baseline 2026), while a closed `details` falls back to a working button everywhere.
 
 The header breakpoint is `60rem` (960px), above the `48rem` layout breakpoint: a header with a brand, five links and two language
-links wraps to two rows at 800px, and the consumer's earlier site switched to its menu button below about 921px; 60rem is the next
-round step above that, with room for labels that are longer in another language. One breakpoint serves the menu and the header over
+links wraps to two rows at 800px, and such a header needs its menu button below about 921px; 60rem is the next round step above
+that, with room for labels that are longer in another language. One breakpoint serves the menu and the header over
 the hero, so between 48rem and 60rem the header is the primary band with its menu button above the hero, and an open group stays in
 the menu's column. A site's header that needs more room breaks to two rows above it; keep the navigation short.
 
@@ -584,18 +579,6 @@ var cover = ResponsiveImage.Create(
     ]);
 ```
 
-### Migrating from the old public site
-
-- The ViajantesTurismo public site's `ResponsiveTourImage.razor` maps to a `ResponsiveImage`: its rendition groups become one
-  `ImageSource` per content type with an `ImageCandidate.AtWidth` per rendition (AVIF, then WebP, then JPEG, as its
-  `ContentTypeSortOrder` did), its `Sizes` parameter becomes `sizes`, and `TourImageRenditions.Fallback` gives the `src`,
-  `width` and `height`. `TourImageRenditions` stays in the application: choosing renditions and building media routes is
-  application policy. `Loading="eager"` with `FetchPriority="high"` is what `Hero` renders; `TourGallery` maps to `ImageGrid`
-  with `PrioritizeFirstImage`, and its `sizes` (`(min-width: 48rem) 50vw, 100vw`) goes into each image.
-- A text brand changed look: a link of text in `SiteHeader`'s brand slot no longer takes the `Link` role (the body font, underlined);
-  it takes the `Brand` typography role, with the h1 face, bold, without the underline. A theme that wants another look sets
-  `typography.brand`; a logo link is not affected.
-
 ## Page methods
 
 A site without forms answers GET and HEAD only. `MapRazorComponents<App>().AllowOnlyGetAndHead(typeof(Error))` lets every routed
@@ -909,8 +892,8 @@ the issue list are outside it. It needs no script and re-renders on every parame
 The inline `style` element needs a nonce: pass the response's CSP nonce in `Nonce` and allow `style-src 'self' 'nonce-…'` (see
 `AddCspNonce` in PandaBear.SharedKernel.AspNetCore); the preview writes no style attributes. On an interactive page, use the nonce of
 the document's response: read it in the static `App`, pass it to the interactive `Routes` as a parameter and cascade it, because the
-circuit's own scope has a different one and interactive navigation sends no new response. The public site loads `/theme.css` from a
-URL instead.
+circuit's own scope has a different one and interactive navigation sends no new response. A public site can instead load the theme
+from a stylesheet URL such as `/theme.css`.
 
 `ColorLabel` names the colours of the contrast table's pairs and of the contrast messages by the host's labels (`Body text on Page
 background`); the swatches keep the CSS names in `data-foreground` and `data-background`. Give `ToTheme` the same labels, so a save
@@ -920,9 +903,9 @@ error reads like the preview's issue and, passed back in `Errors`, is listed onc
 fonts with faces, and `BrandHeight` (empty means the default). `ToDraft()` and `ToTheme(colorLabel?)` return every error at once on its field path. Both hover fields empty
 means derived.
 
-### Mapping the earlier Branding settings
+### Mapping Branding settings
 
-`SharedKernel.Branding.BrandingSettings` (the ViajantesTurismo Branding context) maps as follows: `PrimaryColor` to `primary`,
+`SharedKernel.Branding.BrandingSettings` maps to a theme as follows: `PrimaryColor` to `primary`,
 `AccentColor` to `accent`, `BackgroundColor` to `surface`, `TextColor` to `text`, each as the light value with a dark value chosen by
 the owner (or `SiteTheme.Default`'s); on-primary, on-accent, muted, surface-alt, border and focus come from `SiteTheme.Default` until
 edited, and `Create` reports any pair that the brand colours break. `HeadingFontFamily` and `BodyFontFamily` become the font keys of
@@ -942,9 +925,8 @@ queried) or embeds in an import file. `ThemeDocumentJson.Serialize(theme)` write
   (`ThemeDocument.RoleName`: `surfaceAlt`, `cardTitle`); enums are written by member name and a number is refused; an empty value is
   left out; a member the format does not define is ignored. A derived hover colour and an unset typography role are left out, so they
   stay derived and default after a reload.
-- `version` comes first. `ThemeDocument.CurrentVersion` is 1, the first format, which ViajantesTurismo stored before the format had a
-  version: text without `version` reads as version 1, and the tests keep that stored text loadable byte for byte (a new save is the
-  same text with `"version":1,` in front). A document of another version is refused, by `ToEditorModel` and `ToTheme` on the field
+- `version` comes first. `ThemeDocument.CurrentVersion` is 1, the first format: text without `version` reads as version 1, and the
+  tests keep such text loadable byte for byte (a new save is the same text with `"version":1,` in front). A document of another version is refused, by `ToEditorModel` and `ToTheme` on the field
   `version` and by `Restore` with an `InvalidOperationException`; a future format change raises the version and keeps reading the
   older ones.
 - `ThemeDocument.From(theme)` and `From(model)` describe a theme or an editor's fields as they are; `ToEditorModel()` fills a

@@ -5,8 +5,8 @@ namespace SharedKernel.PageSections;
 
 /// <summary>
 /// What the section rules ask the application: its images (whether one exists and may be shown in a culture), its link targets, and its
-/// extension. ViajantesTurismo V2 turns its raw menu-like input into its validated target, and checks a settings block with a display
-/// condition, here. An application without an extension implements only <see cref="ValidateLink"/> and the image knowledge: the extension
+/// extension. An application turns its raw link input into its validated target here, and checks its extension, such as a settings block
+/// with a display condition. An application without an extension implements only <see cref="ValidateLink"/> and the image knowledge: the extension
 /// members default to accepting the value unchanged and never counting it as content.
 /// </summary>
 /// <typeparam name="TImageId">The image id type.</typeparam>

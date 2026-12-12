@@ -57,14 +57,13 @@ app.MapPost("/login", () => Results.Ok()).RequireRateLimiting("login");
 
 ## IPv6 prefixes
 
-Behaviour change: the remote-IP policies used to give every IPv6 address an allowance of its own. They now give every address
-with the same first 64 bits one allowance, so `2001:db8:1:2::1` and `2001:db8:1:2:aaaa::7` are one client and `2001:db8:1:3::1`
-is another. IPv4 and IPv4-mapped addresses are partitioned as before. Clients that share a /64, such as the devices of one
-household, now share an allowance, as devices behind one IPv4 address already did. Shared store keys of IPv6 clients change with
-the partition, so their counts start again once when replicas are upgraded.
+The remote-IP policies give every IPv6 address with the same first 64 bits one allowance, so `2001:db8:1:2::1` and
+`2001:db8:1:2:aaaa::7` are one client and `2001:db8:1:3::1` is another. IPv4 and IPv4-mapped addresses are partitioned by whole
+address. Clients that share a /64, such as the devices of one household, share an allowance, as devices behind one IPv4 address
+do. Shared store keys of IPv6 clients follow the partition, so changing the prefix length starts their counts again.
 
 Pass a prefix length from 1 to 128 to partition differently: the length your network assigns to one customer, such as 56 or 48, or
-128 for whole addresses as before.
+128 for whole addresses.
 
 ```csharp
 options.AddRemoteIpFixedWindowPolicy("public-reads", permitLimit: 120, window: TimeSpan.FromMinutes(1), ipv6PrefixLength: 56);
@@ -72,16 +71,6 @@ options.AddSharedRemoteIpFixedWindowPolicy("visitors", permitLimit: 120, window:
 options.AddRemoteIpFixedWindowPolicies(
     [new RemoteIpFixedWindowRateLimitPolicy("exports", PermitLimit: 10, TimeSpan.FromMinutes(1)) { IPv6PrefixLength = 48 }]);
 ```
-
-## Migrating from SharedKernel.AspNetCore
-
-`AspNetCoreRateLimitingExtensions` and `RemoteIpFixedWindowRateLimitPolicy` moved from `PandaBear.SharedKernel.AspNetCore`
-(namespace `SharedKernel.AspNetCore`) into this package and namespace `SharedKernel.AspNetCore.RateLimiting`. Add the package
-reference and replace `using SharedKernel.AspNetCore;` with `using SharedKernel.AspNetCore.RateLimiting;` where they are used.
-
-`AddSecurityEventTelemetry()` was split by concern: call `AddRateLimitEventTelemetry()` from this package for rate-limit
-rejections and `AddAuthenticationEventTelemetry()` from `PandaBear.SharedKernel.AspNetCore.Authentication` for JWT bearer
-events. Meter, instrument, tag and log event names are unchanged.
 
 ## Package identity and availability
 

@@ -1,6 +1,6 @@
 # Packages tool
 
-Date: 2026-11-08, amended 2026-11-09 for snap and Homebrew. Status: accepted.
+Date: 2026-11-08. Status: accepted.
 
 A machine's packages come from several package managers, and the same program is often available from more than one of them (`ripgrep`
 from apt and from cargo). Two managers that both own a package leave the machine in a state that neither can explain.
