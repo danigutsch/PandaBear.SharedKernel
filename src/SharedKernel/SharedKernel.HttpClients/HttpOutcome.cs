@@ -28,6 +28,17 @@ public sealed record HttpOutcome
     public IReadOnlyDictionary<string, string[]>? ValidationErrors { get; init; }
 
     /// <summary>
+    /// Gets the machine-readable error code of a failed response: the <c>code</c> member of its JSON problem body. Compare it ordinally with
+    /// the codes the server documents, for example to tell a repeated create from any other conflict.
+    /// </summary>
+    /// <remarks>
+    /// It is <see langword="null" /> when there is no usable code: the body is missing, is not a JSON object, is larger than the read limit,
+    /// cannot be read, or its code is not a text of 1 to 128 visible ASCII characters. The server chooses the value, so do not show or log it unless it
+    /// is one you know.
+    /// </remarks>
+    public string? ProblemCode { get; init; }
+
+    /// <summary>
     /// Gets an optional diagnostic message. Mapper-generated failures use fixed messages; caller-supplied messages must exclude sensitive data.
     /// </summary>
     public string? Message { get; init; }

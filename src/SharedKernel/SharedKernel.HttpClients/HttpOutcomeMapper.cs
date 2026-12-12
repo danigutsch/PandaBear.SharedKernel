@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Diagnostics;
 using System.Net;
 using System.Text;
@@ -21,9 +20,6 @@ public static class HttpOutcomeMapper
 
     private const string EmptyBodyMessage = "HTTP response body was empty.";
     private const string MalformedBodyMessage = "HTTP response body was malformed.";
-    /// <summary>Largest JSON response body, in bytes, that the mapper reads before treating it as malformed.</summary>
-    internal const int MaximumJsonResponseBodyBytes = 1024 * 1024;
-    private const int ResponseReadBufferBytes = 16 * 1024;
     private const string TimedOutMessage = "HTTP request timed out.";
     private const string TransportFailureMessage = "HTTP transport failed.";
     private const string UnsupportedContentTypeMessage = "HTTP response content type was not JSON.";
@@ -83,9 +79,10 @@ public static class HttpOutcomeMapper
     /// After argument validation, this method owns and disposes <paramref name="request" /> and the received response.
     /// The supplied <paramref name="httpClient" /> remains caller-owned.
     /// The HTTP client timeout covers sending and asynchronous response-body reads. JSON reads are limited to the smaller
-    /// of 1 MiB and the client buffer limit. Caller cancellation is rethrown with its token; recognized timeout and
-    /// transport failures become outcomes with fixed diagnostic messages. Exceptions outside the recognized timeout,
-    /// transport, or parsing failures propagate.
+    /// of 1 MiB and the client buffer limit, and the read of a problem code from any failure other than a 400 to 64 KiB; when that
+    /// read fails or times out, the outcome keeps its status and has no problem code. Caller cancellation is rethrown with its
+    /// token; recognized timeout and transport failures become outcomes with fixed diagnostic messages. Exceptions outside the
+    /// recognized timeout, transport, or parsing failures propagate.
     /// </remarks>
     /// <param name="httpClient">The HTTP client.</param>
     /// <param name="request">The request whose ownership is transferred to this method.</param>
@@ -119,6 +116,11 @@ public static class HttpOutcomeMapper
                     validationProblemJson,
                     GetResponseBodyLimit(httpClient),
                     requestToken).ConfigureAwait(false);
+                if (HasUnreadProblem(response.StatusCode, successStatusCode))
+                {
+                    var problemCode = await HttpProblemCode.Read(response.Content, GetResponseBodyLimit(httpClient), ct, requestToken).ConfigureAwait(false);
+                    outcome = outcome with { ProblemCode = problemCode };
+                }
             }
             catch (OperationCanceledException exception) when (ct.IsCancellationRequested)
             {
@@ -147,9 +149,10 @@ public static class HttpOutcomeMapper
     /// After argument validation, this method owns and disposes <paramref name="request" /> and the received response.
     /// The supplied <paramref name="httpClient" /> remains caller-owned.
     /// The HTTP client timeout covers sending and asynchronous response-body reads. JSON reads are limited to the smaller
-    /// of 1 MiB and the client buffer limit. Caller cancellation is rethrown with its token; recognized timeout and
-    /// transport failures become outcomes with fixed diagnostic messages. Exceptions outside the recognized timeout,
-    /// transport, or parsing failures propagate.
+    /// of 1 MiB and the client buffer limit, and the read of a problem code from any failure other than a 400 to 64 KiB; when that
+    /// read fails or times out, the outcome keeps its status and has no problem code. Caller cancellation is rethrown with its
+    /// token; recognized timeout and transport failures become outcomes with fixed diagnostic messages. Exceptions outside the
+    /// recognized timeout, transport, or parsing failures propagate.
     /// </remarks>
     /// <typeparam name="TValue">The materialized response contract type.</typeparam>
     /// <param name="httpClient">The HTTP client.</param>
@@ -235,6 +238,11 @@ public static class HttpOutcomeMapper
                     validationProblemJson,
                     GetResponseBodyLimit(httpClient),
                     requestToken).ConfigureAwait(false);
+                if (HasUnreadProblem(response.StatusCode, successStatusCode))
+                {
+                    var problemCode = await HttpProblemCode.Read(response.Content, GetResponseBodyLimit(httpClient), ct, requestToken).ConfigureAwait(false);
+                    outcome = outcome with { ProblemCode = problemCode };
+                }
             }
             catch (OperationCanceledException exception) when (ct.IsCancellationRequested)
             {
@@ -352,12 +360,12 @@ public static class HttpOutcomeMapper
             return Status<TValue>(HttpOutcomeKind.EmptyBody, response.StatusCode, EmptyBodyMessage);
         }
 
-        if (!HasJsonContentType(response.Content))
+        if (!HttpJsonBody.HasJsonContentType(response.Content))
         {
             return Status<TValue>(HttpOutcomeKind.UnsupportedContentType, response.StatusCode, UnsupportedContentTypeMessage);
         }
 
-        var body = await ReadResponseBody(response.Content, responseBodyLimit, ct).ConfigureAwait(false);
+        var body = await HttpJsonBody.Read(response.Content, responseBodyLimit, ct).ConfigureAwait(false);
         if (body.TransportFailed)
         {
             return Failure<TValue>(HttpOutcomeKind.TransportFailure, TransportFailureMessage);
@@ -400,12 +408,12 @@ public static class HttpOutcomeMapper
             return Status(HttpOutcomeKind.EmptyBody, response.StatusCode, ValidationEmptyBodyMessage);
         }
 
-        if (!HasJsonContentType(response.Content))
+        if (!HttpJsonBody.HasJsonContentType(response.Content))
         {
             return Status(HttpOutcomeKind.UnsupportedContentType, response.StatusCode, UnsupportedContentTypeMessage);
         }
 
-        var body = await ReadResponseBody(response.Content, responseBodyLimit, ct).ConfigureAwait(false);
+        var body = await HttpJsonBody.Read(response.Content, responseBodyLimit, ct).ConfigureAwait(false);
         if (body.TransportFailed)
         {
             return Failure(HttpOutcomeKind.TransportFailure, TransportFailureMessage);
@@ -421,96 +429,37 @@ public static class HttpOutcomeMapper
             return Status(HttpOutcomeKind.EmptyBody, response.StatusCode, ValidationEmptyBodyMessage);
         }
 
+        return ToValidationOutcome(body.Content, response.StatusCode, validationProblemJson) with
+        {
+            ProblemCode = HttpProblemCode.Parse(body.Content)
+        };
+    }
+
+    private static HttpOutcome ToValidationOutcome(string body, HttpStatusCode statusCode, JsonTypeInfo<ContractValidationProblemDto> validationProblemJson)
+    {
         try
         {
-            var problem = JsonSerializer.Deserialize(body.Content, validationProblemJson);
+            var problem = JsonSerializer.Deserialize(body, validationProblemJson);
             if (problem?.Errors is null or { Count: 0 })
             {
-                return Status(HttpOutcomeKind.MalformedBody, response.StatusCode, ValidationMissingErrorsMessage);
+                return Status(HttpOutcomeKind.MalformedBody, statusCode, ValidationMissingErrorsMessage);
             }
 
             if (!problem.HasWellFormedErrors())
             {
-                return Status(HttpOutcomeKind.MalformedBody, response.StatusCode, ValidationMalformedBodyMessage);
+                return Status(HttpOutcomeKind.MalformedBody, statusCode, ValidationMalformedBodyMessage);
             }
 
             return new HttpOutcome
             {
                 Kind = HttpOutcomeKind.ValidationProblem,
-                StatusCode = response.StatusCode,
+                StatusCode = statusCode,
                 ValidationErrors = new Dictionary<string, string[]>(problem.Errors, StringComparer.Ordinal)
             };
         }
         catch (Exception exception) when (exception is JsonException or ArgumentException)
         {
-            return Status(HttpOutcomeKind.MalformedBody, response.StatusCode, ValidationMalformedBodyMessage);
-        }
-    }
-
-    /// <summary>Reads the response body up to <paramref name="responseBodyLimit" /> bytes and reports whether it was malformed or the transport failed while reading.</summary>
-    internal static async Task<(string? Content, bool Malformed, bool TransportFailed)> ReadResponseBody(
-        HttpContent content,
-        int responseBodyLimit,
-        CancellationToken ct)
-    {
-        if (content.Headers.ContentLength > responseBodyLimit)
-        {
-            return (null, Malformed: true, TransportFailed: false);
-        }
-
-        try
-        {
-            using var source = await content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            var contentLength = content.Headers.ContentLength;
-            var initialCapacity = contentLength.HasValue && contentLength.Value > 0 && contentLength.Value <= responseBodyLimit
-                ? (int)contentLength.Value
-                : 0;
-            using var buffer = new MemoryStream(initialCapacity);
-            var rentedBuffer = ArrayPool<byte>.Shared.Rent(ResponseReadBufferBytes);
-            try
-            {
-                while (true)
-                {
-                    var remainingBytes = responseBodyLimit - (int)buffer.Length;
-                    var readLength = Math.Min(rentedBuffer.Length, remainingBytes + 1);
-                    var bytesRead = await source.ReadAsync(
-                        rentedBuffer.AsMemory(0, readLength),
-                        ct).ConfigureAwait(false);
-                    if (bytesRead == 0)
-                    {
-                        break;
-                    }
-
-                    if (bytesRead > remainingBytes)
-                    {
-                        return (null, Malformed: true, TransportFailed: false);
-                    }
-
-                    await buffer.WriteAsync(rentedBuffer.AsMemory(0, bytesRead), ct).ConfigureAwait(false);
-                }
-
-                buffer.Position = 0;
-                using var reader = new StreamReader(
-                    buffer,
-                    GetResponseEncoding(content),
-                    detectEncodingFromByteOrderMarks: true,
-                    bufferSize: 1024,
-                    leaveOpen: true);
-                var body = await reader.ReadToEndAsync(ct).ConfigureAwait(false);
-                return (body, Malformed: false, TransportFailed: false);
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(rentedBuffer);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or HttpRequestException)
-        {
-            return (null, Malformed: false, TransportFailed: true);
-        }
-        catch (ArgumentException)
-        {
-            return (null, Malformed: true, TransportFailed: false);
+            return Status(HttpOutcomeKind.MalformedBody, statusCode, ValidationMalformedBodyMessage);
         }
     }
 
@@ -540,6 +489,7 @@ public static class HttpOutcomeMapper
             StatusCode = outcome.StatusCode,
             Location = outcome.Location,
             ValidationErrors = outcome.ValidationErrors,
+            ProblemCode = outcome.ProblemCode,
             Message = outcome.Message
         };
     }
@@ -581,17 +531,13 @@ public static class HttpOutcomeMapper
         return value.ToString();
     }
 
-    /// <summary>Returns whether the content declares the application/json media type.</summary>
-    internal static bool HasJsonContentType(HttpContent content)
-    {
-        var mediaType = content.Headers.ContentType?.MediaType;
-        return string.Equals(mediaType, "application/json", StringComparison.OrdinalIgnoreCase)
-            || (mediaType?.EndsWith("+json", StringComparison.OrdinalIgnoreCase) ?? false);
-    }
+    /// <summary>The validation outcome of a 400 response has already read its body, and a body of the success status is no problem.</summary>
+    private static bool HasUnreadProblem(HttpStatusCode statusCode, HttpStatusCode successStatusCode) =>
+        statusCode > HttpStatusCode.BadRequest && statusCode != successStatusCode;
 
     private static int GetResponseBodyLimit(HttpClient httpClient)
     {
-        return (int)Math.Min(httpClient.MaxResponseContentBufferSize, MaximumJsonResponseBodyBytes);
+        return (int)Math.Min(httpClient.MaxResponseContentBufferSize, HttpJsonBody.MaximumBytes);
     }
 
     private static CancellationTokenSource? CreateResponseTimeoutSource(HttpClient httpClient, CancellationToken ct)
@@ -604,14 +550,6 @@ public static class HttpOutcomeMapper
         var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutSource.CancelAfter(httpClient.Timeout);
         return timeoutSource;
-    }
-
-    private static Encoding GetResponseEncoding(HttpContent content)
-    {
-        var charset = content.Headers.ContentType?.CharSet;
-        return string.IsNullOrWhiteSpace(charset)
-            ? Encoding.UTF8
-            : Encoding.GetEncoding(charset.Trim('"'));
     }
 
     private static bool IsTimeout(Exception exception)
