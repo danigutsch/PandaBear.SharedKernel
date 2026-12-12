@@ -516,7 +516,7 @@
       "path": "tests/SharedKernel.DocumentWorkflow.Tests.Unit/SharedKernel.DocumentWorkflow.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.DocumentWorkflow/SharedKernel.DocumentWorkflow.csproj","type":"Unit","dependency":"in-process","capabilities":["DocumentFinalizer","DocumentRevisionSnapshot","DocumentWorkflow"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.DocumentWorkflow/SharedKernel.DocumentWorkflow.csproj","type":"Unit","dependency":"in-process","capabilities":["DocumentFinalizer","DocumentLineage","DocumentLineageSnapshot"],"lane":"library"}
       ]
     },
     {
@@ -603,7 +603,7 @@
       "register": "tests/README.md",
       "migrationException": "The current executable has multiple explicit testing seams.",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.DocumentWorkflow.EntityFrameworkCore/SharedKernel.DocumentWorkflow.EntityFrameworkCore.csproj","type":"Integration","dependency":"postgresql","capabilities":["DocumentWorkflowStore","FinalizeDocumentRevisionHandler"],"lane":"services"},
+        {"sut":"src/SharedKernel/SharedKernel.DocumentWorkflow.EntityFrameworkCore/SharedKernel.DocumentWorkflow.EntityFrameworkCore.csproj","type":"Integration","dependency":"postgresql","capabilities":["DocumentDraftPurge","DocumentWorkflowStore","FinalizeDocumentRevisionHandler"],"lane":"services"},
         {"sut":"src/SharedKernel/SharedKernel.EntityFrameworkCore/SharedKernel.EntityFrameworkCore.csproj","type":"Unit","dependency":"in-process","capabilities":["CommandLogProjection","ContextKeyedDefaultRegistration"],"lane":"services"},
         {"sut":"src/SharedKernel/SharedKernel.EntityFrameworkCore/SharedKernel.EntityFrameworkCore.csproj","type":"Integration","dependency":"postgresql","capabilities":["CommandLogProjection","ContextKeyedDefaultRegistration"],"lane":"services"},
         {"sut":"src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore/SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.csproj","type":"Integration","dependency":"postgresql","capabilities":["IntegrationEventInboxDuplicates"],"lane":"services"},

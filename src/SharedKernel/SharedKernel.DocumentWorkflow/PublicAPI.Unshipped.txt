@@ -1,17 +1,63 @@
 #nullable enable
+const SharedKernel.DocumentWorkflow.DocumentArtifact.MaximumMediaTypeLength = 128 -> int
+const SharedKernel.DocumentWorkflow.DocumentArtifact.MaximumNameLength = 256 -> int
+const SharedKernel.DocumentWorkflow.DocumentArtifact.MaximumReferenceLength = 1024 -> int
+const SharedKernel.DocumentWorkflow.DocumentArtifact.Sha256Length = 64 -> int
+const SharedKernel.DocumentWorkflow.DocumentOrigin.MaximumTextLength = 256 -> int
+const SharedKernel.DocumentWorkflow.DocumentReviewLanes.Approval = "approval" -> string!
+override SharedKernel.DocumentWorkflow.DocumentArtifact.Equals(object? obj) -> bool
+override SharedKernel.DocumentWorkflow.DocumentArtifact.GetHashCode() -> int
+override SharedKernel.DocumentWorkflow.DocumentArtifact.ToString() -> string!
+override SharedKernel.DocumentWorkflow.DocumentContentField.Equals(object? obj) -> bool
+override SharedKernel.DocumentWorkflow.DocumentContentField.GetHashCode() -> int
+override SharedKernel.DocumentWorkflow.DocumentContentField.ToString() -> string!
+override SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.Equals(object? obj) -> bool
+override SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.GetHashCode() -> int
+override SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.ToString() -> string!
+override SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.Equals(object? obj) -> bool
+override SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.GetHashCode() -> int
+override SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.ToString() -> string!
+override SharedKernel.DocumentWorkflow.DocumentOrigin.Equals(object? obj) -> bool
+override SharedKernel.DocumentWorkflow.DocumentOrigin.GetHashCode() -> int
+override SharedKernel.DocumentWorkflow.DocumentOrigin.ToString() -> string!
+override SharedKernel.DocumentWorkflow.DocumentRevision.ToString() -> string!
+override SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Equals(object? obj) -> bool
+override SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.GetHashCode() -> int
+override SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.ToString() -> string!
+SharedKernel.DocumentWorkflow.DocumentArtifact
+SharedKernel.DocumentWorkflow.DocumentArtifact.<Clone>$() -> SharedKernel.DocumentWorkflow.DocumentArtifact!
+SharedKernel.DocumentWorkflow.DocumentArtifact.Deconstruct(out string! Reference, out string! Name, out int Length, out string! Sha256, out string! MediaType, out string! RendererVersion, out string! RetentionPolicyId) -> void
+SharedKernel.DocumentWorkflow.DocumentArtifact.DocumentArtifact(string! Reference, string! Name, int Length, string! Sha256, string! MediaType, string! RendererVersion, string! RetentionPolicyId) -> void
+SharedKernel.DocumentWorkflow.DocumentArtifact.Equals(SharedKernel.DocumentWorkflow.DocumentArtifact? other) -> bool
+SharedKernel.DocumentWorkflow.DocumentArtifact.Length.get -> int
+SharedKernel.DocumentWorkflow.DocumentArtifact.Length.init -> void
+SharedKernel.DocumentWorkflow.DocumentArtifact.MediaType.get -> string!
+SharedKernel.DocumentWorkflow.DocumentArtifact.MediaType.init -> void
+SharedKernel.DocumentWorkflow.DocumentArtifact.Name.get -> string!
+SharedKernel.DocumentWorkflow.DocumentArtifact.Name.init -> void
+SharedKernel.DocumentWorkflow.DocumentArtifact.Reference.get -> string!
+SharedKernel.DocumentWorkflow.DocumentArtifact.Reference.init -> void
+SharedKernel.DocumentWorkflow.DocumentArtifact.RendererVersion.get -> string!
+SharedKernel.DocumentWorkflow.DocumentArtifact.RendererVersion.init -> void
+SharedKernel.DocumentWorkflow.DocumentArtifact.RetentionPolicyId.get -> string!
+SharedKernel.DocumentWorkflow.DocumentArtifact.RetentionPolicyId.init -> void
+SharedKernel.DocumentWorkflow.DocumentArtifact.Sha256.get -> string!
+SharedKernel.DocumentWorkflow.DocumentArtifact.Sha256.init -> void
 SharedKernel.DocumentWorkflow.DocumentArtifactWrite
 SharedKernel.DocumentWorkflow.DocumentArtifactWrite.Content.get -> System.ReadOnlyMemory<byte>
-SharedKernel.DocumentWorkflow.DocumentArtifactWrite.ContentHash.get -> string!
-SharedKernel.DocumentWorkflow.DocumentArtifactWrite.ContentType.get -> string!
 SharedKernel.DocumentWorkflow.DocumentArtifactWrite.LineageId.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentArtifactWrite.MediaType.get -> string!
+SharedKernel.DocumentWorkflow.DocumentArtifactWrite.Name.get -> string!
 SharedKernel.DocumentWorkflow.DocumentArtifactWrite.Reviewed.get -> SharedKernel.Review.ReviewRevision!
+SharedKernel.DocumentWorkflow.DocumentArtifactWrite.RevisionId.get -> System.Guid
 SharedKernel.DocumentWorkflow.DocumentArtifactWrite.RevisionNumber.get -> int
+SharedKernel.DocumentWorkflow.DocumentArtifactWrite.Sha256.get -> string!
 SharedKernel.DocumentWorkflow.DocumentContent
 SharedKernel.DocumentWorkflow.DocumentContent.Branding.get -> SharedKernel.DocumentRendering.DocumentBrandingSnapshot?
-SharedKernel.DocumentWorkflow.DocumentContent.DocumentContent(string! language, string! title, string! sectionHeading, System.Collections.Generic.IEnumerable<SharedKernel.DocumentWorkflow.DocumentContentField!>! fields, SharedKernel.DocumentRendering.DocumentBrandingSnapshot? branding) -> void
-SharedKernel.DocumentWorkflow.DocumentContent.Fields.get -> System.Collections.Immutable.ImmutableArray<SharedKernel.DocumentWorkflow.DocumentContentField!>
+SharedKernel.DocumentWorkflow.DocumentContent.DocumentContent(string! language, string! title, System.Collections.Generic.IEnumerable<SharedKernel.DocumentWorkflow.DocumentContentSection!>! sections, SharedKernel.DocumentRendering.DocumentBrandingSnapshot? branding) -> void
+SharedKernel.DocumentWorkflow.DocumentContent.FindField(string! fieldId) -> SharedKernel.DocumentWorkflow.DocumentContentField?
 SharedKernel.DocumentWorkflow.DocumentContent.Language.get -> string!
-SharedKernel.DocumentWorkflow.DocumentContent.SectionHeading.get -> string!
+SharedKernel.DocumentWorkflow.DocumentContent.Sections.get -> System.Collections.Immutable.ImmutableArray<SharedKernel.DocumentWorkflow.DocumentContentSection!>
 SharedKernel.DocumentWorkflow.DocumentContent.Title.get -> string!
 SharedKernel.DocumentWorkflow.DocumentContent.ToRenderRequest() -> SharedKernel.DocumentRendering.DocumentRenderRequest!
 SharedKernel.DocumentWorkflow.DocumentContentField
@@ -27,16 +73,64 @@ SharedKernel.DocumentWorkflow.DocumentContentField.Label.get -> string!
 SharedKernel.DocumentWorkflow.DocumentContentField.Label.init -> void
 SharedKernel.DocumentWorkflow.DocumentContentField.PrivacyClassification.get -> SharedKernel.DocumentRendering.DocumentPrivacyClassification
 SharedKernel.DocumentWorkflow.DocumentContentField.PrivacyClassification.init -> void
+SharedKernel.DocumentWorkflow.DocumentContentField.RenderedValue.get -> string!
+SharedKernel.DocumentWorkflow.DocumentContentField.StaffOverride.get -> string?
+SharedKernel.DocumentWorkflow.DocumentContentField.StaffOverride.init -> void
 SharedKernel.DocumentWorkflow.DocumentContentField.Value.get -> string!
 SharedKernel.DocumentWorkflow.DocumentContentField.Value.init -> void
+SharedKernel.DocumentWorkflow.DocumentContentSection
+SharedKernel.DocumentWorkflow.DocumentContentSection.DocumentContentSection(string! heading, System.Collections.Generic.IEnumerable<SharedKernel.DocumentWorkflow.DocumentContentField!>! fields) -> void
+SharedKernel.DocumentWorkflow.DocumentContentSection.Fields.get -> System.Collections.Immutable.ImmutableArray<SharedKernel.DocumentWorkflow.DocumentContentField!>
+SharedKernel.DocumentWorkflow.DocumentContentSection.Heading.get -> string!
 SharedKernel.DocumentWorkflow.DocumentFinalizer<TSource>
-SharedKernel.DocumentWorkflow.DocumentFinalizer<TSource>.DocumentFinalizer(SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>! generator, SharedKernel.DocumentRendering.IDocumentRenderer! renderer, SharedKernel.DocumentWorkflow.IDocumentArtifactStore! store, string! contentType, int maximumArtifactBytes) -> void
-SharedKernel.DocumentWorkflow.DocumentFinalizer<TSource>.FinalizeRevision(SharedKernel.DocumentWorkflow.DocumentRevision! revision, SharedKernel.Review.ReviewRevision! reviewed, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>>
+SharedKernel.DocumentWorkflow.DocumentFinalizer<TSource>.DocumentFinalizer(SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>! generator, SharedKernel.DocumentRendering.IDocumentRenderer! renderer, SharedKernel.DocumentWorkflow.IDocumentArtifactStore! store, SharedKernel.DocumentWorkflow.DocumentFinalizerOptions! options) -> void
+SharedKernel.DocumentWorkflow.DocumentFinalizer<TSource>.FinalizeRevision(SharedKernel.DocumentWorkflow.DocumentLineage! lineage, System.Guid revisionId, SharedKernel.Review.ReviewRevision! reviewed, SharedKernel.DocumentWorkflow.DocumentOperationContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>>
+SharedKernel.DocumentWorkflow.DocumentFinalizerOptions
+SharedKernel.DocumentWorkflow.DocumentFinalizerOptions.DocumentFinalizerOptions(string! mediaType, string! fileExtension, string! rendererVersion, string! retentionPolicyId, int maximumArtifactBytes) -> void
+SharedKernel.DocumentWorkflow.DocumentFinalizerOptions.FileExtension.get -> string!
+SharedKernel.DocumentWorkflow.DocumentFinalizerOptions.MaximumArtifactBytes.get -> int
+SharedKernel.DocumentWorkflow.DocumentFinalizerOptions.MediaType.get -> string!
+SharedKernel.DocumentWorkflow.DocumentFinalizerOptions.RendererVersion.get -> string!
+SharedKernel.DocumentWorkflow.DocumentFinalizerOptions.RetentionPolicyId.get -> string!
 SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>
-SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>.DocumentGenerator(SharedKernel.DocumentWorkflow.IDocumentSource<TSource>! source, SharedKernel.DocumentWorkflow.IDocumentTemplate<TSource>! template) -> void
-SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>.Generate(System.Guid lineageId, System.Guid sourceId, System.Collections.Generic.IEnumerable<string!>! lanes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>>
+SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>.DocumentGenerator(SharedKernel.DocumentWorkflow.IDocumentSource<TSource>! source, SharedKernel.DocumentWorkflow.IDocumentTemplate<TSource>! template, System.TimeSpan draftRetention) -> void
+SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>.Generate(System.Guid lineageId, System.Guid sourceId, System.Collections.Generic.IEnumerable<string!>! lanes, SharedKernel.DocumentWorkflow.DocumentOperationContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentLineage!>>
 SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>.ReadCurrentOrigin(System.Guid sourceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentOrigin!>>
-SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>.Regenerate(SharedKernel.DocumentWorkflow.DocumentRevision! previous, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<(SharedKernel.DocumentWorkflow.DocumentRevision! Previous, SharedKernel.DocumentWorkflow.DocumentRevision! Current)>>
+SharedKernel.DocumentWorkflow.DocumentGenerator<TSource>.Regenerate(SharedKernel.DocumentWorkflow.DocumentLineage! lineage, System.Guid replacesRevisionId, SharedKernel.DocumentWorkflow.DocumentOperationContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>>
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.<Clone>$() -> SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry!
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.ActorPseudonym.get -> string!
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.ActorPseudonym.init -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.CorrelationId.get -> string!
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.CorrelationId.init -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.Deconstruct(out System.Guid LineageId, out System.Guid RevisionId, out int RevisionNumber, out SharedKernel.DocumentWorkflow.DocumentLifecycleOperation Operation, out string! ActorPseudonym, out string! CorrelationId, out string? ReasonCode, out System.DateTime OccurredAtUtc) -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.DocumentLifecycleAuditEntry(System.Guid LineageId, System.Guid RevisionId, int RevisionNumber, SharedKernel.DocumentWorkflow.DocumentLifecycleOperation Operation, string! ActorPseudonym, string! CorrelationId, string? ReasonCode, System.DateTime OccurredAtUtc) -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.Equals(SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry? other) -> bool
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.LineageId.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.LineageId.init -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.OccurredAtUtc.get -> System.DateTime
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.OccurredAtUtc.init -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.Operation.get -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.Operation.init -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.ReasonCode.get -> string?
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.ReasonCode.init -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.RevisionId.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.RevisionId.init -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.RevisionNumber.get -> int
+SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.RevisionNumber.init -> void
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.Approve = 5 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.BeginReview = 3 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.EditField = 4 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.Finalize = 7 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.Generate = 1 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.None = 0 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.PurgeDraft = 11 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.Regenerate = 2 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.RequestChanges = 6 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.RequireRegeneration = 10 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.Supersede = 8 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
+SharedKernel.DocumentWorkflow.DocumentLifecycleOperation.Void = 9 -> SharedKernel.DocumentWorkflow.DocumentLifecycleOperation
 SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
 SharedKernel.DocumentWorkflow.DocumentLifecycleStatus.Approved = 4 -> SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
 SharedKernel.DocumentWorkflow.DocumentLifecycleStatus.ChangesRequested = 3 -> SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
@@ -46,6 +140,50 @@ SharedKernel.DocumentWorkflow.DocumentLifecycleStatus.InReview = 2 -> SharedKern
 SharedKernel.DocumentWorkflow.DocumentLifecycleStatus.None = 0 -> SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
 SharedKernel.DocumentWorkflow.DocumentLifecycleStatus.Superseded = 6 -> SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
 SharedKernel.DocumentWorkflow.DocumentLifecycleStatus.Voided = 7 -> SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
+SharedKernel.DocumentWorkflow.DocumentLineage
+SharedKernel.DocumentWorkflow.DocumentLineage.Approve(System.Guid revisionId, SharedKernel.Review.ReviewRevision! reviewed, string! lane, string! reasonCode, SharedKernel.DocumentWorkflow.DocumentOrigin! currentOrigin, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result
+SharedKernel.DocumentWorkflow.DocumentLineage.BeginReview(System.Guid revisionId, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result
+SharedKernel.DocumentWorkflow.DocumentLineage.CanRegenerate(System.Guid revisionId) -> bool
+SharedKernel.DocumentWorkflow.DocumentLineage.ClearPendingAuditEntries() -> void
+SharedKernel.DocumentWorkflow.DocumentLineage.EditField(System.Guid revisionId, string! fieldId, string! value, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result
+SharedKernel.DocumentWorkflow.DocumentLineage.GetRevision(System.Guid revisionId) -> SharedKernel.DocumentWorkflow.DocumentRevision?
+SharedKernel.DocumentWorkflow.DocumentLineage.HighestFinalizedRevision.get -> int
+SharedKernel.DocumentWorkflow.DocumentLineage.HighestRevision.get -> int
+SharedKernel.DocumentWorkflow.DocumentLineage.Id.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentLineage.PendingAuditEntries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry!>!
+SharedKernel.DocumentWorkflow.DocumentLineage.Regenerate(System.Guid replacesRevisionId, SharedKernel.DocumentWorkflow.DocumentOrigin! origin, SharedKernel.DocumentWorkflow.DocumentContent! content, System.TimeSpan draftRetention, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>
+SharedKernel.DocumentWorkflow.DocumentLineage.RegenerationRequiredRevisionId.get -> System.Guid?
+SharedKernel.DocumentWorkflow.DocumentLineage.RequestChanges(System.Guid revisionId, SharedKernel.Review.ReviewRevision! reviewed, string! reasonCode, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result
+SharedKernel.DocumentWorkflow.DocumentLineage.RequireRegeneration(System.Guid revisionId, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result
+SharedKernel.DocumentWorkflow.DocumentLineage.RequiresRegeneration.get -> bool
+SharedKernel.DocumentWorkflow.DocumentLineage.RequiresRegenerationOf(SharedKernel.DocumentWorkflow.DocumentRevision! revision) -> bool
+SharedKernel.DocumentWorkflow.DocumentLineage.Revisions.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.DocumentWorkflow.DocumentRevision!>!
+SharedKernel.DocumentWorkflow.DocumentLineage.Seal(System.Guid revisionId, SharedKernel.Review.ReviewRevision! reviewed, SharedKernel.DocumentWorkflow.DocumentArtifact! artifact, SharedKernel.DocumentWorkflow.DocumentOrigin! currentOrigin, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result
+SharedKernel.DocumentWorkflow.DocumentLineage.Snapshot() -> SharedKernel.DocumentWorkflow.DocumentLineageSnapshot!
+SharedKernel.DocumentWorkflow.DocumentLineage.SourceId.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentLineage.Void(System.Guid revisionId, string! reasonCode, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.<Clone>$() -> SharedKernel.DocumentWorkflow.DocumentLineageSnapshot!
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.Deconstruct(out System.Guid Id, out System.Guid SourceId, out int HighestRevision, out int HighestFinalizedRevision, out System.Guid? RegenerationRequiredRevisionId, out System.Collections.Immutable.ImmutableArray<SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot!> Revisions) -> void
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.DocumentLineageSnapshot(System.Guid Id, System.Guid SourceId, int HighestRevision, int HighestFinalizedRevision, System.Guid? RegenerationRequiredRevisionId, System.Collections.Immutable.ImmutableArray<SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot!> Revisions) -> void
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.Equals(SharedKernel.DocumentWorkflow.DocumentLineageSnapshot? other) -> bool
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.HighestFinalizedRevision.get -> int
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.HighestFinalizedRevision.init -> void
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.HighestRevision.get -> int
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.HighestRevision.init -> void
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.Id.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.Id.init -> void
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.RegenerationRequiredRevisionId.get -> System.Guid?
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.RegenerationRequiredRevisionId.init -> void
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.Revisions.get -> System.Collections.Immutable.ImmutableArray<SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot!>
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.Revisions.init -> void
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.SourceId.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.SourceId.init -> void
+SharedKernel.DocumentWorkflow.DocumentOperationContext
+SharedKernel.DocumentWorkflow.DocumentOperationContext.ActorPseudonym.get -> string!
+SharedKernel.DocumentWorkflow.DocumentOperationContext.CorrelationId.get -> string!
+SharedKernel.DocumentWorkflow.DocumentOperationContext.DocumentOperationContext(string! actorPseudonym, string! correlationId, System.DateTimeOffset occurredAt) -> void
+SharedKernel.DocumentWorkflow.DocumentOperationContext.OccurredAt.get -> System.DateTimeOffset
 SharedKernel.DocumentWorkflow.DocumentOrigin
 SharedKernel.DocumentWorkflow.DocumentOrigin.<Clone>$() -> SharedKernel.DocumentWorkflow.DocumentOrigin!
 SharedKernel.DocumentWorkflow.DocumentOrigin.Deconstruct(out System.Guid SourceId, out string! SourceVersion, out string! TemplateId, out string! TemplateVersion) -> void
@@ -59,41 +197,59 @@ SharedKernel.DocumentWorkflow.DocumentOrigin.TemplateId.get -> string!
 SharedKernel.DocumentWorkflow.DocumentOrigin.TemplateId.init -> void
 SharedKernel.DocumentWorkflow.DocumentOrigin.TemplateVersion.get -> string!
 SharedKernel.DocumentWorkflow.DocumentOrigin.TemplateVersion.init -> void
+SharedKernel.DocumentWorkflow.DocumentReviewLanes
 SharedKernel.DocumentWorkflow.DocumentRevision
-SharedKernel.DocumentWorkflow.DocumentRevision.<Clone>$() -> SharedKernel.DocumentWorkflow.DocumentRevision!
-SharedKernel.DocumentWorkflow.DocumentRevision.ArtifactReference.get -> string?
-SharedKernel.DocumentWorkflow.DocumentRevision.BeginReview() -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>
+SharedKernel.DocumentWorkflow.DocumentRevision.Artifact.get -> SharedKernel.DocumentWorkflow.DocumentArtifact?
 SharedKernel.DocumentWorkflow.DocumentRevision.Content.get -> SharedKernel.DocumentWorkflow.DocumentContent!
-SharedKernel.DocumentWorkflow.DocumentRevision.Decide(SharedKernel.Review.ReviewRevision! reviewed, string! lane, SharedKernel.Review.ReviewDecision decision, string! actorPseudonym, System.DateTimeOffset occurredAt, string! reasonCode, SharedKernel.DocumentWorkflow.DocumentOrigin! currentOrigin) -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>
-SharedKernel.DocumentWorkflow.DocumentRevision.Edit(string! fieldId, string! value) -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>
-SharedKernel.DocumentWorkflow.DocumentRevision.Equals(SharedKernel.DocumentWorkflow.DocumentRevision? other) -> bool
+SharedKernel.DocumentWorkflow.DocumentRevision.CreatedAt.get -> System.DateTimeOffset
+SharedKernel.DocumentWorkflow.DocumentRevision.FinalizedAt.get -> System.DateTimeOffset?
+SharedKernel.DocumentWorkflow.DocumentRevision.Id.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentRevision.IsExpiredDraft(System.DateTimeOffset now) -> bool
+SharedKernel.DocumentWorkflow.DocumentRevision.IsFinalized.get -> bool
+SharedKernel.DocumentWorkflow.DocumentRevision.IsRetired.get -> bool
 SharedKernel.DocumentWorkflow.DocumentRevision.LineageId.get -> System.Guid
 SharedKernel.DocumentWorkflow.DocumentRevision.Number.get -> int
 SharedKernel.DocumentWorkflow.DocumentRevision.Origin.get -> SharedKernel.DocumentWorkflow.DocumentOrigin!
+SharedKernel.DocumentWorkflow.DocumentRevision.ReplacesRevisionId.get -> System.Guid?
+SharedKernel.DocumentWorkflow.DocumentRevision.RetentionExpiresAt.get -> System.DateTimeOffset?
 SharedKernel.DocumentWorkflow.DocumentRevision.Review.get -> SharedKernel.Review.ReviewHistory!
-SharedKernel.DocumentWorkflow.DocumentRevision.Seal(string! artifactReference, SharedKernel.Review.ReviewRevision! rendered, SharedKernel.DocumentWorkflow.DocumentOrigin! currentOrigin) -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>
 SharedKernel.DocumentWorkflow.DocumentRevision.Snapshot() -> SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot!
 SharedKernel.DocumentWorkflow.DocumentRevision.Status.get -> SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
-SharedKernel.DocumentWorkflow.DocumentRevision.Void() -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>
+SharedKernel.DocumentWorkflow.DocumentRevision.UpdatedAt.get -> System.DateTimeOffset
+SharedKernel.DocumentWorkflow.DocumentRevision.VoidReason.get -> string?
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.<Clone>$() -> SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot!
-SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.ArtifactReference.get -> string?
-SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.ArtifactReference.init -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Artifact.get -> SharedKernel.DocumentWorkflow.DocumentArtifact?
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Artifact.init -> void
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Content.get -> SharedKernel.DocumentWorkflow.DocumentContent!
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Content.init -> void
-SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Deconstruct(out System.Guid LineageId, out int Number, out SharedKernel.DocumentWorkflow.DocumentOrigin! Origin, out SharedKernel.DocumentWorkflow.DocumentContent! Content, out SharedKernel.Review.ReviewHistorySnapshot! Review, out SharedKernel.DocumentWorkflow.DocumentLifecycleStatus Status, out string? ArtifactReference) -> void
-SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.DocumentRevisionSnapshot(System.Guid LineageId, int Number, SharedKernel.DocumentWorkflow.DocumentOrigin! Origin, SharedKernel.DocumentWorkflow.DocumentContent! Content, SharedKernel.Review.ReviewHistorySnapshot! Review, SharedKernel.DocumentWorkflow.DocumentLifecycleStatus Status, string? ArtifactReference) -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.CreatedAt.get -> System.DateTimeOffset
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.CreatedAt.init -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Deconstruct(out System.Guid Id, out System.Guid LineageId, out int Number, out System.Guid? ReplacesRevisionId, out SharedKernel.DocumentWorkflow.DocumentOrigin! Origin, out SharedKernel.DocumentWorkflow.DocumentContent! Content, out SharedKernel.Review.ReviewHistorySnapshot! Review, out SharedKernel.DocumentWorkflow.DocumentLifecycleStatus Status, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt, out System.DateTimeOffset? RetentionExpiresAt, out System.DateTimeOffset? FinalizedAt, out SharedKernel.DocumentWorkflow.DocumentArtifact? Artifact, out string? VoidReason) -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.DocumentRevisionSnapshot(System.Guid Id, System.Guid LineageId, int Number, System.Guid? ReplacesRevisionId, SharedKernel.DocumentWorkflow.DocumentOrigin! Origin, SharedKernel.DocumentWorkflow.DocumentContent! Content, SharedKernel.Review.ReviewHistorySnapshot! Review, SharedKernel.DocumentWorkflow.DocumentLifecycleStatus Status, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt, System.DateTimeOffset? RetentionExpiresAt, System.DateTimeOffset? FinalizedAt, SharedKernel.DocumentWorkflow.DocumentArtifact? Artifact, string? VoidReason) -> void
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Equals(SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot? other) -> bool
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.FinalizedAt.get -> System.DateTimeOffset?
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.FinalizedAt.init -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Id.get -> System.Guid
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Id.init -> void
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.LineageId.get -> System.Guid
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.LineageId.init -> void
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Number.get -> int
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Number.init -> void
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Origin.get -> SharedKernel.DocumentWorkflow.DocumentOrigin!
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Origin.init -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.ReplacesRevisionId.get -> System.Guid?
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.ReplacesRevisionId.init -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.RetentionExpiresAt.get -> System.DateTimeOffset?
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.RetentionExpiresAt.init -> void
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Review.get -> SharedKernel.Review.ReviewHistorySnapshot!
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Review.init -> void
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Status.get -> SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
 SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Status.init -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.UpdatedAt.get -> System.DateTimeOffset
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.UpdatedAt.init -> void
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.VoidReason.get -> string?
+SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.VoidReason.init -> void
 SharedKernel.DocumentWorkflow.IDocumentArtifactStore
 SharedKernel.DocumentWorkflow.IDocumentArtifactStore.Write(SharedKernel.DocumentWorkflow.DocumentArtifactWrite! artifact, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<string!>>
 SharedKernel.DocumentWorkflow.IDocumentSource<TSource>
@@ -102,24 +258,18 @@ SharedKernel.DocumentWorkflow.IDocumentTemplate<TSource>
 SharedKernel.DocumentWorkflow.IDocumentTemplate<TSource>.Create(TSource source) -> SharedKernel.DocumentWorkflow.DocumentContent!
 SharedKernel.DocumentWorkflow.IDocumentTemplate<TSource>.TemplateId.get -> string!
 SharedKernel.DocumentWorkflow.IDocumentTemplate<TSource>.TemplateVersion.get -> string!
-override SharedKernel.DocumentWorkflow.DocumentContentField.Equals(object? obj) -> bool
-override SharedKernel.DocumentWorkflow.DocumentContentField.GetHashCode() -> int
-override SharedKernel.DocumentWorkflow.DocumentContentField.ToString() -> string!
-override SharedKernel.DocumentWorkflow.DocumentOrigin.Equals(object? obj) -> bool
-override SharedKernel.DocumentWorkflow.DocumentOrigin.GetHashCode() -> int
-override SharedKernel.DocumentWorkflow.DocumentOrigin.ToString() -> string!
-override SharedKernel.DocumentWorkflow.DocumentRevision.Equals(object? obj) -> bool
-override SharedKernel.DocumentWorkflow.DocumentRevision.GetHashCode() -> int
-override SharedKernel.DocumentWorkflow.DocumentRevision.ToString() -> string!
-override SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.Equals(object? obj) -> bool
-override SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.GetHashCode() -> int
-override SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.ToString() -> string!
+static SharedKernel.DocumentWorkflow.DocumentArtifact.operator !=(SharedKernel.DocumentWorkflow.DocumentArtifact? left, SharedKernel.DocumentWorkflow.DocumentArtifact? right) -> bool
+static SharedKernel.DocumentWorkflow.DocumentArtifact.operator ==(SharedKernel.DocumentWorkflow.DocumentArtifact? left, SharedKernel.DocumentWorkflow.DocumentArtifact? right) -> bool
 static SharedKernel.DocumentWorkflow.DocumentContentField.operator !=(SharedKernel.DocumentWorkflow.DocumentContentField? left, SharedKernel.DocumentWorkflow.DocumentContentField? right) -> bool
 static SharedKernel.DocumentWorkflow.DocumentContentField.operator ==(SharedKernel.DocumentWorkflow.DocumentContentField? left, SharedKernel.DocumentWorkflow.DocumentContentField? right) -> bool
+static SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.operator !=(SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry? left, SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry? right) -> bool
+static SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry.operator ==(SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry? left, SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry? right) -> bool
+static SharedKernel.DocumentWorkflow.DocumentLineage.Create(System.Guid id, SharedKernel.DocumentWorkflow.DocumentOrigin! origin, SharedKernel.DocumentWorkflow.DocumentContent! content, System.Collections.Generic.IEnumerable<string!>! lanes, System.TimeSpan draftRetention, SharedKernel.DocumentWorkflow.DocumentOperationContext! context) -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentLineage!>
+static SharedKernel.DocumentWorkflow.DocumentLineage.Restore(SharedKernel.DocumentWorkflow.DocumentLineageSnapshot? snapshot) -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentLineage!>
+static SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.operator !=(SharedKernel.DocumentWorkflow.DocumentLineageSnapshot? left, SharedKernel.DocumentWorkflow.DocumentLineageSnapshot? right) -> bool
+static SharedKernel.DocumentWorkflow.DocumentLineageSnapshot.operator ==(SharedKernel.DocumentWorkflow.DocumentLineageSnapshot? left, SharedKernel.DocumentWorkflow.DocumentLineageSnapshot? right) -> bool
 static SharedKernel.DocumentWorkflow.DocumentOrigin.operator !=(SharedKernel.DocumentWorkflow.DocumentOrigin? left, SharedKernel.DocumentWorkflow.DocumentOrigin? right) -> bool
 static SharedKernel.DocumentWorkflow.DocumentOrigin.operator ==(SharedKernel.DocumentWorkflow.DocumentOrigin? left, SharedKernel.DocumentWorkflow.DocumentOrigin? right) -> bool
-static SharedKernel.DocumentWorkflow.DocumentRevision.Restore(SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot? snapshot) -> SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.DocumentRevision!>
-static SharedKernel.DocumentWorkflow.DocumentRevision.operator !=(SharedKernel.DocumentWorkflow.DocumentRevision? left, SharedKernel.DocumentWorkflow.DocumentRevision? right) -> bool
-static SharedKernel.DocumentWorkflow.DocumentRevision.operator ==(SharedKernel.DocumentWorkflow.DocumentRevision? left, SharedKernel.DocumentWorkflow.DocumentRevision? right) -> bool
+static SharedKernel.DocumentWorkflow.DocumentReviewLanes.SingleReviewer.get -> System.Collections.Immutable.ImmutableArray<string!>
 static SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.operator !=(SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot? left, SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot? right) -> bool
 static SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot.operator ==(SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot? left, SharedKernel.DocumentWorkflow.DocumentRevisionSnapshot? right) -> bool

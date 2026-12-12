@@ -49,3 +49,4 @@ An architecture decision record names a choice between real alternatives, the al
 - [SharedKernel C# namespaces](adr/20261124-sharedkernel-namespaces.md)
 - [Redis rate-limiting package](adr/20261129-redis-rate-limiting-package.md)
 - [YAML input for infrastructure inventory](adr/20261208-infrastructure-inventory-yaml.md)
+- [Document workflow lifecycle](adr/20261212-document-workflow-lifecycle.md)

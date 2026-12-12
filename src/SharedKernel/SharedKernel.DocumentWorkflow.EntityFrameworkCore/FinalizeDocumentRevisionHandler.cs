@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using SharedKernel.AuditTrail;
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
 
@@ -14,25 +13,22 @@ namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 /// <param name="documents">The document store for the same context.</param>
 /// <param name="finalizer">The host-configured artifact finalizer.</param>
 /// <param name="idempotency">The idempotency store bound to the same context.</param>
-/// <param name="auditTrail">The audit sink participating in the same transaction.</param>
-/// <param name="clock">The clock for audit and idempotency timestamps.</param>
+/// <param name="clock">The clock for operation and idempotency timestamps.</param>
 /// <exception cref="ArgumentNullException">Thrown when a required dependency is null.</exception>
 public sealed class FinalizeDocumentRevisionHandler<TContext, TSource>(
     TContext context,
     DocumentWorkflowStore<TContext> documents,
     DocumentFinalizer<TSource> finalizer,
     IIdempotencyStore idempotency,
-    IAuditTrailSink<DocumentFinalizationAuditEntry> auditTrail,
     TimeProvider clock)
     where TContext : DbContext
     where TSource : notnull
 {
-    private static readonly IdempotencyScope Scope = IdempotencyScope.From("document-workflow.finalize.v1");
+    private static readonly IdempotencyScope Scope = IdempotencyScope.From("document-workflow.finalize.v2");
     private readonly TContext dbContext = context ?? throw new ArgumentNullException(nameof(context));
     private readonly DocumentWorkflowStore<TContext> store = documents ?? throw new ArgumentNullException(nameof(documents));
     private readonly DocumentFinalizer<TSource> artifactFinalizer = finalizer ?? throw new ArgumentNullException(nameof(finalizer));
     private readonly IIdempotencyStore idempotencyStore = idempotency ?? throw new ArgumentNullException(nameof(idempotency));
-    private readonly IAuditTrailSink<DocumentFinalizationAuditEntry> auditSink = auditTrail ?? throw new ArgumentNullException(nameof(auditTrail));
     private readonly TimeProvider timeProvider = clock ?? throw new ArgumentNullException(nameof(clock));
 
     /// <summary>Processes an authorized finalization request or replays its committed receipt.</summary>
@@ -52,17 +48,23 @@ public sealed class FinalizeDocumentRevisionHandler<TContext, TSource>(
             throw new InvalidOperationException("Document finalization requires an active EF transaction.");
         }
 
-        if (request.LineageId == Guid.Empty || request.RevisionNumber <= 0 || request.ExpectedVersion is <= 0 or long.MaxValue ||
-            request.Reviewed is null || string.IsNullOrWhiteSpace(request.ActorPseudonym) || request.IdempotencyKey == default)
+        if (request.RevisionId == Guid.Empty || request.ExpectedVersion is <= 0 or long.MaxValue || request.Reviewed is null ||
+            !IsBounded(request.ActorPseudonym) || !IsBounded(request.CorrelationId) || request.IdempotencyKey == default)
         {
-            return Result.Invalid<DocumentFinalizationReceipt>(
-                "The finalization command is incomplete.", "command", "Supply the revision, approval, operator, and idempotency key.");
+            return Result.Invalid<DocumentFinalizationReceipt>("The finalization command is incomplete.", "command",
+                "Supply the revision, approval, operator, correlation, and idempotency key.");
+        }
+
+        var loaded = await store.LoadByRevision(request.RevisionId, ct).ConfigureAwait(false);
+        if (loaded.IsFailure)
+        {
+            return loaded.ConvertError<PersistedDocumentLineage, DocumentFinalizationReceipt>();
         }
 
         var operation = new IdempotencyOperation(Scope, IdempotencyKey.From(Hash(request.IdempotencyKey.Value)));
-        var owner = request.LineageId.ToString("N");
+        var owner = loaded.Value.Lineage.Id.ToString("N");
         var fingerprint = Hash(FormattableString.Invariant(
-            $"{owner}|{request.RevisionNumber}|{request.ExpectedVersion}|{request.Reviewed.Number}|{request.Reviewed.ContentHash}|{request.ActorPseudonym}"));
+            $"{request.RevisionId:N}|{request.ExpectedVersion}|{request.Reviewed.Number}|{request.Reviewed.ContentHash}|{request.ActorPseudonym}"));
         var started = await idempotencyStore.TryStart(operation, timeProvider.GetUtcNow(), lockDuration: null, retentionOwner: owner, ct)
             .ConfigureAwait(false);
         if (!started.Started)
@@ -70,38 +72,36 @@ public sealed class FinalizeDocumentRevisionHandler<TContext, TSource>(
             return await Replay(request, started.ExistingEntry, fingerprint, ct).ConfigureAwait(false);
         }
 
-        var loaded = await store.Load(request.LineageId, request.RevisionNumber, ct).ConfigureAwait(false);
-        if (loaded.IsFailure)
-        {
-            return loaded.ConvertError<PersistedDocumentRevision, DocumentFinalizationReceipt>();
-        }
-
-        var revision = loaded.Value;
-        if (revision.Version != request.ExpectedVersion)
+        var persisted = loaded.Value;
+        if (persisted.Version != request.ExpectedVersion)
         {
             return Result<DocumentFinalizationReceipt>.FromError(
-                new ResultError("The document revision changed. Reload it and try again.", ResultErrorCodes.ConcurrencyConflict));
+                new ResultError("The document lineage changed. Reload it and try again.", ResultErrorCodes.ConcurrencyConflict));
         }
 
-        var finalized = await artifactFinalizer.FinalizeRevision(revision.Revision, request.Reviewed, ct).ConfigureAwait(false);
+        var lineage = persisted.Lineage;
+        var operationContext = new DocumentOperationContext(request.ActorPseudonym, request.CorrelationId, timeProvider.GetUtcNow());
+        var finalized = await artifactFinalizer.FinalizeRevision(lineage, request.RevisionId, request.Reviewed, operationContext, ct)
+            .ConfigureAwait(false);
         if (finalized.IsFailure)
         {
             return finalized.ConvertError<DocumentRevision, DocumentFinalizationReceipt>();
         }
 
-        var saved = await store.Save(finalized.Value, request.ExpectedVersion, ct).ConfigureAwait(false);
-        if (saved.IsFailure)
+        var version = persisted.Version;
+        if (lineage.PendingAuditEntries.Count > 0)
         {
-            return saved.ConvertError<PersistedDocumentRevision, DocumentFinalizationReceipt>();
+            var saved = await store.Save(lineage, request.ExpectedVersion, ct).ConfigureAwait(false);
+            if (saved.IsFailure)
+            {
+                return saved.ConvertError<PersistedDocumentLineage, DocumentFinalizationReceipt>();
+            }
+
+            version = saved.Value.Version;
         }
 
-        var completedAt = timeProvider.GetUtcNow();
-        var receipt = CreateReceipt(request, finalized.Value.ArtifactReference!);
-        await auditSink.Append(new DocumentFinalizationAuditEntry(
-            receipt.LineageId, receipt.RevisionNumber, receipt.Version, request.ActorPseudonym, completedAt.UtcDateTime), ct)
-            .ConfigureAwait(false);
-        await idempotencyStore.Complete(operation, completedAt, fingerprint, ct).ConfigureAwait(false);
-        return Result.Ok(receipt);
+        await idempotencyStore.Complete(operation, timeProvider.GetUtcNow(), fingerprint, ct).ConfigureAwait(false);
+        return Result.Ok(CreateReceipt(finalized.Value, version));
     }
 
     private async ValueTask<Result<DocumentFinalizationReceipt>> Replay(
@@ -113,22 +113,23 @@ public sealed class FinalizeDocumentRevisionHandler<TContext, TSource>(
             return Result.Conflict<DocumentFinalizationReceipt>("The idempotency key belongs to another or unfinished request.");
         }
 
-        var loaded = await store.Load(request.LineageId, request.RevisionNumber, ct).ConfigureAwait(false);
+        var loaded = await store.LoadByRevision(request.RevisionId, ct).ConfigureAwait(false);
         if (loaded.IsFailure)
         {
-            return loaded.ConvertError<PersistedDocumentRevision, DocumentFinalizationReceipt>();
+            return loaded.ConvertError<PersistedDocumentLineage, DocumentFinalizationReceipt>();
         }
 
-        var stored = loaded.Value;
-        return stored.Version > request.ExpectedVersion &&
-            stored.Revision.Review.Revision == request.Reviewed &&
-            stored.Revision.ArtifactReference is { } artifact
-            ? Result.Ok(CreateReceipt(request, artifact))
+        var revision = loaded.Value.Lineage.GetRevision(request.RevisionId);
+        return loaded.Value.Version > request.ExpectedVersion && revision is { Artifact: not null } &&
+            revision.Review.Revision == request.Reviewed
+            ? Result.Ok(CreateReceipt(revision, request.ExpectedVersion + 1))
             : Result.Conflict<DocumentFinalizationReceipt>("The committed artifact could not be recovered.");
     }
 
-    private static DocumentFinalizationReceipt CreateReceipt(DocumentFinalizationRequest request, string artifact) =>
-        new(request.LineageId, request.RevisionNumber, request.ExpectedVersion + 1, artifact);
+    private static DocumentFinalizationReceipt CreateReceipt(DocumentRevision revision, long version) =>
+        new(revision.LineageId, revision.Id, revision.Number, version, revision.Artifact!.Reference);
+
+    private static bool IsBounded(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 128;
 
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 }

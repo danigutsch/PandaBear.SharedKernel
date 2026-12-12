@@ -3,17 +3,33 @@ using SharedKernel.Review;
 
 namespace SharedKernel.DocumentWorkflow;
 
-/// <summary>Tracks the lifecycle and review evidence of one immutable document revision snapshot.</summary>
-public sealed record DocumentRevision
+/// <summary>Tracks the lifecycle, review evidence, and artifact provenance of one revision in a document lineage.</summary>
+/// <remarks>Change a revision through its <see cref="DocumentLineage"/>, which enforces the rules across revisions.</remarks>
+public sealed class DocumentRevision
 {
-    private DocumentRevision(Guid lineageId, int number, DocumentOrigin origin, DocumentContent content, ReviewHistory review)
+    private DocumentRevision(
+        Guid id,
+        Guid lineageId,
+        int number,
+        Guid? replacesRevisionId,
+        DocumentOrigin origin,
+        DocumentContent content,
+        ReviewHistory review,
+        DateTimeOffset createdAt)
     {
+        Id = id;
         LineageId = lineageId;
         Number = number;
+        ReplacesRevisionId = replacesRevisionId;
         Origin = origin;
         Content = content;
         Review = review;
+        CreatedAt = createdAt;
+        UpdatedAt = createdAt;
     }
+
+    /// <summary>Gets the revision identity.</summary>
+    public Guid Id { get; }
 
     /// <summary>Gets the identity shared by all revisions of the document.</summary>
     public Guid LineageId { get; }
@@ -21,218 +37,231 @@ public sealed record DocumentRevision
     /// <summary>Gets the revision number within the lineage.</summary>
     public int Number { get; }
 
+    /// <summary>Gets the revision this one replaced, or null for the first revision of the lineage.</summary>
+    public Guid? ReplacesRevisionId { get; }
+
     /// <summary>Gets the source and template provenance captured at generation.</summary>
     public DocumentOrigin Origin { get; }
 
-    /// <summary>Gets the structured content ready to present to a reviewer.</summary>
-    public DocumentContent Content { get; private init; }
+    /// <summary>Gets the structured content, including staff overrides.</summary>
+    public DocumentContent Content { get; private set; }
 
     /// <summary>Gets the ordered review evidence and current content fingerprint.</summary>
-    public ReviewHistory Review { get; private init; }
+    public ReviewHistory Review { get; private set; }
 
     /// <summary>Gets the lifecycle phase.</summary>
-    public DocumentLifecycleStatus Status { get; private init; } = DocumentLifecycleStatus.DraftGenerated;
+    public DocumentLifecycleStatus Status { get; private set; } = DocumentLifecycleStatus.DraftGenerated;
 
-    /// <summary>Gets the immutable artifact handle after finalization, including historical revisions.</summary>
-    public string? ArtifactReference { get; private init; }
+    /// <summary>Gets when the revision was generated.</summary>
+    public DateTimeOffset CreatedAt { get; }
 
-    /// <summary>Gets whether this revision can be replaced.</summary>
-    internal bool CanRegenerate => Status is not (DocumentLifecycleStatus.Superseded or DocumentLifecycleStatus.Voided);
+    /// <summary>Gets when the revision last changed.</summary>
+    public DateTimeOffset UpdatedAt { get; private set; }
 
-    /// <summary>Captures the structured revision and its reviewed history for durable storage.</summary>
+    /// <summary>Gets when the unfinalized revision becomes eligible for purge, or null once it is finalized.</summary>
+    public DateTimeOffset? RetentionExpiresAt { get; private set; }
+
+    /// <summary>Gets when the revision was finalized, or null.</summary>
+    public DateTimeOffset? FinalizedAt { get; private set; }
+
+    /// <summary>Gets the provenance of the finalized artifact, kept after the revision is superseded or voided.</summary>
+    public DocumentArtifact? Artifact { get; private set; }
+
+    /// <summary>Gets the host-defined reason recorded when the revision was voided, or null.</summary>
+    public string? VoidReason { get; private set; }
+
+    /// <summary>Gets whether this revision is the finalized, current artifact of its lineage.</summary>
+    public bool IsFinalized => Status == DocumentLifecycleStatus.Finalized;
+
+    /// <summary>Gets whether this revision was superseded or voided and can no longer be issued.</summary>
+    public bool IsRetired => Status is DocumentLifecycleStatus.Superseded or DocumentLifecycleStatus.Voided;
+
+    /// <summary>Returns whether this unfinalized revision is past its retention period.</summary>
+    /// <param name="now">The time of the check.</param>
+    /// <returns><see langword="true"/> when the revision was never finalized and its retention expired at or before <paramref name="now"/>.</returns>
+    public bool IsExpiredDraft(DateTimeOffset now) => FinalizedAt is null && RetentionExpiresAt <= now;
+
+    /// <summary>Captures the revision for durable storage.</summary>
     /// <returns>The typed snapshot.</returns>
-    public DocumentRevisionSnapshot Snapshot() =>
-        new(LineageId, Number, Origin, Content, Review.Snapshot(), Status, ArtifactReference);
-
-    /// <summary>Reconstructs a document revision after validating its complete stored snapshot.</summary>
-    /// <param name="snapshot">The stored revision data.</param>
-    /// <returns>The validated revision, or an invalid result for inconsistent state.</returns>
-    public static Result<DocumentRevision> Restore(DocumentRevisionSnapshot? snapshot)
-    {
-        if (snapshot is null || snapshot.LineageId == Guid.Empty || snapshot.Number <= 0 ||
-            snapshot.Origin is null || snapshot.Origin.SourceId == Guid.Empty ||
-            string.IsNullOrWhiteSpace(snapshot.Origin.SourceVersion) ||
-            string.IsNullOrWhiteSpace(snapshot.Origin.TemplateId) ||
-            string.IsNullOrWhiteSpace(snapshot.Origin.TemplateVersion) || snapshot.Content is null ||
-            (snapshot.ArtifactReference is not null && string.IsNullOrWhiteSpace(snapshot.ArtifactReference)))
-        {
-            return InvalidSnapshot();
-        }
-
-        var restored = ReviewHistory.Restore(snapshot.Review);
-        if (restored.IsFailure)
-        {
-            return InvalidSnapshot();
-        }
-
-        var review = restored.Value;
-        var digest = snapshot.Content.CalculateHash(snapshot.LineageId, snapshot.Number, snapshot.Origin);
-        if (!string.Equals(digest, review.Revision.ContentHash, StringComparison.Ordinal) || !HasConsistentState(snapshot, review))
-        {
-            return InvalidSnapshot();
-        }
-
-        return Result.Ok(new DocumentRevision(snapshot.LineageId, snapshot.Number, snapshot.Origin, snapshot.Content, review)
-        {
-            Status = snapshot.Status,
-            ArtifactReference = snapshot.ArtifactReference,
-        });
-    }
-
-    /// <summary>Starts human review of a generated or returned draft.</summary>
-    /// <returns>The updated revision, or a conflict when review cannot start.</returns>
-    public Result<DocumentRevision> BeginReview() => Status switch
-    {
-        DocumentLifecycleStatus.DraftGenerated => Result.Ok(this with { Status = DocumentLifecycleStatus.InReview }),
-        DocumentLifecycleStatus.ChangesRequested => ResetReview(Content, DocumentLifecycleStatus.InReview),
-        _ => Result.Conflict<DocumentRevision>("This revision cannot enter human review."),
-    };
-
-    /// <summary>Changes an editable field and invalidates existing approvals when its value changes.</summary>
-    /// <param name="fieldId">The stable field identifier.</param>
-    /// <param name="value">The new value.</param>
-    /// <returns>The updated revision, or a failure when the field cannot be edited.</returns>
-    /// <exception cref="ArgumentException">Thrown when the field identifier is blank.</exception>
-    /// <exception cref="ArgumentNullException">Thrown when either argument is null.</exception>
-    public Result<DocumentRevision> Edit(string fieldId, string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fieldId);
-        ArgumentNullException.ThrowIfNull(value);
-        if (Status is DocumentLifecycleStatus.Finalized or DocumentLifecycleStatus.Superseded or DocumentLifecycleStatus.Voided)
-        {
-            return Result.Conflict<DocumentRevision>("This revision is immutable.");
-        }
-
-        for (var index = 0; index < Content.Fields.Length; index++)
-        {
-            var field = Content.Fields[index];
-            if (!string.Equals(field.Id, fieldId, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            if (!field.IsEditable)
-            {
-                return Result.Forbidden<DocumentRevision>("The document field is read-only.");
-            }
-
-            var phase = Status == DocumentLifecycleStatus.DraftGenerated ? Status : DocumentLifecycleStatus.InReview;
-            return string.Equals(field.Value, value, StringComparison.Ordinal)
-                ? Result.Ok(this)
-                : ResetReview(Content.WithField(index, value), phase);
-        }
-
-        return Result.NotFound<DocumentRevision>("The document field does not exist.");
-    }
-
-    /// <summary>Records the decision of a human authorized by the host for the current lane.</summary>
-    /// <param name="reviewed">The exact review version the human saw.</param>
-    /// <param name="lane">The configured lane.</param>
-    /// <param name="decision">Approval or a request for changes.</param>
-    /// <param name="actorPseudonym">The host-supplied reviewer identifier.</param>
-    /// <param name="occurredAt">The host's timestamp for the decision.</param>
-    /// <param name="reasonCode">The host-defined review reason.</param>
-    /// <param name="currentOrigin">The current source and template provenance supplied by the host.</param>
-    /// <returns>The next revision snapshot, or a failure for stale content or an invalid review.</returns>
-    public Result<DocumentRevision> Decide(
-        ReviewRevision reviewed, string lane, ReviewDecision decision, string actorPseudonym,
-        DateTimeOffset occurredAt, string reasonCode, DocumentOrigin currentOrigin)
-    {
-        if (Status != DocumentLifecycleStatus.InReview)
-        {
-            return Result.Conflict<DocumentRevision>("A decision requires active human review.");
-        }
-
-        var freshness = CheckOrigin(currentOrigin);
-        if (freshness.IsFailure)
-        {
-            return freshness.ConvertError<DocumentRevision>();
-        }
-
-        return Review.RecordHumanDecision(reviewed, lane, decision, actorPseudonym, occurredAt, reasonCode)
-            .Map(next => this with
-            {
-                Review = next,
-                Status = next.IsApproved
-                    ? DocumentLifecycleStatus.Approved
-                    : next.ChangesRequested ? DocumentLifecycleStatus.ChangesRequested : DocumentLifecycleStatus.InReview,
-            });
-    }
-
-    /// <summary>Seals the approved snapshot with an artifact durably stored by the host.</summary>
-    /// <param name="artifactReference">The immutable handle returned by the host artifact store.</param>
-    /// <param name="rendered">The reviewed version used to render the artifact.</param>
-    /// <param name="currentOrigin">The source and template provenance at finalization.</param>
-    /// <returns>The finalized revision, or a conflict when approval or provenance is stale.</returns>
-    /// <exception cref="ArgumentException">Thrown when the artifact handle is blank.</exception>
-    /// <exception cref="ArgumentNullException">Thrown when the artifact handle is null.</exception>
-    public Result<DocumentRevision> Seal(string artifactReference, ReviewRevision rendered, DocumentOrigin currentOrigin)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(artifactReference);
-        var approval = CheckApproval(rendered);
-        if (approval.IsFailure)
-        {
-            return approval.ConvertError<DocumentRevision>();
-        }
-
-        var freshness = CheckOrigin(currentOrigin);
-        return freshness.IsFailure
-            ? freshness.ConvertError<DocumentRevision>()
-            : Result.Ok(this with { Status = DocumentLifecycleStatus.Finalized, ArtifactReference = artifactReference });
-    }
-
-    /// <summary>Withdraws a revision while retaining its evidence and artifact handle.</summary>
-    /// <returns>The voided revision, or a conflict when it is already inactive.</returns>
-    public Result<DocumentRevision> Void() => CanRegenerate
-        ? Result.Ok(this with { Status = DocumentLifecycleStatus.Voided })
-        : Result.Conflict<DocumentRevision>("This revision is already inactive.");
+    public DocumentRevisionSnapshot Snapshot() => new(
+        Id, LineageId, Number, ReplacesRevisionId, Origin, Content, Review.Snapshot(), Status, CreatedAt, UpdatedAt,
+        RetentionExpiresAt, FinalizedAt, Artifact, VoidReason);
 
     /// <summary>Returns a diagnostic representation without document content or storage handles.</summary>
     /// <returns>The redacted representation.</returns>
     public override string ToString() => $"{nameof(DocumentRevision)} [redacted]";
 
-    /// <summary>Creates a freshly generated document revision with its own empty review.</summary>
+    /// <summary>Creates a freshly generated draft with its own empty review.</summary>
     internal static DocumentRevision Create(
-        Guid lineageId, int number, DocumentOrigin origin, DocumentContent content, IEnumerable<string> lanes) =>
-        new(lineageId, number, origin, content, ReviewHistory.Start(new ReviewRevision(1, content.CalculateHash(lineageId, number, origin)), lanes));
-
-    /// <summary>Returns a historical snapshot and a fresh revision in the same lineage.</summary>
-    /// <exception cref="OverflowException">Thrown when the next document revision number would overflow.</exception>
-    internal (DocumentRevision Previous, DocumentRevision Current) Replace(DocumentOrigin origin, DocumentContent content) =>
-        (this with { Status = DocumentLifecycleStatus.Superseded },
-            Create(LineageId, checked(Number + 1), origin, content, Review.Lanes));
-
-    private static bool HasConsistentState(DocumentRevisionSnapshot snapshot, ReviewHistory review)
+        Guid lineageId, int number, Guid? replacesRevisionId, DocumentOrigin origin, DocumentContent content,
+        IEnumerable<string> lanes, DateTimeOffset createdAt, DateTimeOffset retentionExpiresAt)
     {
-        var hasArtifact = snapshot.ArtifactReference is not null;
-        return snapshot.Status switch
+        var id = Guid.CreateVersion7(createdAt);
+        var review = ReviewHistory.Start(new ReviewRevision(1, content.CalculateHash(lineageId, id, number, origin)), lanes);
+        return new DocumentRevision(id, lineageId, number, replacesRevisionId, origin, content, review, createdAt)
         {
-            DocumentLifecycleStatus.DraftGenerated => !hasArtifact && review.Entries.IsEmpty,
-            DocumentLifecycleStatus.InReview => !hasArtifact && !review.IsApproved && !review.ChangesRequested,
-            DocumentLifecycleStatus.ChangesRequested => !hasArtifact && review.ChangesRequested,
-            DocumentLifecycleStatus.Approved => !hasArtifact && review.IsApproved,
-            DocumentLifecycleStatus.Finalized => hasArtifact && review.IsApproved,
-            DocumentLifecycleStatus.Superseded or DocumentLifecycleStatus.Voided => !hasArtifact || review.IsApproved,
-            _ => false,
+            RetentionExpiresAt = retentionExpiresAt,
         };
     }
 
-    private static Result<DocumentRevision> InvalidSnapshot() =>
-        Result.Invalid<DocumentRevision>("Stored document state is inconsistent.", "snapshot",
-            "The stored content, review evidence and lifecycle state must agree.");
+    /// <summary>Reconstructs a revision after validating its complete stored snapshot, or returns null for inconsistent state.</summary>
+    internal static DocumentRevision? Restore(DocumentRevisionSnapshot? snapshot)
+    {
+        if (snapshot is null || snapshot.Id == Guid.Empty || snapshot.LineageId == Guid.Empty || snapshot.Number <= 0 ||
+            snapshot.ReplacesRevisionId == Guid.Empty || snapshot.ReplacesRevisionId == snapshot.Id ||
+            snapshot.Origin is not { IsComplete: true } || snapshot.Content is null || snapshot.UpdatedAt < snapshot.CreatedAt ||
+            !HasConsistentRecords(snapshot))
+        {
+            return null;
+        }
 
-    private Result<DocumentRevision> ResetReview(DocumentContent content, DocumentLifecycleStatus status) =>
-        Review.StartRevision(new ReviewRevision(checked(Review.Revision.Number + 1), content.CalculateHash(LineageId, Number, Origin)))
-            .Map(review => this with { Review = review, Content = content, Status = status });
+        var restored = ReviewHistory.Restore(snapshot.Review);
+        if (restored.IsFailure)
+        {
+            return null;
+        }
 
-    /// <summary>Checks that the targeted review version can be finalized.</summary>
+        var review = restored.Value;
+        var digest = snapshot.Content.CalculateHash(snapshot.LineageId, snapshot.Id, snapshot.Number, snapshot.Origin);
+        if (!string.Equals(digest, review.Revision.ContentHash, StringComparison.Ordinal) || !HasConsistentReview(snapshot.Status, review))
+        {
+            return null;
+        }
+
+        return new DocumentRevision(
+            snapshot.Id, snapshot.LineageId, snapshot.Number, snapshot.ReplacesRevisionId, snapshot.Origin, snapshot.Content, review,
+            snapshot.CreatedAt)
+        {
+            Status = snapshot.Status,
+            UpdatedAt = snapshot.UpdatedAt,
+            RetentionExpiresAt = snapshot.RetentionExpiresAt,
+            FinalizedAt = snapshot.FinalizedAt,
+            Artifact = snapshot.Artifact,
+            VoidReason = snapshot.VoidReason,
+        };
+    }
+
+    /// <summary>Starts human review of a generated or returned draft.</summary>
+    internal Result BeginReview(DateTimeOffset at)
+    {
+        switch (Status)
+        {
+            case DocumentLifecycleStatus.DraftGenerated:
+                Change(DocumentLifecycleStatus.InReview, at);
+                return Result.Ok();
+            case DocumentLifecycleStatus.ChangesRequested:
+                return ResetReview(Content, DocumentLifecycleStatus.InReview, at);
+            default:
+                return Result.Conflict("This revision cannot enter human review.");
+        }
+    }
+
+    /// <summary>
+    /// Sets the staff override of an editable field and invalidates approvals. Returns false, without a change, when the
+    /// field already renders the value.
+    /// </summary>
+    internal Result<bool> EditField(string fieldId, string value, DateTimeOffset at)
+    {
+        if (Status is DocumentLifecycleStatus.Finalized or DocumentLifecycleStatus.Superseded or DocumentLifecycleStatus.Voided)
+        {
+            return Result.Conflict<bool>("This revision is immutable.");
+        }
+
+        var field = Content.FindField(fieldId);
+        if (field is null)
+        {
+            return Result.NotFound<bool>("The document field does not exist.");
+        }
+
+        if (!field.IsEditable)
+        {
+            return Result.Forbidden<bool>("The document field is read-only.");
+        }
+
+        if (string.Equals(field.RenderedValue, value, StringComparison.Ordinal))
+        {
+            return Result.Ok(false);
+        }
+
+        var phase = Status == DocumentLifecycleStatus.DraftGenerated ? Status : DocumentLifecycleStatus.InReview;
+        var reset = ResetReview(Content.WithStaffOverride(fieldId, value), phase, at);
+        return reset.IsFailure ? reset.ConvertError<bool>() : Result.Ok(true);
+    }
+
+    /// <summary>Records an approval for the expected lane after checking that the provenance is still current.</summary>
+    internal Result Approve(
+        ReviewRevision reviewed, string lane, string actorPseudonym, string reasonCode, DocumentOrigin? currentOrigin, DateTimeOffset at)
+    {
+        if (Status != DocumentLifecycleStatus.InReview)
+        {
+            return Result.Conflict("Approval requires active human review.");
+        }
+
+        var freshness = CheckOrigin(currentOrigin);
+        if (freshness.IsFailure)
+        {
+            return freshness;
+        }
+
+        var recorded = Review.RecordHumanDecision(reviewed, lane, ReviewDecision.Approved, actorPseudonym, at, reasonCode);
+        if (recorded.IsFailure)
+        {
+            return recorded.ConvertError();
+        }
+
+        Review = recorded.Value;
+        Change(Review.IsApproved ? DocumentLifecycleStatus.Approved : DocumentLifecycleStatus.InReview, at);
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// Returns an in-review or approved revision for changes. An approved revision starts a new review revision of the same
+    /// content first, so the request is recorded in the first lane and every lane must approve again.
+    /// </summary>
+    internal Result RequestChanges(ReviewRevision reviewed, string actorPseudonym, string reasonCode, DateTimeOffset at)
+    {
+        if (Status is not (DocumentLifecycleStatus.InReview or DocumentLifecycleStatus.Approved))
+        {
+            return Result.Conflict("Only a revision in review or approved can be returned for changes.");
+        }
+
+        if (reviewed != Review.Revision)
+        {
+            return Result.Conflict("The request for changes targets a stale review revision.");
+        }
+
+        var history = Review;
+        if (Status == DocumentLifecycleStatus.Approved)
+        {
+            var restarted = history.StartRevision(new ReviewRevision(checked(history.Revision.Number + 1), history.Revision.ContentHash));
+            if (restarted.IsFailure)
+            {
+                return restarted.ConvertError();
+            }
+
+            history = restarted.Value;
+        }
+
+        var recorded = history.RecordHumanDecision(
+            history.Revision, history.ExpectedHumanLane!, ReviewDecision.ChangesRequested, actorPseudonym, at, reasonCode);
+        if (recorded.IsFailure)
+        {
+            return recorded.ConvertError();
+        }
+
+        Review = recorded.Value;
+        Change(DocumentLifecycleStatus.ChangesRequested, at);
+        return Result.Ok();
+    }
+
+    /// <summary>Checks that the targeted review version is the approved one.</summary>
     internal Result CheckApproval(ReviewRevision reviewed) =>
         Status == DocumentLifecycleStatus.Approved && reviewed == Review.Revision
             ? Result.Ok()
             : Result.Conflict("Finalization requires an artifact rendered from the approved review version.");
 
     /// <summary>Checks that the source and template still match the draft provenance.</summary>
-    internal Result CheckOrigin(DocumentOrigin currentOrigin)
+    internal Result CheckOrigin(DocumentOrigin? currentOrigin)
     {
         if (currentOrigin is null || currentOrigin.SourceId != Origin.SourceId ||
             !string.Equals(currentOrigin.SourceVersion, Origin.SourceVersion, StringComparison.Ordinal))
@@ -245,4 +274,73 @@ public sealed record DocumentRevision
             ? Result.Ok()
             : Result.Conflict("The document template changed after generation.");
     }
+
+    /// <summary>Seals the approved revision with its artifact provenance; the lineage has checked approval and freshness.</summary>
+    internal void Seal(DocumentArtifact artifact, DateTimeOffset at)
+    {
+        Artifact = artifact;
+        FinalizedAt = at;
+        RetentionExpiresAt = null;
+        Change(DocumentLifecycleStatus.Finalized, at);
+    }
+
+    /// <summary>Marks a finalized revision as replaced by a newer finalized revision.</summary>
+    internal void Supersede(DateTimeOffset at) => Change(DocumentLifecycleStatus.Superseded, at);
+
+    /// <summary>Withdraws a finalized revision from use while keeping its evidence and artifact provenance.</summary>
+    internal Result Void(string reasonCode, DateTimeOffset at)
+    {
+        if (Status != DocumentLifecycleStatus.Finalized)
+        {
+            return Result.Conflict("Only a finalized revision can be voided.");
+        }
+
+        VoidReason = reasonCode;
+        Change(DocumentLifecycleStatus.Voided, at);
+        return Result.Ok();
+    }
+
+    private void Change(DocumentLifecycleStatus status, DateTimeOffset at)
+    {
+        Status = status;
+        UpdatedAt = at;
+    }
+
+    private Result ResetReview(DocumentContent content, DocumentLifecycleStatus status, DateTimeOffset at)
+    {
+        var restarted = Review.StartRevision(new ReviewRevision(
+            checked(Review.Revision.Number + 1), content.CalculateHash(LineageId, Id, Number, Origin)));
+        if (restarted.IsFailure)
+        {
+            return restarted.ConvertError();
+        }
+
+        Review = restarted.Value;
+        Content = content;
+        Change(status, at);
+        return Result.Ok();
+    }
+
+    private static bool HasConsistentRecords(DocumentRevisionSnapshot snapshot)
+    {
+        var finalized = snapshot.Artifact is not null;
+        var sealedStatus = snapshot.Status is DocumentLifecycleStatus.Finalized or DocumentLifecycleStatus.Superseded
+            or DocumentLifecycleStatus.Voided;
+        return finalized == sealedStatus &&
+            (snapshot.FinalizedAt is not null) == finalized &&
+            (snapshot.RetentionExpiresAt is null) == finalized &&
+            (!finalized || snapshot.Artifact!.IsComplete) &&
+            (snapshot.Status == DocumentLifecycleStatus.Voided) == (snapshot.VoidReason is not null) &&
+            (snapshot.VoidReason is null || DocumentIdentifier.IsBounded(snapshot.VoidReason));
+    }
+
+    private static bool HasConsistentReview(DocumentLifecycleStatus status, ReviewHistory review) => status switch
+    {
+        DocumentLifecycleStatus.DraftGenerated => review.Entries.IsEmpty,
+        DocumentLifecycleStatus.InReview => !review.IsApproved && !review.ChangesRequested,
+        DocumentLifecycleStatus.ChangesRequested => review.ChangesRequested,
+        DocumentLifecycleStatus.Approved or DocumentLifecycleStatus.Finalized or DocumentLifecycleStatus.Superseded
+            or DocumentLifecycleStatus.Voided => review.IsApproved,
+        _ => false,
+    };
 }

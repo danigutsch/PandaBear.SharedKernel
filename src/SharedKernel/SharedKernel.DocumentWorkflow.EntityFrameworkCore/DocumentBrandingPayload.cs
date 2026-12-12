@@ -2,7 +2,7 @@ using SharedKernel.DocumentRendering;
 
 namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 
-/// <summary>Preserves the branding properties stored in version-one document payloads.</summary>
+/// <summary>Preserves the branding properties stored in document payloads.</summary>
 /// <param name="Version">The branding revision.</param>
 /// <param name="BrandName">The displayed name.</param>
 /// <param name="LogoUri">The captured logo URI.</param>

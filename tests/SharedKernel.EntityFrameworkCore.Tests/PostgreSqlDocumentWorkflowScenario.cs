@@ -3,24 +3,34 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using SharedKernel.AuditTrail;
+using SharedKernel.DispositionHold;
+using SharedKernel.DispositionHold.EntityFrameworkCore;
 using SharedKernel.DocumentWorkflow;
 using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore.Npgsql;
 using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Mediator;
+using SharedKernel.Npgsql;
 using SharedKernel.Results;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
-/// <summary>Provides fresh units of work for the neutral document repository tests.</summary>
+/// <summary>Provides fresh units of work for the neutral document workflow tests.</summary>
 internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
 {
+    /// <summary>The hold scope kind under which the test host places holds on lineages.</summary>
+    public const string HoldKind = "document-lineage";
+
+    private const string BodySchema = "document_bodies_test";
+    private const string BodyTable = "bodies";
+
     private readonly PostgreSqlTestDatabaseLease database;
     private readonly NpgsqlDataSource dataSource;
     private readonly ServiceProvider provider;
     private readonly DocumentWorkflowSaveGate gate;
 
-    private PostgreSqlDocumentWorkflowScenario(PostgreSqlTestDatabaseLease database, NpgsqlDataSource dataSource, ServiceProvider provider, DocumentWorkflowSaveGate gate)
+    private PostgreSqlDocumentWorkflowScenario(
+        PostgreSqlTestDatabaseLease database, NpgsqlDataSource dataSource, ServiceProvider provider, DocumentWorkflowSaveGate gate)
     {
         this.database = database;
         this.dataSource = dataSource;
@@ -28,7 +38,13 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         this.gate = gate;
     }
 
-    /// <summary>Creates an isolated database and maps the document repository.</summary>
+    /// <summary>Gets the integrity mapping of the revisions table against the test body table.</summary>
+    public static PostgreSqlArtifactIntegrityMapping IntegrityMapping { get; } = new(
+        DocumentWorkflowSchema.Schema, DocumentWorkflowSchema.RevisionsTable, DocumentWorkflowSchema.RevisionIdColumn,
+        DocumentWorkflowSchema.FinalizedAtColumn, DocumentWorkflowSchema.ArtifactLengthColumn, DocumentWorkflowSchema.ArtifactSha256Column,
+        BodySchema, BodyTable, "RevisionId", "Content");
+
+    /// <summary>Creates an isolated database and maps the document workflow.</summary>
     public static async ValueTask<PostgreSqlDocumentWorkflowScenario> Create(
         PostgreSqlFixture fixture,
         CancellationToken ct,
@@ -43,14 +59,15 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
             dataSource = database.CreateDataSource(nameof(PostgreSqlDocumentWorkflowScenario));
             var services = new ServiceCollection();
             services.AddNpgsqlUniqueViolationParser();
+            services.AddSingleton<ReleaseDocumentAuditFailure>();
+            services.AddScoped<IAuditTrailSink<DocumentLifecycleAuditEntry>, ReleaseDocumentAuditSink>();
             services.AddDocumentWorkflowStorage<DocumentWorkflowTestContext>();
+            services.AddDispositionHolds<DocumentWorkflowTestContext>();
             services.AddIdempotencyStore<DocumentWorkflowTestContext>();
             if (finalizer is not null)
             {
                 services.AddSingleton(finalizer);
                 services.AddSingleton<TimeProvider>(new FakeTimeProvider(utcNow ?? DateTimeOffset.UnixEpoch));
-                services.AddSingleton<ReleaseDocumentAuditFailure>();
-                services.AddScoped<IAuditTrailSink<DocumentFinalizationAuditEntry>, ReleaseDocumentAuditSink>();
                 services.AddDocumentFinalizationCommand<DocumentWorkflowTestContext, string>();
                 services.AddMediator();
             }
@@ -71,8 +88,7 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
     }
 
     /// <summary>Invokes an operation with a fresh document store.</summary>
-    public async ValueTask<Result<PersistedDocumentRevision>> Run(
-        Func<DocumentWorkflowStore<DocumentWorkflowTestContext>, ValueTask<Result<PersistedDocumentRevision>>> operation)
+    public async ValueTask<T> Run<T>(Func<DocumentWorkflowStore<DocumentWorkflowTestContext>, ValueTask<T>> operation)
     {
         await using var scope = provider.CreateAsyncScope();
         return await operation(scope.ServiceProvider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowTestContext>>());
@@ -85,24 +101,54 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new FinalizeDocumentRevisionCommand(request), ct);
     }
 
-    /// <summary>Reads committed finalization evidence from a fresh scope.</summary>
-    public async ValueTask<DocumentFinalizationAuditEntry[]> ReadAudit(CancellationToken ct)
+    /// <summary>Reads committed lifecycle audit entries in insertion order from a fresh scope.</summary>
+    public async ValueTask<DocumentLifecycleAuditEntry[]> ReadAudit(CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<DocumentWorkflowTestContext>();
-        return await context.Set<DocumentFinalizationAuditEntry>().AsNoTracking().ToArrayAsync(ct);
+        return await context.Set<DocumentLifecycleAuditEntry>().AsNoTracking()
+            .OrderBy(static entry => EF.Property<long>(entry, "AuditId")).ToArrayAsync(ct);
     }
 
-    /// <summary>Injects an exception after the next audit save.</summary>
+    /// <summary>Injects an exception into the next audit append.</summary>
     public void FailNextAudit() => provider.GetRequiredService<ReleaseDocumentAuditFailure>().Arm();
 
+    /// <summary>Places and commits a hold on a lineage.</summary>
+    public async Task PlaceHold(Guid lineageId, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<DocumentWorkflowTestContext>();
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        await scope.ServiceProvider.GetRequiredService<IDispositionHoldStore>()
+            .Add(DispositionHoldTestData.Place(DocumentLineageHoldScope.For(HoldKind, lineageId)), ct);
+        await context.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>Purges expired drafts in a committed transaction, as a host retention job does.</summary>
+    public async ValueTask<Result<DocumentDraftPurgeResult>> Purge(DateTimeOffset now, int batchSize, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<DocumentWorkflowTestContext>();
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        var result = await scope.ServiceProvider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowTestContext>>().PurgeExpiredDrafts(
+            now, batchSize, scope.ServiceProvider.GetRequiredService<IDispositionHoldGuard>(), HoldKind,
+            new DocumentOperationContext("retention-job", "purge-1", now), ct);
+        if (result.IsSuccess)
+        {
+            await transaction.CommitAsync(ct);
+        }
+
+        return result;
+    }
+
     /// <summary>Holds the first save while a second writer commits from the same observed version.</summary>
-    public async ValueTask<(Result<PersistedDocumentRevision> Lost, Result<PersistedDocumentRevision> Won)> Race(
-        DocumentRevision first, DocumentRevision second, long version, CancellationToken ct)
+    public async ValueTask<(Result<PersistedDocumentLineage> Lost, Result<PersistedDocumentLineage> Won)> Race(
+        DocumentLineage first, DocumentLineage second, long version, CancellationToken ct)
     {
         gate.Arm();
         var waiting = Run(store => store.Save(first, version, ct)).AsTask();
-        Result<PersistedDocumentRevision> winner;
+        Result<PersistedDocumentLineage> winner;
         try
         {
             await gate.Entered.WaitAsync(TimeSpan.FromSeconds(10), ct);
@@ -116,17 +162,6 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         return (await waiting, winner);
     }
 
-    /// <summary>Creates a duplicate successor to make replacement hit the tagged uniqueness rule.</summary>
-    public async Task BlockReplacement(CancellationToken ct)
-    {
-        await using var command = dataSource.CreateCommand("""
-            INSERT INTO document_workflow.revisions ("LineageId", "Number", "Version", "PayloadVersion", "Payload", "ArtifactReference")
-            SELECT "LineageId", 2, "Version", "PayloadVersion", "Payload", "ArtifactReference"
-            FROM document_workflow.revisions WHERE "Number" = 1;
-            """);
-        await command.ExecuteNonQueryAsync(ct);
-    }
-
     /// <summary>Sets unrecognized or malformed payload data on the test revisions.</summary>
     public async Task CorruptPayload(bool futureVersion, CancellationToken ct)
     {
@@ -135,6 +170,27 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
             : """UPDATE document_workflow.revisions SET "Payload" = 'invalid-json';""";
         await using var command = dataSource.CreateCommand(sql);
         await command.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Stores artifact bodies in a host-owned body table and reads the integrity report of the revisions.</summary>
+    public async Task<IReadOnlyList<PostgreSqlArtifactIntegrityResult>> ReadIntegrity(
+        IReadOnlyDictionary<Guid, byte[]> bodies, CancellationToken ct)
+    {
+        await using (var create = dataSource.CreateCommand(
+            $"""CREATE SCHEMA {BodySchema}; CREATE TABLE {BodySchema}.{BodyTable} ("RevisionId" uuid PRIMARY KEY, "Content" bytea NOT NULL);"""))
+        {
+            await create.ExecuteNonQueryAsync(ct);
+        }
+
+        foreach (var (revisionId, content) in bodies)
+        {
+            await using var insert = dataSource.CreateCommand($"""INSERT INTO {BodySchema}.{BodyTable} VALUES ($1, $2);""");
+            insert.Parameters.Add(new NpgsqlParameter { Value = revisionId });
+            insert.Parameters.Add(new NpgsqlParameter { Value = content });
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+
+        return await PostgreSqlArtifactIntegrity.ReadPage(dataSource, IntegrityMapping, null, 100, ct);
     }
 
     /// <inheritdoc />
