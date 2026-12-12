@@ -8,11 +8,36 @@ Entity Framework Core outbox and inbox persistence provider for typed integratio
 
 ## Usage
 
-Compose the outbox/inbox registration extensions with the owning EF Core context and configure `IntegrationEventStorageOptions` and relay options. The package includes durable outbox storage, claiming, relay, and PostgreSQL transport components. Producers and consumers register separately. Applications retain schemas, migrations, transport composition, handler business rules, and retention policy.
+Register every component through the fluent builder of the owning EF Core context,
+`services.AddIntegrationEvents<TContext>()`, and its `With*` calls: `WithStorage` (schemas, table names and migration
+ownership through `IntegrationEventStorageOptions`), `WithOutbox`, `WithOutboxStorage`, `WithTransportStorage`,
+`WithInbox`, `WithPostgreSqlInboxDuplicates`, `WithOutboxRelay`, `WithPostgreSqlOutboxRelay`,
+`WithPostgreSqlTransportProducer`, `WithPostgreSqlTransportConsumer` and `WithHostedConsumer`. `AsDefaultOutbox` and
+`AsDefaultInbox` choose the unkeyed services when several contexts share a host. The package includes durable outbox
+storage, claiming, relay, and PostgreSQL transport components. Producers and consumers register separately.
+Applications retain schemas, migrations, transport composition, handler business rules, and retention policy.
 
-Set `StorePublishExceptionTypeOnly = true` on an outbox relay to store only the publisher exception type in
-`LastPublishError`. The option applies to future failures for the configured context. The default stores bounded
-exception text. Applications govern access to the field and retention of existing records.
+### Outbox relay
+
+`WithPostgreSqlOutboxRelay(configure)` registers the context's relay with PostgreSQL `FOR UPDATE SKIP LOCKED` claims
+and hosts it; `WithOutboxRelay(configure)` uses provider-neutral claims that rely on concurrency tokens. Both take
+`IntegrationEventOutboxRelayOptions`:
+
+- `LastPublishError` stores only the publisher exception type by default, because exception messages can carry payload
+  or personal data. Set `StorePublishExceptionMessage = true` to store the bounded exception message instead. The
+  option applies to future failures for the configured context; applications govern access to the field and retention
+  of existing records.
+- The hosted relay stays idle while the process generates OpenAPI documents, detected as `OpenApiGenerationMode` in
+  `PandaBear.SharedKernel.OpenApi` does: the build-time document generator running in the `OpenApiGeneration` host
+  environment. Set `PublishInBackground = false` for
+  a host that registers the relay, for example to run migrations or to publish on demand, but leaves background
+  publication to another process.
+
+```csharp
+services.AddIntegrationEvents<AppDbContext>()
+    .WithOutbox()
+    .WithPostgreSqlOutboxRelay(options => options.PublishInBackground = runsBackgroundServices);
+```
 
 Transport consumers retry a failing message without limit unless `IntegrationEventOutboxRelayOptions.MaxConsumeAttempts` is set. When a message reaches that limit it is poisoned: it stops being claimed, so later messages for the same consumer keep flowing. Use `IntegrationEventTransportPoison.CountPoisoned` to alert on poisoned messages and `IntegrationEventTransportPoison.ReleasePoisoned` to return one to delivery with a fresh attempt budget after the cause is fixed. Release from an audited operator workflow; the package does not record who released a message. Adding the poison column and index requires a migration in the context that owns the transport table. `LastConsumeError` holds only the exception type name, never its message, because messages can embed payload or personal data. Each failed attempt is logged through `ILogger` with the exception, consumer name, message id and attempt number; poisoning logs at error level. Read the exception text from logs, not the table.
 
@@ -60,9 +85,8 @@ lease. The results contain counts and timestamps. Applications derive ages and e
 threshold policies.
 
 A separate query context can map the writer's outbox table with
-`AddIntegrationEventOutboxStorage<TContext>()`. Set its schema and table name to match the
-writer through `ConfigureIntegrationEventStorage<TContext>()` and set
-`ExcludeOutboxFromMigrations` on the query context. The mapping leaves writer and relay
+`AddIntegrationEvents<TContext>().WithOutboxStorage()`. Set its schema and table name to match the
+writer through `WithStorage` and set `ExcludeOutboxFromMigrations` on the query context. The mapping leaves writer and relay
 registration with the owning context.
 
 Outbox and transport rows store the envelope fields in their own columns, such as `EventId` and
@@ -86,7 +110,13 @@ using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 public static class Example
 {
     public static IServiceCollection RegisterProducer(IServiceCollection services)
-        => services.AddIntegrationEventOutbox<AppDbContext>();
+    {
+        services.AddIntegrationEvents<AppDbContext>()
+            .WithOutbox()
+            .WithPostgreSqlOutboxRelay();
+
+        return services;
+    }
 }
 
 public sealed class AppDbContext : DbContext;
@@ -182,8 +212,8 @@ serialization of concurrent operator requests for the same message.
 ## Completed inbox duplicates
 
 For an owned PostgreSQL inbox, add
-`AddPostgreSqlIntegrationEventInboxDuplicates<TContext>(consumerName, inboxScopePrefix)`
-alongside the inbox configuration. Apply the context's migration before deploying a
+`WithPostgreSqlInboxDuplicates(consumerName, inboxScopePrefix)` to the context's builder
+alongside `WithInbox`. Apply the context's migration before deploying a
 caller. The opt-in model adds a separate observation table in the inbox schema. Pass a distinct
 table name when multiple owners share a schema. The foreign key to the inbox entry applies the
 entry's retention decision to its observation, including any retained ownership hold. Entries

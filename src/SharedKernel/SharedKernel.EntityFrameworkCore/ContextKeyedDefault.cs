@@ -12,24 +12,27 @@ internal static class ContextKeyedDefault<TService>
     where TService : class
 {
     /// <summary>Records the context type as a candidate for the service and registers a scoped default that resolves it, so a single registered context needs no explicit choice.</summary>
-    public static void Register(IServiceCollection services, Type contextType, string chooseMethodName)
+    /// <param name="services">The service collection to configure.</param>
+    /// <param name="contextType">The context type that registers the service.</param>
+    /// <param name="chooseCall">The registration call that chooses the default context, named in resolution errors.</param>
+    public static void Register(IServiceCollection services, Type contextType, string chooseCall)
     {
         services.AddSingleton(new Registration(contextType));
-        services.TryAddScoped(serviceProvider => Resolve(serviceProvider, chooseMethodName));
+        services.TryAddScoped(serviceProvider => Resolve(serviceProvider, chooseCall));
     }
 
     /// <summary>Records the context type as the explicit default for the service, which takes precedence when several contexts are registered.</summary>
     public static void Choose(IServiceCollection services, Type contextType) =>
         services.AddSingleton(new Choice(contextType));
 
-    private static TService Resolve(IServiceProvider serviceProvider, string chooseMethodName)
+    private static TService Resolve(IServiceProvider serviceProvider, string chooseCall)
     {
         var registered = serviceProvider.GetServices<Registration>().Select(item => item.ContextType).Distinct().ToArray();
         var chosen = serviceProvider.GetServices<Choice>().Select(item => item.ContextType).Distinct().ToArray();
         if (chosen.Length > 1)
         {
             throw new InvalidOperationException(
-                $"Several default contexts were chosen for {typeof(TService).Name}: {Names(chosen)}. Call {chooseMethodName}<TContext>() once.");
+                $"Several default contexts were chosen for {typeof(TService).Name}: {Names(chosen)}. Call {chooseCall} once.");
         }
 
         var context = chosen.Length == 1
@@ -38,7 +41,7 @@ internal static class ContextKeyedDefault<TService>
                 ? registered[0]
                 : throw new InvalidOperationException(
                     $"{typeof(TService).Name} is registered for several contexts ({Names(registered)}) and none is the default. " +
-                    $"Resolve it by its context key, or call {chooseMethodName}<TContext>().");
+                    $"Resolve it by its context key, or call {chooseCall}.");
         if (!registered.Contains(context))
         {
             throw new InvalidOperationException(

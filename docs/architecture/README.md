@@ -93,6 +93,7 @@ flowchart TB
     SharedKernel_Galleries[SharedKernel.Galleries] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
     SharedKernel_GitHub[SharedKernel.GitHub] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_HttpClients[SharedKernel.HttpClients] --> SharedKernel_Idempotency_Abstractions[SharedKernel.Idempotency.Abstractions]
+    SharedKernel_Idempotency_Abstractions[SharedKernel.Idempotency.Abstractions] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Idempotency_AspNetCore[SharedKernel.Idempotency.AspNetCore] --> SharedKernel_Idempotency_Abstractions[SharedKernel.Idempotency.Abstractions]
     SharedKernel_Idempotency_AspNetCore[SharedKernel.Idempotency.AspNetCore] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Idempotency_EntityFrameworkCore[SharedKernel.Idempotency.EntityFrameworkCore] --> SharedKernel_EntityFrameworkCore[SharedKernel.EntityFrameworkCore]

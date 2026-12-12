@@ -46,8 +46,7 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
     {
         return Create(firstPublisher: null, addTransportProducers: true, configureDefaults: services =>
         {
-            services.UseDefaultIntegrationEventOutbox<TContext>();
-            services.UseDefaultIdempotencyStore<TContext>();
+            services.AddIntegrationEvents<TContext>().AsDefaultOutbox().AsDefaultInbox();
         });
     }
 
@@ -75,9 +74,10 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
     {
         var services = new ServiceCollection();
         services.AddSingleton<IIntegrationEventSerializer, ComposedMessagingTestIntegrationEventSerializer>();
-        services.AddIntegrationEventOutbox<FirstMessagingDbContext>();
-        services.AddIntegrationEventOutboxStorage<OutboxHealthReadDbContext>();
-        services.ConfigureIntegrationEventStorage<OutboxHealthReadDbContext>(options => options.ExcludeOutboxFromMigrations = true);
+        services.AddIntegrationEvents<FirstMessagingDbContext>().WithOutbox();
+        services.AddIntegrationEvents<OutboxHealthReadDbContext>()
+            .WithStorage(options => options.ExcludeOutboxFromMigrations = true)
+            .WithOutboxStorage();
         services.AddDbContext<FirstMessagingDbContext>(options => options.UseInMemoryDatabase("outbox-writer")
             .EnableServiceProviderCaching(false));
         services.AddDbContext<OutboxHealthReadDbContext>(options => options.UseInMemoryDatabase("outbox-reader")
@@ -121,18 +121,18 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
             typeof(SecondMessagingDbContext),
             new ContextQualifiedMessagingTestIntegrationEventSerializer(
                 ContextQualifiedMessagingTestIntegrationEventSerializer.SecondPayload));
-        var firstRegistration = services.AddIntegrationEvents<FirstMessagingDbContext>().WithOutbox(options =>
+        var firstRegistration = services.AddIntegrationEvents<FirstMessagingDbContext>().WithStorage(options =>
         {
             options.Schema = "first_messaging";
             options.OutboxTableName = "first_outbox";
             options.TransportTableName = "first_transport";
-        });
-        var secondRegistration = services.AddIntegrationEvents<SecondMessagingDbContext>().WithOutbox(options =>
+        }).WithOutbox();
+        var secondRegistration = services.AddIntegrationEvents<SecondMessagingDbContext>().WithStorage(options =>
         {
             options.Schema = "second_messaging";
             options.OutboxTableName = "second_outbox";
             options.TransportTableName = "second_transport";
-        });
+        }).WithOutbox();
         firstRegistration.WithInbox(options =>
         {
             options.Schema = "first_messaging";
@@ -154,7 +154,11 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
         {
             services.AddKeyedScoped(typeof(FirstMessagingDbContext), (_, _) => firstPublisher);
         }
-        firstRegistration.WithOutboxRelay(options => options.BatchSize = 1);
+        firstRegistration.WithOutboxRelay(options =>
+        {
+            options.BatchSize = 1;
+            options.StorePublishExceptionMessage = true;
+        });
         secondRegistration.WithOutboxRelay(options => options.BatchSize = 2);
         configureDefaults?.Invoke(services);
         services.AddDbContext<FirstMessagingDbContext>(options =>
@@ -207,7 +211,7 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
     {
         var services = new ServiceCollection();
         var applicationPublisher = new RecordingEventEnvelopePublisher();
-        services.AddPostgreSqlIntegrationEventTransportProducer<DefaultMessagingDbContext>("producer-first");
+        services.AddIntegrationEvents<DefaultMessagingDbContext>().WithPostgreSqlTransportProducer("producer-first");
         services.TryAddScoped<IEventEnvelopePublisher>(_ => applicationPublisher);
         services.AddDbContext<DefaultMessagingDbContext>(options =>
             options.UseInMemoryDatabase($"producer-first-{Guid.CreateVersion7():N}")
@@ -582,9 +586,10 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
     {
         var services = new ServiceCollection();
         services.AddSingleton<IIntegrationEventSerializer, ComposedMessagingTestIntegrationEventSerializer>();
-        services.AddIntegrationEventOutbox<DefaultMessagingDbContext>();
-        services.AddIntegrationEventInbox<DefaultMessagingDbContext>();
-        services.AddPostgreSqlIntegrationEventTransportProducer<DefaultMessagingDbContext>("default-consumer");
+        services.AddIntegrationEvents<DefaultMessagingDbContext>()
+            .WithOutbox()
+            .WithInbox()
+            .WithPostgreSqlTransportProducer("default-consumer");
         services.AddDbContext<DefaultMessagingDbContext>(options =>
             options.UseInMemoryDatabase($"default-{Guid.CreateVersion7():N}")
                 .EnableServiceProviderCaching(false));
@@ -606,16 +611,18 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
     {
         var services = new ServiceCollection();
         services.AddSingleton<IIntegrationEventSerializer, ComposedMessagingTestIntegrationEventSerializer>();
-        services.AddIntegrationEventOutbox<SplitSchemaMessagingDbContext>(options =>
-        {
-            options.Schema = "fallback_messaging";
-            options.OutboxSchema = "branding";
-            options.OutboxTableName = "outbox_messages";
-            options.TransportSchema = "messaging";
-            options.TransportTableName = "transport_messages";
-            options.ExcludeTransportFromMigrations = true;
-        });
-        services.AddPostgreSqlIntegrationEventTransportProducer<SplitSchemaMessagingDbContext>("split-schema-consumer");
+        services.AddIntegrationEvents<SplitSchemaMessagingDbContext>()
+            .WithStorage(options =>
+            {
+                options.Schema = "fallback_messaging";
+                options.OutboxSchema = "branding";
+                options.OutboxTableName = "outbox_messages";
+                options.TransportSchema = "messaging";
+                options.TransportTableName = "transport_messages";
+                options.ExcludeTransportFromMigrations = true;
+            })
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer("split-schema-consumer");
         services.AddDbContext<SplitSchemaMessagingDbContext>(options =>
             options.UseInMemoryDatabase($"split-schema-{Guid.CreateVersion7():N}")
                 .EnableServiceProviderCaching(false));
@@ -646,13 +653,14 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
     public static async ValueTask<bool> IsSplitSchemaTransportExcludedFromMigrations()
     {
         var services = new ServiceCollection();
-        services.ConfigureIntegrationEventStorage<SplitSchemaMessagingDbContext>(options =>
-        {
-            options.TransportSchema = "messaging";
-            options.TransportTableName = "transport_messages";
-            options.ExcludeTransportFromMigrations = true;
-        });
-        services.AddIntegrationEventTransportStorage<SplitSchemaMessagingDbContext>();
+        services.AddIntegrationEvents<SplitSchemaMessagingDbContext>()
+            .WithStorage(options =>
+            {
+                options.TransportSchema = "messaging";
+                options.TransportTableName = "transport_messages";
+                options.ExcludeTransportFromMigrations = true;
+            })
+            .WithTransportStorage();
         services.AddDbContext<SplitSchemaMessagingDbContext>(options =>
             options.UseInMemoryDatabase($"split-schema-ownership-{Guid.CreateVersion7():N}")
                 .EnableServiceProviderCaching(false));

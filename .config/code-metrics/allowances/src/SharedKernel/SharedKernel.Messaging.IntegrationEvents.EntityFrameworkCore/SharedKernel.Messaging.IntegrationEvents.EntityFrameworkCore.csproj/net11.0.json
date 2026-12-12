@@ -1,3 +1,0 @@
-[
-  {"symbol": "SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore.IntegrationEventOutboxServiceCollectionExtensions", "metric": "coupling", "actual": 52}
-]
