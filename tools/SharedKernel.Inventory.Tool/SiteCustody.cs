@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// The credentials of one command run: a name that the environment sets keeps its value, and any other mapped name is taken from its source the first time a
-/// command asks for it. A name that no command asks for is never read, and a name that the map does not hold behaves as it always did.
+/// command asks for it. A name that no command asks for is never read, and a name that the map does not hold is read from the environment only.
 /// </summary>
 internal sealed class SiteCustody
 {
