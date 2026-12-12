@@ -27,6 +27,25 @@ internal static class ErrorDetailTemplate
         return detailExpression is null ? null : RenderTemplate(detailExpression);
     }
 
+    /// <summary>Renders the <c>code</c> argument of a result factory call.</summary>
+    /// <param name="invocation">The factory call.</param>
+    /// <param name="invokedMethod">The called factory.</param>
+    /// <param name="semanticModel">The semantic model that evaluates a constant.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The constant code, the named run-time expression, or <see langword="null"/> when the call passes no code.</returns>
+    public static string? ForCodeArgument(InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        var codeExpression = FindArgumentExpression(invocation, invokedMethod, "code");
+        if (codeExpression is null)
+        {
+            return null;
+        }
+
+        return semanticModel.GetConstantValue(codeExpression, cancellationToken) is { HasValue: true, Value: string code }
+            ? code
+            : "{" + codeExpression + "}";
+    }
+
     /// <summary>Renders the message of an <c>InvalidField</c> factory call.</summary>
     /// <param name="invocation">The factory call.</param>
     /// <param name="invokedMethod">The called factory.</param>
@@ -73,9 +92,14 @@ internal static class ErrorDetailTemplate
         for (var index = 0; index < invocation.ArgumentList.Arguments.Count; index++)
         {
             var argument = invocation.ArgumentList.Arguments[index];
-            if (argument.NameColon?.Name.Identifier.ValueText == parameterName)
+            if (argument.NameColon is { } name)
             {
-                return argument.Expression;
+                if (string.Equals(name.Name.Identifier.ValueText, parameterName, StringComparison.Ordinal))
+                {
+                    return argument.Expression;
+                }
+
+                continue;
             }
 
             if (index < invokedMethod.Parameters.Length && string.Equals(invokedMethod.Parameters[index].Name, parameterName, StringComparison.Ordinal))

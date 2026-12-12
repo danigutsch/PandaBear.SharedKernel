@@ -6,6 +6,12 @@ namespace SharedKernel.Results.AspNet;
 /// <summary>Converts results to minimal API responses.</summary>
 public static class ResultHttpExtensions
 {
+    /// <summary>
+    /// The member of a problem body that carries the <see cref="ResultError.Code"/> of a client failure (HTTP 4xx), so a client can react to a
+    /// failure without comparing its text. A server-side failure (HTTP 5xx) carries no code.
+    /// </summary>
+    public const string ProblemCodeMember = "code";
+
     /// <summary>The fixed problem detail sent for failures that map to HTTP 500; the result's own detail is never sent.</summary>
     public const string InternalServerErrorDetail = "An unexpected error occurred.";
 

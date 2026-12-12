@@ -43,5 +43,5 @@ internal static class UniqueViolationTestTypes
         new(rule, new InvalidOperationException(Secret));
 
     /// <summary>Creates a map with <see cref="MappedRule"/> mapped.</summary>
-    internal static UniqueRuleMap CreateMap() => new UniqueRuleMap().Add(MappedRule, MappedField, MappedMessage);
+    internal static UniqueRuleMap CreateMap() => new UniqueRuleMap().AddFieldError(MappedRule, MappedField, MappedMessage);
 }

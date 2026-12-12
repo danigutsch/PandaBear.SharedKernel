@@ -9,9 +9,9 @@ namespace SharedKernel.Mediator;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A violated rule that is mapped in the <see cref="UniqueRuleMap"/> becomes <see cref="ResultStatus.Invalid"/> with one field error (the mapped
-/// field and message). Any other rule, or an application without a map, becomes <see cref="ResultStatus.Conflict"/> with
-/// <see cref="ConflictMessage"/>. The rule name, exception text and inner exception are never copied into the result.
+/// A violated rule that is mapped in the <see cref="UniqueRuleMap"/> becomes the mapped failure: <see cref="ResultStatus.Invalid"/> with one
+/// field error, or <see cref="ResultStatus.Conflict"/> with the mapped code and message. Any other rule, or an application without a map,
+/// becomes <see cref="ResultStatus.Conflict"/> with <see cref="ResultErrorCodes.Conflict"/> and <see cref="ConflictMessage"/>. The rule name, exception text and inner exception are never copied into the result.
 /// </para>
 /// <para>
 /// Every other exception, including <see cref="OperationCanceledException"/>, propagates unchanged, and a returned result passes through
@@ -30,9 +30,6 @@ public class UniqueViolationBehavior<TRequest, TResponse>(UniqueRuleMap? map = n
     /// <summary>The fixed, data-free detail of the conflict result for a rule that is not mapped.</summary>
     public const string ConflictMessage = "A value that must be unique is already in use.";
 
-    /// <summary>The fixed summary of the validation result for a mapped rule.</summary>
-    public const string ValidationDetail = "One or more validation errors occurred.";
-
     /// <inheritdoc />
     public async ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
     {
@@ -45,12 +42,9 @@ public class UniqueViolationBehavior<TRequest, TResponse>(UniqueRuleMap? map = n
         }
         catch (UniqueConstraintViolationException violation)
         {
-            if (map is not null && map.TryGet(violation.Rule, out var error))
-            {
-                return TResponse.Invalid(ValidationDetail, error.Field, error.Message);
-            }
-
-            return TResponse.Conflict(ConflictMessage);
+            return map is not null && map.TryGet(violation.Rule, out var error)
+                ? TResponse.FromError(error)
+                : TResponse.Conflict(ConflictMessage);
         }
     }
 }

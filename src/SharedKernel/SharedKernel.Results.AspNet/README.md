@@ -55,10 +55,11 @@ A handler that returns a typed `Results<...>` declares its responses, so OpenAPI
 | Result | Response |
 | --- | --- |
 | success | the response `success` builds (from the value for `Result<T>`) |
-| `Invalid` | `ValidationProblem` (400) with every field message and the result's detail |
-| `NotFound` | `NotFound<ProblemDetails>` (404) with the result's detail |
-| `Conflict`, including `concurrency_conflict` | `Conflict<ProblemDetails>` (409) with the result's detail |
-| `Unauthorized`, `Forbidden`, `Error`, `CriticalError`, `Unavailable` | `ProblemHttpResult` with the mapped status; 5xx sends the fixed detail |
+| `Invalid` | `ValidationProblem` (400) with every field message, the result's detail and code |
+| `NotFound` | `NotFound<ProblemDetails>` (404) with the result's detail and code |
+| `Conflict`, with any code | `Conflict<ProblemDetails>` (409) with the result's detail and code |
+| `Unauthorized`, `Forbidden` | `ProblemHttpResult` with the mapped status, the result's detail and code |
+| `Error`, `CriticalError`, `Unavailable` | `ProblemHttpResult` with the mapped status and the fixed detail, without a code |
 
 ```csharp
 private static async Task<Results<Ok<TourDto>, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>, ProblemHttpResult>> Rename(
@@ -106,6 +107,19 @@ private static async Task<Results<Created, UnauthorizedHttpResult, ValidationPro
 
 The bodies are the ones `ToHttpResult()` sends: problem details with the standard title for the status, written as
 `application/problem+json`, and the fixed detail for 5xx.
+
+## Error codes
+
+The problem body of a client failure (4xx) carries the result's error code in the member `code`
+(`ResultHttpExtensions.ProblemCodeMember`), so a client reacts to a failure without comparing its text. `Result.Conflict(detail,
+"already_created")` becomes:
+
+```json
+{ "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10", "title": "Conflict", "status": 409, "detail": "The tour already exists.", "code": "already_created" }
+```
+
+A .NET client reads it as `HttpOutcome.ProblemCode` of `PandaBear.SharedKernel.HttpClients`. A server-side failure (5xx) carries no code,
+because the code of an internal failure is not for callers.
 
 ## Optimistic concurrency over HTTP
 

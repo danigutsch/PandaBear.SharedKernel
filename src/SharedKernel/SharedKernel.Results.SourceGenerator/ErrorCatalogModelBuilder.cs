@@ -95,7 +95,7 @@ internal static class ErrorCatalogModelBuilder
             return null;
         }
 
-        var detailTemplate = DetailTemplate(invocation, invokedMethod, out var status, out var code);
+        var detailTemplate = DetailTemplate(invocation, invokedMethod, out var status, out var defaultCode);
         if (detailTemplate is null)
         {
             return null;
@@ -110,7 +110,7 @@ internal static class ErrorCatalogModelBuilder
             providerTypeName,
             memberSymbol.Name,
             status,
-            code,
+            ErrorDetailTemplate.ForCodeArgument(invocation, invokedMethod, semanticModel, cancellationToken) ?? defaultCode,
             detailTemplate,
             NormalizeSummary(memberSymbol.GetDocumentationCommentXml(cancellationToken: cancellationToken) ?? string.Empty));
     }

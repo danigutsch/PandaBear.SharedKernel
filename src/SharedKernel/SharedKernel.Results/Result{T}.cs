@@ -263,7 +263,7 @@ public readonly struct Result<T> : IEquatable<Result<T>>, IResultLike<Result<T>>
         new(ResultErrorStatusMap.GetFailureStatus(error, nameof(error)), default, error);
 
     /// <summary>
-    /// Creates a failed result from an existing error; the status is derived from <see cref="ResultError.Code"/>.
+    /// Creates a failed result from an existing error; the status is <see cref="ResultError.Status"/>.
     /// </summary>
     /// <param name="resultError">The error to carry.</param>
     /// <returns>The failed result.</returns>

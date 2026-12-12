@@ -107,7 +107,9 @@ SharedKernel.Results.Result
 static SharedKernel.Results.Result.Accepted() -> SharedKernel.Results.Result
 static SharedKernel.Results.Result.Accepted<T>(T value) -> SharedKernel.Results.Result<T>
 static SharedKernel.Results.Result.Conflict(string! detail) -> SharedKernel.Results.Result
+static SharedKernel.Results.Result.Conflict(string! detail, string! code) -> SharedKernel.Results.Result
 static SharedKernel.Results.Result.Conflict<T>(string! detail) -> SharedKernel.Results.Result<T>
+static SharedKernel.Results.Result.Conflict<T>(string! detail, string! code) -> SharedKernel.Results.Result<T>
 static SharedKernel.Results.Result.Created<T>(T value) -> SharedKernel.Results.Result<T>
 static SharedKernel.Results.Result.CriticalError(string! detail) -> SharedKernel.Results.Result
 static SharedKernel.Results.Result.CriticalError<T>(string! detail) -> SharedKernel.Results.Result<T>
@@ -201,6 +203,7 @@ SharedKernel.Results.ResultError.Equals(SharedKernel.Results.ResultError? other)
 override SharedKernel.Results.ResultError.GetHashCode() -> int
 SharedKernel.Results.ResultError.ResultError(string! detail, string! code = "error", System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>? validationErrors = null) -> void
 override SharedKernel.Results.ResultError.ToString() -> string!
+SharedKernel.Results.ResultError.Status.get -> SharedKernel.Results.ResultStatus
 SharedKernel.Results.ResultError.ValidationErrors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>?
 SharedKernel.Results.ResultErrorCodes
 const SharedKernel.Results.ResultErrorCodes.Conflict = "conflict" -> string!
