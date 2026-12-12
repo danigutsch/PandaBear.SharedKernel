@@ -19,8 +19,8 @@ public static class DbContextResultExtensions
     /// <list type="bullet">
     /// <item><description>A successful save returns <see cref="Result.Ok()"/>.</description></item>
     /// <item><description>
-    /// A violation of a unique index tagged with <see cref="UniqueRuleIndexBuilderExtensions.HasUniqueRule{TEntity}"/> returns what
-    /// <paramref name="uniqueRuleResult"/> makes of the rule, typically the same field error as the caller's pre-check.
+    /// A violation of a key or unique index tagged with <c>HasUniqueRule</c> returns what <paramref name="uniqueRuleResult"/> makes of the
+    /// rule: typically a conflict for the key of a record that already exists, and the field error of the pre-check for a unique index.
     /// </description></item>
     /// <item><description>
     /// A row that changed or disappeared since it was read returns a <see cref="ResultStatus.Conflict"/> result with the code
@@ -28,7 +28,7 @@ public static class DbContextResultExtensions
     /// </description></item>
     /// </list>
     /// After a reported violation or conflict the change tracker is cleared, so the context can be used again without repeating the failed
-    /// write. Every other failure, including violations of untagged indexes and cancellation, propagates unchanged and leaves the tracker as
+    /// write. Every other failure, including violations of untagged keys and indexes and cancellation, propagates unchanged and leaves the tracker as
     /// it was.
     /// </summary>
     /// <param name="dbContext">The context.</param>

@@ -8,7 +8,7 @@ internal sealed class FixedTestParser : IUniqueViolationParser
     /// <inheritdoc />
     public bool TryParse(DbUpdateException exception, out UniqueViolation violation)
     {
-        violation = new UniqueViolation(null, null, []);
+        violation = new UniqueViolation(null, null, null, []);
         return false;
     }
 }

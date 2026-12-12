@@ -6,7 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Npgsql;
 /// <summary>
 /// Recognizes PostgreSQL unique and primary-key violations: a <see cref="PostgresException"/> with SQLSTATE <c>23505</c>
 /// (<see cref="PostgresErrorCodes.UniqueViolation"/>) anywhere in the inner-exception chain. PostgreSQL names the violated constraint, which
-/// is the index name for a unique index, and its table, so those are what it reports; the columns are only in the error detail, which
+/// is the index name for a unique index, with its table and schema, so those are what it reports; the columns are only in the error detail, which
 /// Npgsql hides unless <c>Include Error Detail</c> is set, so they are not read.
 /// </summary>
 public sealed class NpgsqlUniqueViolationParser : IUniqueViolationParser
@@ -21,12 +21,12 @@ public sealed class NpgsqlUniqueViolationParser : IUniqueViolationParser
         {
             if (current is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: { Length: > 0 } constraint } postgres)
             {
-                violation = new UniqueViolation(constraint, postgres.TableName, []);
+                violation = new UniqueViolation(constraint, postgres.SchemaName, postgres.TableName, []);
                 return true;
             }
         }
 
-        violation = new UniqueViolation(null, null, []);
+        violation = new UniqueViolation(null, null, null, []);
         return false;
     }
 }

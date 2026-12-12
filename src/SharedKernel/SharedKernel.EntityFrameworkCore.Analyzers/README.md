@@ -14,7 +14,7 @@ can answer with a field error. A unique index without a rule still enforces uniq
 raw provider exception and the client gets a server error.
 
 Reference this package only in projects that use `SharedKernel.EntityFrameworkCore`. The analyzer reports nothing when the
-compilation does not reference `SharedKernel.EntityFrameworkCore.UniqueRuleIndexBuilderExtensions`.
+compilation does not reference `SharedKernel.EntityFrameworkCore.UniqueRuleBuilderExtensions`.
 
 ## Diagnostics
 

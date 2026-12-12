@@ -85,19 +85,26 @@ public static class Example
 
 ## Unique-rule violations
 
-An existence check before an insert cannot stop a concurrent request from winning the race; the unique index is the real
+An existence check before an insert cannot stop a concurrent request from winning the race; the key or unique index is the real
 guard. Report that loss as an application rule instead of a provider exception, without Application code ever seeing EF Core:
 
-1. Name the rule next to the index, in the infrastructure model configuration: `builder.HasIndex(c => c.Email).HasUniqueRule("customer.email")`.
-2. Save through `dbContext.SaveChangesTranslatingUniqueViolations(parser, ct)`. A violation of a tagged index throws
+1. Name the rule next to the key or index, in the infrastructure model configuration:
+   `builder.HasKey(c => c.Id).HasUniqueRule("customer.id")`, `builder.HasIndex(c => c.Email).HasUniqueRule("customer.email")`.
+2. Save through `dbContext.SaveChangesTranslatingUniqueViolations(parser, ct)`. A violation of a tagged key or index throws
    `SharedKernel.BuildingBlocks.UniqueConstraintViolationException` with `Rule` set (the provider exception is the inner exception).
-   Violations of untagged indexes and every other failure propagate unchanged.
-3. Catch `UniqueConstraintViolationException` in the application handler and return the same validation result as the pre-check.
+   Violations of untagged keys and indexes and every other failure propagate unchanged.
+3. Catch `UniqueConstraintViolationException` in the application handler. For a unique index, return the same validation result as the
+   pre-check. For the key of a record whose ID the caller sends, return a conflict: the record already exists, and the caller loads it.
+
+A rule works on primary and alternate keys, and on the keys of owned types, split tables and every inheritance mapping. A rule on the
+key of a base type covers its derived types. When one row violates several keys and indexes, the database reports one of them:
+PostgreSQL the oldest, normally the primary key, and SQLite a unique index before the key. Treat both rules as a possible repeat when
+the table has a unique index besides its key.
 
 The parser (`IUniqueViolationParser`) holds all provider knowledge and is registered by the provider package, for example
 `AddSqliteUniqueViolationParser()` from `SharedKernel.EntityFrameworkCore.Sqlite` or `AddNpgsqlUniqueViolationParser()` from
-`SharedKernel.EntityFrameworkCore.Npgsql`. A violation is matched to an index by
-constraint name (the index database name) or by table and every column, ignoring case. Another database needs one parser class.
+`SharedKernel.EntityFrameworkCore.Npgsql`. A violation is matched to a key or index by constraint name (its database name) or by table
+and every column, ignoring case, and by schema when the provider reports one. Another database needs one parser class.
 
 ### Concurrency conflicts
 
@@ -113,7 +120,8 @@ Code that returns a `SharedKernel.Results.Result` and does not run through the m
 `ConcurrencyConflictBehavior` can save with `dbContext.SaveChangesAsResult(parser, uniqueRuleResult, ct)` and need no try/catch:
 
 - success is `Result.Ok()`;
-- a violated tagged index returns `uniqueRuleResult(rule)`, typically the same field error as the pre-check;
+- a violated tagged key or index returns `uniqueRuleResult(rule)`: typically a conflict for a record that already exists, and the same
+  field error as the pre-check for a unique index;
 - a stale row returns a `Conflict` result with the code `ResultErrorCodes.ConcurrencyConflict` and
   `DbContextResultExtensions.ConcurrencyConflictMessage`, the same result as the mediator's `ConcurrencyConflictResults.Stale()`.
 

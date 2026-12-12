@@ -6,14 +6,14 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 PostgreSQL support for the shared-kernel Entity Framework Core primitives. It currently provides the PostgreSQL
 `IUniqueViolationParser`, which lets `DbContext.SaveChangesTranslatingUniqueViolations` (and `SaveChangesTranslatingConflicts`) report a
-unique-index violation by application rule. The provider-neutral pieces (`HasUniqueRule`, `UniqueConstraintViolationException`) are
+key or unique-index violation by application rule. The provider-neutral pieces (`HasUniqueRule`, `UniqueConstraintViolationException`) are
 documented with [SharedKernel.EntityFrameworkCore](../SharedKernel.EntityFrameworkCore/README.md).
 
 The parser recognizes a `PostgresException` with SQLSTATE `23505` (`PostgresErrorCodes.UniqueViolation`) anywhere in the inner-exception
-chain of the `DbUpdateException`. PostgreSQL reports the violated constraint, which for a unique index is the index name, and its table;
-the rule is found by that name. Primary-key violations are recognized the same way. The columns are only in the error detail, which Npgsql
-hides unless `Include Error Detail` is set, so they are not read. Other errors, such as foreign-key, not-null or exclusion violations,
-are not unique violations.
+chain of the `DbUpdateException`. PostgreSQL reports the violated constraint, which for a unique index is the index name, with its
+table and schema; the rule is found by these names. Key violations are recognized the same way. The columns are only
+in the error detail, which Npgsql hides unless `Include Error Detail` is set, so they are not read. Other errors, such as foreign-key,
+not-null or exclusion violations, are not unique violations.
 
 ```csharp
 services.AddNpgsqlUniqueViolationParser();   // registers IUniqueViolationParser

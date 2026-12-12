@@ -21,7 +21,7 @@ internal static class AnalyzerRegressionWorkloads
     private const string EfModelSymbols = """
         namespace SharedKernel.EntityFrameworkCore
         {
-            public static class UniqueRuleIndexBuilderExtensions { }
+            public static class UniqueRuleBuilderExtensions { }
         }
 
         namespace Microsoft.EntityFrameworkCore

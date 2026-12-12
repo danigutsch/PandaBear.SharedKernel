@@ -166,7 +166,7 @@ public sealed class SaveTranslationTests
 
         await using var context = database.CreateContext();
         context.Accounts.Add(new Account { Email = "same@example.com", Code = "b" });
-        var unrelated = new FixedUniqueViolationParser(new UniqueViolation(null, "Other", ["Email"]));
+        var unrelated = new FixedUniqueViolationParser(new UniqueViolation(null, null, "Other", ["Email"]));
 
         // Act
         var thrown = await SaveOutcomes.ExpectUnchanged(context, unrelated);
@@ -190,7 +190,7 @@ public sealed class SaveTranslationTests
 
         await using var context = database.CreateContext();
         context.Accounts.Add(new Account { Email = "same@example.com", Code = "b" });
-        var parser = new FixedUniqueViolationParser(new UniqueViolation(null, table, [column]));
+        var parser = new FixedUniqueViolationParser(new UniqueViolation(null, null, table, [column]));
 
         // Act
         var thrown = await SaveOutcomes.ExpectRule(context, parser);
@@ -212,7 +212,7 @@ public sealed class SaveTranslationTests
 
         await using var context = database.CreateContext();
         context.Accounts.Add(new Account { Email = "same@example.com", Code = "b" });
-        var parser = new FixedUniqueViolationParser(new UniqueViolation("IX_Accounts_Email", null, []));
+        var parser = new FixedUniqueViolationParser(new UniqueViolation("IX_Accounts_Email", null, null, []));
 
         // Act
         var thrown = await SaveOutcomes.ExpectRule(context, parser);
@@ -234,7 +234,7 @@ public sealed class SaveTranslationTests
 
         await using var context = database.CreateContext();
         context.Accounts.Add(new Account { TenantId = 3, Code = "x", Email = "two@example.com" });
-        var partial = new FixedUniqueViolationParser(new UniqueViolation(null, "Accounts", ["Code"]));
+        var partial = new FixedUniqueViolationParser(new UniqueViolation(null, null, "Accounts", ["Code"]));
 
         // Act
         var thrown = await SaveOutcomes.ExpectUnchanged(context, partial);
