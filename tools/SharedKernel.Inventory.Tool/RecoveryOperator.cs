@@ -7,8 +7,8 @@ namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Reads existing test identities and data through a recovered service, and never provisions a user: the sign-in of an Authentik test identity with its enrolled authenticator and the
-/// code exchange of one application, or the vault item of a Vaultwarden test account. OpenCloud is read by <c>opencloud restore verify</c>. Every credential is an environment-variable
-/// reference, and nothing is printed that came from a credential, a cookie, a token or the vault.
+/// code exchange of one application, or the vault item of a Vaultwarden test account. OpenCloud is read by <c>opencloud restore verify</c>. Every credential is a named reference that the
+/// environment or the credentials document supplies, and nothing is printed that came from a credential, a cookie, a token or the vault.
 /// </summary>
 internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null, TimeProvider? time = null, Func<TimeSpan, CancellationToken, Task>? delay = null)
 {
@@ -44,7 +44,7 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
         }
 
         var clock = time ?? TimeProvider.System;
-        var environment = new RecoveryEnvironment(openTransport ?? RecoveryTransport.Open, readSecret ?? Environment.GetEnvironmentVariable, clock, delay ?? ((wait, token) => Task.Delay(wait, clock, token)), seconds);
+        var environment = new RecoveryEnvironment(openTransport ?? RecoveryTransport.Open, readSecret ?? SiteCustody.Read, clock, delay ?? ((wait, token) => Task.Delay(wait, clock, token)), seconds);
         var verdicts = (service, site) switch
         {
             ("authentik", { Authentik: { } authentik }) => await RecoveryAuthentikRun.Run(authentik, environment, ct).ConfigureAwait(false),

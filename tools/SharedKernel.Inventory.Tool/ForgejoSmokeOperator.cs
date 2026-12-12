@@ -70,7 +70,7 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
 
         if (site.StoreProofs is { } proofs)
         {
-            await StoreProofRunner.Run(proofs, handler, readSecret ?? Environment.GetEnvironmentVariable, TimeSpan.FromSeconds(seconds), report, ct).ConfigureAwait(false);
+            await StoreProofRunner.Run(proofs, handler, readSecret ?? SiteCustody.Read, TimeSpan.FromSeconds(seconds), report, ct).ConfigureAwait(false);
         }
 
         return report.ExitCode;

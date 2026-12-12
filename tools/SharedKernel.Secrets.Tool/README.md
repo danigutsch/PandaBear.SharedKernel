@@ -210,7 +210,7 @@ collection, or under a key that ends in `_unencrypted`.
 
 What they do not establish:
 
-- **Who can decrypt.** This is the lesson of the second review. sops never checks labels, and an X25519 stanza holds an ephemeral share and
+- **Who can decrypt.** sops never checks labels, and an X25519 stanza holds an ephemeral share and
   a wrapped key, never the recipient, so a label cannot be bound to a stanza by any static check. Encrypt to X, rewrite the label to the
   allowed A, and the file is structurally perfect while X decrypts. For that reason a pass is worded `labels consistent`, never
   "verified", and every run says it once. A label is proven honest only by **trial decryption** by its holder (`recipients check
@@ -226,7 +226,7 @@ What they do not establish:
 - **Plugin, hybrid, and tag recipients** beyond "exactly one stanza".
 - **Keys named `*_unencrypted`,** which sops leaves in clear on purpose. Comments outside the `sops` block count as a concern, not a pass, because nothing checks them; comments inside it are refused.
 - **Settings spelled in ways a consumer reads differently.** Property names are compared without regard to letter case, as Go's JSON decoder does, every YAML boolean spelling counts, and an unknown property in the `sops` block is a concern; another parser could still disagree on something not listed.
-- **Nothing in scope is skipped by content.** Content inspection cannot be made airtight: the fourth, fifth, and sixth reviews each found a spelling go-yaml reads that the detector did not (a complex key, a tag, an anchor, a trailing tab, a backslash before U+2028, and finally `!!binary c29wcw==:`, a base64-encoded `sops` key with base64 `ENC[...]` values, none of whose letters appear in the file). So `verify` uses a structural rule: inside the scope of any creation rule every regular file must be named `*.sops.*`, or the run is exit 2 and lists it as not judged; there is no sniffing in scope and no ignore list. The price is that a `.gitkeep`, a README, or any non-secret file in a scoped directory must be renamed or moved out. Files named `*.sops.*` are judged by the metadata reader, which fails closed, and which now refuses every YAML tag and `%` directive anywhere in the file because go-yaml decodes tagged scalars. The content heuristic that remains (token search after unescaping, normalisation, and separator removal) only serves outside every rule, where it lists files that look like SOPS as uncovered on a best-effort basis; it is incomplete by nature. Recommended: let rule scope directories hold only sops-named files, and have CI also run `recipients check --prove-with-identity` for a current holder and `--prove-absent-identity` for each retired key.
+- **Nothing in scope is skipped by content.** Content inspection cannot be made airtight: go-yaml reads spellings that a text detector misses (a complex key, a tag, an anchor, a trailing tab, a backslash before U+2028, or `!!binary c29wcw==:`, a base64-encoded `sops` key with base64 `ENC[...]` values, none of whose letters appear in the file). So `verify` uses a structural rule: inside the scope of any creation rule every regular file must be named `*.sops.*`, or the run is exit 2 and lists it as not judged; there is no sniffing in scope and no ignore list. The price is that a `.gitkeep`, a README, or any non-secret file in a scoped directory must be renamed or moved out. Files named `*.sops.*` are judged by the metadata reader, which fails closed, and which refuses every YAML tag and `%` directive anywhere in the file because go-yaml decodes tagged scalars. The content heuristic that remains (token search after unescaping, normalisation, and separator removal) only serves outside every rule, where it lists files that look like SOPS as uncovered on a best-effort basis; it is incomplete by nature. Recommended: let rule scope directories hold only sops-named files, and have CI also run `recipients check --prove-with-identity` for a current holder and `--prove-absent-identity` for each retired key.
 - **What `verify` reads.** Inside a rule's scope only files named `*.sops.*` are read (everything else is rejected by name); outside every rule only files named `*.sops.*` or with a yaml, yml, json, env, or ini extension are read, by a best-effort heuristic. A SOPS document with another name and extension outside every rule goes unnoticed. A directory whose children a rule could match is probed with sample child names, so an exotic expression could still hide a link.
 - **A race on `decrypt --output`.** The destination is resolved without symbolic links and the file is renamed into place without overwriting, but a parent directory swapped for a link between the check and the rename is not detected. The temporary name is random and created exclusively, and it is removed on any failure, including cancellation.
 - **A replacement without the exchange.** Where the platform or the file system cannot swap names, a change made between
@@ -237,8 +237,28 @@ What they do not establish:
 - **dotenv, ini, and binary files,** which are an error, not a pass.
 - **A compromised `age`, `age-keygen`, or `sops` program,** the machine's memory, swap, and core dumps.
 
-### Bypasses found in review
+### Refused inputs
 
-Reproduced bypasses that the design now refuses. First review: a second YAML document, a byte order mark, or a `sops :` / `"sops":` spelling that hid the real
-block behind a fake one; a repeated label over two envelopes; a repository `.sops.yaml` with `unencrypted_regex: '.*'`; `verify` passing with
-no files, an unjudgeable path, or uncovered files; and an SSH recipient with white space or trailing bytes in its key. Second review: a relabelled X25519 recipient (now caught only by trial decryption or `--base`, and no longer described as verified); `verify` skipping directories named `bin`, `obj`, or `node_modules`, symbolic links, files named `prod.yaml`, `prod.enc.yaml`, `prod.SOPS.yaml`, or `secrets/.sops.yaml`; `mac_only_encrypted: True` or a differently cased JSON name; plaintext in a comment or after `#` on a value; and `ENC[hunter2]` passing as ciphertext. Third review: `--prove-absent-identity` passing for a missing, empty, garbage, unreadable, directory, FIFO, or SSH identity, and for a file sops could not read at all; sops falling back to keys in the caller's home directory; `verify` skipping one-line JSON, indented or escaped YAML, UTF-16, and extensionless JSON binary stores in scope; symbolic links outside a rule's own name; a FIFO hanging `verify`; and `--base` with a root in a subdirectory comparing a file with a top-level twin. Fourth review: in-scope files that a line heuristic called not SOPS (`? sops`, `!!str sops:`, `&x sops:`, `sops:` plus a tab, flow YAML behind a comment or `---`, an indented INI `[sops]`). Fifth review: a double-quoted scalar `"so\<U+2028>ps"` that go-yaml reads as `sops` while the decoder knew only line feed and carriage return as breaks. Sixth review: `!!binary c29wcw==:` (and `!<tag:yaml.org,2002:binary>`, and a `%TAG` handle spelled `!x!n%61ry`), whose base64 key and values contain neither `sops` nor `ENC[` in the file text.
+Each of these is refused, or reported as not judged, rather than passed:
+
+- A second YAML document, a byte order mark, or a `sops :` / `"sops":` spelling that hides the real block behind a fake one.
+- A repeated label over two envelopes.
+- A repository `.sops.yaml` with `unencrypted_regex: '.*'`.
+- `verify` with no files, an unjudgeable path, or uncovered files.
+- An SSH recipient with white space or trailing bytes in its key.
+- A relabelled X25519 recipient, which only trial decryption or `--base` catches; it is not reported as verified.
+- Directories named `bin`, `obj`, or `node_modules`, symbolic links, and files named `prod.yaml`, `prod.enc.yaml`, `prod.SOPS.yaml`, or
+  `secrets/.sops.yaml`, none of which `verify` skips.
+- `mac_only_encrypted: True` or a differently cased JSON name.
+- Plaintext in a comment or after `#` on a value, and `ENC[hunter2]` posing as ciphertext.
+- For `--prove-absent-identity`, a missing, empty, garbage, unreadable, directory, FIFO, or SSH identity, and a file that sops cannot read at
+  all.
+- Keys in the caller's home directory, which sops would otherwise fall back to.
+- One-line JSON, indented or escaped YAML, UTF-16, and extensionless JSON binary stores in a rule's scope.
+- Symbolic links outside a rule's own name, and a FIFO that would hang `verify`.
+- `--base` with a root in a subdirectory, which would compare a file with a top-level twin.
+- In-scope files whose `sops` key hides behind YAML syntax: `? sops`, `!!str sops:`, `&x sops:`, `sops:` plus a tab, flow YAML behind a comment
+  or `---`, and an indented INI `[sops]`.
+- A double-quoted scalar `"so\<U+2028>ps"`, which go-yaml reads as `sops`.
+- `!!binary c29wcw==:`, `!<tag:yaml.org,2002:binary>`, and a `%TAG` handle spelled `!x!n%61ry`, whose base64 key and values contain neither
+  `sops` nor `ENC[` in the file text.

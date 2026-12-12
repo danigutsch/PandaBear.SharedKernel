@@ -326,7 +326,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         // Arrange
         string[] inputs = CliInputs.ConflictingLogins(DirectoryPath);
         string output = Path.Combine(DirectoryPath, "merged.json");
-        string decisionsPath = PipelineInputs.Write(DirectoryPath, "decisions.json", """{"version":1,"groups":[],"links":[],"splits":[]}""");
+        string decisionsPath = PipelineInputs.Write(DirectoryPath, "decisions.json", """{"version":99,"groups":[],"links":[],"splits":[]}""");
 
         // Act
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--decisions", decisionsPath], TestContext.Current.CancellationToken);
@@ -335,7 +335,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         run.ExitCode.ShouldBe(3);
         run.Error.ShouldContain("only version 2 is supported", StringComparison.Ordinal);
         string after = await File.ReadAllTextAsync(decisionsPath, TestContext.Current.CancellationToken);
-        after.ShouldBe("""{"version":1,"groups":[],"links":[],"splits":[]}""");
+        after.ShouldBe("""{"version":99,"groups":[],"links":[],"splits":[]}""");
     }
 
     [Fact]

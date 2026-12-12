@@ -1,8 +1,8 @@
 namespace SharedKernel.Secrets.Tests;
 
-/// <summary>Tests the second security review: setting spellings, unknown properties, comments, and malformed ciphertext values.</summary>
+/// <summary>Tests how setting spellings, unknown properties, comments, and malformed ciphertext values in the metadata are judged.</summary>
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
-public sealed class SopsMetadataSecondReviewTests
+public sealed class SopsMetadataSpellingTests
 {
     private static readonly string[] Both = [TestRecipients.First, TestRecipients.Second];
 

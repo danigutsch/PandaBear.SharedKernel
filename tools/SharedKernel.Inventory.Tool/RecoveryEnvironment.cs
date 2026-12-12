@@ -2,9 +2,9 @@ using System.Net;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>What a recovery run needs from the machine: the transport, the environment variables, the clock and the wait, each replaceable so that a test touches none of them.</summary>
+/// <summary>What a recovery run needs from the machine: the transport, the credentials, the clock and the wait, each replaceable so that a test touches none of them.</summary>
 /// <param name="OpenTransport">Opens the transport for an origin and an optional pinned address.</param>
-/// <param name="ReadSecret">Reads an environment variable.</param>
+/// <param name="ReadSecret">Reads a named credential from the environment or the credentials document.</param>
 /// <param name="Time">The clock.</param>
 /// <param name="Delay">Waits.</param>
 /// <param name="Seconds">The deadline of each request.</param>

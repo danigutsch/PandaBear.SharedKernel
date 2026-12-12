@@ -1,5 +1,4 @@
 using System.Xml;
-using SharedKernel.InfrastructureInventory;
 
 namespace SharedKernel.ServiceRecovery;
 
@@ -28,7 +27,7 @@ internal static class RestoredSyncthingConfig
 
             if (reader.Name == "device")
             {
-                registered |= SyncthingDeviceId.Compact(reader.GetAttribute("id") ?? string.Empty) == device;
+                registered |= string.Equals(reader.GetAttribute("id"), device, StringComparison.Ordinal);
             }
             else if (reader.Name == "folder")
             {

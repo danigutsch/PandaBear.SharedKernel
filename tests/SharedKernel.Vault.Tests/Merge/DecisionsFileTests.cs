@@ -51,7 +51,7 @@ public sealed class DecisionsFileTests : IDisposable
     }
 
     [Fact]
-    public void Notes_decisions_round_trip_and_files_without_them_still_read()
+    public void Notes_decisions_round_trip_and_a_file_without_them_reads()
     {
         // Arrange
         var decisions = MergeDecisions.None with
@@ -226,8 +226,8 @@ public sealed class DecisionsFileTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{"version":1,"groups":[],"links":[],"splits":[]}""")]
-    [InlineData("""{"version":3,"groups":[],"links":[],"splits":[]}""")]
+    [InlineData("""{"version":0,"groups":[],"links":[],"splits":[]}""")]
+    [InlineData("""{"version":99,"groups":[],"links":[],"splits":[]}""")]
     public void Decisions_with_unsupported_version_are_rejected(string json)
     {
         // Arrange

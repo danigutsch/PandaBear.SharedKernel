@@ -44,10 +44,11 @@ internal static class SyncthingDeviceId
         return Alphabet[(32 - sum % 32) % 32] == block[13];
     }
 
-    /// <summary>Compares a compact device ID and its native check digits with a SHA-256 certificate fingerprint.</summary>
-    internal static bool MatchesFingerprint(string compact, ReadOnlySpan<byte> fingerprint)
+    /// <summary>Compares a native device ID and its check digits with a SHA-256 certificate fingerprint.</summary>
+    internal static bool MatchesFingerprint(string value, ReadOnlySpan<byte> fingerprint)
     {
         var digest = Base32.Encode(fingerprint);
+        var compact = value.Replace("-", string.Empty, StringComparison.Ordinal);
         if (compact.Length != 56)
         {
             return false;
@@ -64,8 +65,4 @@ internal static class SyncthingDeviceId
 
         return true;
     }
-
-    /// <summary>Accepts the native printable ID and its compact spelling used in older site records.</summary>
-    internal static string Compact(string value) =>
-        value.Replace("-", string.Empty, StringComparison.Ordinal).Replace(" ", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
 }

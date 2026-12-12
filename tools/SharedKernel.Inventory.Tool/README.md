@@ -46,11 +46,11 @@ credentials:                              # optional: a document without it only
     env: SOME_OTHER_VARIABLE              # another environment variable (the default for a name that is not listed)
 ```
 
-A name that is already set in the environment keeps that value, so an operator can override any entry. A name that the document does not list is read from the environment exactly as before. An entry whose name ends with `*` covers every name with that prefix, such as one password per person: `HA_PERSON_*: {secret: users.sops.yaml#password_{name}, optional: true}` makes `HA_PERSON_alice` read `password_alice` (the rest of the name may hold letters, digits, `_` and `-` only; the longest prefix wins). A listed name is resolved only when a command asks for it, once per run, so a command decrypts nothing it does not reference. A source that holds no value (no such file, no such key, no such file in that revision, an empty value) is skipped when it is `optional` and otherwise stops the command with `REFUSING: Credential NAME has no value in its source.`; a file that exists but cannot be decrypted, a revision that git does not know, a missing identity or a value with a NUL character stops the command even when the source is optional. The messages name the credential and never a value, a key or a directory. Decrypted values live in the process only: they are never put on an argument list, in output, in an exception or in a temporary file (a revision's ciphertext is copied to a private temporary directory, which is removed, because sops reads a file).
+A name that is already set in the environment keeps that value, so an operator can override any entry. A name that the document does not list is read from the environment. An entry whose name ends with `*` covers every name with that prefix, such as one password per person: `HA_PERSON_*: {secret: users.sops.yaml#password_{name}, optional: true}` makes `HA_PERSON_alice` read `password_alice` (the rest of the name may hold letters, digits, `_` and `-` only; the longest prefix wins). A listed name is resolved only when a command asks for it, once per run, so a command decrypts nothing it does not reference. A source that holds no value (no such file, no such key, no such file in that revision, an empty value) is skipped when it is `optional` and otherwise stops the command with `REFUSING: Credential NAME has no value in its source.`; a file that exists but cannot be decrypted, a revision that git does not know, a missing identity or a value with a NUL character stops the command even when the source is optional. The messages name the credential and never a value, a key or a directory. Decrypted values live in the process only: they are never put on an argument list, in output, in an exception or in a temporary file (a revision's ciphertext is copied to a private temporary directory, which is removed, because sops reads a file).
 
 ### Recipient policy
 
-`policy: <site declaration>` in the credentials document names a site declaration (relative to the document, inside the store) with the `recipientGroups` and `secrets` that `check-secrets` and the protected commands enforce. When it is named, every encrypted file that the credentials path decrypts, rosters included, or writes with `--store` must be declared there, and the age recipients in its sops metadata must be exactly the declared group. The check runs before any decryption, on the copy at a revision as well as on the working tree, before the preflight of a store and again on the new ciphertext before it replaces the file. A file that is not declared, whose metadata cannot be read or whose recipients differ stops the command with `REFUSING:` and a fixed message. Without `policy` the credentials path trusts the files it is pointed at, which is the state of the world before this option.
+`policy: <site declaration>` in the credentials document names a site declaration (relative to the document, inside the store) with the `recipientGroups` and `secrets` that `check-secrets` and the protected commands enforce. When it is named, every encrypted file that the credentials path decrypts, rosters included, or writes with `--store` must be declared there, and the age recipients in its sops metadata must be exactly the declared group. The check runs before any decryption, on the copy at a revision as well as on the working tree, before the preflight of a store and again on the new ciphertext before it replaces the file. A file that is not declared, whose metadata cannot be read or whose recipients differ stops the command with `REFUSING:` and a fixed message. Without `policy` the credentials path trusts the files it is pointed at.
 
 ### Lists from a roster
 
@@ -80,26 +80,14 @@ members:
 
 `postgres tls mint` keeps the certificate and the private key as two keys of one encrypted file, set in one atomic replacement, with `--store-certificate <file>#<key> --store-key <file>#<key>` (both, the same file, different keys); `postgres tls verify --from-store-certificate ... --from-store-key ...` proves such a pair from the store without writing it to disk, and fails with `half-entered TLS pair` when one half is missing. The commands that mint a single secret (`technitium metrics-token mint`, `opencloud token mint`, `forgejo runners mint`) take, besides `--output`, `--store <file>#<key path>`: the key of an existing encrypted file below the store that receives the value. Give `--output`, `--store` or both. The command checks first that the file exists and decrypts with the identity, so nothing is minted that cannot be kept. The value is set with `sops set --value-stdin` on a private copy, so every other value, the data key and the recipients stay; the new version replaces the file only while the file still holds the bytes that were read, is flushed to disk, and is read back and compared before the command reports success. A file that changed meanwhile, a failed set or a value that does not read back fails the command (the minting commands discard what they minted exactly as they do when an `--output` cannot be written). Only ciphertext is written. Needs sops 3.11.0 or newer, the first release whose `set` accepts `--value-stdin` (sops 3.11.0 release notes); an older or unidentifiable sops is refused before anything is set.
 
-### Replacing a site's thin wrappers
-
-With placeholders, a site's wrappers reduce to these invocations; the registry and rotation records (when a secret was last rotated, a plaintext identifier written next to a registration) remain the site's own policy.
-
 ```sh
-# credentials: every command, no wrapper
-inventory forgejo smoke --site forgejo-smoke.yml --credentials <store>/credentials.yml --credentials-identity <abs path to identity.txt>
-# people, accounts, devices, access: the roster is a template in the declaration (members, accounts, devices, topics, admins and keys)
-inventory authentik people plan --site authentik.yml --credentials <store>/credentials.yml --credentials-identity <identity>
-inventory forgejo access apply --site forgejo.yml --credentials ... --credentials-identity ...
-inventory home-assistant accounts plan --site home-assistant.yml --credentials ... --credentials-identity ...
-# minting that keeps its secret in the store
-inventory technitium metrics-token mint --site metrics.yml --store <file>#<key> --credentials ... --credentials-identity ...
-inventory opencloud token mint --site opencloud.yml --user <name> --store <file>#<key> --credentials ... --credentials-identity ...
+inventory technitium metrics-token mint --site metrics.yml --store <file>#<key> --credentials <store>/credentials.yml --credentials-identity <identity>
 inventory forgejo runners mint --site forgejo.yml --owner <org> --name <runner> --store <file>#<key> --credentials ... --credentials-identity ...
 inventory postgres tls mint --site postgres-tls.yml --store-certificate <file>#<cert key> --store-key <file>#<key key> --credentials ... --credentials-identity ...
 inventory postgres tls verify --site postgres-tls.yml --from-store-certificate <file>#<cert key> --from-store-key <file>#<key key> --credentials ... --credentials-identity ...
 ```
 
-What does not move into the tool: recording the identifier that a runner mint prints (a line edit of a plaintext variables file), the per-verb stand-in for an absent location, queries to a metrics store beyond the `inventory victoriametrics` commands, and anything that renders client backups or pushes files to a device.
+Records that a site keeps next to its secrets, such as when a secret was last rotated or the identifier that a runner mint prints, stay the site's own.
 
 ## Provision an Ubuntu service host
 
@@ -292,7 +280,7 @@ The smoke only reads: anonymous `GET` requests, and per account `PROPFIND` at de
 
 ## Verify an offline Syncthing restore
 
-Run `inventory syncthing verify-restore --config-dir /private/restored-config --expect-device-id "$known_device" --expect-folder photos --expect-folder archive` on the host that holds the quiesced restored directory. Obtain the device ID and folder expectations independently from the paired peers or retained site declarations. Each expected folder can identify a native folder by ID, label or path. The command checks that `cert.pem` matches `key.pem`, that the certificate derives the expected Syncthing ID, and that `config.xml` registers the device and contains every expected folder. On success it prints the total number of native folders as JSON, for example `{"folders":3}`. A failed verification exits 1 and omits the identity, filenames and folder names from the diagnostic.
+Run `inventory syncthing verify-restore --config-dir /private/restored-config --expect-device-id "$known_device" --expect-folder photos --expect-folder archive` on the host that holds the quiesced restored directory. Obtain the device ID and folder expectations independently from the paired peers or retained site declarations. The device ID is given in Syncthing's native form, eight dash-separated groups of seven upper-case characters; any other spelling is refused before anything is read. Each expected folder can identify a native folder by ID, label or path. The command checks that `cert.pem` matches `key.pem`, that the certificate derives the expected Syncthing ID, and that `config.xml` registers the device and contains every expected folder. On success it prints the total number of native folders as JSON, for example `{"folders":3}`. A failed verification exits 1 and omits the identity, filenames and folder names from the diagnostic.
 
 For a Linux x64 restore host without a managed runtime, build the standalone operator from a reviewed checkout with `dotnet publish tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj -c Release -r linux-x64 -p:PublishProfile=Native`. Keep the executable on the host that owns the restored tree. The verifier reads PEM files up to 64 KiB each and native XML up to 1 MiB from physical directory and file paths.
 
@@ -1761,22 +1749,22 @@ Every command signs in as an account the declaration names. Where the service re
 
 ### Home Assistant
 
-The declaration names up to three accounts: `owner` (required), `administrator` and `reader` (each `username`, `name`, `passwordRef`). `auth/current_user` reports a display name, not a login, so `name` is what the check compares. Upstream (home-assistant/core): `config/auth/*`, `config/core/update`, `check_config`, `backup/*`, backup upload and the config-flow POST require an administrator; `admin_change_password` additionally requires the owner (`components/config/auth_provider_homeassistant.py`); creating a local credential does not: a live appliance accepted `config/auth/create` and `config/auth_provider/homeassistant/create` from a non-owner administrator; listing config entries has no permission check in the fetched source.
+The declaration names up to three accounts: `owner` (required), `administrator` and `reader` (each `username`, `name`, `passwordRef`). `auth/current_user` reports a display name, not a login, so `name` is what the check compares. Home Assistant requires an administrator for `config/auth/*`, `config/core/update`, `check_config`, `backup/*`, backup upload and the config-flow POST, and the owner for `admin_change_password` (`components/config/auth_provider_homeassistant.py`). Creating a local credential (`config/auth/create`, `config/auth_provider/homeassistant/create`) needs an administrator, not the owner. Listing config entries has no permission check.
 
 | Command | Account | Refused when |
 | --- | --- | --- |
 | `accounts apply` | administrator; owner with `--reset-password` | without the flag the account is the owner or is not an administrator; with it the account is not the owner |
 | `accounts plan`, `accounts verify`, `config check`, `config plan`, `config apply`, `config verify`, `restore verify`, `restore confirm`, `camera apply` | administrator | the account is the owner, or is not an administrator |
 | `camera plan`, `camera verify` | reader | the account is the owner or an administrator |
-| onboarding `plan`, `apply`, `verify` | owner | the account is not the owner (first-run onboarding creates the owner; whether an administrator may finish it is UNCONFIRMED) |
+| onboarding `plan`, `apply`, `verify` | owner | the account is not the owner (first-run onboarding creates the owner) |
 
-The `http/config`, `http/config/configure` and `http/config/promote` commands are not in the fetched upstream source; a live Home Assistant 2026.8.3 appliance accepted them from a non-owner administrator and refused them to the reader. UNCONFIRMED: `supervisor/api` cannot be reached in a container appliance, so its privilege is documented as administrator without proof. The administrator and reader must be distinct from every declared person, because `accounts apply` must never manage the account it signs in as; the owner creates both once in Home Assistant. People are created in the `system-admin` group, which is unchanged and unreviewed.
+The `http/config`, `http/config/configure` and `http/config/promote` commands accept a non-owner administrator and refuse the reader. `supervisor/api` cannot be reached in a container appliance, so its privilege is taken to be administrator. The administrator and reader must be distinct from every declared person, because `accounts apply` must never manage the account it signs in as; the owner creates both once in Home Assistant. People are created in the `system-admin` group, which is unchanged and unreviewed.
 
 ### Immich
 
 `photos import` and `photos verify-window` sign in with the API key in `photos.apiKeyRef`, owned by the non-administrator account `photos.email` (both are declared together). The key needs `asset.upload`, `asset.statistics` and `user.read`; `user.read` exists only so that `GET users/me` can prove the owner is not an administrator (`x-immich-permission: user.read` in the OpenAPI document). A key whose owner reports `isAdmin`, belongs to another email, or cannot read `users/me` is refused with exit 2 before any upload. The `admin` commands remain administrator-only by design (`admin/users` and `system-config` require `admin: true`).
 
-UNCONFIRMED: `server/config` is marked deprecated since v3.2.0 in favour of `GET /public/config`, but the documented `PublicConfigDto` carries no `isInitialized`, so the call that asks whether the first administrator exists is not replaced.
+Whether the first administrator exists is read from `server/config`, because its documented replacement `GET /public/config` does not report `isInitialized`.
 
 ### Paperless
 

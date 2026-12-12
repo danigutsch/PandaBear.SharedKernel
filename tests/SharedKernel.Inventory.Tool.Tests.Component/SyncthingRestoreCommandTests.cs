@@ -9,7 +9,9 @@ public sealed class SyncthingRestoreCommandTests
     public async Task Empty_restore_refuses_without_disclosing_the_device_or_folder()
     {
         using var root = new TemporaryDirectory();
-        await SyncthingRestoreFixture.Refused(root.Path, "missing-device", "offline-witness");
+        using var other = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.Write(other.Path);
+        await SyncthingRestoreFixture.Refused(root.Path, device, "offline-witness");
     }
 
     [Fact]
@@ -18,18 +20,30 @@ public sealed class SyncthingRestoreCommandTests
         using var root = new TemporaryDirectory();
         var device = SyncthingRestoreFixture.Write(root.Path);
         SyncthingRestoreFixture.WriteConfig(root.Path, device);
-        var compact = string.Join(' ', device.Split('-')).Replace('A', 'a').Replace('B', 'b');
-        var result = await SyncthingRestoreFixture.Invoke(root.Path, compact, "photos", "Archive", "/sync/mail");
+        var result = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos", "Archive", "/sync/mail");
         result.ExitCode.ShouldBe(0);
         result.Error.ShouldBeEmpty();
         result.Output.Trim().ShouldBe("{\"folders\":3}");
         await SyncthingRestoreFixture.Refused(root.Path, device, "photos", "unrestored");
-        await SyncthingRestoreFixture.Refused(root.Path, device[..^1] + (device[^1] == 'A' ? 'B' : 'A'), "photos");
-        await SyncthingRestoreFixture.Refused(root.Path, "short", "photos");
     }
 
     [Fact]
-    public async Task Platform_tls_verifies_an_older_rsa_identity_and_rejects_another_rsa_key()
+    public async Task An_expected_device_ID_outside_the_native_form_is_refused_by_name_without_disclosing_it()
+    {
+        using var root = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.Write(root.Path);
+        SyncthingRestoreFixture.WriteConfig(root.Path, device);
+        foreach (var spelling in new[] { device.Replace("-", string.Empty, StringComparison.Ordinal), string.Join(' ', device.Split('-')), device.ToLowerInvariant(), device[..^1] + (device[^1] == 'A' ? 'B' : 'A'), "short" })
+        {
+            var result = await SyncthingRestoreFixture.Invoke(root.Path, spelling, "photos");
+            result.ExitCode.ShouldBe(1);
+            result.Output.ShouldBeEmpty();
+            result.Error.Trim().ShouldBe("The expected device ID is not a native Syncthing device ID: eight groups of seven upper-case base32 characters separated by dashes, with valid check digits.");
+        }
+    }
+
+    [Fact]
+    public async Task Platform_tls_verifies_an_rsa_identity_and_rejects_another_rsa_key()
     {
         using var root = new TemporaryDirectory();
         using var other = new TemporaryDirectory();
@@ -191,12 +205,14 @@ public sealed class SyncthingRestoreCommandTests
     public async Task Cancellation_and_empty_folder_declarations_refuse_verification()
     {
         using var root = new TemporaryDirectory();
+        using var other = new TemporaryDirectory();
+        var device = SyncthingRestoreFixture.Write(other.Path);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> canceled = () => SyncthingRestore.Verify(root.Path, "device", [], cancellation.Token);
+        Func<Task> canceled = () => SyncthingRestore.Verify(root.Path, device, [], cancellation.Token);
         await canceled.ShouldThrowAssignableTo<OperationCanceledException>();
-        var invalid = await SyncthingRestore.Verify(root.Path, "device", [], TestContext.Current.CancellationToken);
+        var invalid = await SyncthingRestore.Verify(root.Path, device, [], TestContext.Current.CancellationToken);
         invalid.TryGetError(out _).ShouldBeTrue();
-        await SyncthingRestoreFixture.Refused(root.Path, "device", " ");
+        await SyncthingRestoreFixture.Refused(root.Path, device, " ");
     }
 }

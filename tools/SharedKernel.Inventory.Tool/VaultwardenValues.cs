@@ -23,7 +23,7 @@ internal sealed class VaultwardenValues : IDisposable
 
     /// <summary>Resolves every value, and reports the first one that is missing or unusable without saying what it holds.</summary>
     /// <param name="site">The declaration.</param>
-    /// <param name="readVariable">Reads an environment variable.</param>
+    /// <param name="readVariable">Reads a named credential from the environment or the credentials document.</param>
     /// <param name="readStored">Decrypts one value of the encrypted store.</param>
     /// <param name="ct">Cancels the reads.</param>
     internal static async Task<Result<VaultwardenValues>> Resolve(VaultwardenSite site, Func<string, string?> readVariable, Func<SecretRef, CancellationToken, Task<Result<SecretBytes>>> readStored, CancellationToken ct)

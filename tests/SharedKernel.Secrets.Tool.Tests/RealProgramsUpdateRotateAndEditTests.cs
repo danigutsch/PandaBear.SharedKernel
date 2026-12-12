@@ -6,7 +6,7 @@ namespace SharedKernel.Secrets.Tool.Tests;
 
 /// <summary>Runs <c>recipients update</c>, <c>rotate</c>, and <c>edit</c> against the real age, age-keygen, and sops with throwaway keys.</summary>
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
-public sealed class RealProgramsRewriteTests
+public sealed class RealProgramsUpdateRotateAndEditTests
 {
     private const string File = "secrets/app.sops.yaml";
 

@@ -96,7 +96,7 @@ A public `basic_auth.username` can reference `%{EXPORTER_USER}`. Passwords and b
 
 A `rest-server` declaration places the pinned rest-server 0.14.0 container on a host. Set `storageRoot` to the persistent repository directory mounted at `/data`. Each account declares a lowercase `username`, a unique secret Aspire parameter in `hashParameter`, and an encrypted bcrypt verifier in `hashSecret`. The selector must point into a declared SOPS file. The publisher orders accounts by username and writes Compose parameter references. For example, `hashParameter: archivist-verifier` produces `${ARCHIVIST_VERIFIER}`. [Synthetic site](../../../samples/homelab/apphost/rest-server.yaml)
 
-The AppHost uses Aspire 17’s container and parameter APIs to configure the upstream image. The integration gallery listed no restic hosting provider when this resource was selected. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [rest-server 0.14.0](https://github.com/restic/rest-server/blob/v0.14.0/README.md)
+The AppHost configures the upstream image with Aspire 17’s container and parameter APIs rather than a hosting integration. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [rest-server 0.14.0](https://github.com/restic/rest-server/blob/v0.14.0/README.md)
 
 The native server starts with `--private-repos --append-only`. It reads its account file from a mode-0600 file on the container’s memory filesystem. Docker administrators can inspect the verifier parameters in the container configuration. The client retains its HTTP password and its independent repository encryption password. Set `httpNetwork` and `httpPort` together to expose the HTTP listener on a selected host address. Omit both to keep traffic on the Compose network. Terminate HTTPS at the site’s trusted gateway before sending Basic credentials across an untrusted network. Anonymous requests return HTTP 401.
 
@@ -126,7 +126,7 @@ inventory identity verify --site "$site" --service "$service" --age-identity "$i
 
 For standby Compose, declare `standby: {systemIdentifier: '...'}` using the independently recorded PostgreSQL cluster identifier. Supply an already seeded PostgreSQL 18 physical replica with its `standby.signal`. The database starts without an application profile after validating that replica. The server, worker and compatibility Valkey run under the explicit `app` profile. A switch requires independently fencing the old writers, promoting the correct replica and verifying that both replacement writers finish their work. Update the site's active-role declaration before a promoted database needs to restart. The TrueNAS catalog app, external ingress, offline MFA material and physical switch still require their platform-specific operator procedures.
 
-The Aspire integration gallery listed no Authentik hosting integration when this resource was selected. The AppHost uses Aspire's native container, PostgreSQL, parameter and Compose APIs. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [Authentik 2026.8 release contract](https://docs.goauthentik.io/releases/2026.8/)
+The AppHost uses Aspire's native container, PostgreSQL, parameter and Compose APIs rather than an Authentik hosting integration. [Aspire integration gallery](https://aspire.dev/integrations/gallery/) · [Authentik 2026.8 release contract](https://docs.goauthentik.io/releases/2026.8/)
 
 ## Syncthing peers
 

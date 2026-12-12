@@ -58,6 +58,9 @@ internal sealed class RecoveryFixture : IDisposable
     /// <summary>Gets or sets a value indicating whether no server answers until the request is cancelled.</summary>
     internal bool Hang { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the check reads its credentials through the site custody instead of <see cref="Secrets"/>.</summary>
+    internal bool ThroughCustody { get; set; }
+
     /// <summary>Gets how many secrets were read.</summary>
     internal int SecretReads { get; private set; }
 
@@ -84,7 +87,7 @@ internal sealed class RecoveryFixture : IDisposable
             await File.WriteAllTextAsync(path, declaration ?? Declaration, TestContext.Current.CancellationToken);
         }
 
-        var worker = new RecoveryOperator(real ? null : Open, Read, new FixedTimeProvider(Now), (wait, _) =>
+        var worker = new RecoveryOperator(real ? null : Open, ThroughCustody ? null : Read, new FixedTimeProvider(Now), (wait, _) =>
         {
             Waited += wait;
             return Task.CompletedTask;
