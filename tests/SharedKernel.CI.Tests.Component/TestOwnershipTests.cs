@@ -26,8 +26,8 @@ public sealed class TestOwnershipTests : IDisposable
 
     [Theory]
     [InlineData("X.Tests", "X", true)]
-    [InlineData("X.GeneratorTests", "X.SourceGenerator", true)]
-    [InlineData("X.GeneratorTests", "X", false)]
+    [InlineData("X.SourceGenerator.Tests.Unit", "X.SourceGenerator", true)]
+    [InlineData("X.GeneratorTests", "X.SourceGenerator", false)]
     [InlineData("X.Analyzers.Tests", "X.Analyzers", true)]
     [InlineData("X.Analyzers.Tests", "X", false)]
     [InlineData("X.CodeFixes.Tests", "X.CodeFixes", true)]

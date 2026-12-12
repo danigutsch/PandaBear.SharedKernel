@@ -534,8 +534,7 @@ mode and `--report` are separate options.
 With `coverage.ownership`, each report is attributed to the test project named by the directory two levels above it
 (the `<test project>/<target framework>/<report>` layout of `run --coverage`); a report elsewhere fails the check. A test
 project owns the source project (nearest `.csproj` above the file) that its name gives: `X.Tests` and `X.Tests.<Type>`,
-such as `X.Tests.Unit`, own `X`, so `X.Analyzers.Tests` owns `X.Analyzers`, and `X.GeneratorTests` owns
-`X.SourceGenerator`. `owners` adds files, and `nonOwners` removes a test project. Hits from other test projects never
+such as `X.Tests.Unit`, own `X`, so `X.Analyzers.Tests.Unit` owns `X.Analyzers`. `owners` adds files, and `nonOwners` removes a test project. Hits from other test projects never
 count; the changed lines that only they hit are listed as `incidentalOnly` in the evidence. A changed file that no owning
 test project reports fails the check unless the symbols show it without executable code. `coverage measure-staged` does
 not apply ownership: it counts every report.
