@@ -4,7 +4,7 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-Map transport-neutral result statuses to conventional ASP.NET Core HTTP status codes without placing HTTP dependencies in the Results contract package. Use the mapping at an endpoint boundary; application policy still owns the response body, problem details, and authorization. Undefined statuses throw rather than silently selecting a success code.
+Map transport-neutral result statuses to conventional ASP.NET Core HTTP status codes without placing HTTP dependencies in the Results contract package. Use the mappings at an endpoint boundary; the application still owns authorization and any response beyond these mappings. Undefined statuses throw rather than silently selecting a success code.
 
 ## Install
 
@@ -46,6 +46,66 @@ with the mapped status code.
 - A failure that maps to 4xx (Invalid, Unauthorized, Forbidden, NotFound, Conflict) sends the result's detail, so keep those details
   safe for callers to read.
 - An uninitialized result (`default(Result)` or `default(Result<T>)`) throws `InvalidOperationException` instead of becoming a response.
+
+## Typed minimal API responses
+
+A handler that returns a typed `Results<...>` declares its responses, so OpenAPI documents them without `.Produces` calls.
+`ToTypedHttpResult(success)` maps a result to one fixed union whose failures cover every result status:
+
+| Result | Response |
+| --- | --- |
+| success | the response `success` builds (from the value for `Result<T>`) |
+| `Invalid` | `ValidationProblem` (400) with every field message and the result's detail |
+| `NotFound` | `NotFound<ProblemDetails>` (404) with the result's detail |
+| `Conflict`, including `concurrency_conflict` | `Conflict<ProblemDetails>` (409) with the result's detail |
+| `Unauthorized`, `Forbidden`, `Error`, `CriticalError`, `Unavailable` | `ProblemHttpResult` with the mapped status; 5xx sends the fixed detail |
+
+```csharp
+private static async Task<Results<Ok<TourDto>, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>, ProblemHttpResult>> Rename(
+    Guid id, RenameTourDto body, ISender sender, CancellationToken ct) =>
+    (await sender.Send(new RenameTour(id, body.Name), ct)).ToTypedHttpResult(TypedResults.Ok);
+
+private static async Task<Results<NoContent, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>, ProblemHttpResult>> Delete(
+    Guid id, ISender sender, CancellationToken ct) =>
+    (await sender.Send(new DeleteTour(id), ct)).ToTypedHttpResult(TypedResults.NoContent);
+```
+
+The union declares 400, 404 and 409 next to the success response; `ProblemHttpResult` declares nothing, so 401, 403 and 5xx stay
+undocumented unless the endpoint adds them. The success callback runs only for a successful result; to reload data after a command,
+bind the reload into the result first (`Bind`, `Map`), so a missing record still becomes the 404.
+
+When an endpoint declares another union, such as one with `UnauthorizedHttpResult` for a missing caller identity, build it from the
+same typed pieces. Each works on `Result` and `Result<T>` and throws `InvalidOperationException` for a result of another status:
+
+- `result.ToValidationProblem()`: `ValidationProblem` for an `Invalid` result.
+- `result.ToNotFound()`: `NotFound<ProblemDetails>` for a `NotFound` result.
+- `result.ToConflict()`: `Conflict<ProblemDetails>` for a `Conflict` result.
+- `result.ToProblem()`: `ProblemHttpResult` for any failure, an invalid one with its field messages. It declares no response type, so use
+  it where the endpoint must not publish a failure, or for 401, 403 and 5xx.
+
+```csharp
+private static async Task<Results<Created, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>, ProblemHttpResult>> Open(
+    OpenRequestDto body, ISender sender, HttpContext context, CancellationToken ct)
+{
+    if (context.User.Identity?.Name is not { } actor)
+    {
+        return TypedResults.Unauthorized();
+    }
+
+    var result = await sender.Send(new OpenRequest(body, actor), ct);
+    return result.Status switch
+    {
+        ResultStatus.Ok => TypedResults.Created($"/api/v1/requests/{body.Id:D}"),
+        ResultStatus.Invalid => result.ToValidationProblem(),
+        ResultStatus.NotFound => result.ToNotFound(),
+        ResultStatus.Conflict => result.ToConflict(),
+        _ => result.ToProblem(),
+    };
+}
+```
+
+The bodies are the ones `ToHttpResult()` sends: problem details with the standard title for the status, written as
+`application/problem+json`, and the fixed detail for 5xx.
 
 ## Optimistic concurrency over HTTP
 

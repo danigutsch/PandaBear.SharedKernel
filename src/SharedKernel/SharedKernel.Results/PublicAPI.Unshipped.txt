@@ -39,12 +39,13 @@ static SharedKernel.Results.ResultTaskExtensions.Ensure<T>(this System.Threading
 static SharedKernel.Results.ResultTaskExtensions.Ensure<T>(this System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<T>> source, System.Func<T, bool>! predicate, SharedKernel.Results.ResultError! error) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<T>>
 static SharedKernel.Results.ResultTaskExtensions.Ensure<T>(this System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<T>> source, System.Func<T, System.Threading.Tasks.Task<bool>!>! predicate, SharedKernel.Results.ResultError! error) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<T>>
 static SharedKernel.Results.ResultTaskExtensions.Ensure<T>(this System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<T>> source, System.Func<T, System.Threading.Tasks.ValueTask<bool>>! predicate, SharedKernel.Results.ResultError! error) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<T>>
+SharedKernel.Results.IResultLike
 SharedKernel.Results.IResultLike<TSelf>
-SharedKernel.Results.IResultLike<TSelf>.ErrorDetails.get -> SharedKernel.Results.ResultError?
-SharedKernel.Results.IResultLike<TSelf>.IsFailure.get -> bool
-SharedKernel.Results.IResultLike<TSelf>.IsSuccess.get -> bool
-SharedKernel.Results.IResultLike<TSelf>.Status.get -> SharedKernel.Results.ResultStatus
-SharedKernel.Results.IResultLike<TSelf>.TryGetError(out SharedKernel.Results.ResultError? currentError) -> bool
+SharedKernel.Results.IResultLike.ErrorDetails.get -> SharedKernel.Results.ResultError?
+SharedKernel.Results.IResultLike.IsFailure.get -> bool
+SharedKernel.Results.IResultLike.IsSuccess.get -> bool
+SharedKernel.Results.IResultLike.Status.get -> SharedKernel.Results.ResultStatus
+SharedKernel.Results.IResultLike.TryGetError(out SharedKernel.Results.ResultError? currentError) -> bool
 static SharedKernel.Results.Result.FromError(SharedKernel.Results.ResultError! resultError) -> SharedKernel.Results.Result
 static SharedKernel.Results.Result<T>.FromError(SharedKernel.Results.ResultError! resultError) -> SharedKernel.Results.Result<T>
 SharedKernel.Results.ResultValidationExtensions
@@ -235,3 +236,9 @@ SharedKernel.Results.ValidationErrors.HasErrors.get -> bool
 SharedKernel.Results.ValidationErrors.ToResult() -> SharedKernel.Results.Result
 SharedKernel.Results.ValidationErrors.ToResult<T>() -> SharedKernel.Results.Result<T>
 SharedKernel.Results.ValidationErrors.ValidationErrors() -> void
+SharedKernel.Results.InvalidField
+static SharedKernel.Results.InvalidField.NotDefined(string! field, string? label = null) -> SharedKernel.Results.Result
+static SharedKernel.Results.InvalidField.OutOfRange<T>(string! field, T minimum, T maximum, string? label = null) -> SharedKernel.Results.Result
+static SharedKernel.Results.InvalidField.Required(string! field, string? label = null) -> SharedKernel.Results.Result
+static SharedKernel.Results.InvalidField.TooLong(string! field, int maxLength, string? label = null) -> SharedKernel.Results.Result
+static SharedKernel.Results.InvalidField.TooShort(string! field, int minLength, string? label = null) -> SharedKernel.Results.Result

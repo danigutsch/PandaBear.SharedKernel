@@ -90,14 +90,13 @@ internal static class ErrorCatalogModelBuilder
     private static ErrorCatalogEntryModel? BuildEntry(INamedTypeSymbol providerType, ISymbol memberSymbol, ExpressionSyntax? expression, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         if (expression is not InvocationExpressionSyntax invocation
-            || semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol invokedMethod
-            || !IsResultFactory(invokedMethod, out var status, out var code))
+            || semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol invokedMethod)
         {
             return null;
         }
 
-        var detailExpression = FindArgumentExpression(invocation, invokedMethod, "detail");
-        if (detailExpression is null)
+        var detailTemplate = DetailTemplate(invocation, invokedMethod, out var status, out var code);
+        if (detailTemplate is null)
         {
             return null;
         }
@@ -112,8 +111,25 @@ internal static class ErrorCatalogModelBuilder
             memberSymbol.Name,
             status,
             code,
-            RenderTemplate(detailExpression),
+            detailTemplate,
             NormalizeSummary(memberSymbol.GetDocumentationCommentXml(cancellationToken: cancellationToken) ?? string.Empty));
+    }
+
+    private static string? DetailTemplate(InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod, out string status, out string code)
+    {
+        if (ErrorDetailTemplate.ForInvalidField(invocation, invokedMethod) is { } invalidFieldTemplate)
+        {
+            status = "Invalid";
+            code = "invalid";
+            return invalidFieldTemplate;
+        }
+
+        if (!IsResultFactory(invokedMethod, out status, out code))
+        {
+            return null;
+        }
+
+        return ErrorDetailTemplate.ForDetailArgument(invocation, invokedMethod);
     }
 
     private static bool ReturnsResult(ITypeSymbol type)
@@ -152,60 +168,6 @@ internal static class ErrorCatalogModelBuilder
         status = metadata.Status;
         code = metadata.Code;
         return true;
-    }
-
-    private static ExpressionSyntax? FindArgumentExpression(InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod, string parameterName)
-    {
-        for (var index = 0; index < invocation.ArgumentList.Arguments.Count; index++)
-        {
-            var argument = invocation.ArgumentList.Arguments[index];
-            if (argument.NameColon?.Name.Identifier.ValueText == parameterName)
-            {
-                return argument.Expression;
-            }
-
-            if (index < invokedMethod.Parameters.Length && string.Equals(invokedMethod.Parameters[index].Name, parameterName, StringComparison.Ordinal))
-            {
-                return argument.Expression;
-            }
-        }
-
-        return null;
-    }
-
-    private static string RenderTemplate(ExpressionSyntax expression)
-    {
-        return expression switch
-        {
-            LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression) => literal.Token.ValueText,
-            InterpolatedStringExpressionSyntax interpolated => RenderInterpolatedTemplate(interpolated),
-            _ => expression.ToString(),
-        };
-    }
-
-    private static string RenderInterpolatedTemplate(InterpolatedStringExpressionSyntax interpolated)
-    {
-        var builder = new System.Text.StringBuilder();
-
-        foreach (var content in interpolated.Contents)
-        {
-            switch (content)
-            {
-                case InterpolatedStringTextSyntax text:
-                    builder.Append(text.TextToken.ValueText);
-                    break;
-                case InterpolationSyntax interpolation:
-                    builder.Append('{').Append(interpolation.Expression.ToString());
-                    if (interpolation.FormatClause is not null)
-                    {
-                        builder.Append(':').Append(interpolation.FormatClause.FormatStringToken.ValueText);
-                    }
-                    builder.Append('}');
-                    break;
-            }
-        }
-
-        return builder.ToString();
     }
 
     private static string CreateIdentifier(string providerTypeName, ISymbol memberSymbol)

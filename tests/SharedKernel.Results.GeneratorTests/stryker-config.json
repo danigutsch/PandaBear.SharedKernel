@@ -5,6 +5,7 @@
     "mutate": [
       "**/ErrorCatalogEmitter.cs",
       "**/ErrorCatalogModelBuilder.cs",
+      "**/ErrorDetailTemplate.cs",
       "**/ResultErrorCatalogGenerator.cs"
     ],
     "reporters": [
