@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using SharedKernel.Idempotency;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
@@ -22,7 +21,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         var eventId = Guid.CreateVersion7();
         var operation = PostgreSqlInboxDuplicateScenario.Operation(ConsumerScope, eventId);
         await scenario.Complete(operation, CompletedAt, ct, owner: "retention-owner");
-        var legacy = await scenario.ReadHealth(Consumer, ct);
+        var emptyBefore = await scenario.ReadHealth(Consumer, ct);
         var before = await scenario.ReadEntry(operation, ct);
         var parentVersion = await scenario.ReadEntryVersion(operation, ct);
         var observedAt = CompletedAt.AddMinutes(1);
@@ -39,7 +38,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         skipped.Started.ShouldBeFalse();
         skipped.ExistingEntry.ShouldNotBeNull().CompletedAt.ShouldBe(CompletedAt);
         recorded.ShouldBeTrue();
-        legacy.ShouldBe(default);
+        emptyBefore.ShouldBe(default);
         page.Rows.ShouldHaveSingleItem().ShouldBe(new IntegrationEventInboxDuplicateRow(eventId, 1, observedAt));
         health.ShouldBe(new IntegrationEventInboxDuplicateHealth(1, 1, observedAt));
         after.ShouldBe(before);
@@ -332,36 +331,6 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         // Assert
         error.Message.ShouldContain("IntegrationEventInboxDuplicateRecorder", StringComparison.Ordinal);
         skipped.ExistingEntry.ShouldNotBeNull().State.ShouldBe(IdempotencyEntryState.Completed);
-    }
-
-    [Fact]
-    public async Task Opt_in_migration_preserves_legacy_rows_and_adds_only_dependent_storage()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, initializeLegacy: true);
-        var eventId = Guid.CreateVersion7();
-        var operation = PostgreSqlInboxDuplicateScenario.Operation(ConsumerScope, eventId);
-        var observationTime = CompletedAt.AddMinutes(1);
-
-        // Act
-        var migration = await scenario.CompleteLegacyAndMigrate(operation, CompletedAt, ct);
-        var emptyBaseline = await scenario.ReadHealth(Consumer, ct);
-        var recorded = await scenario.Record(operation.Scope, eventId, observationTime, ct);
-        var entry = await scenario.ReadEntry(operation, ct);
-        var health = await scenario.ReadHealth(Consumer, ct);
-
-        // Assert
-        var dependent = migration.OfType<CreateTableOperation>().ShouldHaveSingleItem();
-        dependent.Name.ShouldBe("observations");
-        dependent.Schema.ShouldBe("custom_inbox");
-        dependent.ForeignKeys.ShouldHaveSingleItem().PrincipalTable.ShouldBe("operations");
-        var additiveChanges = migration.All(change => change is CreateTableOperation or CreateIndexOperation);
-        additiveChanges.ShouldBeTrue();
-        emptyBaseline.ShouldBe(default);
-        recorded.ShouldBeTrue();
-        entry.ShouldNotBeNull().ResultFingerprint.ShouldBe("legacy fingerprint");
-        health.ShouldBe(new IntegrationEventInboxDuplicateHealth(1, 1, observationTime));
     }
 
     [Fact]

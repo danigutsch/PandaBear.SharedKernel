@@ -12,9 +12,9 @@ Register `AddIdempotencyStore<TContext>()` with the owning DbContext and optiona
 
 ## Retention owner and purge
 
-`TryStart` can record a nullable, indexed `RetentionOwner` (opaque, at most 128 characters) in a new column of the
-idempotency table. The column is additive and nullable: existing callers and rows are unaffected, but the host owns
-the migration that adds the column and index.
+`TryStart` can record a nullable, indexed `RetentionOwner` (opaque, at most 128 characters) in a column of the
+idempotency table. Entries started without an owner store `null`. The host owns the migration that creates the column
+and its index.
 
 `AddIdempotencyStore<TContext>()` also registers `IIdempotencyRetentionStore`. `PurgeExpired` deletes one batch of at
 most `batchSize` entries whose last touch (completion time, else start time) is before the cutoff, oldest first with

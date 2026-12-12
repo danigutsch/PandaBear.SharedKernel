@@ -8,8 +8,6 @@ SharedKernel.Mediator.EntityFrameworkCore.IAfterCommit<TRequest, TResponse>
 SharedKernel.Mediator.EntityFrameworkCore.IAfterCommit<TRequest, TResponse>.Handle(TRequest request, TResponse response, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 SharedKernel.Mediator.EntityFrameworkCore.IAfterRollback<TRequest, TResponse>
 SharedKernel.Mediator.EntityFrameworkCore.IAfterRollback<TRequest, TResponse>.Handle(TRequest request, TResponse response, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
-SharedKernel.Mediator.EntityFrameworkCore.ITransactionLockDeclaration
-SharedKernel.Mediator.EntityFrameworkCore.ITransactionLockDeclaration.TransactionLocks.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Mediator.EntityFrameworkCore.ResultTransactionBehavior<TRequest, TResponse>
 SharedKernel.Mediator.EntityFrameworkCore.ResultTransactionBehavior<TRequest, TResponse>.Handle(TRequest request, SharedKernel.Mediator.RequestHandlerContinuation<TResponse>! next, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<TResponse>
 SharedKernel.Mediator.EntityFrameworkCore.ResultTransactionBehavior<TRequest, TResponse>.ResultTransactionBehavior(Microsoft.EntityFrameworkCore.DbContext! dbContext, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Microsoft.Extensions.Logging.ILogger! logger) -> void

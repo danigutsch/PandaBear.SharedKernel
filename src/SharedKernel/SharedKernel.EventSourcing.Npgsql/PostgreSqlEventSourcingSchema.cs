@@ -8,12 +8,13 @@ namespace SharedKernel.EventSourcing.Npgsql;
 public static class PostgreSqlEventSourcingSchema
 {
     /// <summary>
-    /// Creates or upgrades the provider schema and tables.
+    /// Creates the provider schema and tables that do not exist yet.
     /// </summary>
     /// <param name="dataSource">The PostgreSQL data source.</param>
     /// <param name="options">The provider options.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dataSource"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when the schema of <paramref name="options"/> is not a valid unquoted PostgreSQL identifier.</exception>
     public static async ValueTask Initialize(
         NpgsqlDataSource dataSource,
         PostgreSqlEventSourcingOptions? options,
@@ -21,8 +22,20 @@ public static class PostgreSqlEventSourcingSchema
     {
         ArgumentNullException.ThrowIfNull(dataSource);
 
+        await using var command = dataSource.CreateCommand(CreateSchemaSql(options));
+        _ = await command.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>
+    /// Returns the DDL that <see cref="Initialize"/> runs, for a host that freezes the schema into its own migration.
+    /// </summary>
+    /// <param name="options">The provider options whose schema qualifies every object; the default schema when <see langword="null"/>.</param>
+    /// <returns>The idempotent statements that create the schema, the event tables and their constraints.</returns>
+    /// <exception cref="ArgumentException">Thrown when the schema of <paramref name="options"/> is not a valid unquoted PostgreSQL identifier.</exception>
+    public static string CreateSchemaSql(PostgreSqlEventSourcingOptions? options)
+    {
         var schema = PostgreSqlNames.Schema(options);
-        var sql = $"""
+        return $"""
             CREATE SCHEMA IF NOT EXISTS {schema};
 
             CREATE TABLE IF NOT EXISTS {schema}.event_streams (
@@ -44,16 +57,11 @@ public static class PostgreSqlEventSourcingSchema
                 CONSTRAINT uq_events_stream_revision UNIQUE (stream_id, stream_revision)
             );
 
-            ALTER TABLE {schema}.events ADD COLUMN IF NOT EXISTS causation_event_id uuid;
-
             CREATE TABLE IF NOT EXISTS {schema}.projection_checkpoints (
                 projection_name text PRIMARY KEY,
                 position bigint NOT NULL,
                 updated_at_utc timestamp with time zone NOT NULL
             );
             """;
-
-        await using var command = dataSource.CreateCommand(sql);
-        _ = await command.ExecuteNonQueryAsync(ct);
     }
 }
