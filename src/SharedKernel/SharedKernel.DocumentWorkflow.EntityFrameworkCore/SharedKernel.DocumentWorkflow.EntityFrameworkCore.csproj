@@ -10,6 +10,7 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.AuditTrail\SharedKernel.AuditTrail.csproj" />
+        <ProjectReference Include="..\SharedKernel.DispositionHold.Abstractions\SharedKernel.DispositionHold.Abstractions.csproj" />
         <ProjectReference Include="..\SharedKernel.DocumentWorkflow\SharedKernel.DocumentWorkflow.csproj" />
         <ProjectReference Include="..\SharedKernel.EntityFrameworkCore\SharedKernel.EntityFrameworkCore.csproj" />
         <ProjectReference Include="..\SharedKernel.Idempotency.Abstractions\SharedKernel.Idempotency.Abstractions.csproj" />

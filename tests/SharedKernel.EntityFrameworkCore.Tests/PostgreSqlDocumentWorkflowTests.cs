@@ -1,6 +1,8 @@
 using SharedKernel.DocumentWorkflow;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
+using SharedKernel.Npgsql;
 using SharedKernel.Results;
-using SharedKernel.Review;
+using static SharedKernel.EntityFrameworkCore.Tests.ReleaseDocumentFinalizationSetup;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
@@ -9,169 +11,132 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
 {
-    private static readonly Guid Lineage = new("d77b34e8-4449-4f64-991c-aa36a28cdd65");
-    private static readonly Guid Source = new("143b484f-7510-4c34-b112-7e827a2508f0");
-    private static readonly DateTimeOffset Now = new(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
-
     [Fact]
-    public async Task Persists_restores_and_rejects_a_stale_revision_write()
+    public async Task Persists_restores_by_revision_and_rejects_a_stale_lineage_write()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var source = new ReleaseDocumentSource();
-        var generator = new DocumentGenerator<string>(source, source);
-        var generated = await generator.Generate(Lineage, Source, ["release"], ct);
-        var draft = generated.ShouldBeSuccess();
-        var created = await database.Run(store => store.Create(draft, ct));
+        var lineage = await Generate(source, ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
         var initial = created.ShouldBeSuccess();
-        var review = draft.BeginReview().ShouldBeSuccess();
-        var approved = review.Decide(review.Review.Revision, "release", ReviewDecision.Approved, "staff", Now, "checked", review.Origin)
-            .ShouldBeSuccess();
-        var sealedRevision = approved.Seal("private/release-1", approved.Review.Revision, approved.Origin).ShouldBeSuccess();
+        var staleLoad = await database.Run(store => store.Load(lineage.Id, ct));
+        var stale = staleLoad.ShouldBeSuccess().Lineage;
+        var revision = lineage.Revisions[0];
+        var artifact = Seal(lineage, revision, "release ready"u8.ToArray());
 
         // Act
-        var saved = await database.Run(store => store.Save(sealedRevision, initial.Version, ct));
-        var stale = await database.Run(store => store.Save(review, initial.Version, ct));
-        var loaded = await database.Run(store => store.Load(Lineage, 1, ct));
+        var saved = await database.Run(store => store.Save(lineage, initial.Version, ct));
+        stale.BeginReview(revision.Id, Context(2)).ShouldBeSuccess();
+        var staleSave = await database.Run(store => store.Save(stale, initial.Version, ct));
+        var loaded = await database.Run(store => store.LoadByRevision(revision.Id, ct));
+        var missing = await database.Run(store => store.LoadByRevision(Guid.CreateVersion7(), ct));
 
         // Assert
         saved.ShouldBeSuccess().Version.ShouldBe(initial.Version + 1);
-        stale.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
-        var restored = loaded.ShouldBeSuccess().Revision;
-        restored.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
-        restored.ArtifactReference.ShouldBe("private/release-1");
-        restored.Content.Branding.ShouldNotBeNull().BrandName.ShouldBe("Release office");
-        restored.Review.Entries.ShouldHaveSingleItem().ActorPseudonym.ShouldBe("staff");
+        staleSave.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
+        missing.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
+        var restored = loaded.ShouldBeSuccess();
+        restored.Version.ShouldBe(initial.Version + 1);
+        restored.Lineage.HighestFinalizedRevision.ShouldBe(1);
+        var finalized = restored.Lineage.GetRevision(revision.Id).ShouldNotBeNull();
+        finalized.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        finalized.Artifact.ShouldBe(artifact);
+        finalized.FinalizedAt.ShouldBe(RecordedAt.AddMinutes(1));
+        finalized.RetentionExpiresAt.ShouldBeNull();
+        finalized.Content.Sections.Select(section => section.Heading).ShouldBe(["Build", "Terms"]);
+        finalized.Content.Branding.ShouldNotBeNull().BrandName.ShouldBe("Release office");
+        finalized.Review.Entries.ShouldHaveSingleItem().ActorPseudonym.ShouldBe(Actor);
+    }
+
+    [Fact]
+    public async Task Regeneration_keeps_the_finalized_revision_current_until_its_successor_is_finalized()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var source = new ReleaseDocumentSource();
+        var lineage = await Generate(source, ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var first = lineage.Revisions[0];
+        _ = Seal(lineage, first, [1, 2, 3]);
+        var sealedFirst = await database.Run(store => store.Save(lineage, created.ShouldBeSuccess().Version, ct));
+        var regenerated = await Generator(source).Regenerate(lineage, first.Id, Context(3, "regenerate-1"), ct);
+        var second = regenerated.ShouldBeSuccess();
+
+        // Act
+        var savedRegeneration = await database.Run(store => store.Save(lineage, sealedFirst.ShouldBeSuccess().Version, ct));
+        var beforeFinalization = await database.Run(store => store.Load(lineage.Id, ct));
+        _ = Seal(lineage, second, [4, 5, 6], minutes: 4);
+        var saved = await database.Run(store => store.Save(lineage, savedRegeneration.ShouldBeSuccess().Version, ct));
+        var afterFinalization = await database.Run(store => store.Load(lineage.Id, ct));
+        var audit = await database.ReadAudit(ct);
+
+        // Assert
+        saved.ShouldBeSuccess();
+        beforeFinalization.ShouldBeSuccess().Lineage.Revisions.Select(revision => revision.Status)
+            .ShouldBe([DocumentLifecycleStatus.Finalized, DocumentLifecycleStatus.DraftGenerated]);
+        var current = afterFinalization.ShouldBeSuccess().Lineage;
+        current.Revisions.Select(revision => revision.Status).ShouldBe([DocumentLifecycleStatus.Superseded, DocumentLifecycleStatus.Finalized]);
+        current.HighestFinalizedRevision.ShouldBe(2);
+        current.Revisions[0].Artifact.ShouldNotBeNull();
+        audit.Select(entry => entry.Operation).ShouldBe(
+        [
+            DocumentLifecycleOperation.Generate, DocumentLifecycleOperation.BeginReview, DocumentLifecycleOperation.Approve,
+            DocumentLifecycleOperation.Finalize, DocumentLifecycleOperation.Regenerate, DocumentLifecycleOperation.BeginReview,
+            DocumentLifecycleOperation.Approve, DocumentLifecycleOperation.Finalize, DocumentLifecycleOperation.Supersede,
+        ]);
+        audit[4].RevisionId.ShouldBe(second.Id);
+        audit[4].CorrelationId.ShouldBe("regenerate-1");
+        audit[^1].RevisionId.ShouldBe(first.Id);
     }
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Rejects_invalid_payloads_after_committed_regeneration(bool futureVersion)
+    public async Task Rejects_unsupported_or_malformed_stored_payloads(bool futureVersion)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
-        var source = new ReleaseDocumentSource();
-        var generator = new DocumentGenerator<string>(source, source);
-        var generated = await generator.Generate(Lineage, Source, ["release"], ct);
-        var draft = generated.ShouldBeSuccess();
-        var created = await database.Run(store => store.Create(draft, ct));
-        var current = created.ShouldBeSuccess();
-        var replacement = await generator.Regenerate(draft, ct);
-        var (previous, next) = replacement.ShouldBeSuccess();
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var version = created.ShouldBeSuccess().Version;
+        await database.CorruptPayload(futureVersion, ct);
+        lineage.BeginReview(lineage.Revisions[0].Id, Context(1)).ShouldBeSuccess();
 
         // Act
-        var saved = await database.Run(store => store.Replace(previous, next, current.Version, ct));
-        var history = await database.Run(store => store.Load(Lineage, 1, ct));
-        await database.CorruptPayload(futureVersion, ct);
-        var invalid = await database.Run(store => store.Load(Lineage, 2, ct));
-        var blockedWrite = await database.Run(store => store.Save(next, saved.ShouldBeSuccess().Version, ct));
+        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
+        var blockedWrite = await database.Run(store => store.Save(lineage, version, ct));
 
         // Assert
-        saved.ShouldBeSuccess().Revision.Number.ShouldBe(2);
-        history.ShouldBeSuccess().Revision.Status.ShouldBe(DocumentLifecycleStatus.Superseded);
-        invalid.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
+        loaded.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
         blockedWrite.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
     }
 
     [Fact]
-    public async Task A_lineage_can_only_start_with_its_first_generated_draft()
+    public async Task A_lineage_can_only_start_once_with_its_first_generated_draft()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var source = new ReleaseDocumentSource();
-        var generator = new DocumentGenerator<string>(source, source);
-        var generated = await generator.Generate(Lineage, Source, ["release"], ct);
-        var draft = generated.ShouldBeSuccess();
-        var review = draft.BeginReview().ShouldBeSuccess();
-        var replacement = await generator.Regenerate(draft, ct);
-        var (_, next) = replacement.ShouldBeSuccess();
+        var reviewed = await Generate(source, ct);
+        reviewed.BeginReview(reviewed.Revisions[0].Id, Context(1)).ShouldBeSuccess();
+        var draft = await Generate(source, ct);
 
         // Act
-        var reviewCreate = await database.Run(store => store.Create(review, ct));
-        var successorCreate = await database.Run(store => store.Create(next, ct));
-        var storedDraft = await database.Run(store => store.Create(draft, ct));
-        var absentSuccessor = await database.Run(store => store.Load(Lineage, 2, ct));
+        var reviewCreate = await database.Run(store => store.Create(reviewed, ct));
+        var created = await database.Run(store => store.Create(draft, ct));
+        var duplicate = await database.Run(store => store.Create(draft, ct));
+        var absent = await database.Run(store => store.Load(reviewed.Id, ct));
 
         // Assert
         reviewCreate.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        successorCreate.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        storedDraft.ShouldBeSuccess().Revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
-        absentSuccessor.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
-    }
-
-    [Fact]
-    public async Task Supersession_requires_an_atomic_replacement_of_the_current_version()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
-        var source = new ReleaseDocumentSource();
-        var generator = new DocumentGenerator<string>(source, source);
-        var generated = await generator.Generate(Lineage, Source, ["release"], ct);
-        var draft = generated.ShouldBeSuccess();
-        var created = await database.Run(store => store.Create(draft, ct));
-        var version = created.ShouldBeSuccess().Version;
-        var replacement = await generator.Regenerate(draft, ct);
-        var (historical, successor) = replacement.ShouldBeSuccess();
-
-        // Act
-        var directSave = await database.Run(store => store.Save(historical, version, ct));
-        var staleReplace = await database.Run(store => store.Replace(historical, successor, version + 1, ct));
-        var retained = await database.Run(store => store.Load(Lineage, 1, ct));
-        var absentSuccessor = await database.Run(store => store.Load(Lineage, 2, ct));
-
-        // Assert
-        directSave.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        staleReplace.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
-        retained.ShouldBeSuccess().Revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
-        retained.ShouldBeSuccess().Version.ShouldBe(version);
-        absentSuccessor.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
-    }
-
-    [Fact]
-    public async Task Replacement_preserves_lineage_sequence_lifecycle_and_source()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
-        var source = new ReleaseDocumentSource();
-        var generator = new DocumentGenerator<string>(source, source);
-        var generated = await generator.Generate(Lineage, Source, ["release"], ct);
-        var draft = generated.ShouldBeSuccess();
-        var created = await database.Run(store => store.Create(draft, ct));
-        var version = created.ShouldBeSuccess().Version;
-        var replacement = await generator.Regenerate(draft, ct);
-        var (historical, successor) = replacement.ShouldBeSuccess();
-        var inReview = successor.BeginReview().ShouldBeSuccess();
-        var otherLineageDraft = await generator.Generate(Guid.NewGuid(), Source, ["release"], ct);
-        var otherLineagePair = await generator.Regenerate(otherLineageDraft.ShouldBeSuccess(), ct);
-        var (_, otherLineageSuccessor) = otherLineagePair.ShouldBeSuccess();
-        var otherSourceDraft = await generator.Generate(Lineage, Guid.NewGuid(), ["release"], ct);
-        var otherSourcePair = await generator.Regenerate(otherSourceDraft.ShouldBeSuccess(), ct);
-        var (_, otherSourceSuccessor) = otherSourcePair.ShouldBeSuccess();
-
-        // Act
-        var differentLineage = await database.Run(store => store.Replace(historical, otherLineageSuccessor, version, ct));
-        var repeatedNumber = await database.Run(store => store.Replace(historical, draft, version, ct));
-        var activePrevious = await database.Run(store => store.Replace(draft, successor, version, ct));
-        var reviewSuccessor = await database.Run(store => store.Replace(historical, inReview, version, ct));
-        var differentSource = await database.Run(store => store.Replace(historical, otherSourceSuccessor, version, ct));
-        var retained = await database.Run(store => store.Load(Lineage, 1, ct));
-        var absentSuccessor = await database.Run(store => store.Load(Lineage, 2, ct));
-
-        // Assert
-        differentLineage.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        repeatedNumber.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        activePrevious.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        reviewSuccessor.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        differentSource.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        retained.ShouldBeSuccess().Revision.Origin.SourceId.ShouldBe(Source);
-        retained.ShouldBeSuccess().Version.ShouldBe(version);
-        absentSuccessor.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
+        created.ShouldBeSuccess().Version.ShouldBe(1);
+        duplicate.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        absent.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
     }
 
     [Fact]
@@ -180,74 +145,172 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
-        var source = new ReleaseDocumentSource();
-        var generator = new DocumentGenerator<string>(source, source);
-        var generated = await generator.Generate(Lineage, Source, ["release"], ct);
-        var draft = generated.ShouldBeSuccess();
-        var initial = await database.Run(store => store.Create(draft, ct));
-        var version = initial.ShouldBeSuccess().Version;
-        var first = draft.Edit("summary", "first writer").ShouldBeSuccess();
-        var second = draft.Edit("summary", "second writer").ShouldBeSuccess();
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var version = created.ShouldBeSuccess().Version;
+        var firstLoad = await database.Run(store => store.Load(lineage.Id, ct));
+        var secondLoad = await database.Run(store => store.Load(lineage.Id, ct));
+        var first = firstLoad.ShouldBeSuccess().Lineage;
+        var second = secondLoad.ShouldBeSuccess().Lineage;
+        var revisionId = lineage.Revisions[0].Id;
+        first.EditField(revisionId, "summary", "first writer", Context(1)).ShouldBeSuccess();
+        second.EditField(revisionId, "summary", "second writer", Context(1)).ShouldBeSuccess();
 
         // Act
         var race = await database.Race(first, second, version, ct);
-        var loaded = await database.Run(store => store.Load(Lineage, 1, ct));
+        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
 
         // Assert
         race.Lost.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
         race.Won.ShouldBeSuccess().Version.ShouldBe(version + 1);
-        loaded.ShouldBeSuccess().Revision.Content.Fields.ShouldHaveSingleItem().Value.ShouldBe("second writer");
+        var summary = loaded.ShouldBeSuccess().Lineage.Revisions[0].Content.FindField("summary").ShouldNotBeNull();
+        summary.RenderedValue.ShouldBe("second writer");
+        summary.Value.ShouldBe("ready");
     }
 
     [Fact]
-    public async Task A_duplicate_successor_rolls_back_the_historical_update()
+    public async Task Concurrent_regenerations_of_the_same_revision_commit_only_one_replacement()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var source = new ReleaseDocumentSource();
-        var generator = new DocumentGenerator<string>(source, source);
-        var generated = await generator.Generate(Lineage, Source, ["release"], ct);
-        var draft = generated.ShouldBeSuccess();
-        var initial = await database.Run(store => store.Create(draft, ct));
-        var version = initial.ShouldBeSuccess().Version;
-        var replacement = await generator.Regenerate(draft, ct);
-        var (previous, next) = replacement.ShouldBeSuccess();
-        await database.BlockReplacement(ct);
+        var lineage = await Generate(source, ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var version = created.ShouldBeSuccess().Version;
+        var firstLoad = await database.Run(store => store.Load(lineage.Id, ct));
+        var secondLoad = await database.Run(store => store.Load(lineage.Id, ct));
+        var first = firstLoad.ShouldBeSuccess().Lineage;
+        var second = secondLoad.ShouldBeSuccess().Lineage;
+        var firstRegeneration = await Generator(source).Regenerate(first, lineage.Revisions[0].Id, Context(1), ct);
+        var secondRegeneration = await Generator(source).Regenerate(second, lineage.Revisions[0].Id, Context(1), ct);
+        firstRegeneration.ShouldBeSuccess();
+        var winner = secondRegeneration.ShouldBeSuccess();
 
         // Act
-        var duplicate = await database.Run(store => store.Replace(previous, next, version, ct));
-        var restored = await database.Run(store => store.Load(Lineage, 1, ct));
+        var race = await database.Race(first, second, version, ct);
+        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
+        var audit = await database.ReadAudit(ct);
 
         // Assert
-        duplicate.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
-        restored.ShouldBeSuccess().Revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
-        restored.ShouldBeSuccess().Version.ShouldBe(version);
+        race.Lost.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
+        race.Won.ShouldBeSuccess();
+        var revisions = loaded.ShouldBeSuccess().Lineage.Revisions;
+        revisions.Select(revision => revision.Id).ShouldBe([lineage.Revisions[0].Id, winner.Id]);
+        audit.Count(entry => entry.Operation == DocumentLifecycleOperation.Regenerate).ShouldBe(1);
     }
 
     [Fact]
-    public async Task A_current_storage_version_cannot_be_used_to_erase_committed_review_evidence()
+    public async Task A_current_version_cannot_be_used_to_erase_committed_review_evidence()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
-        var source = new ReleaseDocumentSource();
-        var generator = new DocumentGenerator<string>(source, source);
-        var generated = await generator.Generate(Lineage, Source, ["release"], ct);
-        var draft = generated.ShouldBeSuccess();
-        var created = await database.Run(store => store.Create(draft, ct));
-        var review = draft.BeginReview().ShouldBeSuccess();
-        var approved = review.Decide(review.Review.Revision, "release", ReviewDecision.Approved, "staff", Now, "checked", review.Origin)
-            .ShouldBeSuccess();
-        var persisted = await database.Run(store => store.Save(approved, created.ShouldBeSuccess().Version, ct));
-        var current = persisted.ShouldBeSuccess();
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var outdatedLoad = await database.Run(store => store.Load(lineage.Id, ct));
+        var outdated = outdatedLoad.ShouldBeSuccess().Lineage;
+        Approve(lineage, lineage.Revisions[0]);
+        var current = await database.Run(store => store.Save(lineage, created.ShouldBeSuccess().Version, ct));
+        outdated.BeginReview(outdated.Revisions[0].Id, Context(2)).ShouldBeSuccess();
 
         // Act
-        var truncated = await database.Run(store => store.Save(review, current.Version, ct));
-        var restored = await database.Run(store => store.Load(Lineage, 1, ct));
+        var truncated = await database.Run(store => store.Save(outdated, current.ShouldBeSuccess().Version, ct));
+        var restored = await database.Run(store => store.Load(lineage.Id, ct));
 
         // Assert
         truncated.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        restored.ShouldBeSuccess().Revision.Review.Entries.ShouldHaveSingleItem().ActorPseudonym.ShouldBe("staff");
+        restored.ShouldBeSuccess().Lineage.Revisions[0].Review.Entries.ShouldHaveSingleItem().ActorPseudonym.ShouldBe(Actor);
+    }
+
+    [Fact]
+    public async Task Finalized_provenance_columns_feed_the_artifact_integrity_report()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var source = new ReleaseDocumentSource();
+        var intact = await Generate(source, ct);
+        var tampered = await Generate(source, ct);
+        var draft = await Generate(source, ct);
+        await PersistSealed(database, intact, ct);
+        await PersistSealed(database, tampered, ct);
+        var createdDraft = await database.Run(store => store.Create(draft, ct));
+        createdDraft.ShouldBeSuccess();
+        var bodies = new Dictionary<Guid, byte[]>
+        {
+            [intact.Revisions[0].Id] = "release ready"u8.ToArray(),
+            [tampered.Revisions[0].Id] = "release reads"u8.ToArray(),
+            [draft.Revisions[0].Id] = "draft"u8.ToArray(),
+        };
+
+        // Act
+        var report = await database.ReadIntegrity(bodies, ct);
+
+        // Assert
+        report.Count.ShouldBe(2);
+        report.ShouldContain(new PostgreSqlArtifactIntegrityResult(intact.Revisions[0].Id, PostgreSqlArtifactIntegrityStatus.Intact));
+        report.ShouldContain(new PostgreSqlArtifactIntegrityResult(tampered.Revisions[0].Id, PostgreSqlArtifactIntegrityStatus.DigestMismatch));
+    }
+
+    [Fact]
+    public async Task Purging_expired_drafts_skips_held_lineages_and_keeps_finalized_revisions()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var source = new ReleaseDocumentSource();
+        var abandoned = await Generate(source, ct);
+        var held = await Generate(source, ct);
+        var issued = await Generate(source, ct);
+        var createdAbandoned = await database.Run(store => store.Create(abandoned, ct));
+        var createdHeld = await database.Run(store => store.Create(held, ct));
+        createdAbandoned.ShouldBeSuccess();
+        createdHeld.ShouldBeSuccess();
+        var issuedVersion = await PersistSealed(database, issued, ct);
+        var finalized = issued.Revisions[0];
+        var expiringDraft = issued.Regenerate(finalized.Id, finalized.Origin, source.Create("ready"), DraftRetention, Context(2))
+            .ShouldBeSuccess();
+        var savedIssued = await database.Run(store => store.Save(issued, issuedVersion, ct));
+        var issuedBeforePurge = savedIssued.ShouldBeSuccess().Version;
+        await database.PlaceHold(held.Id, ct);
+        var expiry = RecordedAt + DraftRetention + TimeSpan.FromMinutes(5);
+
+        // Act
+        var early = await database.Purge(RecordedAt + DraftRetention - TimeSpan.FromMinutes(1), 10, ct);
+        var purged = await database.Purge(expiry, 10, ct);
+        var abandonedAfter = await database.Run(store => store.Load(abandoned.Id, ct));
+        var heldAfter = await database.Run(store => store.Load(held.Id, ct));
+        var issuedAfter = await database.Run(store => store.Load(issued.Id, ct));
+        var audit = await database.ReadAudit(ct);
+
+        // Assert
+        early.ShouldBeSuccess().ShouldBe(new DocumentDraftPurgeResult(0, 0));
+        purged.ShouldBeSuccess().ShouldBe(new DocumentDraftPurgeResult(2, 1));
+        abandonedAfter.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
+        heldAfter.ShouldBeSuccess().Lineage.Revisions.ShouldHaveSingleItem();
+        var remaining = issuedAfter.ShouldBeSuccess();
+        remaining.Version.ShouldBe(issuedBeforePurge + 1);
+        remaining.Lineage.Revisions.ShouldHaveSingleItem().Id.ShouldBe(finalized.Id);
+        remaining.Lineage.CanRegenerate(finalized.Id).ShouldBeTrue();
+        var purgedRevisions = audit.Where(entry => entry.Operation == DocumentLifecycleOperation.PurgeDraft).Select(entry => entry.RevisionId);
+        purgedRevisions.Order().ShouldBe(new[] { abandoned.Revisions[0].Id, expiringDraft.Id }.Order());
+    }
+
+    [Fact]
+    public async Task Purging_requires_the_callers_transaction()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var guard = new RecordingDispositionHoldGuard();
+
+        // Act
+        Func<Task> purge = () => database.Run(store => store.PurgeExpiredDrafts(
+            RecordedAt, 10, guard, PostgreSqlDocumentWorkflowScenario.HoldKind, Context(), ct)).AsTask();
+
+        // Assert
+        await purge.ShouldThrow<InvalidOperationException>();
+        guard.Checks.ShouldBe(0);
     }
 }

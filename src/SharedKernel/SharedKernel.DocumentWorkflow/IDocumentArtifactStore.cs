@@ -7,7 +7,7 @@ public interface IDocumentArtifactStore
 {
     /// <summary>Stores the exact bytes and metadata and returns a durable handle.</summary>
     /// <remarks>
-    /// A retry with the same lineage, revision, review identity, output digest and media type
+    /// A retry with the same revision, review identity, output digest and media type
     /// returns the same handle. Concurrent writes must enforce immutability atomically.
     /// Consume the supplied memory before returning and never modify it.
     /// </remarks>

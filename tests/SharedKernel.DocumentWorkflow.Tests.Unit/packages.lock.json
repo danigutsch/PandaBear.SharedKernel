@@ -161,6 +161,9 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "PandaBear.SharedKernel.AuditTrail": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.DocumentRendering": {
         "type": "Project",
         "dependencies": {
@@ -170,6 +173,7 @@
       "PandaBear.SharedKernel.DocumentWorkflow": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.AuditTrail": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.DocumentRendering": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Review": "[0.1.0-alpha.0, )"

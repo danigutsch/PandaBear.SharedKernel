@@ -1,28 +1,57 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
+using static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowSchema;
 
 namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 
-/// <summary>Maps the versioned workflow rows in the owning context.</summary>
-/// <typeparam name="TContext">The context that owns the table.</typeparam>
+/// <summary>Maps the lineage and revision tables in the owning context.</summary>
+/// <typeparam name="TContext">The context that owns the tables.</typeparam>
 internal sealed class DocumentWorkflowDbContextConfiguration<TContext> : IDbContextConfiguration<TContext>
     where TContext : DbContext
 {
     /// <summary>The rule requiring a unique revision number in each lineage.</summary>
-    internal const string RevisionIdentityRule = "document-workflow.revision";
-    private const string Schema = "document_workflow";
-    private const string Table = "revisions";
+    internal const string RevisionNumberRule = "document-workflow.revision-number";
+
+    /// <summary>The rule allowing each revision to be replaced only once.</summary>
+    internal const string ReplacementRule = "document-workflow.replacement";
+
+    private const int TextLength = 256;
+    private const int StatusLength = 32;
 
     /// <inheritdoc />
     public void ConfigureModel(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
-        modelBuilder.Entity<DocumentWorkflowRow>(row =>
+        modelBuilder.Entity<DocumentLineageRow>(lineage =>
         {
-            row.ToTable(Table, Schema);
-            row.HasKey(revision => revision.Id);
-            row.HasIndex(revision => new { revision.LineageId, revision.Number }).HasUniqueRule(RevisionIdentityRule);
-            row.Property(revision => revision.Version).IsConcurrencyToken();
+            lineage.ToTable(LineagesTable, Schema);
+            lineage.HasKey(row => row.Id);
+            lineage.Property(row => row.Id).ValueGeneratedNever();
+            lineage.Property(row => row.Version).IsConcurrencyToken();
+            lineage.HasMany(row => row.Revisions).WithOne().HasForeignKey(revision => revision.LineageId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<DocumentRevisionRow>(revision =>
+        {
+            revision.ToTable(RevisionsTable, Schema);
+            revision.HasKey(row => row.Id);
+            revision.Property(row => row.Id).HasColumnName(RevisionIdColumn).ValueGeneratedNever();
+            revision.Property(row => row.Status).HasConversion<string>().HasMaxLength(StatusLength);
+            revision.Property(row => row.SourceVersion).HasMaxLength(DocumentOrigin.MaximumTextLength);
+            revision.Property(row => row.TemplateId).HasMaxLength(DocumentOrigin.MaximumTextLength);
+            revision.Property(row => row.TemplateVersion).HasMaxLength(DocumentOrigin.MaximumTextLength);
+            revision.Property(row => row.FinalizedAt).HasColumnName(FinalizedAtColumn);
+            revision.Property(row => row.RetentionExpiresAt).HasColumnName(RetentionExpiresAtColumn);
+            revision.Property(row => row.ArtifactReference).HasMaxLength(DocumentArtifact.MaximumReferenceLength);
+            revision.Property(row => row.ArtifactName).HasMaxLength(DocumentArtifact.MaximumNameLength);
+            revision.Property(row => row.ArtifactLength).HasColumnName(ArtifactLengthColumn);
+            revision.Property(row => row.ArtifactSha256).HasColumnName(ArtifactSha256Column).HasMaxLength(DocumentArtifact.Sha256Length);
+            revision.Property(row => row.ArtifactMediaType).HasMaxLength(DocumentArtifact.MaximumMediaTypeLength);
+            revision.Property(row => row.ArtifactRendererVersion).HasMaxLength(TextLength);
+            revision.Property(row => row.ArtifactRetentionPolicyId).HasMaxLength(DocumentArtifact.MaximumMediaTypeLength);
+            revision.Property(row => row.VoidReason).HasMaxLength(DocumentArtifact.MaximumMediaTypeLength);
+            revision.HasIndex(row => new { row.LineageId, row.Number }).HasUniqueRule(RevisionNumberRule);
+            revision.HasIndex(row => row.ReplacesRevisionId).HasUniqueRule(ReplacementRule);
+            revision.HasIndex(row => row.RetentionExpiresAt).HasFilter($"\"{FinalizedAtColumn}\" IS NULL");
         });
     }
 }
