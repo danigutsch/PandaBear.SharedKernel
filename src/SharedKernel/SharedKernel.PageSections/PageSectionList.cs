@@ -9,7 +9,7 @@ namespace SharedKernel.PageSections;
 public static class PageSectionList
 {
     /// <summary>
-    /// Validates the sections of one translation, ViajantesTurismo V2's rules: at most <see cref="PageSectionRules.MaxSections"/>; each
+    /// Validates the sections of one translation: at most <see cref="PageSectionRules.MaxSections"/>; each
     /// section's parts follow their rules and the section shows more than its heading; a subsection follows a section with a heading, so
     /// the headings never skip a level; a published translation has a section, and, unless <see cref="PageSectionScope.CheckImageEligibility"/>
     /// is off, once everything else is valid every image its sections show is eligible in the culture (one error on

@@ -41,7 +41,7 @@ The prefix replaces one hard-coded name per package (`SharedKernel.AspNetCore`, 
 source, so nothing extra is exported. Every meter and activity source is named after the assembly of the package that creates it, as
 the [telemetry standard](../../../docs/telemetry.md) requires and a repository convention test enforces. Each
 package still exposes its own name constant (for example `AspNetCoreTelemetry.MeterName`) for hosts that register names one by one.
-The call is opt-in rather than part of `AddObservability()`, so existing hosts export nothing new until they ask for it.
+The call is opt-in rather than part of `AddObservability()`, so a host exports these meters and sources only when it asks for them.
 
 `AddObservability()` enables classified logging redaction with the default erasing fallback.
 Applications remain responsible for export-bound trace and exception sanitization because those

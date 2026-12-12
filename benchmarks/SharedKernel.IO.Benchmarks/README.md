@@ -52,10 +52,7 @@ small content in memory and uses a fixed copy buffer while bounding larger-input
 The observed larger-input allocation reduction supports the package's memory-bound behavior; correctness
 tests enforce size and threshold boundaries independently of timing.
 
-This is raw request-body evidence for the library decision, not an application end-to-end performance
-claim: no multipart parsing, antivirus provider, image decoder, persistence, concurrency, or slow client.
-The ViajantesTurismo application retains the full upload/scan benchmark and the measured application
-adoption. Those application tasks must preserve auth, validation, cancellation, scanning and compensation.
-A local Linux packed JIT consumer also verified multi-pass reads, owner-only Unix file permissions,
-and no leaked files after success, oversize rejection, read failure, and cancellation in an isolated
-temporary directory. Windows and packed NativeAOT execution remain unverified for this new package.
+This measures the raw request body, not application end-to-end performance: no multipart parsing,
+antivirus provider, image decoder, persistence, concurrency, or slow client. A consuming application owns
+its full upload and scan benchmark, which must preserve auth, validation, cancellation, scanning and
+compensation.
