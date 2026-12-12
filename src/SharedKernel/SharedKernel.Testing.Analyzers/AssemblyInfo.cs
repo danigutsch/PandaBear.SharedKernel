@@ -1,3 +1,3 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("SharedKernel.Testing.Analyzers.Tests")]
+[assembly: InternalsVisibleTo("SharedKernel.Testing.Analyzers.Tests.Unit")]

@@ -1,4 +1,4 @@
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Proves that retry refuses unexpected ownership and keeps unrelated files when its private workspace changes.</summary>
 public sealed class PlaintextWorkspaceTests

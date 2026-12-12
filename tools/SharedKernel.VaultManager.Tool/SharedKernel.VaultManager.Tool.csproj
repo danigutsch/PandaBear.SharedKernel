@@ -14,7 +14,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.VaultManager.Tool.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.VaultManager.Tool.Tests.Component" />
     </ItemGroup>
 
     <ItemGroup>

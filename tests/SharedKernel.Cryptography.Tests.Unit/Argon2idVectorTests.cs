@@ -1,4 +1,4 @@
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves Argon2id against the RFC 9106 vector and against tags that OpenSSL 3 computed.</summary>
 public sealed class Argon2idVectorTests

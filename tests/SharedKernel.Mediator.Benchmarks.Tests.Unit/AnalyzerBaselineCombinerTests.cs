@@ -1,4 +1,4 @@
-namespace SharedKernel.Mediator.Benchmarks.Tests;
+namespace SharedKernel.Mediator.Benchmarks.Tests.Unit;
 
 /// <summary>Tests that independent collections combine into per-field medians, and only when they measured the same thing.</summary>
 [Trait(Testing.TestTraitNames.CapabilityName, TestTraits.RegressionGateCapability)]

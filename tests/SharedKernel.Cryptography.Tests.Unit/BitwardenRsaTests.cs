@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves the type 4 string: RSA-2048 with OAEP and SHA-1, wrap and unwrap, and refusal of anything else.</summary>
 public sealed class BitwardenRsaTests

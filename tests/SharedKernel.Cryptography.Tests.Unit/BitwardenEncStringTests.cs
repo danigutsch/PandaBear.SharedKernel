@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves the type 2 encrypted string: round trips, the MAC verified before anything is decrypted, one refusal for every failure, and wiping.</summary>
 public sealed class BitwardenEncStringTests

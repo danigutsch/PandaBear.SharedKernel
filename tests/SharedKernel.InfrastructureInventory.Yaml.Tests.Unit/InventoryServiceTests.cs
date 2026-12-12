@@ -1,6 +1,6 @@
 using SharedKernel.Results;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the versioned service placement and dependency contract.</summary>
 public sealed class InventoryServiceTests

@@ -1,6 +1,6 @@
 using SharedKernel.Results;
 
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Exercises validation directly for each deployment setting and the dependencies between services.</summary>
 public sealed class ServiceDeclarationTests

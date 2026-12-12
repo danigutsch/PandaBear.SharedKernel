@@ -129,7 +129,7 @@ own switch, `REQUIRE_BROWSER_TESTS=true` (`Chromium.RequiredVariable`). Each CI 
 
 A test must not return early when its condition fails: that reports a pass for a test that did not run. Move the condition
 into a static probe property instead, even one that has to try something, such as a Git feature found by running Git once
-and caching the answer (`TemporaryGitRepository.SupportsSha256` in `SharedKernel.RepoConfig.Tests`). xUnit checks the
+and caching the answer (`TemporaryGitRepository.SupportsSha256` in `SharedKernel.RepoConfig.Tool.Tests.Component`). xUnit checks the
 property before the test runs. Where a removed guard also told the platform analyzer (CA1416) that the host is not
 Windows, mark the test `[UnsupportedOSPlatform("windows")]` or `[SupportedOSPlatform("linux")]` beside its attribute.
 
@@ -190,23 +190,45 @@ Projects under `tests/` that are not packable (`SharedKernel.Testing.Packaging`,
 `SharedKernel.Aspire.Hosting.Umami.Testing`, `SharedKernel.Redis.Testing`, and `SharedKernel.TestServices.Host`) serve this repository's own suites and are not part of the public surface. Assertion
 packages never depend on a browser, web, or database package, so a consumer takes only the assertions it uses.
 
+## Test types and project names
+
+A suite has the type of what its tests run. The type is the last segment of the project name.
+
+| Type | What the tests run |
+| --- | --- |
+| `Unit` | The types of one project, called directly. Temporary files and fakes are part of a unit test. |
+| `Component` | A project composed in process with its framework or collaborators: a request pipeline, a service container, an in-memory database, an Aspire model, a command line with its engine, or a child process and a loopback double that the test supplies |
+| `Integration` | The real infrastructure that a project adapts, such as a database, a container, a file store or an external service |
+| `Contract` | A published artifact as a consumer receives it, such as a packed package |
+| `System` | A running application from the outside, such as a page in a browser |
+| `Architecture` | The structure of the repository or of its code |
+
+A suite takes the wider type when a substantial part of its tests needs it. A few composed tests do not change a unit
+suite; they carry their own `TestScope`.
+
+One project has one SUT and one type and is named `<SUT>.Tests.<Type>`. Split a suite that covers several. A suite whose
+seams belong in one executable, because they share a fixture, a sample application or a guard, states why in
+`sharedExecutableReason` of the [test inventory](../.config/test-taxonomy.json). It takes the SUT of its first seam, and
+ends in the type only when every seam has the same one. `verify-test-taxonomy` checks the names; see the
+[command reference](../tools/SharedKernel.RepoConfig.Tool/README.md#test-taxonomy).
+
 ## Test project ownership
 
 Every packable project under `src/SharedKernel` has a test project in its reference closure: a project under `tests/` that
 references `xunit.v3.mtp-v2` and reaches the source project through `ProjectReference` items. Application-level execution
-never substitutes for that coverage. The convention tests in `tests/SharedKernel.Repository.Tests/Conventions` fail when a
+never substitutes for that coverage. The convention tests in `tests/SharedKernel.CI.Tool.Tests/Conventions` fail when a
 packable project has no such test project and no entry in the reviewed exception list of
 `TestOwnershipConventionTests`, and when an exception names a project that a test project reaches.
 
 | Kind | Direct owner | Also required |
 | --- | --- | --- |
-| Library | A `SharedKernel.<Name>.Tests` project that exercises its public behavior | Public API baselines |
+| Library | A `SharedKernel.<Name>.Tests.<Type>` project that exercises its public behavior | Public API baselines |
 | Provider module (PostgreSQL, ClamAV, K6) | A test project that runs against the real provider or its Aspire resource | The shared service rules in [development guidance](development.md#shared-test-services) |
-| Analyzer | `SharedKernel.<Name>.Analyzers.Tests` with diagnostic and no-diagnostic cases | Repository convention tests for the package layout |
-| Source generator | `SharedKernel.<Name>.GeneratorTests` with snapshot and hint-name assertions | A package-consumption test that builds a fresh project from the packed package |
-| Code fix | `SharedKernel.<Name>.CodeFixes.Tests` with before and after sources | Code-fix runner coverage where the fix ships in a testing package |
-| Package-consumption test | A test project such as `SharedKernel.Mediator.PackageConsumptionTests` that restores packed packages from a local feed | No CI lane unless its runtime justifies one |
+| Analyzer | `SharedKernel.<Name>.Analyzers.Tests.Unit` with diagnostic and no-diagnostic cases | Repository convention tests for the package layout |
+| Source generator | `SharedKernel.<Name>.SourceGenerator.Tests.Unit` with snapshot and hint-name assertions | A package-consumption test that builds a fresh project from the packed package |
+| Code fix | `SharedKernel.<Name>.CodeFixes.Tests.Unit` with before and after sources | Code-fix runner coverage where the fix ships in a testing package |
+| Package-consumption test | A test project such as `SharedKernel.Mediator.Tests.Contract` that restores packed packages from a local feed | No CI lane unless its runtime justifies one |
 
 A generator that ships inside another package, such as the results generator inside `PandaBear.SharedKernel.Results`, is not
-packable and keeps its own `GeneratorTests` project. A packable project with no test project in its reference closure needs a
+packable and keeps its own `SourceGenerator.Tests.Unit` project. A packable project with no test project in its reference closure needs a
 reviewed exception, with its reason beside the exception in `TestOwnershipConventionTests`.

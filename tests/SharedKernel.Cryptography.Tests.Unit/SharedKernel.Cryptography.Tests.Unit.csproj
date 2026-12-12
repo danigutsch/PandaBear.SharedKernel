@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.Cryptography.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.Cryptography.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

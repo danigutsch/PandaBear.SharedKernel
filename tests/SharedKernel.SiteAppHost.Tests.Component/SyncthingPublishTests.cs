@@ -3,7 +3,7 @@ using Aspire.Hosting.ApplicationModel;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Exercises the native publisher for an isolated file synchronization peer.</summary>
 public sealed class SyncthingPublishTests

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using SharedKernel.Testing;
 
-namespace SharedKernel.Processes.OpenSsh.Tests;
+namespace SharedKernel.Processes.OpenSsh.Tests.Component;
 
 /// <summary>Checks trust material, exact command arguments, and separation of controller and guest credentials.</summary>
 public sealed class PinnedSshRunnerTests

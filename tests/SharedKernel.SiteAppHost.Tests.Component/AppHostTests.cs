@@ -1,6 +1,6 @@
 using SharedKernel.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Exercises the packaged entry point and the real offline Aspire publisher.</summary>
 public sealed class AppHostTests

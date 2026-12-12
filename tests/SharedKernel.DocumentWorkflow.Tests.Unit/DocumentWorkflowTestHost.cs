@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace SharedKernel.DocumentWorkflow.Tests;
+namespace SharedKernel.DocumentWorkflow.Tests.Unit;
 
 /// <summary>Builds lineages and contexts for the release-note consumer.</summary>
 internal static class DocumentWorkflowTestHost

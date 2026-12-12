@@ -1,4 +1,4 @@
-namespace SharedKernel.Mediator.Benchmarks.Tests;
+namespace SharedKernel.Mediator.Benchmarks.Tests.Unit;
 
 /// <summary>Trait values that tag the benchmark tests by component and capability.</summary>
 internal static class TestTraits

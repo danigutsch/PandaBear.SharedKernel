@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Checks that each dashboard exception is uniquely tied to a real native source and a reason.</summary>
 public sealed class MetricDashboardSourceTests

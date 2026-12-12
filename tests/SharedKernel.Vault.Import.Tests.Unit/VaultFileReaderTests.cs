@@ -1,8 +1,8 @@
 using SharedKernel.Testing;
 using SharedKernel.Vault.Model;
-using SharedKernel.VaultManager.Tool.Tests.Formats;
+using SharedKernel.VaultManager.Tool.Tests.Component.Formats;
 
-namespace SharedKernel.Vault.Import.Tests;
+namespace SharedKernel.Vault.Import.Tests.Unit;
 
 /// <summary>Tests that the vault file reader picks the reader for a file's format and reports unreadable input.</summary>
 public sealed class VaultFileReaderTests : IDisposable

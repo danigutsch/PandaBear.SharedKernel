@@ -1,4 +1,4 @@
-namespace SharedKernel.Mediator.Benchmarks.Tests;
+namespace SharedKernel.Mediator.Benchmarks.Tests.Unit;
 
 /// <summary>Tests the order statistics that the paired ratios and the combined baseline rest on.</summary>
 [Trait(Testing.TestTraitNames.CapabilityName, TestTraits.RegressionGateCapability)]

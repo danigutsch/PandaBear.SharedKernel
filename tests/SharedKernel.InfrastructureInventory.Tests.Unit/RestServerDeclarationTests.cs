@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Exercises the uniqueness of the REST accounts, their encrypted selectors and the site listener.</summary>
 public sealed class RestServerDeclarationTests

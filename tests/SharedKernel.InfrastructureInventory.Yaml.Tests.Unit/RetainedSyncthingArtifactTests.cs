@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Checks an installed publisher's native retained-writer shape against changes to safety or custody.</summary>
 public sealed class RetainedSyncthingArtifactTests

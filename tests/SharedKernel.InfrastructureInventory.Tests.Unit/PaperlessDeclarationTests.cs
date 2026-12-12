@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Exercises the separation between local state, mounted originals and operator-only custody.</summary>
 public sealed class PaperlessDeclarationTests

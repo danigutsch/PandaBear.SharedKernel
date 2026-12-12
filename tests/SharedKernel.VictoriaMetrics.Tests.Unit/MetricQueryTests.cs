@@ -3,7 +3,7 @@ using System.Text;
 using SharedKernel.Results;
 using SharedKernel.Testing.Http;
 
-namespace SharedKernel.VictoriaMetrics.Tests;
+namespace SharedKernel.VictoriaMetrics.Tests.Unit;
 
 /// <summary>Checks fixed read routes, encoded selectors, native refusal and unavailable transport.</summary>
 public sealed class MetricQueryTests

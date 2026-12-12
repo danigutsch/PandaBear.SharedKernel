@@ -1,6 +1,6 @@
 using System.CommandLine;
 
-namespace SharedKernel.CommandLine.Tests;
+namespace SharedKernel.CommandLine.Tests.Unit;
 
 /// <summary>Parses arguments with a command that holds only the options under test.</summary>
 internal static class CommandParsing

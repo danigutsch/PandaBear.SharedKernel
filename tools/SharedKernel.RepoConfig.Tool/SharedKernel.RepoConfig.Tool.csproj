@@ -30,7 +30,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.RepoConfig.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.RepoConfig.Tool.Tests.Component" />
     </ItemGroup>
 
     <ItemGroup>

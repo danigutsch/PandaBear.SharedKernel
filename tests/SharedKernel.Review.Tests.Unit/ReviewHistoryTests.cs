@@ -1,4 +1,4 @@
-namespace SharedKernel.Review.Tests;
+namespace SharedKernel.Review.Tests.Unit;
 
 /// <summary>Exercises public review evidence contracts through a two-lane release review.</summary>
 public sealed class ReviewHistoryTests

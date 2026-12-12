@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.SiteAppHost.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.SiteAppHost.Tests.Component</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

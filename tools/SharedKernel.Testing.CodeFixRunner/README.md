@@ -64,7 +64,7 @@ dotnet run --project tools/SharedKernel.Testing.CodeFixRunner -c Release -- <pro
 Fix the default diagnostic, `SKTEST004`, in a project or solution:
 
 ```text
-dotnet codefix tests/SharedKernel.Versioning.Tests/SharedKernel.Versioning.Tests.csproj
+dotnet codefix tests/SharedKernel.Versioning.Tests.Component/SharedKernel.Versioning.Tests.Component.csproj
 ```
 
 The `SKTEST004` fix moves static helper methods without test-instance state to a dedicated helper

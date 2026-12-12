@@ -1,7 +1,7 @@
 using System.Globalization;
 using SharedKernel.Testing;
 
-namespace SharedKernel.CommandLine.Tests;
+namespace SharedKernel.CommandLine.Tests.Unit;
 
 /// <summary>Tests the culture-invariant number option.</summary>
 public sealed class NumberOptionTests

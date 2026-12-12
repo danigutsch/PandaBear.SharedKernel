@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace SharedKernel.DocumentWorkflow.Tests;
+namespace SharedKernel.DocumentWorkflow.Tests.Unit;
 
 /// <summary>Supplies a neutral release-note source, a three-section template, and an in-memory artifact store.</summary>
 internal sealed class ReleaseNoteConsumer : IDocumentSource<string>, IDocumentTemplate<string>, IDocumentArtifactStore

@@ -1,7 +1,7 @@
 using System.Text;
 using SharedKernel.Testing;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Checks native zone identity, inherited TTLs, per-type data, unmanaged policy and bounded text inputs.</summary>
 public sealed class TechnitiumRecordFileTests

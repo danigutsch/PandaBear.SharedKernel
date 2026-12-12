@@ -1,6 +1,6 @@
-using static SharedKernel.DocumentWorkflow.Tests.DocumentWorkflowTestHost;
+using static SharedKernel.DocumentWorkflow.Tests.Unit.DocumentWorkflowTestHost;
 
-namespace SharedKernel.DocumentWorkflow.Tests;
+namespace SharedKernel.DocumentWorkflow.Tests.Unit;
 
 /// <summary>Verifies the structure rules of document content and the overrides it carries between revisions.</summary>
 public sealed class DocumentContentTests

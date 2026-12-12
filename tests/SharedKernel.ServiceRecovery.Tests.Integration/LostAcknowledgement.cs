@@ -1,6 +1,6 @@
 using SharedKernel.Secrets;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tests.Integration;
 
 /// <summary>Delivers a real container lifecycle action, then loses its acknowledgement exactly once.</summary>
 internal sealed class LostAcknowledgement(string operation, string container) : IToolRunner

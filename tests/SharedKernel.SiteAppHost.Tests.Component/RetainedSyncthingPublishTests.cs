@@ -4,7 +4,7 @@ using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Exercises the retained placement's public publication and activation boundary.</summary>
 public sealed class RetainedSyncthingPublishTests

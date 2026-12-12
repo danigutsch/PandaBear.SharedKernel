@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Checks readback privacy, immutable image selection and rejection of unrelated native state.</summary>
 public sealed class RecoveryDockerTests

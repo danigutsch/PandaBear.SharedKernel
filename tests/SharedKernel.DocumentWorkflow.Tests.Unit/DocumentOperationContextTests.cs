@@ -1,4 +1,4 @@
-namespace SharedKernel.DocumentWorkflow.Tests;
+namespace SharedKernel.DocumentWorkflow.Tests.Unit;
 
 /// <summary>Verifies the identifiers and time recorded with every lifecycle operation.</summary>
 public sealed class DocumentOperationContextTests

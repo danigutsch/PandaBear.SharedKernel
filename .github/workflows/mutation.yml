@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       config:
-        description: Run only this config file or shard of .config/sharedkernel-ci.json, such as tests/SharedKernel.Results.Tests/stryker-config.json or inventory-tool-3. A config file with shards runs all of them. Leave empty to run everything.
+        description: Run only this config file or shard of .config/sharedkernel-ci.json, such as tests/SharedKernel.Results.Tests.Unit/stryker-config.json or inventory-tool-3. A config file with shards runs all of them. Leave empty to run everything.
         required: false
         type: string
         default: ''

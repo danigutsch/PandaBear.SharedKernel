@@ -1,4 +1,4 @@
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves the argument checks of BLAKE2b at construction, the messages of its misuse errors, and that every working buffer takes part in the wiped state.</summary>
 public sealed class Blake2bGuardTests

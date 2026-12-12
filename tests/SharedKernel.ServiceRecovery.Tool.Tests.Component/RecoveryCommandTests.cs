@@ -1,6 +1,6 @@
 using SharedKernel.InfrastructureInventory;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Checks explicit project, custody and independent source requirements before any native operation.</summary>
 public sealed class RecoveryCommandTests

@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
-const string secretsProject = "tests/SharedKernel.Secrets.Tool.Tests/SharedKernel.Secrets.Tool.Tests.csproj";
+const string secretsProject = "tests/SharedKernel.Secrets.Tool.Tests.Component/SharedKernel.Secrets.Tool.Tests.Component.csproj";
 const string package = "age_1.2.1-1build1_amd64.deb";
 const string sha256 = "b6994be61dd9880456c36c13da5392ee4ab406763152cd86e33e430676aa8fb9";
 

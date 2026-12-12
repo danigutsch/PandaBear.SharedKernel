@@ -1,4 +1,4 @@
-namespace SharedKernel.ContentRights.Tests;
+namespace SharedKernel.ContentRights.Tests.Unit;
 
 /// <summary>Checks the bounded public credit projection and provenance preservation.</summary>
 [Trait(Testing.TestTraitNames.ScopeName, "unit")]

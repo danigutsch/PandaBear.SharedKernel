@@ -1,6 +1,6 @@
 using SharedKernel.Testing;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the declared identity provider and its dedicated PostgreSQL storage.</summary>
 public sealed class AuthentikSiteTests

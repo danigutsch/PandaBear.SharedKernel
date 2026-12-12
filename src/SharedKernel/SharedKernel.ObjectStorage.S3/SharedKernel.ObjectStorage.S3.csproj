@@ -21,7 +21,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.ObjectStorage.S3.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.ObjectStorage.S3.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

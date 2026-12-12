@@ -3,7 +3,7 @@ using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Custody.Tests;
+namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>
 /// Stands in for sops. A "ciphertext" is a plain YAML file, so a test can read what it wrote; the fake answers a key only when it is given the identity that the

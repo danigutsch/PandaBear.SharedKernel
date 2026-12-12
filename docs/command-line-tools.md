@@ -10,7 +10,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   and the [pack target](https://learn.microsoft.com/nuget/reference/msbuild-targets#pack-target). Choose an unprefixed command name that is distinct from SDK commands.
 - Executable tools live under `tools/` and libraries, analyzers, and generators under `src/SharedKernel`, whatever they
   do and whoever consumes them. `SharedKernel.Testing.CodeFixRunner` is a `PackAsTool` project, so it stays in `tools/`
-  beside the analyzers it applies; its test project is `tests/SharedKernel.Testing.CodeFixRunner.Tests`.
+  beside the analyzers it applies; its test project is `tests/SharedKernel.Testing.CodeFixRunner.Tests.Component`.
 - Candidates pack the tools named in `PackPlanner.PackagedTools`. A convention test requires every
   `PackAsTool` project in that list, except `SharedKernel.VaultManager.Tool`, which candidates do not ship.
 - `SharedKernel.CI.Tool` and `SharedKernel.RepoConfig.Tool` also run from source before a candidate exists. CI builds
@@ -273,7 +273,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
    provider, as the [tool engines ADR](adr/20261115-tool-engines-and-thin-wrappers.md) decides), and `tools/SharedKernel.<Name>.Tool` in the `SharedKernel.<Name>.Tool` namespace,
    with the packaging properties above, an unprefixed command name, the
    `PandaBear.SharedKernel.<Name>.Tool` package ID, and a `ProjectReference` to the engine. Add them and
-   `tests/SharedKernel.<Name>.Tool.Tests` to `SharedKernel.slnx`.
+   `tests/SharedKernel.<Name>.Tool.Tests.Component` to `SharedKernel.slnx`.
 2. Add the project to `PackPlanner.PackagedTools`, so candidates pack it and candidate consumption
    installs it and runs the installed command with `--help` on Linux and Windows.
 3. Add System.CommandLine's `DiagramDirective` to the root command, so consumer caller tests can parse command lines

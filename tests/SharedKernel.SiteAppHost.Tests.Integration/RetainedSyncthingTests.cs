@@ -7,7 +7,7 @@ using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.SiteAppHost.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Integration;
 
 /// <summary>Proves a dormant publication preserves the original device, native folder policy and data across replacement.</summary>
 public sealed class RetainedSyncthingTests(SyncthingFixture fixture)

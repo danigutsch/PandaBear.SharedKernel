@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
-namespace SharedKernel.Blazor.Site.Editing.Tests;
+namespace SharedKernel.Blazor.Site.Editing.Tests.Unit;
 
 /// <summary>Renders the theme editor inside an edit context, as a host's form does.</summary>
 internal static class ThemeEditorRendering

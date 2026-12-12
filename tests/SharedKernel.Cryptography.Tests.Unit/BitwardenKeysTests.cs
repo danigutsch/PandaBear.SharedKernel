@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves the master key, the server-side hash and the stretched keys against values that OpenSSL and Python computed independently.</summary>
 public sealed class BitwardenKeysTests

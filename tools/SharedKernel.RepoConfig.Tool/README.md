@@ -381,11 +381,27 @@ first line, which is then neither a keyword, a tag, nor a comment.
 
 Each seam declares a registered `sut`, its `type`, the `dependency` boundary, one or more `capabilities`, and its
 CI `lane`. Allowed types are `Unit`, `Component`, `Api`, `Contract`, `Integration`, `System`, `Architecture`,
-and `Performance`. Names use `<SUT>.Tests.<Type>`. A mixed or legacy suite can record the reason in
-`migrationException`. Inventory paths use `/` separators.
+and `Performance`. Inventory paths use `/` separators.
+
+The declared seams give a suite its name. A suite is named `<SUT>.Tests.<Type>`, with the SUT and the type of its
+seam. A suite with several seams states in `sharedExecutableReason` why they belong in one executable and takes the SUT
+of its first seam: `<SUT>.Tests.<Type>` when every seam has the same type, and `<SUT>.Tests` otherwise. A suite with
+one seam has no `sharedExecutableReason`. An unknown property is an error.
+
+```json
+{
+  "path": "tests/Widget.Tests/Widget.Tests.csproj",
+  "register": "tests/README.md",
+  "sharedExecutableReason": "The browser tests lay out the pages that the in-process tests render.",
+  "seams": [
+    { "sut": "src/Widget/Widget.csproj", "type": "Unit", "dependency": "in-process", "capabilities": ["rendering"], "lane": "browser" },
+    { "sut": "src/Widget/Widget.csproj", "type": "System", "dependency": "playwright", "capabilities": ["layout"], "lane": "browser" }
+  ]
+}
+```
 
 The command checks the Git index against the declared project paths, using the working copy for inventory content.
-Stage new files before verification. Run with `--report` for advisory diagnostics during migration. Invalid or
+Stage new files before verification. With `--report` the command prints its findings and exits 0. Invalid or
 unreadable inventory files and Git failures still return an error.
 
 To include live GitHub Project metadata, pass `--github-project`. This mode reads

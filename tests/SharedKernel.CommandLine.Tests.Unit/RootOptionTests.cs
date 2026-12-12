@@ -1,4 +1,4 @@
-namespace SharedKernel.CommandLine.Tests;
+namespace SharedKernel.CommandLine.Tests.Unit;
 
 /// <summary>Tests the shared <c>--root</c> option.</summary>
 public sealed class RootOptionTests

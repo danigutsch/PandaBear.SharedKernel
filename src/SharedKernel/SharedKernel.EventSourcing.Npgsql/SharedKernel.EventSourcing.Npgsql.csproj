@@ -31,7 +31,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="SharedKernel.EventSourcing.Npgsql.Tests" />
+    <InternalsVisibleTo Include="SharedKernel.EventSourcing.Npgsql.Tests.Integration" />
   </ItemGroup>
 
 </Project>

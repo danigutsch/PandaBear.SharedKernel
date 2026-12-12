@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using static SharedKernel.DocumentWorkflow.Tests.DocumentWorkflowTestHost;
+using static SharedKernel.DocumentWorkflow.Tests.Unit.DocumentWorkflowTestHost;
 
-namespace SharedKernel.DocumentWorkflow.Tests;
+namespace SharedKernel.DocumentWorkflow.Tests.Unit;
 
 /// <summary>Verifies artifact rendering, storage, and provenance using the release-note consumer.</summary>
 public sealed class DocumentFinalizerTests

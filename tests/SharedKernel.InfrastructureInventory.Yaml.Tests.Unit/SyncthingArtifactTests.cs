@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Checks native publisher drift that would change peer trust, data mounts or network exposure.</summary>
 public sealed class SyncthingArtifactTests

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>SharedKernel.RepoConfig.Tool.Tests.Component</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="SharedKernel.Testing.Http" />
+        <Using Include="SharedKernel.Testing" />
+        <Using Include="SharedKernel.DevContainers" />
+        <Using Include="SharedKernel.RepoConfig.Tool" />
+        <Using Include="SharedKernel.Repositories" />
+        <Using Include="SharedKernel.Repositories.GitHub" />
+        <Using Include="SharedKernel.CI.Tool.Tests" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing.Assertions/SharedKernel.Testing.Assertions.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing.Http/SharedKernel.Testing.Http.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing/SharedKernel.Testing.csproj" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing.Xunit/SharedKernel.Testing.Xunit.csproj" />
+        <ProjectReference Include="../SharedKernel.Testing.Packaging/SharedKernel.Testing.Packaging.csproj" />
+        <ProjectReference Include="..\..\tools\SharedKernel.RepoConfig.Tool\SharedKernel.RepoConfig.Tool.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.CI.Tool.Tests\ChildProcessId.cs" Link="Fixtures\ChildProcessId.cs" />
+        <None Update="Fixtures/run-fixture-script.sh" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>

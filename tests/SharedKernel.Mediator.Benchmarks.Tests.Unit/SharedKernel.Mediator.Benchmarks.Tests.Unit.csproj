@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.Mediator.Benchmarks.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.Mediator.Benchmarks.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

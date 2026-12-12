@@ -13,7 +13,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Documentation.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Documentation.Tests.Unit" />
         <None Include="NOTICE.ViajantesTurismo.txt" Pack="true" PackagePath="\" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>

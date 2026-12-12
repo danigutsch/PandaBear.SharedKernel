@@ -1,4 +1,4 @@
-namespace SharedKernel.PostgreSql.Tests;
+namespace SharedKernel.PostgreSql.Tests.Unit;
 
 /// <summary>Tests the PostgreSQL unquoted identifier rule that storage options and SQL names share.</summary>
 public sealed class PostgreSqlIdentifierTests

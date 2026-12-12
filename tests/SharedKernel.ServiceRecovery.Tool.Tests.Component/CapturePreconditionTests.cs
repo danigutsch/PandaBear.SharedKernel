@@ -1,6 +1,6 @@
 using SharedKernel.Secrets.Age;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Exercises the source writer safeguards before any archive encryption or database mutation.</summary>
 public sealed class CapturePreconditionTests

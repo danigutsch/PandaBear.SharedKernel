@@ -8,7 +8,7 @@ namespace SharedKernel.Blazor.Site.Tests;
 /// Tests the pages of a site without forms: they answer GET and HEAD, and any other method 405 with <c>Allow: GET, HEAD</c>, while the
 /// error page, which the error handlers re-execute with the failed request's method, keeps every method.
 /// </summary>
-[TestScope(TestScope.Integration)]
+[TestScope(TestScope.Component)]
 public sealed class AllowOnlyGetAndHeadTests
 {
     [Theory]

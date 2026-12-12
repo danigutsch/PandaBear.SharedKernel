@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Loads the synthetic standby artifact captured from Aspire and applies one explicit field mutation.</summary>
 internal static class AuthentikArtifactFixture

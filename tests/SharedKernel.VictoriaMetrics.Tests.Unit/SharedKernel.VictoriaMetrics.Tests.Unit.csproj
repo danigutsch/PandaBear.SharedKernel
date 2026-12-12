@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.VictoriaMetrics.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.VictoriaMetrics.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

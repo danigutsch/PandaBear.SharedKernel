@@ -1,4 +1,4 @@
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Calls Argon2id with the settings spelled out one by one, the way the specification lists them.</summary>
 internal static class Argon2idCalls

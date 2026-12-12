@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.Installer.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.Installer.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

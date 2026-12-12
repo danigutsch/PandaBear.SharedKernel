@@ -1,6 +1,6 @@
 using System.CommandLine;
 
-namespace SharedKernel.CommandLine.Tests;
+namespace SharedKernel.CommandLine.Tests.Unit;
 
 /// <summary>Tests the shared <c>--site</c> option and the verbs of a declared-state command group.</summary>
 public sealed class DeclaredStateCommandTests

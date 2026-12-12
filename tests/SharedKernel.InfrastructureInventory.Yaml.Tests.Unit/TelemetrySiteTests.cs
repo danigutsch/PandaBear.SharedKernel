@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Reads telemetry service placement, storage and secret references from a synthetic site.</summary>
 public sealed class TelemetrySiteTests

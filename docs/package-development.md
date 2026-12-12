@@ -16,7 +16,7 @@ Coverage uses the MIT-licensed `coverlet.MTP` extension, which every test projec
 --coverage` gets a Cobertura report from each selected test project. To collect Cobertura for a project, run:
 
 ```sh
-dotnet test --project tests/SharedKernel.HttpClients.Tests/SharedKernel.HttpClients.Tests.csproj -c Release --no-build --no-restore --coverlet --results-directory TestResults/coverage
+dotnet test --project tests/SharedKernel.HttpClients.Tests.Unit/SharedKernel.HttpClients.Tests.Unit.csproj -c Release --no-build --no-restore --coverlet --results-directory TestResults/coverage
 ```
 
 `tests/testconfig.json` defines the coverage filters and is copied beside test executables. It excludes test assemblies, migrations, intermediate and
@@ -152,7 +152,7 @@ Neutral capability packages reference no provider SDK: no Entity Framework Core,
 exporter, or consumer infrastructure. A provider adapter is a separate package named for the capability first and the provider second,
 `SharedKernel.<Capability>.<Provider>`, such as `SharedKernel.EventSourcing.Npgsql`, `SharedKernel.AspNetCore.RateLimiting.Redis`, or
 `SharedKernel.Domain.EntityFrameworkCore` when EF Core itself is the boundary; it may reference its neutral contracts and the SDKs its
-current integration needs. `LibraryBoundaryTests` in `tests/SharedKernel.Repository.Tests` enforces the dependency and naming rules. Add an
+current integration needs. `LibraryBoundaryTests` in `tests/SharedKernel.CI.Tool.Tests` enforces the dependency and naming rules. Add an
 adapter only for an existing neutral contract, a real integration use case, and an independent test boundary; do not create speculative
 adapters or umbrella provider packages. The host owns provider configuration, authentication, retry and timeout policy, schemas,
 migrations, read models, retention, and operational decisions.
@@ -172,7 +172,7 @@ Every packable project sets `PackageId` (`PandaBear.` plus the project name), `P
 project file, and packs it through `PackageReadmeFile`. `Directory.Build.props` supplies the MIT license expression, the repository URL, type,
 and `PublishRepositoryUrl`, so packed metadata and Source Link data come from one place. Libraries whose project name starts with `SharedKernel.`
 also pack a `snupkg` symbol package; Roslyn components (`IsRoslynComponent`) are excluded from symbol packages. Repository
-convention tests in `tests/SharedKernel.Repository.Tests` fail the build when a packable project misses any of these. Packed `.nuspec` files record the repository commit through the SDK's Source Link support, with no extra package.
+convention tests in `tests/SharedKernel.CI.Tool.Tests` fail the build when a packable project misses any of these. Packed `.nuspec` files record the repository commit through the SDK's Source Link support, with no extra package.
 
 A package that sets MSBuild properties for its consumers packs a `.props` file next to its project file as
 `buildTransitive/<PackageId>.props`, so a project that references the package only transitively also imports it, and sets
@@ -197,7 +197,7 @@ Source generators follow one contract:
   `AnalyzerReleases.Unshipped.md`.
 - A generator that ships MSBuild assets adds them under `buildTransitive`. Only the mediator generator does; the others need none.
 - Public generated API is documented or internal.
-- Every generator has a package-consumption test that restores the packed package, builds a fresh project, and finds the generated file by its hint name: mediator and integration events in `SharedKernel.Mediator.PackageConsumptionTests`, domain, results and call proxy in `GeneratorPackageConsumptionTests`, and audit trail in `SharedKernel.AuditTrail.GeneratorTests`. The results generator ships inside `PandaBear.SharedKernel.Results` and the call proxy generator inside `PandaBear.SharedKernel.Testing`, so a consumer references that package alone; neither generator has a standalone package.
+- Every generator has a package-consumption test that restores the packed package, builds a fresh project, and finds the generated file by its hint name: mediator and integration events in `SharedKernel.Mediator.Tests.Contract`, domain, results and call proxy in `GeneratorPackageConsumptionTests`, and audit trail in `SharedKernel.AuditTrail.SourceGenerator.Tests.Unit`. The results generator ships inside `PandaBear.SharedKernel.Results` and the call proxy generator inside `PandaBear.SharedKernel.Testing`, so a consumer references that package alone; neither generator has a standalone package.
 - Each generator's tests assert the hint names of the files it emits, so a rename fails a test.
 
 Convention tests check the README, the generated-file header, and `#nullable enable` for every generator project.
@@ -206,7 +206,7 @@ Convention tests check the README, the generated-file header, and `#nullable ena
 
 `tests/SharedKernel.Testing.Packaging` holds the generic helpers: `NuGetPackageBuilder`, `DotNetCli`, and
 `PackageConsumptionWorkspace`, which writes consumer projects that restore only from a local feed. Put code in that project when it knows
-nothing about one package. Add a package-specific consumer test project, such as `tests/SharedKernel.Mediator.PackageConsumptionTests`, when a
+nothing about one package. Add a package-specific consumer test project, such as `tests/SharedKernel.Mediator.Tests.Contract`, when a
 package needs its own feed contents, consumer project templates, or assertions on generated output; it creates workspaces from its feed
 fixture and keeps those templates and assertions to itself. Add no CI lane for such a project unless its measured runtime justifies one.
 

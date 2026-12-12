@@ -1,6 +1,6 @@
-using static SharedKernel.DocumentWorkflow.Tests.DocumentWorkflowTestHost;
+using static SharedKernel.DocumentWorkflow.Tests.Unit.DocumentWorkflowTestHost;
 
-namespace SharedKernel.DocumentWorkflow.Tests;
+namespace SharedKernel.DocumentWorkflow.Tests.Unit;
 
 /// <summary>Verifies that a rejected operation leaves the lineage and its audit trail unchanged.</summary>
 public sealed class DocumentLineageRejectionTests

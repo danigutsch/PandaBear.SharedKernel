@@ -1,7 +1,7 @@
 using SharedKernel.Aspire.Hosting.Forgejo.Testing;
 using SharedKernel.IntegrationTesting;
 
-namespace SharedKernel.Aspire.Hosting.Forgejo.Tests;
+namespace SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration;
 
 /// <summary>Checks an authenticated Git blob after restart, backup and recovery into a fresh service.</summary>
 public sealed class ForgejoRecoveryTests

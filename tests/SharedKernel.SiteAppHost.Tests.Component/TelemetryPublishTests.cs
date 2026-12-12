@@ -1,7 +1,7 @@
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Exercises the native Compose publisher with the site's metrics and journal declarations.</summary>
 public sealed class TelemetryPublishTests

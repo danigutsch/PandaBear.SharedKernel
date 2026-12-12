@@ -3,7 +3,7 @@ using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Provides independently scripted native responses and captures credential-safe argument boundaries.</summary>
 internal sealed class ScriptedDocker(string directory, params string[] responses) : IToolRunner

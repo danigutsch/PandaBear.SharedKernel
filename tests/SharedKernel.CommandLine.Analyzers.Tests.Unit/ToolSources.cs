@@ -1,4 +1,4 @@
-namespace SharedKernel.CommandLine.Analyzers.Tests;
+namespace SharedKernel.CommandLine.Analyzers.Tests.Unit;
 
 /// <summary>Source fixtures for the thin tool wrapper analyzer tests.</summary>
 internal static class ToolSources

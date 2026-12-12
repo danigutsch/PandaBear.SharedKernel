@@ -1,6 +1,6 @@
 using SharedKernel.ConfigurationFiles.Yaml;
 
-namespace SharedKernel.Custody.Tests;
+namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>Proves the one root check of every versioned declaration: exact keys and the plain scalar <c>version: 1</c>.</summary>
 public sealed class DeclarationRootTests

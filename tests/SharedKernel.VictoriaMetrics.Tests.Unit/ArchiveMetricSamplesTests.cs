@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SharedKernel.VictoriaMetrics.Tests;
+namespace SharedKernel.VictoriaMetrics.Tests.Unit;
 
 /// <summary>Checks native account identity, finite values and duplicate evidence at the provider boundary.</summary>
 public sealed class ArchiveMetricSamplesTests

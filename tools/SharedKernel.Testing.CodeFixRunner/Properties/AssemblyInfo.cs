@@ -1,3 +1,3 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("SharedKernel.Testing.CodeFixRunner.Tests")]
+[assembly: InternalsVisibleTo("SharedKernel.Testing.CodeFixRunner.Tests.Component")]

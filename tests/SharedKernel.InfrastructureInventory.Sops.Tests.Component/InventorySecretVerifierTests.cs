@@ -1,8 +1,8 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
-using static SharedKernel.InfrastructureInventory.Sops.Tests.SopsInventoryFixture;
+using static SharedKernel.InfrastructureInventory.Sops.Tests.Component.SopsInventoryFixture;
 
-namespace SharedKernel.InfrastructureInventory.Sops.Tests;
+namespace SharedKernel.InfrastructureInventory.Sops.Tests.Component;
 
 /// <summary>Checks read-only verification against SOPS ciphertext made for throwaway public recipients.</summary>
 public sealed class InventorySecretVerifierTests

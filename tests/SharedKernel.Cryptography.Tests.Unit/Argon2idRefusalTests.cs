@@ -1,4 +1,4 @@
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves that Argon2id refuses every parameter outside the RFC or the declared limits, exactly at the boundary, before it allocates.</summary>
 public sealed class Argon2idRefusalTests

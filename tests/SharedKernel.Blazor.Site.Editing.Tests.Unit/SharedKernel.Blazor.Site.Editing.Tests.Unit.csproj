@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.Blazor.Site.Editing.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.Blazor.Site.Editing.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Verifies that every approved standby role, file, native process and data dependency is bound by the site.</summary>
 public sealed class AuthentikArtifactTests

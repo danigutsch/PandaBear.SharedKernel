@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Testing;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the distinct existing-identity placement through the normal versioned site reader.</summary>
 public sealed class RetainedSyncthingSiteTests

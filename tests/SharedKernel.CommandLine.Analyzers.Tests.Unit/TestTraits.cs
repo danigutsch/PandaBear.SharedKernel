@@ -1,4 +1,4 @@
-namespace SharedKernel.CommandLine.Analyzers.Tests;
+namespace SharedKernel.CommandLine.Analyzers.Tests.Unit;
 
 /// <summary>Trait values that tag the command-line analyzer tests by component and capability.</summary>
 internal static class TestTraits

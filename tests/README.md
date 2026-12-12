@@ -11,17 +11,17 @@ Coverage uses the existing `coverlet.MTP` extension; collection and its limits a
 The [test inventory](../.config/test-taxonomy.json) declares the owner and expected test types for tracked source and
 tool projects. Each test suite declares the projects and seams it exercises and the applicable CI slice.
 The [coverage policy](../docs/TEST_GUIDELINES.md) explains how to classify analyzer, generator, code-fix, package,
-and provider tests. Use `<SUT>.Tests.<Type>` for new suites and record the reason when a legacy or mixed suite
-needs a migration exception.
+and provider tests, and [defines the test types](../docs/TEST_GUIDELINES.md#test-types-and-project-names). A suite is named
+`<SUT>.Tests.<Type>`. A suite with several seams states why they belong in one executable.
 
-Run the same advisory check as repository quality after the Release build.
+Run the same check as repository quality after the Release build.
 
 ```sh
-dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-test-taxonomy --report
+dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-test-taxonomy
 ```
 
 Stage new files first so the Git index includes them. The [command reference](../tools/SharedKernel.RepoConfig.Tool/README.md#test-taxonomy)
-describes the schema and strict validation mode.
+describes the schema and the naming rule.
 
 `SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` creates a private Git repository through a disposable Forgejo
 instance. It reads the stored Git blob after restart and again through a second instance recovered from a logical
@@ -53,7 +53,7 @@ field paths and where a save's rule errors land.
 `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` runs the Redis fixed-window store on a real Redis server: atomic counts
 from two connections, window expiry, the outage translation, and the shared remote-IP policy in two in-process replicas whose keys
 never hold a client address. The partition limiter, its fallback and its telemetry are tested in process in
-`SharedKernel.AspNetCore.RateLimiting.Tests`.
+`SharedKernel.AspNetCore.RateLimiting.Tests.Component`.
 
 `SharedKernel.InfrastructureInventory.Tests.Unit` validates network addresses, host roles, hardware requirements and deterministic Ansible inventory rendering.
 `SharedKernel.InfrastructureInventory.Sops.Tests.Component` checks encrypted files from a synthetic repository against its declared recipients.
@@ -73,8 +73,8 @@ the `Large` category so that mutation runs can leave them out while normal runs 
 
 ## Shared test services
 
-`SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;
-`SharedKernel.Aspire.Hosting.Umami.Tests` needs Umami with a website; `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` needs
+`SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests.Integration` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;
+`SharedKernel.Aspire.Hosting.Umami.Tests.Integration` needs Umami with a website; `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` needs
 Redis. Their fixtures start nothing until a test needs the service, and then borrow it or start one of their own (see
 `SharedKernel.Npgsql.Testing/README.md`, `SharedKernel.Aspire.Hosting.Umami.Testing/README.md` and `SharedKernel.Redis.Testing/README.md`). The assemblies stay separate and run in parallel.
 

@@ -1,4 +1,4 @@
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Checks, with seeded random inputs, the properties that make a password hash a hash: determinism, length, and sensitivity to every input bit and parameter.</summary>
 public sealed class Argon2idPropertyTests

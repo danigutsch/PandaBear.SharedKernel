@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 
-namespace SharedKernel.VictoriaMetrics.Tests;
+namespace SharedKernel.VictoriaMetrics.Tests.Unit;
 
 /// <summary>Provides synthetic native instant query responses.</summary>
 internal static class MetricsResponses

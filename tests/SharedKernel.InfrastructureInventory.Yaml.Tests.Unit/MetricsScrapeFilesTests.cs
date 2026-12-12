@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Testing;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Validates immutable native file inputs, independent credential bindings and bounded reads.</summary>
 public sealed class MetricsScrapeFilesTests

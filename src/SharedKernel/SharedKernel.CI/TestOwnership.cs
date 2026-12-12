@@ -56,18 +56,11 @@ internal static class TestOwnership
 
     /// <summary>
     /// Returns the source project that a test project name gives: <c>X.Tests</c> and <c>X.Tests.&lt;Type&gt;</c> give
-    /// <c>X</c> (so <c>X.Analyzers.Tests</c> gives <c>X.Analyzers</c>), and <c>X.GeneratorTests</c> gives
-    /// <c>X.SourceGenerator</c>. Any other name gives <see langword="null"/>.
+    /// <c>X</c>, so <c>X.Analyzers.Tests.Unit</c> gives <c>X.Analyzers</c>. Any other name gives <see langword="null"/>.
     /// </summary>
     private static string? NamedSourceProject(string testProject)
     {
-        const string Generator = ".GeneratorTests";
         const string Tests = ".Tests";
-        if (testProject.EndsWith(Generator, StringComparison.Ordinal))
-        {
-            return testProject[..^Generator.Length] + ".SourceGenerator";
-        }
-
         if (testProject.EndsWith(Tests, StringComparison.Ordinal))
         {
             return testProject[..^Tests.Length];

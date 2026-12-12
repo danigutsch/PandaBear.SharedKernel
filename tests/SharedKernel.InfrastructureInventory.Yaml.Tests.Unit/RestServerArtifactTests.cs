@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Checks that publishing and applying a review cannot change repository isolation or credential custody.</summary>
 public sealed class RestServerArtifactTests

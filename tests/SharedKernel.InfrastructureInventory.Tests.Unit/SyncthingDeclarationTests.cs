@@ -1,6 +1,6 @@
 using SharedKernel.Results;
 
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Checks device trust, listener ownership, path and per-folder membership for file synchronization.</summary>
 public sealed class SyncthingDeclarationTests

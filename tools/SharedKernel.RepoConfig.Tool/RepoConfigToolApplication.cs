@@ -468,7 +468,7 @@ internal static class RepoConfigToolApplication
         return 1;
     }
 
-    /// <summary>Checks the test taxonomy, with optional advisory reporting during project migration.</summary>
+    /// <summary>Checks the test taxonomy, with optional advisory reporting.</summary>
     public static async Task<int> VerifyTestTaxonomy(
         string rootPath, bool report, bool githubProject, HttpClient? httpClient, TextWriter output, TextWriter error, CancellationToken ct)
     {

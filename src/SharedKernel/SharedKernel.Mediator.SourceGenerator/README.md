@@ -95,7 +95,7 @@ can shift absolute timings, so compare trends more than raw milliseconds.
 ## See Also
 
 - [SharedKernel.Mediator.Abstractions](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Abstractions/README.md)
-- [SharedKernel.Mediator.GeneratorTests](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tests/SharedKernel.Mediator.GeneratorTests/README.md)
+- [SharedKernel.Mediator.SourceGenerator.Tests.Unit](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tests/SharedKernel.Mediator.SourceGenerator.Tests.Unit/README.md)
 
 ## Package identity and availability
 

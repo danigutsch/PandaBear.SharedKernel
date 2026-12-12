@@ -1,4 +1,4 @@
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves BLAKE2b against the RFC 7693 vector and an independent implementation, and its argument and wiping rules.</summary>
 public sealed class Blake2bTests

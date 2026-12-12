@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Validates ownership of resources, identities and portable blueprint paths.</summary>
 public sealed class AuthentikDeclarationTests

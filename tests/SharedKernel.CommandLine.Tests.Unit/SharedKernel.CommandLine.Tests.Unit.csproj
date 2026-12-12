@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.CommandLine.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.CommandLine.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

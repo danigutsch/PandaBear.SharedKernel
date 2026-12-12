@@ -1,6 +1,6 @@
 using SharedKernel.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Integration;
 
 /// <summary>Checks that persistent storage stays intact when native certificate and key validation fails.</summary>
 public sealed class SyncthingIdentityTests(SyncthingFixture fixture)

@@ -5,7 +5,7 @@ using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Processes;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tests.Integration;
 
 /// <summary>Uses the normal command parser for capture, fencing, failed target checks, restoration and independent verification.</summary>
 internal sealed class SiteRecoveryCommands(string handover)

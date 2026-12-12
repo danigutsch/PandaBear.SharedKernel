@@ -534,8 +534,7 @@ mode and `--report` are separate options.
 With `coverage.ownership`, each report is attributed to the test project named by the directory two levels above it
 (the `<test project>/<target framework>/<report>` layout of `run --coverage`); a report elsewhere fails the check. A test
 project owns the source project (nearest `.csproj` above the file) that its name gives: `X.Tests` and `X.Tests.<Type>`,
-such as `X.Tests.Unit`, own `X`, so `X.Analyzers.Tests` owns `X.Analyzers`, and `X.GeneratorTests` owns
-`X.SourceGenerator`. `owners` adds files, and `nonOwners` removes a test project. Hits from other test projects never
+such as `X.Tests.Unit`, own `X`, so `X.Analyzers.Tests.Unit` owns `X.Analyzers`. `owners` adds files, and `nonOwners` removes a test project. Hits from other test projects never
 count; the changed lines that only they hit are listed as `incidentalOnly` in the evidence. A changed file that no owning
 test project reports fails the check unless the symbols show it without executable code. `coverage measure-staged` does
 not apply ownership: it counts every report.
@@ -826,7 +825,7 @@ dotnet tool run ci -- run-mutation-tests
 
 Runs Stryker.NET with each `mutation.configFiles` entry, in order, and stops at the first run that fails. `--config`
 runs only the entry written exactly as `mutation.configFiles` lists it, such as
-`tests/SharedKernel.Results.Tests/stryker-config.json`; a path that is not an entry fails before anything runs, so a typo
+`tests/SharedKernel.Results.Tests.Unit/stryker-config.json`; a path that is not an entry fails before anything runs, so a typo
 cannot skip a run unnoticed. `--shard` runs the `mutation.shards` entry of that name: its config file with each of its `mutate` globs passed as `--mutate`, which replaces the config's own `mutate` list, so one large config can run as several jobs. `--config` and `--shard` cannot be combined, and a run with neither ignores `shards`. The selected config files must exist before anything runs. Unless `<root>/TestResults/tools/dotnet-stryker/<strykerVersion>` already holds
 `dotnet-stryker`, the command first runs `dotnet tool install dotnet-stryker --version <strykerVersion> --tool-path
 <that directory>` from the root. The tool stays out of the tool manifest, so other tool restores never download it, and

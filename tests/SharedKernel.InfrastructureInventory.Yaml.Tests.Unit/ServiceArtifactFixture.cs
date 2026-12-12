@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Synthetic placement behind the native Compose artifact used by these tests.</summary>
 internal static class ServiceArtifactFixture

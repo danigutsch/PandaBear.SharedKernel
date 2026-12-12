@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.CI.Forgejo.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.CI.Forgejo.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,4 +1,4 @@
-namespace SharedKernel.Review.Tests;
+namespace SharedKernel.Review.Tests.Unit;
 
 /// <summary>Verifies replay of persisted review evidence.</summary>
 public sealed class ReviewHistorySnapshotTests

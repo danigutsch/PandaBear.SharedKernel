@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Repositories.GitHub.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Repositories.GitHub.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

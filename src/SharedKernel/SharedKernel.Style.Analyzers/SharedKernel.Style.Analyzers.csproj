@@ -20,7 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Style.Analyzers.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Style.Analyzers.Tests.Unit" />
         <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
         <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
         <None Update="GovernedLiterals.txt" Pack="true" PackagePath="governance/" />

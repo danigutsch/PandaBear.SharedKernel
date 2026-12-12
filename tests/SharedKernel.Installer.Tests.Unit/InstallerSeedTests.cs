@@ -1,7 +1,7 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 
-namespace SharedKernel.Installer.Tests;
+namespace SharedKernel.Installer.Tests.Unit;
 
 /// <summary>Exercises the public and per-installation projections using synthetic site templates.</summary>
 public sealed class InstallerSeedTests

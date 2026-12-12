@@ -1,0 +1,146 @@
+namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+
+/// <summary>
+/// Tests how the text-encoding verifier handles misbehaving, hanging, and spoofed Git processes.
+/// </summary>
+[Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
+[Collection(RepoConfigToolEnvironmentGroup.Name)]
+public sealed class TextEncodingProcessTests
+{
+    [UnixFact]
+    public async Task Oversized_attribute_output_fails_without_hanging()
+    {
+        // Arrange
+        using var repository = new TemporaryGitRepository();
+        await repository.Initialize(TestContext.Current.CancellationToken);
+        repository.WriteText("valid.txt", "valid\n");
+        await repository.Stage("valid.txt", TestContext.Current.CancellationToken);
+
+        // The shim exits once it has written its 65 MiB, so only a verifier that stops reading the output over its limit and then
+        // waits for the shim to exit can hang. The guard only ends such a hang; a tight bound fails a correct verifier on a loaded host.
+        using var hangGuard = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        hangGuard.CancelAfter(TimeSpan.FromMinutes(2));
+        Dictionary<string, string?> environment = new(StringComparer.Ordinal)
+        {
+            ["PATH"] = repository.CreateGitShim(),
+            ["TEXT_ENCODING_GIT_SHIM_MODE"] = "oversized-attributes"
+        };
+
+        // Act
+        var result = await repository.RunCommand(
+            ["verify-text-encoding", "--root", repository.RootPath],
+            hangGuard.Token,
+            environment: environment);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardError.ShouldContain("Git attribute inspection failed.", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("malformed-blob", "Git blob inspection failed.")]
+    [InlineData("oversized-blob", "Blob exceeds the 64 MiB text scan limit.")]
+    public async Task First_blob_protocol_failures_stop_before_later_requests_without_hanging(string mode, string expectedMessage)
+    {
+        // Arrange
+        using var repository = new TemporaryGitRepository();
+        await repository.Initialize(TestContext.Current.CancellationToken);
+        repository.WriteText("first.txt", "valid\n");
+        repository.WriteText("later.txt", "valid\n");
+        await repository.Stage("first.txt", TestContext.Current.CancellationToken);
+        await repository.Stage("later.txt", TestContext.Current.CancellationToken);
+        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        Dictionary<string, string?> environment = new(StringComparer.Ordinal)
+        {
+            ["PATH"] = repository.CreateGitShim(),
+            ["TEXT_ENCODING_GIT_SHIM_MODE"] = mode
+        };
+
+        // Act
+        var result = await repository.RunCommand(
+            ["verify-text-encoding", "--root", repository.RootPath],
+            watchdog.Token,
+            environment: environment);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardError.ShouldContain(expectedMessage, StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    public async Task Cancellation_stops_a_hanging_blob_process()
+    {
+        // Arrange
+        using var repository = new TemporaryGitRepository();
+        await repository.Initialize(TestContext.Current.CancellationToken);
+        repository.WriteText("valid.txt", "valid\n");
+        await repository.Stage("valid.txt", TestContext.Current.CancellationToken);
+        using var gitPath = new EnvironmentVariableScope("PATH", repository.CreateGitShim());
+        using var shimMode = new EnvironmentVariableScope("TEXT_ENCODING_GIT_SHIM_MODE", "hanging-blob");
+        using var globalConfig = new EnvironmentVariableScope("GIT_CONFIG_GLOBAL", TestGit.Environment["GIT_CONFIG_GLOBAL"]);
+        using var systemConfig = new EnvironmentVariableScope("GIT_CONFIG_NOSYSTEM", TestGit.Environment["GIT_CONFIG_NOSYSTEM"]);
+        using var systemAttrs = new EnvironmentVariableScope("GIT_ATTR_NOSYSTEM", TestGit.Environment["GIT_ATTR_NOSYSTEM"]);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+
+        // Act
+        var exitCode = await RepoConfigToolRunner.Run(
+            ["verify-text-encoding", "--root", repository.RootPath],
+            output, error, repository.RootPath, cancellation.Token);
+
+        // Assert
+        exitCode.ShouldBe(1);
+        cancellation.IsCancellationRequested.ShouldBeTrue();
+        output.ToString().ShouldBe(string.Empty);
+        error.ToString().ShouldBe(string.Empty);
+    }
+
+    [UnixFact]
+    public async Task Blob_process_that_ignores_closed_input_is_bounded_and_stopped()
+    {
+        // Arrange
+        using var repository = new TemporaryGitRepository();
+        await repository.Initialize(TestContext.Current.CancellationToken);
+        repository.WriteText("valid.txt", "valid\n");
+        await repository.Stage("valid.txt", TestContext.Current.CancellationToken);
+        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        Dictionary<string, string?> environment = new(StringComparer.Ordinal)
+        {
+            ["PATH"] = repository.CreateGitShim(),
+            ["TEXT_ENCODING_GIT_SHIM_MODE"] = "lingering-blob"
+        };
+
+        // Act
+        var result = await repository.RunCommand(
+            ["verify-text-encoding", "--root", repository.RootPath],
+            watchdog.Token,
+            environment: environment);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardError.ShouldContain("Git blob inspection failed.", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    public async Task Verify_text_encoding_ignores_repository_local_git_from_relative_path_entries()
+    {
+        // Arrange
+        using var repository = new TemporaryGitRepository();
+        await repository.Initialize(TestContext.Current.CancellationToken);
+        repository.WriteBytes("invalid.txt", [0xFF]);
+        await repository.Stage("invalid.txt", TestContext.Current.CancellationToken);
+        var fakeGit = await RepositoryLocalGit.Create(repository.RootPath, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await repository.RunCommand(
+            ["verify-text-encoding", "--root", repository.RootPath],
+            TestContext.Current.CancellationToken,
+            environment: fakeGit.EnvironmentVariables);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardError.ShouldContain("invalid.txt: Is not valid UTF-8.", StringComparison.Ordinal);
+        fakeGit.Ran.ShouldBeFalse("Git resolves only from absolute PATH entries, so the repository-local fake never runs.");
+    }
+}

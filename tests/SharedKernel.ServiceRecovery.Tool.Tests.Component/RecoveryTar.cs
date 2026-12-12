@@ -1,6 +1,6 @@
 using System.Formats.Tar;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Produces synthetic test tar files with a prescribed member list.</summary>
 internal static class RecoveryTar

@@ -1,6 +1,6 @@
-using static SharedKernel.DocumentWorkflow.Tests.DocumentWorkflowTestHost;
+using static SharedKernel.DocumentWorkflow.Tests.Unit.DocumentWorkflowTestHost;
 
-namespace SharedKernel.DocumentWorkflow.Tests;
+namespace SharedKernel.DocumentWorkflow.Tests.Unit;
 
 /// <summary>Verifies that stored lineage state restores only when its records agree.</summary>
 public sealed class DocumentLineageSnapshotTests
