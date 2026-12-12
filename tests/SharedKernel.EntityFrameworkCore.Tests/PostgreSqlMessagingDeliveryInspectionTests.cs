@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.Time.Testing;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
@@ -63,48 +62,6 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         recovered.Retained.NextAttemptAt.ShouldBeNull();
         recovered.StoredWorkflowId.ShouldBe(workflowId);
         recovered.StoredErrorLength.ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Workflow_correlation_expansion_keeps_legacy_rows_and_old_column_writes_compatible()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct, initializeLegacy: true);
-        var workflowId = Guid.CreateVersion7();
-        var historicalId = await scenario.SeedLegacyDelivery(Consumer, Cutoff, workflowId, ct);
-        var filter = new IntegrationEventDeliveryFilter(null, null, Cutoff) { WorkflowCorrelationId = workflowId };
-
-        // Act
-        var migration = await scenario.ExpandWorkflowCorrelation(ct);
-        var oldWriterId = await scenario.SeedLegacyDelivery(Consumer, Cutoff.AddMinutes(1), extensionWorkflowId: null, ct);
-        var current = await scenario.SeedOutbox(Cutoff.AddMinutes(2), ct, workflowCorrelationId: workflowId);
-        await scenario.SeedTransport(Consumer, Cutoff.AddMinutes(2), ct,
-            eventId: current.EventId, extensionAttributesJson: current.ExtensionAttributesJson);
-        var allOutbox = await scenario.InspectOutbox(default, 10, null, ct);
-        var allTransport = await scenario.InspectTransport(Consumer, default, 10, null, ct);
-        var correlatedOutbox = await scenario.InspectOutbox(filter, 10, null, ct);
-        var correlatedTransport = await scenario.InspectTransport(Consumer, filter, 10, null, ct);
-
-        // Assert
-        migration.Count.ShouldBe(4);
-        var columns = migration.OfType<AddColumnOperation>().ToArray();
-        columns.Length.ShouldBe(2);
-        columns.All(column => column.Name == "WorkflowCorrelationId" && column.ColumnType == "uuid"
-            && column.IsNullable && column.DefaultValue == null && column.DefaultValueSql == null).ShouldBeTrue();
-        var indexes = migration.OfType<CreateIndexOperation>().ToArray();
-        indexes.ShouldHaveSingleItem(index => index.Table == "operations_outbox").Columns
-            .ShouldBe(["WorkflowCorrelationId", "EnqueuedAt", "Id"]);
-        indexes.ShouldHaveSingleItem(index => index.Table == "operations_transport").Columns
-            .ShouldBe(["ConsumerName", "WorkflowCorrelationId", "ReceivedAt", "Id"]);
-        allOutbox.Entries.Count.ShouldBe(3);
-        allTransport.Entries.Count.ShouldBe(3);
-        allOutbox.Entries.ShouldHaveSingleItem(row => row.EventId == historicalId).WorkflowCorrelationId.ShouldBeNull();
-        allOutbox.Entries.ShouldHaveSingleItem(row => row.EventId == oldWriterId).WorkflowCorrelationId.ShouldBeNull();
-        allTransport.Entries.ShouldHaveSingleItem(row => row.EventId == historicalId).WorkflowCorrelationId.ShouldBeNull();
-        allTransport.Entries.ShouldHaveSingleItem(row => row.EventId == oldWriterId).WorkflowCorrelationId.ShouldBeNull();
-        correlatedOutbox.Entries.ShouldHaveSingleItem().EventId.ShouldBe(current.EventId);
-        correlatedTransport.Entries.ShouldHaveSingleItem().EventId.ShouldBe(current.EventId);
     }
 
     [Fact]

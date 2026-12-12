@@ -173,6 +173,10 @@ Source generators follow one contract:
 - Each generator owns one diagnostic ID prefix: `AUDIT` (audit trail), `SKMDL` (domain models), `SKMED` (mediator), `SKMSG`
   (integration events), and `SKPRX` (call proxy). A generator that reports no diagnostics, such as the results error catalog, has no prefix and no
   `AnalyzerReleases` files. Shipped and unshipped IDs go in `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md`.
+  Every analyzer or generator project that declares diagnostics includes both files as `AdditionalFiles`: the Roslyn release
+  tracking rules (RS2000 to RS2008) check rule IDs only when both files are present. A code-fix project declares no diagnostics
+  and carries neither file. Nothing has shipped, so every `AnalyzerReleases.Shipped.md` is empty and every rule is listed in
+  `AnalyzerReleases.Unshipped.md`.
 - A generator that ships MSBuild assets adds them under `buildTransitive`. Only the mediator generator does; the others need none.
 - Public generated API is documented or internal.
 - Every generator has a package-consumption test that restores the packed package, builds a fresh project, and finds the generated file by its hint name: mediator and integration events in `SharedKernel.Mediator.PackageConsumptionTests`, domain, results and call proxy in `GeneratorPackageConsumptionTests`, and audit trail in `SharedKernel.AuditTrail.GeneratorTests`. The results generator ships inside `PandaBear.SharedKernel.Results` and the call proxy generator inside `PandaBear.SharedKernel.Testing`, so a consumer references that package alone; neither generator has a standalone package.

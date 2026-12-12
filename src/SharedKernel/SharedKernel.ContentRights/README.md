@@ -76,7 +76,7 @@ rights each have distinct kinds. These can carry a supplied statement and its so
 A missing rights declaration records `Unknown`. An explicit Creative Commons kind without a terms
 URL remains incomplete with a missing version and canonical terms URL.
 
-For a legacy record that only has an attribution string or copyright notice, copy the supplied
+For a record that only has an attribution string or copyright notice, copy the supplied
 values to `CreditLine` and `CopyrightNotice`. Leave `License` unset unless the caller has
 evidence of an actual declaration. A source from Creative Commons, an empty copyright notice,
 and a credit such as "via Creative Commons" leave the rights unknown.

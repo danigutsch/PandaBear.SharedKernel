@@ -113,12 +113,14 @@ public sealed class FileSystemObjectStore : IObjectStore
     }
 
     /// <summary>Lists files in ordinal key order, excluding symbolic links and reserved temporary files.</summary>
+    /// <exception cref="ArgumentNullException">The prefix is null.</exception>
     /// <exception cref="ArgumentException">The prefix is invalid.</exception>
     /// <exception cref="OperationCanceledException">The listing was canceled.</exception>
     public ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct) =>
         ValueTask.FromResult<IReadOnlyList<string>>([.. Files(prefix, ct).Select(item => item.Key)]);
 
     /// <summary>Lists files as observed with their last modification time and in ordinal key order.</summary>
+    /// <exception cref="ArgumentNullException">The prefix is null.</exception>
     /// <exception cref="ArgumentException">The prefix is invalid.</exception>
     /// <exception cref="OperationCanceledException">The listing was canceled.</exception>
     public ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct) =>
@@ -211,6 +213,7 @@ public sealed class FileSystemObjectStore : IObjectStore
     private IEnumerable<(string Key, FileInfo File)> Files(string prefix, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(prefix);
         var selectedPrefix = ObjectStoragePrefix.From(prefix, options.MaxKeyLength).Value;
         var folder = new DirectoryInfo(root);
         if (!folder.Exists)

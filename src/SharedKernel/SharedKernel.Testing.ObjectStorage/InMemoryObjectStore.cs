@@ -353,6 +353,7 @@ public sealed class InMemoryObjectStore : IObjectStore
     /// <param name="prefix">The prefix; empty or <see langword="null" /> lists every key.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The matching keys.</returns>
+    /// <exception cref="ArgumentNullException">The prefix is null.</exception>
     /// <exception cref="ArgumentException">The prefix is invalid.</exception>
     public async ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct) => await Complete<IReadOnlyList<string>>(() =>
     {
@@ -364,6 +365,7 @@ public sealed class InMemoryObjectStore : IObjectStore
     /// <param name="prefix">The prefix; empty or <see langword="null" /> lists every object.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The matching objects with their modification times.</returns>
+    /// <exception cref="ArgumentNullException">The prefix is null.</exception>
     /// <exception cref="ArgumentException">The prefix is invalid.</exception>
     public async ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct) => await Complete<IReadOnlyList<ObjectInventoryItem>>(() =>
     {
@@ -505,10 +507,10 @@ public sealed class InMemoryObjectStore : IObjectStore
             ? baseUri
             : new Uri(baseUri.OriginalString + "/", baseUri.IsAbsoluteUri ? UriKind.Absolute : UriKind.Relative);
 
-    private StoredObject[] List(ObjectStoreOperation operation, string? prefix, CancellationToken ct)
+    private StoredObject[] List(ObjectStoreOperation operation, string prefix, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        prefix ??= string.Empty;
+        ArgumentNullException.ThrowIfNull(prefix);
         if (!ObjectStoragePrefix.TryFrom(prefix, out _, maxObjectKeyLength))
         {
             throw new ArgumentException("Object prefix must be relative and must not include dot segments.", nameof(prefix));

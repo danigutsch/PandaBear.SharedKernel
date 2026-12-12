@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace SharedKernel.Repository.Tests;
 
-/// <summary>Verifies routine matching between legacy and current metric reports.</summary>
+/// <summary>Verifies routine matching between two metric reports.</summary>
 public sealed class CodeMetricsComparisonTests
 {
     [Fact]
@@ -11,8 +11,8 @@ public sealed class CodeMetricsComparisonTests
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         const string baseline = """
-            [{"routines":[
-            {"name":"M","file":"a.cs","line":2,"cognitiveComplexity":1,"branchComplexity":2},
+            [{"fileLocal":false,"routines":[{"name":"M","file":"a.cs","line":2,"cognitiveComplexity":1,"branchComplexity":2}]},
+            {"fileLocal":true,"routines":[
             {"name":"F","file":"a.cs","line":3,"cognitiveComplexity":0,"branchComplexity":1},
             {"name":"F","file":"b.cs","line":4,"cognitiveComplexity":0,"branchComplexity":1}]}]
             """;
@@ -37,17 +37,18 @@ public sealed class CodeMetricsComparisonTests
         changes[2].GetProperty("branchDelta").GetInt32().ShouldBe(1);
     }
 
-    [Fact]
-    public async Task Comparing_an_ambiguous_legacy_signature_requests_new_measurements()
+    [Theory]
+    [InlineData("""[{"routines":[{"name":"M","file":"a.cs","line":2,"cognitiveComplexity":1,"branchComplexity":2}]}]""", "fileLocal")]
+    [InlineData("""
+        [{"fileLocal":false,"routines":[
+        {"name":"M","file":"a.cs","line":2,"cognitiveComplexity":1,"branchComplexity":2},
+        {"name":"M","file":"a.cs","line":3,"cognitiveComplexity":0,"branchComplexity":1}]}]
+        """, "repeats")]
+    public async Task Comparing_a_report_that_is_not_a_measurement_of_this_tool_fails(string report, string reason)
     {
         // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
-        const string report = """
-            [{"fileLocal":false,"routines":[
-            {"name":"M<T>(T?)","file":"a.cs","line":2,"cognitiveComplexity":1,"branchComplexity":2},
-            {"name":"M<T>(T?)","file":"a.cs","line":3,"cognitiveComplexity":0,"branchComplexity":1}]}]
-            """;
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
 
         // Act
@@ -55,7 +56,8 @@ public sealed class CodeMetricsComparisonTests
 
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
-        result.Error.ShouldContain("Re-measure", StringComparison.Ordinal);
+        result.Error.ShouldContain(reason, StringComparison.Ordinal);
+        File.Exists(Path.Combine(scope.Path, "changes")).ShouldBeFalse();
     }
 
     [Theory]
