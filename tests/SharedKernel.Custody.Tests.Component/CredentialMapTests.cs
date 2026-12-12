@@ -1,4 +1,4 @@
-namespace SharedKernel.Inventory.Tool.Tests.Component;
+namespace SharedKernel.Custody.Tests;
 
 /// <summary>Proves that the credentials document is validated completely and names only sources, never values.</summary>
 public sealed class CredentialMapTests

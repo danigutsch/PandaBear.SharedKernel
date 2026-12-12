@@ -3,7 +3,7 @@ using System.CommandLine;
 namespace SharedKernel.Custody;
 
 /// <summary>The two options that every command takes to read credentials and rosters from the site's encrypted store.</summary>
-internal sealed class CustodyOptions
+public sealed class CustodyOptions
 {
     /// <summary>Gets the option that names the credentials document.</summary>
     internal Option<string> Credentials { get; } = new("--credentials")
@@ -22,8 +22,11 @@ internal sealed class CustodyOptions
     /// <summary>Adds both options to the root and wraps every command so that its run reads from the store.</summary>
     /// <param name="root">The complete command tree.</param>
     /// <param name="tools">The programs that read the store.</param>
-    internal void Attach(Command root, SiteStoreTools tools)
+    /// <exception cref="ArgumentNullException"><paramref name="root"/> or <paramref name="tools"/> is <see langword="null"/>.</exception>
+    public void Attach(Command root, SiteStoreTools tools)
     {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(tools);
         root.Options.Add(Credentials);
         root.Options.Add(Identity);
         Wrap(root, tools);

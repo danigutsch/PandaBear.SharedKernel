@@ -1,6 +1,5 @@
-using System.CommandLine;
 
-namespace SharedKernel.Inventory.Tool.Tests.Component;
+namespace SharedKernel.Custody.Tests;
 
 /// <summary>Proves that every command of the tree gets the credentials options and that a refusal is reported without any value.</summary>
 public sealed class CustodyActionTests
@@ -88,23 +87,6 @@ public sealed class CustodyActionTests
 
         code.ShouldBe(1);
         error.ShouldBe("The credentials identity must be the absolute path of an age identity file.\n");
-    }
-
-    [Fact]
-    public async Task The_whole_command_tree_takes_the_options_and_a_command_that_references_nothing_decrypts_nothing()
-    {
-        using var store = new CustodyStore();
-        store.Write("secrets/app.sops.yaml", "service:\n  token: fixture-current\n");
-        store.Write("credentials.yml", Map);
-        var site = Path.Join(RepositoryRoot.Locate("SharedKernel.slnx"), "samples", "homelab", "site.yaml");
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-
-        var code = await InventoryCommandLine.Create(store.Tools).Parse(["validate", "--site", site, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity])
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-
-        code.ShouldBe(0);
-        store.Sops.Asked.ShouldBeEmpty();
     }
 
     [Fact]

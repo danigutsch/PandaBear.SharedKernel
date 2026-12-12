@@ -5,8 +5,9 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 The one way the inventory and service recovery tools take credentials from a site: the `--credentials` and
 `--credentials-identity` options of the whole command tree, the versioned credentials document they name, the
 encrypted site store in that document's directory with its recipient policy, and the custody of one command run. The
-library is internal to those tools and is not packed: its types stay internal, visible only to the two tools and their
-tests, except `CustodyRefusalException`, the exception that stops a command whose credential cannot be taken from the store.
+library is not packed. Its public surface is only what the two tools call: `CustodyOptions`, `SiteCustody`, `SiteStore`,
+`SiteStoreTools`, `CustodyRefusalException`, `DeclarationRoot`, `SiteDeclarationFields` and `InputFailure`. Everything
+else, including the credentials document and the recipient policy, stays internal and is visible only to tests.
 
 - `CustodyOptions.Attach(root, tools)` adds both options to a command tree and wraps every action so that it runs
   inside the custody that the options describe. Without `--credentials` an action runs unchanged and reads its

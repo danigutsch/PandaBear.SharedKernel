@@ -13,11 +13,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Inventory.Tool" />
+        <InternalsVisibleTo Include="SharedKernel.Custody.Tests.Component" />
         <InternalsVisibleTo Include="SharedKernel.Inventory.Tool.Tests.Component" />
-        <InternalsVisibleTo Include="SharedKernel.ServiceRecovery.Tool" />
-        <InternalsVisibleTo Include="SharedKernel.ServiceRecovery.Tool.Tests.Component" />
-        <InternalsVisibleTo Include="SharedKernel.ServiceRecovery.Tests.Integration" />
     </ItemGroup>
 
     <ItemGroup>

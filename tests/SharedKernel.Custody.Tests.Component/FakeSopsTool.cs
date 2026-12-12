@@ -1,8 +1,9 @@
+using System.Text.Json.Nodes;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool.Tests.Component;
+namespace SharedKernel.Custody.Tests;
 
 /// <summary>
 /// Stands in for sops. A "ciphertext" is a plain YAML file, so a test can read what it wrote; the fake answers a key only when it is given the identity that the
@@ -32,20 +33,20 @@ internal sealed class FakeSopsTool(string expectedIdentity) : ISopsTool
             return Result.Error<SecretBytes>("sops exited with code 128: failed to parse the file");
         }
 
-        var found = Navigate(TemplateData.From(YamlDocument.Read(text)), reference.KeyPath);
+        var found = Navigate(FakeSopsDocument.From(YamlDocument.Read(text)), reference.KeyPath);
         if (found.Missing)
         {
             return Result.Error<SecretBytes>("sops exited with code 1: component ['" + reference.KeyPath + "'] not found");
         }
 
         var rendered = new System.Text.StringBuilder();
-        if (found.Value is string scalar)
+        if (FakeSopsDocument.Text(found.Value) is { } scalar)
         {
             rendered.Append(scalar);
         }
         else
         {
-            TemplateData.Write(rendered, found.Value);
+            FakeSopsDocument.Write(rendered, found.Value);
         }
 
         return Result.Ok(SecretBytes.CopyOf(System.Text.Encoding.UTF8.GetBytes(rendered.ToString())));
@@ -87,12 +88,12 @@ internal sealed class FakeSopsTool(string expectedIdentity) : ISopsTool
             return Task.FromResult(Result.Error<string>("sops exited with code 1: cannot set"));
         }
 
-        var tree = TemplateData.From(YamlDocument.Read(System.Text.Encoding.UTF8.GetString(document.Span))) as Dictionary<string, object?> ?? [];
+        var tree = FakeSopsDocument.From(YamlDocument.Read(System.Text.Encoding.UTF8.GetString(document.Span))) as JsonObject ?? [];
         var names = reference.KeyPath.Split('.');
         var current = tree;
         foreach (var name in names[..^1])
         {
-            if (!current.TryGetValue(name, out var next) || next is not Dictionary<string, object?> child)
+            if (!current.TryGetPropertyValue(name, out var next) || next is not JsonObject child)
             {
                 child = [];
                 current[name] = child;
@@ -103,7 +104,7 @@ internal sealed class FakeSopsTool(string expectedIdentity) : ISopsTool
 
         current[names[^1]] = System.Text.Encoding.UTF8.GetString(value.Span) + (Corrupts ? "-corrupted" : string.Empty);
         var rendered = new System.Text.StringBuilder();
-        TemplateData.Write(rendered, tree);
+        FakeSopsDocument.Write(rendered, tree);
         return Task.FromResult(Result.Ok(SetResult ?? rendered.ToString()));
     }
 
@@ -132,13 +133,13 @@ internal sealed class FakeSopsTool(string expectedIdentity) : ISopsTool
     /// <inheritdoc />
     public Task<Result<RecipientVerification>> VerifyRecipients(string absoluteFile, SopsCreationRule rule, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    private static (bool Missing, object? Value) Navigate(object? current, string keyPath)
+    private static (bool Missing, JsonNode? Value) Navigate(JsonNode? current, string keyPath)
     {
         foreach (var step in keyPath.Split('.'))
         {
             var bracket = step.IndexOf('[', StringComparison.Ordinal);
             var name = bracket < 0 ? step : step[..bracket];
-            if (current is not Dictionary<string, object?> mapping || !mapping.TryGetValue(name, out current))
+            if (current is not JsonObject mapping || !mapping.TryGetPropertyValue(name, out current))
             {
                 return (true, null);
             }
@@ -146,7 +147,7 @@ internal sealed class FakeSopsTool(string expectedIdentity) : ISopsTool
             if (bracket >= 0)
             {
                 var index = int.Parse(step[(bracket + 1)..^1], System.Globalization.CultureInfo.InvariantCulture);
-                if (current is not List<object?> list || index >= list.Count)
+                if (current is not JsonArray list || index >= list.Count)
                 {
                     return (true, null);
                 }

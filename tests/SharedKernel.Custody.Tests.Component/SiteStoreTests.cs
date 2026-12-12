@@ -1,6 +1,6 @@
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool.Tests.Component;
+namespace SharedKernel.Custody.Tests;
 
 /// <summary>Proves how the store refuses when a program, the identity or a file is missing, and that a failed read never leaks a path or a value.</summary>
 public sealed class SiteStoreTests

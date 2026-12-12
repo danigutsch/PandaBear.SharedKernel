@@ -745,10 +745,15 @@
     {
       "path": "tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
-      "migrationException": "The custody library is proven through the inventory command tree that attaches it.",
       "seams": [
-        {"sut":"tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["InventoryCommand"],"lane":"library"},
-        {"sut":"src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj","type":"Component","dependency":"in-process","capabilities":["InventoryCommand"],"lane":"library"}
+        {"sut":"tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["InventoryCommand"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Custody.Tests.Component/SharedKernel.Custody.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj","type":"Component","dependency":"in-process","capabilities":["SiteCustody"],"lane":"library"}
       ]
     },
     {

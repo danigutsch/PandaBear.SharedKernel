@@ -1,6 +1,6 @@
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool.Tests.Component;
+namespace SharedKernel.Custody.Tests;
 
 /// <summary>A tool runner whose every run fails to start, as a program that cannot be executed does.</summary>
 internal sealed class ThrowingToolRunner : IToolRunner

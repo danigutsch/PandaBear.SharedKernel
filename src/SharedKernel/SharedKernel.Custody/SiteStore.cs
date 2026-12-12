@@ -9,7 +9,7 @@ namespace SharedKernel.Custody;
 /// Reads values from the site's encrypted files through the secrets library alone: the working tree's copy or the copy at a revision. Nothing is decrypted
 /// until a caller asks for one key, no value reaches an argument list or output, and only ciphertext is ever written to disk.
 /// </summary>
-internal sealed class SiteStore
+public sealed class SiteStore
 {
     private static readonly TimeSpan ReplaceTimeout = TimeSpan.FromSeconds(10);
     private const int MaxCipherBytes = 16 * 1024 * 1024;
@@ -37,8 +37,10 @@ internal sealed class SiteStore
 
     /// <summary>Reads one key of an encrypted file, or returns <see langword="null"/> when the file, its copy at the revision or the key does not exist.</summary>
     /// <exception cref="CustodyRefusalException">The file exists but cannot be read, or the identity or a program is missing.</exception>
-    internal async Task<string?> Read(SecretRef reference, string? revision, CancellationToken ct)
+    /// <exception cref="ArgumentNullException"><paramref name="reference"/> is <see langword="null"/>.</exception>
+    public async Task<string?> Read(SecretRef reference, string? revision, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(reference);
         if (revision is not null)
         {
             return await ReadRevision(reference, revision, ct).ConfigureAwait(false);
@@ -55,8 +57,10 @@ internal sealed class SiteStore
 
     /// <summary>Checks, before anything irreversible happens, that a key can be written: the file exists, is under the store and can be decrypted with the identity.</summary>
     /// <exception cref="CustodyRefusalException">The key cannot be written.</exception>
-    internal async Task Check(SecretRef reference, CancellationToken ct)
+    /// <exception cref="ArgumentNullException"><paramref name="reference"/> is <see langword="null"/>.</exception>
+    public async Task Check(SecretRef reference, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(reference);
         var (path, sops, key) = Prepare(reference);
         await CheckPolicy(reference, path, ct).ConfigureAwait(false);
         var trial = await sops.TrialDecrypt(path, key, ct).ConfigureAwait(false);
@@ -68,7 +72,7 @@ internal sealed class SiteStore
 
     /// <summary>Sets one key of an existing encrypted file; see <see cref="StoreMany"/>.</summary>
     /// <exception cref="CustodyRefusalException">The value could not be stored, or did not read back.</exception>
-    internal async Task Store(SecretRef reference, string value, CancellationToken ct)
+    public async Task Store(SecretRef reference, string value, CancellationToken ct)
     {
         var bytes = Encoding.UTF8.GetBytes(value);
         try
@@ -87,8 +91,10 @@ internal sealed class SiteStore
     /// returns. Nothing but ciphertext is ever written. The caller owns the value arrays.
     /// </summary>
     /// <exception cref="CustodyRefusalException">The values could not be stored, or did not read back.</exception>
-    internal async Task StoreMany(IReadOnlyList<(SecretRef Reference, byte[] Value)> entries, CancellationToken ct)
+    /// <exception cref="ArgumentNullException"><paramref name="entries"/> is <see langword="null"/>.</exception>
+    public async Task StoreMany(IReadOnlyList<(SecretRef Reference, byte[] Value)> entries, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(entries);
         var first = entries[0].Reference;
         if (entries.Any(entry => entry.Reference.File.Value != first.File.Value))
         {

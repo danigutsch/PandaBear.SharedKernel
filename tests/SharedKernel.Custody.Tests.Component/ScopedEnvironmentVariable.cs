@@ -1,4 +1,4 @@
-namespace SharedKernel.Inventory.Tool.Tests.Component;
+namespace SharedKernel.Custody.Tests;
 
 /// <summary>Sets a process environment variable for one test and removes it afterwards.</summary>
 internal sealed class ScopedEnvironmentVariable : IDisposable

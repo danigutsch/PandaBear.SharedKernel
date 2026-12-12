@@ -8,7 +8,7 @@ namespace SharedKernel.Custody;
 /// The credentials of one command run: a name that the environment sets keeps its value, and any other mapped name is taken from its source the first time a
 /// command asks for it. A name that no command asks for is never read, and a name that the map does not hold is read from the environment only.
 /// </summary>
-internal sealed class SiteCustody
+public sealed class SiteCustody
 {
     private const int MaxDocument = 1_048_576;
 
@@ -32,11 +32,11 @@ internal sealed class SiteCustody
     }
 
     /// <summary>Gets the store of the active run, or <see langword="null"/> when the run has none.</summary>
-    internal static SiteStore? ActiveStore => Active.Value?.store;
+    public static SiteStore? ActiveStore => Active.Value?.store;
 
     /// <summary>Reads a credential: the environment variable of that name when it is set, otherwise the mapped source, otherwise nothing.</summary>
     /// <exception cref="CustodyRefusalException">The source holds no value for a required name, or exists but cannot be read.</exception>
-    internal static string? Read(string name)
+    public static string? Read(string name)
     {
         var environment = Environment.GetEnvironmentVariable(name);
         return !string.IsNullOrEmpty(environment) ? environment : Active.Value?.Resolve(name) ?? environment;
@@ -52,7 +52,7 @@ internal sealed class SiteCustody
 
     /// <summary>Reads one key of an encrypted file of the site store, once per run: a roster, as YAML.</summary>
     /// <exception cref="CustodyRefusalException">The run has no store, or the file or key cannot be read.</exception>
-    internal static string ReadEncrypted(SecretRef reference)
+    public static string ReadEncrypted(SecretRef reference)
     {
         var custody = Active.Value ?? throw new CustodyRefusalException("A roster needs --credentials, whose directory is the site store.");
         var key = "secret:" + reference;
@@ -76,7 +76,7 @@ internal sealed class SiteCustody
 
     /// <summary>Reads a plain file of the site store.</summary>
     /// <exception cref="CustodyRefusalException">The run has no store, or the file is outside it, missing or too large.</exception>
-    internal static string ReadPlain(string path)
+    public static string ReadPlain(string path)
     {
         var custody = Active.Value ?? throw new CustodyRefusalException("A roster needs --credentials, whose directory is the site store.");
         if (!RepositoryPath.TryParse(path, out var relative))

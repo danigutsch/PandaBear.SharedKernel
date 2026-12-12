@@ -1,7 +1,7 @@
 using System.Text;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool.Tests.Component;
+namespace SharedKernel.Custody.Tests;
 
 /// <summary>Answers the two git commands that read a file at a revision, from blobs that a test registers, and records every request.</summary>
 internal sealed class FakeGitRunner : IToolRunner

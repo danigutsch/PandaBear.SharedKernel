@@ -3,3 +3,33 @@ SharedKernel.Custody.CustodyRefusalException
 SharedKernel.Custody.CustodyRefusalException.CustodyRefusalException() -> void
 SharedKernel.Custody.CustodyRefusalException.CustodyRefusalException(string! message) -> void
 SharedKernel.Custody.CustodyRefusalException.CustodyRefusalException(string! message, System.Exception! innerException) -> void
+SharedKernel.Custody.CustodyOptions
+SharedKernel.Custody.CustodyOptions.Attach(System.CommandLine.Command! root, SharedKernel.Custody.SiteStoreTools! tools) -> void
+SharedKernel.Custody.CustodyOptions.CustodyOptions() -> void
+SharedKernel.Custody.DeclarationRoot
+SharedKernel.Custody.InputFailure
+SharedKernel.Custody.SiteCustody
+SharedKernel.Custody.SiteDeclarationFields
+SharedKernel.Custody.SiteStore
+SharedKernel.Custody.SiteStore.Check(SharedKernel.Secrets.SecretRef! reference, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Custody.SiteStore.Read(SharedKernel.Secrets.SecretRef! reference, string? revision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string?>!
+SharedKernel.Custody.SiteStore.Store(SharedKernel.Secrets.SecretRef! reference, string! value, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Custody.SiteStore.StoreMany(System.Collections.Generic.IReadOnlyList<(SharedKernel.Secrets.SecretRef! Reference, byte[]! Value)>! entries, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Custody.SiteStoreTools
+static SharedKernel.Custody.DeclarationRoot.Read(SharedKernel.ConfigurationFiles.Yaml.YamlValue! document, string![]! required, string![]! optional) -> System.Collections.Generic.Dictionary<string!, SharedKernel.ConfigurationFiles.Yaml.YamlValue!>!
+static SharedKernel.Custody.DeclarationRoot.Refused() -> System.FormatException!
+static SharedKernel.Custody.DeclarationRoot.Version(SharedKernel.ConfigurationFiles.Yaml.YamlValue! version) -> void
+static SharedKernel.Custody.InputFailure.Handles(System.Exception! exception) -> bool
+static SharedKernel.Custody.InputFailure.Message(string! what, System.Exception! exception) -> string!
+static SharedKernel.Custody.InputFailure.Report(System.CommandLine.InvocationConfiguration! io, string! what, System.Exception! exception, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Custody.SiteCustody.ActiveStore.get -> SharedKernel.Custody.SiteStore?
+static SharedKernel.Custody.SiteCustody.Read(string! name) -> string?
+static SharedKernel.Custody.SiteCustody.ReadEncrypted(SharedKernel.Secrets.SecretRef! reference) -> string!
+static SharedKernel.Custody.SiteCustody.ReadPlain(string! path) -> string!
+static SharedKernel.Custody.SiteDeclarationFields.Count(SharedKernel.ConfigurationFiles.Yaml.YamlValue! value, int maximum) -> int
+static SharedKernel.Custody.SiteDeclarationFields.Fields(SharedKernel.ConfigurationFiles.Yaml.YamlValue! node, params System.ReadOnlySpan<string!> keys) -> System.Collections.Generic.Dictionary<string!, SharedKernel.ConfigurationFiles.Yaml.YamlValue!>!
+static SharedKernel.Custody.SiteDeclarationFields.Fields(SharedKernel.ConfigurationFiles.Yaml.YamlValue! node, System.ReadOnlySpan<string!> required, System.ReadOnlySpan<string!> optional) -> System.Collections.Generic.Dictionary<string!, SharedKernel.ConfigurationFiles.Yaml.YamlValue!>!
+static SharedKernel.Custody.SiteDeclarationFields.Flag(SharedKernel.ConfigurationFiles.Yaml.YamlValue! value) -> bool
+static SharedKernel.Custody.SiteDeclarationFields.Items(SharedKernel.ConfigurationFiles.Yaml.YamlValue! node) -> System.Collections.Generic.IReadOnlyList<SharedKernel.ConfigurationFiles.Yaml.YamlValue!>!
+static SharedKernel.Custody.SiteDeclarationFields.Text(SharedKernel.ConfigurationFiles.Yaml.YamlValue! value) -> string!
+static SharedKernel.Custody.SiteStoreTools.System.get -> SharedKernel.Custody.SiteStoreTools!
