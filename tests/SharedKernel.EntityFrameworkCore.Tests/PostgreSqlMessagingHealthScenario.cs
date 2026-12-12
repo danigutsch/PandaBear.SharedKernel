@@ -42,18 +42,21 @@ internal sealed class PostgreSqlMessagingHealthScenario(
                 options.TransportTableName = "operations_transport";
             }
 
-            services.AddIntegrationEventOutbox<ConsumerTransportDbContext>(ConfigureStorage);
-            services.AddIntegrationEventTransportStorage<ConsumerTransportDbContext>();
-            services.AddIntegrationEventOutboxStorage<OutboxHealthReadDbContext>();
-            services.ConfigureIntegrationEventStorage<OutboxHealthReadDbContext>(options =>
-            {
-                if (!useDefaultOutbox)
+            services.AddIntegrationEvents<ConsumerTransportDbContext>()
+                .WithStorage(ConfigureStorage)
+                .WithOutbox()
+                .WithTransportStorage();
+            services.AddIntegrationEvents<OutboxHealthReadDbContext>()
+                .WithStorage(options =>
                 {
-                    options.OutboxSchema = OutboxSchema;
-                    options.OutboxTableName = OutboxTable;
-                }
-                options.ExcludeOutboxFromMigrations = true;
-            });
+                    if (!useDefaultOutbox)
+                    {
+                        options.OutboxSchema = OutboxSchema;
+                        options.OutboxTableName = OutboxTable;
+                    }
+                    options.ExcludeOutboxFromMigrations = true;
+                })
+                .WithOutboxStorage();
             var commands = new List<string>();
             services.AddDbContext<ConsumerTransportDbContext>(options => options.UseNpgsql(dataSource)
                 .EnableServiceProviderCaching(false)

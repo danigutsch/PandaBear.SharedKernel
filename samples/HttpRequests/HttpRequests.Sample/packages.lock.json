@@ -313,7 +313,10 @@
         }
       },
       "PandaBear.SharedKernel.Idempotency.Abstractions": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
@@ -325,6 +328,9 @@
           "Microsoft.OpenApi": "[3.11.1, )",
           "PandaBear.SharedKernel.ApiVersioning": "[0.1.0-alpha.0, )"
         }
+      },
+      "PandaBear.SharedKernel.Results": {
+        "type": "Project"
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
         "type": "CentralTransitive",

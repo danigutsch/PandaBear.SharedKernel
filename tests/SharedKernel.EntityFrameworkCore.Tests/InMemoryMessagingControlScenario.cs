@@ -13,8 +13,7 @@ internal sealed class InMemoryMessagingControlScenario : IAsyncDisposable
     public InMemoryMessagingControlScenario()
     {
         var services = new ServiceCollection();
-        services.AddIntegrationEventOutbox<MessagingControlDbContext>();
-        services.AddIntegrationEventTransportStorage<MessagingControlDbContext>();
+        services.AddIntegrationEvents<MessagingControlDbContext>().WithOutbox().WithTransportStorage();
         var databaseName = Guid.NewGuid().ToString("N");
         services.AddDbContext<MessagingControlDbContext>(options => options.UseInMemoryDatabase(databaseName));
         provider = services.BuildServiceProvider();

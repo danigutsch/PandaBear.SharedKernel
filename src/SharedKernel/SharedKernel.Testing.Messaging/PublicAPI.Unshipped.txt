@@ -42,3 +42,24 @@ SharedKernel.Testing.Messaging.StaticRecordingEventEnvelopePublisher.Publish(Sha
 SharedKernel.Testing.Messaging.StaticRecordingEventEnvelopePublisher.StaticRecordingEventEnvelopePublisher() -> void
 static SharedKernel.Testing.Messaging.CapturingHandler<TIntegrationEvent>.Handled.get -> System.Collections.Generic.IList<TIntegrationEvent>!
 static SharedKernel.Testing.Messaging.StaticRecordingEventEnvelopePublisher.Received.get -> System.Collections.Generic.IList<SharedKernel.Messaging.EventEnvelope!>!
+SharedKernel.Testing.Messaging.CapturingIntegrationEventOutbox
+SharedKernel.Testing.Messaging.CapturingIntegrationEventOutbox.CapturingIntegrationEventOutbox() -> void
+SharedKernel.Testing.Messaging.CapturingIntegrationEventOutbox.Enqueue<TIntegrationEvent>(TIntegrationEvent integrationEvent, System.Guid workflowCorrelationId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+SharedKernel.Testing.Messaging.CapturingIntegrationEventOutbox.Enqueue<TIntegrationEvent>(TIntegrationEvent integrationEvent, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+SharedKernel.Testing.Messaging.CapturingIntegrationEventOutbox.Enqueued.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent!>!
+SharedKernel.Testing.Messaging.CapturingIntegrationEventOutbox.OnEnqueue.get -> System.Action<SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent!>?
+SharedKernel.Testing.Messaging.CapturingIntegrationEventOutbox.OnEnqueue.init -> void
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.EnqueuedIntegrationEvent(object! IntegrationEvent, System.Guid? WorkflowCorrelationId) -> void
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.IntegrationEvent.get -> object!
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.IntegrationEvent.init -> void
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.WorkflowCorrelationId.get -> System.Guid?
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.WorkflowCorrelationId.init -> void
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.<Clone>$() -> SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent!
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.Deconstruct(out object! IntegrationEvent, out System.Guid? WorkflowCorrelationId) -> void
+SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.Equals(SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent? other) -> bool
+override SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.Equals(object? obj) -> bool
+override SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.GetHashCode() -> int
+override SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.ToString() -> string!
+static SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.operator !=(SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent? left, SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent? right) -> bool
+static SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent.operator ==(SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent? left, SharedKernel.Testing.Messaging.EnqueuedIntegrationEvent? right) -> bool

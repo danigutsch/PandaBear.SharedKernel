@@ -21,9 +21,19 @@ public sealed class IntegrationEventOutboxRelayOptions
     public TimeSpan ClaimLeaseDuration { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Gets or sets whether the outbox relay persists only the publisher exception type. The default stores bounded exception text.
+    /// Gets or sets whether the outbox relay stores the bounded publisher exception message in
+    /// <see cref="IntegrationEventOutboxMessage.LastPublishError" />. The default stores only the exception type, because a
+    /// message can embed payload or personal data. Transport consumers ignore this setting.
     /// </summary>
-    public bool StorePublishExceptionTypeOnly { get; set; }
+    public bool StorePublishExceptionMessage { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the hosted outbox relay publishes in this process. The default is <see langword="true" />; a host
+    /// that registers the relay but leaves publication to another process sets <see langword="false" />. The hosted relay
+    /// never runs while the process generates OpenAPI documents. Transport consumers ignore this setting; only
+    /// <see cref="IntegrationEventRegistration{TContext}.WithHostedConsumer" /> starts them.
+    /// </summary>
+    public bool PublishInBackground { get; set; } = true;
 
     /// <summary>
     /// Gets or sets how many times a transport consumer attempts a message before it is poisoned; <see langword="null" />

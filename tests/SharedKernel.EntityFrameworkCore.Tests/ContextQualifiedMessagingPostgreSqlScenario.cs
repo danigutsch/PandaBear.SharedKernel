@@ -69,18 +69,20 @@ internal sealed class ContextQualifiedMessagingPostgreSqlScenario : IAsyncDispos
             services.AddLogging();
             services.AddSingleton(timeProvider ?? TimeProvider.System);
             services.AddSingleton<IIntegrationEventSerializer, ComposedMessagingTestIntegrationEventSerializer>();
-            services.AddIntegrationEvents<FirstMessagingDbContext>().WithOutbox(options =>
+            services.AddIntegrationEvents<FirstMessagingDbContext>().WithStorage(options =>
             {
                 options.Schema = "first_messaging";
                 options.OutboxTableName = "first_outbox";
                 options.TransportTableName = "first_transport";
-            }).WithOutboxRelay().WithPostgreSqlAtomicClaims().WithPostgreSqlTransportProducer(FirstConsumerName);
-            services.AddIntegrationEvents<SecondMessagingDbContext>().WithOutbox(options =>
+            }).WithOutbox()
+                .WithPostgreSqlOutboxRelay(options => options.StorePublishExceptionMessage = true)
+                .WithPostgreSqlTransportProducer(FirstConsumerName);
+            services.AddIntegrationEvents<SecondMessagingDbContext>().WithStorage(options =>
             {
                 options.Schema = "second_messaging";
                 options.OutboxTableName = "second_outbox";
                 options.TransportTableName = "second_transport";
-            }).WithOutboxRelay().WithPostgreSqlAtomicClaims().WithPostgreSqlTransportConsumer(SecondConsumerName);
+            }).WithOutbox().WithPostgreSqlOutboxRelay().WithPostgreSqlTransportConsumer(SecondConsumerName);
             services.AddDbContext<FirstMessagingDbContext>(options => options.UseNpgsql(dataSource));
             services.AddDbContext<SecondMessagingDbContext>(options => options.UseNpgsql(dataSource));
             if (firstPublisherProbe is not null)

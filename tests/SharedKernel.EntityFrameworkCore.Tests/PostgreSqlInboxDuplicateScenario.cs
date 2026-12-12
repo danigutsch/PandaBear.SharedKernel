@@ -33,17 +33,15 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         {
             dataSource = database.CreateDataSource(nameof(PostgreSqlInboxDuplicateScenario));
             var services = new ServiceCollection();
-            services.AddIntegrationEventInbox<ConsumerTransportDbContext>(ConfigureInbox);
+            var registration = services.AddIntegrationEvents<ConsumerTransportDbContext>().WithInbox(ConfigureInbox);
             if (enableObservations)
             {
-                services.AddPostgreSqlIntegrationEventInboxDuplicates<ConsumerTransportDbContext>(
-                    "gallery", "gallery.integration-event.", observationTable);
-                services.AddPostgreSqlIntegrationEventInboxDuplicates<ConsumerTransportDbContext>(
-                    "media", "media.integration-event.", observationTable);
+                registration
+                    .WithPostgreSqlInboxDuplicates("gallery", "gallery.integration-event.", observationTable)
+                    .WithPostgreSqlInboxDuplicates("media", "media.integration-event.", observationTable);
                 if (overlappingPrefix is not null)
                 {
-                    services.AddPostgreSqlIntegrationEventInboxDuplicates<ConsumerTransportDbContext>(
-                        "another-consumer", overlappingPrefix, observationTable);
+                    registration.WithPostgreSqlInboxDuplicates("another-consumer", overlappingPrefix, observationTable);
                 }
             }
 
@@ -66,14 +64,14 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
 
     /// <summary>Attempts to activate a consumer binding with the supplied configuration.</summary>
     internal static void RegisterObservationTable(string consumerName, string scopePrefix, string tableName) =>
-        new ServiceCollection().AddPostgreSqlIntegrationEventInboxDuplicates<ConsumerTransportDbContext>(
-            consumerName, scopePrefix, tableName);
+        new ServiceCollection().AddIntegrationEvents<ConsumerTransportDbContext>()
+            .WithPostgreSqlInboxDuplicates(consumerName, scopePrefix, tableName);
 
     /// <summary>Attempts to record an observation using an unrelated EF Core provider.</summary>
     internal static async Task RecordWithInMemoryProvider(CancellationToken ct)
     {
         var services = new ServiceCollection();
-        services.AddPostgreSqlIntegrationEventInboxDuplicates<ConsumerTransportDbContext>("consumer", "inbox.");
+        services.AddIntegrationEvents<ConsumerTransportDbContext>().WithPostgreSqlInboxDuplicates("consumer", "inbox.");
         services.AddDbContext<ConsumerTransportDbContext>(options => options
             .UseInMemoryDatabase(nameof(PostgreSqlInboxDuplicateScenario)).EnableServiceProviderCaching(false));
         await using var provider = services.BuildServiceProvider();
