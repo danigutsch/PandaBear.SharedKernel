@@ -108,6 +108,13 @@ public static class MediatorTelemetry
     public static string TagOutcome => "sharedkernel.mediator.outcome";
 
     /// <summary>
+    /// Gets the tag that captures the status of a returned <c>Result</c> or <c>Result&lt;T&gt;</c> in snake_case, such as <c>ok</c>,
+    /// <c>not_found</c> or <c>critical_error</c>, on <c>ActivityBehavior</c> spans. A failed result is a successful dispatch, so this tag,
+    /// not <see cref="TagOutcome" />, tells it apart.
+    /// </summary>
+    public static string TagResultStatus => "sharedkernel.mediator.result.status";
+
+    /// <summary>
     /// Gets the tag that captures the full type name of the exception that ended the dispatch.
     /// </summary>
     public static string TagErrorType => "error.type";

@@ -5,7 +5,7 @@ namespace SharedKernel.Results;
 /// <summary>
 /// Represents the result of an operation that can succeed or fail.
 /// </summary>
-public readonly struct Result : IEquatable<Result>, IResultLike<Result>
+public readonly struct Result : IEquatable<Result>, IResultLike<Result>, IResultStatus
 {
     private readonly ResultError? error;
     private const string UninitializedResultMessage = "Result status is not initialized.";

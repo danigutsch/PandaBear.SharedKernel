@@ -41,3 +41,6 @@ static SharedKernel.Mediator.UniqueViolationServiceCollectionExtensions.AddUniqu
 SharedKernel.Mediator.ConcurrencyConflictResults
 static SharedKernel.Mediator.ConcurrencyConflictResults.Stale() -> SharedKernel.Results.Result
 static SharedKernel.Mediator.ConcurrencyConflictResults.Stale<T>() -> SharedKernel.Results.Result<T>
+SharedKernel.Mediator.CancellationGuardBehavior<TRequest, TResponse>
+SharedKernel.Mediator.CancellationGuardBehavior<TRequest, TResponse>.CancellationGuardBehavior() -> void
+SharedKernel.Mediator.CancellationGuardBehavior<TRequest, TResponse>.Handle(TRequest request, SharedKernel.Mediator.RequestHandlerContinuation<TResponse>! next, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<TResponse>
