@@ -151,7 +151,7 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run-mutation-tests
 
 For the files a branch changed, run the installed tool from the config directory with a diff base, such as `cd tests/SharedKernel.Results.Tests && ../../TestResults/tools/dotnet-stryker/<version>/dotnet-stryker --config-file stryker-config.json --since:main`. `--mutate "**/Name.cs"` limits a run to one file, and `--concurrency <n>` limits the workers when the machine is shared. Reports go to `<config directory>/StrykerOutput/<timestamp>/reports/`; that folder is git-ignored. Open `mutation-report.json` in the Stryker report viewer or read the ClearText table in the log: `Survived` and `NoCoverage` mutants name the lines whose behaviour no test pins. The score is (killed + timeout) divided by all mutants that are not ignored and did not fail to compile.
 
-First verified run with `dotnet-stryker` 5.2.0 on 2026-12-10, on a 24-core workstation under heavy load from other jobs, at `--concurrency 6`. All 13 existing configs and one Inventory shard ran to the end without changes to the configs; the duration includes the build, the initial test run, and the per-test coverage capture. The score counts killed and timed-out mutants over all mutants that were tested or lacked coverage.
+Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under heavy load from other jobs, at `--concurrency 6`. Every config and one Inventory shard run to the end as committed; the duration includes the build, the initial test run, and the per-test coverage capture. The score counts killed and timed-out mutants over all mutants that were tested or lacked coverage.
 
 | Config | Score | Mutants | Minutes |
 | --- | --- | --- | --- |
@@ -170,7 +170,7 @@ First verified run with `dotnet-stryker` 5.2.0 on 2026-12-10, on a 24-core works
 | `SharedKernel.Testing.Analyzers.Tests` | 89.03% | 1,076 | 45.0 |
 | `SharedKernel.Inventory.Tool.Tests.Component`, shard `inventory-tool-4` | 70.68% | 1,736 | 22.9 |
 
-The whole Inventory tool scored 72.46% over 19,970 mutants in 90 minutes at 12 workers on the same machine class. A shard spends about 15 of its 23 minutes on the build, the initial test run of 4,120 tests, and the coverage capture, and 8 minutes testing mutants, so the nine shards cost about 135 minutes of fixed work and run in parallel. A hosted runner has four cores and runs two workers, and its cores are slower than a loaded workstation's, so plan for two to three times these durations: about 1 to 1.5 hours for the largest shard and 1.5 to 2.5 hours for `SharedKernel.Testing.Analyzers.Tests`. The job timeout is 240 minutes, inside the 6-hour limit. The first scheduled run measures the real figures; shard names and globs in `mutation.shards` are the only place to rebalance.
+The whole Inventory tool scored 72.46% over 19,970 mutants in 90 minutes at 12 workers on the same machine class. A shard spends about 15 of its 23 minutes on the build, the initial test run of 4,120 tests, and the coverage capture, and 8 minutes testing mutants, so the nine shards cost about 135 minutes of fixed work and run in parallel. A hosted runner has four cores and runs two workers, and its cores are slower than a loaded workstation's, so plan for two to three times these durations: about 1 to 1.5 hours for the largest shard and 1.5 to 2.5 hours for `SharedKernel.Testing.Analyzers.Tests`. The job timeout is 240 minutes, inside the 6-hour limit. Shard names and globs in `mutation.shards` are the only place to rebalance.
 
 ## CI throughput and squash merging
 
