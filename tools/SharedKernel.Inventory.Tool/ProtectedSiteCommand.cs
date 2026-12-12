@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Sops;
 using SharedKernel.InfrastructureInventory.Yaml;
@@ -22,7 +23,7 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
     /// <summary>Creates read-only commission verification using the site's selected HTTPS or loopback origin.</summary>
     internal Command Create(Func<string, SecretRef, string, CancellationToken, Task<Result<SecretBytes>>>? readToken = null, Func<HttpMessageHandler>? handler = null)
     {
-        var site = new System.CommandLine.Option<string>("--site") { Required = true, Description = "Path to the versioned site YAML." };
+        var site = new SiteOption("Path to the versioned site YAML.");
         var service = new System.CommandLine.Option<string>("--service") { Required = true, Description = "Selected service ID." };
         var identity = new System.CommandLine.Option<string>("--age-identity") { Required = true, Description = "Age identity file for the protected operator readback." };
         var verify = new Command("verify", Verification) { site, service, identity };

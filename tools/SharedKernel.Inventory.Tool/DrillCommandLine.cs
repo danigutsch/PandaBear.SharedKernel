@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -12,7 +13,7 @@ internal static class DrillCommandLine
     internal static void Add(Command parent, Func<HttpMessageHandler>? openTransport, TimeProvider? clock)
     {
         var worker = new DrillOperator(openTransport, clock);
-        var site = SmokeOptions.Site("Versioned alert drill declaration.");
+        var site = new SiteOption("Versioned alert drill declaration.");
         var at = new Option<string?>("--at") { Description = "Plan as if it were this local time, such as 2026-09-01T12:00." };
         var refuse = new Option<bool>("--refuse-outside-window") { Description = "Exit 1 when a stop started now cannot finish inside the window." };
         var plan = new Command("plan", "Print what the drill would do in clock times: when the source stops, when it comes back and how much of the window is left. Changes nothing.") { site, at, refuse };

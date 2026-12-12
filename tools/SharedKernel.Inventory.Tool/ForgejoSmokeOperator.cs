@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,7 +14,7 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
     internal static void AddCommand(Command parent, ForgejoSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the Forgejo origin, its OIDC sign-in and the optional break-glass account.");
+        var site = new SiteOption("Private versioned declaration of the Forgejo origin, its OIDC sign-in and the optional break-glass account.");
         var timeout = SmokeOptions.Timeout();
         var smoke = new Command("smoke", "Prove health, the sign-in page, the OIDC provider and client credential, and the break-glass login. Makes no change; exits 1 on any failure.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.Processes;
 using Result = SharedKernel.Results.Result;
 
@@ -10,7 +11,7 @@ internal static class ServiceCommandLine
     /// <summary>Creates the service deployment command group.</summary>
     internal static Command Create(IExecutableResolver? executables = null, IProcessRunner? controller = null)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Versioned site YAML." };
+        var site = new SiteOption("Versioned site YAML.");
         var host = new Option<string>("--host") { Required = true, Description = "Selected managed host." };
         var artifact = new Option<string>("--compose-file") { Required = true, Description = "Reviewed Compose file relative to the site directory." };
         var digest = new Option<string>("--sha256") { Required = true, Description = "Approved SHA-256 of the entire Compose file." };

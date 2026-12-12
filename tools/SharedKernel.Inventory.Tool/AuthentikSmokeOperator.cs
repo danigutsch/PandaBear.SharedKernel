@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,7 +14,7 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
     internal static void AddCommand(Command parent, AuthentikSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the Authentik origin, its applications and the optional break-glass account.");
+        var site = new SiteOption("Private versioned declaration of the Authentik origin, its applications and the optional break-glass account.");
         var timeout = SmokeOptions.Timeout();
         var smoke = new Command("smoke", "Prove health, the login flow, discovery, a real authorization request and the break-glass login. Makes no change; exits 1 on any failure.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>

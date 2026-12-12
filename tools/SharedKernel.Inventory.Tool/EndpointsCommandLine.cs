@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -26,7 +27,7 @@ internal static class EndpointsCommandLine
 
     private static Command Group(EndpointsOperator worker, string kind, string summary)
     {
-        var site = SmokeOptions.Site("Versioned declaration with optional certificates, listeners and links sections.");
+        var site = new SiteOption("Versioned declaration with optional certificates, listeners and links sections.");
         var timeout = SmokeOptions.Timeout();
         var verify = new Command("verify", "Prints OK or FAIL per check and exits 1 when any check failed or could not be proven.") { site, timeout };
         verify.SetAction(async (parsed, ct) =>

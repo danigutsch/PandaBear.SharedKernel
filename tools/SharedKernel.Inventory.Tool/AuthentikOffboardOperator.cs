@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool;
@@ -16,7 +17,7 @@ internal static class AuthentikOffboardOperator
     /// <summary>Registers <c>offboard</c> under <paramref name="parent"/>.</summary>
     internal static void AddCommand(Command parent, AuthentikSession session)
     {
-        var site = AuthentikPeopleCommandLine.SiteOption();
+        var site = new SiteOption(AuthentikPeopleCommandLine.SiteDescription);
         var person = new Option<string>("--person") { Required = true, Description = "The username to offboard. Exactly one person, named explicitly." };
         var ack = new Option<bool>("--ack") { Description = "Disable the account and remove its groups. Without it nothing changes." };
         var command = new Command("offboard", "Report what belongs to one person and, with --ack, disable their Authentik account and remove its groups. Access only, never data; refuses while they are still declared.") { site, person, ack };

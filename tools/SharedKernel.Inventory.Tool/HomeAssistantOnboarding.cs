@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Net.WebSockets;
 using System.Text.Json;
 
@@ -14,13 +15,12 @@ internal sealed class HomeAssistantOnboarding(Func<HttpMessageHandler>? openTran
     internal static void AddCommands(Command root, HomeAssistantOnboarding? controller = null)
     {
         var operation = controller ?? new();
-        foreach (var verb in new[] { "plan", "apply", "verify" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned owner, credential reference and core location declaration." };
-            var command = new Command(verb, verb == "apply" ? "Complete pending onboarding and verify the applied location." : "Read onboarding and compare the authenticated core configuration.") { site };
-            command.SetAction(async (args, ct) => await operation.Run(args.InvocationConfiguration, verb, args.GetRequiredValue(site), ct).ConfigureAwait(false));
-            root.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(root, "Private versioned owner, credential reference and core location declaration.",
+        [
+            new("plan", "Read onboarding and compare the authenticated core configuration."),
+            new("apply", "Complete pending onboarding and verify the applied location."),
+            new("verify", "Read onboarding and compare the authenticated core configuration."),
+        ], (args, verb, site, ct) => operation.Run(args.InvocationConfiguration, verb, site, ct));
     }
 
     private async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -15,13 +16,11 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
     internal static void AddCommands(Command parent, AdminPasswordOperator? operation = null)
     {
         var controller = operation ?? new();
-        foreach (var verb in new[] { "verify", "apply" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned administrator password declaration." };
-            var command = new Command(verb, verb == "verify" ? "Require that the declared password authenticates; nothing is changed." : "Change the password from a previous value to the declared one, then prove it.") { site };
-            command.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, verb, args.GetRequiredValue(site), ct));
-            parent.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(parent, "Private versioned administrator password declaration.",
+        [
+            new("verify", "Require that the declared password authenticates; nothing is changed."),
+            new("apply", "Change the password from a previous value to the declared one, then prove it."),
+        ], (args, verb, site, ct) => controller.Run(args.InvocationConfiguration, verb, site, ct));
     }
 
     private async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)

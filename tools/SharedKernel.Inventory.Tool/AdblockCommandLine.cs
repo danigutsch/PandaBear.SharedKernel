@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -9,17 +10,11 @@ internal static class AdblockCommandLine
     internal static void Add(Command parent, AdblockOperator? operation = null)
     {
         var controller = operation ?? new();
-        foreach (var verb in new[] { "plan", "verify", "apply" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned blocking declaration." };
-            var command = new Command(verb, verb switch
-            {
-                "plan" => "Read the server and list what apply would change without changing it.",
-                "verify" => "Fail on drift, an unloaded block list, a blocked allow name or blocking that does not block.",
-                _ => "Converge the server on an enforce declaration, then read it again and prove resolution."
-            }) { site };
-            command.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, verb, args.GetRequiredValue(site), ct));
-            parent.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(parent, "Private versioned blocking declaration.",
+        [
+            new("plan", "Read the server and list what apply would change without changing it."),
+            new("verify", "Fail on drift, an unloaded block list, a blocked allow name or blocking that does not block."),
+            new("apply", "Converge the server on an enforce declaration, then read it again and prove resolution."),
+        ], (args, verb, site, ct) => controller.Run(args.InvocationConfiguration, verb, site, ct));
     }
 }

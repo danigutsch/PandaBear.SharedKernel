@@ -16,3 +16,21 @@ const SharedKernel.CommandLine.RootOption.NullCharacterMessage = "--root path co
 SharedKernel.CommandLine.NumberOption<TNumber>
 SharedKernel.CommandLine.NumberOption<TNumber>.InvalidMessage.get -> string!
 SharedKernel.CommandLine.NumberOption<TNumber>.NumberOption(string! name, string! description) -> void
+SharedKernel.CommandLine.DeclaredStateCommand
+SharedKernel.CommandLine.DeclaredStateVerb
+SharedKernel.CommandLine.DeclaredStateVerb.DeclaredStateVerb(string! Name, string! Description) -> void
+SharedKernel.CommandLine.DeclaredStateVerb.Description.get -> string!
+SharedKernel.CommandLine.DeclaredStateVerb.Description.init -> void
+SharedKernel.CommandLine.DeclaredStateVerb.Name.get -> string!
+SharedKernel.CommandLine.DeclaredStateVerb.Name.init -> void
+SharedKernel.CommandLine.SiteOption
+SharedKernel.CommandLine.SiteOption.SiteOption(string! description) -> void
+static SharedKernel.CommandLine.DeclaredStateCommand.Add(System.CommandLine.Command! parent, string! siteDescription, System.Collections.Generic.IEnumerable<SharedKernel.CommandLine.DeclaredStateVerb!>! verbs, System.Func<System.CommandLine.ParseResult!, string!, string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! run, System.Action<string!, System.CommandLine.Command!>? extend = null) -> void
+SharedKernel.CommandLine.DeclaredStateVerb.<Clone>$() -> SharedKernel.CommandLine.DeclaredStateVerb!
+SharedKernel.CommandLine.DeclaredStateVerb.Deconstruct(out string! Name, out string! Description) -> void
+SharedKernel.CommandLine.DeclaredStateVerb.Equals(SharedKernel.CommandLine.DeclaredStateVerb? other) -> bool
+override SharedKernel.CommandLine.DeclaredStateVerb.Equals(object? obj) -> bool
+override SharedKernel.CommandLine.DeclaredStateVerb.GetHashCode() -> int
+override SharedKernel.CommandLine.DeclaredStateVerb.ToString() -> string!
+static SharedKernel.CommandLine.DeclaredStateVerb.operator !=(SharedKernel.CommandLine.DeclaredStateVerb? left, SharedKernel.CommandLine.DeclaredStateVerb? right) -> bool
+static SharedKernel.CommandLine.DeclaredStateVerb.operator ==(SharedKernel.CommandLine.DeclaredStateVerb? left, SharedKernel.CommandLine.DeclaredStateVerb? right) -> bool

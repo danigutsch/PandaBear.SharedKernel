@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -10,7 +11,7 @@ internal static class PostgresTlsCommandLine
     internal static Command Create(PostgresTlsOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Versioned declaration with the subject, the names and optionally the days of the identity.");
+        var site = new SiteOption("Versioned declaration with the subject, the names and optionally the days of the identity.");
 
         var output = new Option<string>("--output") { Description = "Directory that receives server.crt and server.key. Give this, the two --store options or both." };
         var storeCertificate = new Option<string>("--store-certificate") { Description = "'<file>#<key path>' of an existing encrypted file under the --credentials directory that receives the certificate. Needs --store-key, the same file and --credentials-identity." };

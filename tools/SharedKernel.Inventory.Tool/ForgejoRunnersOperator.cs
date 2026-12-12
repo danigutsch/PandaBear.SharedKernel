@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -22,11 +23,11 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
         parent.Subcommands.Add(group);
     }
 
-    private static Option<string> Site() => new("--site") { Required = true, Description = "Private versioned Forgejo declaration with an API token reference, and a runners section for mint and verify." };
+    private const string SiteDescription = "Private versioned Forgejo declaration with an API token reference, and a runners section for mint and verify.";
 
     private Command MintCommand()
     {
-        var site = Site();
+        var site = new SiteOption(SiteDescription);
         var owner = new Option<string>("--owner") { Required = true, Description = "The declared owner of the registration." };
         var name = new Option<string>("--name") { Required = true, Description = "The declared runner name." };
         var output = MintDestination.OutputOption("registration token");
@@ -44,7 +45,7 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
 
     private Command QueueCommand()
     {
-        var site = Site();
+        var site = new SiteOption(SiteDescription);
         var refuse = new Option<bool>("--refuse-if-busy") { Description = "Exit 1 while any job is waiting or running, so that a caller stops before it stops a runner." };
         var command = new Command("queue", "List the jobs waiting or running on the whole instance. Only reads; exits 0 unless --refuse-if-busy is given and a job exists, or the list cannot be read.") { site, refuse };
         command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("queue", static _ => true, static _ => ForgejoRole.SiteAdmin),
@@ -54,7 +55,7 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
 
     private Command VerifyCommand()
     {
-        var site = Site();
+        var site = new SiteOption(SiteDescription);
         var command = new Command("verify", "Require that each declared runner is registered once, offers exactly the declared labels and is visible to the repositories it serves. Only reads.") { site };
         command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null, static _ => ForgejoRole.SiteAdmin),
             (api, declared, token) => ForgejoRunnerVerify.Run(args.InvocationConfiguration.Output, new(api), declared.Runners!, token), ct));

@@ -18,7 +18,7 @@ internal sealed class OpenCloudRevokeOperator(OpenCloudHost host)
     internal static void AddCommand(Command parent, OpenCloudHost host)
     {
         var controller = new OpenCloudRevokeOperator(host);
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned OpenCloud token declaration." };
+        var site = new SiteOption("Private versioned OpenCloud token declaration.");
         var user = new Option<string>("--user") { Required = true, Description = "Account to sweep. It does not have to be on the roster." };
         var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var revoke = new Command("revoke", "Delete every app token the account holds and prove that none remains.") { site, user, timeout };

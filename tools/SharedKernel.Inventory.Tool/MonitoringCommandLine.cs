@@ -11,7 +11,7 @@ internal static class MonitoringCommandLine
     /// <summary>Creates the monitoring verification command and its operator options.</summary>
     internal static Command Create(Func<HttpMessageHandler>? openTransport = null, HeartbeatOperator? heartbeat = null)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Path to the versioned site YAML." };
+        var site = new SiteOption("Path to the versioned site YAML.");
         var pair = new Option<string>("--pair") { Required = true, Description = "Monitoring pair identifier." };
         var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each application check.") { DefaultValueFactory = _ => 10 };
         var verify = new Command("verify", "Verify primary and standby Gatus and ntfy through their declared ingress and direct ports.") { site, pair, timeout };

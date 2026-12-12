@@ -15,7 +15,7 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
     internal static void AddCommand(Command parent, RecoveryOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the existing test identities and data that are read.");
+        var site = new SiteOption("Private versioned declaration of the existing test identities and data that are read.");
         var service = new Option<string>("--service") { Required = true, Description = "The recovered service to read: authentik or vaultwarden. OpenCloud is read by 'opencloud restore verify'." };
         service.AcceptOnlyFromAmong("authentik", "vaultwarden");
         var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each request.") { DefaultValueFactory = _ => 20 };

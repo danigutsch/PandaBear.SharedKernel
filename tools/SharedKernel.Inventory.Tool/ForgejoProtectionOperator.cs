@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool;
@@ -17,19 +18,13 @@ internal sealed class ForgejoProtectionOperator(Func<HttpMessageHandler>? openTr
     internal static void AddCommands(Command parent, ForgejoProtectionOperator? operation = null)
     {
         var worker = operation ?? new();
-        foreach (var verb in new[] { "plan", "apply", "verify" })
-        {
-            var site = new Option<string>("--site") { Required = true, Description = "Private versioned Forgejo declaration with a protection section and an API token reference." };
-            var command = new Command(verb, verb switch
-            {
-                "plan" => "Read branch protection and report what apply would change. Exits 1 only when a rule would be refused.",
-                "apply" => "Create or patch the declared rules, then read back and require a match. Never deletes a rule.",
-                _ => "Read branch protection and exit 1 on any drift or refusal."
-            }) { site };
-            command.SetAction((args, ct) => worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("protection", static declared => declared.Rules is not null, static _ => ForgejoRole.SiteAdmin),
-                (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared, verb, token), ct));
-            parent.Subcommands.Add(command);
-        }
+        DeclaredStateCommand.Add(parent, "Private versioned Forgejo declaration with a protection section and an API token reference.",
+        [
+            new("plan", "Read branch protection and report what apply would change. Exits 1 only when a rule would be refused."),
+            new("apply", "Create or patch the declared rules, then read back and require a match. Never deletes a rule."),
+            new("verify", "Read branch protection and exit 1 on any drift or refusal."),
+        ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("protection", static declared => declared.Rules is not null, static _ => ForgejoRole.SiteAdmin),
+            (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared, verb, token), ct));
     }
 
     private static async Task<int> Execute(TextWriter output, ForgejoApi api, ForgejoSite site, string verb, CancellationToken ct)

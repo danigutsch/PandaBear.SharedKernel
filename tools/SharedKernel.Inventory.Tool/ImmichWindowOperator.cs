@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -14,7 +15,7 @@ internal sealed class ImmichWindowOperator(Func<HttpMessageHandler>? openTranspo
     internal static void AddCommand(Command parent, ImmichWindowOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned Immich declaration with photos.apiKeyRef." };
+        var site = new SiteOption("Private versioned Immich declaration with photos.apiKeyRef.");
         var candidates = new Option<string>("--candidates") { Required = true, Description = "Identifiers allowed to leave their source, one per line." };
         var reports = new Option<string[]>("--reports") { Required = true, AllowMultipleArgumentsPerToken = true, Description = "This window's export report files (JSON)." };
         var output = new Option<string>("--out") { Required = true, Description = "Verified identifiers, one per line; only ever grows and is never written empty." };

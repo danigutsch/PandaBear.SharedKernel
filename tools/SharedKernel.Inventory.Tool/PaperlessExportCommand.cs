@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 
@@ -10,7 +11,7 @@ internal static class PaperlessExportCommand
     /// <summary>Creates a read-only audit of a native export recovered into an operator-controlled directory.</summary>
     internal static Command Create()
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Versioned site YAML file." };
+        var site = new SiteOption("Versioned site YAML file.");
         var service = new Option<string>("--service") { Required = true, Description = "Selected Paperless service." };
         var directory = new Option<string>("--directory") { Required = true, Description = "Operator-controlled native export directory." };
         var manifest = new Option<string>("--manifest-sha256") { Required = true, Description = "Independently retained SHA-256 of manifest.json." };

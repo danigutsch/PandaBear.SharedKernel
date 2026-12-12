@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Text.Json;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
@@ -25,7 +26,7 @@ internal static class MetricCommandLine
 
     private static Command Operation(string name, string description, bool assess, Func<HttpMessageHandler>? openTransport, TimeProvider? clock)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Path to the versioned site YAML." };
+        var site = new SiteOption("Path to the versioned site YAML.");
         var service = new Option<string>("--service") { Required = true, Description = "VictoriaMetrics service ID." };
         var command = new Command(name, description) { site, service };
         command.SetAction((parsed, token) => Read(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), assess, openTransport, clock, token));

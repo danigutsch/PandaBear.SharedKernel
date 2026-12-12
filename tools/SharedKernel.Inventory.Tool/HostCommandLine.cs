@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using System.Diagnostics;
 using SharedKernel.Processes;
 using Result = SharedKernel.Results.Result;
@@ -11,7 +12,7 @@ internal static class HostCommandLine
     /// <summary>Creates the commands for the controller's SSH entry point.</summary>
     internal static Command Create(IExecutableResolver? executables = null, IProcessRunner? controller = null)
     {
-        var site = new Option<string>("--site") { Required = true, Description = "Versioned site YAML file." };
+        var site = new SiteOption("Versioned site YAML file.");
         var host = new Option<string>("--host") { Required = true, Description = "Host with an independently pinned management endpoint." };
         var aptLock = new Option<string>("--apt-lock") { Description = "Authenticated archive lock on the controller." };
         var aptDirectory = new Option<string>("--guest-archive-directory") { Description = "Guest directory containing the locked apt archives." };

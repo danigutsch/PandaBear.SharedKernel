@@ -28,7 +28,7 @@ internal static class ImagesCommandLine
 
     private static Command Leaf(ImagesOperator worker, string name, string summary, ImagesAction action, Option<bool>? offline, Option<bool>? adopt)
     {
-        var site = SmokeOptions.Site("Versioned declaration with optional pins, published and parity sections.");
+        var site = new SiteOption("Versioned declaration with optional pins, published and parity sections.");
         var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each registry request.") { DefaultValueFactory = _ => 15 };
         var command = new Command(name, summary) { site, timeout };
         foreach (var option in new[] { offline, adopt }.OfType<Option<bool>>())

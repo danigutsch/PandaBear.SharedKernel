@@ -15,7 +15,7 @@ internal sealed class OpenCloudMintOperator(OpenCloudHost host)
     internal static void AddCommand(Command parent, OpenCloudHost host)
     {
         var controller = new OpenCloudMintOperator(host);
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned OpenCloud token declaration." };
+        var site = new SiteOption("Private versioned OpenCloud token declaration.");
         var user = new Option<string>("--user") { Required = true, Description = "Rostered account the token is minted for." };
         var output = MintDestination.OutputOption("token");
         var store = MintDestination.StoreOption("token");

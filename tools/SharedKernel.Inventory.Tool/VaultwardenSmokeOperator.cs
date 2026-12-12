@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,7 +14,7 @@ internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTra
     internal static void AddCommand(Command parent, VaultwardenSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the vault origin, its single sign-on application and the optional security-key host.");
+        var site = new SiteOption("Private versioned declaration of the vault origin, its single sign-on application and the optional security-key host.");
         var timeout = SmokeOptions.Timeout();
         var smoke = new Command("smoke", "Prove the vault is alive, framing headers, security-key host, single sign-on, closed registration and the issuer. Makes no change; exits 1 on any failure.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>

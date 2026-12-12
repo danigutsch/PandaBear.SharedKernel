@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -14,7 +15,7 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
     internal static void AddCommand(Command parent, RadicaleSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
-        var site = SmokeOptions.Site("Private versioned declaration of the Radicale origin, the shared collection, its link and canary, the collections of every home and the accounts.");
+        var site = new SiteOption("Private versioned declaration of the Radicale origin, the shared collection, its link and canary, the collections of every home and the accounts.");
         var timeout = SmokeOptions.Timeout();
         var smoke = new Command("smoke", "Prove through the ingress that anonymous access is refused, discovery is Radicale's own redirect and every declared account reads its collections and the shared canary. Makes no change; exits 1 on any failure.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>

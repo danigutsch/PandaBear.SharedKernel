@@ -18,7 +18,6 @@ internal static class AuthentikPeopleCommandLine
         return people;
     }
 
-    /// <summary>Creates the <c>--site</c> option that every people command needs.</summary>
-    internal static Option<string> SiteOption()
-        => new("--site") { Required = true, Description = "Private versioned Authentik declaration with a people section and an API token reference." };
+    /// <summary>The help text of the <c>--site</c> option of every people command.</summary>
+    internal const string SiteDescription = "Private versioned Authentik declaration with a people section and an API token reference.";
 }

@@ -12,7 +12,7 @@ internal sealed class OpenCloudVerifyOperator(OpenCloudHost host)
     internal static void AddCommand(Command parent, OpenCloudHost host)
     {
         var controller = new OpenCloudVerifyOperator(host);
-        var site = new Option<string>("--site") { Required = true, Description = "Private versioned OpenCloud token declaration." };
+        var site = new SiteOption("Private versioned OpenCloud token declaration.");
         var user = new Option<string>("--user") { Required = true, Description = "Account the token belongs to." };
         var reference = new Option<string>("--token-env") { Required = true, Description = "Environment variable holding the token to check." };
         var revoked = new Option<bool>("--revoked") { Description = "Require that the token is refused, as after a revoke." };

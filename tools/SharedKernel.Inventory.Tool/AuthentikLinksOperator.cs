@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -8,7 +9,7 @@ internal static class AuthentikLinksOperator
     /// <summary>Registers <c>links</c> under <paramref name="parent"/>.</summary>
     internal static void AddCommand(Command parent, AuthentikSession session)
     {
-        var site = AuthentikPeopleCommandLine.SiteOption();
+        var site = new SiteOption(AuthentikPeopleCommandLine.SiteDescription);
         var people = new Option<string[]>("--person") { Required = true, AllowMultipleArgumentsPerToken = true, Description = "A declared username to mint a link for; repeat or list several." };
         var file = new Option<string>("--links-file") { Required = true, Description = "Where the links are written, readable only by their owner." };
         var command = new Command("links", "Mint fresh set-password links for the named declared people. Links are single-use and short-lived: mint them at handoff time.") { site, people, file };

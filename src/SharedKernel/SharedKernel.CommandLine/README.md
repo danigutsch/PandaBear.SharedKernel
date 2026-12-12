@@ -48,5 +48,26 @@ command.SetAction(parseResult =>
   no thousands separator, such as 2.5.` For `double`, `Infinity` and `NaN` parse in every culture, so the command decides
   whether to refuse them.
 
+- `SiteOption` is the required `--site <path>` of a tool that acts on a declared state: the declaration file that
+  describes the site.
+
 Each option takes its help text, so a tool says what the root holds or what the repository is for. `Required` and the
 rest of `Option<T>` stay available.
+
+## Declared-state command groups
+
+A tool that compares a site with its declaration and converges it offers the same verbs for each part of the site.
+`DeclaredStateCommand.Add` adds them to a command group: one subcommand per `DeclaredStateVerb`, in order, each with
+its own required `--site` option and the options that `extend` adds for that verb, and one action that receives the
+parse result, the verb and the declaration path.
+
+```csharp
+var dhcp = new Command("dhcp", "Reconcile the DHCP scope.");
+DeclaredStateCommand.Add(dhcp, "Private versioned DHCP declaration.",
+    [
+        new("plan", "Read the server and list what apply would change without changing it."),
+        new("verify", "Fail on drift."),
+        new("apply", "Converge the scope, then read it again."),
+    ],
+    (parseResult, verb, site, cancellationToken) => controller.Run(parseResult.InvocationConfiguration, verb, site, cancellationToken));
+```

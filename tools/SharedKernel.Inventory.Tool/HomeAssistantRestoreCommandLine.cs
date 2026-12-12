@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -11,14 +12,14 @@ internal static class HomeAssistantRestoreCommandLine
     internal static Command Create(HomeAssistantAppliance appliance)
     {
         var group = new Command("restore", "Prove that an archive restored from the off-box repository is one that the appliance accepts and lists.");
-        var site = Site();
+        var site = new SiteOption(SiteDescription);
         var root = new Option<string>("--archive-root") { Required = true, Description = "Directory that the restore wrote the repository's archives to; the newest .tar is used." };
         var verify = new Command("verify", "Check the newest archive locally, then upload it to the declared agent without touching what is running.") { site, root };
         verify.SetAction((args, ct) => appliance.Run(args.InvocationConfiguration, args.GetRequiredValue(site), static declared => declared.Restore is not null,
             "Home Assistant did not accept the archive.", (context, token) => new HomeAssistantRestoreVerification(context).Execute(args.GetRequiredValue(root), token), ct, Limit));
         group.Subcommands.Add(verify);
 
-        var confirmSite = Site();
+        var confirmSite = new SiteOption(SiteDescription);
         var id = new Argument<string>("backup-id") { Description = "The backup_id that the upload reported." };
         var remove = new Option<bool>("--remove-drill-copy") { Description = "Delete the backup afterwards, but only when the declared agent is the only location that holds it." };
         var confirm = new Command("confirm", "Require the appliance to list the uploaded backup at the declared agent.") { confirmSite, id, remove };
@@ -28,6 +29,5 @@ internal static class HomeAssistantRestoreCommandLine
         return group;
     }
 
-    private static Option<string> Site()
-        => new("--site") { Required = true, Description = "Private versioned site declaration with the owner, credential reference and restore section." };
+    private const string SiteDescription = "Private versioned site declaration with the owner, credential reference and restore section.";
 }
