@@ -3,7 +3,7 @@ namespace SharedKernel.Messaging;
 /// <summary>
 /// Carries event envelope metadata, payload content, and extension attributes across messaging boundaries.
 /// </summary>
-public class EventEnvelope : IEventEnvelope
+public sealed class EventEnvelope : IEventEnvelope
 {
     /// <summary>
     /// The maximum supported event type identifier length.
@@ -85,79 +85,67 @@ public class EventEnvelope : IEventEnvelope
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="EventEnvelope" /> class for serializers and mappers.
-    /// </summary>
-    protected EventEnvelope()
-    {
-        EnvelopeSpec = string.Empty;
-        EnvelopeSpecVersion = string.Empty;
-        EventId = string.Empty;
-        Source = new Uri("urn:empty");
-        EventType = string.Empty;
-    }
-
-    /// <summary>
     /// Gets the envelope specification name.
     /// </summary>
-    public string EnvelopeSpec { get; private set; }
+    public string EnvelopeSpec { get; }
 
     /// <summary>
     /// Gets the envelope specification version.
     /// </summary>
-    public string EnvelopeSpecVersion { get; private set; }
+    public string EnvelopeSpecVersion { get; }
 
     /// <summary>
     /// Gets the event identifier used for idempotency and tracing.
     /// </summary>
-    public string EventId { get; private set; }
+    public string EventId { get; }
 
     /// <summary>
     /// Gets the event source.
     /// </summary>
-    public Uri Source { get; private set; }
+    public Uri Source { get; }
 
     /// <summary>
     /// Gets the stable event type identifier.
     /// </summary>
-    public string EventType { get; private set; }
+    public string EventType { get; }
 
     /// <summary>
     /// Gets the optional event contract version.
     /// </summary>
-    public int? EventVersion { get; private set; }
+    public int? EventVersion { get; }
 
     /// <summary>
     /// Gets the time at which the event occurred.
     /// </summary>
-    public DateTimeOffset? Time { get; private set; }
+    public DateTimeOffset? Time { get; }
 
     /// <summary>
     /// Gets the optional event subject.
     /// </summary>
-    public string? Subject { get; private set; }
+    public string? Subject { get; }
 
     /// <summary>
     /// Gets the optional payload content type.
     /// </summary>
-    public string? DataContentType { get; private set; }
+    public string? DataContentType { get; }
 
     /// <summary>
     /// Gets the optional payload schema.
     /// </summary>
-    public Uri? DataSchema { get; private set; }
+    public Uri? DataSchema { get; }
 
     /// <summary>
     /// Gets the optional serialized event payload.
     /// </summary>
-    public string? Payload { get; private set; }
+    public string? Payload { get; }
 
     /// <summary>
     /// Gets the payload encoding.
     /// </summary>
-    public EventPayloadEncoding PayloadEncoding { get; private set; }
+    public EventPayloadEncoding PayloadEncoding { get; }
 
     /// <summary>
     /// Gets the optional serialized extension attribute object.
     /// </summary>
-    public string? ExtensionAttributesJson { get; private set; }
+    public string? ExtensionAttributesJson { get; }
 }
