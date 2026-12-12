@@ -56,7 +56,7 @@ public sealed class EmptyCatchAnalyzerTests
         var placeholder = await JustificationRuleScenario.Analyze(
             DiagnosticId,
             source,
-            JustificationRuleScenario.Option("sharedkernel_style_empty_catch_comment_min_length", "3").Add("sharedkernel_style_justification_placeholders", "Gone; Skip"));
+            JustificationRuleScenario.Option("sharedkernel_style_empty_catch_comment_min_length", "3").Add("sharedkernel_style_justification_placeholders", "Skip, Gone"));
         var invalid = await JustificationRuleScenario.Analyze(DiagnosticId, source, JustificationRuleScenario.Option("sharedkernel_style_empty_catch_comment_min_length", "short"));
 
         // Assert

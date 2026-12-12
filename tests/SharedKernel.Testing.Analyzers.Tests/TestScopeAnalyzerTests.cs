@@ -304,13 +304,47 @@ public sealed class TestScopeAnalyzerTests
             }
             """;
         var options = ImmutableDictionary<string, string>.Empty
-            .Add("sharedkernel_testing_allowed_scopes", "unit;integration");
+            .Add("sharedkernel_testing_allowed_scopes", "unit, integration");
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetDiagnosticsById(DiagnosticId, source, options);
 
         // Assert
         diagnostics.ShouldHaveSingleItem().Properties["Reason"].ShouldBe("unknown");
+    }
+
+    [Fact]
+    public async Task Allowed_scopes_option_accepts_every_listed_scope()
+    {
+        // Arrange
+        const string source = """
+            using SharedKernel.Testing;
+
+            namespace Demo;
+
+            public sealed class TourTests
+            {
+                [Fact]
+                [TestScope(TestScope.Unit)]
+                public void Creates_a_tour()
+                {
+                }
+
+                [Fact]
+                [TestScope(TestScope.Integration)]
+                public void Stores_a_tour()
+                {
+                }
+            }
+            """;
+        var options = ImmutableDictionary<string, string>.Empty
+            .Add("sharedkernel_testing_allowed_scopes", "unit, integration");
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetDiagnosticsById(DiagnosticId, source, options);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
     }
 
     [Fact]

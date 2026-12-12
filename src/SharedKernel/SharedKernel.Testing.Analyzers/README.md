@@ -61,7 +61,7 @@ dotnet_diagnostic.SKTEST009.severity = warning
 dotnet_diagnostic.SKTEST011.severity = suggestion
 dotnet_diagnostic.SKTEST025.severity = warning
 dotnet_diagnostic.SKTEST026.severity = warning
-sharedkernel_testing_required_traits = Category=Smoke
+sharedkernel_testing_required_traits = Category=Smoke, Scope=Integration
 sharedkernel_testing_strict_test_method_casing = false
 
 [tests/**.cs]
@@ -314,7 +314,7 @@ The allowed set is the `TestScope` values (`unit`, `behavior`, `component`, `con
 
 ```ini
 [*.cs]
-sharedkernel_testing_allowed_scopes = unit;integration
+sharedkernel_testing_allowed_scopes = unit, integration
 ```
 
 The rule reports at suggestion severity so adoption can be staged. Promote it once the repository is fully tagged:

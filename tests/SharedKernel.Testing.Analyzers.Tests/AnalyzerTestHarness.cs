@@ -57,7 +57,7 @@ internal static class AnalyzerTestHarness
 
         return await GetAnalyzerDiagnostics(
             compilation,
-            new TestAnalyzerConfigOptionsProvider(analyzerOptions ?? ImmutableDictionary<string, string>.Empty)).ConfigureAwait(false);
+            AnalyzerConfigTextOptionsProvider.ForEveryFile(analyzerOptions)).ConfigureAwait(false);
     }
 
     /// <summary>Runs TestingAnalyzer over a compilation with the given options provider and returns its diagnostics.</summary>
