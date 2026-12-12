@@ -81,7 +81,7 @@ internal static class InternalsVisibleToAnalysis
         return patterns.IsEmpty ? DefaultTestAssemblies : patterns;
     }
 
-    /// <summary>Matches an assembly name against a pattern in which <c>*</c> stands for any run of characters, ignoring case.</summary>
+    /// <summary>Matches an assembly name against a pattern in which <c>*</c> stands for any run of characters. Case counts, so <c>*Tests</c> does not match <c>Sample.Contests</c>.</summary>
     private static bool Matches(string name, string pattern) =>
-        Regex.IsMatch(name, $@"\A{Regex.Escape(pattern).Replace(@"\*", ".*")}\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Regex.IsMatch(name, $@"\A{Regex.Escape(pattern).Replace(@"\*", ".*")}\z", RegexOptions.CultureInvariant);
 }

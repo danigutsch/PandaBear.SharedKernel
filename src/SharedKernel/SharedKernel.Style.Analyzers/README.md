@@ -686,8 +686,8 @@ baselines. The rule reads the assembly's `InternalsVisibleToAttribute` instances
 ```
 
 The SDK writes `InternalsVisibleTo` items to a generated file, so their diagnostic has no location and names the granting and the
-granted assembly. A target is a test assembly when its name, without a `, PublicKey=...` suffix, matches a pattern without regard to
-case. `*` stands for any run of characters. The default patterns are:
+granted assembly. A target is a test assembly when its name, without a `, PublicKey=...` suffix, matches a pattern. `*` stands for
+any run of characters, and case counts, so `Sample.Contests` is not a test assembly. The default patterns are:
 
 | Pattern | Matches |
 | --- | --- |

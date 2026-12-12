@@ -67,7 +67,6 @@ public sealed class InternalsVisibleToAnalyzerTests
     [InlineData("Sample.Domain.UnitTests")]
     [InlineData("Sample.Domain.GeneratorTests")]
     [InlineData("Sample.ArchitectureTests")]
-    [InlineData("sample.domain.tests")]
     [InlineData("DynamicProxyGenAssembly2")]
     [InlineData("Sample.Domain.Tests, PublicKey=0024000004800000940000000602000000240000525341310004000001000100")]
     public async Task A_grant_to_a_test_assembly_is_allowed(string grant)
@@ -93,6 +92,37 @@ public sealed class InternalsVisibleToAnalyzerTests
 
         // Assert
         diagnostics.ShouldHaveSingleItem();
+    }
+
+    [Theory]
+    [InlineData("Sample.Contests")]
+    [InlineData("Sample.Protests")]
+    [InlineData("sample.domain.tests")]
+    [InlineData("Sample.tests.Api")]
+    public async Task A_name_that_differs_from_the_patterns_in_case_is_not_a_test_assembly(string target)
+    {
+        // Act
+        var hand = await InternalsVisibleToScenario.Analyze(InternalsVisibleToScenario.HandWritten(target));
+        var item = await InternalsVisibleToScenario.Analyze(handWritten: null, InternalsVisibleToScenario.Generated(target));
+
+        // Assert
+        InternalsVisibleToScenario.Message(hand.ShouldHaveSingleItem()).ShouldContain($"'{target}'", StringComparison.Ordinal);
+        InternalsVisibleToScenario.Message(item.ShouldHaveSingleItem()).ShouldContain($"'{target}'", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_configured_pattern_matches_its_own_case()
+    {
+        // Arrange
+        var config = InternalsVisibleToScenario.EditorConfig("*.tests");
+
+        // Act
+        var allowed = await InternalsVisibleToScenario.Analyze(InternalsVisibleToScenario.HandWritten("sample.domain.tests"), config: config);
+        var reported = await InternalsVisibleToScenario.Analyze(InternalsVisibleToScenario.HandWritten("Sample.Domain.Tests"), config: config);
+
+        // Assert
+        allowed.ShouldBeEmpty();
+        reported.ShouldHaveSingleItem();
     }
 
     [Fact]
