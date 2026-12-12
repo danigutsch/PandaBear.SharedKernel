@@ -18,7 +18,8 @@ telemetry for ASP.NET Core. The package does not define policy names or limits; 
 - Startup check: outside Development, a host with a remote-address policy does not start until its settings name the trusted
   reverse proxies (`KnownProxies` or `KnownNetworks`) or state that clients connect directly (`DirectClientConnections`).
   `AddConfiguredTrustedForwardedHeaders`, `AddRateLimitEventTelemetry` and `AddSharedFixedWindowRateLimiting` register the check;
-  `DeclareRemoteAddressPolicy` puts an application-owned policy that partitions by `RemoteIpAddress` under it. See
+  `DeclareRemoteAddressPolicy` from `PandaBear.SharedKernel.AspNetCore` puts an application-owned policy that partitions by
+  `RemoteIpAddress` under it. See
   [Client address trust](../SharedKernel.AspNetCore/README.md#client-address-trust).
 - `AddSharedRemoteIpFixedWindowPolicy` (with `AddSharedFixedWindowRateLimiting`): a remote-IP fixed-window policy whose allowance
   every replica of the host spends together through the registered `ISharedFixedWindowStore`, such as the Redis store of
@@ -31,7 +32,7 @@ telemetry for ASP.NET Core. The package does not define policy names or limits; 
   the store holds one key per prefix. Store keys are `{policyName}:{digest}` with a SHA-256 digest of the address or prefix, never
   the address; the digest keeps addresses out of the store but is no anonymization, because the IPv4 address space can be hashed in
   full. See [Telemetry](../../../docs/telemetry.md#sharedkernelaspnetcoreratelimiting).
-- `AddRateLimitEventTelemetry`: logs and counts each rejection with the policy name; an existing `OnRejected` callback keeps
+- `AddRateLimitEventTelemetry`: logs and counts each rejection with the policy name, under the names in `RateLimitingTelemetry`; an existing `OnRejected` callback keeps
   running afterwards. See [ASP.NET Core error and security telemetry](../../../docs/aspnetcore-error-and-security-telemetry.md).
 - `UseNoStoreRetryAfterRejection` (opt-in): answers a rejection with 429 that browsers and proxies never store (`Cache-Control:
   no-store`, `Pragma: no-cache`, an expired `Expires`) and with `Retry-After` in whole seconds, rounded up, when the limiter reports when

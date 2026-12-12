@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace SharedKernel.Cryptography;
 
 /// <summary>Runs published known-answer vectors through the hand-written primitives, so that no account key is chosen with an implementation that is wrong on this machine.</summary>
-internal static class CryptographySelfTest
+public static class CryptographySelfTest
 {
     // RFC 7693 appendix A: BLAKE2b-512("abc").
     private const string Blake2bAbc = "BA80A53F981C4D0D6A2797B69F12F6E94C212F14685AC4B74B12BB6FDBFFA2D17D87C5392AAB792DC252D5DE4533CC9518D38AA8DBF1925AB92386EDD4009923";
@@ -25,7 +25,8 @@ internal static class CryptographySelfTest
     private const string KnownEncrypted = "2.MjM0NTY3ODk6Ozw9Pj9AQQ==|fvpC6NO4XXhGb5q6m07PDft6UvJNe0QAGVGmSt+g2p4=|5W+wjvaBPZNDXmpbGNmIPGEAVE0vRwjTuReLLFmHaSU=";
 
     /// <summary>Gets a value indicating whether every vector matches.</summary>
-    internal static bool Passes()
+    /// <returns><see langword="true"/> when every vector matches.</returns>
+    public static bool Passes()
     {
         var blake = Blake2b.Hash("abc"u8, 64);
         var argon = Argon2id.Derive(Repeat(0x01, 32), Repeat(0x02, 16), new Argon2idParameters(3, 32, 4, 32, Argon2idLimits.Default), Repeat(0x03, 8), Repeat(0x04, 12));
@@ -65,5 +66,5 @@ internal static class CryptographySelfTest
     private static byte[] Repeat(byte value, int count) => Enumerable.Repeat(value, count).ToArray();
 
     /// <summary>Gets a short label for a failed self-test, never revealing any key material.</summary>
-    internal const string Failure = "The built-in cryptography self-test failed; no account was touched.";
+    public const string Failure = "The built-in cryptography self-test failed; no account was touched.";
 }

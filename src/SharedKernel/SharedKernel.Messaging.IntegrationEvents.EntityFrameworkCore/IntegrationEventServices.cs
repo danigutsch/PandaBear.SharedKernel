@@ -29,7 +29,7 @@ internal static class IntegrationEventServices<TContext>
         services.TryAddKeyedScoped<IIntegrationEventOutbox>(
             typeof(TContext),
             (serviceProvider, _) => serviceProvider.GetRequiredService<EfIntegrationEventOutbox<TContext>>());
-        ContextKeyedDefault<IIntegrationEventOutbox>.Register(services, typeof(TContext), ChooseDefaultOutboxCall);
+        services.AddContextKeyedDefault<IIntegrationEventOutbox, TContext>(ChooseDefaultOutboxCall);
         services.TryAddScoped<IDomainEventIntegrationEventOutbox, EfDomainEventIntegrationEventOutbox>();
         AddOutboxMapping(services);
     }
@@ -37,7 +37,7 @@ internal static class IntegrationEventServices<TContext>
     /// <summary>Makes the context's outbox the unkeyed default.</summary>
     /// <param name="services">Collection that receives the registrations.</param>
     public static void ChooseDefaultOutbox(IServiceCollection services) =>
-        ContextKeyedDefault<IIntegrationEventOutbox>.Choose(services, typeof(TContext));
+        services.ChooseContextKeyedDefault<IIntegrationEventOutbox, TContext>();
 
     /// <summary>Adds the context's relay, its options and its hosted service.</summary>
     /// <param name="services">Collection that receives the registrations.</param>

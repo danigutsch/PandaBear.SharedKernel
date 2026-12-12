@@ -5,15 +5,19 @@ using System.Text;
 namespace SharedKernel.Cryptography;
 
 /// <summary>The password-derived keys of the Bitwarden client scheme.</summary>
-internal static class BitwardenKeys
+public static class BitwardenKeys
 {
     /// <summary>Derives the 32-byte master key. The salt is the trimmed, lower-case email for PBKDF2 and its SHA-256 for Argon2id.</summary>
     /// <param name="password">The master password as UTF-8 bytes.</param>
     /// <param name="email">The account address.</param>
     /// <param name="kdf">The settings, already validated.</param>
+    /// <returns>The master key; the caller clears it.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="email"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The Argon2id settings exceed the limits of the primitive.</exception>
-    internal static byte[] MasterKey(ReadOnlySpan<byte> password, string email, BitwardenKdf kdf)
+    public static byte[] MasterKey(ReadOnlySpan<byte> password, string email, BitwardenKdf kdf)
     {
+        ArgumentNullException.ThrowIfNull(email);
+
         // The salt is the account address, which is not secret, so it is not wiped.
         var salt = Encoding.UTF8.GetBytes(CultureInfo.InvariantCulture.TextInfo.ToLower(email.Trim()));
         if (!kdf.Argon2id)
@@ -27,7 +31,8 @@ internal static class BitwardenKeys
     /// <summary>Derives what the server stores to authenticate the account: one PBKDF2 round over the master key with the password as salt, in base64.</summary>
     /// <param name="masterKey">The master key.</param>
     /// <param name="password">The master password as UTF-8 bytes.</param>
-    internal static string MasterPasswordHash(ReadOnlySpan<byte> masterKey, ReadOnlySpan<byte> password) => MasterPasswordHash(masterKey, password, null);
+    /// <returns>The base64 hash.</returns>
+    public static string MasterPasswordHash(ReadOnlySpan<byte> masterKey, ReadOnlySpan<byte> password) => MasterPasswordHash(masterKey, password, null);
 
     /// <summary>Derives the master password hash and hands the wiped working buffer to <paramref name="afterWipe"/>, so that tests can prove that nothing is left behind.</summary>
     internal static string MasterPasswordHash(ReadOnlySpan<byte> masterKey, ReadOnlySpan<byte> password, Action<byte[]>? afterWipe)
@@ -46,7 +51,8 @@ internal static class BitwardenKeys
 
     /// <summary>Expands the master key into the encryption and MAC keys with HKDF-Expand-SHA256 and the labels <c>enc</c> and <c>mac</c>.</summary>
     /// <param name="masterKey">The 32-byte master key.</param>
-    internal static BitwardenKey Stretch(ReadOnlySpan<byte> masterKey) => Stretch(masterKey, null);
+    /// <returns>The stretched key; the caller disposes it.</returns>
+    public static BitwardenKey Stretch(ReadOnlySpan<byte> masterKey) => Stretch(masterKey, null);
 
     /// <summary>Expands the master key and hands the wiped working buffer to <paramref name="afterWipe"/>, so that tests can prove that nothing is left behind.</summary>
     internal static BitwardenKey Stretch(ReadOnlySpan<byte> masterKey, Action<byte[]>? afterWipe)

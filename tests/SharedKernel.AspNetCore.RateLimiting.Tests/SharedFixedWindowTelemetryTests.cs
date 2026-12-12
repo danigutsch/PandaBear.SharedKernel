@@ -47,8 +47,8 @@ public sealed class SharedFixedWindowTelemetryTests
         var measurement = probe.Meters.Measurements.ShouldHaveSingleItem();
         measurement.Instrument.ShouldBe(RateLimitingTelemetry.SharedStoreFallbacksCounterName);
         measurement.Value.ShouldBe(1);
-        measurement.Tags.Keys.ShouldBe([AspNetCoreTelemetry.PolicyTag], "no client or store address is a tag");
-        measurement.Tags[AspNetCoreTelemetry.PolicyTag].ShouldBe("visitors");
+        measurement.Tags.Keys.ShouldBe([RateLimitingTelemetry.PolicyTag], "no client or store address is a tag");
+        measurement.Tags[RateLimitingTelemetry.PolicyTag].ShouldBe("visitors");
         var record = probe.Logger.Records.ShouldHaveSingleItem();
         record.Message.ShouldNotContain("10.0.0.5", "the outage log carries the failure type, never its message");
         record.State.Select(static pair => pair.Key).Order(StringComparer.Ordinal).ToArray().ShouldBe(["ErrorType", "Policy", "{OriginalFormat}"], "the entry carries the policy and the failure type only");

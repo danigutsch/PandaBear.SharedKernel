@@ -36,11 +36,11 @@ public sealed class RateLimitEventTelemetryTests
         // Assert
         callbackRan.ShouldBeTrue("the host's own callback must keep running");
         var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
-        measurement.Instrument.ShouldBe(AspNetCoreTelemetry.RateLimitRejectionsCounterName);
-        measurement.Tags.Keys.ShouldBeEquivalentTo(AspNetCoreTelemetry.PolicyTag);
-        measurement.Tags[AspNetCoreTelemetry.PolicyTag].ShouldBe("login");
+        measurement.Instrument.ShouldBe(RateLimitingTelemetry.RejectionsCounterName);
+        measurement.Tags.Keys.ShouldBeEquivalentTo(RateLimitingTelemetry.PolicyTag);
+        measurement.Tags[RateLimitingTelemetry.PolicyTag].ShouldBe("login");
         var record = fixture.Logger.Records.ShouldHaveSingleItem();
-        record.EventId.Id.ShouldBe(AspNetCoreTelemetry.RateLimitRejectionEventId);
+        record.EventId.Id.ShouldBe(RateLimitingTelemetry.RejectionEventId);
         record.Message.ShouldContain("login", StringComparison.Ordinal);
         fixture.ShouldLeakNothing("203.0.113.9");
     }
@@ -59,6 +59,6 @@ public sealed class RateLimitEventTelemetryTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        fixture.Meters.Measurements.ShouldHaveSingleItem().Tags[AspNetCoreTelemetry.PolicyTag].ShouldBe(AspNetCoreTelemetry.NoPolicy);
+        fixture.Meters.Measurements.ShouldHaveSingleItem().Tags[RateLimitingTelemetry.PolicyTag].ShouldBe(RateLimitingTelemetry.NoPolicy);
     }
 }

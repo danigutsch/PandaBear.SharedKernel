@@ -19,9 +19,8 @@ internal sealed class RateLimiterSecurityEventsPostConfigureOptions : IPostConfi
             TelemetryGuard.Run(() =>
             {
                 var policy = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName
-                    ?? AspNetCoreTelemetry.NoPolicy;
-                context.HttpContext.RequestServices.GetService<SecurityEventReporter>()
-                    ?.ReportRateLimitRejection(context.HttpContext, policy);
+                    ?? RateLimitingTelemetry.NoPolicy;
+                context.HttpContext.RequestServices.GetService<RateLimitRejectionReporter>()?.Report(context.HttpContext, policy);
             });
             if (inner is not null)
             {

@@ -5,7 +5,7 @@ using System.Text.Unicode;
 namespace SharedKernel.Cryptography;
 
 /// <summary>The type 2 encrypted string of the Bitwarden client scheme: <c>2.iv|ciphertext|mac</c>, AES-256-CBC with PKCS7 padding and HMAC-SHA256 over the IV and the ciphertext.</summary>
-internal static class BitwardenEncString
+public static class BitwardenEncString
 {
     private const string Prefix = "2.";
     private const int IvLength = 16;
@@ -15,15 +15,20 @@ internal static class BitwardenEncString
     /// <summary>Encrypts with a fresh random IV.</summary>
     /// <param name="plaintext">The bytes to protect.</param>
     /// <param name="key">The key.</param>
-    internal static string Encrypt(ReadOnlySpan<byte> plaintext, BitwardenKey key)
+    /// <returns>The type 2 string.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key"/> is <see langword="null"/>.</exception>
+    public static string Encrypt(ReadOnlySpan<byte> plaintext, BitwardenKey key)
         => Encrypt(plaintext, key, RandomNumberGenerator.GetBytes(IvLength));
 
     /// <summary>Encrypts with the given IV, which must be unique for each message under one key.</summary>
     /// <param name="plaintext">The bytes to protect.</param>
     /// <param name="key">The key.</param>
     /// <param name="iv">The 16-byte IV.</param>
+    /// <returns>The type 2 string.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key"/> is <see langword="null"/>.</exception>
     internal static string Encrypt(ReadOnlySpan<byte> plaintext, BitwardenKey key, byte[] iv)
     {
+        ArgumentNullException.ThrowIfNull(key);
         using var aes = Aes.Create();
         aes.SetKey(key.Encryption);
         var cipher = aes.EncryptCbc(plaintext, iv, PaddingMode.PKCS7);
@@ -34,11 +39,15 @@ internal static class BitwardenEncString
     /// <summary>Encrypts UTF-8 text.</summary>
     /// <param name="text">The text.</param>
     /// <param name="key">The key.</param>
-    internal static string EncryptText(string text, BitwardenKey key) => EncryptText(text, key, null);
+    /// <returns>The type 2 string.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> or <paramref name="key"/> is <see langword="null"/>.</exception>
+    public static string EncryptText(string text, BitwardenKey key) => EncryptText(text, key, null);
 
     /// <summary>Encrypts UTF-8 text and hands the wiped plaintext buffer to <paramref name="afterWipe"/>, so that tests can prove that nothing is left behind.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> or <paramref name="key"/> is <see langword="null"/>.</exception>
     internal static string EncryptText(string text, BitwardenKey key, Action<byte[]>? afterWipe)
     {
+        ArgumentNullException.ThrowIfNull(text);
         var bytes = Encoding.UTF8.GetBytes(text);
         try
         {
@@ -54,9 +63,13 @@ internal static class BitwardenEncString
     /// <summary>Verifies the MAC in constant time, and only then decrypts.</summary>
     /// <param name="value">The encrypted string.</param>
     /// <param name="key">The key.</param>
+    /// <returns>The plaintext bytes; the caller clears them.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="key"/> is <see langword="null"/>.</exception>
     /// <exception cref="CryptographicException">The value is malformed, was altered or was made with another key; the message never says which.</exception>
-    internal static byte[] Decrypt(string value, BitwardenKey key)
+    public static byte[] Decrypt(string value, BitwardenKey key)
     {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(key);
         if (Parse(value) is not { } parsed || !CryptographicOperations.FixedTimeEquals(HMACSHA256.HashData(key.Mac, Joined(parsed.Iv, parsed.Cipher)), parsed.Mac))
         {
             throw Refused();
@@ -77,10 +90,13 @@ internal static class BitwardenEncString
     /// <summary>Decrypts UTF-8 text.</summary>
     /// <param name="value">The encrypted string.</param>
     /// <param name="key">The key.</param>
+    /// <returns>The text.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="key"/> is <see langword="null"/>.</exception>
     /// <exception cref="CryptographicException">The value is malformed, was altered, was made with another key, or is not UTF-8.</exception>
-    internal static string DecryptText(string value, BitwardenKey key) => DecryptText(value, key, null);
+    public static string DecryptText(string value, BitwardenKey key) => DecryptText(value, key, null);
 
     /// <summary>Decrypts UTF-8 text and hands the wiped plaintext buffer to <paramref name="afterWipe"/>, so that tests can prove that nothing is left behind.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="key"/> is <see langword="null"/>.</exception>
     /// <exception cref="CryptographicException">The value is malformed, was altered, was made with another key, or is not UTF-8.</exception>
     internal static string DecryptText(string value, BitwardenKey key, Action<byte[]>? afterWipe)
     {

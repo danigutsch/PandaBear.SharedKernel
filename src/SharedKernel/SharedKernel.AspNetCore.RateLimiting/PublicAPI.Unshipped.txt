@@ -24,6 +24,10 @@ static SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.o
 static SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.operator ==(SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy? left, SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy? right) -> bool
 const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.MeterName = "SharedKernel.AspNetCore.RateLimiting" -> string!
 const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreFallbacksCounterName = "sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks" -> string!
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.NoPolicy = "none" -> string!
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.PolicyTag = "sharedkernel.aspnetcore.rate_limit.policy" -> string!
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.RejectionEventId = 4404 -> int
+const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.RejectionsCounterName = "sharedkernel.aspnetcore.rate_limit.rejections" -> string!
 const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreNotConfiguredEventId = 4401 -> int
 const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreRestoredEventId = 4403 -> int
 const SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreUnavailableEventId = 4402 -> int
@@ -56,4 +60,3 @@ SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.IPv6Pref
 SharedKernel.AspNetCore.RateLimiting.RemoteIpFixedWindowRateLimitPolicy.IPv6PrefixLength.init -> void
 static SharedKernel.AspNetCore.RateLimiting.AspNetCoreRateLimitingExtensions.AddRemoteIpFixedWindowPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName, int permitLimit, System.TimeSpan window, int ipv6PrefixLength) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!
 static SharedKernel.AspNetCore.RateLimiting.AspNetCoreRateLimitingExtensions.AddSharedRemoteIpFixedWindowPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName, int permitLimit, System.TimeSpan window, int ipv6PrefixLength) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!
-static SharedKernel.AspNetCore.RateLimiting.AspNetCoreRateLimitingExtensions.DeclareRemoteAddressPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!

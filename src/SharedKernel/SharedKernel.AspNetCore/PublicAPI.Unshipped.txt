@@ -28,20 +28,11 @@ static SharedKernel.AspNetCore.AspNetCoreServiceCollectionExtensions.AddUnhandle
 SharedKernel.AspNetCore.AspNetCoreTelemetry
 const SharedKernel.AspNetCore.AspNetCoreTelemetry.MeterName = "SharedKernel.AspNetCore" -> string!
 const SharedKernel.AspNetCore.AspNetCoreTelemetry.UnhandledExceptionsCounterName = "sharedkernel.aspnetcore.unhandled_exceptions" -> string!
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.AuthenticationEventsCounterName = "sharedkernel.aspnetcore.authentication.events" -> string!
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.RateLimitRejectionsCounterName = "sharedkernel.aspnetcore.rate_limit.rejections" -> string!
 const SharedKernel.AspNetCore.AspNetCoreTelemetry.ErrorTypeTag = "error.type" -> string!
 const SharedKernel.AspNetCore.AspNetCoreTelemetry.RouteTemplateTag = "http.route" -> string!
 const SharedKernel.AspNetCore.AspNetCoreTelemetry.HandledTag = "sharedkernel.aspnetcore.handled" -> string!
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.EventTag = "sharedkernel.aspnetcore.authentication.event" -> string!
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.ReasonTag = "sharedkernel.aspnetcore.authentication.reason" -> string!
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.SchemeTag = "sharedkernel.aspnetcore.authentication.scheme" -> string!
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.PolicyTag = "sharedkernel.aspnetcore.rate_limit.policy" -> string!
 const SharedKernel.AspNetCore.AspNetCoreTelemetry.UnmatchedRoute = "unmatched" -> string!
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.NoPolicy = "none" -> string!
 const SharedKernel.AspNetCore.AspNetCoreTelemetry.UnhandledExceptionEventId = 4001 -> int
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.AuthenticationEventId = 4002 -> int
-const SharedKernel.AspNetCore.AspNetCoreTelemetry.RateLimitRejectionEventId = 4003 -> int
 SharedKernel.AspNetCore.UnhandledExceptionReporter
 SharedKernel.AspNetCore.UnhandledExceptionReporter.UnhandledExceptionReporter(Microsoft.Extensions.Logging.ILogger<SharedKernel.AspNetCore.UnhandledExceptionReporter!>! logger, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void
 SharedKernel.AspNetCore.UnhandledExceptionReporter.Report(Microsoft.AspNetCore.Http.HttpContext! httpContext, System.Exception! exception, bool handled) -> void
@@ -86,3 +77,5 @@ SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions
 const SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions.AllowAnyHostKey = "Security:HostFiltering:AllowAnyHost" -> string!
 const SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions.AllowedHostsKey = "AllowedHosts" -> string!
 static SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions.RequireExplicitAllowedHosts<TBuilder>(this TBuilder builder) -> TBuilder
+SharedKernel.AspNetCore.RemoteAddressPolicyRateLimiterOptionsExtensions
+static SharedKernel.AspNetCore.RemoteAddressPolicyRateLimiterOptionsExtensions.DeclareRemoteAddressPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!

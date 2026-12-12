@@ -69,5 +69,5 @@ internal sealed class JwtBearerSecurityEventsPostConfigureOptions : IPostConfigu
     };
 
     private static void Report(Microsoft.AspNetCore.Http.HttpContext httpContext, string securityEvent, string reason, string scheme) =>
-        TelemetryGuard.Run(() => httpContext.RequestServices.GetService<SecurityEventReporter>()?.ReportAuthentication(httpContext, securityEvent, reason, scheme));
+        TelemetryGuard.Run(() => httpContext.RequestServices.GetService<AuthenticationEventReporter>()?.Report(httpContext, securityEvent, reason, scheme));
 }

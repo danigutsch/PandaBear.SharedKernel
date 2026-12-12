@@ -58,6 +58,14 @@ everything `report` wrote in the transaction; anything the host keeps outside it
 the commit. If `report` throws or its token is cancelled, the exception propagates and the delete does not commit. A context
 with a retrying execution strategy runs the purge inside that strategy, as for any transaction the host opens.
 
+## Tables that depend on an entry
+
+`IdempotencyEntryModel` lets another provider package map a table whose rows belong to an idempotency entry without seeing
+the entry's entity class. `Entity(modelBuilder)` returns the entry's entity type while the model is built, so a relationship can
+name it by its `Name` and use its schema; `Find(model)` returns it from a built model, and `ScopeProperty`, `KeyProperty` and
+`StateProperty` name the properties whose columns a query addresses. The integration event inbox maps its duplicate
+observations this way, with a cascading foreign key on the entry's scope and key.
+
 ## Install and example
 
 The following placeholders are intentional: replace `<validated-candidate-version>` with a candidate that has actually been built and validated, and `<private-candidate-feed>` with its private local feed. The placeholders do not identify a published package version. The code requires the package's target runtime; integration examples assume application-owned host/provider configuration.

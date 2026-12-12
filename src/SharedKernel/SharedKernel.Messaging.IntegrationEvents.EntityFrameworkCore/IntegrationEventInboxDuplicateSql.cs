@@ -22,16 +22,16 @@ internal static class IntegrationEventInboxDuplicateSql
 
         var observation = context.Model.FindEntityType(typeof(IntegrationEventInboxDuplicateObservation))
             ?? throw new InvalidOperationException("Inbox duplicate observations are not configured for this context.");
-        var idempotency = context.Model.FindEntityType(typeof(IdempotencyEntryEntity))
+        var idempotency = IdempotencyEntryModel.Find(context.Model)
             ?? throw new InvalidOperationException("The inbox idempotency entry is not configured for this context.");
         var sql = context.GetService<ISqlGenerationHelper>();
         var source = Table(idempotency);
         var destination = Table(observation);
         var inboxTable = EscapeFormat(sql.DelimitIdentifier(source.Name, source.Schema));
         var observationTable = EscapeFormat(sql.DelimitIdentifier(destination.Name, destination.Schema));
-        var sourceScope = Column(idempotency, nameof(IdempotencyEntryEntity.Scope), source, sql);
-        var sourceKey = Column(idempotency, nameof(IdempotencyEntryEntity.Key), source, sql);
-        var sourceState = Column(idempotency, nameof(IdempotencyEntryEntity.State), source, sql);
+        var sourceScope = Column(idempotency, IdempotencyEntryModel.ScopeProperty, source, sql);
+        var sourceKey = Column(idempotency, IdempotencyEntryModel.KeyProperty, source, sql);
+        var sourceState = Column(idempotency, IdempotencyEntryModel.StateProperty, source, sql);
         var scope = Column(observation, nameof(IntegrationEventInboxDuplicateObservation.Scope), destination, sql);
         var key = Column(observation, nameof(IntegrationEventInboxDuplicateObservation.Key), destination, sql);
         var consumer = Column(observation, nameof(IntegrationEventInboxDuplicateObservation.ConsumerName), destination, sql);

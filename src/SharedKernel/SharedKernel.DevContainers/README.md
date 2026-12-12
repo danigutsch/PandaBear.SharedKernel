@@ -42,6 +42,9 @@ var exitCode = await PodmanDnsPreflight.Run(PodmanDnsHost.Current(), quiet: fals
   started, by process ID and name, keeps the engine files, and fails the run. The only process it signals is the
   engine's own `aardvark-dns` daemon when it outlives container teardown: SIGHUP, the reload netavark sends, when its
   configuration is empty, then SIGTERM.
+- The overload with `reportTeardown` and `ownedProcessWait` tells the caller once, whatever the child's outcome, whether
+  the private engine was removed (`true`) or kept (`false`), and sets the wait for owned processes; `null` keeps the
+  30 seconds. A supervisor that stops the child on its own deadline uses the report to tell a clean stop from leftovers.
 
 ## Package identity and availability
 

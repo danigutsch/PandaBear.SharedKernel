@@ -28,7 +28,7 @@ public static class AuthenticationEventTelemetryServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddMetrics();
-        services.TryAddSingleton<SecurityEventReporter>();
+        services.TryAddSingleton<AuthenticationEventReporter>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<JwtBearerOptions>, JwtBearerSecurityEventsPostConfigureOptions>());
         return services;
     }

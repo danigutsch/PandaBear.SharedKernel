@@ -164,19 +164,6 @@ public sealed class ClientAddressTrustValidationTests
     }
 
     [Fact]
-    public void Declaring_a_policy_needs_options_and_a_name()
-    {
-        // Arrange
-        var options = new RateLimiterOptions();
-        Action withoutOptions = () => AspNetCoreRateLimitingExtensions.DeclareRemoteAddressPolicy(null!, "policy");
-        Action withoutName = () => options.DeclareRemoteAddressPolicy(" ");
-
-        // Act, Assert
-        withoutOptions.ShouldThrow<ArgumentNullException>();
-        withoutName.ShouldThrow<ArgumentException>();
-    }
-
-    [Fact]
     public void Registering_the_check_needs_a_service_collection()
     {
         // Arrange

@@ -58,8 +58,8 @@ public static class IdempotencyServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        ContextKeyedDefault<IIdempotencyStore>.Choose(services, typeof(TContext));
-        ContextKeyedDefault<IIdempotencyRetentionStore>.Choose(services, typeof(TContext));
+        services.ChooseContextKeyedDefault<IIdempotencyStore, TContext>();
+        services.ChooseContextKeyedDefault<IIdempotencyRetentionStore, TContext>();
         return services;
     }
 
@@ -85,11 +85,11 @@ public static class IdempotencyServiceCollectionExtensions
         services.TryAddKeyedScoped<IIdempotencyRetentionStore>(
             typeof(TContext),
             (serviceProvider, _) => serviceProvider.GetRequiredService<EfIdempotencyRetentionStore<TContext>>());
-        ContextKeyedDefault<IIdempotencyRetentionStore>.Register(services, typeof(TContext), ChooseDefaultStoreCall);
+        services.AddContextKeyedDefault<IIdempotencyRetentionStore, TContext>(ChooseDefaultStoreCall);
         services.TryAddKeyedScoped<IIdempotencyStore>(
             typeof(TContext),
             (serviceProvider, _) => serviceProvider.GetRequiredService<EfIdempotencyStore<TContext>>());
-        ContextKeyedDefault<IIdempotencyStore>.Register(services, typeof(TContext), ChooseDefaultStoreCall);
+        services.AddContextKeyedDefault<IIdempotencyStore, TContext>(ChooseDefaultStoreCall);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDbContextConfiguration<TContext>, IdempotencyDbContextConfiguration<TContext>>());
 
         return services;

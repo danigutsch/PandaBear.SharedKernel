@@ -24,6 +24,7 @@
 
     <ItemGroup>
         <Compile Include="..\SharedKernel.OpenApi\OpenApiGenerationProcess.cs" Link="OpenApiGenerationProcess.cs" />
+        <Compile Include="..\SharedKernel.Messaging.IntegrationEvents\IntegrationEventEnvelopeConstants.cs" Link="IntegrationEventEnvelopeConstants.cs" />
     </ItemGroup>
 
     <ItemGroup>

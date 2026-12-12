@@ -25,7 +25,7 @@ application owns those decisions and passes them in explicitly.
   identifiers, email and display names are never fallback audit IDs.
 - `MapAntiforgeryProtectedSignOut`: an antiforgery-protected sign-out endpoint for a local and a remote scheme.
 - `AddAuthenticationEventTelemetry`: bounded log and metric events for JWT bearer failures, challenges and forbidden
-  results. Tokens, claims and exception messages never reach logs or metric tags. See
+  results, under the names in `AuthenticationTelemetry`. Tokens, claims and exception messages never reach logs or metric tags. See
   [ASP.NET Core error and security telemetry](../../../docs/aspnetcore-error-and-security-telemetry.md).
 
 ## Install

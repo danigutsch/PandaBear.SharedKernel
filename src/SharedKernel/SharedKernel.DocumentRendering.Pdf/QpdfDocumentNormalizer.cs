@@ -64,14 +64,18 @@ public sealed class QpdfDocumentNormalizer
     public async Task<ReadOnlyMemory<byte>> Normalize(ReadOnlyMemory<byte> generatedPdf, DateTimeOffset documentDate, CancellationToken ct) =>
         await NormalizeCore(generatedPdf, documentDate, numberPages: false, ct).ConfigureAwait(false);
 
-    /// <summary>Normalizes tagged Chromium A4 output and adds page numbers to its reserved bottom margin.</summary>
+    /// <summary>Normalizes tagged Chromium A4 output like <see cref="Normalize"/> and adds page numbers to its reserved bottom margin.</summary>
     /// <remarks>The caller reserves 20 mm for the artifact before Chromium prints the PDF.</remarks>
+    /// <param name="generatedPdf">Fresh, renderer-owned A4 bytes within the configured limit.</param>
+    /// <param name="documentDate">An immutable document date. qpdf receives its UTC value to second precision.</param>
+    /// <param name="ct">Cancels the normalization and terminates a running qpdf process.</param>
+    /// <returns>The bounded rewritten PDF bytes with numbered pages.</returns>
     /// <exception cref="InvalidDataException">The numbered document or its metadata is outside the qualified shape.</exception>
     /// <exception cref="InvalidOperationException">The process could not run or exceeded a capture limit.</exception>
     /// <exception cref="IOException">The private temporary files could not be written or cleaned up.</exception>
     /// <exception cref="TimeoutException">The time limit elapsed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    internal async Task<ReadOnlyMemory<byte>> NormalizeNumbered(ReadOnlyMemory<byte> generatedPdf, DateTimeOffset documentDate, CancellationToken ct) =>
+    public async Task<ReadOnlyMemory<byte>> NormalizeNumbered(ReadOnlyMemory<byte> generatedPdf, DateTimeOffset documentDate, CancellationToken ct) =>
         await NormalizeCore(generatedPdf, documentDate, numberPages: true, ct).ConfigureAwait(false);
 
     private async Task<ReadOnlyMemory<byte>> NormalizeCore(

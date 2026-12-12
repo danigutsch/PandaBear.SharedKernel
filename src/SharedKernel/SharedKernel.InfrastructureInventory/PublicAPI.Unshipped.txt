@@ -956,3 +956,6 @@ static SharedKernel.InfrastructureInventory.ArchiveMetricSource.operator !=(Shar
 static SharedKernel.InfrastructureInventory.ArchiveMetricSource.operator ==(SharedKernel.InfrastructureInventory.ArchiveMetricSource? left, SharedKernel.InfrastructureInventory.ArchiveMetricSource? right) -> bool
 SharedKernel.InfrastructureInventory.PaperlessReceipt.Username.get -> string?
 SharedKernel.InfrastructureInventory.PaperlessReceipt.Username.init -> void
+SharedKernel.InfrastructureInventory.SyncthingDeviceId
+static SharedKernel.InfrastructureInventory.SyncthingDeviceId.IsValid(string! value) -> bool
+static SharedKernel.InfrastructureInventory.SyncthingDeviceId.MatchesFingerprint(string! value, System.ReadOnlySpan<byte> fingerprint) -> bool

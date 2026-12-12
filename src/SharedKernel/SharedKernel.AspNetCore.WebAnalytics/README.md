@@ -188,8 +188,7 @@ Before choosing another service, weigh what it costs:
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.AspNetCore.WebAnalytics`. C# namespace: `SharedKernel.AspNetCore.WebAnalytics`. Assembly/project
-identity: `SharedKernel.AspNetCore.WebAnalytics`. It depends on the ASP.NET Core shared framework and `PandaBear.SharedKernel.AspNetCore`
-only.
+identity: `SharedKernel.AspNetCore.WebAnalytics`. It depends on the ASP.NET Core shared framework only.
 
 Source is public; registry publication remains deferred. Consume a validated candidate from an explicitly configured local/private
 feed. This README does not imply availability on nuget.org.

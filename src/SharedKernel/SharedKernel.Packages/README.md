@@ -42,6 +42,10 @@ var updates = await inventory.CheckUpdates(
   validates it: version 1, known manager IDs, `name` or `name=version` entries, one owner per package, and an optional
   `minimumReleaseAgeDays` from 0 to 3650. Any problem throws `InvalidOperationException` whose message names the file
   and the JSON path.
+- `PackageConfigurationEdit.Open` reads the same file and keeps its exact bytes. `EntriesFor` lists one manager's entries,
+  `Prepare` validates a replacement list for that manager and returns the new file, or `null` when nothing changes, and
+  `Save` writes it only while the file still matches the opened bytes, under a lock, through a temporary file that keeps
+  the file mode. A file changed in the meantime throws `InvalidOperationException`; open the edit again.
 - `PackageInventory` takes an `IProcessRunner` and an `IExecutableResolver`. The host decides how to display its reports
   and which exit codes they map to. `Plan` finds every manager's listing
   program first and runs nothing when one is missing (`PackagePlanReport.MissingTools`); otherwise each `ManagerPlan`

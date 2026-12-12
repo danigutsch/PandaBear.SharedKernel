@@ -112,11 +112,36 @@ public static class IsolatedPodman
         CancellationToken cancellationToken) =>
         await Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, null, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Reports the verified engine teardown independently of the child's outcome or cancellation.</summary>
+    /// <summary>
+    /// Runs a command with an isolated engine, like the overload without teardown reporting, and reports whether the private engine
+    /// was torn down, independently of the child's outcome or cancellation.
+    /// </summary>
+    /// <param name="host">Host details and bounded runner for local probes and cleanup.</param>
+    /// <param name="imageStore">Absolute path of the existing additional read-only image store.</param>
+    /// <param name="networkHelper">Installed rootless network helper, <c>pasta</c> or <c>slirp4netns</c>.</param>
+    /// <param name="runtimeParent">Optional existing parent for the generated engine runtime directory.</param>
+    /// <param name="cgroupParentSlice">An active, capped user systemd slice containing the launcher, or <see langword="null"/>.</param>
+    /// <param name="command">The trusted local executable and its arguments and environment.</param>
+    /// <param name="runner">Process runner for the test command.</param>
+    /// <param name="output">Receives the child standard output.</param>
+    /// <param name="error">Receives the child standard error and verification or cleanup diagnostics.</param>
+    /// <param name="reportTeardown">
+    /// Receives <see langword="true"/> once the private engine and its files are removed, or <see langword="false"/> when they are
+    /// retained; called once before the method returns, or <see langword="null"/> to report nothing.
+    /// </param>
+    /// <param name="ownedProcessWait">
+    /// How long teardown waits for the engine's own processes to exit after a child that ran to its own exit, or
+    /// <see langword="null"/> for 30 seconds.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the test and starts bounded cleanup.</param>
+    /// <returns>The child exit code, or 1 when engine preflight or cleanup fails and the child had no failure.</returns>
     /// <exception cref="ArgumentNullException">A required host, command, runner, or writer is null.</exception>
     /// <exception cref="ArgumentException">An engine path, network helper, slice name, or child execution setting is invalid.</exception>
     /// <exception cref="InvalidOperationException">The private engine, selected budget, or live placement could not be verified.</exception>
-    internal static async Task<int> Run(
+    /// <exception cref="IOException">The private configuration could not be created or read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The private configuration could not be created or read.</exception>
+    /// <exception cref="OperationCanceledException">The caller canceled the test.</exception>
+    public static async Task<int> Run(
         PodmanDnsHost host,
         string imageStore,
         string networkHelper,

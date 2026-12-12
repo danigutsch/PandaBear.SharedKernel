@@ -1,11 +1,9 @@
-using System.Runtime.CompilerServices;
-
-[assembly: InternalsVisibleTo("SharedKernel.Messaging.IntegrationEvents.CloudEvents")]
-[assembly: InternalsVisibleTo("SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore")]
-
 namespace SharedKernel.Messaging.IntegrationEvents;
 
-/// <summary>Envelope constants shared with the CloudEvents and EF Core integration event packages.</summary>
+/// <summary>
+/// Names the envelope format of integration events. This source file is linked into the CloudEvents and Entity Framework Core
+/// integration event packages, which write the envelope.
+/// </summary>
 internal static class IntegrationEventEnvelopeConstants
 {
     /// <summary>Envelope specification name.</summary>

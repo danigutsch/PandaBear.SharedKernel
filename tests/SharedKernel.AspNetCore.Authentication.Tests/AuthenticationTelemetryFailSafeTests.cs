@@ -20,7 +20,7 @@ public sealed class AuthenticationTelemetryFailSafeTests
                 ran = true;
                 return Task.CompletedTask;
             },
-            logger: fault == "logger" ? new ThrowingLogger<SecurityEventReporter>() : null,
+            logger: fault == "logger" ? new ThrowingLogger<AuthenticationEventReporter>() : null,
             meterFactory: fault == "factory" ? new ThrowingMeterFactory() : null);
         fixture.Meters.ThrowOnMeasurement = fault == "listener";
         var options = fixture.JwtOptions();
@@ -52,7 +52,7 @@ public sealed class AuthenticationTelemetryFailSafeTests
                     return Task.CompletedTask;
                 };
             },
-            logger: fault == "logger" ? new ThrowingLogger<SecurityEventReporter>() : null,
+            logger: fault == "logger" ? new ThrowingLogger<AuthenticationEventReporter>() : null,
             meterFactory: fault == "factory" ? new ThrowingMeterFactory() : null);
         fixture.Meters.ThrowOnMeasurement = fault == "listener";
         var options = fixture.JwtOptions();

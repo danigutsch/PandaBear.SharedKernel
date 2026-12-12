@@ -3,17 +3,17 @@ using System.Security.Cryptography;
 namespace SharedKernel.Cryptography;
 
 /// <summary>A 64-byte AES-256-CBC plus HMAC-SHA256 key: the first 32 bytes encrypt, the last 32 authenticate. Disposing overwrites it.</summary>
-internal sealed class BitwardenKey : IDisposable
+public sealed class BitwardenKey : IDisposable
 {
     /// <summary>The length of the key in bytes.</summary>
-    internal const int Length = 64;
+    public const int Length = 64;
 
     private readonly byte[] material;
 
     /// <summary>Copies the key material.</summary>
     /// <param name="bytes">Exactly 64 bytes.</param>
     /// <exception cref="ArgumentException">The material is not 64 bytes long.</exception>
-    internal BitwardenKey(ReadOnlySpan<byte> bytes)
+    public BitwardenKey(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length != Length)
         {
@@ -27,16 +27,17 @@ internal sealed class BitwardenKey : IDisposable
     private BitwardenKey() => material = Allocate();
 
     /// <summary>Gets the AES key.</summary>
-    internal ReadOnlySpan<byte> Encryption => material.AsSpan(0, 32);
+    public ReadOnlySpan<byte> Encryption => material.AsSpan(0, 32);
 
     /// <summary>Gets the HMAC key.</summary>
-    internal ReadOnlySpan<byte> Mac => material.AsSpan(32, 32);
+    public ReadOnlySpan<byte> Mac => material.AsSpan(32, 32);
 
     /// <summary>Gets all 64 bytes, for wrapping the key to another key.</summary>
-    internal ReadOnlySpan<byte> Bytes => material;
+    public ReadOnlySpan<byte> Bytes => material;
 
     /// <summary>Generates a random key.</summary>
-    internal static BitwardenKey Generate()
+    /// <returns>The key; the caller disposes it.</returns>
+    public static BitwardenKey Generate()
     {
         var key = new BitwardenKey();
         RandomNumberGenerator.Fill(key.material);

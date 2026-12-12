@@ -27,7 +27,7 @@ internal sealed class SharedFixedWindowProbe : IDisposable
     /// <summary>Gets the policy of each counted fallback, in order.</summary>
     public IReadOnlyList<object?> FallbackPolicies =>
         [.. Meters.Measurements.Where(static measurement => measurement.Instrument == RateLimitingTelemetry.SharedStoreFallbacksCounterName)
-            .Select(static measurement => measurement.Tags.GetValueOrDefault(AspNetCoreTelemetry.PolicyTag))];
+            .Select(static measurement => measurement.Tags.GetValueOrDefault(RateLimitingTelemetry.PolicyTag))];
 
     /// <summary>Creates a limiter of the <see cref="PolicyName"/> policy with a one-minute window that counts under the given store key.</summary>
     /// <param name="store">The shared store.</param>

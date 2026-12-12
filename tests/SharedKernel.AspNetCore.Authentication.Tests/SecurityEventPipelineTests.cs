@@ -12,8 +12,8 @@ public sealed class SecurityEventPipelineTests
     public async Task Request_without_a_token_is_challenged_and_reported_as_missing_token()
     {
         // Arrange
-        using var meters = new MeterCollector(AspNetCoreTelemetry.MeterName);
-        var logger = new RecordingLogger<SecurityEventReporter>();
+        using var meters = new MeterCollector(AuthenticationTelemetry.MeterName);
+        var logger = new RecordingLogger<AuthenticationEventReporter>();
         await using var app = await SecurityEventTestApp.Start(meters, logger);
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.ShouldHaveSingleItem()) };
 
@@ -23,17 +23,17 @@ public sealed class SecurityEventPipelineTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         var measurement = meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AspNetCoreTelemetry.EventTag].ShouldBe("challenge");
-        measurement.Tags[AspNetCoreTelemetry.ReasonTag].ShouldBe("missing_token");
-        measurement.Tags[AspNetCoreTelemetry.SchemeTag].ShouldBe("Bearer");
+        measurement.Tags[AuthenticationTelemetry.EventTag].ShouldBe("challenge");
+        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe("missing_token");
+        measurement.Tags[AuthenticationTelemetry.SchemeTag].ShouldBe("Bearer");
     }
 
     [Fact]
     public async Task Request_with_a_bad_token_reports_a_bounded_failure_and_never_the_token()
     {
         // Arrange
-        using var meters = new MeterCollector(AspNetCoreTelemetry.MeterName);
-        var logger = new RecordingLogger<SecurityEventReporter>();
+        using var meters = new MeterCollector(AuthenticationTelemetry.MeterName);
+        var logger = new RecordingLogger<AuthenticationEventReporter>();
         await using var app = await SecurityEventTestApp.Start(meters, logger);
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.ShouldHaveSingleItem()) };
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/secure", UriKind.Relative));
@@ -44,8 +44,8 @@ public sealed class SecurityEventPipelineTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        var failed = meters.Measurements.Where(static m => (string?)m.Tags[AspNetCoreTelemetry.EventTag] == "authentication_failed").ToArray().ShouldHaveSingleItem();
-        failed.Tags[AspNetCoreTelemetry.ReasonTag].ShouldBeOneOf("malformed_token", "invalid_token", "authentication_error");
+        var failed = meters.Measurements.Where(static m => (string?)m.Tags[AuthenticationTelemetry.EventTag] == "authentication_failed").ToArray().ShouldHaveSingleItem();
+        failed.Tags[AuthenticationTelemetry.ReasonTag].ShouldBeOneOf("malformed_token", "invalid_token", "authentication_error");
         foreach (var record in logger.Records)
         {
             record.Message.ShouldNotContain(BadToken, "the token must never be logged");
@@ -57,8 +57,8 @@ public sealed class SecurityEventPipelineTests
     public async Task Authenticated_request_failing_a_policy_is_reported_as_forbidden_through_the_real_handler()
     {
         // Arrange
-        using var meters = new MeterCollector(AspNetCoreTelemetry.MeterName);
-        var logger = new RecordingLogger<SecurityEventReporter>();
+        using var meters = new MeterCollector(AuthenticationTelemetry.MeterName);
+        var logger = new RecordingLogger<AuthenticationEventReporter>();
         await using var app = await SecurityEventTestApp.Start(meters, logger);
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.ShouldHaveSingleItem()) };
         var token = SecurityEventTestApp.CreateValidToken();
@@ -71,9 +71,9 @@ public sealed class SecurityEventPipelineTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         var measurement = meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AspNetCoreTelemetry.EventTag].ShouldBe("forbidden");
-        measurement.Tags[AspNetCoreTelemetry.ReasonTag].ShouldBe("insufficient_permission");
-        measurement.Tags[AspNetCoreTelemetry.SchemeTag].ShouldBe("Bearer");
+        measurement.Tags[AuthenticationTelemetry.EventTag].ShouldBe("forbidden");
+        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe("insufficient_permission");
+        measurement.Tags[AuthenticationTelemetry.SchemeTag].ShouldBe("Bearer");
         foreach (var record in logger.Records)
         {
             record.Message.ShouldNotContain(token, "the token must never be logged");

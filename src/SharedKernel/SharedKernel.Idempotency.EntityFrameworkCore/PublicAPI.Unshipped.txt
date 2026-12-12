@@ -9,3 +9,9 @@ SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyStorageOptions.TableName
 static SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyServiceCollectionExtensions.AddIdempotencyStore<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyServiceCollectionExtensions.AddIdempotencyStore<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyStorageOptions!>! configureStorage) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyServiceCollectionExtensions.UseDefaultIdempotencyStore<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyEntryModel
+const SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyEntryModel.KeyProperty = "Key" -> string!
+const SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyEntryModel.ScopeProperty = "Scope" -> string!
+const SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyEntryModel.StateProperty = "State" -> string!
+static SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyEntryModel.Entity(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType!
+static SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyEntryModel.Find(Microsoft.EntityFrameworkCore.Metadata.IModel! model) -> Microsoft.EntityFrameworkCore.Metadata.IEntityType?
