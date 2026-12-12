@@ -1,2 +1,2 @@
 [assembly: Trait(SharedKernel.Testing.TestTraitNames.ScopeName, "unit")]
-[assembly: Trait(SharedKernel.Testing.TestTraitNames.AreaName, SharedKernel.EventSourcing.Tests.TestTraits.EventSourcingComponent)]
+[assembly: Trait(SharedKernel.Testing.TestTraitNames.AreaName, SharedKernel.EventSourcing.Tests.Unit.TestTraits.EventSourcingComponent)]

@@ -15,28 +15,6 @@ override SharedKernel.Testing.ReadObservingStream.ReadAsync(System.Memory<byte> 
 override SharedKernel.Testing.ReadObservingStream.Seek(long offset, System.IO.SeekOrigin origin) -> long
 override SharedKernel.Testing.ReadObservingStream.SetLength(long value) -> void
 override SharedKernel.Testing.ReadObservingStream.Write(byte[]! buffer, int offset, int count) -> void
-const SharedKernel.Domain.Tests.TestTraits.AggregateRootCapability = "AggregateRoot" -> string!
-const SharedKernel.Domain.Tests.TestTraits.CoreBehaviorCategory = "CoreBehavior" -> string!
-const SharedKernel.Domain.Tests.TestTraits.DomainComponent = "SharedKernel.Domain" -> string!
-const SharedKernel.Domain.Tests.TestTraits.EntityCapability = "Entity" -> string!
-const SharedKernel.EventSourcing.Tests.TestTraits.EventSourcingComponent = "SharedKernel.EventSourcing" -> string!
-const SharedKernel.Results.Tests.TestTraits.CompositionCategory = "Composition" -> string!
-const SharedKernel.Results.Tests.TestTraits.CoreBehaviorCategory = "CoreBehavior" -> string!
-const SharedKernel.Results.Tests.TestTraits.EdgeCaseCategory = "EdgeCase" -> string!
-const SharedKernel.Results.Tests.TestTraits.FunctorLawsTheory = "FunctorLaws" -> string!
-const SharedKernel.Results.Tests.TestTraits.MatchSemanticsTheory = "MatchSemantics" -> string!
-const SharedKernel.Results.Tests.TestTraits.MonadLawsTheory = "MonadLaws" -> string!
-const SharedKernel.Results.Tests.TestTraits.OptionCapability = "Option" -> string!
-const SharedKernel.Results.Tests.TestTraits.ResultCapability = "Result" -> string!
-const SharedKernel.Results.Tests.TestTraits.ResultsComponent = "SharedKernel.Results" -> string!
-const SharedKernel.Idempotency.Tests.TestTraits.IdempotencyComponent = "SharedKernel.Idempotency.Abstractions" -> string!
-const SharedKernel.Mediator.GeneratorTests.TestTraits.DependencyInjectionCapability = "DependencyInjection" -> string!
-const SharedKernel.Mediator.GeneratorTests.TestTraits.DiscoveryCapability = "Discovery" -> string!
-const SharedKernel.Mediator.GeneratorTests.TestTraits.DispatchCapability = "Dispatch" -> string!
-const SharedKernel.Mediator.GeneratorTests.TestTraits.SourceGeneratorComponent = "SharedKernel.Mediator.SourceGenerator" -> string!
-const SharedKernel.Mediator.Tests.TestTraits.AbstractionsComponent = "SharedKernel.Mediator.Abstractions" -> string!
-const SharedKernel.Mediator.Tests.TestTraits.ContractsCapability = "Contracts" -> string!
-const SharedKernel.Mediator.Tests.TestTraits.ReferenceDispatcherCapability = "ReferenceDispatcher" -> string!
 const SharedKernel.Testing.Metrics.MeterCollector.ListenerFailureMessage = "listener-secret" -> string!
 const SharedKernel.Testing.Metrics.ThrowingMeterFactory.FailureMessage = "factory-secret" -> string!
 const SharedKernel.Testing.TestTraitNames.AreaName = "Area" -> string!
@@ -118,12 +96,6 @@ override SharedKernel.Testing.UnsizedStream.Read(byte[]! buffer, int offset, int
 override SharedKernel.Testing.UnsizedStream.Seek(long offset, System.IO.SeekOrigin origin) -> long
 override SharedKernel.Testing.UnsizedStream.SetLength(long value) -> void
 override SharedKernel.Testing.UnsizedStream.Write(byte[]! buffer, int offset, int count) -> void
-SharedKernel.Domain.Tests.TestTraits
-SharedKernel.EventSourcing.Tests.TestTraits
-SharedKernel.Results.Tests.TestTraits
-SharedKernel.Idempotency.Tests.TestTraits
-SharedKernel.Mediator.GeneratorTests.TestTraits
-SharedKernel.Mediator.Tests.TestTraits
 SharedKernel.Testing.BlockingReadStream
 SharedKernel.Testing.BlockingReadStream.BlockingReadStream(System.Action? onReadStarted = null) -> void
 SharedKernel.Testing.BlockingReadStream.IsDisposed.get -> bool

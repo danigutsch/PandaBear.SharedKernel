@@ -1,9 +1,9 @@
-namespace SharedKernel.Mediator.Tests;
+namespace SharedKernel.Mediator.Tests.Unit;
 
 /// <summary>
-/// Shared trait constants for mediator abstraction tests.
+/// Trait constants for mediator abstraction tests.
 /// </summary>
-public static class TestTraits
+internal static class TestTraits
 {
     /// <summary>
     /// Component value for mediator abstractions tests.

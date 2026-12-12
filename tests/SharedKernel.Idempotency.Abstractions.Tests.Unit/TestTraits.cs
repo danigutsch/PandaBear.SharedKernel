@@ -1,9 +1,9 @@
-namespace SharedKernel.Idempotency.Tests;
+namespace SharedKernel.Idempotency.Abstractions.Tests.Unit;
 
 /// <summary>
-/// Shared trait constants for SharedKernel idempotency tests.
+/// Trait constants for SharedKernel idempotency tests.
 /// </summary>
-public static class TestTraits
+internal static class TestTraits
 {
     /// <summary>
     /// Component value for SharedKernel idempotency tests.

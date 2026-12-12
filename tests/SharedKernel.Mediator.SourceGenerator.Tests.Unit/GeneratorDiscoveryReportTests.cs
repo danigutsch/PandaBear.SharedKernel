@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
-using SharedKernel.Mediator.GeneratorTests;
 
 namespace SharedKernel.Mediator.SourceGenerator.Tests.Unit;
 
