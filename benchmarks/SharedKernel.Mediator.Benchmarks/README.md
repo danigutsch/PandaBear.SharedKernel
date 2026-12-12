@@ -61,14 +61,14 @@ dotnet run --project benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Me
   size.
 - `ApiShapeBenchmarks` isolates handler return-path shape only; the `Task<T>` path exists for
   benchmark comparison and is not part of the production mediator contract.
-- The same suite now includes a direct `Unit` command benchmark so BM001 covers the non-result
+- The same suite includes a direct `Unit` command benchmark so BM001 covers the non-result
   mediator command shape as well.
 - `DependencyInjectionBenchmarks` uses a generated-style benchmark mediator shell so DI build,
   resolution, and first-dispatch costs stay close to the current generated shape.
-- The DI benchmark now covers transient, scoped, and singleton-stateless handler lifetime candidates
+- The DI benchmark covers transient, scoped, and singleton-stateless handler lifetime candidates
   plus handler dependency counts `0`, `1`, and `5`.
-- `NotificationPublishBenchmarks` already covers the BM006 sequential handler-count matrix
-  `0/1/3/10/50` and also includes the parallel publish path that the checklist still labeled later.
+- `NotificationPublishBenchmarks` covers the BM006 sequential handler-count matrix
+  `0/1/3/10/50` and the parallel publish path.
 - `NotificationPublishFailureBenchmarks` covers the BM006 exception and cancellation paths for both
   sequential and parallel publish strategies.
 - The BM007 stream suites already cover direct stream handler, generated direct return, generated

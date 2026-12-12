@@ -291,7 +291,7 @@ protected override AppHostLaunch Launch(string profile, string folder) =>
   not end within the startup timeout fails the start with `TimeoutException` and the build resources' states and last log lines; a
   failed build ends the wait, and the health wait then reports the projects that did not start.
 - `CoordinatedBuildGate.Shared` orders every gated application of the test process; a `new CoordinatedBuildGate()` orders only the
-  starts that share it. Applications started without a gate, the default, do not wait and start as before. The gate does not order
+  starts that share it. Applications started without a gate, the default, do not wait. The gate does not order
   separate processes.
 
 ## Concurrent container ports and cleanup

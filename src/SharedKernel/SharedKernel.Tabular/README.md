@@ -42,7 +42,7 @@ if (result.IsSuccess)
   and it may hold commas and line breaks. Its content is kept exactly, white space included. Only spaces and tabs may follow the closing
   quote before the next comma or line break; other text is an error.
 - Any other field ends at the next comma or line break and is trimmed. A quote inside it, as in `O"Neil` or `ab"c"d`, is a literal
-  character, so files written by tools that do not quote read as before.
+  character, so files written by tools that do not quote read as written.
 - A quoted field still open at the end of the content is an error.
 - Blank lines (empty or only white space) are skipped by default, before and after the header, because spreadsheets and editors leave
   them and in a multi-column document they could only fail the column count. A quoted empty field (`""`) is a value, not a blank line.

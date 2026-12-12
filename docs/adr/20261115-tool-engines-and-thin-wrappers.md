@@ -2,9 +2,9 @@
 
 Date: 2026-11-15. Status: accepted.
 
-Most command-line tool logic used to live inside `tools/`. It could not be reused as a library, was tested only through the command line,
-and shared helpers by linking four source files from `tools/Shared` into seven projects. A proposal was to move the logic into generic
-engines in `src` and write the tools as .NET file-based (single-file) apps.
+Command-line tool logic kept inside `tools/` cannot be reused as a library, is tested only through the command line, and shares helpers
+by linking source files into several projects. The choice is where that logic lives and whether the tools are projects or .NET
+file-based (single-file) apps.
 [Command-line tool guidance](../command-line-tools.md#engines-and-wrappers) describes the resulting layout and how to add a tool.
 
 ## Decision
@@ -22,8 +22,8 @@ engines in `src` and write the tools as .NET file-based (single-file) apps.
 
 ## Rejected alternatives
 
-- **File-based apps for the tools.** Checked on 2026-11-15 against SDK 10.0.403, they pack as tools, restore in locked mode, publish with
-  NativeAOT, and reference an engine with `#:project`. They cannot be members of `SharedKernel.slnx` or project references of a test
+- **File-based apps for the tools.** With SDK 10.0.403 they pack as tools, restore in locked mode, publish with NativeAOT, and reference
+  an engine with `#:project`. They cannot be members of `SharedKernel.slnx` or project references of a test
   project: both fail with MSB4025. The solution build, formatting, the governed-literal check, CI test selection, and the in-process
   command-line tests would each need a separate path for every tool, while a thin `.csproj` costs one small XML file and keeps every
   check. The wrapper's code is the same either way, so a tool can become a file-based app if a future SDK lifts the limit
@@ -31,14 +31,13 @@ engines in `src` and write the tools as .NET file-based (single-file) apps.
 - **`InternalsVisibleTo` for the shared helpers:** across separately versioned packages it would be a hidden contract.
 - **Platform-first names (`GitHub.CI`):** they would invert the existing `SharedKernel.<Feature>.<Provider>` convention, and a platform
   base that depended on feature libraries would drag every feature into any consumer of the client.
-- **A sparse cone that lists each referenced library:** it grows with every engine, here and in each consumer. Measured on 2026-11-15,
-  the fixed cone is 13 MB of files against 6 MB for the per-library cone; both fetch and check out in under half a second.
+- **A sparse cone that lists each referenced library:** it grows with every engine, here and in each consumer. The fixed cone holds
+  about twice the files of the per-library cone, and both fetch and check out in under half a second.
 - **Checking out the whole revision:** on Windows, generated files under `samples/` and `tests/` pass the 260-character path limit with a
   runner workspace prefix, and `actions/checkout` fails with "Filename too long".
 
 ## Cost
 
 - A tool package carries the assemblies of the libraries it references, and each engine is a preview package with a public API to keep.
-- Moving the helpers out of `tools/Shared` changed public API: `SharedKernel.Packages` lost its own process runner to
-  `SharedKernel.Processes`, and consumers updated their namespaces.
+- A helper that several tools share becomes public API of its owning library, such as the process runner in `SharedKernel.Processes`.
 - Source builds fetch about twice the files of a per-library cone.

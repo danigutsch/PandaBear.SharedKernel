@@ -94,13 +94,6 @@ app.MapGet("/sitemap.xml", async (CancellationToken cancellationToken) =>
 });
 ```
 
-## Migrating from SharedKernel.AspNetCore
-
-`AspNetCoreRobotsTxtExtensions`, `SitemapCanonicalOrigin`, `SitemapEntry` and `SitemapXmlSerializer` moved from
-`PandaBear.SharedKernel.AspNetCore` (namespace `SharedKernel.AspNetCore`) into this package and namespace
-`SharedKernel.AspNetCore.Seo`. Add the package reference and replace `using SharedKernel.AspNetCore;` with
-`using SharedKernel.AspNetCore.Seo;` where they are used.
-
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.AspNetCore.Seo`. C# namespace: `SharedKernel.AspNetCore.Seo`. Assembly/project

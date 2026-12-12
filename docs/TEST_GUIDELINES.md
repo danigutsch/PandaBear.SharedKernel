@@ -15,7 +15,7 @@ Check an argument exception's parameter name on the exception that `ShouldThrow<
 comments for setup and for how an act works.
 
 Use the capability-specific `Should*` APIs so failures describe the assertion that failed.
-Keep domain setup local and preserve cancellation, isolation, and cleanup assertions when migrating.
+Keep domain setup local and preserve cancellation, isolation, and cleanup assertions when replacing an assertion.
 
 - Use `items.ShouldHaveSingleItem()` or `items.ShouldHaveSingleItem(item => ...)` for uniqueness,
   including retrieval during Arrange or Act. `SKTEST012` reports semantic Enumerable/Queryable
@@ -39,10 +39,22 @@ Keep domain setup local and preserve cancellation, isolation, and cleanup assert
   `Expect(page, message)` moves to `ShouldHaveTitle(expectedTitle, userMessage)`. Regex titles,
   explicit options, and assertions without a matching repository wrapper remain outside this rule.
   The specialized Playwright implementation may call the native assertion API directly.
+- Check paths with `ShouldExistAsFile`, `ShouldNotExistAsFile`, `ShouldExistAsDirectory`, and
+  `ShouldNotExistAsDirectory` from `SharedKernel.Testing.Assertions` instead of a Boolean assertion on
+  `File.Exists` or `Directory.Exists`: a failure names the path and the expected entry type, with the
+  caller's reason first. An absence assertion passes for a missing path and for an entry of the other
+  type. Well-formed paths use the platform predicate, including its treatment of inaccessible paths and
+  symbolic links; an empty or whitespace path is a parameter error.
+- Use `ShouldBeSuccess` and `ShouldBeFailure` on results; tests of the result type itself may assert on
+  `IsSuccess` and `IsFailure` as part of its contract. Use `ShouldBeProblem` for problem responses and a
+  plain status-code comparison otherwise. Use `ShouldAllSatisfy` for a loop that only asserts.
+- Keep the exception that `ShouldThrow` returns and assert its message, parameter name, or inner
+  exception on it. Assert recorded logs on the rendered message, the captured state, and the exception
+  separately, as the log recorders expose them.
 
 The Single fix is offered only when the resulting invocation binds to the repository assertion API
 and compiles. Unsupported predicate expression trees, named argument forms, conditional shapes,
-and incompatible overloads require a manual migration. Fix All remains unavailable for these fixes.
+and incompatible overloads need a manual rewrite. Fix All is not available for these fixes.
 
 Strict test names write listed terms in their listed spelling, such as `API`, `AsyncAPI`, `HTTP2`, `JSON`, `GUID`,
 `ID`, `UI`, `ValueTask`, `HttpClient`, `DbContext`, `xUnit`, and diagnostic IDs such as `SKTEST004`: `json` or `Json`
@@ -51,9 +63,9 @@ own terms with `sharedkernel_testing_additional_allowed_segments`. The underscor
 spelling. See the [testing analyzer README](../src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#listed-segments)
 for the full list and rules.
 
-These diagnostics remain in the testing analyzer package; no Playwright dependency is added to
-neutral metadata or generic assertions. Production methods and unrelated same-named APIs are not
-subject to the new invocation rules. Existing public assertion signatures remain compatible.
+These diagnostics live in the testing analyzer package, so neutral metadata and generic assertions
+take no Playwright dependency. The invocation rules do not apply to production methods or to
+unrelated APIs of the same name.
 
 Initialize and capture the expected source before registering a test ActivityListener: source construction invokes
 existing global listeners, so resolving an uninitialized static source inside the predicate can miss its first activity.

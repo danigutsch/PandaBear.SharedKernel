@@ -40,7 +40,7 @@ the caller and should be disposed before the lease. Never use production databas
 Every leased database gets its own Npgsql pool, by default with up to 100 connections that stay open for 300 seconds of
 idleness. Suites that run several test classes at once, or several application stacks on one server, can exhaust the server's
 `max_connections` (`53300: sorry, too many clients already`). Pass `PostgreSqlConnectionPoolOptions` to bound and name the
-pools of every lease; options that are not set keep the connection string's value, and a pool without options behaves as before:
+pools of every lease; options that are not set keep the connection string's value, and a pool without options uses the connection string's settings:
 
 ```csharp
 await using var pool = new PostgreSqlTestDatabasePool(serverConnectionString, new PostgreSqlConnectionPoolOptions

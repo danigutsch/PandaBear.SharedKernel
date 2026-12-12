@@ -27,5 +27,5 @@ The codec accepts only the versioned schema and matching metadata, bounds reads 
 to 64 KiB, and publishes each attempt once under its opaque ID. Keep export destinations and
 the choice to export in the fixture. The manifest carries no request, response, or session payloads.
 
-The version 1 format and validation originated in the ViajantesTurismo test fixtures.
-Their MIT notice is included in the package.
+The version 1 format and validation are adapted from the ViajantesTurismo test fixtures, whose
+MIT notice is included in the package.

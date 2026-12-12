@@ -13,8 +13,7 @@ Reusable test traits, environment and culture scopes, temporary-directory lifeti
 - `TestTraitValues` owns cross-project values reused by multiple bounded-context test projects. Scope and host
   traits come from `TestScope` and `TestHost` (the `[TestScope]` and `[TestHost]` attributes, also valid on an assembly);
   test projects keep only their own component and capability values in a local `TestTraits`.
-- Existing filters keep their keys when adopting `TestTraitValues`. For example, `Category=contract`
-  and `Scope=contract` select different traits. `IntegrationEventTransport` can label either a
+- Each key selects its own trait: `Category=contract` and `Scope=contract` select different traits. `IntegrationEventTransport` can label either a
   category or a capability without requiring a reference to hosted test infrastructure.
 - `TestScope` enumerates the test seams (`Unit`, `Behavior`, `Component`, `Contract`, `UiIntegration`,
   `Integration`, `System`, `Architecture`) and `ToTraitValue()` maps each to its `Scope` trait value.
@@ -25,20 +24,6 @@ Reusable test traits, environment and culture scopes, temporary-directory lifeti
 
 Use constants in `Trait` attributes whenever they exist. `SharedKernel.Testing.Analyzers` reports
 hardcoded trait literals through `SKTEST009` when a single safe replacement can be identified.
-
-### Migrating filters from the previous preview
-
-`TestTraitNames` is the shared owner of trait keys. Select a test's actual seam through
-the `Scope` key, such as `Scope=unit` or `Scope=system`. Use the following
-keys for existing labels.
-
-| Previous key | Current key |
-| --- | --- |
-| `TestScope` | `Scope` with a lower-case seam, such as `unit` |
-| `TestComponent` | `Area` |
-| `TestCapability` | `Capability` |
-| `TestCategory` | `Category` |
-| `TestTheory` | `Category`, which also carries named law and semantics labels |
 
 ## Serial test justification
 
@@ -181,7 +166,8 @@ var store = CallProxy.Create<IOrderStore>(real, hooks =>
   Hooks of a method run in the order they were added. A before hook that throws stops the call; one that stays pending holds it. After
   hooks run once the call completed; an exception of the real service arrives unwrapped and skips them.
 - `Returns(value)` exists only on a method with a result (`T`, `Task<T>` or `ValueTask<T>`) and takes a `T`; the before and after hooks
-  still run, the real service does not. A later `Returns` replaces the value.
+  still run, the real service does not. A later `Returns` replaces the value. An unknown method, a `Returns` on a method without a
+  result, or a value of the wrong type is a compile error.
 - Methods returning `Task`, `ValueTask`, `Task<T>` or `ValueTask<T>` are awaited. Every other method is synchronous: its hooks are waited
   for on the calling thread, so keep them short and never let them wait for the caller.
 - Overloads get members named after their parameter types, such as `hooks.Save_Int32` and `hooks.Save_NoParameters`. The
@@ -213,27 +199,9 @@ services.WrapWithCallProxy<ICustomerStore>(hooks =>
 
 Call it after the application's own registrations. Every registration of the service without a key is wrapped in place and keeps its
 lifetime (singleton, scoped or transient): the original moves under a private key, so the container still builds the real implementation
-with its dependencies, in the same scope, and disposes it as before, while an instance registration stays undisposed. Keyed registrations
+with its dependencies, in the same scope, and disposes it as it would without the proxy, while an instance registration stays undisposed. Keyed registrations
 are left alone. `configure` runs once and the proxies share its hooks. A service without a registration to wrap throws
 `InvalidOperationException`. The container must support keyed services, as `Microsoft.Extensions.DependencyInjection` does from .NET 8.
-
-### Migrating from the string hooks
-
-The string hooks (`hooks.Before(nameof(IStore.Find), ...)`, `CallInfo` with `Args` and an `object?` `Result`) are gone. Use the member of
-the method instead, read typed properties instead of `call.Args[i]` and casts, and drop `return Task.CompletedTask` from hooks that do not
-wait:
-
-| Before | After |
-| --- | --- |
-| `hooks.Returns(nameof(IStore.EmailExists), false)` | `hooks.EmailExists.Returns(false)` |
-| `hooks.Before(nameof(IStore.Find), call => Gate.Wait((Guid)call.Args[0]!))` | `hooks.Find.Before(call => Gate.Wait(call.Id))` |
-| `hooks.After(nameof(IStore.Find), call => call.Result is null ? Task.CompletedTask : Delete((Guid)call.Args[0]!))` | `hooks.Find.After(call => call.Result is null ? Task.CompletedTask : Delete(call.Id))` |
-| `Action<CallHooks>` | `Action<CallHooks<IStore>>` |
-
-A hook shared by several interfaces, such as a `Func<CallInfo, Task>` that reads `call.Args[0]`, becomes a method that takes the values
-it needs (`Delete(string table, Guid id)`) and a lambda per interface that passes them. A runtime `ArgumentException` or
-`InvalidOperationException` for an unknown name, a `Returns` on a method without a result, or a replacement of the wrong type is now a
-compile error.
 
 ## Repository files
 

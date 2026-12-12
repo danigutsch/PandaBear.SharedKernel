@@ -1,6 +1,6 @@
 # YAML input for infrastructure inventory
 
-Accepted 2026-12-08. Updated 2026-12-11.
+Accepted 2026-12-08.
 
 Site owners supply versioned YAML. Inventory readers need to detect duplicate fields and constrain nesting before validating names, relationships and hardware selectors. Native variable rendering and installer guard insertion also need the offsets of values in the original text so they can preserve comments, quoting and indentation.
 
@@ -12,7 +12,7 @@ The inventory schema accepts scalar text, sequences and mappings with distinct o
 
 ## Rejected alternative
 
-The SharpYaml event parser, which the earlier implementation used. Owning the supported syntax removes the external parser package from the inventory and installer dependency graphs. The reader lives in the existing configuration package so other site tools can use the same syntax without another package to distribute.
+The SharpYaml event parser. Owning the supported syntax keeps an external parser package out of the inventory and installer dependency graphs. The reader lives in the existing configuration package so other site tools can use the same syntax without another package to distribute.
 
 ## Cost
 

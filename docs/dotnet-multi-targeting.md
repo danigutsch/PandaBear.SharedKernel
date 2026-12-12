@@ -81,8 +81,7 @@ newer one:
 
 ## Repositories that build several frameworks
 
-The repository tools keep their multi-framework support, with tests, for consuming repositories and for this one should
-it build two versions again:
+The repository tools support, with tests, repositories that build several frameworks:
 
 | Tool | Multi-framework support |
 | --- | --- |
@@ -91,8 +90,7 @@ it build two versions again:
 | `dotnet ci install-playwright` | Uses the installer of the first framework folder of a multi-framework test project |
 | Governed-literal guard | Checks each framework's compiler-input manifest separately |
 
-A repository that builds several frameworks needs these patterns (*verified locally* by a build of
-`net10.0;net11.0`):
+A repository that builds several frameworks needs these patterns:
 
 - **Projects:** a project that sets `TargetFrameworks` must clear an inherited `TargetFramework`
   (`<TargetFramework></TargetFramework>`), because the SDK cross-targets only when `TargetFramework` is empty. The
@@ -124,9 +122,10 @@ A repository that builds several frameworks needs these patterns (*verified loca
 - `System.IO.ReadOnlyMemoryStream` is new and public, with the same constructor and members as
   `SharedKernel.IO.ReadOnlyMemoryStream` (*verified locally* by reflection and against the `release/11.0` source). It also
   caches the completed read task, throws for `WriteAsync` and `WriteByte` directly, and rejects positions beyond
-  `int.MaxValue`. Ours is removed: an unqualified name would be ambiguous (CS0104) for code that imports `SharedKernel.IO`,
-  because `System.IO` is an implicit using. It was the only public type of this repository that .NET 11 or ASP.NET
-  Core 11 adds under the same name (*verified locally* by diffing the 10.0.15 and 11.0.0 reference packs).
+  `int.MaxValue`. `SharedKernel.IO` therefore declares no type of that name: an unqualified name would be ambiguous
+  (CS0104) for code that imports `SharedKernel.IO`, because `System.IO` is an implicit using. No other public type of this
+  repository shares a name with a type that .NET 11 or ASP.NET Core 11 adds (*verified locally* by diffing the 10.0.15 and
+  11.0.0 reference packs).
 - EF Core 11 lists `IIndex.Properties` as `IPropertyBase`.
 - ASP.NET Core 11 makes `EditContext.Validate()` obsolete in favor of `ValidateAsync`, which must run on the renderer's
   dispatcher, as Blazor event handlers do.

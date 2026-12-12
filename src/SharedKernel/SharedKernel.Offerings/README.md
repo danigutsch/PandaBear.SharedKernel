@@ -54,7 +54,7 @@ and 2100, `MaxTitleLength` 200, `MaxLineLength` 300, `MaxSummaryLength` 1000, `M
 `HighlightsCount` an optional `CountRange` (none, or that many), and `ForbiddenStepTitlePrefixes` words such as `Dia` and `Day` that a
 step title must not begin with when a number follows, because the number comes from the position.
 
-A tour is an offering whose metrics are its distance, elevation and difficulty: there is no Tours package. ViajantesTurismo V2 configures:
+A tour is an offering whose metrics are its distance, elevation and difficulty: there is no Tours package. A cycling tour operator configures, for example:
 
 ```csharp
 var rules = new OfferingRules<TourPriceKind, TourMetric>(SiteCultures.Supported,

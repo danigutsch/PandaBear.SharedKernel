@@ -34,7 +34,7 @@ public readonly partial record struct ProductId;
 - Use the explicit `ValueObject` base or an authored equality implementation for multi-field models. Specify how collections compare, including ordering and element equality. Keep aggregate transitions and their validation in the aggregate.
 - Opt into generated JSON or EF Core converters only where the consumer uses the corresponding adapter. Verify the serialized scalar representation, validated construction, and materialization against the existing consumer contract before adoption.
 
-ViajantesTurismo already uses generated identity equality for its Customer, Booking, Tour, and EditablePublicContent models. Booking, Tour and Customer assign the application command's identifier at creation, including transaction retries. Multi-field models such as Address and ContactInfo use explicit equality components and keep their application validation and persisted shape.
+Generated identity equality suits entities such as a customer, a booking or a tour whose identifier the application command assigns at creation, so a transaction retry keeps it. Multi-field models such as an address or contact details use explicit equality components and keep their application validation and persisted shape.
 
 ## Package identity and availability
 

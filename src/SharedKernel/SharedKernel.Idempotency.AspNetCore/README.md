@@ -29,12 +29,6 @@ var protector = new KeyBoundDataProtector(dataProtectionProvider, "orders-idempo
 var protectedBytes = protector.Protect("entry-key", payload);
 ```
 
-## Migrating from SharedKernel.AspNetCore
-
-`IdempotencyKeyHeader` and `KeyBoundDataProtector` moved from `PandaBear.SharedKernel.AspNetCore` (namespace
-`SharedKernel.AspNetCore`) into this package and namespace `SharedKernel.Idempotency.AspNetCore`. Add the package reference
-and replace `using SharedKernel.AspNetCore;` with `using SharedKernel.Idempotency.AspNetCore;` where they are used.
-
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Idempotency.AspNetCore`. C# namespace: `SharedKernel.Idempotency.AspNetCore`.

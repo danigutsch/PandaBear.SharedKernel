@@ -185,8 +185,8 @@ and add a narrow standard suppression with evidence of its enforced bound, for e
 ```
 
 Do not suppress an unknown bound. Whole-input APIs in trusted configuration/tooling code may be
-excluded by a reviewed file scope or justified suppression. Existing library callers keep their
-behavior until a consumer deliberately enables the rule. No application migration is performed here.
+excluded by a reviewed file scope or justified suppression. The rule reports nothing until a
+consumer deliberately enables it.
 
 ### Rule selection and code-fix decision
 
@@ -218,9 +218,8 @@ The opt-in catalog is [`GovernedLiterals.txt`](GovernedLiterals.txt), also packe
 No new package or dependency is introduced. Reference the existing owner package before replacing
 literals: `PandaBear.SharedKernel.AspNetCore` owns `HostEnvironmentVariableNames`;
 `PandaBear.SharedKernel.MalwareScanning.ClamAv` owns `ClamAvMalwareScannerConfigurationKeys`.
-The host names are web-host integration values; Domain has no hosting dependency. Existing ClamAV
-callers already use their provider-owned constants. There were no direct C# host-name callers to
-migrate in the library. Application callers and policy remain in their application repository.
+The host names are web-host integration values; Domain has no hosting dependency. Application
+callers and policy remain in their application repository.
 
 To adopt, copy the catalog to a consumer-owned location, review its owners and package prerequisites,
 and pass it as an additional file. Use the exact basename `GovernedLiterals.txt`:

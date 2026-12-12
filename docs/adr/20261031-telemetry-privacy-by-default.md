@@ -2,7 +2,7 @@
 
 Date: 2026-10-31. Status: accepted.
 
-`SharedKernel.Observability` owns the OpenTelemetry registration that every host repeats: `AddObservability()` (formerly `ConfigureOpenTelemetry()`) sets up redaction, service identity and runtime metrics. It used to enable formatted messages and scopes in OpenTelemetry logs and register no privacy processor. A host had to call `AddTelemetryPrivacy()` as well, and a host that wired it by hand could override the shared defaults and let its own documentation drift from the code. A live check in ViajantesTurismo found exactly that: the package documentation described the shared defaults while the host overrode them.
+`SharedKernel.Observability` owns the OpenTelemetry registration that every host repeats: `AddObservability()` sets up redaction, service identity and runtime metrics. OpenTelemetry logs can carry formatted messages and scopes, which hold whatever values a log call interpolates. When privacy processing is a second call that each host must remember, a host that wires it by hand can override the shared defaults and let its own documentation drift from the code, so the package documentation describes defaults that the host does not run.
 
 ## Decision
 
@@ -13,7 +13,7 @@ Date: 2026-10-31. Status: accepted.
 
 ## Cost
 
-- Behavior change for hosts that call only `AddObservability()`: OTLP-bound logs lose formatted messages and scopes, and sensitive attributes are removed. Other logging providers are unaffected. The package is prerelease.
+- OTLP-bound logs of every host that calls `AddObservability()` carry no formatted messages or scopes, and sensitive attributes are removed. Other logging providers are unaffected.
 - Hosts that wanted formatted messages or scopes in OpenTelemetry logs have no opt-out. None is known, and an opt-out would reopen the drift this record closes.
 - Processors added after an exporter run behind it, so both methods are called before exporters are added; the XML documentation says so.
 - No new package and no new dependency, direct or transitive.

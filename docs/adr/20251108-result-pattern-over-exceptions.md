@@ -1,6 +1,6 @@
 # ADR-002: Result pattern over exceptions
 
-Status: accepted — 2025-11-08. Reviewed for the standalone library: 2026-10-20.
+Status: accepted — 2025-11-08.
 
 ## Context
 

@@ -69,7 +69,7 @@ the restore; nothing relaxes it. Steps use `bash`, so the action runs on Linux, 
 | `working-directory` | `.` | Directory, relative to the workspace, from which the project is restored and built. |
 | `cache-dependency-path` | `**/packages.lock.json` | Glob of the lock files that key the NuGet cache, relative to the workspace. |
 
-With the defaults the action behaves as before, so existing callers keep their cache keys. The PR Metadata workflow
+The defaults suit a repository that builds its own tool from its root. The PR Metadata workflow
 calls it from the checked-out tool source (`./tool-source/.github/actions/setup-dotnet-tool`, from the checkout of
 the tool source) and passes `working-directory: tool-source`.
 
@@ -111,7 +111,7 @@ references to the new SHA and version comment.
 
 `actions/cache` is approved for one use: keeping the output directory of `stage-candidate` between jobs and runs, so a
 job does not download every package of a prerelease again. Use the package version, or a hash of the committed pin, in
-the key, and run `stage-candidate` after the restore as before. It treats the restored directory as untrusted: it checks
+the key, and still run `stage-candidate` after the restore. It treats the restored directory as untrusted: it checks
 every package against the SHA-256 of the pin, downloads only what is missing and refuses a package that differs, so a
 tampered cache fails the job instead of entering the build. The packages are public; never put a credential or other
 private data in a cached path, because any pull request can read the caches of its base branch.
@@ -174,6 +174,6 @@ manual runs, and pull requests whose head repository is the calling repository a
 `dependabot[bot]`, because forks and Dependabot receive a read-only token and cannot submit snapshots. Grant
 `contents: write` on that calling job only.
 
-SharedKernel does not run dependency review itself: the dependency submission API answered HTTP 404 for this
-repository. A repository adopting the snapshot and review workflows needs the Dependency graph enabled (Settings,
-Advanced Security) and dependency submission available before the caller can pass.
+SharedKernel does not run dependency review itself, because dependency submission is not available for this repository.
+A repository adopting the snapshot and review workflows needs the Dependency graph enabled (Settings, Advanced Security)
+and dependency submission available before the caller can pass.

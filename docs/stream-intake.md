@@ -17,9 +17,9 @@ A network request is not a local file and cannot be mapped directly. Creating a 
 sequential upload adds I/O and lifetime complexity. Prefer ordinary stream reads unless measurements
 of the actual workload justify mapping. Do not bypass malware scanning or validation with a faster path.
 
-## API decision
+## SeekableContent
 
-Add one concrete `SharedKernel.IO.SeekableContent` lease in `PandaBear.SharedKernel.IO`, with no runtime
+`SharedKernel.IO.SeekableContent` in `PandaBear.SharedKernel.IO` is one concrete lease with no runtime
 package dependencies. `Create(Stream source, long maxLength, int memoryThreshold, CancellationToken ct)`
 leaves source open and returns `Content` positioned at zero with `Length` equal to the content length.
 A non-seekable source, or a seekable one not at position zero, is copied from its current position and the
@@ -29,8 +29,8 @@ lease owns only the copy. A seekable source at position zero is passed through: 
 state, so the caller must not use the source concurrently or after the lease, and must not rely on the
 source being unchanged between the count and later passes. Dispose the lease after all passes. The stream
 is mutable, intended for sequential use by cooperating callers, and must not escape the lease lifetime.
-A seekable source at a non-zero position spools so that `Position = 0` rewinds and `Length` stay correct. No interfaces, DI registrations,
-factories, extension surfaces, caching, or custom exception hierarchy are needed.
+A seekable source at a non-zero position spools so that `Position = 0` rewinds and `Length` stay correct. The lease has no interfaces,
+DI registrations, factories, extension surfaces, caching, or custom exception hierarchy.
 
 `maxLength` counts actual copied bytes; zero accepts only empty input. Oversize input throws
 `InvalidDataException` after at most one extra byte is consumed. Negative limits fail before reads.
@@ -47,13 +47,13 @@ termination and operating-system failures are outside the lease's guaranteed cle
 private temp-volume provisioning, disk quotas, admission limits, and crash recovery. Avoid untrusted temp
 directories. Do not infer an application-wide threshold from one developer-machine result.
 
-## Current caller and adoption boundary
+## Adoption
 
-`ViajantesTurismo.Catalog.Application/Media/MediaImageUploadIntake.Accept` currently copies into a
-MemoryStream, then validates the header, scans, decodes, hashes, and stores the content. Its existing
-`CopyToMemory` enforces maximum length but retains the complete accepted payload in managed memory.
-That is the concrete multi-pass use case. Customer CSV imports that can remain single-pass should keep
-streaming. Application adoption and its compatibility tests remain in ViajantesTurismo.
+A typical multi-pass case is a media upload that validates the header, scans, decodes, hashes, and stores
+the content. Copying it into a `MemoryStream`, even with a maximum length, keeps the complete accepted payload
+in managed memory; the lease spills to a temporary file past its threshold. An import that can stay
+single-pass, such as a CSV import, keeps streaming. Adoption and its compatibility tests belong to the
+consuming application.
 
 A consuming upload/import flow uses:
 
@@ -64,10 +64,10 @@ var content = lease.Content;
 // Set content.Position = 0 before each new pass.
 ```
 
-Translate oversize failures at the application boundary to its existing validation result. Preserve
+Translate oversize failures at the application boundary to its validation result. Preserve
 actual-length comparison, minimum length, scanning status, decoded image limits, transaction ordering,
-and storage compensation. Helpers accepting MemoryStream specifically need explicit Stream migration
-and application tests; this package does not silently change them.
+and storage compensation. A helper that accepts a `MemoryStream` specifically needs an explicit change to
+`Stream` and application tests.
 
 ## Analyzer enforcement
 

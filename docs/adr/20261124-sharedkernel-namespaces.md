@@ -13,13 +13,10 @@ The `*.Abstractions` projects share their parent's namespace, as Microsoft.Exten
 ## Rejected alternative
 
 `PandaBear.*` namespaces, the `<Company>.<Product>` form of the
-[.NET namespace guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/names-of-namespaces). The repository used them
-from 2026-10-20 until this record reversed them. Namespaces then differed from assembly names, so tooling had to map one to the other, and
-log categories, which are type names, did not match the `SharedKernel` prefix that telemetry names and runtime identifiers already use.
+[.NET namespace guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/names-of-namespaces). Namespaces would differ
+from assembly names, so tooling would have to map one to the other, and log categories, which are type names, would not match the
+`SharedKernel` prefix that telemetry names and runtime identifiers use.
 
 ## Cost
 
 - The namespace departs from the .NET guideline, and a generic `SharedKernel` name can collide with another library's namespace.
-- The change from `PandaBear.*` was source-breaking. Consumers adopt it in one step: replace `using PandaBear.` with `using SharedKernel.`
-  and `global::PandaBear.` with `global::SharedKernel.`, and update any other qualified name. Public API baselines record it, and the
-  Conventional Commit history marks it as breaking.

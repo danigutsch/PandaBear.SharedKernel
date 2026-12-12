@@ -1,7 +1,6 @@
 # ADR-033: Messaging event abstractions and the CloudEvents boundary
 
-**Status**: Accepted - 2026-07-19. Absorbs ADR-024, CloudEvents as an integration-event adapter (2026-06-21). Amended
-2026-12-11: the EF Core outbox and transport rows hold an `EventEnvelope` instead of deriving from it, as decided here.
+**Status**: Accepted - 2026-07-19.
 
 ## Context
 

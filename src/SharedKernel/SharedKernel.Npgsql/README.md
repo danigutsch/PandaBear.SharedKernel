@@ -133,12 +133,12 @@ var lockKey = PostgreSqlLockKey.FromIdentity("inventory:123");
 ```
 
 `PostgreSqlLockKey` carries the signed numeric identity with value equality and signed ordering.
-Every `long`, including zero, is valid; use its constructor for an existing numeric key. Identity
-hashing retains the exact existing protocol. The original static derivation helper and `long`
-acquisition overloads remain available.
+Every `long`, including zero, is valid; use its constructor for an existing numeric key. `FromIdentity`
+derives the same key as `PostgreSqlAdvisoryLockKey.FromUtf8Sha256BigEndian`, and the `Acquire` overloads
+take a `long` key directly.
 
 Pass the typed key to either advisory-lock `AcquireKey` method. Keep business-specific identity composition
-in the consumer; this helper does not change existing callers or their lock keys.
+in the consumer.
 
 ## Ordered transaction locks
 

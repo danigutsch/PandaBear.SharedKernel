@@ -49,8 +49,8 @@ do, so an AppHost finds them without a `using`. The pins live in `SharedKernel.A
   served by the service defaults. The project runs in the AppHost's environment rather than its launch profile's, and with
   `onlyInDevelopment: true` (for `HealthEndpointExposure.DevelopmentOnly` in [SharedKernel.ServiceDefaults](../SharedKernel.ServiceDefaults/README.md))
   the check is added only in Development. A check against a missing endpoint never turns healthy and blocks every `WaitFor`.
-- **Pins.** `WithImageSHA256` replaces the tag in the image reference; `Tag` names the version the digest belongs to. The digests come from
-  the ViajantesTurismo AppHost; bump tag and digest together when you update.
+- **Pins.** `WithImageSHA256` replaces the tag in the image reference; `Tag` names the version the digest belongs to. Bump tag and
+  digest together when you update.
 
 ## Package identity and availability
 

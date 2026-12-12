@@ -144,7 +144,7 @@ It also registers a startup check (`AddClientAddressTrustValidation`). Outside D
 - neither `KnownProxies` nor `KnownNetworks` has an entry (`ClientAddressTrustOptions.TrustedProxyConfigured` is `false`);
 - `DirectClientConnections` is not `true`.
 
-A host with no such feature, and any host in Development, starts as before. The check does not change how forwarded headers are
+A host with no such feature, and any host in Development, starts without this check. The check does not change how forwarded headers are
 processed: `DirectClientConnections` only records the decision. A host that configures `ForwardedHeadersOptions` in code sets
 `ClientAddressTrustOptions.TrustedProxyConfigured` itself:
 
@@ -180,30 +180,12 @@ Outside Development the host fails to start with `OptionsValidationException` wh
 - `AllowedHosts` is missing, empty or contains `*`, `0.0.0.0` or `[::]`, and `Security:HostFiltering:AllowAnyHost` is not `true`;
 - `Security:HostFiltering:AllowAnyHost` is neither `true` nor `false`.
 
-A host in Development starts as before. The check validates `HostFilteringOptions`, which the web host defaults fill from
+A host in Development starts without this check. The check validates `HostFilteringOptions`, which the web host defaults fill from
 `AllowedHosts`, and does not change how the filter works: `AllowAnyHost` only records the decision. The setting names are the
 constants `ExplicitAllowedHostsExtensions.AllowedHostsKey` and `ExplicitAllowedHostsExtensions.AllowAnyHostKey`.
 
 The official guidance is in
 [Host filtering in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/host-filtering).
-
-## Migrating from the previous single package
-
-Before this split, `PandaBear.SharedKernel.AspNetCore` carried every concern below in the namespace `SharedKernel.AspNetCore`.
-The package id is unchanged and shrank to the core listed above; there is no meta-package. Add the package that now owns
-each type you use and update the `using` directive:
-
-| Types | Now in package | New namespace |
-| --- | --- | --- |
-| `ApiAuthenticationDefaults`, `ApiAuthenticationServiceCollectionExtensions`, `ApiBearerScheme`, `ApiSecurityApplicationBuilderExtensions`, `AuthorizationPolicyBuilderExtensions`, `ClaimsPrincipalExtensions`, `AntiforgerySignOutEndpointRouteBuilderExtensions` | `PandaBear.SharedKernel.AspNetCore.Authentication` | `SharedKernel.AspNetCore.Authentication` |
-| `AspNetCoreRateLimitingExtensions`, `RemoteIpFixedWindowRateLimitPolicy` | `PandaBear.SharedKernel.AspNetCore.RateLimiting` | `SharedKernel.AspNetCore.RateLimiting` |
-| `AspNetCoreRobotsTxtExtensions`, `SitemapCanonicalOrigin`, `SitemapEntry`, `SitemapXmlSerializer` | `PandaBear.SharedKernel.AspNetCore.Seo` | `SharedKernel.AspNetCore.Seo` |
-| `IdempotencyKeyHeader`, `KeyBoundDataProtector` | `PandaBear.SharedKernel.Idempotency.AspNetCore` | `SharedKernel.Idempotency.AspNetCore` |
-
-`AddSecurityEventTelemetry()` was split by concern: `AddAuthenticationEventTelemetry()` (Authentication) and
-`AddRateLimitEventTelemetry()` (RateLimiting). Meter, instrument, tag and log event names stay in `AspNetCoreTelemetry`
-and are unchanged. Security headers, forwarded headers, CORS, the unhandled-exception handler, `AspNetCoreTelemetry` and
-`HostEnvironmentVariableNames` keep their package and namespace.
 
 ## Error and security telemetry
 

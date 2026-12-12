@@ -82,14 +82,16 @@ Anything marked unverified could not be confirmed in those sources.
    git clone https://github.com/danigutsch/PandaBear.SharedKernel.git ~/src/PandaBear.SharedKernel
    cd ~/src/PandaBear.SharedKernel
    dotnet build tools/SharedKernel.VaultManager.Tool/SharedKernel.VaultManager.Tool.csproj -c Release
-   bin=~/src/PandaBear.SharedKernel/tools/SharedKernel.VaultManager.Tool/bin/Release/net10.0
-   alias dotnet vault="$bin/SharedKernel.VaultManager.Tool"
+   bin=~/src/PandaBear.SharedKernel/tools/SharedKernel.VaultManager.Tool/bin/Release/net11.0
+   dotnet() { if [ "$1" = vault ]; then shift; "$bin/SharedKernel.VaultManager.Tool" "$@"; else command dotnet "$@"; fi; }
    cd ~/vault-merge
    dotnet vault --help
    ```
 
-   If you installed the tool package instead, `dotnet vault` is on your path and you skip the alias. In
-   every new shell, define the alias again and run `ulimit -c 0`.
+   The function sends `dotnet vault` to the built tool and every other `dotnet` command to the SDK; the output
+   folder is named after the target framework in the repository's `Directory.Build.props`. If you installed the
+   tool package instead, `dotnet vault` already works and you skip the function. In every new shell, define the
+   function again and run `ulimit -c 0`.
 
 ## Step 2: Export Keeper with Commander
 

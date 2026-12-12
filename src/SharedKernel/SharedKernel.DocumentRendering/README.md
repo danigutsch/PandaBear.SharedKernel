@@ -12,12 +12,12 @@ Create a `DocumentRenderRequest` with `DocumentSection`, `DocumentField`, a `Doc
 
 Use `HtmlDocumentRenderer.Render(request, maxOutputBytes, cancellationToken)` when the caller sets an output limit.
 The inclusive UTF-8 budget counts the complete escaped HTML, including markup and branding. A document within
-the budget produces the same bytes as the original overload. Rendering stops with `InvalidDataException` when
+the budget produces the same bytes as the overload without a budget. Rendering stops with `InvalidDataException` when
 the output exceeds the budget. An observed cancellation raises `OperationCanceledException`.
 
 A `DocumentSection` carries label/value `DocumentField`s and, optionally, ordered `DocumentParagraph`s (`Text` plus the required privacy
 classification) set through its `Paragraphs` property. Paragraphs render as `<p>` elements before the fields, in order, HTML-encoded; a
-section without paragraphs renders exactly as before, and a section with paragraphs and no fields omits the empty field list. The text is
+section with paragraphs and no fields omits the empty field list. The text is
 the caller's final wording: the renderer builds no clause numbering. A paragraph with a null or blank text is rejected
 (`ArgumentException`), and one with `DocumentPrivacyClassification.None` throws `InvalidOperationException`, like a field. The encoder writes
 characters from U+00A0 to U+00FF (such as `á` and `ª`) as numeric character references; the document declares UTF-8 and contains no script.
@@ -27,14 +27,12 @@ classification, with `IsOrdered` (false renders `<ul>`, true renders `<ol>`) and
 Items render as `<li>` elements, HTML-encoded, so screen readers and Word see a list; the renderer adds no bullet or number characters,
 so do not start items with "• ". Lists render after the paragraphs and before the fields, in order, and a section with lists and no
 fields omits the empty field list. A list without items, a blank or null item, or a null list is rejected (`ArgumentOutOfRangeException` for no items, `ArgumentException` for a blank item,
-`ArgumentNullException`), and a list with `DocumentPrivacyClassification.None` throws `InvalidOperationException`. Sections without
-lists render exactly as before.
+`ArgumentNullException`), and a list with `DocumentPrivacyClassification.None` throws `InvalidOperationException`.
 
 Paragraphs and lists render separately, so they cannot put a paragraph after a list. When the order matters, as for a clause whose
 last paragraph follows its bullets, set `Blocks` to an ordered sequence of `DocumentParagraph`, `DocumentList`, and `DocumentLink`
 values. Blocks render after the `Paragraphs` and `Lists` of the section and before its
 fields, a section with blocks and no fields omits the empty field list, and a null block or sequence throws `ArgumentNullException`.
-Sections without blocks render exactly as before.
 
 A `DocumentLink` renders as a paragraph with a semantic HTML anchor. Give it meaningful `Text`, an absolute HTTPS `Target` of at
 most 2,048 characters, and the privacy classification of both values. The renderer encodes the displayed text and destination.

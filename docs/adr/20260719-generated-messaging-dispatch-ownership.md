@@ -8,10 +8,10 @@ Domain events describe facts inside an aggregate boundary; integration events ar
 process or module boundary. Their public APIs stay distinct, and a domain event never publishes an integration event
 implicitly: a generated mapping names each pair.
 
-The mediator, domain-event, and integration-event stacks accumulated adapters, registration objects,
-dictionaries, and service-provider lookup after closed generic types had already been known at compile
-time. That duplicated dispatch ownership and made composition order determine which
-`IDomainEventDispatcher` implementation won.
+Mediator, domain-event, and integration-event dispatch built on adapters, registration objects,
+dictionaries, and service-provider lookup recovers at run time closed generic types that are known at
+compile time. It splits dispatch ownership between stacks and lets composition order determine which
+`IDomainEventDispatcher` implementation wins.
 
 A bounded comparison of Mediator 3.0.2, Immediate.Handlers 3.11.1, Foundatio.Mediator 1.3.3, and
 FastEndpoints showed that direct generated methods and exhaustive cases keep consumer glue smaller and
@@ -41,13 +41,13 @@ adoption of another mediator framework or generation of business logic.
 
 ### Contract ownership
 
-Domain dispatch contracts live in the `SharedKernel.Domain` namespace, with EF integration in `SharedKernel.Domain.EntityFrameworkCore`. The corresponding package IDs are `PandaBear.SharedKernel.Domain` and `PandaBear.SharedKernel.Domain.EntityFrameworkCore`; namespaces and package identities are distinct. Superseded dispatch adapters are not retained through forwarding packages or compatibility namespaces. Review deliberate source breaks using the existing API gates and [namespace decision](20261124-sharedkernel-namespaces.md).
+Domain dispatch contracts live in the `SharedKernel.Domain` namespace, with EF integration in `SharedKernel.Domain.EntityFrameworkCore`. The corresponding package IDs are `PandaBear.SharedKernel.Domain` and `PandaBear.SharedKernel.Domain.EntityFrameworkCore`; namespaces and package identities are distinct, as the [namespace decision](20261124-sharedkernel-namespaces.md) records. No forwarding package or compatibility namespace carries other dispatch adapters. Review deliberate source breaks using the API gates.
 
 ## Rejected alternatives
 
 - Runtime registries, registration objects, dictionaries and dispatch-time `IServiceProvider` lookup, as MediatR-style
-  dispatchers and the earlier separate domain- and integration-event adapters used. They recover at run time what the
-  compiler already knows, and composition order decided which dispatcher won.
+  dispatchers and separate domain- and integration-event adapters use. They recover at run time what the compiler
+  already knows, and composition order decides which dispatcher wins.
 - Adopting Mediator, Immediate.Handlers, Foundatio.Mediator or FastEndpoints. The comparison supported generating the
   mechanical binding, not taking another framework's runtime model and dependency.
 - One generic notification contract for every event, and automatic conversion of domain events to integration events.
@@ -74,5 +74,3 @@ Domain dispatch contracts live in the `SharedKernel.Domain` namespace, with EF i
   envelope's child scope; ordinary mediator dispatch has none.
 
 [Decision index](../README.md).
-
-Reviewed for the standalone library: 2026-10-20. Namespaces above and project/assembly identities use `SharedKernel.*`; package IDs remain `PandaBear.SharedKernel.*`.

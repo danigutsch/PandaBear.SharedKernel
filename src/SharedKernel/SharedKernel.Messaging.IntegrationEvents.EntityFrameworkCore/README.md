@@ -127,17 +127,18 @@ overload to associate a nonempty application-chosen GUID with an event. The EF o
 ID independently of payload serialization. The relay carries it in the `workflowid` envelope
 extension as a GUID string in D format. The PostgreSQL transport records the typed ID with
 the received envelope. Missing, malformed or repeated reserved values leave the typed ID
-absent. The original enqueue overload leaves the ID absent.
+absent. The enqueue overload without a workflow ID leaves the ID absent.
 
 Set `IntegrationEventDeliveryFilter.WorkflowCorrelationId` to read matching pending rows
-through the same bounded inspection API. Its existing delivery and consumer predicates apply.
+through the same bounded inspection API. Its delivery and consumer predicates apply as well.
 Choose and authorize workflow identities in the application independently of event identity,
 causation and tracing. A received ID alone establishes no domain ownership.
 
-Apply the owning contexts' migrations for the nullable column and index on each affected
-outbox and transport table before deploying updated readers or publishers. Existing rows start
-with no workflow ID. Enable correlated enqueue after the participating transports can store
-the typed ID. Older transports can preserve the extension without populating the query column.
+The workflow ID is a nullable, indexed column of each outbox and transport table. Apply the
+owning contexts' migrations for it before deploying readers or publishers that use it; rows
+written without it have no workflow ID. Enable correlated enqueue once the participating
+transports can store the typed ID. A transport without the column preserves the extension
+without populating the query column.
 
 ## Payload reads and operator controls
 
@@ -182,11 +183,11 @@ serialization of concurrent operator requests for the same message.
 
 For an owned PostgreSQL inbox, add
 `AddPostgreSqlIntegrationEventInboxDuplicates<TContext>(consumerName, inboxScopePrefix)`
-alongside the existing inbox configuration. Apply the context's migration before deploying a
+alongside the inbox configuration. Apply the context's migration before deploying a
 caller. The opt-in model adds a separate observation table in the inbox schema. Pass a distinct
 table name when multiple owners share a schema. The foreign key to the inbox entry applies the
-existing retention decision to its observation, including any retained ownership hold. Existing
-entries start with no observations and need no backfill.
+entry's retention decision to its observation, including any retained ownership hold. Entries
+written before the observation table exists have no observations and need no backfill.
 
 Resolve the scoped `IntegrationEventInboxDuplicateRecorder<TContext>` and call `Record` when
 handling was skipped because the inbox operation is complete. Supply the exact inbox scope,

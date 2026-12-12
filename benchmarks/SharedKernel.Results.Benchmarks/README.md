@@ -110,5 +110,5 @@ including the failed case, which retains a status and the shared error reference
 Exhaustive matching improves the expression of certain internal state machines. Changing
 the public outcome types would require preserving status, validation, equality, defaults,
 composition, and caller interfaces while introducing a different pattern surface. Neither
-the measured declared union nor the additional work of a custom union justifies such a
-migration for the existing types.
+the measured declared union nor the additional work of a custom union justifies changing
+the public outcome types.

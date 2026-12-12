@@ -4,7 +4,7 @@ using SharedKernel.BuildingBlocks;
 namespace SharedKernel.PageSections;
 
 /// <summary>
-/// The field paths of section validation errors, ViajantesTurismo V2's. A section's fields follow its path (see <see cref="Section"/>), such
+/// The field paths of section validation errors. A section's fields follow its path (see <see cref="Section"/>), such
 /// as <c>pt.sections[0].heading</c>, a question's its own, such as <c>pt.sections[0].questions[1].answer</c>, and a part's its part's, such as
 /// <c>pt.sections[0].video.posterImageId</c>. An error of the section as a whole is on the section's path; one of the list on the prefix.
 /// </summary>
@@ -96,7 +96,7 @@ public static class PageSectionFields
         return string.Create(CultureInfo.InvariantCulture, $"{prefix}[{index}]");
     }
 
-    /// <summary>Builds V2's path of the publish rule of a translation's images, such as <c>pt.images</c>, for <see cref="PageSectionScope.ImagesField"/>.</summary>
+    /// <summary>Builds the path of the publish rule of a translation's images, such as <c>pt.images</c>, for <see cref="PageSectionScope.ImagesField"/>.</summary>
     /// <param name="culture">The culture of the translation.</param>
     /// <returns>The path.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="culture"/> is <see langword="null"/>.</exception>

@@ -1,6 +1,6 @@
 # Coverage ownership across command and library projects
 
-A named library owner receives credit for its unit and component tests. Some operator workflows also have component tests in the tool that exposes them. The coverage configuration names the production source those suites verify. Test projects which use a common library as fixture setup continue to contribute only to that library’s diagnostic cross-project hits.
+A named library owner receives credit for its unit and component tests. Some operator workflows also have component tests in the tool that exposes them. The coverage configuration names the production source those suites verify. Test projects which use a common library as fixture setup contribute only to that library’s diagnostic cross-project hits.
 
 | Test project | Operator contract | What the tests check |
 | --- | --- | --- |
@@ -13,8 +13,4 @@ A named library owner receives credit for its unit and component tests. Some ope
 | `VaultManager.Tool.Tests` | Review, scan, attachment handling and merge | `ReviewSessionTests`, `ReviewSessionFileTests`, the brief and decision command suites assert masked fields, saved decisions, provenance and output bytes. `VaultPipelineTests`, `PipelineCancellationTests`, `AttachmentFindingLimitTests`, `VaultReportTests`, `CatalogCommandTests` and `ApplyPreviewCommandTests` verify native export inputs, retained attachment data, cancellation, placement and safe output. |
 | `Inventory.Tool.Tests.Component` | Primary authoritative DNS | `DnsRecordCommandTests`, `DnsRecordValidationTests` and `DnsRecordFlowTests` exercise native declaration loading, canonical zone and record identities, typed A, TXT and SRV values, inherited policy, planning and independent authoritative readback through the operator. `AuthoritativeDnsWireTests` checks the native wire representation and malformed responses. |
 
-Source ownership is configured in `.config/sharedkernel-ci.json`. Each cross-project component source in this audit has an exact path. Add a path when the component suite asserts its behavior at the production boundary. A change to a validator or a protocol still needs an owner test that distinguishes the new behavior.
-
-## Measurement before the ownership audit
-
-The complete 135-module run at `975f3126ee17896b98b925626a2c184abf69ff9e` produced reports for all 2,179 executable files and verified 363 additional source files as nonexecutable. The configured owners covered 68,523 of 82,015 executable lines (83.55%) and 34,419 of 46,926 conditions (73.35%), for 102,942 of 128,941 combined (79.84%). The diagnostic union across all projects covered 118,380 of 128,941 (91.81%). That diagnostic includes hits from tests exercising unrelated products through their fixtures. The document-service pull request at that revision covered 850 of its 884 changed lines and conditions (96.2%).
+Source ownership is configured in `.config/sharedkernel-ci.json`. Each cross-project component source above has an exact path. Add a path when the component suite asserts its behavior at the production boundary. A change to a validator or a protocol still needs an owner test that distinguishes the new behavior.
