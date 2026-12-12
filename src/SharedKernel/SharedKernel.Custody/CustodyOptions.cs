@@ -1,6 +1,6 @@
 using System.CommandLine;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>The two options that every command takes to read credentials and rosters from the site's encrypted store.</summary>
 internal sealed class CustodyOptions

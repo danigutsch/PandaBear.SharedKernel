@@ -1,6 +1,6 @@
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>Where one referenced credential name takes its value from when the environment does not set it.</summary>
 /// <param name="Environment">Another environment variable that holds the value, or <see langword="null"/>.</param>

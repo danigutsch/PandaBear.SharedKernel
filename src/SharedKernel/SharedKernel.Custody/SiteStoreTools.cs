@@ -2,7 +2,7 @@ using SharedKernel.Processes;
 using SharedKernel.Secrets;
 using SharedKernel.Secrets.Sops;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>The programs the site store runs, found only when a value is first needed.</summary>
 /// <param name="OpenSops">Opens the sops adapter, or returns <see langword="null"/> when the program is missing.</param>

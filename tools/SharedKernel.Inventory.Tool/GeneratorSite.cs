@@ -23,7 +23,7 @@ internal sealed record GeneratorSite(string Directory, GeneratorDomain? Domain, 
     {
         var root = GeneratorMapping.Read(SiteYaml.Read(await DeclarationFile.Text(path, ct).ConfigureAwait(false)), "The declaration", ["version"],
             ["domain", "people", "dav", "bookmarks", "portal", "clients", "interface"]);
-        DeclarationFile.Version(root["version"]);
+        DeclarationRoot.Version(root["version"]);
 
         return new(Path.GetDirectoryName(Path.GetFullPath(path))!, Section(root, "domain", GeneratorDomain.Read), Section(root, "people", AuthentikPeopleDeclaration.Read), Section(root, "dav", DavProfileDeclaration.Read),
             Section(root, "bookmarks", BookmarkProfileDeclaration.Read), Section(root, "portal", PortalDeclaration.Read), Section(root, "clients", ClientMatrixDeclaration.Read), Section(root, "interface", InterfaceDeclaration.Read));

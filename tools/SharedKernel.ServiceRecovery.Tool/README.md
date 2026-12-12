@@ -14,7 +14,20 @@ backup:
   tokenSecret: secrets/api.sops.yaml#recoveryRead
 ```
 
-Resolve the declared API selector into `SERVICE_RECOVERY_TOKEN` through the site's credential provider. Use a token scoped to repository reads. `--token-env` selects a different environment variable. The database password stays in the provisioned PostgreSQL container. Decryption uses a separate operator-held age identity. Keep the controller's per-user application data directory on encrypted storage with capacity for the database dump, repository and configuration trees.
+Every command reads the read-only Forgejo API token as the credential `SERVICE_RECOVERY_TOKEN`, the same way the inventory tool reads its credentials: the environment variable of that name when it is set, otherwise the source that the `--credentials` document maps it to. Use a token scoped to repository reads.
+
+```sh
+service-recovery backup ... --credentials /site/credentials.yaml --credentials-identity /custody/site.agekey
+```
+
+```yaml
+version: 1
+credentials:
+  SERVICE_RECOVERY_TOKEN:
+    secret: secrets/api.sops.yaml#recoveryRead
+```
+
+The document's directory is the site store, and `--credentials-identity` is the age identity that decrypts its files; the inventory tool's README describes the document in full. A credentials document that cannot be read stops the command with `The credentials document cannot be read or is invalid.`, and a mapped value that cannot be taken from the store stops it with `REFUSING: <reason>`, before any runtime is contacted. The database password stays in the provisioned PostgreSQL container. Decryption uses a separate operator-held age identity. Keep the controller's per-user application data directory on encrypted storage with capacity for the database dump, repository and configuration trees.
 
 ## Capture and fence
 

@@ -13,7 +13,7 @@ internal static class SiteYaml
 
     /// <summary>Parses the declaration and expands its templates.</summary>
     /// <exception cref="FormatException">The YAML or a template is invalid.</exception>
-    /// <exception cref="CustodyRefusal">A roster that a template names cannot be read.</exception>
+    /// <exception cref="CustodyRefusalException">A roster that a template names cannot be read.</exception>
     internal static YamlValue Read(string text)
     {
         var document = YamlDocument.Read(text);

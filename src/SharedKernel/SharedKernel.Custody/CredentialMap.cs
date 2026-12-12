@@ -2,9 +2,9 @@ using SharedKernel.ConfigurationFiles;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.IO;
 using SharedKernel.Secrets;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>The versioned document that maps each credential name a declaration references to the place its value is kept.</summary>
 /// <param name="Sources">The sources by credential name.</param>
@@ -24,7 +24,7 @@ internal sealed record CredentialMap(IReadOnlyDictionary<string, CredentialSourc
     internal static async Task<CredentialMap> Read(string path, CancellationToken ct)
     {
         var text = await ConfigurationTextFile.Read(path, "The credentials document", MaxBytes, ct).ConfigureAwait(false);
-        var root = DeclarationFile.Root(YamlDocument.Read(text), [], ["credentials", "policy"]);
+        var root = DeclarationRoot.Read(YamlDocument.Read(text), [], ["credentials", "policy"]);
 
         var sources = new Dictionary<string, CredentialSource>(StringComparer.Ordinal);
         var patterns = new Dictionary<string, CredentialPattern>(StringComparer.Ordinal);

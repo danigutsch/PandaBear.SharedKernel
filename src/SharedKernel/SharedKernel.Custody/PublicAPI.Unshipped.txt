@@ -1,0 +1,5 @@
+#nullable enable
+SharedKernel.Custody.CustodyRefusalException
+SharedKernel.Custody.CustodyRefusalException.CustodyRefusalException() -> void
+SharedKernel.Custody.CustodyRefusalException.CustodyRefusalException(string! message) -> void
+SharedKernel.Custody.CustodyRefusalException.CustodyRefusalException(string! message, System.Exception! innerException) -> void

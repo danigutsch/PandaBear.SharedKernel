@@ -75,7 +75,7 @@ public sealed class TemplateRefusalTests
     {
         Action expand = () => TemplateRun.JsonWithoutCustody(TemplateRun.Everyone);
 
-        expand.ShouldThrow<CustodyRefusal>().Message.ShouldBe("A roster needs --credentials, whose directory is the site store.");
+        expand.ShouldThrow<CustodyRefusalException>().Message.ShouldBe("A roster needs --credentials, whose directory is the site store.");
     }
 
     [Theory]
@@ -89,7 +89,7 @@ public sealed class TemplateRefusalTests
         using var store = new CustodyStore();
         Func<Task> expand = async () => await TemplateRun.Json(store, "names:\n  each:\n    from:\n" + source + "    as: x\n");
 
-        var refusal = await expand.ShouldThrow<CustodyRefusal>();
+        var refusal = await expand.ShouldThrow<CustodyRefusalException>();
 
         refusal.Message.ShouldBe(reason);
     }
@@ -101,7 +101,7 @@ public sealed class TemplateRefusalTests
         store.Write("broken.sops.yaml", FakeSopsTool.Unreadable + "\n");
         Func<Task> expand = async () => await TemplateRun.Json(store, "names:\n  each:\n    from:\n      secret: broken.sops.yaml#people\n    as: x\n");
 
-        var refusal = await expand.ShouldThrow<CustodyRefusal>();
+        var refusal = await expand.ShouldThrow<CustodyRefusalException>();
 
         refusal.Message.ShouldBe("The roster broken.sops.yaml#people: An encrypted file exists but cannot be decrypted with the supplied identity.");
         refusal.Message.ShouldNotContain(store.Root, StringComparison.Ordinal);
@@ -114,7 +114,7 @@ public sealed class TemplateRefusalTests
         await File.WriteAllBytesAsync(Path.Join(store.Root, "binary.yaml"), [0xFF, 0xFE, 0x00], TestContext.Current.CancellationToken);
         Func<Task> expand = async () => await TemplateRun.Json(store, "names:\n  each:\n    from:\n      file: binary.yaml#rows\n    as: x\n");
 
-        (await expand.ShouldThrow<CustodyRefusal>()).Message.ShouldBe("A roster file cannot be read.");
+        (await expand.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("A roster file cannot be read.");
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class TemplateRefusalTests
         File.CreateSymbolicLink(Path.Join(store.Root, "link.yaml"), Path.Join(store.Root, "real.yaml"));
         Func<Task> expand = async () => await TemplateRun.Json(store, "names:\n  each:\n    from:\n      file: link.yaml#rows\n    as: x\n");
 
-        (await expand.ShouldThrow<CustodyRefusal>()).Message.ShouldBe("A roster file cannot be read.");
+        (await expand.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("A roster file cannot be read.");
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class TemplateRefusalTests
         store.Write("big.yaml", "rows: []\n#" + new string('x', 1_048_600));
         Func<Task> expand = async () => await TemplateRun.Json(store, "names:\n  each:\n    from:\n      file: big.yaml#rows\n    as: x\n");
 
-        (await expand.ShouldThrow<CustodyRefusal>()).Message.ShouldBe("A roster file is larger than 1 MiB.");
+        (await expand.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("A roster file is larger than 1 MiB.");
     }
 
     [Theory]

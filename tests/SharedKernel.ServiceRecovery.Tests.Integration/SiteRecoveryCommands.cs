@@ -14,6 +14,8 @@ internal sealed class SiteRecoveryCommands(string handover)
     private readonly string _tokenVariable = "SITE_RECOVERY_READ_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
     private string Root => (string)_details["Root"];
 
+    private string Credentials => Path.Join(Root, "credentials.yaml");
+
     /// <summary>Checks an ordinary backup and a fenced transfer, including refused operations and an authenticated external readback.</summary>
     internal async Task Exercise(CancellationToken ct)
     {
@@ -23,6 +25,7 @@ internal sealed class SiteRecoveryCommands(string handover)
         var source = Selection("source", "");
         var target = Selection("target", "");
         var original = Selection("source", "source-");
+        await File.WriteAllTextAsync(Credentials, $"version: 1\ncredentials:\n  SERVICE_RECOVERY_TOKEN:\n    env: {_tokenVariable}\n", ct);
         Environment.SetEnvironmentVariable(_tokenVariable, (string)_details["Token"]);
         try
         {
@@ -82,7 +85,7 @@ internal sealed class SiteRecoveryCommands(string handover)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var parsed = RecoveryCommand.Create().Parse([.. args, "--token-env", _tokenVariable]);
+        var parsed = RecoveryCommand.Create().Parse([.. args, "--credentials", Credentials]);
         var actual = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, ct);
         actual.ShouldBe(expected, error.ToString());
     }

@@ -1,5 +1,5 @@
 using static SharedKernel.Inventory.Tool.OpenCloudSiteFile;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 

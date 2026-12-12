@@ -114,7 +114,7 @@ public sealed class WrapperShapeTests
 
         SiteCustody.Read("P_x").ShouldBe("short");
         SiteCustody.Read("P_Q_x").ShouldBe("long");
-        hostile.ShouldThrow<CustodyRefusal>().Message.ShouldBe("Credential P_BAD../x: the name does not make a valid encrypted key.");
+        hostile.ShouldThrow<CustodyRefusalException>().Message.ShouldBe("Credential P_BAD../x: the name does not make a valid encrypted key.");
     }
 
     [Theory]

@@ -1,6 +1,6 @@
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>Reads the ciphertext of a file of the site store at a git revision, with a clean git environment.</summary>
 internal static class StoreGit
@@ -20,10 +20,10 @@ internal static class StoreGit
     /// <param name="revision">The revision.</param>
     /// <param name="maxBytes">The largest ciphertext that is accepted.</param>
     /// <param name="ct">Cancels the read.</param>
-    /// <exception cref="CustodyRefusal">git is missing or fails, or the file is too large.</exception>
+    /// <exception cref="CustodyRefusalException">git is missing or fails, or the file is too large.</exception>
     internal static async Task<SecretBytes?> ReadFile(SiteStoreTools tools, string root, string file, string revision, int maxBytes, CancellationToken ct)
     {
-        var git = tools.FindGit() ?? throw new CustodyRefusal("git was not found on the path.");
+        var git = tools.FindGit() ?? throw new CustodyRefusalException("git was not found on the path.");
         var path = "./" + file;
         using (var listing = await Run(tools, git, root, ["ls-tree", "-z", revision, "--", path], ct).ConfigureAwait(false))
         {
@@ -37,7 +37,7 @@ internal static class StoreGit
         if (cipher.StandardOutput.Length > maxBytes)
         {
             cipher.Dispose();
-            throw new CustodyRefusal("An encrypted file exceeds the supported size.");
+            throw new CustodyRefusalException("An encrypted file exceeds the supported size.");
         }
 
         return cipher.StandardOutput;
@@ -52,7 +52,7 @@ internal static class StoreGit
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {
-            throw new CustodyRefusal("git could not run.");
+            throw new CustodyRefusalException("git could not run.");
         }
 
         if (result.ExitCode == 0)
@@ -61,6 +61,6 @@ internal static class StoreGit
         }
 
         result.Dispose();
-        throw new CustodyRefusal("git could not read the revision.");
+        throw new CustodyRefusalException("git could not read the revision.");
     }
 }

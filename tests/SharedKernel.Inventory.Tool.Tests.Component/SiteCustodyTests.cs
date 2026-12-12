@@ -109,7 +109,7 @@ public sealed class SiteCustodyTests
         SiteCustody.Read("FIXTURE_LATER").ShouldBeNull();
         SiteCustody.Read("FIXTURE_PREVIOUS").ShouldBeNull();
         Action read = () => SiteCustody.Read("FIXTURE_REQUIRED");
-        var refused = read.ShouldThrow<CustodyRefusal>();
+        var refused = read.ShouldThrow<CustodyRefusalException>();
 
         refused.Message.ShouldBe("Credential FIXTURE_REQUIRED has no value in its source.");
         store.Sops.Asked.ShouldBeEmpty();
@@ -134,7 +134,7 @@ public sealed class SiteCustodyTests
 
         Action read = () => SiteCustody.Read("FIXTURE_LATER");
 
-        read.ShouldThrow<CustodyRefusal>().Message
+        read.ShouldThrow<CustodyRefusalException>().Message
             .ShouldBe("Credential FIXTURE_LATER: An encrypted file exists but cannot be decrypted with the supplied identity.");
     }
 
@@ -157,7 +157,7 @@ public sealed class SiteCustodyTests
 
         Action read = () => SiteCustody.Read("FIXTURE_LATER");
 
-        read.ShouldThrow<CustodyRefusal>().Message.ShouldBe("Credential FIXTURE_LATER holds a value that cannot be used.");
+        read.ShouldThrow<CustodyRefusalException>().Message.ShouldBe("Credential FIXTURE_LATER holds a value that cannot be used.");
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public sealed class SiteCustodyTests
         using var withoutIdentity = (await store.Prepare(Map, withIdentity: false)).Enter();
 
         Action read = () => SiteCustody.Read("FIXTURE_TOKEN");
-        var message = read.ShouldThrow<CustodyRefusal>().Message;
+        var message = read.ShouldThrow<CustodyRefusalException>().Message;
 
         message.ShouldBe("Credential FIXTURE_TOKEN: Supply --credentials-identity, the age identity file of the site's encrypted files.");
         store.Sops.Asked.ShouldBeEmpty();
@@ -183,7 +183,7 @@ public sealed class SiteCustodyTests
 
         Action read = () => SiteCustody.Read("FIXTURE_PREVIOUS");
 
-        read.ShouldThrow<CustodyRefusal>().Message.ShouldBe("Credential FIXTURE_PREVIOUS: git could not read the revision.");
+        read.ShouldThrow<CustodyRefusalException>().Message.ShouldBe("Credential FIXTURE_PREVIOUS: git could not read the revision.");
     }
 
     [Fact]
@@ -229,12 +229,12 @@ public sealed class SiteCustodyTests
     {
         using var site = new CustodyStore();
         Func<string> withoutCustody = static () => SiteCustody.ReadPlain("rows.yaml");
-        var first = withoutCustody.ShouldThrow<CustodyRefusal>();
+        var first = withoutCustody.ShouldThrow<CustodyRefusalException>();
         using var scope = (await site.Prepare()).Enter();
         Func<string> absolute = static () => SiteCustody.ReadPlain("/etc/hostname");
 
         first.Message.ShouldBe("A roster needs --credentials, whose directory is the site store.");
-        absolute.ShouldThrow<CustodyRefusal>().Message.ShouldBe("A roster file is a relative path inside the site store.");
+        absolute.ShouldThrow<CustodyRefusalException>().Message.ShouldBe("A roster file is a relative path inside the site store.");
     }
 
     [Fact]
@@ -249,8 +249,8 @@ public sealed class SiteCustodyTests
         SiteCustody.Read("P_").ShouldBeNull();
         SiteCustody.Read("P_a-b").ShouldBe("dashed");
         SiteCustody.Read("P_x").ShouldBe("plain");
-        dotted.ShouldThrow<CustodyRefusal>().Message.ShouldBe("Credential P_a.b: the name does not make a valid encrypted key.");
-        spaced.ShouldThrow<CustodyRefusal>().Message.ShouldBe("Credential P_a b: the name does not make a valid encrypted key.");
+        dotted.ShouldThrow<CustodyRefusalException>().Message.ShouldBe("Credential P_a.b: the name does not make a valid encrypted key.");
+        spaced.ShouldThrow<CustodyRefusalException>().Message.ShouldBe("Credential P_a b: the name does not make a valid encrypted key.");
     }
 
     [Fact]
@@ -279,7 +279,7 @@ public sealed class SiteCustodyTests
         }
         else
         {
-            read.ShouldThrow<CustodyRefusal>().Message.ShouldBe("A roster file is larger than 1 MiB.");
+            read.ShouldThrow<CustodyRefusalException>().Message.ShouldBe("A roster file is larger than 1 MiB.");
         }
     }
 

@@ -1,7 +1,7 @@
 using System.Globalization;
 using SharedKernel.ConfigurationFiles.Yaml;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>Reads exact, untagged site declaration mappings and nonempty scalar fields.</summary>
 internal static class SiteDeclarationFields

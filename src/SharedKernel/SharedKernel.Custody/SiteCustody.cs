@@ -2,7 +2,7 @@ using System.Text;
 using SharedKernel.IO;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>
 /// The credentials of one command run: a name that the environment sets keeps its value, and any other mapped name is taken from its source the first time a
@@ -35,7 +35,7 @@ internal sealed class SiteCustody
     internal static SiteStore? ActiveStore => Active.Value?.store;
 
     /// <summary>Reads a credential: the environment variable of that name when it is set, otherwise the mapped source, otherwise nothing.</summary>
-    /// <exception cref="CustodyRefusal">The source holds no value for a required name, or exists but cannot be read.</exception>
+    /// <exception cref="CustodyRefusalException">The source holds no value for a required name, or exists but cannot be read.</exception>
     internal static string? Read(string name)
     {
         var environment = Environment.GetEnvironmentVariable(name);
@@ -51,21 +51,21 @@ internal sealed class SiteCustody
     }
 
     /// <summary>Reads one key of an encrypted file of the site store, once per run: a roster, as YAML.</summary>
-    /// <exception cref="CustodyRefusal">The run has no store, or the file or key cannot be read.</exception>
+    /// <exception cref="CustodyRefusalException">The run has no store, or the file or key cannot be read.</exception>
     internal static string ReadEncrypted(SecretRef reference)
     {
-        var custody = Active.Value ?? throw new CustodyRefusal("A roster needs --credentials, whose directory is the site store.");
+        var custody = Active.Value ?? throw new CustodyRefusalException("A roster needs --credentials, whose directory is the site store.");
         var key = "secret:" + reference;
         if (!custody.documents.TryGetValue(key, out var text))
         {
             try
             {
                 text = custody.store.Read(reference, null, custody.token).GetAwaiter().GetResult()
-                    ?? throw new CustodyRefusal("A roster's encrypted file or key does not exist.");
+                    ?? throw new CustodyRefusalException("A roster's encrypted file or key does not exist.");
             }
-            catch (CustodyRefusal refusal)
+            catch (CustodyRefusalException refusal)
             {
-                throw new CustodyRefusal("The roster " + reference + ": " + refusal.Message);
+                throw new CustodyRefusalException("The roster " + reference + ": " + refusal.Message);
             }
 
             custody.documents[key] = text;
@@ -75,23 +75,23 @@ internal sealed class SiteCustody
     }
 
     /// <summary>Reads a plain file of the site store.</summary>
-    /// <exception cref="CustodyRefusal">The run has no store, or the file is outside it, missing or too large.</exception>
+    /// <exception cref="CustodyRefusalException">The run has no store, or the file is outside it, missing or too large.</exception>
     internal static string ReadPlain(string path)
     {
-        var custody = Active.Value ?? throw new CustodyRefusal("A roster needs --credentials, whose directory is the site store.");
+        var custody = Active.Value ?? throw new CustodyRefusalException("A roster needs --credentials, whose directory is the site store.");
         if (!RepositoryPath.TryParse(path, out var relative))
         {
-            throw new CustodyRefusal("A roster file is a relative path inside the site store.");
+            throw new CustodyRefusalException("A roster file is a relative path inside the site store.");
         }
 
         try
         {
             var bytes = BoundedReader.ReadFile(relative.ResolveUnder(custody.store.Root), MaxDocument, custody.token).GetAwaiter().GetResult();
-            return bytes is null ? throw new CustodyRefusal("A roster file is larger than 1 MiB.") : new UTF8Encoding(false, true).GetString(bytes);
+            return bytes is null ? throw new CustodyRefusalException("A roster file is larger than 1 MiB.") : new UTF8Encoding(false, true).GetString(bytes);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DecoderFallbackException or InvalidOperationException)
         {
-            throw new CustodyRefusal("A roster file cannot be read.", exception);
+            throw new CustodyRefusalException("A roster file cannot be read.", exception);
         }
     }
 
@@ -108,7 +108,7 @@ internal sealed class SiteCustody
             resolved[name] = value;
         }
 
-        return value ?? (source.Optional ? null : throw new CustodyRefusal($"Credential {name} has no value in its source."));
+        return value ?? (source.Optional ? null : throw new CustodyRefusalException($"Credential {name} has no value in its source."));
     }
 
     private bool TryPattern(string name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out CredentialSource? source)
@@ -125,7 +125,7 @@ internal sealed class SiteCustody
         var reference = SecretRef.Create(pattern.Secret.Replace("{name}", rest, StringComparison.Ordinal));
         if (!rest.All(static c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-') || reference.IsFailure)
         {
-            throw new CustodyRefusal($"Credential {name}: the name does not make a valid encrypted key.");
+            throw new CustodyRefusalException($"Credential {name}: the name does not make a valid encrypted key.");
         }
 
         source = new CredentialSource(null, reference.Value, pattern.Revision, pattern.Optional);
@@ -141,12 +141,12 @@ internal sealed class SiteCustody
                 ? store.Read(reference, source.Revision, token).GetAwaiter().GetResult()
                 : Environment.GetEnvironmentVariable(source.Environment!);
         }
-        catch (CustodyRefusal refusal)
+        catch (CustodyRefusalException refusal)
         {
-            throw new CustodyRefusal($"Credential {name}: {refusal.Message}");
+            throw new CustodyRefusalException($"Credential {name}: {refusal.Message}");
         }
 
-        return text?.Contains('\0', StringComparison.Ordinal) == true ? throw new CustodyRefusal($"Credential {name} holds a value that cannot be used.")
+        return text?.Contains('\0', StringComparison.Ordinal) == true ? throw new CustodyRefusalException($"Credential {name} holds a value that cannot be used.")
             : string.IsNullOrEmpty(text) ? null : text;
     }
 

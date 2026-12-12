@@ -1,7 +1,7 @@
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.Cryptography;
 using SharedKernel.Secrets;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 

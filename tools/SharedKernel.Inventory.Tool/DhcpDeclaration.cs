@@ -1,5 +1,5 @@
 using SharedKernel.ConfigurationFiles.Yaml;
-using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
+using static SharedKernel.Custody.SiteDeclarationFields;
 using static SharedKernel.Inventory.Tool.TechnitiumSiteFile;
 
 namespace SharedKernel.Inventory.Tool;

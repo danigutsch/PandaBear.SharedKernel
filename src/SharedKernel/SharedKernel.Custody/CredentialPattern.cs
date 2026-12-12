@@ -1,4 +1,4 @@
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>Where the values of every credential name with a given prefix are kept.</summary>
 /// <param name="Secret">The encrypted key, with <c>{name}</c> where the rest of the credential name goes.</param>

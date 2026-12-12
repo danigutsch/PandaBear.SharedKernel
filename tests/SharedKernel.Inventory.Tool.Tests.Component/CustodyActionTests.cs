@@ -120,9 +120,9 @@ public sealed class CustodyActionTests
     [Fact]
     public void A_refusal_has_the_usual_constructors()
     {
-        new CustodyRefusal().Message.ShouldNotBeNull();
-        new CustodyRefusal("text").Message.ShouldBe("text");
-        new CustodyRefusal("text", new InvalidOperationException("cause")).InnerException!.Message.ShouldBe("cause");
+        new CustodyRefusalException().Message.ShouldNotBeNull();
+        new CustodyRefusalException("text").Message.ShouldBe("text");
+        new CustodyRefusalException("text", new InvalidOperationException("cause")).InnerException!.Message.ShouldBe("cause");
     }
 
     [Fact]

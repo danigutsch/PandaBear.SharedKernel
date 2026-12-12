@@ -2,7 +2,7 @@ using System.CommandLine;
 using System.CommandLine.Invocation;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>Runs a command's own action inside the custody that the credentials option describes, and reports a refusal without any value.</summary>
 internal sealed class CustodyAction : AsynchronousCommandLineAction
@@ -59,7 +59,7 @@ internal sealed class CustodyAction : AsynchronousCommandLineAction
             {
                 policy = await SitePolicy.Load(declared.ResolveUnder(root), cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (exception is CustodyRefusal or InvalidOperationException)
+            catch (Exception exception) when (exception is CustodyRefusalException or InvalidOperationException)
             {
                 await error.WriteLineAsync("REFUSING: The site declaration named by the credentials document cannot be read or is invalid.".AsMemory(), cancellationToken).ConfigureAwait(false);
                 return 1;
@@ -72,7 +72,7 @@ internal sealed class CustodyAction : AsynchronousCommandLineAction
         {
             return await Run(parseResult, cancellationToken).ConfigureAwait(false);
         }
-        catch (CustodyRefusal refusal)
+        catch (CustodyRefusalException refusal)
         {
             await error.WriteLineAsync(("REFUSING: " + refusal.Message).AsMemory(), cancellationToken).ConfigureAwait(false);
             return 1;

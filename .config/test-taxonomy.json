@@ -65,6 +65,7 @@
     {"path":"src/SharedKernel/SharedKernel.Domain.SourceGenerator/SharedKernel.Domain.SourceGenerator.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Domain/SharedKernel.Domain.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Encodings/SharedKernel.Encodings.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.EntityFrameworkCore.Analyzers/SharedKernel.EntityFrameworkCore.Analyzers.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.EntityFrameworkCore.Npgsql/SharedKernel.EntityFrameworkCore.Npgsql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
@@ -744,8 +745,10 @@
     {
       "path": "tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
+      "migrationException": "The custody library is proven through the inventory command tree that attaches it.",
       "seams": [
-        {"sut":"tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["InventoryCommand"],"lane":"library"}
+        {"sut":"tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["InventoryCommand"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj","type":"Component","dependency":"in-process","capabilities":["InventoryCommand"],"lane":"library"}
       ]
     },
     {
@@ -754,7 +757,8 @@
       "migrationException": "The recovery command validates its arguments and its engine contract in one process.",
       "seams": [
         {"sut":"tools/SharedKernel.ServiceRecovery.Tool/SharedKernel.ServiceRecovery.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"},
-        {"sut":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj","type":"Component","dependency":"in-process","capabilities":["ServiceRecoveryCommand"],"lane":"library"}
       ]
     },
     {

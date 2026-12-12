@@ -46,6 +46,36 @@ public sealed class RecoveryCommandTests
         command.Options.Select(option => option.Name).ShouldContain("--archive");
     }
 
+    [Theory]
+    [InlineData("backup")]
+    [InlineData("restore")]
+    public void Takes_the_token_through_the_same_credentials_options_as_the_inventory(string mode)
+    {
+        var parsed = RecoveryCommand.Create().Parse([mode, "--credentials", "credentials.yaml", "--credentials-identity", "/custody/site.agekey"]);
+
+        parsed.Errors.ShouldNotContain(error => error.Message.Contains("--credentials", StringComparison.Ordinal));
+        RecoveryCommand.Create().Parse([mode, "--token-env", "OTHER"]).UnmatchedTokens.ShouldContain("--token-env");
+    }
+
+    [Fact]
+    public async Task An_unreadable_credentials_document_is_refused_before_the_site_is_read()
+    {
+        using var root = new TemporaryDirectory();
+        var ct = TestContext.Current.CancellationToken;
+        var credentials = Path.Join(root.Path, "credentials.yaml");
+        await File.WriteAllTextAsync(credentials, "version: 2\n", ct);
+        var parsed = RecoveryCommand.Create().Parse(["backup", "--site", Path.Join(root.Path, "missing.yaml"), "--host", "host-a", "--service", "forge",
+            "--project", "test", "--compose", Path.Join(root.Path, "compose.yaml"), "--archive", Path.Join(root.Path, "capture.age"), "--credentials", credentials]);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+
+        var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, ct);
+
+        exit.ShouldBe(1);
+        error.ToString().ShouldBe("The credentials document cannot be read or is invalid." + Environment.NewLine);
+        output.ToString().ShouldBeEmpty();
+    }
+
     [Fact]
     public void Refuses_a_project_that_differs_from_the_host_management_declaration()
     {

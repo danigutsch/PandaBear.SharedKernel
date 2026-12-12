@@ -1,6 +1,6 @@
 using System.CommandLine;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>
 /// The one way to recognize and report an input, such as a site declaration, that cannot be read or trusted: the

@@ -1,7 +1,7 @@
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>
 /// The recipient policy that a site declares for its encrypted files: every file that the credentials path decrypts or writes must be declared, and the age
@@ -17,13 +17,13 @@ internal sealed class SitePolicy
     /// <summary>Reads the declaration of the site that the credentials document names.</summary>
     /// <param name="siteFile">The absolute path of the site YAML.</param>
     /// <param name="ct">Cancels the read.</param>
-    /// <exception cref="CustodyRefusal">The declaration cannot be read or is invalid.</exception>
+    /// <exception cref="CustodyRefusalException">The declaration cannot be read or is invalid.</exception>
     internal static async Task<SitePolicy> Load(string siteFile, CancellationToken ct)
     {
         var loaded = await InventoryYamlReader.ReadFile(siteFile, ct).ConfigureAwait(false);
         if (loaded.IsFailure)
         {
-            throw new CustodyRefusal("The site declaration named by the credentials document cannot be read or is invalid.");
+            throw new CustodyRefusalException("The site declaration named by the credentials document cannot be read or is invalid.");
         }
 
         var groups = loaded.Value.RecipientGroups.ToDictionary(static group => group.Id, static group => group.ExpectedRecipients().Value, StringComparer.Ordinal);
@@ -34,23 +34,23 @@ internal sealed class SitePolicy
     /// <param name="declaredPath">The store-relative path of the file as the site declares it.</param>
     /// <param name="absoluteFile">The file to check, which may be a temporary copy of another revision.</param>
     /// <param name="ct">Cancels the check.</param>
-    /// <exception cref="CustodyRefusal">The file is not declared, cannot be read or does not match its recipient group.</exception>
+    /// <exception cref="CustodyRefusalException">The file is not declared, cannot be read or does not match its recipient group.</exception>
     internal async Task Check(string declaredPath, string absoluteFile, CancellationToken ct)
     {
         if (!expected.TryGetValue(declaredPath, out var group))
         {
-            throw new CustodyRefusal("An encrypted file is not declared in the site's recipient policy.");
+            throw new CustodyRefusalException("An encrypted file is not declared in the site's recipient policy.");
         }
 
         var metadata = await SopsFileReader.ReadDirectAgeRecipients(absoluteFile, ct).ConfigureAwait(false);
         if (!metadata.TryGetValue(out var recipients))
         {
-            throw new CustodyRefusal("The recipient metadata of an encrypted file cannot be read.");
+            throw new CustodyRefusalException("The recipient metadata of an encrypted file cannot be read.");
         }
 
         if (!RecipientVerification.CompareRecipients(recipients, group).IsExact)
         {
-            throw new CustodyRefusal("An encrypted file does not match the site's declared recipient policy.");
+            throw new CustodyRefusalException("An encrypted file does not match the site's declared recipient policy.");
         }
     }
 }

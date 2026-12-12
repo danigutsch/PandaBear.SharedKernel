@@ -25,6 +25,7 @@
     <ItemGroup>
         <Using Include="SharedKernel.Testing" />
         <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="SharedKernel.Custody" />
         <Using Include="SharedKernel.Inventory.Tool" />
         <Using Include="Xunit" />
     </ItemGroup>

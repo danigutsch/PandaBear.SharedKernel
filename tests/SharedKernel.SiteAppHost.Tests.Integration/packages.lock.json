@@ -554,6 +554,15 @@
       "PandaBear.SharedKernel.Cryptography": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Custody": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InfrastructureInventory.Yaml": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets.Sops": "[0.1.0-alpha.0, )",
+          "System.CommandLine": "[3.0.1, )"
+        }
+      },
       "PandaBear.SharedKernel.Domain": {
         "type": "Project"
       },
@@ -603,6 +612,7 @@
           "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.CommandLine": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Cryptography": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Custody": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Sops": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Yaml": "[0.1.0-alpha.0, )",

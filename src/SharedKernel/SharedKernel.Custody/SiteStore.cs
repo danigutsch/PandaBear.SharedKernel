@@ -3,7 +3,7 @@ using System.Text;
 using SharedKernel.IO;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Inventory.Tool;
+namespace SharedKernel.Custody;
 
 /// <summary>
 /// Reads values from the site's encrypted files through the secrets library alone: the working tree's copy or the copy at a revision. Nothing is decrypted
@@ -36,7 +36,7 @@ internal sealed class SiteStore
     internal string Root { get; }
 
     /// <summary>Reads one key of an encrypted file, or returns <see langword="null"/> when the file, its copy at the revision or the key does not exist.</summary>
-    /// <exception cref="CustodyRefusal">The file exists but cannot be read, or the identity or a program is missing.</exception>
+    /// <exception cref="CustodyRefusalException">The file exists but cannot be read, or the identity or a program is missing.</exception>
     internal async Task<string?> Read(SecretRef reference, string? revision, CancellationToken ct)
     {
         if (revision is not null)
@@ -47,14 +47,14 @@ internal sealed class SiteStore
         var file = reference.File.ResolveUnder(Root);
         if (file.IsFailure)
         {
-            throw new CustodyRefusal("An encrypted file is outside the site store.");
+            throw new CustodyRefusalException("An encrypted file is outside the site store.");
         }
 
         return File.Exists(file.Value) ? await Decrypt(Root, reference, ct).ConfigureAwait(false) : null;
     }
 
     /// <summary>Checks, before anything irreversible happens, that a key can be written: the file exists, is under the store and can be decrypted with the identity.</summary>
-    /// <exception cref="CustodyRefusal">The key cannot be written.</exception>
+    /// <exception cref="CustodyRefusalException">The key cannot be written.</exception>
     internal async Task Check(SecretRef reference, CancellationToken ct)
     {
         var (path, sops, key) = Prepare(reference);
@@ -62,12 +62,12 @@ internal sealed class SiteStore
         var trial = await sops.TrialDecrypt(path, key, ct).ConfigureAwait(false);
         if (trial.Outcome != SopsTrialOutcome.Decrypted)
         {
-            throw new CustodyRefusal("The encrypted file to store into cannot be decrypted with the supplied identity.");
+            throw new CustodyRefusalException("The encrypted file to store into cannot be decrypted with the supplied identity.");
         }
     }
 
     /// <summary>Sets one key of an existing encrypted file; see <see cref="StoreMany"/>.</summary>
-    /// <exception cref="CustodyRefusal">The value could not be stored, or did not read back.</exception>
+    /// <exception cref="CustodyRefusalException">The value could not be stored, or did not read back.</exception>
     internal async Task Store(SecretRef reference, string value, CancellationToken ct)
     {
         var bytes = Encoding.UTF8.GetBytes(value);
@@ -86,18 +86,18 @@ internal sealed class SiteStore
     /// the file in one atomic step, and only while the file still holds the bytes that were read; it is flushed to disk, and every key is read back before the call
     /// returns. Nothing but ciphertext is ever written. The caller owns the value arrays.
     /// </summary>
-    /// <exception cref="CustodyRefusal">The values could not be stored, or did not read back.</exception>
+    /// <exception cref="CustodyRefusalException">The values could not be stored, or did not read back.</exception>
     internal async Task StoreMany(IReadOnlyList<(SecretRef Reference, byte[] Value)> entries, CancellationToken ct)
     {
         var first = entries[0].Reference;
         if (entries.Any(entry => entry.Reference.File.Value != first.File.Value))
         {
-            throw new CustodyRefusal("The values of one mint go to the keys of a single encrypted file.");
+            throw new CustodyRefusalException("The values of one mint go to the keys of a single encrypted file.");
         }
 
         var (path, sops, key) = Prepare(first);
         await CheckPolicy(first, path, ct).ConfigureAwait(false);
-        var cipher = await BoundedReader.ReadFile(path, MaxCipherBytes, ct).ConfigureAwait(false) ?? throw new CustodyRefusal("An encrypted file exceeds the supported size.");
+        var cipher = await BoundedReader.ReadFile(path, MaxCipherBytes, ct).ConfigureAwait(false) ?? throw new CustodyRefusalException("An encrypted file exceeds the supported size.");
         try
         {
             var document = cipher;
@@ -106,7 +106,7 @@ internal sealed class SiteStore
                 var updated = await sops.SetValue(document, first.File.Format!.Value, key, reference, value, ct).ConfigureAwait(false);
                 if (updated.IsFailure)
                 {
-                    throw new CustodyRefusal("sops could not set the value in the encrypted file.");
+                    throw new CustodyRefusalException("sops could not set the value in the encrypted file.");
                 }
 
                 document = Encoding.UTF8.GetBytes(updated.Value);
@@ -118,7 +118,7 @@ internal sealed class SiteStore
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            throw new CustodyRefusal("The encrypted file changed or could not be replaced; nothing was stored.", exception);
+            throw new CustodyRefusalException("The encrypted file changed or could not be replaced; nothing was stored.", exception);
         }
 
         foreach (var (reference, value) in entries)
@@ -126,7 +126,7 @@ internal sealed class SiteStore
             var stored = await Decrypt(Root, reference, ct).ConfigureAwait(false);
             if (!string.Equals(stored, Encoding.UTF8.GetString(value), StringComparison.Ordinal))
             {
-                throw new CustodyRefusal("The stored value did not read back from the encrypted file.");
+                throw new CustodyRefusalException("The stored value did not read back from the encrypted file.");
             }
         }
     }
@@ -136,16 +136,16 @@ internal sealed class SiteStore
         var file = reference.File.ResolveUnder(Root);
         if (file.IsFailure || reference.File.Format is null)
         {
-            throw new CustodyRefusal("An encrypted file is outside the site store or is not a YAML or JSON file.");
+            throw new CustodyRefusalException("An encrypted file is outside the site store or is not a YAML or JSON file.");
         }
 
         if (!File.Exists(file.Value))
         {
-            throw new CustodyRefusal("The encrypted file to store into does not exist; create it with the secrets tool first.");
+            throw new CustodyRefusalException("The encrypted file to store into does not exist; create it with the secrets tool first.");
         }
 
-        return (file.Value, tools.OpenSops() ?? throw new CustodyRefusal("The sops program was not found on the path."),
-            identity ?? throw new CustodyRefusal("Supply --credentials-identity, the age identity file of the site's encrypted files."));
+        return (file.Value, tools.OpenSops() ?? throw new CustodyRefusalException("The sops program was not found on the path."),
+            identity ?? throw new CustodyRefusalException("Supply --credentials-identity, the age identity file of the site's encrypted files."));
     }
 
     private async Task<string?> ReadRevision(SecretRef reference, string revision, CancellationToken ct)
@@ -174,16 +174,16 @@ internal sealed class SiteStore
     {
         if (identity is null)
         {
-            throw new CustodyRefusal("Supply --credentials-identity, the age identity file of the site's encrypted files.");
+            throw new CustodyRefusalException("Supply --credentials-identity, the age identity file of the site's encrypted files.");
         }
 
         await CheckPolicy(reference, reference.File.ResolveUnder(directory).Value, ct).ConfigureAwait(false);
-        var sops = tools.OpenSops() ?? throw new CustodyRefusal("The sops program was not found on the path.");
+        var sops = tools.OpenSops() ?? throw new CustodyRefusalException("The sops program was not found on the path.");
         var decrypted = await sops.DecryptValue(directory, reference, identity, ct).ConfigureAwait(false);
         if (decrypted.TryGetError(out var failure))
         {
             return failure.Detail?.Contains(MissingKey, StringComparison.Ordinal) == true
-                ? null : throw new CustodyRefusal("An encrypted file exists but cannot be decrypted with the supplied identity.");
+                ? null : throw new CustodyRefusalException("An encrypted file exists but cannot be decrypted with the supplied identity.");
         }
 
         using var bytes = decrypted.Value;

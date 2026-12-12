@@ -31,7 +31,7 @@ Every command that speaks HTTP to a service it operates or observes uses one dir
 
 ## Credentials, rosters and minted values from the site's encrypted store
 
-Every command that reads a credential names it in its declaration as an environment variable (`tokenRef`, `passwordRef`, `--token-env` and the like). Two options of the whole command tree let a site keep those values, and the lists that repeat people, in its encrypted store instead of in a wrapper:
+Every command that reads a credential names it in its declaration as an environment variable (`tokenRef`, `passwordRef`, `--token-env` and the like). Two options of the whole command tree let a site keep those values, and the lists that repeat people, in its encrypted store instead of in a wrapper. The service recovery tool takes the same two options from the same library, `SharedKernel.Custody`:
 
 ```sh
 inventory <any command> --credentials credentials.yml --credentials-identity /abs/path/to/identity.txt ...
