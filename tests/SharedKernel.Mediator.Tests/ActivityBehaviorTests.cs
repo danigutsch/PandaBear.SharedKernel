@@ -6,6 +6,7 @@ namespace SharedKernel.Mediator.Tests;
 /// Tests that ActivityBehavior and the Mediator telemetry contract emit stable names, tags, and statuses for success, failure, cancellation, and absent listeners.
 /// </summary>
 [Trait(Testing.TestTraitNames.CapabilityName, TestTraits.ContractsCapability)]
+[Collection(MediatorActivityGroup.Name)]
 public sealed class ActivityBehaviorTests
 {
     [Fact]
