@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -83,9 +82,9 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
         {
             return await RadicaleSmokeSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Radicale smoke declaration: " + ex.Message : "Invalid Radicale smoke declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Radicale smoke declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

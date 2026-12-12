@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -91,9 +90,9 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
         {
             return await ForgejoSmokeSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Forgejo smoke declaration: " + ex.Message : "Invalid Forgejo smoke declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Forgejo smoke declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

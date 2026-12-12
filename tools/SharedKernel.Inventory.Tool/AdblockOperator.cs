@@ -24,7 +24,7 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
         {
             site = await AdblockDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Technitium adblock declaration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -70,7 +70,7 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
             return TechnitiumPrivilegeRefusal.ExitCode;
         }
 
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);
             return 1;

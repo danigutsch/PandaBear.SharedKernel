@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Runtime.CompilerServices;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -109,9 +108,9 @@ internal sealed class NtfyDeviceOperator(Func<HttpMessageHandler>? openTransport
         {
             return await NtfyDeviceSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid ntfy site declaration: " + ex.Message : "Invalid ntfy site declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("ntfy site declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

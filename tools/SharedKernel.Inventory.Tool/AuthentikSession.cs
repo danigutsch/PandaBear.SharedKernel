@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text.Json;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -57,7 +56,7 @@ internal sealed class AuthentikSession(Func<HttpMessageHandler>? openTransport =
 
             return await run(api, site, timeout.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (Unconfirmed(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             var status = ex is HttpRequestException { StatusCode: { } code } ? $" (HTTP {(int)code})" : string.Empty;
             await io.Error.WriteLineAsync($"Authentik did not confirm the declared state{status}. Check the token, its scope and the server; no state is assumed.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
@@ -65,18 +64,15 @@ internal sealed class AuthentikSession(Func<HttpMessageHandler>? openTransport =
         }
     }
 
-    private static bool Unconfirmed(Exception ex, CancellationToken ct)
-        => ex is HttpRequestException or IOException or JsonException or InvalidDataException or OperationCanceledException && !ct.IsCancellationRequested;
-
     private static async Task<AuthentikSite?> ReadSite(InvocationConfiguration io, string path, CancellationToken ct)
     {
         try
         {
             return await AuthentikSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Authentik site declaration: " + ex.Message : "Invalid Authentik site declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Authentik site declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

@@ -190,9 +190,9 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
         {
             return await PostgresTlsDeclaration.Read(site, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid PostgreSQL TLS declaration: " + ex.Message : "Invalid PostgreSQL TLS declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("PostgreSQL TLS declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

@@ -18,7 +18,7 @@ internal sealed class OpenCloudMinter(OpenCloudSwitchRunner switches, OpenCloudA
         {
             _ = await api.List(admin, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             return OpenCloudMintOutcome.Failed("The administrator credential was refused or OpenCloud did not answer, so impersonation was not turned on.");
         }
@@ -42,7 +42,7 @@ internal sealed class OpenCloudMinter(OpenCloudSwitchRunner switches, OpenCloudA
         {
             minted = await api.Mint(admin, user, expiry, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             failure = ex is InvalidDataException ? $"Minting failed: {ex.Message}" : "Minting failed: OpenCloud did not give an answer.";
         }

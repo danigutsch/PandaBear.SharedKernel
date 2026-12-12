@@ -37,7 +37,7 @@ internal sealed class CustodyAction : AsynchronousCommandLineAction
         {
             map = await CredentialMap.Read(path, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException)
+        catch (Exception exception) when (InputFailure.Handles(exception))
         {
             await error.WriteLineAsync("The credentials document cannot be read or is invalid.".AsMemory(), cancellationToken).ConfigureAwait(false);
             return 1;

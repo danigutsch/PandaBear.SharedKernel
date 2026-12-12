@@ -30,7 +30,7 @@ internal sealed class RecordRunOperator(Func<HttpMessageHandler>? openTransport 
         {
             site = await RecordRunDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid apply-record declaration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;

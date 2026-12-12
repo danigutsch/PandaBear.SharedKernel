@@ -17,9 +17,9 @@ internal static class AppConfigOperator
             var paths = pathsPath is null ? [] : AppConfigComparison.ReadPaths(PolicyNodes.FromJson(await PolicyInputFile.Read(pathsPath, false, ct).ConfigureAwait(false)));
             result = AppConfigComparison.Compare(desired, current, paths);
         }
-        catch (Exception exception) when (AccessInputFailure.Handles(exception))
+        catch (Exception exception) when (InputFailure.Handles(exception))
         {
-            return await AccessInputFailure.Report(io, "app configuration input", exception, ct).ConfigureAwait(false);
+            return await InputFailure.Report(io, "app configuration input", exception, ct).ConfigureAwait(false);
         }
 
         if (!verify)

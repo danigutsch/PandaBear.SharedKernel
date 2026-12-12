@@ -30,7 +30,7 @@ internal static class HeartbeatPush
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
             return (int)response.StatusCode is >= 200 and < 300;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             return false;
         }

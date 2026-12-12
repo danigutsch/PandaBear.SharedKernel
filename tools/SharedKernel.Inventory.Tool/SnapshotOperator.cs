@@ -14,9 +14,9 @@ internal static class SnapshotOperator
         {
             plan = SnapshotPlanner.Plan(PolicyNodes.FromJson(await PolicyInputFile.Read(input, true, ct, openStandardInput).ConfigureAwait(false)));
         }
-        catch (Exception exception) when (AccessInputFailure.Handles(exception))
+        catch (Exception exception) when (InputFailure.Handles(exception))
         {
-            return await AccessInputFailure.Report(io, "snapshot input", exception, ct).ConfigureAwait(false);
+            return await InputFailure.Report(io, "snapshot input", exception, ct).ConfigureAwait(false);
         }
 
         if (!verify)

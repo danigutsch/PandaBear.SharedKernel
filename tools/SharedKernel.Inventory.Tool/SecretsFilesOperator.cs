@@ -28,9 +28,9 @@ internal sealed class SecretsFilesOperator(IExecutableResolver executables, IPro
         {
             site = await SecretsHygieneSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid secrets declaration: " + ex.Message : "Invalid secrets declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("secrets declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 

@@ -51,7 +51,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
             await (failure is null ? io.Output : io.Error).WriteLineAsync((failure ?? "OK The token reads metrics and is refused Settings and Administration.").AsMemory(), ct).ConfigureAwait(false);
             return failure is null ? 0 : 1;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync("FAIL Technitium did not give a recognisable answer, so the token's rights were not measured.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -96,7 +96,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
                 await session.Logout(CancellationToken.None).ConfigureAwait(false);
             }
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync("FAIL Technitium did not complete the metrics token request. Nothing was kept; check the console for a leftover user.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -154,7 +154,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
                 await api.Revoke(token, CancellationToken.None).ConfigureAwait(false);
             }
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, CancellationToken.None))
+        catch (Exception ex) when (OperationFailure.Is(ex, CancellationToken.None))
         {
             clean = false;
         }
@@ -163,7 +163,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         {
             await api.DeleteUser(user, CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, CancellationToken.None))
+        catch (Exception ex) when (OperationFailure.Is(ex, CancellationToken.None))
         {
             clean = false;
         }
@@ -182,7 +182,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         {
             return await MetricsTokenDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Technitium metrics token declaration.".AsMemory(), ct).ConfigureAwait(false);
             return null;

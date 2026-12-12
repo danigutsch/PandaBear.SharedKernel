@@ -62,7 +62,7 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
             return TechnitiumPrivilegeRefusal.ExitCode;
         }
 
-        catch (Exception error) when (DnsRecordOperator.IsOperationFailure(error, ct))
+        catch (Exception error) when (OperationFailure.Is(error, ct))
         {
             await io.Error.WriteLineAsync("DNS transfer could not complete. Check the two management sessions, native responses and authoritative listeners.".AsMemory(), ct).ConfigureAwait(false);
             return 1;

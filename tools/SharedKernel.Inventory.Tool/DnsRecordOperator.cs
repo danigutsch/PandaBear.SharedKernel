@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text.Json;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Processes;
 
@@ -60,7 +59,7 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
             return TechnitiumPrivilegeRefusal.ExitCode;
         }
 
-        catch (Exception exception) when (IsOperationFailure(exception, ct))
+        catch (Exception exception) when (OperationFailure.Is(exception, ct))
         {
             await io.Error.WriteLineAsync("DNS reconciliation failed. Check administration access, the native response and the independent DNS listener.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -77,9 +76,4 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
 
     /// <summary>Creates a direct, nonredirecting transport for one independent administration session.</summary>
     internal static HttpClientHandler Transport() => new() { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, CheckCertificateRevocationList = true };
-
-    /// <summary>Identifies bounded native or protocol failures while preserving external cancellation.</summary>
-    internal static bool IsOperationFailure(Exception error, CancellationToken ct)
-        => error is HttpRequestException or InvalidDataException or IOException or JsonException or InvalidOperationException or ArgumentException or
-            FormatException or OverflowException or TimeoutException || (error is OperationCanceledException && !ct.IsCancellationRequested);
 }

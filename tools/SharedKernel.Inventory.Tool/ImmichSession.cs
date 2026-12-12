@@ -1,6 +1,4 @@
 using System.CommandLine;
-using System.Text;
-using System.Text.Json;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -33,7 +31,7 @@ internal sealed class ImmichSession(Func<HttpMessageHandler>? openTransport = nu
             using var http = new HttpClient(handler, disposeHandler: false);
             return await run(site, new ImmichApi(http, site.Server), readSecret ?? SiteCustody.Read, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (Unconfirmed(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             var status = ex is HttpRequestException { StatusCode: { } code } ? $" (HTTP {(int)code})" : string.Empty;
             await io.Error.WriteLineAsync($"Immich did not confirm the declared state{status}. Check the credential, its permissions and the server; no state is assumed.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
@@ -41,19 +39,15 @@ internal sealed class ImmichSession(Func<HttpMessageHandler>? openTransport = nu
         }
     }
 
-    private static bool Unconfirmed(Exception ex, CancellationToken ct)
-        => ex is HttpRequestException or IOException or JsonException or InvalidDataException
-            or UnauthorizedAccessException or OperationCanceledException && !ct.IsCancellationRequested;
-
     private static async Task<ImmichSite?> ReadSite(InvocationConfiguration io, string path, CancellationToken ct)
     {
         try
         {
             return await ImmichSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Immich site declaration: " + ex.Message : "Invalid Immich site declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Immich site declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

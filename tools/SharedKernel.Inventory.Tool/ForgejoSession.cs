@@ -1,6 +1,4 @@
 using System.CommandLine;
-using System.Text;
-using System.Text.Json;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -59,7 +57,7 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
 
             return await run(api, site, timeout.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (Unconfirmed(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             var status = ex is HttpRequestException { StatusCode: { } code } ? $" (HTTP {(int)code})" : string.Empty;
             await io.Error.WriteLineAsync($"Forgejo did not confirm the declared state{status}. Check the token, its scope and the server; no state is assumed.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
@@ -67,19 +65,15 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
         }
     }
 
-    private static bool Unconfirmed(Exception ex, CancellationToken ct)
-        => ex is HttpRequestException or IOException or JsonException or InvalidOperationException or FormatException or InvalidDataException
-            or ArgumentException or OperationCanceledException && !ct.IsCancellationRequested;
-
     private static async Task<ForgejoSite?> ReadSite(InvocationConfiguration io, string path, CancellationToken ct)
     {
         try
         {
             return await ForgejoSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Forgejo site declaration: " + ex.Message : "Invalid Forgejo site declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Forgejo site declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

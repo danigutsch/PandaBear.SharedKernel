@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -64,9 +63,9 @@ internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTra
         {
             return await VaultwardenSmokeSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Vaultwarden smoke declaration: " + ex.Message : "Invalid Vaultwarden smoke declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Vaultwarden smoke declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

@@ -82,7 +82,7 @@ internal sealed class OpenCloudRevokeOperator(OpenCloudHost host)
             await OpenCloudHost.Report(io, $"OK {result.Removed.Count} token(s) revoked for {user}; the token that carried out the sweep was deleted too and no longer authenticates.", ct).ConfigureAwait(false);
             return 0;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             var message = ex is InvalidDataException ? ex.Message : "OpenCloud did not give an answer.";
             await OpenCloudHost.Refuse(io, $"FAIL The sweep failed ({message}) and may be INCOMPLETE; run it again.", ct).ConfigureAwait(false);

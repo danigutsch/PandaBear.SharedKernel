@@ -75,7 +75,7 @@ internal static class ForgejoRunnerMint
             await api.DeleteTemporaryToken(user, id, CancellationToken.None).ConfigureAwait(false);
             return true;
         }
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, CancellationToken.None))
+        catch (Exception ex) when (OperationFailure.Is(ex, CancellationToken.None))
         {
             await io.Error.WriteLineAsync($"FAIL The temporary token runner-register of user {user} was not deleted. Delete it in the user's applications settings or through the admin API.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return false;

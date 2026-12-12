@@ -32,7 +32,7 @@ internal sealed class OpenCloudSweep(OpenCloudAppTokenApi api, Func<Authenticati
             {
                 await api.Delete(header, entry.Id, ct).ConfigureAwait(false);
             }
-            catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+            catch (Exception ex) when (OperationFailure.Is(ex, ct))
             {
                 return new($"Deleting {entry.Id} failed and {others.Length - removed.Count} of {others.Length} token(s) remain: the sweep is INCOMPLETE.", removed);
             }

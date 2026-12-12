@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -92,9 +91,9 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
         {
             return await AuthentikSmokeSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid Authentik smoke declaration: " + ex.Message : "Invalid Authentik smoke declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("Authentik smoke declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }

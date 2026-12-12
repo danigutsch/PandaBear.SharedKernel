@@ -22,7 +22,7 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
         {
             site = await DhcpDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Technitium DHCP declaration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
@@ -68,7 +68,7 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
             return TechnitiumPrivilegeRefusal.ExitCode;
         }
 
-        catch (Exception ex) when (DnsRecordOperator.IsOperationFailure(ex, ct))
+        catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);
             return 1;

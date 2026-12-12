@@ -28,7 +28,7 @@ internal sealed class HomeAssistantOnboarding(Func<HttpMessageHandler>? openTran
         HomeAssistantSite site;
         try
         { site = await HomeAssistantSite.Read(path, ct).ConfigureAwait(false); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Home Assistant site declaration.".AsMemory(), ct).ConfigureAwait(false);
             return 1;

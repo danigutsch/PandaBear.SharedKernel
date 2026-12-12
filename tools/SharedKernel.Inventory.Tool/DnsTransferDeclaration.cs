@@ -18,7 +18,7 @@ internal static class DnsTransferDeclaration
             await io.Output.WriteLineAsync(site.ToJsonString().AsMemory(), ct).ConfigureAwait(false);
             return 0;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or FormatException or NotSupportedException)
+        catch (Exception error) when (InputFailure.Handles(error))
         {
             await io.Error.WriteLineAsync("Invalid DNS transfer site declaration or locator.".AsMemory(), ct).ConfigureAwait(false);
             return 1;

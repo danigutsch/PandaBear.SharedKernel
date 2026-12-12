@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -24,9 +23,9 @@ internal static class NtfyRestoreOperator
         {
             declared = await NtfyDeviceSite.Read(site, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid ntfy declaration: " + ex.Message : "Invalid ntfy declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("ntfy declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 

@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -37,9 +36,9 @@ internal sealed class FirmwareOperator(TimeProvider? time = null)
         {
             roster = await FirmwareRoster.Read(site, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid firmware roster: " + ex.Message : "Invalid firmware roster.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("firmware roster", ex).AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 

@@ -12,7 +12,7 @@ internal static class OpenCloudTokenCommand
         {
             return await OpenCloudTokenSite.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await OpenCloudHost.Refuse(io, "Invalid OpenCloud token declaration.", ct).ConfigureAwait(false);
             return null;

@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 
 namespace SharedKernel.Inventory.Tool;
@@ -103,9 +102,9 @@ internal sealed class DrillOperator(Func<HttpMessageHandler>? openTransport = nu
         {
             return await DrillDeclaration.Read(path, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException or DecoderFallbackException)
+        catch (Exception ex) when (InputFailure.Handles(ex))
         {
-            await io.Error.WriteLineAsync((ex is FormatException ? "Invalid drill declaration: " + ex.Message : "Invalid drill declaration.").AsMemory(), ct).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(InputFailure.Message("drill declaration", ex).AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }
