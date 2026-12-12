@@ -11,6 +11,7 @@ namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 public static class DocumentWorkflowServiceCollectionExtensions
 {
     /// <summary>Adds the document store and its context model configuration.</summary>
+    /// <remarks>Register an <see cref="IAuditTrailSink{TAuditTrailEntry}"/> of <see cref="DocumentLifecycleAuditEntry"/> that stages entries in the same context.</remarks>
     /// <typeparam name="TContext">The context that owns the workflow table.</typeparam>
     /// <param name="services">The application's services.</param>
     /// <returns>The services collection.</returns>
@@ -31,7 +32,7 @@ public static class DocumentWorkflowServiceCollectionExtensions
     /// <returns>The services collection.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the collection is null.</exception>
     /// <remarks>
-    /// Register the context-keyed idempotency store, finalizer, and transactional audit sink before resolving the handler.
+    /// Register the context-keyed idempotency store, the finalizer, and the transactional lifecycle audit sink before resolving the handler.
     /// The host supplies the mediator adapter and its Result transaction behavior.
     /// </remarks>
     public static IServiceCollection AddDocumentFinalizationCommand<TContext, TSource>(this IServiceCollection services)
@@ -46,7 +47,6 @@ public static class DocumentWorkflowServiceCollectionExtensions
             provider.GetRequiredService<DocumentWorkflowStore<TContext>>(),
             provider.GetRequiredService<DocumentFinalizer<TSource>>(),
             provider.GetRequiredKeyedService<IIdempotencyStore>(typeof(TContext)),
-            provider.GetRequiredService<IAuditTrailSink<DocumentFinalizationAuditEntry>>(),
             provider.GetRequiredService<TimeProvider>()));
         return services;
     }

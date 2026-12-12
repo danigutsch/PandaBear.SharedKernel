@@ -1,38 +1,43 @@
+using System.Security.Cryptography;
 using System.Text;
+using static SharedKernel.DocumentWorkflow.Tests.DocumentWorkflowTestHost;
 
 namespace SharedKernel.DocumentWorkflow.Tests;
 
-/// <summary>Verifies artifact storage using the release-note consumer.</summary>
+/// <summary>Verifies artifact rendering, storage, and provenance using the release-note consumer.</summary>
 public sealed class DocumentFinalizerTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
-    private const int ArtifactLimit = 16_384;
-
     [Fact]
-    public async Task Approved_finalization_is_repeatable_and_stores_exact_renderer_output_once()
+    public async Task Approved_finalization_is_repeatable_and_records_the_exact_renderer_output_provenance()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var host = new ReleaseNoteConsumer();
-        var generator = new DocumentGenerator<string>(host, host);
-        var render = new HtmlDocumentRenderer();
-        var generated = await generator.Generate(Guid.CreateVersion7(), Guid.CreateVersion7(), ["release"], ct);
-        var review = generated.ShouldBeSuccess().BeginReview().ShouldBeSuccess();
-        var approved = review.Decide(review.Review.Revision, "release", ReviewDecision.Approved, "reviewer", Now, "checked", review.Origin)
-            .ShouldBeSuccess();
-        var bytes = render.Render(approved.Content.ToRenderRequest());
-        var finalizer = new DocumentFinalizer<string>(generator, render, host, "text/html", bytes.Length);
+        var consumer = new ReleaseNoteConsumer();
+        var lineage = await Generate(consumer, ct);
+        var revision = Approve(lineage, lineage.Revisions[0]);
+        var bytes = new HtmlDocumentRenderer().Render(revision.Content.ToRenderRequest());
+        var finalizer = Finalizer(consumer);
 
         // Act
-        var first = await finalizer.FinalizeRevision(approved, approved.Review.Revision, ct);
-        var retried = await finalizer.FinalizeRevision(approved, approved.Review.Revision, ct);
+        var first = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(minutes: 2), ct);
+        var retried = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(minutes: 3), ct);
 
         // Assert
-        var revision = first.ShouldBeSuccess();
+        first.ShouldBeSuccess().ShouldBeSameAs(revision);
+        retried.ShouldBeSuccess().ShouldBeSameAs(revision);
         revision.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
-        retried.ShouldBeSuccess().ArtifactReference.ShouldBe(revision.ArtifactReference);
-        host.ArtifactCount.ShouldBe(1);
-        host.ReadArtifact(revision.ArtifactReference!).ShouldBe(Encoding.UTF8.GetString(bytes));
+        revision.FinalizedAt.ShouldBe(Now.AddMinutes(2));
+        var artifact = revision.Artifact.ShouldNotBeNull();
+        artifact.Name.ShouldBe($"document-{revision.Id:N}-r1.html");
+        artifact.Length.ShouldBe(bytes.Length);
+        artifact.Sha256.ShouldBe(Convert.ToHexStringLower(SHA256.HashData(bytes)));
+        artifact.MediaType.ShouldBe("text/html");
+        artifact.RendererVersion.ShouldBe("html-renderer-1");
+        artifact.RetentionPolicyId.ShouldBe("retention-policy-1");
+        artifact.ToString().ShouldNotContain(artifact.Reference, StringComparison.Ordinal);
+        consumer.ArtifactCount.ShouldBe(1);
+        consumer.ReadArtifact(artifact.Reference).ShouldBe(Encoding.UTF8.GetString(bytes));
+        lineage.PendingAuditEntries.Count(entry => entry.Operation == DocumentLifecycleOperation.Finalize).ShouldBe(1);
     }
 
     [Fact]
@@ -40,27 +45,29 @@ public sealed class DocumentFinalizerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var host = new ReleaseNoteConsumer();
-        var generator = new DocumentGenerator<string>(host, host);
-        var render = new HtmlDocumentRenderer();
-        var generated = await generator.Generate(Guid.CreateVersion7(), Guid.CreateVersion7(), ["release"], ct);
-        var review = generated.ShouldBeSuccess().BeginReview().ShouldBeSuccess();
-        var approved = review.Decide(review.Review.Revision, "release", ReviewDecision.Approved, "reviewer", Now, "checked", review.Origin)
-            .ShouldBeSuccess();
-        var finalizer = new DocumentFinalizer<string>(generator, render, host, "text/html", ArtifactLimit);
-        var limited = new DocumentFinalizer<string>(generator, render, host, "text/html", 1);
+        var consumer = new ReleaseNoteConsumer();
+        var lineage = await Generate(consumer, ct);
+        var revision = lineage.Revisions[0];
+        lineage.BeginReview(revision.Id, Context()).ShouldBeSuccess();
+        var finalizer = Finalizer(consumer);
 
         // Act
-        var unapproved = await finalizer.FinalizeRevision(review, review.Review.Revision, ct);
-        var oversized = await limited.FinalizeRevision(approved, approved.Review.Revision, ct);
-        host.SourceVersion = "build-2";
-        var stale = await finalizer.FinalizeRevision(approved, approved.Review.Revision, ct);
+        var unapproved = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
+        lineage.Approve(revision.Id, revision.Review.Revision, DocumentReviewLanes.Approval, "checked", revision.Origin, Context())
+            .ShouldBeSuccess();
+        var oversized = await Finalizer(consumer, maximumArtifactBytes: 1)
+            .FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
+        var missing = await finalizer.FinalizeRevision(lineage, Guid.CreateVersion7(), revision.Review.Revision, Context(), ct);
+        consumer.SourceVersion = "build-2";
+        var stale = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
 
         // Assert
         unapproved.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
         oversized.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
+        missing.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
         stale.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
-        host.ArtifactCount.ShouldBe(0);
+        consumer.ArtifactCount.ShouldBe(0);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
     }
 
     [Fact]
@@ -68,46 +75,60 @@ public sealed class DocumentFinalizerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var host = new ReleaseNoteConsumer { ChangeSourceAfterArtifactWrite = true };
-        var generator = new DocumentGenerator<string>(host, host);
-        var generated = await generator.Generate(Guid.CreateVersion7(), Guid.CreateVersion7(), ["release"], ct);
-        var review = generated.ShouldBeSuccess().BeginReview().ShouldBeSuccess();
-        var approved = review.Decide(review.Review.Revision, "release", ReviewDecision.Approved, "reviewer", Now, "checked", review.Origin)
-            .ShouldBeSuccess();
-        var finalizer = new DocumentFinalizer<string>(generator, new HtmlDocumentRenderer(), host, "text/html", ArtifactLimit);
+        var consumer = new ReleaseNoteConsumer { ChangeSourceAfterArtifactWrite = true };
+        var lineage = await Generate(consumer, ct);
+        var revision = Approve(lineage, lineage.Revisions[0]);
 
         // Act
-        var result = await finalizer.FinalizeRevision(approved, approved.Review.Revision, ct);
+        var result = await Finalizer(consumer).FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
 
         // Assert
         result.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
-        approved.Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        approved.ArtifactReference.ShouldBeNull();
-        host.ArtifactCount.ShouldBe(1);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        revision.Artifact.ShouldBeNull();
+        lineage.HighestFinalizedRevision.ShouldBe(0);
     }
 
     [Fact]
-    public async Task Store_failure_keeps_the_revision_available_for_retry()
+    public async Task Storage_failure_leaves_the_revision_approved_and_a_retry_stores_the_same_artifact()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var host = new ReleaseNoteConsumer { ArtifactStoreUnavailable = true };
-        var generator = new DocumentGenerator<string>(host, host);
-        var generated = await generator.Generate(Guid.CreateVersion7(), Guid.CreateVersion7(), ["release"], ct);
-        var review = generated.ShouldBeSuccess().BeginReview().ShouldBeSuccess();
-        var approved = review.Decide(review.Review.Revision, "release", ReviewDecision.Approved, "reviewer", Now, "checked", review.Origin)
-            .ShouldBeSuccess();
-        var finalizer = new DocumentFinalizer<string>(generator, new HtmlDocumentRenderer(), host, "text/html", ArtifactLimit);
+        var consumer = new ReleaseNoteConsumer { ArtifactStoreUnavailable = true };
+        var lineage = await Generate(consumer, ct);
+        var revision = Approve(lineage, lineage.Revisions[0]);
+        var finalizer = Finalizer(consumer);
 
         // Act
-        var failed = await finalizer.FinalizeRevision(approved, approved.Review.Revision, ct);
-        host.ArtifactStoreUnavailable = false;
-        var retried = await finalizer.FinalizeRevision(approved, approved.Review.Revision, ct);
+        var failed = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
+        var statusAfterFailure = revision.Status;
+        consumer.ArtifactStoreUnavailable = false;
+        var retried = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(), ct);
 
         // Assert
         failed.ShouldBeFailure(ResultStatus.Unavailable, ResultErrorCodes.Unavailable);
-        approved.ArtifactReference.ShouldBeNull();
-        retried.ShouldBeSuccess().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
-        host.ArtifactCount.ShouldBe(1);
+        statusAfterFailure.ShouldBe(DocumentLifecycleStatus.Approved);
+        retried.ShouldBeSuccess();
+        consumer.ArtifactCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Options_reject_unsafe_extensions_and_blank_provenance()
+    {
+        // Arrange
+        Func<DocumentFinalizerOptions> traversal = () => new("text/html", "/../x", "renderer-1", "policy-1", 10);
+        Func<DocumentFinalizerOptions> blankRenderer = () => new("text/html", ".html", " ", "policy-1", 10);
+        Func<DocumentFinalizerOptions> blankPolicy = () => new("text/html", ".html", "renderer-1", "", 10);
+        Func<DocumentFinalizerOptions> noLimit = () => new("text/html", ".html", "renderer-1", "policy-1", 0);
+
+        // Act
+        var options = FinalizerOptions();
+
+        // Assert
+        traversal.ShouldThrow<ArgumentException>();
+        blankRenderer.ShouldThrow<ArgumentException>();
+        blankPolicy.ShouldThrow<ArgumentException>();
+        noLimit.ShouldThrow<ArgumentOutOfRangeException>();
+        options.FileExtension.ShouldBe(".html");
     }
 }

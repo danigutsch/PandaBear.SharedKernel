@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
-using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
+using SharedKernel.DocumentWorkflow;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Owns the neutral document workflow schema used by tests.</summary>
 /// <param name="options">The test database options.</param>
-/// <param name="configurations">The registered workflow model configurations.</param>
+/// <param name="configurations">The registered workflow and hold model configurations.</param>
 internal sealed class DocumentWorkflowTestContext(
     DbContextOptions<DocumentWorkflowTestContext> options,
     IEnumerable<IDbContextConfiguration<DocumentWorkflowTestContext>> configurations) : DbContext(options)
@@ -18,6 +18,11 @@ internal sealed class DocumentWorkflowTestContext(
             configuration.ConfigureModel(modelBuilder);
         }
 
-        modelBuilder.Entity<DocumentFinalizationAuditEntry>().HasKey(entry => new { entry.LineageId, entry.RevisionNumber });
+        modelBuilder.Entity<DocumentLifecycleAuditEntry>(entry =>
+        {
+            entry.ToTable("lifecycle_audit", "document_workflow_test");
+            entry.Property<long>("AuditId");
+            entry.HasKey("AuditId");
+        });
     }
 }

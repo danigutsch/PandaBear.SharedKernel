@@ -1,19 +1,20 @@
 using SharedKernel.AuditTrail;
-using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
+using SharedKernel.DocumentWorkflow;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
-/// <summary>Appends the finalization audit to the same PostgreSQL transaction.</summary>
+/// <summary>Stages lifecycle audit entries in the same PostgreSQL unit of work.</summary>
 /// <param name="context">The owning context.</param>
-/// <param name="failure">The optional test fault after flushing the audit row.</param>
+/// <param name="failure">The optional test fault raised while appending.</param>
 internal sealed class ReleaseDocumentAuditSink(DocumentWorkflowTestContext context, ReleaseDocumentAuditFailure failure)
-    : IAuditTrailSink<DocumentFinalizationAuditEntry>
+    : IAuditTrailSink<DocumentLifecycleAuditEntry>
 {
     /// <inheritdoc />
-    public async ValueTask Append(DocumentFinalizationAuditEntry entry, CancellationToken ct)
+    public ValueTask Append(DocumentLifecycleAuditEntry entry, CancellationToken ct)
     {
-        context.Set<DocumentFinalizationAuditEntry>().Add(entry);
-        await context.SaveChangesAsync(ct);
+        ct.ThrowIfCancellationRequested();
+        context.Set<DocumentLifecycleAuditEntry>().Add(entry);
         failure.Check();
+        return ValueTask.CompletedTask;
     }
 }

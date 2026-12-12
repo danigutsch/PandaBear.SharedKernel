@@ -4,7 +4,7 @@ using SharedKernel.Results;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
-/// <summary>A neutral release-note source and template.</summary>
+/// <summary>A neutral release-note source and two-section template.</summary>
 internal sealed class ReleaseDocumentSource : IDocumentSource<string>, IDocumentTemplate<string>
 {
     /// <inheritdoc />
@@ -22,7 +22,11 @@ internal sealed class ReleaseDocumentSource : IDocumentSource<string>, IDocument
 
     /// <inheritdoc />
     public DocumentContent Create(string source) => new(
-        "en", "Release note", "Build",
-        [new DocumentContentField("summary", "Summary", source, DocumentPrivacyClassification.Public, true)],
+        "en", "Release note",
+        [
+            new DocumentContentSection("Build", [new DocumentContentField("summary", "Summary", source, DocumentPrivacyClassification.Public, true)]),
+            new DocumentContentSection("Terms",
+                [new DocumentContentField("support", "Support", "Twelve months", DocumentPrivacyClassification.Public, false)]),
+        ],
         new DocumentBrandingSnapshot("1", "Release office", null));
 }
