@@ -30,7 +30,7 @@ public class ActivityBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest,
         try
         {
             var response = await next().ConfigureAwait(false);
-            if (activity is not null && response is Results.IResultStatus result)
+            if (activity is not null && response is Results.IResultLike result)
             {
                 activity.SetTag(MediatorTelemetry.TagResultStatus, ResultStatusTagValues.Get(result.Status));
             }
