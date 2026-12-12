@@ -29,15 +29,15 @@ The separate EntityFrameworkCore package supplies reusable persistence; applicat
   whole table, and an empty prefix is rejected. An overload that takes a `guard` function lets the host veto owners
   after the store selected the batch and before it deletes: the guard is called once per batch with the distinct
   non-null owners of the selected rows and returns the owners to keep; if it throws, nothing is deleted.
-  - `PurgeExpired` uses a strict cutoff: it purges entries last touched before the cutoff.
-  - `PurgeExpiredThrough` uses an inclusive cutoff: it also purges entries last touched at the cutoff, with the same
-    scope, retention and guard rules.
-  - `PurgeExpiredReporting` (strict cutoff) and `PurgeExpiredThroughReporting` (inclusive cutoff) purge by the same
-    rules and also name what they deleted: they pass the deleted entries, as `IdempotencyPurgedEntry` values with the
-    stored scope, key, start and completion times and retention owner, to a caller-supplied `report` delegate. The
-    store calls it once per batch, after the delete and inside the purge transaction, with at most `batchSize` entries
-    in selection order, and not at all when the batch deleted nothing. A host that writes restore-replay history in
-    `report` commits it with the delete or loses it with a rollback; if `report` throws, the delete does not commit.
+    - `PurgeExpired` uses a strict cutoff: it purges entries last touched before the cutoff.
+    - `PurgeExpiredThrough` uses an inclusive cutoff: it also purges entries last touched at the cutoff, with the same
+      scope, retention and guard rules.
+    - `PurgeExpiredReporting` (strict cutoff) and `PurgeExpiredThroughReporting` (inclusive cutoff) purge by the same
+      rules and also name what they deleted: they pass the deleted entries, as `IdempotencyPurgedEntry` values with the
+      stored scope, key, start and completion times and retention owner, to a caller-supplied `report` delegate. The
+      store calls it once per batch, after the delete and inside the purge transaction, with at most `batchSize` entries
+      in selection order, and not at all when the batch deleted nothing. A host that writes restore-replay history in
+      `report` commits it with the delete or loses it with a rollback; if `report` throws, the delete does not commit.
 
 Inbox/outbox tables and projection checkpoints can use these primitives without depending on HTTP, messaging, or a
 specific database provider.
