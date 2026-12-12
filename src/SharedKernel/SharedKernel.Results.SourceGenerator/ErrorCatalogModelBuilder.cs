@@ -20,6 +20,16 @@ internal static class ErrorCatalogModelBuilder
             ["Unavailable"] = ("Unavailable", "unavailable"),
         };
 
+    private static readonly Dictionary<string, string> InvalidFieldTemplates
+        = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Required"] = "{label} is required.",
+            ["TooLong"] = "{label} cannot exceed {maxLength} characters.",
+            ["TooShort"] = "{label} must be at least {minLength} characters.",
+            ["NotDefined"] = "{label} must be a defined selection.",
+            ["OutOfRange"] = "{label} must be between {minimum} and {maximum}.",
+        };
+
     public static ImmutableArray<ErrorCatalogEntryModel> Build(
         ClassDeclarationSyntax classDeclaration,
         SemanticModel semanticModel,
@@ -90,14 +100,13 @@ internal static class ErrorCatalogModelBuilder
     private static ErrorCatalogEntryModel? BuildEntry(INamedTypeSymbol providerType, ISymbol memberSymbol, ExpressionSyntax? expression, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
         if (expression is not InvocationExpressionSyntax invocation
-            || semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol invokedMethod
-            || !IsResultFactory(invokedMethod, out var status, out var code))
+            || semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol invokedMethod)
         {
             return null;
         }
 
-        var detailExpression = FindArgumentExpression(invocation, invokedMethod, "detail");
-        if (detailExpression is null)
+        var detailTemplate = DetailTemplate(invocation, invokedMethod, out var status, out var code);
+        if (detailTemplate is null)
         {
             return null;
         }
@@ -112,8 +121,56 @@ internal static class ErrorCatalogModelBuilder
             memberSymbol.Name,
             status,
             code,
-            RenderTemplate(detailExpression),
+            detailTemplate,
             NormalizeSummary(memberSymbol.GetDocumentationCommentXml(cancellationToken: cancellationToken) ?? string.Empty));
+    }
+
+    private static string? DetailTemplate(InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod, out string status, out string code)
+    {
+        if (InvalidFieldTemplates.TryGetValue(invokedMethod.Name, out var template)
+            && string.Equals(invokedMethod.ContainingType.ToDisplayString(), "SharedKernel.Results.InvalidField", StringComparison.Ordinal))
+        {
+            status = "Invalid";
+            code = "invalid";
+            return RenderInvalidField(template, invocation, invokedMethod);
+        }
+
+        if (!IsResultFactory(invokedMethod, out status, out code))
+        {
+            return null;
+        }
+
+        var detailExpression = FindArgumentExpression(invocation, invokedMethod, "detail");
+        return detailExpression is null ? null : RenderTemplate(detailExpression);
+    }
+
+    private static string RenderInvalidField(string template, InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod)
+    {
+        var builder = new System.Text.StringBuilder(template);
+        foreach (var parameter in invokedMethod.Parameters)
+        {
+            var argument = FindArgumentExpression(invocation, invokedMethod, parameter.Name);
+            if (string.Equals(parameter.Name, "label", StringComparison.Ordinal)
+                && (argument is null || argument.IsKind(SyntaxKind.NullLiteralExpression)))
+            {
+                argument = FindArgumentExpression(invocation, invokedMethod, "field");
+            }
+
+            builder.Replace("{" + parameter.Name + "}", argument is null ? "{" + parameter.Name + "}" : RenderArgument(argument));
+        }
+
+        return builder.ToString();
+    }
+
+    private static string RenderArgument(ExpressionSyntax expression)
+    {
+        return expression switch
+        {
+            LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression)
+                => Convert.ToString(literal.Token.Value, System.Globalization.CultureInfo.InvariantCulture) ?? literal.Token.Text,
+            LiteralExpressionSyntax or InterpolatedStringExpressionSyntax => RenderTemplate(expression),
+            _ => "{" + expression + "}",
+        };
     }
 
     private static bool ReturnsResult(ITypeSymbol type)

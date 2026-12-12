@@ -235,3 +235,9 @@ SharedKernel.Results.ValidationErrors.HasErrors.get -> bool
 SharedKernel.Results.ValidationErrors.ToResult() -> SharedKernel.Results.Result
 SharedKernel.Results.ValidationErrors.ToResult<T>() -> SharedKernel.Results.Result<T>
 SharedKernel.Results.ValidationErrors.ValidationErrors() -> void
+SharedKernel.Results.InvalidField
+static SharedKernel.Results.InvalidField.NotDefined(string! field, string? label = null) -> SharedKernel.Results.Result
+static SharedKernel.Results.InvalidField.OutOfRange<T>(string! field, T minimum, T maximum, string? label = null) -> SharedKernel.Results.Result
+static SharedKernel.Results.InvalidField.Required(string! field, string? label = null) -> SharedKernel.Results.Result
+static SharedKernel.Results.InvalidField.TooLong(string! field, int maxLength, string? label = null) -> SharedKernel.Results.Result
+static SharedKernel.Results.InvalidField.TooShort(string! field, int minLength, string? label = null) -> SharedKernel.Results.Result
