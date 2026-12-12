@@ -11,17 +11,17 @@ Coverage uses the existing `coverlet.MTP` extension; collection and its limits a
 The [test inventory](../.config/test-taxonomy.json) declares the owner and expected test types for tracked source and
 tool projects. Each test suite declares the projects and seams it exercises and the applicable CI slice.
 The [coverage policy](../docs/TEST_GUIDELINES.md) explains how to classify analyzer, generator, code-fix, package,
-and provider tests. Use `<SUT>.Tests.<Type>` for new suites and record the reason when a legacy or mixed suite
-needs a migration exception.
+and provider tests, and [defines the test types](../docs/TEST_GUIDELINES.md#test-types-and-project-names). A suite is named
+`<SUT>.Tests.<Type>`. A suite with several seams states why they belong in one executable.
 
-Run the same advisory check as repository quality after the Release build.
+Run the same check as repository quality after the Release build.
 
 ```sh
-dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-test-taxonomy --report
+dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-test-taxonomy
 ```
 
 Stage new files first so the Git index includes them. The [command reference](../tools/SharedKernel.RepoConfig.Tool/README.md#test-taxonomy)
-describes the schema and strict validation mode.
+describes the schema and the naming rule.
 
 `SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` creates a private Git repository through a disposable Forgejo
 instance. It reads the stored Git blob after restart and again through a second instance recovered from a logical
