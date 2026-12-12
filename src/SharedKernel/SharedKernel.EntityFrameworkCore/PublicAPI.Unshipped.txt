@@ -58,3 +58,9 @@ static SharedKernel.EntityFrameworkCore.RevisionDbContextExtensions.SaveChangesI
 SharedKernel.EntityFrameworkCore.SqlLikePattern
 const SharedKernel.EntityFrameworkCore.SqlLikePattern.EscapeCharacter = "\\" -> string!
 static SharedKernel.EntityFrameworkCore.SqlLikePattern.ContainsLiteral(string! text) -> string!
+SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSink<TDbContext, TEntry>
+SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSink<TDbContext, TEntry>.Append(TEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSink<TDbContext, TEntry>.SaveChangesAuditTrailSink() -> void
+virtual SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSink<TDbContext, TEntry>.OnAppended(TDbContext! dbContext, TEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSinkServiceCollectionExtensions
+static SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSinkServiceCollectionExtensions.AddSaveChangesAuditTrailSink<TDbContext, TEntry>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
