@@ -58,6 +58,39 @@ run every step, then return `errors.HasErrors ? errors.ToResult<TData>() : Resul
 `ValidationErrors.Add(field, message)` records one message on a field (the message is also the detail), for a rule that has no
 result of its own, such as a cross-field check; a null or blank field or message throws.
 
+## Field-rule failures
+
+`InvalidField` creates the invalid result of a common field rule with one stable message, so an error factory names the rule and the
+field instead of writing the sentence. Each result has status `Invalid`, code `invalid`, the message on `field`, and the message as
+its detail. The message starts with `label`, or with `field` when no label is given; pass a label when the key is not what a reader
+should see. Messages are invariant English and never contain the rejected input.
+
+| Factory | Message |
+| --- | --- |
+| `Required(field, label?)` | `{label} is required.` |
+| `TooLong(field, maxLength, label?)` | `{label} cannot exceed {maxLength} characters.` |
+| `TooShort(field, minLength, label?)` | `{label} must be at least {minLength} characters.` |
+| `NotDefined(field, label?)` | `{label} must be a defined selection.` (an undefined enum value or other closed-set choice) |
+| `OutOfRange(field, minimum, maximum, label?)` | `{label} must be between {minimum} and {maximum}.` (inclusive bounds, invariant culture; put a unit in the label) |
+
+Keep the factories in the domain's `*Errors` class and return the call directly, so the error catalog documents them:
+
+```csharp
+public static class CustomerErrors
+{
+    public static Result EmptyBirthDate() => InvalidField.Required("BirthDate", "Birth date");
+
+    public static Result NotesTooLong(int maxLength) => InvalidField.TooLong("notes", maxLength, "Notes");
+
+    public static Result InvalidBikeType() => InvalidField.NotDefined("BikeType");
+}
+```
+
+The code stays `invalid` for every rule: the status of a result follows from its code, and `ValidationErrors` merges several field
+failures into one `invalid` result, so a rule-specific code would not survive. The catalog identifier of the factory (such as
+`customererrors-emptybirthdate`) and the message identify the rule. A rule these factories do not cover, such as a cross-field check,
+uses `Result.Invalid(detail, field, message)` or `ValidationErrors.Add(field, message)`.
+
 ## Error codes
 
 `ResultErrorCodes` holds the stable codes; `Result.FromError` derives the status from the code, and an unknown code is an `Error`.
@@ -68,8 +101,10 @@ whole error, including a custom code.
 
 ## Reading error catalogs
 
-The bundled generator emits one provider per assembly that has static `*Errors` classes, names it in
-`[assembly: ResultErrorCatalogProvider(typeof(...))]`, and implements `IResultErrorCatalogProvider` on it.
+The bundled generator emits one provider per assembly that has static `*Errors` classes whose members return a `Result` factory call
+(`Result.Invalid`, `Result.NotFound` and the other failure factories) or an `InvalidField` call, whose message becomes the detail
+template with constant arguments filled in and other arguments named (`{maxLength}`). It names the provider in
+`[assembly: ResultErrorCatalogProvider(typeof(...))]` and implements `IResultErrorCatalogProvider` on it.
 `ResultErrorCatalog.Read(assemblies)` reads the providers of the given assemblies through that interface, not by
 member name, and returns their entries ordered by `Identifier` (ordinal). An assembly without a provider adds no
 entries. A duplicate identifier, or a declared provider type that does not implement the interface, throws
