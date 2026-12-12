@@ -463,16 +463,16 @@ public sealed class TestTaxonomyCommandTests
     }
 
     [Theory]
-    [InlineData("Widget.LegacyTests", "", 1)]
-    [InlineData("Widget.LegacyTests", ", \"migrationException\": \"Retains the legacy runner name until its callers move.\"", 0)]
-    public async Task Requires_a_migration_reason_for_legacy_names(string projectName, string exception, int expected)
+    [InlineData("Widget.Tests.Unit", null, "Widget:Unit")]
+    [InlineData("Widget.Tests.Unit", "One compilation exercises both projects.", "Widget:Unit Gadget:Unit")]
+    [InlineData("Widget.Tests", "The fast and the hosted tests share one fixture.", "Widget:Unit Widget:System")]
+    [InlineData("Widget.Tests", "The fast and the hosted tests share one fixture.", "Widget:Unit Gadget:Unit Widget:System")]
+    public async Task Accepts_the_name_that_the_declared_seams_give(string projectName, string? reason, string seams)
     {
         // Arrange
+        ArgumentNullException.ThrowIfNull(seams);
         var ct = TestContext.Current.CancellationToken;
-        var entry = TestTaxonomyTestRepository.CanonicalSuite
-            .Replace("Widget.Tests.Unit", projectName, StringComparison.Ordinal)
-            .Replace("\n}", exception + "\n}", StringComparison.Ordinal);
-        using var repository = await TestTaxonomyTestRepository.Create(entry, ct, projectName);
+        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.Suite(projectName, reason, seams), ct, projectName);
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
 
@@ -480,11 +480,53 @@ public sealed class TestTaxonomyCommandTests
         var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy"], output, error, repository.RootPath, ct);
 
         // Assert
-        result.ShouldBe(expected);
-        if (expected != 0)
-        {
-            error.ToString().ShouldContain("Rename to 'Widget.Tests.Unit'", StringComparison.Ordinal);
-        }
+        error.ToString().ShouldBe(string.Empty);
+        result.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("Widget.OtherTests", null, "Widget:Unit", "Rename to 'Widget.Tests.Unit'")]
+    [InlineData("Widget.Tests", null, "Widget:Unit", "Rename to 'Widget.Tests.Unit'")]
+    [InlineData("Widget.Tests", "One compilation exercises both projects.", "Widget:Unit Gadget:Unit", "Rename to 'Widget.Tests.Unit'")]
+    [InlineData("Widget.Tests.Unit", "The fast and the hosted tests share one fixture.", "Widget:Unit Widget:System", "Rename to 'Widget.Tests'")]
+    [InlineData("Widget.Tests.Unit", "One compilation exercises both projects.", "Gadget:Unit Widget:Unit", "Rename to 'Gadget.Tests.Unit'")]
+    [InlineData("Widget.Tests", null, "Widget:Unit Widget:System", "state in sharedExecutableReason why its seams belong in one executable")]
+    [InlineData("Widget.Tests", " ", "Widget:Unit Widget:System", "state in sharedExecutableReason why its seams belong in one executable")]
+    [InlineData("Widget.Tests.Unit", "One compilation exercises both projects.", "Widget:Unit", "Remove sharedExecutableReason")]
+    public async Task Reports_a_name_or_reason_that_the_declared_seams_do_not_give(string projectName, string? reason, string seams, string diagnostic)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(seams);
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.Suite(projectName, reason, seams), ct, projectName);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+
+        // Act
+        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy"], output, error, repository.RootPath, ct);
+
+        // Assert
+        result.ShouldBe(1);
+        error.ToString().ShouldContain($"tests/{projectName}/{projectName}.csproj: ", StringComparison.Ordinal);
+        error.ToString().ShouldContain(diagnostic, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fails_in_report_mode_when_a_suite_has_an_unknown_member()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var suite = TestTaxonomyTestRepository.CanonicalSuite.Replace("\"seams\":", "\"retainedName\": \"Any reason.\", \"seams\":", StringComparison.Ordinal);
+        using var repository = await TestTaxonomyTestRepository.Create(suite, ct);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+
+        // Act
+        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy", "--report"], output, error, repository.RootPath, ct);
+
+        // Assert
+        result.ShouldBe(1);
+        error.ToString().ShouldContain("'retainedName' could not be mapped", StringComparison.Ordinal);
     }
 
     [Fact]

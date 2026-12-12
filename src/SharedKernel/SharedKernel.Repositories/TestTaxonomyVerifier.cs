@@ -158,25 +158,37 @@ public static class TestTaxonomyVerifier
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(suite.MigrationException))
+        CheckSharedExecutableReason(suite, issues);
+        CheckName(suite, suts, issues);
+    }
+
+    private static void CheckSharedExecutableReason(TestTaxonomySuite suite, List<VerificationIssue> issues)
+    {
+        if (suite.Seams.Length > 1 && string.IsNullOrWhiteSpace(suite.SharedExecutableReason))
+        {
+            issues.Add(new VerificationIssue(
+                suite.Path, "Split the project by declared SUT and test type, or state in sharedExecutableReason why its seams belong in one executable."));
+        }
+        else if (suite.Seams.Length == 1 && suite.SharedExecutableReason is not null)
+        {
+            issues.Add(new VerificationIssue(suite.Path, "Remove sharedExecutableReason, which explains several seams; this suite declares one."));
+        }
+    }
+
+    private static void CheckName(TestTaxonomySuite suite, HashSet<string> suts, List<VerificationIssue> issues)
+    {
+        var first = suite.Seams[0];
+        if (!suts.Contains(first.Sut) || suite.Seams.Any(seam => !Types.Contains(seam.Type, StringComparer.Ordinal)))
         {
             return;
         }
 
-        if (suite.Seams.Length != 1)
+        var oneType = suite.Seams.All(seam => string.Equals(seam.Type, first.Type, StringComparison.Ordinal));
+        var expected = Path.GetFileNameWithoutExtension(first.Sut) + ".Tests" + (oneType ? "." + first.Type : string.Empty);
+        if (!string.Equals(Path.GetFileNameWithoutExtension(suite.Path), expected, StringComparison.Ordinal))
         {
-            issues.Add(new VerificationIssue(suite.Path, "Split the project by declared SUT and test type or document its migrationException."));
-            return;
-        }
-
-        var declared = suite.Seams[0];
-        if (suts.Contains(declared.Sut) && Types.Contains(declared.Type, StringComparer.Ordinal))
-        {
-            var expected = $"{Path.GetFileNameWithoutExtension(declared.Sut)}.Tests.{declared.Type}";
-            if (!string.Equals(Path.GetFileNameWithoutExtension(suite.Path), expected, StringComparison.Ordinal))
-            {
-                issues.Add(new VerificationIssue(suite.Path, $"Rename to '{expected}' or document its migrationException."));
-            }
+            issues.Add(new VerificationIssue(
+                suite.Path, $"Rename to '{expected}': the SUT of the first seam, then '.Tests', then the test type when every seam has the same one."));
         }
     }
 

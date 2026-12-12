@@ -22,6 +22,26 @@ internal static class TestTaxonomyTestRepository
         }
         """;
 
+    /// <summary>Declares a suite in the project <paramref name="projectName"/>.</summary>
+    /// <param name="projectName">The test project name.</param>
+    /// <param name="sharedExecutableReason">Why its seams share one executable, or <see langword="null"/> to leave the property out.</param>
+    /// <param name="seams">The SUT and test type of each seam, such as <c>Widget:Unit</c>, in declaration order.</param>
+    public static string Suite(string projectName, string? sharedExecutableReason, string seams)
+    {
+        var declarations = seams.Split(' ').Select(static seam => seam.Split(':')).Select(static seam => $$"""
+            { "sut": "src/{{seam[0]}}/{{seam[0]}}.csproj", "type": "{{seam[1]}}", "dependency": "in-process", "capabilities": ["example"], "lane": "fast" }
+            """);
+        var reason = sharedExecutableReason is null ? string.Empty : $"\"sharedExecutableReason\": \"{sharedExecutableReason}\",";
+        return $$"""
+            {
+              "path": "tests/{{projectName}}/{{projectName}}.csproj",
+              "register": "tests/SEAMS.md",
+              {{reason}}
+              "seams": [{{string.Join(", ", declarations)}}]
+            }
+            """;
+    }
+
     /// <summary>Stages the optional policy used by the Project-aware check.</summary>
     public static async Task StageProjectPolicy(TemporaryGitRepository repository, string policy, CancellationToken ct)
     {
@@ -55,12 +75,16 @@ internal static class TestTaxonomyTestRepository
                       "version": 1,
                       "sutRoots": ["src"],
                       "testRoots": ["tests"],
-                      "suts": [{"path": "src/Widget/Widget.csproj", "directOwner": "Widget", "requiredTypes": ["Unit"]}],
+                      "suts": [
+                        {"path": "src/Widget/Widget.csproj", "directOwner": "Widget", "requiredTypes": ["Unit"]},
+                        {"path": "src/Gadget/Gadget.csproj", "directOwner": "Gadget", "requiredTypes": []}
+                      ],
                       "suites": [{{suite}}],
                       "supportProjects": []
                     }
                     """,
                 ["src/Widget/Widget.csproj"] = "<Project />",
+                ["src/Gadget/Gadget.csproj"] = "<Project />",
                 [$"tests/{projectName}/{projectName}.csproj"] = "<Project />",
                 ["tests/SEAMS.md"] = "# Test seam register",
             };
