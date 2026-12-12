@@ -38,7 +38,7 @@ internal sealed class EfIdempotencyStore<TContext>(TContext dbContext) : IIdempo
             dbContext.Set<IdempotencyEntryEntity>().Add(entry);
             try
             {
-                await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+                await dbContext.SaveChangesBehindSavepoint(ct).ConfigureAwait(false);
             }
             catch (DbUpdateException)
             {
@@ -63,14 +63,11 @@ internal sealed class EfIdempotencyStore<TContext>(TContext dbContext) : IIdempo
 
         try
         {
-            await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+            await dbContext.SaveChangesBehindSavepoint(ct).ConfigureAwait(false);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException exception) when (exception.Entries.Any(entry => ReferenceEquals(entry.Entity, existing)))
         {
-            var concurrentEntry = await Find(operation, ct).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("Idempotency operation could not be restarted because it no longer exists.");
-
-            return IdempotencyStartResult.AlreadyStarted(ToEntry(concurrentEntry));
+            return IdempotencyStartResult.AlreadyStarted(ToEntry(await ReloadRestartedByConcurrentCaller(existing, ct).ConfigureAwait(false)));
         }
 
         return IdempotencyStartResult.StartedNew();
@@ -118,6 +115,16 @@ internal sealed class EfIdempotencyStore<TContext>(TContext dbContext) : IIdempo
     {
         dbContext.Entry(entry).State = EntityState.Detached;
         return await Find(operation, ct).ConfigureAwait(false);
+    }
+
+    private async ValueTask<IdempotencyEntryEntity> ReloadRestartedByConcurrentCaller(IdempotencyEntryEntity existing, CancellationToken ct)
+    {
+        var entry = dbContext.Entry(existing);
+        await entry.ReloadAsync(ct).ConfigureAwait(false);
+
+        return entry.State is EntityState.Detached
+            ? throw new InvalidOperationException("Idempotency operation could not be restarted because it no longer exists.")
+            : existing;
     }
 
     private static bool IsExpired(
