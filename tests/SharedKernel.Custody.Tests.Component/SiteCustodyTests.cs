@@ -1,6 +1,7 @@
 namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>Proves how a credential name is resolved: the environment first, then its mapped source, and only when a command asks.</summary>
+[Collection(CredentialEnvironmentGroup.Name)]
 public sealed class SiteCustodyTests
 {
     private const string Map = """

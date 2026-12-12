@@ -2,6 +2,7 @@
 namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>Proves that every command of the tree gets the credentials options and that a refusal is reported without any value.</summary>
+[Collection(CredentialEnvironmentGroup.Name)]
 public sealed class CustodyActionTests
 {
     private const string Map = "version: 1\ncredentials:\n  FIXTURE_TOKEN:\n    secret: secrets/app.sops.yaml#service.token\n  FIXTURE_NEXT:\n    secret: secrets/app.sops.yaml#service.next\n";
