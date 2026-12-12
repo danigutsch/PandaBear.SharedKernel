@@ -25,7 +25,7 @@ public sealed class CustodyActionTests
     }
 
     [Fact]
-    public async Task Without_the_option_the_command_reads_the_environment_as_it_always_did()
+    public async Task Without_the_option_the_command_reads_the_environment()
     {
         using var store = new CustodyStore();
         using var variable = new ScopedEnvironmentVariable("FIXTURE_TOKEN", "fixture-operator");

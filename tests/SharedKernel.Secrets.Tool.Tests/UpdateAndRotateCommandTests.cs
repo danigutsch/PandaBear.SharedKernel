@@ -4,7 +4,7 @@ namespace SharedKernel.Secrets.Tool.Tests;
 
 /// <summary>Tests <c>recipients update</c> and <c>rotate</c> with a fake sops: previews by default, and with <c>--force</c> a checked, atomic replacement.</summary>
 [Trait(TestTraitNames.CapabilityName, "Secrets")]
-public sealed class RewriteCommandTests
+public sealed class UpdateAndRotateCommandTests
 {
     private const string File = "secrets/app.sops.yaml";
 
