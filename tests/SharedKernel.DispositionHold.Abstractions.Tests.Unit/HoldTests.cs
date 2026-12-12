@@ -13,11 +13,14 @@ public sealed class HoldTests
     [Fact]
     public void Place_records_only_opaque_metadata()
     {
-        // Arrange, Act
-        var hold = HoldTestData.Place(expiresAt: Placed.AddYears(1));
+        // Arrange
+        var id = Guid.CreateVersion7();
+
+        // Act
+        var hold = HoldTestData.Place(expiresAt: Placed.AddYears(1), id: id);
 
         // Assert
-        hold.Id.ShouldNotBe(Guid.Empty);
+        hold.Id.ShouldBe(id);
         hold.Scope.ShouldBe(Scope);
         hold.Basis.ShouldBe(HoldBasis.LegalClaim);
         hold.PurposeCode.ShouldBe("claim-defence");
@@ -29,6 +32,16 @@ public sealed class HoldTests
         hold.ExpiresAt.ShouldBe(Placed.AddYears(1));
         hold.IsReleased.ShouldBeFalse();
         hold.ReleasedAt.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Place_rejects_an_empty_identifier()
+    {
+        // Arrange, Act
+        Action emptyId = () => HoldTestData.Place(id: Guid.Empty);
+
+        // Assert
+        emptyId.ShouldThrow<ArgumentException>().ParamName.ShouldBe("id");
     }
 
     [Fact]

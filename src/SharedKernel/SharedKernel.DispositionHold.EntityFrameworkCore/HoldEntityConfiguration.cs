@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using SharedKernel.EntityFrameworkCore;
 
 namespace SharedKernel.DispositionHold.EntityFrameworkCore;
 
@@ -29,7 +30,7 @@ internal sealed class HoldEntityConfiguration(string schema, string tableName) :
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable(tableName, schema);
-        builder.HasKey(hold => hold.Id);
+        builder.HasKey(hold => hold.Id).HasUniqueRule(DispositionHoldUniqueRules.HoldId);
         builder.Property(hold => hold.Id).ValueGeneratedNever();
         builder.Property(hold => hold.Scope)
             .HasConversion(ScopeConverter)

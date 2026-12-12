@@ -9,6 +9,8 @@ PostgreSQL store and fail-closed guard for `PandaBear.SharedKernel.DispositionHo
 - The transaction must run at read committed. Repeatable read and serializable take their snapshot at the first
   statement, which can predate a hold committed while the lock was awaited, so both operations refuse them.
 - Save the hold and commit in the same transaction that called `Add`; the lock does not outlive it.
+- A repeated hold identifier violates the key of the table. The key carries the rule `DispositionHoldUniqueRules.HoldId`, so
+  `SaveChangesTranslatingConflicts` reports the repeat by rule and the host can answer that the hold already exists.
 - `Add` and `Check` take PostgreSQL transaction-scoped advisory locks per scope. A hold placed while a purge checks is
   either seen by that purge or waits for it. The locks release at commit or rollback.
 - Lock order: take the locks your command declares first, then call the guard or `Add`. Hold locks are the last tier.

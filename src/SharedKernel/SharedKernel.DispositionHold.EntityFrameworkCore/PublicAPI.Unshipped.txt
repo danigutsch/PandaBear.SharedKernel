@@ -1,3 +1,5 @@
+const SharedKernel.DispositionHold.EntityFrameworkCore.DispositionHoldUniqueRules.HoldId = "disposition-hold.id" -> string!
+SharedKernel.DispositionHold.EntityFrameworkCore.DispositionHoldUniqueRules
 SharedKernel.DispositionHold.EntityFrameworkCore.DispositionHoldServiceCollectionExtensions
 SharedKernel.DispositionHold.EntityFrameworkCore.DispositionHoldStorageOptions
 SharedKernel.DispositionHold.EntityFrameworkCore.DispositionHoldStorageOptions.DispositionHoldStorageOptions() -> void
