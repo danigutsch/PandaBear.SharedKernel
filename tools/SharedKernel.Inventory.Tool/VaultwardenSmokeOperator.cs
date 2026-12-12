@@ -38,7 +38,7 @@ internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTra
             return 1;
         }
 
-        using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+        using var handler = (openTransport ?? OperatorHttp.Handler)();
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var client = new SmokeClient(http, TimeSpan.FromSeconds(seconds), "inventory-vaultwarden-smoke");
         var probe = new VaultwardenSmokeProbe(client, site.Server);

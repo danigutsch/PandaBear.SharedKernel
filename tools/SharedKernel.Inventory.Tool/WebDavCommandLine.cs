@@ -34,7 +34,7 @@ internal static class WebDavCommandLine
         }
 
         var timeout = TimeSpan.FromSeconds(seconds);
-        using var http = new HttpClient((openTransport ?? DnsRecordOperator.Transport)()) { Timeout = Timeout.InfiniteTimeSpan };
+        using var http = new HttpClient((openTransport ?? OperatorHttp.Handler)()) { Timeout = Timeout.InfiniteTimeSpan };
         var challenge = await Challenge(http, collection, timeout, ct).ConfigureAwait(false);
         if (!challenge)
         {
@@ -84,7 +84,7 @@ internal static class WebDavCommandLine
         {
             return await new WebDavClient(http, timeout).Probe(collection, HttpStatusCode.Unauthorized, ct).ConfigureAwait(false);
         }
-        catch (Exception error) when (WebDavClient.Failed(error, ct))
+        catch (Exception error) when (OperatorHttp.NoAnswer(error, ct))
         {
             return false;
         }

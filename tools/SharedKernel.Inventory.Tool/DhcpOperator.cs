@@ -49,7 +49,7 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
 
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var session = new TechnitiumApi(http);
             await session.Login(site.Admin.User, password, ct).ConfigureAwait(false);

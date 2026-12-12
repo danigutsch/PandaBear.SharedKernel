@@ -69,7 +69,7 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
         }
     }
 
-    private HttpClient Client(string value) => new((openTransport ?? DnsRecordOperator.Transport)()) { BaseAddress = new Uri(value) };
+    private HttpClient Client(string value) => new((openTransport ?? OperatorHttp.Handler)()) { BaseAddress = new Uri(value) };
 
     private async Task<int> Execute(TextWriter output, bool apply, IReadOnlyList<PrimaryDnsZone> zones, DnsTransferPair pair, string key,
         DnsTransferSession session, CancellationToken ct)

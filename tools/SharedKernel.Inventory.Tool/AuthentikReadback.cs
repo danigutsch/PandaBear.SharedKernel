@@ -15,7 +15,7 @@ internal static class AuthentikReadback
     /// <summary>Verifies the approved credential against the exact audience from the site declaration.</summary>
     internal static async Task<Result> Check(AuthentikService service, SecretBytes secret, CancellationToken token)
     {
-        using var handler = OpenHandler();
+        using var handler = OperatorHttp.Handler();
         using var client = Open(handler);
         return await Check(client, service, secret, token).ConfigureAwait(false);
     }
@@ -97,7 +97,4 @@ internal static class AuthentikReadback
     /// <summary>Creates the bounded HTTP transport used for a protected operator observation.</summary>
     internal static HttpClient Open(HttpMessageHandler handler) =>
         new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 512 * 1024 };
-
-    /// <summary>Prevents credentials from following an HTTP redirect or being retained in a cookie.</summary>
-    internal static HttpClientHandler OpenHandler() => new() { AllowAutoRedirect = false, UseCookies = false, CheckCertificateRevocationList = true };
 }

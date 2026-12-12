@@ -26,7 +26,7 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
         var service = new System.CommandLine.Option<string>("--service") { Required = true, Description = "Selected service ID." };
         var identity = new System.CommandLine.Option<string>("--age-identity") { Required = true, Description = "Age identity file for the protected operator readback." };
         var verify = new Command("verify", Verification) { site, service, identity };
-        verify.SetAction((parsed, token) => Verify(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), parsed.GetRequiredValue(identity), readToken ?? ReadToken, handler ?? OpenHandler, token));
+        verify.SetAction((parsed, token) => Verify(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), parsed.GetRequiredValue(identity), readToken ?? ReadToken, handler ?? OperatorHttp.Handler, token));
         return new Command(Name, Description) { verify };
     }
 
@@ -74,8 +74,6 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
         await parsed.InvocationConfiguration.Output.WriteLineAsync(Success.AsMemory(), token).ConfigureAwait(false);
         return 0;
     }
-
-    private static HttpClientHandler OpenHandler() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, CheckCertificateRevocationList = true };
 
     private static async Task<Result<SecretBytes>> ReadToken(string root, SecretRef reference, string identityFile, CancellationToken token)
     {

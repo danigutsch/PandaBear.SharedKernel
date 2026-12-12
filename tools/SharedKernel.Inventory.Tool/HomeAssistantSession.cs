@@ -14,7 +14,7 @@ internal sealed class HomeAssistantSession : IAsyncDisposable
     private HomeAssistantSession()
     {
         socket = new ClientWebSocket();
-        handler = DnsRecordOperator.Transport();
+        handler = OperatorHttp.Handler();
         transport = new HttpMessageInvoker(handler, disposeHandler: false);
         protocol = new ApplianceSessionProtocol("home-assistant", new ApplianceJsonSocket(socket));
     }

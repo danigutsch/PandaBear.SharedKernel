@@ -45,7 +45,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
 
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var failure = await Prove(new(http), token, ct).ConfigureAwait(false);
             await (failure is null ? io.Output : io.Error).WriteLineAsync((failure ?? "OK The token reads metrics and is refused Settings and Administration.").AsMemory(), ct).ConfigureAwait(false);
@@ -82,7 +82,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
 
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             using var open = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var session = new TechnitiumApi(http);

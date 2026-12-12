@@ -44,7 +44,7 @@ internal sealed class AuthentikSession(Func<HttpMessageHandler>? openTransport =
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(300));
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false);
             var api = new AuthentikApi(http, site.Server, token);
             var refusal = await AuthentikCaller.Refusal(api, credential.Account, section.Role, timeout.Token).ConfigureAwait(false);

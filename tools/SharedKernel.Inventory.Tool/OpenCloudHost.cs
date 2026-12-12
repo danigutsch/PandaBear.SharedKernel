@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class OpenCloudHost(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null, IExecutableResolver? executables = null, IProcessRunner? processes = null)
 {
     /// <summary>Opens a transport that sends credentials only to the declared origin and follows no redirect.</summary>
-    internal HttpMessageHandler Transport() => (openTransport ?? DnsRecordOperator.Transport)();
+    internal HttpMessageHandler Transport() => (openTransport ?? OperatorHttp.Handler)();
 
     /// <summary>Reads the secret that an environment reference names.</summary>
     internal string? Secret(string reference) => (readSecret ?? SiteCustody.Read)(reference);

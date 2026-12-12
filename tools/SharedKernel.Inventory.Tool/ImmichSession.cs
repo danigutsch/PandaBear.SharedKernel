@@ -27,7 +27,7 @@ internal sealed class ImmichSession(Func<HttpMessageHandler>? openTransport = nu
 
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false);
             return await run(site, new ImmichApi(http, site.Server), readSecret ?? SiteCustody.Read, ct).ConfigureAwait(false);
         }

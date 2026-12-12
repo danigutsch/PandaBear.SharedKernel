@@ -48,7 +48,7 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
         var candidates = site.Previous.Select(read).OfType<string>().Where(value => value.Length > 0 && value != desired).Distinct(StringComparer.Ordinal).ToList();
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var (code, message) = await new AdminPasswordChange(new(http, site.Admin.User), desired, candidates).Run(verb == "apply", ct).ConfigureAwait(false);
             await (code == 0 ? io.Output : io.Error).WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);

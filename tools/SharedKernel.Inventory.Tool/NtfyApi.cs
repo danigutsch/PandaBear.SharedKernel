@@ -1,8 +1,8 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -18,29 +18,18 @@ internal sealed class NtfyApi(HttpClient http, TimeSpan deadline)
     /// <param name="ct">Cancels the read.</param>
     internal async Task<NtfyAnswer> Get(Uri origin, string path, (string User, string Password)? credential, CancellationToken ct)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(deadline);
-        try
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(origin, path));
+        if (credential is var (user, password))
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(origin, path));
-            if (credential is var (user, password))
-            {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}")));
-            }
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}")));
+        }
 
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-            var status = (int)response.StatusCode;
-            return status == 200 ? new(status, await Read(response, limit.Token).ConfigureAwait(false)) : new(status, null);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
-        {
-            return new(0, null);
-        }
+        return await OperatorHttp.TrySend(http, request, deadline, static response => response.StatusCode == HttpStatusCode.OK ? MaxBytes : null,
+            static (response, bytes) => response.StatusCode == HttpStatusCode.OK ? new NtfyAnswer(200, Read(bytes)) : new NtfyAnswer((int)response.StatusCode, null), ct).ConfigureAwait(false) ?? new(0, null);
     }
 
-    private static async Task<JsonObject?> Read(HttpResponseMessage response, CancellationToken ct)
+    private static JsonObject? Read(byte[]? bytes)
     {
-        var bytes = await BoundedReader.ReadContent(response.Content, MaxBytes, ct).ConfigureAwait(false);
         try
         {
             return bytes is null ? null : JsonNode.Parse(bytes) as JsonObject;

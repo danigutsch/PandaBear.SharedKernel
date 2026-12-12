@@ -45,7 +45,7 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(120));
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false);
             var api = new ForgejoApi(http, site.Server, token.Trim());
             var refusal = await ForgejoCaller.Refusal(api, credential.Account, role, timeout.Token).ConfigureAwait(false);

@@ -55,7 +55,7 @@ internal static class MetricCommandLine
         }
 
         var origin = MetricInspectionCommand.Origin(loaded.Value, service)!;
-        using var transport = (openTransport ?? OpenHandler)();
+        using var transport = (openTransport ?? OperatorHttp.Handler)();
         using var client = new HttpClient(transport, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(10) };
         var snapshot = await MetricSnapshotReader.Read(client, origin, service.Observations, token).ConfigureAwait(false);
         if (snapshot.TryGetError(out var error))
@@ -76,7 +76,4 @@ internal static class MetricCommandLine
         await output.Output.WriteLineAsync(json.AsMemory(), token).ConfigureAwait(false);
         return readings.Values.Any(sample => sample is null) ? 2 : 0;
     }
-
-    /// <summary>Creates the credential-free transport for the selected site endpoint.</summary>
-    internal static HttpClientHandler OpenHandler() => new() { AllowAutoRedirect = false, UseCookies = false };
 }

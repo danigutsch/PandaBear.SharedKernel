@@ -27,6 +27,8 @@ Use `--document` to render one of the private YAML mappings declared under `vari
 
 Every `--site` declaration is read the same way: UTF-8 YAML of at most 256 KiB, a leading byte order mark ignored, roster templates expanded, an untagged root mapping with exactly the keys the command knows, and `version: 1`. A larger file fails with `The declaration is larger than 256 KiB.`, invalid UTF-8 with `The declaration is not valid UTF-8.`, and another version with `Only version 1 is supported.` The credentials document is read the same way with a limit of 64 KiB, without templates. Files that a declaration references and observations that the operator supplies have their own limits, named with each command.
 
+Every command that speaks HTTP to a service it operates or observes uses one direct transport: it follows no redirect, keeps no cookie, ignores any proxy setting of the environment and checks certificate revocation. Each answer is read only up to the bound that its command names. The heartbeat and the endpoint link checks build their own transport, because they connect to a declared address or validate against declared authorities.
+
 ## Credentials, rosters and minted values from the site's encrypted store
 
 Every command that reads a credential names it in its declaration as an environment variable (`tokenRef`, `passwordRef`, `--token-env` and the like). Two options of the whole command tree let a site keep those values, and the lists that repeat people, in its encrypted store instead of in a wrapper:

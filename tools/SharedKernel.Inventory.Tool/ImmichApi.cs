@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
 
@@ -35,7 +34,7 @@ internal sealed class ImmichApi
         using var request = new HttpRequestMessage(method, path.TrimStart('/'));
         if (body is not null)
         {
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+            request.Content = OperatorHttp.Json(body);
         }
 
         return await Dispatch(request, CallTimeout, ct).ConfigureAwait(false);

@@ -42,7 +42,7 @@ internal static class MonitoringCommandLine
             return 1;
         }
 
-        using var client = new HttpClient((openTransport ?? Open)()) { Timeout = Timeout.InfiniteTimeSpan };
+        using var client = new HttpClient((openTransport ?? OperatorHttp.Handler)()) { Timeout = Timeout.InfiniteTimeSpan };
         var failures = 0;
         foreach (var check in MonitoringCheck.For(pair))
         {
@@ -58,6 +58,4 @@ internal static class MonitoringCommandLine
 
         return failures == 0 ? 0 : 1;
     }
-
-    private static HttpClientHandler Open() => new() { AllowAutoRedirect = false, UseCookies = false };
 }

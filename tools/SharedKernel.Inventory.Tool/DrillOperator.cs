@@ -70,7 +70,7 @@ internal sealed class DrillOperator(Func<HttpMessageHandler>? openTransport = nu
         }
 
         var queries = DrillQueries.For(drill, window);
-        using var transport = (openTransport ?? MetricCommandLine.OpenHandler)();
+        using var transport = (openTransport ?? OperatorHttp.Handler)();
         var (answers, failure) = await DrillStoreReader.Ask(transport, drill.MetricsUrl, new[] { queries.Fired, queries.Anything, queries.Sent, queries.Failed }.OfType<string>(), window, TimeSpan.FromSeconds(seconds), ct).ConfigureAwait(false);
         if (failure is var (detail, unavailable))
         {

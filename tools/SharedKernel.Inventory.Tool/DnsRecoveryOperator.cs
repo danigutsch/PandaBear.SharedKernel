@@ -62,7 +62,7 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
     {
         try
         {
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = admin.Origin };
             var session = new TechnitiumApi(http);
             await session.Login(admin.User, password, ct).ConfigureAwait(false);

@@ -40,7 +40,7 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
                 return 1;
             }
 
-            using var handler = (openTransport ?? Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler) { BaseAddress = origin };
             var api = new TechnitiumApi(http);
             await api.Login(operation.User, password, ct).ConfigureAwait(false);
@@ -73,7 +73,4 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
 
     private string? Password(string? reference)
         => string.IsNullOrWhiteSpace(reference) || reference.Contains('=', StringComparison.Ordinal) ? null : (readSecret ?? SiteCustody.Read)(reference);
-
-    /// <summary>Creates a direct, nonredirecting transport for one independent administration session.</summary>
-    internal static HttpClientHandler Transport() => new() { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, CheckCertificateRevocationList = true };
 }

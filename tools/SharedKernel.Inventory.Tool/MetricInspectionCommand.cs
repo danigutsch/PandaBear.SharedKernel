@@ -51,7 +51,7 @@ internal static class MetricInspectionCommand
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("REJECTED: supply an absolute metrics endpoint.".AsMemory(), token).ConfigureAwait(false);
                 return 1;
             }
-            using var client = new HttpClient((transport ?? MetricCommandLine.OpenHandler)()) { Timeout = Timeout.InfiniteTimeSpan };
+            using var client = new HttpClient((transport ?? OperatorHttp.Handler)()) { Timeout = Timeout.InfiniteTimeSpan };
             var runner = new MetricInspectionRunner(client, TimeSpan.FromSeconds(seconds), parsed.InvocationConfiguration.Output, parsed.InvocationConfiguration.Error);
             return await runner.Run(() => getView(parsed), choices[0], origin,
                 parsed.GetValue(root) ?? Path.GetDirectoryName(Path.GetFullPath(file))!,

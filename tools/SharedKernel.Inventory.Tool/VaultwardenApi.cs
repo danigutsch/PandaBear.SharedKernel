@@ -122,7 +122,7 @@ internal sealed class VaultwardenApi
 
         if (body is not null)
         {
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+            request.Content = OperatorHttp.Json(body);
         }
 
         return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -130,8 +130,7 @@ internal sealed class VaultwardenApi
 
     private static async Task<JsonNode?> Read(HttpResponseMessage response, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadContent(response.Content, MaxBytes, ct).ConfigureAwait(false) ?? throw Malformed();
-        return bytes.Length == 0 ? null : JsonNode.Parse(bytes);
+        return await OperatorHttp.ReadJson(response, MaxBytes, Malformed, ct).ConfigureAwait(false);
     }
 
     private static int Number(JsonObject node, string name)

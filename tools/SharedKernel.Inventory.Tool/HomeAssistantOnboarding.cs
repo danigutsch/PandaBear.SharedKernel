@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class HomeAssistantOnboarding(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null,
     Func<HomeAssistantSite, string, bool, CancellationToken, Task>? confirmOwner = null)
 {
-    private readonly Func<HttpMessageHandler> transport = openTransport ?? DnsRecordOperator.Transport;
+    private readonly Func<HttpMessageHandler> transport = openTransport ?? OperatorHttp.Handler;
 
     /// <summary>Registers the normal CLI commands for owner and location reconciliation.</summary>
     internal static void AddCommands(Command root, HomeAssistantOnboarding? controller = null)

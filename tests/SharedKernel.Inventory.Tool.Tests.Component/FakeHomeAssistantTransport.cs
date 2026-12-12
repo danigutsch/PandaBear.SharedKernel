@@ -1,7 +1,7 @@
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
 /// <summary>The network in front of the in-memory appliance: while its process is restarting, probes of the root and of the published path find nothing listening.</summary>
-internal sealed class FakeHomeAssistantTransport(FakeHomeAssistantCore core) : DelegatingHandler(DnsRecordOperator.Transport())
+internal sealed class FakeHomeAssistantTransport(FakeHomeAssistantCore core) : DelegatingHandler(OperatorHttp.Handler())
 {
     /// <inheritdoc />
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

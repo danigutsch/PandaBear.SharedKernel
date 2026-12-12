@@ -41,7 +41,7 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(Deadline);
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(60) };
             return await new JellyfinReconciliation(new JellyfinApi(http, site.Origin, site.DeviceId), site, secrets).Execute(io.Output, verb, timeout.Token).ConfigureAwait(false);
         }

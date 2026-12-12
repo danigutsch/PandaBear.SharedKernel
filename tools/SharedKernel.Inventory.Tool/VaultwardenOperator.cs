@@ -61,7 +61,7 @@ internal sealed class VaultwardenOperator(Func<HttpMessageHandler>? openTranspor
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(deadline);
-            using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+            using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(60) };
             return await new VaultwardenReconciliation(new VaultwardenApi(http, site.Origin, site.DeviceId), site, values, selfTest ?? CryptographySelfTest.Passes)
                 .Execute(io.Output, verb, timeout.Token).ConfigureAwait(false);

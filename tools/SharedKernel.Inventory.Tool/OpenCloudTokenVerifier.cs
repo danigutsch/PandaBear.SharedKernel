@@ -15,7 +15,7 @@ internal sealed class OpenCloudTokenVerifier(HttpClient http, TimeSpan timeout)
         {
             return await new WebDavClient(http, timeout, credential).Probe(collection, expected, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (WebDavClient.Failed(ex, ct))
+        catch (Exception ex) when (OperatorHttp.NoAnswer(ex, ct))
         {
             return false;
         }

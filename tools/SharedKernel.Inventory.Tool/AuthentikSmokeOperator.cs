@@ -38,7 +38,7 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
             return 1;
         }
 
-        using var handler = (openTransport ?? DnsRecordOperator.Transport)();
+        using var handler = (openTransport ?? OperatorHttp.Handler)();
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var client = new SmokeClient(http, TimeSpan.FromSeconds(seconds), "inventory-authentik-smoke");
         var probe = new AuthentikSmokeProbe(client, site.Server);
