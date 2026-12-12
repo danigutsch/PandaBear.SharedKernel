@@ -12,7 +12,7 @@ namespace SharedKernel.Style.Analyzers;
 /// </summary>
 internal sealed class JustificationPolicy
 {
-    /// <summary>The <c>.editorconfig</c> key that replaces the placeholder list; entries are separated by semicolons.</summary>
+    /// <summary>The <c>.editorconfig</c> key that replaces the placeholder list; entries are separated by commas.</summary>
     internal const string PlaceholdersKey = "sharedkernel_style_justification_placeholders";
 
     /// <summary>The <c>.editorconfig</c> key that sets the minimum length of the comment in an empty catch block.</summary>
@@ -51,7 +51,7 @@ internal sealed class JustificationPolicy
 
         var parsedPlaceholders = placeholders is null
             ? DefaultPlaceholders
-            : placeholders.Split([';'], StringSplitOptions.RemoveEmptyEntries).Select(static entry => entry.Trim()).Where(static entry => entry.Length > 0);
+            : placeholders.Split([','], StringSplitOptions.RemoveEmptyEntries).Select(static entry => entry.Trim()).Where(static entry => entry.Length > 0);
         var parsedLength = int.TryParse(minimumLength, NumberStyles.None, CultureInfo.InvariantCulture, out var length)
             ? length
             : DefaultEmptyCatchMinimumLength;

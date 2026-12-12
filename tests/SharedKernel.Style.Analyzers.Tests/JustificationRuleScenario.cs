@@ -10,7 +10,7 @@ internal static class JustificationRuleScenario
     /// <summary>Compiles the source, fails on compile errors, and returns the diagnostics of <paramref name="diagnosticId"/>.</summary>
     /// <param name="diagnosticId">The rule to keep.</param>
     /// <param name="source">The C# source, which gets the default usings.</param>
-    /// <param name="options">Global <c>.editorconfig</c> options, or null for none.</param>
+    /// <param name="options">The <c>.editorconfig</c> options, or null for none.</param>
     /// <param name="path">The file path given to the syntax tree.</param>
     public static async Task<ImmutableArray<Diagnostic>> Analyze(
         string diagnosticId,
@@ -22,7 +22,8 @@ internal static class JustificationRuleScenario
         compilation.GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .ShouldBeEmpty();
-        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new StyleAnalyzer(), options, TestContext.Current.CancellationToken);
+        var diagnostics = await AnalyzerRun.GetDiagnostics(
+            compilation, new StyleAnalyzer(), AnalyzerConfigTextOptionsProvider.ForEveryFile(options), TestContext.Current.CancellationToken);
         return [.. diagnostics.Where(diagnostic => diagnostic.Id == diagnosticId)];
     }
 
@@ -31,7 +32,7 @@ internal static class JustificationRuleScenario
     public static string Text(Diagnostic diagnostic) =>
         diagnostic.Location.SourceTree.ShouldNotBeNull().GetText(TestContext.Current.CancellationToken).ToString(diagnostic.Location.SourceSpan);
 
-    /// <summary>Returns one global option.</summary>
+    /// <summary>Returns one <c>.editorconfig</c> option.</summary>
     /// <param name="key">The option key.</param>
     /// <param name="value">The option value.</param>
     public static ImmutableDictionary<string, string> Option(string key, string value) =>

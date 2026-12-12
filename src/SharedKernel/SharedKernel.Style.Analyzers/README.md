@@ -72,7 +72,7 @@ dotnet_diagnostic.SKSTYLE030.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
-sharedkernel_style_justification_placeholders = <Pending>;Pending;TODO;TBD;FIXME;HACK;N/A;NA;None;Justification;Ignore;Ignored;...
+sharedkernel_style_justification_placeholders = <Pending>, Pending, TODO, TBD, FIXME, HACK, N/A, NA, None, Justification, Ignore, Ignored, ...
 sharedkernel_style_empty_catch_comment_min_length = 10
 sharedkernel_style_internals_visible_to_test_assemblies = *Tests, *.Tests.*, DynamicProxyGenAssembly2
 ```
@@ -547,11 +547,11 @@ offered when the namespace already holds a type with the new name. Fix All is no
 sees it. They share one placeholder list: a justification that equals an entry, ignoring case, white space, and a trailing `.`, `:`, or
 `!`, explains nothing and is reported. The default list is `<Pending>`, `Pending`, `TODO`, `TBD`, `FIXME`, `HACK`, `N/A`,
 `NA`, `None`, `Justification`, `Ignore`, `Ignored`, and `...`. Setting the key replaces the whole list; entries are
-separated by semicolons:
+separated by commas, because `.editorconfig` reads a `;` as the start of a comment:
 
 ```ini
 [*.cs]
-sharedkernel_style_justification_placeholders = <Pending>;TODO;TBD;FIXME;Reviewed
+sharedkernel_style_justification_placeholders = <Pending>, TODO, TBD, FIXME, Reviewed
 sharedkernel_style_empty_catch_comment_min_length = 10
 ```
 

@@ -103,7 +103,7 @@ public sealed class SuppressionJustificationAnalyzerTests
         var configured = await JustificationRuleScenario.Analyze(
             DiagnosticId,
             source,
-            JustificationRuleScenario.Option("sharedkernel_style_justification_placeholders", "reviewed;<Pending>"));
+            JustificationRuleScenario.Option("sharedkernel_style_justification_placeholders", "<Pending>, reviewed"));
         var replaced = await JustificationRuleScenario.Analyze(
             DiagnosticId,
             JustificationRuleScenario.SuppressionSource("""[SuppressMessage("Design", "CA1031", Justification = "TODO")]"""),

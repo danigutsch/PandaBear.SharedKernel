@@ -641,7 +641,7 @@ public sealed class TestingAnalyzerTests
             }
             """;
         var options = ImmutableDictionary<string, string>.Empty
-            .Add("sharedkernel_testing_required_traits", "Category=Smoke;Scope=Integration");
+            .Add("sharedkernel_testing_required_traits", "Category=Smoke, Scope=Integration");
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, analyzerOptions: options);

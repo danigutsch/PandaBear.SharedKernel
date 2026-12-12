@@ -48,7 +48,7 @@ internal sealed class TestingAnalyzerConfigOptions(
             return new TestingAnalyzerConfigOptions([], strictTestMethodCasing, allowedScopes, additionalSegments, invalidSegments);
         }
 
-        var traits = configuredTraits.Split([';'], StringSplitOptions.RemoveEmptyEntries)
+        var traits = configuredTraits.Split([','], StringSplitOptions.RemoveEmptyEntries)
             .Select(static entry => entry.Split(['='], 2, StringSplitOptions.None))
             .Where(static parts => parts.Length == 2 && !string.IsNullOrWhiteSpace(parts[0]) && !string.IsNullOrWhiteSpace(parts[1]))
             .Select(static parts => new RequiredTrait(parts[0].Trim(), parts[1].Trim()))
@@ -64,7 +64,7 @@ internal sealed class TestingAnalyzerConfigOptions(
             return TestScopeValues.All;
         }
 
-        var scopes = configured!.Split([';'], StringSplitOptions.RemoveEmptyEntries)
+        var scopes = configured!.Split([','], StringSplitOptions.RemoveEmptyEntries)
             .Select(static entry => entry.Trim())
             .Where(static entry => entry.Length > 0)
             .Distinct(StringComparer.Ordinal)
