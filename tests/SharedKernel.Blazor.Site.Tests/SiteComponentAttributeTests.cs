@@ -1,29 +1,9 @@
 namespace SharedKernel.Blazor.Site.Tests;
 
-/// <summary>Tests that a misspelled or removed parameter fails loudly instead of falling into the pass-through attributes.</summary>
+/// <summary>Tests that a misspelled parameter fails loudly instead of falling into the pass-through attributes.</summary>
 [Testing.TestScope(Testing.TestScope.Unit)]
 public sealed class SiteComponentAttributeTests : BunitContext
 {
-    [Theory]
-    [InlineData("ImageSrc")]
-    [InlineData("imagesrc")]
-    [InlineData("IMAGEALT")]
-    [InlineData("ImageWidth")]
-    [InlineData("imageHeight")]
-    public void A_removed_image_parameter_throws_and_names_the_attribute_and_its_replacement(string name)
-    {
-        // Arrange & Act
-        var render = () => Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
-            .AddUnmatched(name, "/img/hero.jpg"));
-
-        // Assert
-        var exception = render.ShouldThrow<InvalidOperationException>();
-        exception.Message.ShouldContain(name, StringComparison.Ordinal);
-        exception.Message.ShouldContain("Hero", StringComparison.Ordinal);
-        exception.Message.ShouldContain("Image", StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("Titel")]
     [InlineData("HeadingLevl")]

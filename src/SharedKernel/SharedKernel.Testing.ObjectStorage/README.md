@@ -28,7 +28,7 @@ store.CallCount(ObjectStoreOperation.Delete).ShouldBe(1);
 `InMemoryObjectStore` is thread-safe and keeps the contract of the S3 provider in `SharedKernel.ObjectStorage.S3`:
 
 - Keys must pass `ObjectStorageKey.TryFrom` within `MaxObjectKeyLength`, and prefixes `ObjectStoragePrefix.TryFrom`; otherwise the
-  call throws `ArgumentException`. A `null` prefix lists everything.
+  call throws `ArgumentException`; a `null` prefix throws `ArgumentNullException`, and the empty prefix lists everything.
 - `OpenRead` of a missing key throws `FileNotFoundException` whose `FileName` is the key. Each read returns its own read-only stream.
 - `Delete` of a missing key completes. `ListKeys` and `ListObjects` return keys that start with the exact prefix, in ordinal order.
 - `Put` reads the content from its current position and throws `ArgumentException` when the bytes read differ from the declared

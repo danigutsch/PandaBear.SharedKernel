@@ -7,8 +7,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 Brand-neutral, accessible Razor components for a public website, plus one stylesheet of design tokens. The components use semantic
 landmarks, need no JavaScript and no interactive render mode, and work with static server-side rendering. Every component except
 `PageHead` and `JsonLd` takes a `class` and passes any other unmatched attribute to its root element. An unmatched name that starts with an
-upper-case letter, names a removed parameter in any case (`ImageSrc`, `ImageAlt`, `ImageWidth`, `ImageHeight`: use `Image`), or
-holds a character an HTML attribute name cannot hold throws `InvalidOperationException` naming it, so a misspelled or removed
+upper-case letter or holds a character an HTML attribute name cannot hold throws `InvalidOperationException` naming it, so a misspelled
 parameter fails instead of silently becoming an attribute. Write pass-through HTML attributes in lower case.
 
 ## Migrate heading parameters
@@ -585,11 +584,8 @@ var cover = ResponsiveImage.Create(
     ]);
 ```
 
-### Migrating from the earlier image parameters and the old public site
+### Migrating from the old public site
 
-- `Hero` and `Card`: replace `ImageSrc`, `ImageAlt`, `ImageWidth` and `ImageHeight` with
-  `Image="@ResponsiveImage.Create(src, width, height, alt)"`. `new GalleryImage(src, alt, width, height, caption)` becomes
-  `new GalleryImage(ResponsiveImage.Create(src, width, height, alt), caption)`.
 - The ViajantesTurismo public site's `ResponsiveTourImage.razor` maps to a `ResponsiveImage`: its rendition groups become one
   `ImageSource` per content type with an `ImageCandidate.AtWidth` per rendition (AVIF, then WebP, then JPEG, as its
   `ContentTypeSortOrder` did), its `Sizes` parameter becomes `sizes`, and `TourImageRenditions.Fallback` gives the `src`,

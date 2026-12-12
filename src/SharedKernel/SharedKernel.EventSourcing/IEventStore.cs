@@ -21,14 +21,12 @@ public interface IEventStore
     /// <param name="causationEventId">The nonempty identifier of the event that caused this batch.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The committed events with their recorded causation.</returns>
-    /// <exception cref="NotSupportedException">The provider does not support event causation.</exception>
     ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
         StreamId streamId,
         ExpectedStreamRevision expectedRevision,
         IReadOnlyCollection<object> events,
         Guid causationEventId,
-        CancellationToken ct) => ValueTask.FromException<IReadOnlyCollection<EventEnvelope>>(
-            new NotSupportedException("This event store does not record event causation."));
+        CancellationToken ct);
 
     /// <summary>
     /// Loads events from a stream.

@@ -23,13 +23,15 @@ such as a projection that an operator is recovering. Set `IntegrationEventOutbox
 rule that returns `true` for the exception the handler throws in that state:
 
 ```csharp
-services.AddPostgreSqlIntegrationEventTransportConsumer<ConsumerDbContext>(
-    "destination",
-    options =>
-    {
-        options.MaxConsumeAttempts = 10;
-        options.DeferConsumeWhen = static exception => exception is ProjectionRecoveringException;
-    });
+services.AddIntegrationEvents<ConsumerDbContext>()
+    .WithPostgreSqlTransportConsumer(
+        "destination",
+        options =>
+        {
+            options.MaxConsumeAttempts = 10;
+            options.DeferConsumeWhen = static exception => exception is ProjectionRecoveringException;
+        })
+    .WithHostedConsumer();
 ```
 
 When the rule matches, the consumer releases the message for a later retry without counting an attempt, so a

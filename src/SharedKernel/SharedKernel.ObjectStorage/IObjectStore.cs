@@ -32,17 +32,19 @@ public interface IObjectStore
     /// <summary>
     /// Lists stored object keys below a prefix.
     /// </summary>
-    /// <param name="prefix">The application-owned key prefix.</param>
+    /// <param name="prefix">The application-owned key prefix; the empty string lists every object.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The matching object keys.</returns>
+    /// <exception cref="ArgumentNullException">The prefix is null.</exception>
     ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct);
 
     /// <summary>
     /// Lists stored objects below a prefix with cleanup-relevant metadata.
     /// </summary>
-    /// <param name="prefix">The application-owned key prefix.</param>
+    /// <param name="prefix">The application-owned key prefix; the empty string lists every object.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The matching objects.</returns>
+    /// <exception cref="ArgumentNullException">The prefix is null.</exception>
     ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct);
 
     /// <summary>

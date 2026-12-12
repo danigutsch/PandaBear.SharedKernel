@@ -20,7 +20,6 @@
 
     <ItemGroup>
         <Compile Include="../SharedKernel.AspNetCore.Analyzers/RuntimeEndpointDiagnostics.cs" Link="RuntimeEndpointDiagnostics.cs" />
-        <AdditionalFiles Include="../SharedKernel.AspNetCore.Analyzers/AnalyzerReleases.Unshipped.md" Link="AnalyzerReleases.Unshipped.md" />
         <None Include="README.md" Pack="true" PackagePath="\" />
         <None Include="_._" Pack="true" PackagePath="lib/netstandard2.0/" Visible="false" />
         <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />

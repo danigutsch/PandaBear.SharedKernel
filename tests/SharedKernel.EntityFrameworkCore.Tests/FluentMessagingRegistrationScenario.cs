@@ -28,19 +28,6 @@ internal static class FluentMessagingRegistrationScenario
     }
 
     /// <summary>
-    /// Registers a consumer with the older AddPostgreSqlIntegrationEventTransportConsumer method and counts the hosted-service registrations for the first context.
-    /// </summary>
-    public static int CountLegacyHostedConsumers()
-    {
-        var services = new ServiceCollection();
-        services.AddPostgreSqlIntegrationEventTransportConsumer<FirstMessagingDbContext>("first-consumer");
-
-        return services.Count(descriptor => !descriptor.IsKeyedService
-            && descriptor.ServiceType == typeof(IHostedService)
-            && descriptor.ImplementationType == typeof(PostgreSqlIntegrationEventTransportConsumerHostedService<FirstMessagingDbContext>));
-    }
-
-    /// <summary>
     /// Calls WithHostedConsumer for the second context while only the first context has a transport consumer.
     /// </summary>
     public static void HostAnotherContextsConsumer()

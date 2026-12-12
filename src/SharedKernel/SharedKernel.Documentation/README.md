@@ -81,7 +81,7 @@ Registration checks can also require exact C# invocation counts and arguments. S
 `"receiver": "PostgreSqlEventSourcingSchema"` with `"invokedMethodName": "Initialize"`. Counts and
 arguments then use the same explicit member calls. Receiver matching compares C# syntax and
 ignores trivia. It does not resolve aliases or infer receivers for unqualified or conditional
-member calls. Omitting the field retains the existing name-based behavior.
+member calls. Without `receiver`, the check counts every invocation of the method name.
 
 Diagnostics name the configured document or source path. Run the checks with
 `dotnet docs check --config <path>`. Shell wrappers should invoke that command.

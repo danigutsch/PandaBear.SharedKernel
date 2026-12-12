@@ -34,6 +34,7 @@ SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingOptions.PostgreSqlEvent
 SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingOptions.Schema.get -> string!
 SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingOptions.Schema.set -> void
 SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingSchema
+static SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingSchema.CreateSchemaSql(SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingOptions? options) -> string!
 static SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingSchema.Initialize(Npgsql.NpgsqlDataSource! dataSource, SharedKernel.EventSourcing.Npgsql.PostgreSqlEventSourcingOptions? options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 SharedKernel.EventSourcing.Npgsql.PostgreSqlEventStore
 SharedKernel.EventSourcing.Npgsql.PostgreSqlEventStore.PostgreSqlEventStore(Npgsql.NpgsqlDataSource! dataSource, SharedKernel.EventSourcing.IEventSerializer! serializer) -> void

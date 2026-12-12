@@ -1,6 +1,6 @@
 using SharedKernel.CodeAnalysis;
 using SharedKernel.Mediator;
-using SharedKernel.Mediator.EntityFrameworkCore;
+using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;

@@ -153,6 +153,25 @@ public sealed class S3ObjectStoreTests
     }
 
     [Fact]
+    public async Task Listing_refuses_a_null_prefix_before_it_provisions_the_bucket()
+    {
+        // Arrange
+        using var client = new FakeAmazonS3Client();
+        var store = S3ObjectStoreTestFactory.CreateStore(client);
+        Func<Task> listKeys = () => store.ListKeys(null!, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> listObjects = () => store.ListObjects(null!, TestContext.Current.CancellationToken).AsTask();
+
+        // Act
+        var keysError = await listKeys.ShouldThrow<ArgumentNullException>();
+        var objectsError = await listObjects.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        keysError.ParamName.ShouldBe("prefix");
+        objectsError.ParamName.ShouldBe("prefix");
+        client.Operations.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task ListObjects_treats_unspecified_s3_timestamps_as_UTC()
     {
         // Arrange

@@ -89,4 +89,23 @@ public sealed class FileSystemObjectStoreTests
         orphan.LastModifiedAt.ShouldBe(new DateTimeOffset(date));
         File.Exists(oldPath).ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task Listing_refuses_a_null_prefix()
+    {
+        // Arrange
+        using var folder = new TemporaryDirectory();
+        var store = VenueObjectStore.Create(folder.Path);
+        var ct = TestContext.Current.CancellationToken;
+        Func<Task> listKeys = () => store.ListKeys(null!, ct).AsTask();
+        Func<Task> listObjects = () => store.ListObjects(null!, ct).AsTask();
+
+        // Act
+        var keysError = await listKeys.ShouldThrow<ArgumentNullException>();
+        var objectsError = await listObjects.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        keysError.ParamName.ShouldBe("prefix");
+        objectsError.ParamName.ShouldBe("prefix");
+    }
 }

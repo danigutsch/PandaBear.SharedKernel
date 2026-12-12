@@ -30,19 +30,12 @@ public interface IIdempotencyStore
     /// </param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>A result indicating whether processing ownership was acquired.</returns>
-    /// <exception cref="NotSupportedException">
-    /// Thrown by the default implementation when <paramref name="retentionOwner" /> is not <see langword="null" />,
-    /// because a store that predates retention owners cannot record one.
-    /// </exception>
-    async ValueTask<IdempotencyStartResult> TryStart(
+    ValueTask<IdempotencyStartResult> TryStart(
         IdempotencyOperation operation,
         DateTimeOffset startedAt,
         TimeSpan? lockDuration,
         string? retentionOwner,
-        CancellationToken ct) => retentionOwner is null
-            ? await TryStart(operation, startedAt, lockDuration, ct).ConfigureAwait(false)
-            : throw new NotSupportedException(
-                $"{GetType().Name} does not record retention owners. Implement the TryStart overload that takes a retention owner.");
+        CancellationToken ct);
 
     /// <summary>
     /// Marks an idempotent operation as completed.

@@ -28,8 +28,8 @@ namespace SharedKernel.AspNetCore.Authentication.Bff;
 /// </remarks>
 public sealed partial class ServerSideTicketStore : ITicketStore
 {
-    // This persisted purpose is shared by running versions and survives namespace changes.
-    private const string ProtectorPurpose = "PandaBear.AspNetCore.Authentication.Bff.ServerSideTicketStore.v1";
+    // The persisted purpose is a fixed string, not a type name, so renaming the type keeps stored tickets readable.
+    private const string ProtectorPurpose = "SharedKernel.AspNetCore.Authentication.Bff.ServerSideTicketStore.v1";
 
     private readonly IDistributedCache _cache;
     private readonly IDataProtector _protector;

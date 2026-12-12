@@ -92,6 +92,5 @@ temporary state, such as a projection under recovery, register that exception wi
 `DeferConsumeWhen`: the message is retried later with backoff without using an attempt, so it is not poisoned.
 Ordinary failures must keep counting. The EF Core package README describes the rule, its backoff and its logging.
 
-Existing individual registration methods retain their behavior, including automatic hosting by
-`AddPostgreSqlIntegrationEventTransportConsumer`. Use either registration style for each component;
-the fluent API does not require migrating existing single-context callers.
+A transport consumer registers only through `WithPostgreSqlTransportConsumer`, and only
+`WithHostedConsumer` starts its background delivery.

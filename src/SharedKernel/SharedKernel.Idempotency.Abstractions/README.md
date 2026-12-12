@@ -18,8 +18,7 @@ The separate EntityFrameworkCore package supplies reusable persistence; applicat
 - `IdempotencyOperation`: the pair of scope and key used by stores.
 - `IIdempotencyStore`: storage-neutral contract for starting, completing, and reading idempotent operations. The
   `TryStart` overload that takes a `retentionOwner` records an opaque owner key (ASCII letters, digits, `.`, `_`, `:`,
-  `-`; at most 128 characters) on the entry and `IdempotencyEntry.RetentionOwner` returns it. A store that predates
-  the overload keeps working: the default implementation accepts `null` and throws `NotSupportedException` for an owner.
+  `-`; at most 128 characters) on the entry and `IdempotencyEntry.RetentionOwner` returns it; `null` records no owner.
 - `IIdempotencyRetentionStore`: optional contract for purging one bounded batch of expired entries. The caller passes a
   cutoff, an optional owner-tracked scope prefix and the held owner keys, and gets purged, held and unattributed
   counts. An expired entry whose owner is held is never deleted. Inside an owner-tracked scope an expired entry

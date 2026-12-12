@@ -40,6 +40,16 @@ internal sealed class RecordingIdempotencyStore : IIdempotencyStore
         CancellationToken ct) => throw new NotSupportedException();
 
     /// <summary>
+    /// Always throws NotSupportedException because the tests never start operations through this store.
+    /// </summary>
+    public ValueTask<IdempotencyStartResult> TryStart(
+        IdempotencyOperation operation,
+        DateTimeOffset startedAt,
+        TimeSpan? lockDuration,
+        string? retentionOwner,
+        CancellationToken ct) => throw new NotSupportedException();
+
+    /// <summary>
     /// Records the operation, completion time, fingerprint and cancellation token and increments the call count.
     /// </summary>
     public ValueTask Complete(
