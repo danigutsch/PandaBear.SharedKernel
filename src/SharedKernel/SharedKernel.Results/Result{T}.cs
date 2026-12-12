@@ -6,7 +6,7 @@ namespace SharedKernel.Results;
 /// Represents the result of an operation that can succeed with a value or fail with an error.
 /// </summary>
 /// <typeparam name="T">The success value type.</typeparam>
-public readonly struct Result<T> : IEquatable<Result<T>>, IResultLike<Result<T>>
+public readonly struct Result<T> : IEquatable<Result<T>>, IResultLike<Result<T>>, IResultStatus
     where T : notnull
 {
     private readonly T? value;

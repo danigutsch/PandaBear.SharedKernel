@@ -13,6 +13,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- The mediator activity behavior reads the status of any result through the internal IResultStatus. -->
+        <InternalsVisibleTo Include="SharedKernel.Mediator" />
     </ItemGroup>
 
     <ItemGroup>

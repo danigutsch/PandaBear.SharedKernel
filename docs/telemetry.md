@@ -148,11 +148,15 @@ the members of `MediatorTelemetry`.
 | `mediator.stream` | generated `AppMediator` | `sharedkernel.mediator.request.name`, `sharedkernel.mediator.request.assembly`, `sharedkernel.mediator.handler.name`, `sharedkernel.mediator.outcome`, `error.type` |
 | `mediator.publish` | generated dispatch | `sharedkernel.mediator.notification.name`, `sharedkernel.mediator.notification.assembly`, `sharedkernel.mediator.notification.handler_count`, `sharedkernel.mediator.outcome`, `error.type` |
 | `mediator.notification.handle` | generated dispatch | `sharedkernel.mediator.handler.name`, `sharedkernel.mediator.outcome`, `error.type` |
-| `mediator.handle` | `ActivityBehavior<TRequest, TResponse>` | `sharedkernel.mediator.request.name`, `sharedkernel.mediator.response.name`, `sharedkernel.mediator.outcome`, `error.type` |
+| `mediator.handle` | `ActivityBehavior<TRequest, TResponse>` | `sharedkernel.mediator.request.name`, `sharedkernel.mediator.response.name`, `sharedkernel.mediator.outcome`, `sharedkernel.mediator.result.status`, `error.type` |
 
 Request, response, notification and handler names are simple type names without namespace or generic arity, the same form in
 generated spans and in `ActivityBehavior`. `sharedkernel.mediator.outcome` has one value set everywhere: `success`, `cancelled`
-(the caller's token was cancelled) and `error` (any other exception).
+(the caller's token was cancelled) and `error` (any other exception). A handler that returns a failed `Result` still dispatched
+successfully, so `ActivityBehavior` also sets `sharedkernel.mediator.result.status` to the result's status in snake_case (`ok`,
+`created`, `accepted`, `no_content`, `invalid`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `error`, `critical_error`,
+`unavailable`, or `unknown` for an uninitialized result) whenever the response is a `Result` or `Result<T>`. The value is a closed set
+that carries no request data, so the tag is always on.
 
 ### SharedKernel.ObjectStorage.S3
 
