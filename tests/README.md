@@ -53,7 +53,7 @@ field paths and where a save's rule errors land.
 `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` runs the Redis fixed-window store on a real Redis server: atomic counts
 from two connections, window expiry, the outage translation, and the shared remote-IP policy in two in-process replicas whose keys
 never hold a client address. The partition limiter, its fallback and its telemetry are tested in process in
-`SharedKernel.AspNetCore.RateLimiting.Tests`.
+`SharedKernel.AspNetCore.RateLimiting.Tests.Component`.
 
 `SharedKernel.InfrastructureInventory.Tests.Unit` validates network addresses, host roles, hardware requirements and deterministic Ansible inventory rendering.
 `SharedKernel.InfrastructureInventory.Sops.Tests.Component` checks encrypted files from a synthetic repository against its declared recipients.
@@ -73,8 +73,8 @@ the `Large` category so that mutation runs can leave them out while normal runs 
 
 ## Shared test services
 
-`SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;
-`SharedKernel.Aspire.Hosting.Umami.Tests` needs Umami with a website; `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` needs
+`SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests.Integration` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;
+`SharedKernel.Aspire.Hosting.Umami.Tests.Integration` needs Umami with a website; `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` needs
 Redis. Their fixtures start nothing until a test needs the service, and then borrow it or start one of their own (see
 `SharedKernel.Npgsql.Testing/README.md`, `SharedKernel.Aspire.Hosting.Umami.Testing/README.md` and `SharedKernel.Redis.Testing/README.md`). The assemblies stay separate and run in parallel.
 

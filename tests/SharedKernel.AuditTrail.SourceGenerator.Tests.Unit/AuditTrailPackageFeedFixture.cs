@@ -1,0 +1,67 @@
+using SharedKernel.Testing;
+using SharedKernel.Testing.Packaging;
+
+namespace SharedKernel.AuditTrail.SourceGenerator.Tests.Unit;
+
+/// <summary>
+/// Packs the audit trail packages and their dependencies into a temporary local NuGet feed for package consumption tests.
+/// </summary>
+public sealed class AuditTrailPackageFeedFixture : IAsyncLifetime
+{
+    private static readonly string[] PackageProjects =
+    [
+        "src/SharedKernel/SharedKernel.Results/SharedKernel.Results.csproj",
+        "src/SharedKernel/SharedKernel.InputNormalization/SharedKernel.InputNormalization.csproj",
+        "src/SharedKernel/SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj",
+        "src/SharedKernel/SharedKernel.Domain/SharedKernel.Domain.csproj",
+        "src/SharedKernel/SharedKernel.AuditTrail/SharedKernel.AuditTrail.csproj",
+        "src/SharedKernel/SharedKernel.AuditTrail.SourceGenerator/SharedKernel.AuditTrail.SourceGenerator.csproj"
+    ];
+
+    /// <summary>
+    /// Unique prerelease version assigned to every package packed into the feed.
+    /// </summary>
+    public string PackageVersion { get; } = $"1.0.0-test-{Guid.NewGuid():N}";
+
+    /// <summary>
+    /// Directory holding the packed packages after initialization.
+    /// </summary>
+    public string FeedPath { get; private set; } = null!;
+
+    private readonly TemporaryDirectory _directory = new();
+
+    private string RootPath => _directory.Path;
+
+    /// <summary>
+    /// Repository root directory, located by searching upward from the test output for SharedKernel.slnx.
+    /// </summary>
+    internal string RepositoryRoot { get; private set; } = null!;
+
+    /// <summary>
+    /// Creates a consumption workspace for the named project that restores packages from this feed at the packed version.
+    /// </summary>
+    internal PackageConsumptionWorkspace CreateWorkspace(string projectName) =>
+        new(RepositoryRoot, FeedPath, PackageVersion, projectName);
+
+    /// <inheritdoc />
+    public async ValueTask InitializeAsync()
+    {
+        RepositoryRoot = Testing.RepositoryRoot.Locate("SharedKernel.slnx");
+        FeedPath = Path.Combine(RootPath, "feed");
+        Directory.CreateDirectory(FeedPath);
+        var artifacts = Path.Combine(RootPath, "artifacts");
+
+        foreach (var relativeProjectPath in PackageProjects)
+        {
+            var projectPath = Path.Combine(RepositoryRoot, relativeProjectPath);
+            _ = await DotNetCli.Pack(RepositoryRoot, projectPath, PackageVersion, FeedPath, artifacts);
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        _directory.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

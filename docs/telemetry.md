@@ -27,7 +27,7 @@ one in the Conventional Commit history.
 5. **Span names** are `<area>.<operation>`, low cardinality, without a `sharedkernel.` prefix. Variable data goes into
    attributes, never into the span name.
 
-`TelemetryNameConventionTests` in `tests/SharedKernel.Repository.Tests` enforces rules 1 to 4 on the library sources: meter and
+`TelemetryNameConventionTests` in `tests/SharedKernel.CI.Tool.Tests` enforces rules 1 to 4 on the library sources: meter and
 source names equal the creating package's assembly name, instrument names start with `sharedkernel.` and carry a description,
 duration histograms use unit `s`, pass the shared advice and never record milliseconds, and attribute keys start with
 `sharedkernel.` unless they are on the semantic-convention allow-list above.
@@ -225,7 +225,7 @@ unique across all of SharedKernel, not only within an assembly as SYSLIB1006 req
    property; where a message passes the exception, the logger attaches it to the record.
 4. **Categories** stay the `ILogger<T>` type names, in the `SharedKernel.*` namespaces.
 
-`LogMessageConventionTests` in `tests/SharedKernel.Repository.Tests` enforces these rules on the library sources: an id and a
+`LogMessageConventionTests` in `tests/SharedKernel.CI.Tool.Tests` enforces these rules on the library sources: an id and a
 PascalCase name on every message, each id inside its package's block and unique across `src/`, PascalCase placeholders, and one row
 below for every event.
 

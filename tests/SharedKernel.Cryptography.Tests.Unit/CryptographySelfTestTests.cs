@@ -1,4 +1,4 @@
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves that the built-in self-test passes on a correct implementation and says nothing secret when it does not.</summary>
 public sealed class CryptographySelfTestTests

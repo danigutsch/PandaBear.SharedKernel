@@ -1,4 +1,4 @@
-namespace SharedKernel.Custody.Tests;
+namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>Proves how a credential name is resolved: the environment first, then its mapped source, and only when a command asks.</summary>
 public sealed class SiteCustodyTests

@@ -1,4 +1,4 @@
-using SharedKernel.Processes.Tests;
+using SharedKernel.Processes.Tests.Component;
 
 namespace SharedKernel.Testing.Tests;
 

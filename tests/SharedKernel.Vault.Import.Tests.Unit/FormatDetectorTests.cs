@@ -1,7 +1,7 @@
 using SharedKernel.Testing;
-using SharedKernel.VaultManager.Tool.Tests.Formats;
+using SharedKernel.VaultManager.Tool.Tests.Component.Formats;
 
-namespace SharedKernel.Vault.Import.Tests;
+namespace SharedKernel.Vault.Import.Tests.Unit;
 
 /// <summary>Tests that the format detector classifies vault files by content.</summary>
 public sealed class FormatDetectorTests : IDisposable

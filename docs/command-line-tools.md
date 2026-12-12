@@ -10,7 +10,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   and the [pack target](https://learn.microsoft.com/nuget/reference/msbuild-targets#pack-target). Choose an unprefixed command name that is distinct from SDK commands.
 - Executable tools live under `tools/` and libraries, analyzers, and generators under `src/SharedKernel`, whatever they
   do and whoever consumes them. `SharedKernel.Testing.CodeFixRunner` is a `PackAsTool` project, so it stays in `tools/`
-  beside the analyzers it applies; its test project is `tests/SharedKernel.Testing.CodeFixRunner.Tests`.
+  beside the analyzers it applies; its test project is `tests/SharedKernel.Testing.CodeFixRunner.Tests.Component`.
 - Candidates pack the tools named in `PackPlanner.PackagedTools`. A convention test requires every
   `PackAsTool` project in that list, except `SharedKernel.VaultManager.Tool`, which candidates do not ship.
 - `SharedKernel.CI.Tool` and `SharedKernel.RepoConfig.Tool` also run from source before a candidate exists. CI builds

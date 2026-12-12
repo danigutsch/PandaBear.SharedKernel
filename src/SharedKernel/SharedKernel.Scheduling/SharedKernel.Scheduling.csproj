@@ -18,7 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Scheduling.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Scheduling.Tests.Unit" />
     </ItemGroup>
 
 </Project>

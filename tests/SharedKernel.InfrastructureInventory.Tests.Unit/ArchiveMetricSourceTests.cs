@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Checks the archive metric contract independently of parsing or deployment.</summary>
 public sealed class ArchiveMetricSourceTests

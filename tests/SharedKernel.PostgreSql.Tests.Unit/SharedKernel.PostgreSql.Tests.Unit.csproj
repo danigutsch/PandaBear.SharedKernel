@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.PostgreSql.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.PostgreSql.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

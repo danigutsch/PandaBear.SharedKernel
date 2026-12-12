@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace SharedKernel.Mediator.Benchmarks.Tests;
+namespace SharedKernel.Mediator.Benchmarks.Tests.Unit;
 
 /// <summary>Creates and runs regression workloads at small source counts for the workload tests.</summary>
 internal static class WorkloadRuns

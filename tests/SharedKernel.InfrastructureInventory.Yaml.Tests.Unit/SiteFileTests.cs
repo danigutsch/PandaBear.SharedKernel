@@ -1,7 +1,7 @@
 using System.Text;
 using SharedKernel.Testing;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the bounded UTF-8 site reader used by both command-line entry points.</summary>
 public sealed class SiteFileTests

@@ -1,6 +1,6 @@
 using SharedKernel.Results;
 
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Checks retention against conflicting devices, host resources and credentials through the inventory validator.</summary>
 public sealed class RetainedSyncthingDeclarationTests

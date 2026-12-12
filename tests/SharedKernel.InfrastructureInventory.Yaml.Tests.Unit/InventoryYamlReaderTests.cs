@@ -1,6 +1,6 @@
 using SharedKernel.Results;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the public reader with synthetic site documents.</summary>
 public sealed class InventoryYamlReaderTests

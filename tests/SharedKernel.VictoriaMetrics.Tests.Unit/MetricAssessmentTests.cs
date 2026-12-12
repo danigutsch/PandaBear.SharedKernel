@@ -1,4 +1,4 @@
-namespace SharedKernel.VictoriaMetrics.Tests;
+namespace SharedKernel.VictoriaMetrics.Tests.Unit;
 
 /// <summary>Exercises the boundaries that decide whether a native observation is fit to report.</summary>
 public sealed class MetricAssessmentTests

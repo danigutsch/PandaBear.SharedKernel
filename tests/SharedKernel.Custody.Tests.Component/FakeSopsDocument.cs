@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using SharedKernel.ConfigurationFiles.Yaml;
 
-namespace SharedKernel.Custody.Tests;
+namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>
 /// The plaintext tree that the fake sops keeps: a plain scalar that spells <c>true</c>, <c>false</c>, a null or a number is typed, a quoted one stays

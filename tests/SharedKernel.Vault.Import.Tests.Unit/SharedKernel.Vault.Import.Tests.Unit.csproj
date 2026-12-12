@@ -2,13 +2,13 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.Vault.Import.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.Vault.Import.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>
-        <Using Include="SharedKernel.SecretScanning.Tests" />
+        <Using Include="SharedKernel.SecretScanning.Tests.Unit" />
         <Using Include="SharedKernel.Testing.Assertions" />
-        <Using Include="SharedKernel.Vault.Tests" />
+        <Using Include="SharedKernel.Vault.Tests.Unit" />
         <Using Include="Xunit" />
     </ItemGroup>
 
@@ -26,16 +26,16 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\SharedKernel.SecretScanning.Tests\Fixture.cs" Link="Fixtures\Fixture.cs" />
-        <Compile Include="..\SharedKernel.VaultManager.Tool.Tests\Formats\FormatSamples.cs" Link="Fixtures\FormatSamples.cs" />
-        <Compile Include="..\SharedKernel.Vault.Tests\TestZip.cs" Link="Fixtures\TestZip.cs" />
-        <None Include="..\SharedKernel.Vault.Bitwarden.Tests\Fixtures\bitwarden-csv\individual.csv" Link="Fixtures\bitwarden-csv\individual.csv" CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\SharedKernel.Vault.Bitwarden.Tests\Fixtures\bitwarden-csv\organization.csv" Link="Fixtures\bitwarden-csv\organization.csv" CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\SharedKernel.Vault.Bitwarden.Tests\Fixtures\bitwarden\full.json" Link="Fixtures\bitwarden\full.json" CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\SharedKernel.Vault.Bitwarden.Tests\Fixtures\bitwarden\protected-pbkdf2.json" Link="Fixtures\bitwarden\protected-pbkdf2.json" CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\SharedKernel.Vault.Keeper.Tests\Fixtures\keeper\commander.json" Link="Fixtures\keeper\commander.json" CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\SharedKernel.Vault.Keeper.Tests\Fixtures\keeper\web.csv" Link="Fixtures\keeper\web.csv" CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\SharedKernel.Vault.Keeper.Tests\Fixtures\keeper\web.json" Link="Fixtures\keeper\web.json" CopyToOutputDirectory="PreserveNewest" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\Fixture.cs" Link="Fixtures\Fixture.cs" />
+        <Compile Include="..\SharedKernel.VaultManager.Tool.Tests.Component\Formats\FormatSamples.cs" Link="Fixtures\FormatSamples.cs" />
+        <Compile Include="..\SharedKernel.Vault.Tests.Unit\TestZip.cs" Link="Fixtures\TestZip.cs" />
+        <None Include="..\SharedKernel.Vault.Bitwarden.Tests.Unit\Fixtures\bitwarden-csv\individual.csv" Link="Fixtures\bitwarden-csv\individual.csv" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Bitwarden.Tests.Unit\Fixtures\bitwarden-csv\organization.csv" Link="Fixtures\bitwarden-csv\organization.csv" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Bitwarden.Tests.Unit\Fixtures\bitwarden\full.json" Link="Fixtures\bitwarden\full.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Bitwarden.Tests.Unit\Fixtures\bitwarden\protected-pbkdf2.json" Link="Fixtures\bitwarden\protected-pbkdf2.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Keeper.Tests.Unit\Fixtures\keeper\commander.json" Link="Fixtures\keeper\commander.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Keeper.Tests.Unit\Fixtures\keeper\web.csv" Link="Fixtures\keeper\web.csv" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Keeper.Tests.Unit\Fixtures\keeper\web.json" Link="Fixtures\keeper\web.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

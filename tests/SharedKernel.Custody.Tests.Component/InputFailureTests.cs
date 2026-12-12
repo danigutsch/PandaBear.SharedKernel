@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.Text;
 
-namespace SharedKernel.Custody.Tests;
+namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>Proves which failures an input read reports, and that the diagnostic never carries a path.</summary>
 public sealed class InputFailureTests

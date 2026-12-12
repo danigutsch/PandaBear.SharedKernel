@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Loads the portable document site and public native roles used in exact field mutation checks.</summary>
 internal static class PaperlessArtifactFixture

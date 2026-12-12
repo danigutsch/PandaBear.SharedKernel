@@ -22,7 +22,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.AspNetCore.Authentication.Bff.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.Authentication.Bff.Tests.Component" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

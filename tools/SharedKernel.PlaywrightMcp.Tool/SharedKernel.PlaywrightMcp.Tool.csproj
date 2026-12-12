@@ -12,7 +12,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.PlaywrightMcp.Tool.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.PlaywrightMcp.Tool.Tests.Component" />
     </ItemGroup>
 
     <ItemGroup>

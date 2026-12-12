@@ -11,7 +11,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Vault.Bitwarden.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Vault.Bitwarden.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,6 +1,6 @@
 using SharedKernel.SiteAppHost.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Integration;
 
 /// <summary>Uses the shared CI peers or starts the native fixtures on first use by a standalone test run.</summary>
 public sealed class SyncthingFixture : IAsyncDisposable

@@ -1,5 +1,5 @@
 
-namespace SharedKernel.Custody.Tests;
+namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>Proves that every command of the tree gets the credentials options and that a refusal is reported without any value.</summary>
 public sealed class CustodyActionTests

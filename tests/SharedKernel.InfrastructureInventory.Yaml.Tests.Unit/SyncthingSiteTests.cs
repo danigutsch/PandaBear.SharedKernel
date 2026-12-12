@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the public site reader with two independently pinned file synchronization nodes.</summary>
 public sealed class SyncthingSiteTests

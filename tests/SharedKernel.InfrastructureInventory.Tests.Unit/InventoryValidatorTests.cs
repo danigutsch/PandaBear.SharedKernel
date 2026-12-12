@@ -1,7 +1,7 @@
 using SharedKernel.Results;
-using static SharedKernel.InfrastructureInventory.Tests.InventoryFixture;
+using static SharedKernel.InfrastructureInventory.Tests.Unit.InventoryFixture;
 
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Exercises the provider-neutral inventory against synthetic input.</summary>
 public sealed class InventoryValidatorTests

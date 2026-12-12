@@ -4,9 +4,9 @@
   "qualityBuild": {
     "governedPackageIdPrefix": "PandaBear.SharedKernel.",
     "projects": [
-      "tests/SharedKernel.RepoConfig.Tests/SharedKernel.RepoConfig.Tests.csproj",
-      "tests/SharedKernel.Repository.Tests/SharedKernel.Repository.Tests.csproj",
-      "tests/SharedKernel.Style.Analyzers.Tests/SharedKernel.Style.Analyzers.Tests.csproj"
+      "tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj",
+      "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj",
+      "tests/SharedKernel.Style.Analyzers.Tests.Unit/SharedKernel.Style.Analyzers.Tests.Unit.csproj"
     ]
   },
   "selection": {
@@ -25,7 +25,7 @@
       "src/SharedKernel/SharedKernel.Style.CodeFixes/*",
       "src/SharedKernel/SharedKernel.Testing.Analyzers/*",
       "src/SharedKernel/SharedKernel.Testing.CodeFixes/*",
-      "tests/SharedKernel.Style.Analyzers.Tests/*",
+      "tests/SharedKernel.Style.Analyzers.Tests.Unit/*",
       "tests/testconfig.json",
       "tests/xunit.runner.json"
     ],
@@ -67,9 +67,9 @@
           "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
           "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
           "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj",
-          "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj",
+          "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
-          "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj",
+          "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
           "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj"
         ]
       },
@@ -80,12 +80,12 @@
           "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
           "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
           "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj",
-          "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj",
-          "tests/SharedKernel.CI.Tests/SharedKernel.CI.Tests.csproj",
+          "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
+          "tests/SharedKernel.CI.Tests.Component/SharedKernel.CI.Tests.Component.csproj",
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
-          "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj",
+          "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
           "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
-          "tests/SharedKernel.Repository.Tests/SharedKernel.Repository.Tests.csproj"
+          "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj"
         ]
       }
     ]
@@ -117,9 +117,9 @@
         "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj",
         "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj",
         "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj",
-        "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj",
+        "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
         "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
-        "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj",
+        "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
         "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj"
       ],
       "service": {
@@ -131,9 +131,9 @@
           "tests/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration/SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION"],
           "tests/SharedKernel.ServiceRecovery.Tests.Integration/SharedKernel.ServiceRecovery.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION"],
           "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_SYNCTHING_CONNECTION"],
-          "tests/SharedKernel.Aspire.Hosting.Umami.Tests/SharedKernel.Aspire.Hosting.Umami.Tests.csproj": ["SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"],
+          "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"],
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
-          "tests/SharedKernel.EventSourcing.Npgsql.Tests/SharedKernel.EventSourcing.Npgsql.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
+          "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
           "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"]
         },
         "readyTimeoutSeconds": 600,
@@ -175,27 +175,25 @@
         ] },
         { "tests": "SharedKernel.ServiceRecovery.Tests.Integration", "covers": ["src/SharedKernel/SharedKernel.ServiceRecovery/*", "tools/SharedKernel.ServiceRecovery.Tool/*"] },
         { "tests": "SharedKernel.ServiceRecovery.Tool.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.ServiceRecovery/*"] },
-        { "tests": "SharedKernel.AspNetCore.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/*"] },
-        { "tests": "SharedKernel.AspNetCore.Tests", "covers": ["src/SharedKernel/SharedKernel.HttpCaching.AspNetCore/*"] },
-        { "tests": "SharedKernel.Aspire.Hosting.Tests", "covers": ["src/SharedKernel/SharedKernel.Aspire.Hosting.ClamAv/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Forgejo/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Grafana/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/*"] },
-        { "tests": "SharedKernel.AuditTrail.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.AuditTrail/*"] },
+        { "tests": "SharedKernel.AspNetCore.Analyzers.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/*"] },
+        { "tests": "SharedKernel.AspNetCore.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.HttpCaching.AspNetCore/*"] },
+        { "tests": "SharedKernel.Aspire.Hosting.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.Aspire.Hosting.ClamAv/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Forgejo/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Grafana/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/*", "src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/*"] },
+        { "tests": "SharedKernel.AuditTrail.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.AuditTrail/*"] },
         { "tests": "SharedKernel.DocumentRendering.Tests", "covers": ["src/SharedKernel/SharedKernel.DocumentRendering.Pdf/*", "src/SharedKernel/SharedKernel.DocumentRendering.Pdf.Chromium/*"] },
-        { "tests": "SharedKernel.Documentation.Tests", "covers": ["tools/SharedKernel.Documentation.Tool/*"] },
-        { "tests": "SharedKernel.Domain.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Domain/*"] },
-        { "tests": "SharedKernel.Domain.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Domain/*"] },
-        { "tests": "SharedKernel.EntityFrameworkCore.Sqlite.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Sqlite/*"] },
+        { "tests": "SharedKernel.Documentation.Tests.Unit", "covers": ["tools/SharedKernel.Documentation.Tool/*"] },
+        { "tests": "SharedKernel.Domain.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Domain/*"] },
+        { "tests": "SharedKernel.Domain.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing.Domain/*"] },
+        { "tests": "SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration", "covers": ["src/SharedKernel/SharedKernel.Testing.Sqlite/*"] },
         { "tests": "SharedKernel.EntityFrameworkCore.Tests", "covers": ["src/SharedKernel/SharedKernel.DispositionHold.EntityFrameworkCore/*", "src/SharedKernel/SharedKernel.DocumentWorkflow.EntityFrameworkCore/*", "src/SharedKernel/SharedKernel.EntityFrameworkCore.Npgsql/*", "src/SharedKernel/SharedKernel.Idempotency.EntityFrameworkCore/*", "src/SharedKernel/SharedKernel.IntegrationTesting/*", "src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore/*", "src/SharedKernel/SharedKernel.Testing.EntityFrameworkCore/*"] },
-        { "tests": "SharedKernel.MalwareScanning.ClamAv.Tests", "covers": ["src/SharedKernel/SharedKernel.MalwareScanning/*"] },
-        { "tests": "SharedKernel.Mediator.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Mediator/*"] },
-        { "tests": "SharedKernel.Mediator.PackageConsumptionTests", "covers": ["src/SharedKernel/SharedKernel.Mediator/*"] },
-        { "tests": "SharedKernel.Mediator.Tests", "covers": ["src/SharedKernel/SharedKernel.Mediator.Abstractions/*", "src/SharedKernel/SharedKernel.Testing.Mediator/*"] },
-        { "tests": "SharedKernel.Messaging.IntegrationEvents.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Messaging.IntegrationEvents/*"] },
-        { "tests": "SharedKernel.ObjectStorage.FileSystem.Tests", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
-        { "tests": "SharedKernel.ObjectStorage.S3.Tests", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
+        { "tests": "SharedKernel.MalwareScanning.ClamAv.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.MalwareScanning/*"] },
+        { "tests": "SharedKernel.Mediator.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Mediator/*"] },
+        { "tests": "SharedKernel.Mediator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Mediator.Abstractions/*", "src/SharedKernel/SharedKernel.Testing.Mediator/*"] },
+        { "tests": "SharedKernel.Messaging.IntegrationEvents.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Messaging.IntegrationEvents/*"] },
+        { "tests": "SharedKernel.ObjectStorage.FileSystem.Tests.Integration", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
+        { "tests": "SharedKernel.ObjectStorage.S3.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
         { "tests": "SharedKernel.Npgsql.Tests", "covers": ["src/SharedKernel/SharedKernel.IntegrationTesting/*"] },
-        { "tests": "SharedKernel.Observability.Tests", "covers": ["src/SharedKernel/SharedKernel.Observability.Npgsql/*"] },
-        { "tests": "SharedKernel.RepoConfig.Tests", "covers": [
-          "tools/SharedKernel.RepoConfig.Tool/*",
+        { "tests": "SharedKernel.Observability.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Observability.Npgsql/*"] },
+        { "tests": "SharedKernel.RepoConfig.Tool.Tests.Component", "covers": [
           "src/SharedKernel/SharedKernel.DevContainers/DevcontainerCliBootstrap.cs",
           "src/SharedKernel/SharedKernel.DevContainers/DevcontainerCliPins.cs",
           "src/SharedKernel/SharedKernel.DevContainers/DevcontainerProcess.cs",
@@ -361,14 +359,14 @@
           "src/SharedKernel/SharedKernel.Repositories/TextEncodingVerifier.cs",
           "src/SharedKernel/SharedKernel.Repositories/TrackedCheckRunner.cs"
         ] },
-        { "tests": "SharedKernel.Repository.Tests", "covers": ["src/SharedKernel/SharedKernel.CI/*", "tools/SharedKernel.CI.Tool/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
-        { "tests": "SharedKernel.Results.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Results/*"] },
-        { "tests": "SharedKernel.Style.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.Roslyn/*", "src/SharedKernel/SharedKernel.CodeAnalysis/*"] },
-        { "tests": "SharedKernel.Testing.Analyzers.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.CodeFixes/*"] },
-        { "tests": "SharedKernel.Testing.CodeFixRunner.Tests", "covers": ["src/SharedKernel/SharedKernel.CodeFixes.MSBuild/*"] },
-        { "tests": "SharedKernel.Testing.GeneratorTests", "covers": ["src/SharedKernel/SharedKernel.Testing/*"] },
+        { "tests": "SharedKernel.CI.Tool.Tests", "covers": ["src/SharedKernel/SharedKernel.CI/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
+        { "tests": "SharedKernel.Results.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Results/*"] },
+        { "tests": "SharedKernel.Style.Analyzers.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing.Roslyn/*", "src/SharedKernel/SharedKernel.CodeAnalysis/*"] },
+        { "tests": "SharedKernel.Testing.Analyzers.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing.CodeFixes/*"] },
+        { "tests": "SharedKernel.Testing.CodeFixRunner.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.CodeFixes.MSBuild/*"] },
+        { "tests": "SharedKernel.Testing.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing/*"] },
         { "tests": "SharedKernel.Testing.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.AI/*", "src/SharedKernel/SharedKernel.Testing.Assertions/*", "src/SharedKernel/SharedKernel.Testing.Data/*", "src/SharedKernel/SharedKernel.Testing.Http/*", "src/SharedKernel/SharedKernel.Testing.Logging/*", "src/SharedKernel/SharedKernel.Testing.MalwareScanning/*", "src/SharedKernel/SharedKernel.Testing.Messaging/*", "src/SharedKernel/SharedKernel.Testing.Playwright/*", "src/SharedKernel/SharedKernel.Testing.Roslyn/*", "src/SharedKernel/SharedKernel.Testing.Snapshots/*", "src/SharedKernel/SharedKernel.Testing.Web/*", "src/SharedKernel/SharedKernel.Testing.Xunit/*"] },
-        { "tests": "SharedKernel.Secrets.Tool.Tests", "covers": [
+        { "tests": "SharedKernel.Secrets.Tool.Tests.Component", "covers": [
           "src/SharedKernel/SharedKernel.Secrets/AgeEditSession.cs",
           "src/SharedKernel/SharedKernel.Secrets/BrowseOperation.cs",
           "src/SharedKernel/SharedKernel.Secrets/CheckRecipientsSettings.cs",
@@ -416,7 +414,7 @@
           "src/SharedKernel/SharedKernel.Secrets/VerifyOperation.cs",
           "src/SharedKernel/SharedKernel.Secrets/VerifySettings.cs"
         ] },
-        { "tests": "SharedKernel.VaultManager.Tool.Tests", "covers": [
+        { "tests": "SharedKernel.VaultManager.Tool.Tests.Component", "covers": [
           "src/SharedKernel/SharedKernel.Vault/Analysis/PasswordHealthReport.cs",
           "src/SharedKernel/SharedKernel.Vault/Attachments/AttachmentClassifier.cs",
           "src/SharedKernel/SharedKernel.Vault/Attachments/SafeArchive.cs",
@@ -468,28 +466,28 @@
           "src/SharedKernel/SharedKernel.Vault/Secrets/PlacementTargetKind.cs",
           "src/SharedKernel/SharedKernel.Vault/Secrets/SecretPlacer.cs"
         ] },
-        { "tests": "SharedKernel.Versioning.Tests", "covers": ["tools/SharedKernel.Versioning.Tool/*"] }
+        { "tests": "SharedKernel.Versioning.Tests.Component", "covers": ["tools/SharedKernel.Versioning.Tool/*"] }
       ]
     }
   },
   "mutation": {
     "strykerVersion": "5.2.0",
     "configFiles": [
-      "tests/SharedKernel.BuildingBlocks.Tests/stryker-config.json",
-      "tests/SharedKernel.Domain.Tests/stryker-config.json",
-      "tests/SharedKernel.EventSourcing.Tests/stryker-config.json",
-      "tests/SharedKernel.Idempotency.Abstractions.Tests/stryker-config.json",
+      "tests/SharedKernel.BuildingBlocks.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Domain.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.EventSourcing.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Idempotency.Abstractions.Tests.Unit/stryker-config.json",
       "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json",
-      "tests/SharedKernel.Mediator.Analyzers.Tests/stryker-config.json",
-      "tests/SharedKernel.Messaging.IntegrationEvents.CloudEvents.Tests/stryker-config.json",
-      "tests/SharedKernel.Messaging.IntegrationEvents.Tests/stryker-config.json",
-      "tests/SharedKernel.Observability.Tests/stryker-config.json",
-      "tests/SharedKernel.Results.AspNet.Tests/stryker-config.json",
-      "tests/SharedKernel.Results.GeneratorTests/stryker-config.json",
-      "tests/SharedKernel.Results.Tests/stryker-config.json",
-      "tests/SharedKernel.Secrets.Sops.Tests/stryker-config.json",
-      "tests/SharedKernel.Style.Analyzers.Tests/stryker-config.json",
-      "tests/SharedKernel.Testing.Analyzers.Tests/stryker-config.json"
+      "tests/SharedKernel.Mediator.Analyzers.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Messaging.IntegrationEvents.CloudEvents.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Messaging.IntegrationEvents.Tests.Component/stryker-config.json",
+      "tests/SharedKernel.Observability.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Results.AspNet.Tests.Component/stryker-config.json",
+      "tests/SharedKernel.Results.SourceGenerator.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Results.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Secrets.Sops.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Style.Analyzers.Tests.Unit/stryker-config.json",
+      "tests/SharedKernel.Testing.Analyzers.Tests.Unit/stryker-config.json"
     ],
     "shards": [
       { "name": "inventory-tool-1", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/A[a-t]*.cs", "**/B*.cs", "**/C*.cs"] },

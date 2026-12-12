@@ -1,0 +1,615 @@
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using SharedKernel.CI.Tool.Tests.Conventions;
+
+namespace SharedKernel.CI.Tool.Tests;
+
+/// <summary>Guards the text of the GitHub workflow files against changes that would break the CI contract.</summary>
+public sealed class WorkflowContractTests
+{
+    [Fact]
+    public void Documentation_only_validation_avoids_bootstrap_tests_and_full_solution_formatting()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var quality = workflow.Split("  repository-quality:", StringSplitOptions.None)[1]
+            .Split("\n  validation-summary:", StringSplitOptions.None)[0];
+
+        // Assert
+        quality.ShouldContain("needs: selection", StringComparison.Ordinal);
+        quality.ShouldContain(
+            "if: needs.selection.outputs.build_required == 'true' && (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false')\n"
+                + "        run: bash setup-dev.sh",
+            StringComparison.Ordinal);
+        quality.ShouldContain("if: needs.selection.outputs.build_required == 'true'\n        run: |\n          dotnet test", StringComparison.Ordinal);
+        quality.ShouldContain(
+            "if: needs.selection.outputs.build_required == 'true' && github.event_name != 'pull_request'\n        run: dotnet format",
+            StringComparison.Ordinal);
+        quality.ShouldContain("if: needs.selection.outputs.build_required == 'false'\n        uses: ./.github/actions/setup-dotnet-tool", StringComparison.Ordinal);
+        quality.ShouldContain("project: tools/SharedKernel.Documentation.Tool", StringComparison.Ordinal);
+        quality.ShouldContain("-- verify --config docs/architecture/generated-diagrams.json\n", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Pull_request_formatting_uses_the_selection_artifact_and_rechecks_the_checkout()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var quality = WorkflowJobs.Read(workflow, "repository-quality");
+
+        // Assert
+        quality.ShouldContain("          fetch-depth: 0\n", StringComparison.Ordinal);
+        quality.ShouldContain("          name: selection-and-reasons\n          path: TestResults/selection\n", StringComparison.Ordinal);
+        quality.ShouldContain(
+            "if: needs.selection.outputs.build_required == 'true' && github.event_name == 'pull_request'\n"
+                + "        run: dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- verify-format",
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Source_build_builds_each_source_runnable_tool_from_the_src_and_tools_cone_and_runs_it_from_outside()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var buildProperties = XDocument.Load(Path.Combine(root, "Directory.Build.props"));
+
+        // Act
+        var job = WorkflowJobs.Read(workflow, "source-build");
+        var checkouts = workflow.Split('\n')
+            .Select(static line => line.Trim())
+            .Where(static line => line.StartsWith("- uses: actions/checkout@", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var lockedRestoreConditions = buildProperties.Descendants("PropertyGroup")
+            .Where(static group => group.Elements("RestoreLockedMode").Any(static mode => mode.Value == "true"))
+            .Select(static group => (string?)group.Attribute("Condition") ?? string.Empty)
+            .ToArray();
+
+        // Assert
+        var checkout = checkouts.ShouldHaveSingleItem();
+        job.ShouldContain("    needs: selection\n    if: needs.selection.outputs.build_required == 'true'\n", StringComparison.Ordinal);
+        job.ShouldContain("        os: [ubuntu-latest, windows-latest]\n        tool: [SharedKernel.CI.Tool, SharedKernel.RepoConfig.Tool]\n", StringComparison.Ordinal);
+        job.ShouldContain(
+            "      " + checkout + "\n        with:\n          path: source-build\n          persist-credentials: false\n"
+                + "          sparse-checkout: |\n            src\n            tools\n          sparse-checkout-cone-mode: true\n      - uses:",
+            StringComparison.Ordinal);
+        job.ShouldContain("          global-json-file: source-build/global.json\n", StringComparison.Ordinal);
+        job.ShouldNotContain("./.github/actions/", StringComparison.Ordinal, "The sparse checkout has no .github folder, so a local action cannot run.");
+        job.ShouldContain(
+            "        working-directory: source-build\n        shell: bash\n        env:\n          TOOL: ${{ matrix.tool }}\n"
+                + "        run: dotnet build \"tools/$TOOL\" -c Release\n",
+            StringComparison.Ordinal);
+        job.ShouldContain(
+            "      - name: Run the tool from outside its checkout\n        shell: bash\n        env:\n          TOOL: ${{ matrix.tool }}\n"
+                + "        run: dotnet run --project \"source-build/tools/$TOOL\" -c Release --no-build -- --help\n",
+            StringComparison.Ordinal);
+        lockedRestoreConditions.ShouldContain(
+            static condition => condition.Contains("'$(GITHUB_ACTIONS)' == 'true'", StringComparison.Ordinal),
+            "The build step restores in locked mode because GitHub Actions sets GITHUB_ACTIONS.");
+    }
+
+    [Fact]
+    public void Selection_feeds_one_validate_job_per_slice_with_selected_test_projects()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var selection = WorkflowJobs.Read(workflow, "selection");
+        var validate = WorkflowJobs.Read(workflow, "validate");
+
+        // Assert
+        selection.ShouldContain(
+            "      build_required: ${{ steps.selection.outputs.build_required }}\n"
+                + "      full_validation: ${{ steps.selection.outputs.full_validation }}\n"
+                + "      matrix: ${{ steps.selection.outputs.matrix }}\n",
+            StringComparison.Ordinal);
+        validate.ShouldContain("    if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.matrix != '[]'\n", StringComparison.Ordinal);
+        validate.ShouldContain("        slice: ${{ fromJSON(needs.selection.outputs.matrix) }}\n", StringComparison.Ordinal);
+        validate.ShouldContain("          SLICE: ${{ matrix.slice }}\n", StringComparison.Ordinal);
+        validate.ShouldContain(
+            "dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" run --slice \"$SLICE\" --coverage"
+                + " --install-playwright --playwright-dependencies --github-summary \"$GITHUB_STEP_SUMMARY\"\n",
+            StringComparison.Ordinal);
+        validate.ShouldContain("          name: validation-${{ matrix.slice }}-evidence\n          path: TestResults/selection/execution-${{ matrix.slice }}/**\n", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Coverage_gate_verifies_the_changed_code_of_pull_requests_and_the_summary_requires_it()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var gate = WorkflowJobs.Read(workflow, "coverage-gate");
+        var summary = WorkflowJobs.Read(workflow, "validation-summary");
+
+        // Assert
+        gate.ShouldContain("    needs:\n      - selection\n      - validate\n    if: ${{ github.event_name == 'pull_request' && needs.validate.result == 'success' }}\n", StringComparison.Ordinal);
+        gate.ShouldContain("          name: selection-and-reasons\n          path: TestResults/selection\n", StringComparison.Ordinal);
+        gate.ShouldContain(
+            "SYMBOL_SOLUTION: ${{ needs.selection.outputs.full_validation == 'false' && 'TestResults/selection/affected.build.slnf' || 'SharedKernel.slnx' }}",
+            StringComparison.Ordinal);
+        gate.ShouldContain("          dotnet restore \"$SYMBOL_SOLUTION\" --locked-mode\n          dotnet build \"$SYMBOL_SOLUTION\" -c Release --no-restore", StringComparison.Ordinal);
+        gate.ShouldContain("dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage record-symbols\n", StringComparison.Ordinal);
+        gate.ShouldContain(
+            "dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage verify --report artifacts"
+                + " --base \"$BASE_SHA\" --symbols TestResults/symbol-evidence.json\n",
+            StringComparison.Ordinal);
+        gate.ShouldContain("          pattern: validation-*-evidence\n", StringComparison.Ordinal);
+        summary.ShouldContain("          COVERAGE_RESULT: ${{ needs.coverage-gate.result }}\n", StringComparison.Ordinal);
+        summary.ShouldContain(
+            "if [[ \"$EVENT_NAME\" == pull_request && \"$MATRIX\" != '[]' ]]; then\n"
+                + "              test \"$COVERAGE_RESULT\" = success || exit 1\n",
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_build_checks_governed_literals_after_compiling_the_required_projects()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var quality = WorkflowJobs.Read(workflow, "repository-quality");
+
+        // Assert
+        quality.ShouldContain(
+            "      - name: Check governed literals against every library of the solution build\n"
+                + "        if: needs.selection.outputs.build_required == 'true'\n"
+                + "        run: dotnet test --project tests/SharedKernel.Style.Analyzers.Tests.Unit/SharedKernel.Style.Analyzers.Tests.Unit.csproj -c Release --no-build --no-restore --explicit only\n",
+            StringComparison.Ordinal);
+        var governedCheck = quality.IndexOf("--explicit only", StringComparison.Ordinal);
+        quality.IndexOf("run: bash setup-dev.sh", StringComparison.Ordinal).ShouldBeInRange(0, governedCheck - 1);
+        quality.IndexOf("dotnet build TestResults/selection/quality.build.slnf", StringComparison.Ordinal).ShouldBeInRange(0, governedCheck - 1);
+    }
+
+    [Fact]
+    public void Repository_quality_enforces_the_production_metrics_policy()
+    {
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var quality = WorkflowJobs.Read(workflow, "repository-quality");
+
+        quality.ShouldContain("git ls-files 'src/**/*.csproj' 'tools/**/*.csproj'", StringComparison.Ordinal);
+        quality.ShouldContain(".buildProjects[] | select(startswith(\"src/\") or startswith(\"tools/\"))", StringComparison.Ordinal);
+        quality.ShouldContain("-- scan \"$inventory\" .config/code-metrics/targets.json .config/code-metrics/allowances TestResults/code-metrics", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Repository_quality_restores_the_whole_solution_before_a_selective_build_and_lock_checks()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var quality = WorkflowJobs.Read(workflow, "repository-quality");
+
+        // Assert
+        quality.ShouldContain(
+            "      - name: Verify lock coverage of the lock-free libraries\n"
+                + "        if: needs.selection.outputs.build_required == 'true'\n"
+                + "        run: dotnet run --project tools/SharedKernel.Versioning.Tool -c Release --no-build --no-restore -- verify-lock-coverage\n",
+            StringComparison.Ordinal,
+            "A whole-solution restore creates obj/project.assets.json for every lock-free library.");
+        quality.ShouldContain(
+            "if: needs.selection.outputs.build_required == 'true' && github.event_name == 'pull_request' && needs.selection.outputs.full_validation == 'false'\n"
+                + "        run: |\n"
+                + "          dotnet restore SharedKernel.slnx --locked-mode\n"
+                + "          dotnet build TestResults/selection/quality.build.slnf -c Release --no-restore\n",
+            StringComparison.Ordinal);
+        var lockedRestore = quality.IndexOf("dotnet restore SharedKernel.slnx --locked-mode", StringComparison.Ordinal);
+        var verifyLocks = quality.IndexOf("-- verify-lock-coverage", StringComparison.Ordinal);
+        quality.IndexOf("path: TestResults/selection", StringComparison.Ordinal).ShouldBeInRange(0, lockedRestore - 1);
+        quality.IndexOf("run: bash setup-dev.sh", StringComparison.Ordinal).ShouldBeInRange(0, verifyLocks - 1);
+        lockedRestore.ShouldBeLessThan(verifyLocks);
+    }
+
+    [Fact]
+    public void Validation_summary_requires_the_source_build_whenever_a_build_is_required()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var summary = WorkflowJobs.Read(workflow, "validation-summary");
+        var needs = summary.Split('\n')
+            .Select(static line => line.Trim())
+            .ShouldHaveSingleItem(static line => line.StartsWith("needs: [", StringComparison.Ordinal))["needs: [".Length..^1]
+            .Split(", ");
+
+        // Assert
+        needs.ShouldContain("source-build");
+        needs.ShouldContain("validate");
+        summary.ShouldContain("          SOURCE_BUILD_RESULT: ${{ needs.source-build.result }}\n", StringComparison.Ordinal);
+        summary.ShouldContain(
+            "if [[ \"$BUILD_REQUIRED\" == true ]]; then\n"
+                + "            if [[ \"$MATRIX\" == '[]' ]]; then\n"
+                + "              test \"$VALIDATE_RESULT\" = skipped || exit 1\n"
+                + "            else\n"
+                + "              test \"$VALIDATE_RESULT\" = success || exit 1\n"
+                + "            fi\n"
+                + "            test \"$SOURCE_BUILD_RESULT\" = success || exit 1\n",
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("tools/SharedKernel.CI.Tool", "select")]
+    [InlineData("tools/SharedKernel.CI.Tool", "stage-candidate")]
+    [InlineData("tools/SharedKernel.Versioning.Tool", "calculate")]
+    [InlineData("tools/SharedKernel.Versioning.Tool", "create-candidate")]
+    [InlineData("tools/SharedKernel.Versioning.Tool", "consume-candidate")]
+    [InlineData("tools/SharedKernel.Documentation.Tool", "verify")]
+    public void Active_ci_delegates_repository_operations_to_existing_dotnet_tools(string project, string command)
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+
+        // Act
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"))
+            .Replace("\\\n", string.Empty, StringComparison.Ordinal);
+        var commands = workflow.Split('\n').Select(static line => string.Join(' ', line.Trim()
+            .Replace("run: ", string.Empty, StringComparison.Ordinal).Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+
+        // Assert
+        commands.ShouldContain(line => line.StartsWith("dotnet run --project " + project + " ", StringComparison.Ordinal)
+            && line.Contains("-- " + command, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Reusable_workflows_take_no_secrets_declare_job_permissions_and_keep_inputs_out_of_scripts()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var files = Directory.GetFiles(Path.Combine(root, ".github", "workflows"), "*-reusable.yml");
+
+        // Act
+        List<string> violations = [];
+        foreach (var file in files)
+        {
+            var name = Path.GetFileName(file);
+            var lines = File.ReadAllText(file).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+            var jobsStart = Array.IndexOf(lines, "jobs:");
+            var jobKeys = lines.Skip(jobsStart + 1).TakeWhile(static line => line.Length == 0 || line.AsSpan().StartsWith(' ')).Where(static line => line.StartsWith("  ", StringComparison.Ordinal) && !line.StartsWith("   ", StringComparison.Ordinal) && line.AsSpan().EndsWith(':')).Select(static line => line.Trim().TrimEnd(':')).ToArray();
+            var workflow = string.Join('\n', lines);
+            if (workflow.Contains("secrets:", StringComparison.Ordinal))
+            {
+                violations.Add(name + ": declares or passes secrets");
+            }
+
+            foreach (var key in jobKeys)
+            {
+                if (!WorkflowJobs.Read(workflow, key).Contains("\n    permissions:\n", StringComparison.Ordinal))
+                {
+                    violations.Add(name + ": job " + key + " has no explicit permissions");
+                }
+            }
+
+            for (var index = 0; index < lines.Length; index++)
+            {
+                var line = lines[index];
+                if (line.Contains("uses: actions/checkout@", StringComparison.Ordinal)
+                    && !lines.Skip(index + 1).TakeWhile(static next => !next.TrimStart().StartsWith("- ", StringComparison.Ordinal) && !next.TrimStart().StartsWith("uses:", StringComparison.Ordinal) && !next.TrimStart().StartsWith("run:", StringComparison.Ordinal)).Any(static next => next.Trim() == "persist-credentials: false"))
+                {
+                    violations.Add(name + ": checkout at line " + (index + 1) + " keeps credentials");
+                }
+
+                if (line.TrimStart().StartsWith("run:", StringComparison.Ordinal))
+                {
+                    var indent = line.Length - line.TrimStart().Length;
+                    var block = line.TrimEnd().AsSpan().EndsWith('|') || line.TrimEnd().AsSpan().EndsWith('>')
+                        ? lines.Skip(index + 1).TakeWhile(next => next.Length == 0 || next.Length - next.TrimStart().Length > indent)
+                        : [line];
+                    if (block.Any(static text => text.Contains("${{ inputs.", StringComparison.Ordinal)))
+                    {
+                        violations.Add(name + ": run block at line " + (index + 1) + " interpolates an input");
+                    }
+                }
+            }
+        }
+
+        // Assert
+        files.ShouldNotBeEmpty();
+        violations.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Pull_request_metadata_reaches_the_ci_tool_only_through_the_event_file()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "pr-metadata-reusable.yml"));
+        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "pr-metadata.yml"));
+
+        // Act
+        var job = WorkflowJobs.Read(workflow, "metadata");
+
+        // Assert
+        job.ShouldContain(
+            "        run: dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- verify-commit-message --event \"$GITHUB_EVENT_PATH\"\n",
+            StringComparison.Ordinal);
+        caller.ShouldContain("    uses: ./.github/workflows/pr-metadata-reusable.yml\n", StringComparison.Ordinal);
+        caller.ShouldNotContain("secrets:", StringComparison.Ordinal);
+        workflow.ShouldNotContain("github.event.pull_request.title", StringComparison.Ordinal);
+        workflow.ShouldNotContain("github.event.pull_request.body", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Prerelease_pruning_runs_only_on_dispatch_previews_by_default_and_grants_write_only_to_its_job()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "prune-prereleases.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        // Act
+        var trigger = workflow[workflow.IndexOf("\non:\n", StringComparison.Ordinal)..workflow.IndexOf("\npermissions:", StringComparison.Ordinal)];
+        var job = WorkflowJobs.Read(workflow, "prune");
+        var script = job[job.IndexOf("        run: |\n", StringComparison.Ordinal)..];
+
+        // Assert
+        trigger.ShouldStartWith("\non:\n  workflow_dispatch:\n", StringComparison.Ordinal);
+        trigger.Split('\n').Count(static line => line.StartsWith("  ", StringComparison.Ordinal) && !line.StartsWith("   ", StringComparison.Ordinal))
+            .ShouldBe(1, "workflow_dispatch is the only trigger.");
+        workflow.ShouldContain("\n        type: boolean\n        default: false\n", StringComparison.Ordinal);
+        workflow.ShouldContain("\npermissions: {}\n", StringComparison.Ordinal);
+        job.ShouldContain("\n    permissions:\n      contents: write\n    steps:", StringComparison.Ordinal);
+        job.Split("GH_TOKEN").Length.ShouldBe(2, "Only the pruning step receives a token.");
+        job.ShouldContain("persist-credentials: false", StringComparison.Ordinal);
+        script.ShouldNotContain("${{", StringComparison.Ordinal);
+        script.ShouldContain("if [[ \"$APPLY\" == true ]]; then\n            args+=(--force)\n", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Candidate_source_verification_runs_only_for_the_canonical_main_push()
+    {
+        // Arrange
+        const string command = "verify-candidate-source-link";
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var candidate = WorkflowJobs.Read(workflow, "candidate");
+        var steps = candidate.Split("\n      - ", StringSplitOptions.None);
+        var pack = steps.ShouldHaveSingleItem(
+            static step => step.Contains("-- create-candidate ", StringComparison.Ordinal));
+        var verification = steps.ShouldHaveSingleItem(
+            step => step.Contains(command, StringComparison.Ordinal));
+        var condition = verification.Split('\n')
+            .Select(static line => line.TrimStart())
+            .ShouldHaveSingleItem(static line => line.StartsWith("if: ", StringComparison.Ordinal));
+        var predicates = condition["if: ".Length..]
+            .Replace("${{", string.Empty, StringComparison.Ordinal)
+            .Replace("}}", string.Empty, StringComparison.Ordinal)
+            .Split("&&", StringSplitOptions.TrimEntries)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        // Assert
+        workflow.Split(command, StringSplitOptions.None).Length.ShouldBe(2);
+        pack.ShouldContain(
+            "RECORD_SYMBOLS: " + condition["if: ".Length..], StringComparison.Ordinal);
+        predicates.ShouldBe([
+            "github.event_name == 'push'",
+            "github.ref == 'refs/heads/main'",
+            "github.repository == 'danigutsch/PandaBear.SharedKernel'"]);
+    }
+
+    [Fact]
+    public void Candidate_source_verification_runs_after_pack_and_before_retaining_archives()
+    {
+        // Arrange
+        const string packCommand = "-- create-candidate --version \"$PACKAGE_VERSION\"";
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var candidate = WorkflowJobs.Read(workflow, "candidate");
+        var steps = candidate.Split("\n      - ", StringSplitOptions.None);
+        var verification = steps.ShouldHaveSingleItem(static step =>
+            step.Contains("verify-candidate-source-link", StringComparison.Ordinal));
+        var packPosition = candidate.IndexOf(packCommand, StringComparison.Ordinal);
+        var inventoryPosition = candidate.IndexOf("test -s \"$candidate_directory/symbols.sha256\"", StringComparison.Ordinal);
+        var verificationPosition = candidate.IndexOf("verify-candidate-source-link", StringComparison.Ordinal);
+        var retainPosition = candidate.IndexOf("name: Retain candidate artifacts", StringComparison.Ordinal);
+
+        // Assert
+        candidate.ShouldContain("if [[ \"$RECORD_SYMBOLS\" == true ]]; then\n", StringComparison.Ordinal);
+        candidate.ShouldContain(packCommand + " --record-symbols\n", StringComparison.Ordinal);
+        candidate.ShouldContain(packCommand + "\n", StringComparison.Ordinal);
+        verification.ShouldContain("--symbols \"$candidate_directory/symbols.sha256\"", StringComparison.Ordinal);
+        verification.ShouldNotContain("sha256sum", StringComparison.Ordinal);
+        packPosition.ShouldBeGreaterThan(-1);
+        inventoryPosition.ShouldBeGreaterThan(packPosition);
+        verificationPosition.ShouldBeGreaterThan(inventoryPosition);
+        retainPosition.ShouldBeGreaterThan(verificationPosition);
+    }
+
+    [Fact]
+    public void Candidate_artifact_retains_exact_version_source_evidence_and_requires_success()
+    {
+        // Arrange
+        const string artifactRoot = "artifacts/api-compat/packages/${{ steps.version.outputs.package_version }}/";
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var candidate = WorkflowJobs.Read(workflow, "candidate");
+        var steps = candidate.Split("\n      - ", StringSplitOptions.None);
+        var retention = steps.ShouldHaveSingleItem(
+            static step => step.Contains("name: candidate-packages\n", StringComparison.Ordinal));
+
+        // Assert
+        retention.ShouldContain($"            {artifactRoot}symbols.sha256\n", StringComparison.Ordinal);
+        retention.ShouldContain($"            {artifactRoot}source-link-report.json\n", StringComparison.Ordinal);
+        retention.ShouldContain("          if-no-files-found: error\n", StringComparison.Ordinal);
+        retention.ShouldNotContain("        if:", StringComparison.Ordinal);
+        candidate.ShouldNotContain("continue-on-error:", StringComparison.Ordinal);
+        candidate.ShouldNotContain("|| true", StringComparison.Ordinal);
+        candidate.ShouldNotContain("set +e", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Published_candidate_dispatch_consumes_exact_artifacts_on_both_platforms_without_repacking()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var action = File.ReadAllText(Path.Combine(root, ".github", "actions", "read-published-candidate", "action.yml"));
+
+        // Act
+        var consumption = WorkflowJobs.Read(workflow, "published-candidate-consumption");
+        var steps = consumption.Split("\n      - ", StringSplitOptions.None);
+        var discovery = steps.ShouldHaveSingleItem(static step => step.Contains("uses: ./.github/actions/read-published-candidate", StringComparison.Ordinal));
+        var historicalCheckout = steps.ShouldHaveSingleItem(static step => step.Contains("ref: ${{ steps.candidate.outputs.library_revision }}", StringComparison.Ordinal));
+
+        // Assert
+        workflow.ShouldContain("&& inputs.candidate_version == ''", StringComparison.Ordinal);
+        consumption.ShouldContain("os: [ubuntu-latest, windows-latest]", StringComparison.Ordinal);
+        discovery.ShouldContain("version: ${{ inputs.candidate_version }}", StringComparison.Ordinal);
+        discovery.ShouldContain("directory: published-candidate", StringComparison.Ordinal);
+        Array.IndexOf(steps, discovery).ShouldBeLessThan(Array.IndexOf(steps, historicalCheckout));
+        action.ShouldContain("CANDIDATE_VERSION: ${{ inputs.version }}", StringComparison.Ordinal);
+        action.ShouldContain(
+            "if ($env:CANDIDATE_VERSION -cnotmatch '^[0-9]+\\.[0-9]+\\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*$')", StringComparison.Ordinal);
+        action.ShouldContain("--repo $env:GITHUB_REPOSITORY --json isPrerelease,assets\n", StringComparison.Ordinal);
+        action.ShouldContain("if ($release.isPrerelease -ne $true)", StringComparison.Ordinal);
+        action.ShouldContain("--dir $directory --pattern candidate.json\n", StringComparison.Ordinal);
+        action.Split("--pattern").Length.ShouldBe(2, "Only candidate.json is downloaded; stage-candidate downloads and verifies the packages.");
+        action.ShouldContain("$candidate.packageVersion -cne $env:CANDIDATE_VERSION", StringComparison.Ordinal);
+        action.ShouldContain("Compare-Object $expectedAssets $actualAssets -CaseSensitive", StringComparison.Ordinal);
+        action.Split("GH_TOKEN").Length.ShouldBe(2, "Only the manifest discovery action receives a token.");
+        consumption.ShouldNotContain("GH_TOKEN", StringComparison.Ordinal);
+        consumption.ShouldContain("project: tools/SharedKernel.CI.Tool\n", StringComparison.Ordinal);
+        consumption.ShouldContain("project: tools/SharedKernel.Versioning.Tool\n", StringComparison.Ordinal);
+        consumption.ShouldContain(
+            "-- stage-candidate --pin $manifest --library-root . --output $feed --repository $env:GITHUB_REPOSITORY\n", StringComparison.Ordinal);
+        consumption.ShouldContain("-- consume-candidate --candidate $staged --output $evidence --aot\n", StringComparison.Ordinal);
+        consumption.ShouldNotContain("Verify exact clean source revision", StringComparison.Ordinal);
+        consumption.ShouldNotContain("-- create-candidate", StringComparison.Ordinal);
+        consumption.ShouldContain("if: always()", StringComparison.Ordinal);
+        consumption.ShouldContain("published-candidate/consumption.json", StringComparison.Ordinal);
+        workflow.ShouldContain("test \"$PUBLISHED_CANDIDATE_RESULT\" = success", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Published_candidate_comparison_requires_explicit_versions_and_retains_evidence()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var comparison = WorkflowJobs.Read(workflow, "published-candidate-comparison");
+        var selection = WorkflowJobs.Read(workflow, "selection");
+        var consumption = WorkflowJobs.Read(workflow, "published-candidate-consumption");
+        var summary = WorkflowJobs.Read(workflow, "validation-summary");
+
+        // Assert
+        workflow.ShouldContain("      baseline_candidate_version:\n", StringComparison.Ordinal);
+        selection.ShouldContain("inputs.candidate_version == '' && inputs.baseline_candidate_version == ''", StringComparison.Ordinal);
+        comparison.ShouldContain("github.event_name == 'workflow_dispatch' && inputs.candidate_version != '' && inputs.baseline_candidate_version != ''", StringComparison.Ordinal);
+        comparison.ShouldContain("inputs.candidate_version != inputs.baseline_candidate_version", StringComparison.Ordinal);
+        consumption.ShouldContain("inputs.candidate_version != inputs.baseline_candidate_version", StringComparison.Ordinal);
+        comparison.ShouldContain("ref: ${{ github.sha }}", StringComparison.Ordinal);
+        comparison.Split("uses: ./.github/actions/read-published-candidate", StringSplitOptions.None).Length.ShouldBe(3);
+        comparison.ShouldContain("ref: ${{ steps.baseline.outputs.library_revision }}", StringComparison.Ordinal);
+        comparison.ShouldContain("ref: ${{ steps.candidate.outputs.library_revision }}", StringComparison.Ordinal);
+        comparison.ShouldContain("--root \"${source}\" --library-root \"${source}\"", StringComparison.Ordinal);
+        comparison.ShouldContain("0|3) test -s \"${report}\"", StringComparison.Ordinal);
+        comparison.ShouldContain("*) exit \"${status}\"", StringComparison.Ordinal);
+        comparison.ShouldContain("name: published-candidate-api-comparison", StringComparison.Ordinal);
+        comparison.ShouldContain("published-api-comparison/api-comparison.json", StringComparison.Ordinal);
+        comparison.ShouldContain("published-api-comparison/comparison-failure.txt", StringComparison.Ordinal);
+        comparison.ShouldNotContain("contents: write", StringComparison.Ordinal);
+        comparison.ShouldNotContain("GH_TOKEN", StringComparison.Ordinal);
+        summary.ShouldContain("PUBLISHED_BASELINE_VERSION: ${{ inputs.baseline_candidate_version }}", StringComparison.Ordinal);
+        summary.ShouldContain("PUBLISHED_COMPARISON_RESULT: ${{ needs.published-candidate-comparison.result }}", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Workflows_name_no_framework_or_runtime_version()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var files = Directory.GetFiles(Path.Combine(root, ".github", "workflows"), "*.yml");
+
+        // Act
+        var violations = files
+            .SelectMany(static file => File.ReadAllLines(file).Select((line, index) => (Name: Path.GetFileName(file), Line: index + 1, Text: line)))
+            .Where(static entry => Regex.IsMatch(entry.Text, @"--framework\b|dotnet-version:\s*\d|\bnet\d+\.\d+\b|\b\d+\.0\.x\b", RegexOptions.CultureInvariant))
+            .Select(static entry => entry.Name + ":" + entry.Line + ": " + entry.Text.Trim())
+            .ToArray();
+
+        // Assert
+        files.ShouldNotBeEmpty();
+        violations.ShouldBeEmpty("The repository's framework comes from RepositoryTargetFramework; workflows derive runtimes from it.");
+    }
+
+    [Fact]
+    public void The_setup_action_installs_the_runtime_of_an_older_framework()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var action = File.ReadAllText(Path.Combine(root, ".github", "actions", "setup-dotnet-tool", "action.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        // Act
+        var runtimeStep = action[action.IndexOf("id: framework", StringComparison.Ordinal)..];
+
+        // Assert
+        action.ShouldNotContain("dotnet-version: ${{ inputs.dotnet-version }}", StringComparison.Ordinal);
+        runtimeStep.ShouldContain("-getProperty:RepositoryTargetFramework", StringComparison.Ordinal);
+        runtimeStep.ShouldContain("dotnet --version", StringComparison.Ordinal);
+        runtimeStep.ShouldContain("-lt", StringComparison.Ordinal);
+        runtimeStep.ShouldContain("-getProperty:RepositoryTargetFramework | tail -n 1", StringComparison.Ordinal, "Banner lines before the property value must not hide it.");
+        runtimeStep.ShouldContain("exit 1", StringComparison.Ordinal, "A value that is not a framework moniker fails the setup instead of installing no runtime.");
+        runtimeStep.ShouldContain("steps.framework.outputs.runtime != ''", StringComparison.Ordinal);
+        runtimeStep.ShouldContain("dotnet-version: ${{ steps.framework.outputs.runtime }}", StringComparison.Ordinal);
+        runtimeStep.ShouldContain("actions/setup-dotnet@", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_preview_workflow_is_manual_and_scheduled_and_not_required()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "dotnet-preview.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var pins = File.ReadAllText(Path.Combine(root, ".github", "action-pins.json"));
+
+        // Act
+        var trigger = workflow[workflow.IndexOf("\non:\n", StringComparison.Ordinal)..workflow.IndexOf("\npermissions:", StringComparison.Ordinal)];
+        var uses = Regex.Matches(workflow, @"uses:\s*(\S+)", RegexOptions.CultureInvariant).Select(static match => match.Groups[1].Value).ToArray();
+
+        // Assert
+        trigger.ShouldContain("\n  schedule:\n", StringComparison.Ordinal);
+        trigger.ShouldContain("\n  workflow_dispatch:", StringComparison.Ordinal);
+        trigger.ShouldNotContain("pull_request", StringComparison.Ordinal);
+        trigger.ShouldNotContain("push:", StringComparison.Ordinal);
+        workflow.ShouldContain("\npermissions:\n  contents: read\n", StringComparison.Ordinal);
+        workflow.ShouldNotContain("write", StringComparison.Ordinal);
+        workflow.ShouldContain("releases-index.json", StringComparison.Ordinal);
+        workflow.ShouldContain("::notice::", StringComparison.Ordinal);
+        workflow.ShouldContain("-p:RestorePackagesWithLockFile=false", StringComparison.Ordinal);
+        workflow.ShouldContain("-p:RestoreLockedMode=false", StringComparison.Ordinal);
+        workflow.ShouldContain("-p:RepositoryTargetFramework=", StringComparison.Ordinal);
+        workflow.ShouldContain("dotnet-quality: preview", StringComparison.Ordinal);
+        workflow.ShouldContain("--dotnet-test --solution SharedKernel.slnx -c Release --no-build --no-restore", StringComparison.Ordinal,
+            "All preview test assemblies must borrow the same running services for the full solution invocation.");
+        workflow.ShouldNotContain("rm global.json", StringComparison.Ordinal, "global.json selects the Microsoft.Testing.Platform runner.");
+        workflow.ShouldContain("\"allowPrerelease\": true", StringComparison.Ordinal);
+        uses.ShouldNotBeEmpty();
+        uses.Where(use => !Regex.IsMatch(use, "@[0-9a-f]{40}$", RegexOptions.CultureInvariant) || !pins.Contains(use.Split('@')[0], StringComparison.Ordinal))
+            .ShouldBeEmpty("Every action is pinned to a full SHA listed in .github/action-pins.json.");
+    }
+}

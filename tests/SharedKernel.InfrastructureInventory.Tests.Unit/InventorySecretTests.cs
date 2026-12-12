@@ -1,6 +1,6 @@
 using SharedKernel.Results;
 
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Exercises declared SOPS access without opening encrypted files.</summary>
 public sealed class InventorySecretTests

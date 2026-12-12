@@ -266,7 +266,7 @@ remain unrestricted. Run the guard with:
 
 ```sh
 dotnet build SharedKernel.slnx -c Release --no-restore
-dotnet test --project tests/SharedKernel.Style.Analyzers.Tests/SharedKernel.Style.Analyzers.Tests.csproj -c Release --no-build --no-restore --explicit only
+dotnet test --project tests/SharedKernel.Style.Analyzers.Tests.Unit/SharedKernel.Style.Analyzers.Tests.Unit.csproj -c Release --no-build --no-restore --explicit only
 ```
 
 A reviewed compatibility exception adds a fourth nonempty justification column to a row naming

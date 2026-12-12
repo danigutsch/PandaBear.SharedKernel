@@ -1,4 +1,4 @@
-namespace SharedKernel.Mediator.Benchmarks.Tests;
+namespace SharedKernel.Mediator.Benchmarks.Tests.Unit;
 
 /// <summary>Builds baselines and measurements with chosen values for the gate and combiner tests.</summary>
 internal static class Baselines

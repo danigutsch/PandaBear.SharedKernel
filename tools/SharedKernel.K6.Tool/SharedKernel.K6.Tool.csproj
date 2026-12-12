@@ -13,7 +13,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.K6.Tool.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.K6.Tool.Tests.Component" />
     </ItemGroup>
 
     <ItemGroup>

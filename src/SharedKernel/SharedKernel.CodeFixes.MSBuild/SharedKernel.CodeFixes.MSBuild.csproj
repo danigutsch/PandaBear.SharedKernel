@@ -18,7 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Testing.CodeFixRunner.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Testing.CodeFixRunner.Tests.Component" />
     </ItemGroup>
 
     <ItemGroup>

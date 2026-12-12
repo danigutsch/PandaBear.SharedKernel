@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Proves that a string whose MAC is valid but whose parts have an impossible shape is still refused with the single refusal, and that the size bound applies to large but otherwise valid input.</summary>
 public sealed class BitwardenEncStringCraftedTests

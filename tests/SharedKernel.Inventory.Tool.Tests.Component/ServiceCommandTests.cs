@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Processes;
-using SharedKernel.InfrastructureInventory.Yaml.Tests;
+using SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 using static SharedKernel.Inventory.Tool.Tests.Component.InventoryCommandHarness;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;

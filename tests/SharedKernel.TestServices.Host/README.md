@@ -33,7 +33,7 @@ its selection provisioned.
 
 It stops the services and exits 0 when standard input ends or fails, or SIGTERM, SIGINT or SIGHUP arrives; a second signal ends it at
 once. `tests/README.md` describes how to run it by hand. Its tests are in `SharedKernel.Npgsql.Tests` (`ReadyFileTests`,
-`ShutdownRequestTests`, `SharedTestServicesTests`), and the Umami hand-over in `SharedKernel.Aspire.Hosting.Umami.Tests`.
+`ShutdownRequestTests`, `SharedTestServicesTests`), and the Umami hand-over in `SharedKernel.Aspire.Hosting.Umami.Tests.Integration`.
 
 The preview workflow invokes the built host with `--dotnet-test` followed by the normal test arguments. It passes the service values to the child process, streams the test output and returns its exit code. The host removes its containers when the suite passes or fails, and when a signal cancels it: it then ends the suite's process tree first and exits 1. `DotnetTestTests` covers the three outcomes with a stand-in suite.
 

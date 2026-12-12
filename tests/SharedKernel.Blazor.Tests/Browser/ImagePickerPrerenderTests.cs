@@ -6,7 +6,7 @@ namespace SharedKernel.Blazor.Tests.Browser;
 /// Tests what a prerendered edit page with image pickers sends: the first chosen page only, in the markup and in the persisted state,
 /// however many images are chosen, with every control disabled until the circuit starts.
 /// </summary>
-[Testing.TestScope(Testing.TestScope.Integration)]
+[Testing.TestScope(Testing.TestScope.Component)]
 public sealed class ImagePickerPrerenderTests
 {
     [Fact]

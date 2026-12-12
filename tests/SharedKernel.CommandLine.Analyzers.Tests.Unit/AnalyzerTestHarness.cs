@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using SharedKernel.Testing.Roslyn;
 
-namespace SharedKernel.CommandLine.Analyzers.Tests;
+namespace SharedKernel.CommandLine.Analyzers.Tests.Unit;
 
 /// <summary>Compiles test source against the default usings and runs the thin tool wrapper analyzer over it.</summary>
 internal static class AnalyzerTestHarness
@@ -38,7 +38,7 @@ internal static class AnalyzerTestHarness
         var library = Testing.Roslyn.AnalyzerTestHarness.CreateCompilation(
             source,
             DefaultUsings,
-            assemblyName: "SharedKernel.CommandLine.Analyzers.Tests.Dynamic");
+            assemblyName: "SharedKernel.CommandLine.Analyzers.Tests.Unit.Dynamic");
         var compilation = library.WithOptions(library.Options.WithOutputKind(outputKind));
         var errors = compilation.GetDiagnostics()
             .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)

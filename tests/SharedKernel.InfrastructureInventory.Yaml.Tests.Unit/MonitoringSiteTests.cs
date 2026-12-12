@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Verifies strict versioned YAML input for the native monitoring checks.</summary>
 public sealed class MonitoringSiteTests

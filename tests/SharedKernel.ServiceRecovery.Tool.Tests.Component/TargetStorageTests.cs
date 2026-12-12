@@ -1,4 +1,4 @@
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Checks that native storage recovery mutates only the identified transaction and empty target directories.</summary>
 public sealed class TargetStorageTests

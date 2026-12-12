@@ -1,4 +1,4 @@
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Owns the synthetic controller workspace while a test changes its marker or staging path.</summary>
 internal sealed class WorkspaceWitness : IDisposable

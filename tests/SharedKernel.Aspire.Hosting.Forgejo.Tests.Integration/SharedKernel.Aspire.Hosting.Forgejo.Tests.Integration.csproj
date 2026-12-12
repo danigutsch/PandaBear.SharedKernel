@@ -4,7 +4,7 @@
         <OutputType>Exe</OutputType>
         <!-- The test runner launches its AppHost in process. -->
         <ASPIRE_SUPPRESS_CLI_RUN_HOOK>true</ASPIRE_SUPPRESS_CLI_RUN_HOOK>
-        <RootNamespace>SharedKernel.Aspire.Hosting.Forgejo.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

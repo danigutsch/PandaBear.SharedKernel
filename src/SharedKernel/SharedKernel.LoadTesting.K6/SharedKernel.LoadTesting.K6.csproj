@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.LoadTesting.K6.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.LoadTesting.K6.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

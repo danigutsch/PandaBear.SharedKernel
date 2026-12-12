@@ -1,6 +1,6 @@
 using SharedKernel.ServiceRecovery.Testing;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tests.Integration;
 
 /// <summary>Exercises the production recovery command against two independently provisioned site deployments.</summary>
 public sealed class SiteRecoveryTests

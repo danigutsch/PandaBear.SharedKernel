@@ -1,6 +1,6 @@
 using System.CommandLine;
 
-namespace SharedKernel.Custody.Tests;
+namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>Runs a probe command under the credentials options and returns its transcript.</summary>
 internal static class CustodyProbe

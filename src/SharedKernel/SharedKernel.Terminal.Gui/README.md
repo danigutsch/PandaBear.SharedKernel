@@ -17,6 +17,6 @@ the window if it is too small. `TerminalDialogs.Confirm` defaults to Cancel. The
 runs it only after confirmation.
 
 Vault Manager uses these controls for review. The independent file-browser fixture in
-`SharedKernel.Terminal.Gui.Tests` uses the same primitives and test-only headless driver without referencing Vault
+`SharedKernel.Terminal.Gui.Tests.Unit` uses the same primitives and test-only headless driver without referencing Vault
 Manager. Test collections serialize Terminal.Gui applications within each test process and use a virtual clock,
 buffer-only ANSI driver, and fake clipboard.

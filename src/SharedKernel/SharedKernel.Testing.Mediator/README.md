@@ -28,8 +28,8 @@ The project now exposes `ReferenceDispatcherBuilder` and `ReferenceMediator` for
 
 ## See Also
 
-- `tests/SharedKernel.Mediator.Tests`
-- `tests/SharedKernel.Mediator.GeneratorTests`
+- `tests/SharedKernel.Mediator.Tests.Unit`
+- `tests/SharedKernel.Mediator.SourceGenerator.Tests.Unit`
 
 ## Package identity and availability
 

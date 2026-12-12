@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>SharedKernel.Vault.Tests.Unit</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="SharedKernel.SecretScanning.Tests.Unit" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault\SharedKernel.Vault.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\Bech32Reference.cs" Link="SecretScanning\Bech32Reference.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\Bip39Reference.cs" Link="SecretScanning\Bip39Reference.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\Crc32Reference.cs" Link="SecretScanning\Crc32Reference.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\Fixture.cs" Link="SecretScanning\Fixture.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\MigrationPayloadBuilder.cs" Link="SecretScanning\MigrationPayloadBuilder.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\OpenSshContainer.cs" Link="SecretScanning\OpenSshContainer.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\PemFixtures.cs" Link="SecretScanning\PemFixtures.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\RuleSamples.cs" Link="SecretScanning\RuleSamples.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\TestSecrets.cs" Link="SecretScanning\TestSecrets.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.SecretScanning.Tests.Unit\Fixtures\secrets\ed25519-openssh.body.b64" Link="Fixtures\secrets\ed25519-openssh.body.b64" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>

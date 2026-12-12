@@ -4,7 +4,7 @@ using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Checks the actual published archive, both private dependencies and the selected host binding.</summary>
 public sealed class PaperlessPublishTests

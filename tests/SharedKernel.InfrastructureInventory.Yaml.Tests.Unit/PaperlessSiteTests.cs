@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Proves the protected document archive and distinct local and library roots through the versioned schema.</summary>
 public sealed class PaperlessSiteTests

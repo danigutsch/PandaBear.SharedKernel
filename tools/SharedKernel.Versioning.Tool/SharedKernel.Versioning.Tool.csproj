@@ -26,7 +26,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Versioning.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Versioning.Tests.Component" />
     </ItemGroup>
 
     <ItemGroup>

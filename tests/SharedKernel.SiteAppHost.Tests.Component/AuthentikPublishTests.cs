@@ -4,7 +4,7 @@ using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Exercises the installed Authentik blueprint and both writer roles in native Compose.</summary>
 public sealed class AuthentikPublishTests

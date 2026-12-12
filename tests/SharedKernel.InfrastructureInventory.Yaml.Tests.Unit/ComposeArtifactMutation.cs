@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Mutates one exact field of a captured native Compose document.</summary>
 internal static class ComposeArtifactMutation

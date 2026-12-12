@@ -1,6 +1,6 @@
-using static SharedKernel.DocumentWorkflow.Tests.DocumentWorkflowTestHost;
+using static SharedKernel.DocumentWorkflow.Tests.Unit.DocumentWorkflowTestHost;
 
-namespace SharedKernel.DocumentWorkflow.Tests;
+namespace SharedKernel.DocumentWorkflow.Tests.Unit;
 
 /// <summary>Exercises the lifecycle rules a lineage enforces across its revisions.</summary>
 public sealed class DocumentLineageLifecycleTests

@@ -22,12 +22,12 @@ Each service has a helper that its test assemblies reference, and the helper rea
 
 | Service | Helper | Variable | Test assemblies |
 | --- | --- | --- | --- |
-| PostgreSQL server | `tests/SharedKernel.Npgsql.Testing` | `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING` | `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests`, `SharedKernel.EntityFrameworkCore.Tests` |
+| PostgreSQL server | `tests/SharedKernel.Npgsql.Testing` | `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING` | `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests.Integration`, `SharedKernel.EntityFrameworkCore.Tests` |
 | Redis server | `tests/SharedKernel.Redis.Testing` | `SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING` | `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` |
 | Forgejo repository recovery | `tests/SharedKernel.Aspire.Hosting.Forgejo.Testing` | `SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION` | `SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` |
 | Site recovery | `tests/SharedKernel.ServiceRecovery.Testing` | `SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION` | `SharedKernel.ServiceRecovery.Tests.Integration` |
 | Syncthing peers | `tests/SharedKernel.SiteAppHost.Testing` | `SHAREDKERNEL_TESTING_SYNCTHING_CONNECTION` | `SharedKernel.SiteAppHost.Tests.Integration` |
-| Umami website | `tests/SharedKernel.Aspire.Hosting.Umami.Testing` | `SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING` | `SharedKernel.Aspire.Hosting.Umami.Tests` |
+| Umami website | `tests/SharedKernel.Aspire.Hosting.Umami.Testing` | `SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING` | `SharedKernel.Aspire.Hosting.Umami.Tests.Integration` |
 
 The assemblies stay separate. Each fixture starts nothing until a test needs its service, and then:
 
@@ -100,7 +100,7 @@ These commands and workload requirements follow the [official NativeAOT prerequi
 
 ## Status evidence
 
-The repository-wide build badge links to the [main validation workflow](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml); it reports repository validation rather than per-package coverage or publication. Coverage is collected locally with `coverlet.MTP`; no hosted coverage service is configured. The `coverage-gate` job of the main validation workflow enforces 90% coverage of the changed executable lines and conditions of a pull request. Only test projects that own a source project count towards it: `X.Tests` and `X.Tests.<Type>` own `X` by name, and `coverage.ownership` in `.config/sharedkernel-ci.json` adds the exceptions, so a test project that merely passes through a library, for example by reusing a shared host, does not cover it. `SharedKernel.Repository.Tests` is an explicit owner of `src/SharedKernel/SharedKernel.CI` as well as of the CI tool, because the end-to-end scenarios of the engine, including those of the coverage gate itself, run through the tool's command line there. The [component ownership map](ci/coverage-ownership.md) identifies the command suites that verify library behavior. Registry publication is deferred, so no version/publication badge may claim a public package exists. Add badges only when intended readers can access their actual evidence without credentials in URLs.
+The repository-wide build badge links to the [main validation workflow](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml); it reports repository validation rather than per-package coverage or publication. Coverage is collected locally with `coverlet.MTP`; no hosted coverage service is configured. The `coverage-gate` job of the main validation workflow enforces 90% coverage of the changed executable lines and conditions of a pull request. Only test projects that own a source project count towards it: `X.Tests` and `X.Tests.<Type>` own `X` by name, and `coverage.ownership` in `.config/sharedkernel-ci.json` adds the exceptions, so a test project that merely passes through a library, for example by reusing a shared host, does not cover it. `SharedKernel.CI.Tool.Tests` is an explicit owner of `src/SharedKernel/SharedKernel.CI` as well as of the CI tool, because the end-to-end scenarios of the engine, including those of the coverage gate itself, run through the tool's command line there. The [component ownership map](ci/coverage-ownership.md) identifies the command suites that verify library behavior. Registry publication is deferred, so no version/publication badge may claim a public package exists. Add badges only when intended readers can access their actual evidence without credentials in URLs.
 
 ## Engineering review guidance
 
@@ -146,31 +146,31 @@ The Inventory tool is too large for one hosted job (about 20,000 mutants, 90 min
 Run one project locally from the repository root. The first run installs the pinned `dotnet-stryker` under `TestResults/tools`:
 
 ```sh
-dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run-mutation-tests --config tests/SharedKernel.Results.Tests/stryker-config.json
+dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run-mutation-tests --config tests/SharedKernel.Results.Tests.Unit/stryker-config.json
 ```
 
-For the files a branch changed, run the installed tool from the config directory with a diff base, such as `cd tests/SharedKernel.Results.Tests && ../../TestResults/tools/dotnet-stryker/<version>/dotnet-stryker --config-file stryker-config.json --since:main`. `--mutate "**/Name.cs"` limits a run to one file, and `--concurrency <n>` limits the workers when the machine is shared. Reports go to `<config directory>/StrykerOutput/<timestamp>/reports/`; that folder is git-ignored. Open `mutation-report.json` in the Stryker report viewer or read the ClearText table in the log: `Survived` and `NoCoverage` mutants name the lines whose behaviour no test pins. The score is (killed + timeout) divided by all mutants that are not ignored and did not fail to compile.
+For the files a branch changed, run the installed tool from the config directory with a diff base, such as `cd tests/SharedKernel.Results.Tests.Unit && ../../TestResults/tools/dotnet-stryker/<version>/dotnet-stryker --config-file stryker-config.json --since:main`. `--mutate "**/Name.cs"` limits a run to one file, and `--concurrency <n>` limits the workers when the machine is shared. Reports go to `<config directory>/StrykerOutput/<timestamp>/reports/`; that folder is git-ignored. Open `mutation-report.json` in the Stryker report viewer or read the ClearText table in the log: `Survived` and `NoCoverage` mutants name the lines whose behaviour no test pins. The score is (killed + timeout) divided by all mutants that are not ignored and did not fail to compile.
 
 Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under heavy load from other jobs, at `--concurrency 6`. Every config and one Inventory shard run to the end as committed; the duration includes the build, the initial test run, and the per-test coverage capture. The score counts killed and timed-out mutants over all mutants that were tested or lacked coverage.
 
 | Config | Score | Mutants | Minutes |
 | --- | --- | --- | --- |
-| `SharedKernel.BuildingBlocks.Tests` | 66.84% | 2,355 | 11.5 |
-| `SharedKernel.Domain.Tests` | 84.00% | 25 | 2.0 |
-| `SharedKernel.EventSourcing.Tests` | 54.29% | 35 | 1.4 |
-| `SharedKernel.Idempotency.Abstractions.Tests` | 83.33% | 42 | 0.9 |
-| `SharedKernel.Mediator.Analyzers.Tests` | 45.75% | 247 | 2.1 |
-| `SharedKernel.Messaging.IntegrationEvents.CloudEvents.Tests` | 66.67% | 3 | 0.8 |
-| `SharedKernel.Messaging.IntegrationEvents.Tests` | 77.27% | 22 | 1.2 |
-| `SharedKernel.Observability.Tests` | 50.99% | 202 | 1.4 |
-| `SharedKernel.Results.AspNet.Tests` | 78.13% | 32 | 1.0 |
-| `SharedKernel.Results.GeneratorTests` | 54.79% | 219 | 1.6 |
-| `SharedKernel.Results.Tests` | 53.83% | 483 | 2.5 |
-| `SharedKernel.Style.Analyzers.Tests` | 85.33% | 750 | 15.0 |
-| `SharedKernel.Testing.Analyzers.Tests` | 89.03% | 1,076 | 45.0 |
+| `SharedKernel.BuildingBlocks.Tests.Unit` | 66.84% | 2,355 | 11.5 |
+| `SharedKernel.Domain.Tests.Unit` | 84.00% | 25 | 2.0 |
+| `SharedKernel.EventSourcing.Tests.Unit` | 54.29% | 35 | 1.4 |
+| `SharedKernel.Idempotency.Abstractions.Tests.Unit` | 83.33% | 42 | 0.9 |
+| `SharedKernel.Mediator.Analyzers.Tests.Unit` | 45.75% | 247 | 2.1 |
+| `SharedKernel.Messaging.IntegrationEvents.CloudEvents.Tests.Unit` | 66.67% | 3 | 0.8 |
+| `SharedKernel.Messaging.IntegrationEvents.Tests.Component` | 77.27% | 22 | 1.2 |
+| `SharedKernel.Observability.Tests.Unit` | 50.99% | 202 | 1.4 |
+| `SharedKernel.Results.AspNet.Tests.Component` | 78.13% | 32 | 1.0 |
+| `SharedKernel.Results.SourceGenerator.Tests.Unit` | 54.79% | 219 | 1.6 |
+| `SharedKernel.Results.Tests.Unit` | 53.83% | 483 | 2.5 |
+| `SharedKernel.Style.Analyzers.Tests.Unit` | 85.33% | 750 | 15.0 |
+| `SharedKernel.Testing.Analyzers.Tests.Unit` | 89.03% | 1,076 | 45.0 |
 | `SharedKernel.Inventory.Tool.Tests.Component`, shard `inventory-tool-4` | 70.68% | 1,736 | 22.9 |
 
-The whole Inventory tool scored 72.46% over 19,970 mutants in 90 minutes at 12 workers on the same machine class. A shard spends about 15 of its 23 minutes on the build, the initial test run of 4,120 tests, and the coverage capture, and 8 minutes testing mutants, so the nine shards cost about 135 minutes of fixed work and run in parallel. A hosted runner has four cores and runs two workers, and its cores are slower than a loaded workstation's, so plan for two to three times these durations: about 1 to 1.5 hours for the largest shard and 1.5 to 2.5 hours for `SharedKernel.Testing.Analyzers.Tests`. The job timeout is 240 minutes, inside the 6-hour limit. Shard names and globs in `mutation.shards` are the only place to rebalance.
+The whole Inventory tool scored 72.46% over 19,970 mutants in 90 minutes at 12 workers on the same machine class. A shard spends about 15 of its 23 minutes on the build, the initial test run of 4,120 tests, and the coverage capture, and 8 minutes testing mutants, so the nine shards cost about 135 minutes of fixed work and run in parallel. A hosted runner has four cores and runs two workers, and its cores are slower than a loaded workstation's, so plan for two to three times these durations: about 1 to 1.5 hours for the largest shard and 1.5 to 2.5 hours for `SharedKernel.Testing.Analyzers.Tests.Unit`. The job timeout is 240 minutes, inside the 6-hour limit. Shard names and globs in `mutation.shards` are the only place to rebalance.
 
 ## CI throughput and squash merging
 

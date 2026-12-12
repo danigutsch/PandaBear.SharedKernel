@@ -1,7 +1,7 @@
 using System.Net;
 using SharedKernel.Testing;
 
-namespace SharedKernel.Processes.OpenSsh.Tests;
+namespace SharedKernel.Processes.OpenSsh.Tests.Component;
 
 /// <summary>Supplies synthetic OpenSSH client inputs.</summary>
 internal static class SyntheticSsh

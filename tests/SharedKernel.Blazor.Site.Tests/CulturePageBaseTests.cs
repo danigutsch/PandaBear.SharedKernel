@@ -8,7 +8,7 @@ namespace SharedKernel.Blazor.Site.Tests;
 /// Tests the base of static per-culture pages through a real host: the culture segment picks the language and its content, and an
 /// unsupported culture, a missing item or a fixed section under another language's segment answers 404.
 /// </summary>
-[TestScope(TestScope.Integration)]
+[TestScope(TestScope.Component)]
 public sealed class CulturePageBaseTests
 {
     [Theory]

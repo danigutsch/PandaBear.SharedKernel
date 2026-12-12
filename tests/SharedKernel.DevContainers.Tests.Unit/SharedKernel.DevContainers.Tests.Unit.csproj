@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>SharedKernel.DevContainers.Tests.Unit</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="SharedKernel.DevContainers" />
+        <Using Include="SharedKernel.RepoConfig.Tool.Tests.Component" />
+        <Using Include="SharedKernel.CI.Tool.Tests" />
+        <Using Include="SharedKernel.Testing" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="SharedKernel.Testing.Http" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.DevContainers\SharedKernel.DevContainers.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Http\SharedKernel.Testing.Http.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+    </ItemGroup>
+
+    <!-- Fixtures shared with the command-line tests of the repo tool. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.CI.Tool.Tests\ChildProcessId.cs" Link="Shared\ChildProcessId.cs" />
+        <Compile Include="..\SharedKernel.RepoConfig.Tool.Tests.Component\DevcontainerCliArchive.cs" Link="Shared\DevcontainerCliArchive.cs" />
+        <Compile Include="..\SharedKernel.RepoConfig.Tool.Tests.Component\DevcontainerCliArchiveEntry.cs" Link="Shared\DevcontainerCliArchiveEntry.cs" />
+        <Compile Include="..\SharedKernel.RepoConfig.Tool.Tests.Component\LinuxProcessIdentity.cs" Link="Shared\LinuxProcessIdentity.cs" />
+        <Compile Include="..\SharedKernel.RepoConfig.Tool.Tests.Component\TestTraits.cs" Link="Shared\TestTraits.cs" />
+    </ItemGroup>
+
+    <!-- Git environment and process helpers shared with the process tests. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Processes.Tests.Component\GitEnvironmentGroup.cs" Link="Shared\GitEnvironmentGroup.cs" />
+        <Compile Include="..\SharedKernel.Processes.Tests.Component\HostileGitEnvironment.cs" Link="Shared\HostileGitEnvironment.cs" />
+        <Compile Include="..\SharedKernel.Processes.Tests.Component\LinuxProcessState.cs" Link="Shared\LinuxProcessState.cs" />
+    </ItemGroup>
+
+</Project>

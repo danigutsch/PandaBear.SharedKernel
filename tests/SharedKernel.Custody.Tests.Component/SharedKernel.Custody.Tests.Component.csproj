@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.Custody.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.Custody.Tests.Component</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

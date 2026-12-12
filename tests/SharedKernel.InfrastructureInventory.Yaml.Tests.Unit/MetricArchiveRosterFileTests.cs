@@ -1,7 +1,7 @@
 using System.Text;
 using SharedKernel.Testing;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Reads the accepted roster shapes safely from local versioned inputs.</summary>
 public sealed class MetricArchiveRosterFileTests

@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Testing;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Reads the site's checksum-qualified scrape period alongside bounded native Grafana boards.</summary>
 public sealed class MetricDashboardFilesTests

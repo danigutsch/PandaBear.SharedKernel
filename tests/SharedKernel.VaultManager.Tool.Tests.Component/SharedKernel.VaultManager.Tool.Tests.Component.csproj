@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>SharedKernel.VaultManager.Tool.Tests.Component</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="SharedKernel.SecretScanning.Tests.Unit" />
+        <Using Include="SharedKernel.Vault.Tests.Unit" />
+        <Using Include="SharedKernel.Vault.Tests.Unit.Brief" />
+        <Using Include="SharedKernel.Vault.Tests.Unit.Pipeline" />
+        <Using Include="SharedKernel.Vault.Tests.Unit.Secrets" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
+        <ProjectReference Include="..\SharedKernel.Terminal.Gui.Testing\SharedKernel.Terminal.Gui.Testing.csproj" />
+        <ProjectReference Include="..\..\tools\SharedKernel.VaultManager.Tool\SharedKernel.VaultManager.Tool.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\Crc32Reference.cs" Link="SecretScanning\Crc32Reference.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\Fixture.cs" Link="SecretScanning\Fixture.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\PemFixtures.cs" Link="SecretScanning\PemFixtures.cs" />
+        <Compile Include="..\SharedKernel.SecretScanning.Tests.Unit\TestSecrets.cs" Link="SecretScanning\TestSecrets.cs" />
+        <Compile Include="..\SharedKernel.Vault.Tests.Unit\Brief\BriefSamples.cs" Link="Vault\Brief\BriefSamples.cs" />
+        <Compile Include="..\SharedKernel.Vault.Tests.Unit\Pipeline\PipelineDecisions.cs" Link="Vault\Pipeline\PipelineDecisions.cs" />
+        <Compile Include="..\SharedKernel.Vault.Tests.Unit\Pipeline\PipelineSecrets.cs" Link="Vault\Pipeline\PipelineSecrets.cs" />
+        <Compile Include="..\SharedKernel.Vault.Tests.Unit\Secrets\LargeTexts.cs" Link="Vault\Secrets\LargeTexts.cs" />
+        <Compile Include="..\SharedKernel.Vault.Tests.Unit\TestZip.cs" Link="Vault\TestZip.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\SharedKernel.Vault.Bitwarden.Tests.Unit\Fixtures\bitwarden-csv\individual.csv" Link="Fixtures\bitwarden-csv\individual.csv" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Bitwarden.Tests.Unit\Fixtures\bitwarden-csv\organization.csv" Link="Fixtures\bitwarden-csv\organization.csv" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Bitwarden.Tests.Unit\Fixtures\bitwarden\full.json" Link="Fixtures\bitwarden\full.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Bitwarden.Tests.Unit\Fixtures\bitwarden\protected-pbkdf2.json" Link="Fixtures\bitwarden\protected-pbkdf2.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Keeper.Tests.Unit\Fixtures\keeper\commander.json" Link="Fixtures\keeper\commander.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Keeper.Tests.Unit\Fixtures\keeper\web.csv" Link="Fixtures\keeper\web.csv" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.Vault.Keeper.Tests.Unit\Fixtures\keeper\web.json" Link="Fixtures\keeper\web.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\SharedKernel.SecretScanning.Tests.Unit\Fixtures\secrets\ed25519-openssh.body.b64" Link="Fixtures\secrets\ed25519-openssh.body.b64" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>

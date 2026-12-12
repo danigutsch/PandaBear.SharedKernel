@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Synthetic inventory data for validation tests.</summary>
 internal static class InventoryFixture

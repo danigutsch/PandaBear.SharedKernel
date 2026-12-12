@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Sandbox.ClaudeCode.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Sandbox.ClaudeCode.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

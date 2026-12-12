@@ -23,6 +23,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.HttpClients.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.HttpClients.Tests.Unit" />
     </ItemGroup>
 </Project>

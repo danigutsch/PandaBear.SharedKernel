@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.PlaywrightMcp.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.PlaywrightMcp.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

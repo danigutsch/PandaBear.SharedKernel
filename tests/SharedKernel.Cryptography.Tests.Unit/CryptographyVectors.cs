@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Loads the known-answer vectors that two independent implementations (OpenSSL 3 and Python hashlib) agreed on, and small shared helpers.</summary>
 internal static class CryptographyVectors

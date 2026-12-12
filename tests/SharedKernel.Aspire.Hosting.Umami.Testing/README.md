@@ -27,4 +27,4 @@ borrow Umami fail. See `tests/README.md` in the repository.
 ## See Also
 
 - [SharedKernel.Aspire.Hosting.Umami](../../src/SharedKernel/SharedKernel.Aspire.Hosting.Umami/README.md)
-- [SharedKernel.Aspire.Hosting.Umami.Tests](../SharedKernel.Aspire.Hosting.Umami.Tests/README.md)
+- [SharedKernel.Aspire.Hosting.Umami.Tests.Integration](../SharedKernel.Aspire.Hosting.Umami.Tests.Integration/README.md)

@@ -1,6 +1,6 @@
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Custody.Tests;
+namespace SharedKernel.Custody.Tests.Component;
 
 /// <summary>A synthetic site store in a temporary directory, with fake sops and git, and the run scope that a credentials document opens.</summary>
 internal sealed class CustodyStore : IDisposable

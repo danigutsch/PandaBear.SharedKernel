@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.CodeAnalysis;
 
-namespace SharedKernel.CommandLine.Analyzers.Tests;
+namespace SharedKernel.CommandLine.Analyzers.Tests.Unit;
 
 /// <summary>Tests that the thin tool wrapper analyzer reports direct HTTP requests (SKCLI001) and implementation types (SKCLI002) only where intended.</summary>
 [Trait(Testing.TestTraitNames.CapabilityName, TestTraits.ThinToolWrapperCapability)]

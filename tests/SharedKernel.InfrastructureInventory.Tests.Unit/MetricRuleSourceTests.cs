@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Exercises site-owned rule mounts and evaluator selection on a VictoriaMetrics service.</summary>
 public sealed class MetricRuleSourceTests

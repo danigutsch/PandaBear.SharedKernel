@@ -69,8 +69,8 @@ not depend on the provider package.
 
 ## Validation evidence
 
-- `tests/SharedKernel.ObjectStorage.S3.Tests` covers the store, upload tickets, options, telemetry, and the health check against
+- `tests/SharedKernel.ObjectStorage.S3.Tests.Unit` covers the store, upload tickets, options, telemetry, and the health check against
   a fake S3 client, and the object-key validator.
-- `tests/SharedKernel.MalwareScanning.ClamAv.Tests` covers verdicts, fail-closed behavior, configuration, and the health check
+- `tests/SharedKernel.MalwareScanning.ClamAv.Tests.Component` covers verdicts, fail-closed behavior, configuration, and the health check
   against a loopback daemon double.
-- `tests/SharedKernel.Testing.ObjectStorage.Tests` covers the in-memory object store's contract, recording, and failure injection.
+- `tests/SharedKernel.Testing.ObjectStorage.Tests.Unit` covers the in-memory object store's contract, recording, and failure injection.

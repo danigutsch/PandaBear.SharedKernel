@@ -1,6 +1,6 @@
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
-using SharedKernel.InfrastructureInventory.Yaml.Tests;
+using SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 using SharedKernel.Processes;
 using SharedKernel.Results;
 using SharedKernel.Secrets;

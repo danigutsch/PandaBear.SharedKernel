@@ -826,7 +826,7 @@ dotnet tool run ci -- run-mutation-tests
 
 Runs Stryker.NET with each `mutation.configFiles` entry, in order, and stops at the first run that fails. `--config`
 runs only the entry written exactly as `mutation.configFiles` lists it, such as
-`tests/SharedKernel.Results.Tests/stryker-config.json`; a path that is not an entry fails before anything runs, so a typo
+`tests/SharedKernel.Results.Tests.Unit/stryker-config.json`; a path that is not an entry fails before anything runs, so a typo
 cannot skip a run unnoticed. `--shard` runs the `mutation.shards` entry of that name: its config file with each of its `mutate` globs passed as `--mutate`, which replaces the config's own `mutate` list, so one large config can run as several jobs. `--config` and `--shard` cannot be combined, and a run with neither ignores `shards`. The selected config files must exist before anything runs. Unless `<root>/TestResults/tools/dotnet-stryker/<strykerVersion>` already holds
 `dotnet-stryker`, the command first runs `dotnet tool install dotnet-stryker --version <strykerVersion> --tool-path
 <that directory>` from the root. The tool stays out of the tool manifest, so other tool restores never download it, and

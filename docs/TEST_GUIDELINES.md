@@ -129,7 +129,7 @@ own switch, `REQUIRE_BROWSER_TESTS=true` (`Chromium.RequiredVariable`). Each CI 
 
 A test must not return early when its condition fails: that reports a pass for a test that did not run. Move the condition
 into a static probe property instead, even one that has to try something, such as a Git feature found by running Git once
-and caching the answer (`TemporaryGitRepository.SupportsSha256` in `SharedKernel.RepoConfig.Tests`). xUnit checks the
+and caching the answer (`TemporaryGitRepository.SupportsSha256` in `SharedKernel.RepoConfig.Tool.Tests.Component`). xUnit checks the
 property before the test runs. Where a removed guard also told the platform analyzer (CA1416) that the host is not
 Windows, mark the test `[UnsupportedOSPlatform("windows")]` or `[SupportedOSPlatform("linux")]` beside its attribute.
 
@@ -194,7 +194,7 @@ packages never depend on a browser, web, or database package, so a consumer take
 
 Every packable project under `src/SharedKernel` has a test project in its reference closure: a project under `tests/` that
 references `xunit.v3.mtp-v2` and reaches the source project through `ProjectReference` items. Application-level execution
-never substitutes for that coverage. The convention tests in `tests/SharedKernel.Repository.Tests/Conventions` fail when a
+never substitutes for that coverage. The convention tests in `tests/SharedKernel.CI.Tool.Tests/Conventions` fail when a
 packable project has no such test project and no entry in the reviewed exception list of
 `TestOwnershipConventionTests`, and when an exception names a project that a test project reaches.
 
@@ -205,7 +205,7 @@ packable project has no such test project and no entry in the reviewed exception
 | Analyzer | `SharedKernel.<Name>.Analyzers.Tests` with diagnostic and no-diagnostic cases | Repository convention tests for the package layout |
 | Source generator | `SharedKernel.<Name>.GeneratorTests` with snapshot and hint-name assertions | A package-consumption test that builds a fresh project from the packed package |
 | Code fix | `SharedKernel.<Name>.CodeFixes.Tests` with before and after sources | Code-fix runner coverage where the fix ships in a testing package |
-| Package-consumption test | A test project such as `SharedKernel.Mediator.PackageConsumptionTests` that restores packed packages from a local feed | No CI lane unless its runtime justifies one |
+| Package-consumption test | A test project such as `SharedKernel.Mediator.Tests.Contract` that restores packed packages from a local feed | No CI lane unless its runtime justifies one |
 
 A generator that ships inside another package, such as the results generator inside `PandaBear.SharedKernel.Results`, is not
 packable and keeps its own `GeneratorTests` project. A packable project with no test project in its reference closure needs a

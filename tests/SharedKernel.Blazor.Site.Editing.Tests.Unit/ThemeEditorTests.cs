@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Components.Forms;
 using SharedKernel.Results;
-using static SharedKernel.Blazor.Site.Editing.Tests.ThemeEditorRendering;
+using static SharedKernel.Blazor.Site.Editing.Tests.Unit.ThemeEditorRendering;
 
-namespace SharedKernel.Blazor.Site.Editing.Tests;
+namespace SharedKernel.Blazor.Site.Editing.Tests.Unit;
 
 /// <summary>Tests the shared theme editor: its controls, their binding, their field paths and where errors land.</summary>
 [Testing.TestScope(Testing.TestScope.Unit)]

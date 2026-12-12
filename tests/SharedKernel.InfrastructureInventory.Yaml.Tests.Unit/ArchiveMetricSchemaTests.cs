@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the archive schema through the same site file consumed by the operator.</summary>
 public sealed class ArchiveMetricSchemaTests

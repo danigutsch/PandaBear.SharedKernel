@@ -19,9 +19,9 @@
 
     <ItemGroup>
         <!-- The sibling AspNetCore packages share the internal telemetry helpers and the security-event reporter. -->
-        <InternalsVisibleTo Include="SharedKernel.AspNetCore.Tests" />
-        <InternalsVisibleTo Include="SharedKernel.AspNetCore.Authentication.Tests" />
-        <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.Tests.Component" />
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.Authentication.Tests.Component" />
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Tests.Component" />
         <None Include="README.md" Pack="true" PackagePath="\" />
         <None Include="../../../LICENSE.ViajantesTurismo.txt" Pack="true" PackagePath="licenses/" />
     </ItemGroup>

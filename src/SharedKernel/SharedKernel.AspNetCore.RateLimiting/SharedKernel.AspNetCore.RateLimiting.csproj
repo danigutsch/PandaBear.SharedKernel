@@ -23,7 +23,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Tests.Component" />
         <InternalsVisibleTo Include="SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>

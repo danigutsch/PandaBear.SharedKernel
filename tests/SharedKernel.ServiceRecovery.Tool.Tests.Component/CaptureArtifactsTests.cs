@@ -1,4 +1,4 @@
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Checks that recovery can reclaim its own sensitive native state after a controller interruption.</summary>
 public sealed class CaptureArtifactsTests

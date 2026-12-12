@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the authenticated, append-only multitenant backup endpoint declared by a site.</summary>
 public sealed class RestServerSiteTests

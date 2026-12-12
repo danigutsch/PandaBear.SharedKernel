@@ -20,7 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Aspire.Hosting.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Aspire.Hosting.Tests.Component" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

@@ -9,7 +9,7 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.IO.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.IO.Tests.Unit" />
         <None Include="README.md" Pack="true" PackagePath="\" />
         <None Include="../../../LICENSE.ViajantesTurismo.txt" Pack="true" PackagePath="licenses/" />
     </ItemGroup>

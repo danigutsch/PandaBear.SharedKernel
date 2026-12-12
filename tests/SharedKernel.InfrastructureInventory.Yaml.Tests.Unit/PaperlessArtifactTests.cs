@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Requires the exact native storage guard, three pinned roles and separate credentials of each document archive.</summary>
 public sealed class PaperlessArtifactTests

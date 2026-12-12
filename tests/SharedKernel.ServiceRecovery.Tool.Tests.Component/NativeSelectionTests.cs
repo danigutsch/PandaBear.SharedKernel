@@ -1,6 +1,6 @@
 using SharedKernel.InfrastructureInventory;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Checks that a different project, service or native mount cannot be mistaken for the selected site.</summary>
 public sealed class NativeSelectionTests

@@ -1,6 +1,6 @@
 using System.Formats.Tar;
 
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Exercises the encrypted archive's exact file contract before any target storage is touched.</summary>
 public sealed class RecoveryBundleTests

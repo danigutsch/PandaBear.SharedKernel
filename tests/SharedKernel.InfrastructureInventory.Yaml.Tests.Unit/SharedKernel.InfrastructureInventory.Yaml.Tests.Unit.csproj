@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.InfrastructureInventory.Yaml.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.InfrastructureInventory.Yaml.Tests.Unit</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

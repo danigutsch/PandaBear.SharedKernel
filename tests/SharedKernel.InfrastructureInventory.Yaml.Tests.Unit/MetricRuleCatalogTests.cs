@@ -1,6 +1,6 @@
 using SharedKernel.Testing;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Reads native vmalert rule files from the declared mount and rejects unverifiable inputs.</summary>
 public sealed class MetricRuleCatalogTests

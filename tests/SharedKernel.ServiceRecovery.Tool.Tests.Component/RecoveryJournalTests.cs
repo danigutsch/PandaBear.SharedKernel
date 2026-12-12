@@ -1,4 +1,4 @@
-namespace SharedKernel.ServiceRecovery.Tests;
+namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Checks durable source reservations and target journal ownership before any native mutation.</summary>
 public sealed class RecoveryJournalTests

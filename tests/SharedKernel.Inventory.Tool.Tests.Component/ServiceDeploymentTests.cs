@@ -1,4 +1,4 @@
-using SharedKernel.InfrastructureInventory.Yaml.Tests;
+using SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 using System.Text;
 using SharedKernel.Secrets;
 using SharedKernel.Results;

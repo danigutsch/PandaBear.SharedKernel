@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Sops.Tests;
+namespace SharedKernel.InfrastructureInventory.Sops.Tests.Component;
 
 /// <summary>Builds a synthetic site referencing the checked-in SOPS fixture.</summary>
 internal static class SopsInventoryFixture

@@ -3,7 +3,7 @@ using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Inventory.Tool;
 using SharedKernel.SiteAppHost.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Integration;
 
 /// <summary>Proves native two-way content convergence, rejected pairing, identity and database persistence.</summary>
 public sealed class SyncthingConvergenceTests(SyncthingFixture fixture)

@@ -1,4 +1,4 @@
-namespace SharedKernel.Mediator.Benchmarks.Tests;
+namespace SharedKernel.Mediator.Benchmarks.Tests.Unit;
 
 /// <summary>Tests the decisions of the analyzer regression gate: comparability, per-suite verdicts and the timing-only retry.</summary>
 [Trait(Testing.TestTraitNames.CapabilityName, TestTraits.RegressionGateCapability)]

@@ -14,7 +14,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedKernel.Documentation.Tests" />
+        <InternalsVisibleTo Include="SharedKernel.Documentation.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

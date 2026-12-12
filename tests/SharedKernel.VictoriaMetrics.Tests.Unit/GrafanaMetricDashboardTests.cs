@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace SharedKernel.VictoriaMetrics.Tests;
+namespace SharedKernel.VictoriaMetrics.Tests.Unit;
 
 /// <summary>Checks provisioned dashboard targets, per-board time macros and exact variable identity.</summary>
 public sealed class GrafanaMetricDashboardTests

@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Checks native Compose placement, authentication, health and immutable scrape mounts before deployment.</summary>
 public sealed class TelemetryComposeTests

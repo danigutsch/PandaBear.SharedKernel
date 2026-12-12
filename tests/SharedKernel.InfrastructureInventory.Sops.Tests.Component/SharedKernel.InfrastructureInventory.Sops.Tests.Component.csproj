@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.InfrastructureInventory.Sops.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.InfrastructureInventory.Sops.Tests.Component</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

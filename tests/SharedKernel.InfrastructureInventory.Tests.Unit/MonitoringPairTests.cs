@@ -1,4 +1,4 @@
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Checks the origins and error-header constraints of the monitoring applications before any request.</summary>
 public sealed class MonitoringPairTests

@@ -1,4 +1,4 @@
-namespace SharedKernel.ContentRights.Tests;
+namespace SharedKernel.ContentRights.Tests.Unit;
 
 /// <summary>Exercises the official tool identification and declaration boundaries.</summary>
 [Trait(Testing.TestTraitNames.ScopeName, "unit")]

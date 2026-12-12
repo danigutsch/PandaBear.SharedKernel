@@ -3,7 +3,7 @@ using System.Text;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Testing;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Exercises the installed publisher's native scrape configuration and its reviewed site-relative inputs.</summary>
 public sealed class TelemetryScrapeTests

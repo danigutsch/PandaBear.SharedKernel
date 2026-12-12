@@ -1,7 +1,7 @@
 using SharedKernel.Results;
 using SharedKernel.VictoriaMetrics;
 
-namespace SharedKernel.InfrastructureInventory.Tests;
+namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Checks native telemetry settings and their shared port, directory and credential ownership.</summary>
 public sealed class TelemetryDeclarationTests

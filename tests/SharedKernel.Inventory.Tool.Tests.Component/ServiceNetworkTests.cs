@@ -1,5 +1,5 @@
 using SharedKernel.InfrastructureInventory;
-using SharedKernel.InfrastructureInventory.Yaml.Tests;
+using SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;

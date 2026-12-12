@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>SharedKernel.Processes.OpenSsh.Tests</RootNamespace>
+        <RootNamespace>SharedKernel.Processes.OpenSsh.Tests.Component</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>

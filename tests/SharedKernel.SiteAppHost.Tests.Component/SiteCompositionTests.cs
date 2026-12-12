@@ -4,7 +4,7 @@ using Aspire.Hosting.Docker;
 using Aspire.Hosting.Docker.Resources.ComposeNodes;
 using SharedKernel.InfrastructureInventory.Yaml;
 
-namespace SharedKernel.SiteAppHost.Tests;
+namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Compares the configured hosts, credentials, endpoints, dependencies and data directories for two sites.</summary>
 public sealed class SiteCompositionTests

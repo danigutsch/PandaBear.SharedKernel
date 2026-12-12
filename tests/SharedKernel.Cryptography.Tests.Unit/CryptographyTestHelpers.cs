@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Security.Cryptography;
 
-namespace SharedKernel.Cryptography.Tests;
+namespace SharedKernel.Cryptography.Tests.Unit;
 
 /// <summary>Builds shapes that the production code never produces and reaches into the working buffers of a hash.</summary>
 internal static class CryptographyTestHelpers

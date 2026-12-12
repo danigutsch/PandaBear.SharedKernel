@@ -2,7 +2,7 @@ using System.Net;
 using SharedKernel.Results;
 using SharedKernel.Testing.Http;
 
-namespace SharedKernel.VictoriaMetrics.Tests;
+namespace SharedKernel.VictoriaMetrics.Tests.Unit;
 
 /// <summary>Checks two independent native vectors and the site's signal identity through the public reader.</summary>
 public sealed class MetricSnapshotReaderTests

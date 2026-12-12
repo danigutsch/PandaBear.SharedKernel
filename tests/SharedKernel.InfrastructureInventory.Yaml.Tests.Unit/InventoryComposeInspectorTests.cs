@@ -1,6 +1,6 @@
-using static SharedKernel.InfrastructureInventory.Yaml.Tests.ServiceArtifactFixture;
+using static SharedKernel.InfrastructureInventory.Yaml.Tests.Unit.ServiceArtifactFixture;
 
-namespace SharedKernel.InfrastructureInventory.Yaml.Tests;
+namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 
 /// <summary>Exercises the binding between inventory placement and its approved native Compose artifact.</summary>
 public sealed class InventoryComposeInspectorTests
