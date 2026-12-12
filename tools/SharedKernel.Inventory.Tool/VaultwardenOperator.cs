@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Reads the declaration completely, then every secret, runs the cryptographic self-test before an account can be registered, and only then sends the first request.</summary>
 /// <param name="openTransport">Creates the HTTP transport; the default never follows a redirect.</param>
-/// <param name="readVariable">Reads an environment variable.</param>
+/// <param name="readVariable">Reads a named credential from the environment or the credentials document.</param>
 /// <param name="readStored">Decrypts one value of the encrypted store.</param>
 /// <param name="selfTest">Runs the known-answer self-test of the cryptography.</param>
 /// <param name="deadline">The time the whole reconciliation may take, or <see langword="null"/> for five minutes.</param>
@@ -45,7 +45,7 @@ internal sealed class VaultwardenOperator(Func<HttpMessageHandler>? openTranspor
         }
 
         var read = readStored ?? VaultwardenStore.Read;
-        var values = await VaultwardenValues.Resolve(site, readVariable ?? Environment.GetEnvironmentVariable, (reference, token) => read(root, reference, request.Identity, token), ct).ConfigureAwait(false);
+        var values = await VaultwardenValues.Resolve(site, readVariable ?? SiteCustody.Read, (reference, token) => read(root, reference, request.Identity, token), ct).ConfigureAwait(false);
         if (values.TryGetError(out var unavailable))
         {
             await io.Error.WriteLineAsync(unavailable.Detail.AsMemory(), ct).ConfigureAwait(false);
