@@ -272,9 +272,9 @@ public sealed class IntegrationEventOutboxMessageTests
     }
 
     [Theory]
-    [InlineData(false, "transport unavailable")]
-    [InlineData(true, "System.InvalidOperationException")]
-    public async Task Relay_records_retry_state_with_configured_error_detail(bool storeExceptionTypeOnly, string expectedError)
+    [InlineData(true, "transport unavailable")]
+    [InlineData(false, "System.InvalidOperationException")]
+    public async Task Relay_records_retry_state_with_configured_error_detail(bool storeExceptionMessage, string expectedError)
     {
         // Arrange
         var publisher = new RecordingEventEnvelopePublisher
@@ -283,7 +283,7 @@ public sealed class IntegrationEventOutboxMessageTests
         };
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero));
         await using var provider = ConsumerMessagingTestServices.CreateOutboxRelayProvider(
-            publisher, timeProvider, options => options.StorePublishExceptionTypeOnly = storeExceptionTypeOnly);
+            publisher, timeProvider, options => options.StorePublishExceptionMessage = storeExceptionMessage);
         await ConsumerMessagingTestServices.EnqueueConsumerTestIntegrationEvent(provider, "andes-retry-2026");
 
         // Act
@@ -301,6 +301,27 @@ public sealed class IntegrationEventOutboxMessageTests
         message.ClaimedBy.ShouldBeNull();
         message.ClaimedUntil.ShouldBeNull();
         ((IRetryableMessage)message).Attempts.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Relay_stores_only_the_publisher_exception_type_by_default()
+    {
+        // Arrange
+        var publisher = new RecordingEventEnvelopePublisher
+        {
+            Failure = new InvalidOperationException("payload for customer 42")
+        };
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero));
+        await using var provider = ConsumerMessagingTestServices.CreateOutboxRelayProvider(publisher, timeProvider);
+        await ConsumerMessagingTestServices.EnqueueConsumerTestIntegrationEvent(provider, "andes-default-error-2026");
+
+        // Act
+        var relay = provider.GetRequiredService<EfIntegrationEventOutboxRelay<ConsumerOutboxDbContext>>();
+        _ = await relay.PublishPending(1, TestContext.Current.CancellationToken);
+
+        // Assert
+        ConsumerMessagingTestServices.GetSingleOutboxMessage(provider).LastPublishError
+            .ShouldBe(typeof(InvalidOperationException).FullName);
     }
 
     [Fact]
@@ -507,10 +528,8 @@ public sealed class IntegrationEventOutboxMessageTests
     }
 
     [Fact]
-    public void PostgreSql_atomic_claim_registration_replaces_default_claim_strategy()
+    public void PostgreSql_outbox_relay_claims_messages_atomically()
     {
-        // Arrange
-
         // Act
         var descriptor = ConsumerMessagingTestServices.GetPostgreSqlOutboxRelayClaimStrategyDescriptor();
 
@@ -572,7 +591,8 @@ public sealed class IntegrationEventOutboxMessageTests
             Failure = new InvalidOperationException(new string('x', 2_100))
         };
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero));
-        await using var provider = ConsumerMessagingTestServices.CreateOutboxRelayProvider(publisher, timeProvider);
+        await using var provider = ConsumerMessagingTestServices.CreateOutboxRelayProvider(
+            publisher, timeProvider, options => options.StorePublishExceptionMessage = true);
         await ConsumerMessagingTestServices.EnqueueConsumerTestIntegrationEvent(provider, "andes-long-error-2026");
 
         // Act

@@ -1,4 +1,3 @@
-using SharedKernel.Idempotency;
 using SharedKernel.Idempotency.EntityFrameworkCore;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
@@ -17,7 +16,7 @@ public sealed class EfIdempotencyRetentionReportingTests
     {
         // Arrange
         await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        IIdempotencyRetentionStore retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
+        var retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
         Func<Task> purge = async () => await retention.PurgeExpiredReporting(Cutoff, null, [], 10, null!, CancellationToken.None);
 
         // Act
@@ -32,7 +31,7 @@ public sealed class EfIdempotencyRetentionReportingTests
     {
         // Arrange
         await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        IIdempotencyRetentionStore retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
+        var retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
         Func<Task> purge = async () => await retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, null!, CancellationToken.None);
 
         // Act
@@ -49,7 +48,7 @@ public sealed class EfIdempotencyRetentionReportingTests
     {
         // Arrange
         await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        IIdempotencyRetentionStore retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
+        var retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
         var report = new RecordingPurgeReport();
         Func<Task> purge = async () => await retention.PurgeExpiredReporting(Cutoff, null, [], batchSize, report.Record, CancellationToken.None);
 
@@ -66,7 +65,7 @@ public sealed class EfIdempotencyRetentionReportingTests
     {
         // Arrange
         await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        IIdempotencyRetentionStore retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
+        var retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
         var report = new RecordingPurgeReport();
         Func<Task> purge = async () => await retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, report.Record, CancellationToken.None);
 

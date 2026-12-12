@@ -2,8 +2,8 @@ namespace SharedKernel.Idempotency;
 
 /// <summary>
 /// Purges expired idempotency entries while retaining the entries that a hold or a missing retention owner protects.
-/// Stores implement it in addition to <see cref="IIdempotencyStore" />; retention periods, the held owner keys and the
-/// choice of owner-tracked scopes stay with the host.
+/// Stores implement it in addition to <see cref="IIdempotencyStore" /> and implement every purge; retention periods, the
+/// held owner keys and the choice of owner-tracked scopes stay with the host.
 /// </summary>
 public interface IIdempotencyRetentionStore
 {
@@ -100,7 +100,6 @@ public interface IIdempotencyRetentionStore
     /// <param name="scopePrefix">The prefix limiting the entire purge, or <see langword="null" /> for every scope.</param>
     /// <param name="guard">An optional check that returns the owners to keep from the selected batch.</param>
     /// <returns>The deleted, held, and unattributed entry counts.</returns>
-    /// <exception cref="NotSupportedException">The store has no inclusive retention implementation.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="heldRetentionOwners" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is not positive.</exception>
     /// <exception cref="ArgumentException">A prefix is invalid or an owner key is not a valid identifier.</exception>
@@ -112,8 +111,7 @@ public interface IIdempotencyRetentionStore
         int batchSize,
         CancellationToken ct,
         string? scopePrefix = null,
-        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null) =>
-        throw new NotSupportedException($"{GetType().Name} does not support an inclusive retention cutoff.");
+        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null);
 
     /// <summary>
     /// Purges one bounded batch of entries last touched before the cutoff, like
@@ -138,7 +136,6 @@ public interface IIdempotencyRetentionStore
     /// <param name="scopePrefix">The prefix limiting the entire purge, or <see langword="null" /> for every scope.</param>
     /// <param name="guard">An optional check that returns the owners to keep from the selected batch.</param>
     /// <returns>The deleted, held, and unattributed entry counts.</returns>
-    /// <exception cref="NotSupportedException">The store cannot report the entries it purges.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="heldRetentionOwners" /> or <paramref name="report" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is not positive.</exception>
     /// <exception cref="ArgumentException">A prefix is invalid or an owner key is not a valid identifier.</exception>
@@ -151,8 +148,7 @@ public interface IIdempotencyRetentionStore
         Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask> report,
         CancellationToken ct,
         string? scopePrefix = null,
-        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null) =>
-        throw new NotSupportedException($"{GetType().Name} does not report purged entries.");
+        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null);
 
     /// <summary>
     /// Purges one bounded batch of entries last touched at or before the cutoff, like
@@ -173,7 +169,6 @@ public interface IIdempotencyRetentionStore
     /// <param name="scopePrefix">The prefix limiting the entire purge, or <see langword="null" /> for every scope.</param>
     /// <param name="guard">An optional check that returns the owners to keep from the selected batch.</param>
     /// <returns>The deleted, held, and unattributed entry counts.</returns>
-    /// <exception cref="NotSupportedException">The store cannot report the entries it purges.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="heldRetentionOwners" /> or <paramref name="report" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize" /> is not positive.</exception>
     /// <exception cref="ArgumentException">A prefix is invalid or an owner key is not a valid identifier.</exception>
@@ -186,6 +181,5 @@ public interface IIdempotencyRetentionStore
         Func<IReadOnlyList<IdempotencyPurgedEntry>, CancellationToken, ValueTask> report,
         CancellationToken ct,
         string? scopePrefix = null,
-        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null) =>
-        throw new NotSupportedException($"{GetType().Name} does not report purged entries.");
+        Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null);
 }

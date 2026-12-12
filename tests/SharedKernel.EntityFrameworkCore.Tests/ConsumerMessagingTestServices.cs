@@ -36,8 +36,10 @@ internal static class ConsumerMessagingTestServices
         services.AddSingleton(publisher);
         services.AddSingleton(timeProvider);
         services.AddSingleton<IIntegrationEventSerializer>(new ContextQualifiedMessagingTestIntegrationEventSerializer("{}"));
-        services.AddIntegrationEventOutbox<ConsumerOutboxDbContext>(options => options.Schema = "messaging");
-        services.AddIntegrationEventOutboxRelay<ConsumerOutboxDbContext>(configureOptions);
+        services.AddIntegrationEvents<ConsumerOutboxDbContext>()
+            .WithStorage(options => options.Schema = "messaging")
+            .WithOutbox()
+            .WithOutboxRelay(configureOptions);
         var resolvedDatabaseName = databaseName ?? Guid.NewGuid().ToString("N");
         services.AddDbContext<ConsumerOutboxDbContext>(options =>
         {
@@ -100,13 +102,12 @@ internal static class ConsumerMessagingTestServices
     }
 
     /// <summary>
-    /// Returns the single registered claim-strategy descriptor after adding the PostgreSQL atomic claims to the relay.
+    /// Returns the single registered claim-strategy descriptor after registering the PostgreSQL outbox relay.
     /// </summary>
     public static ServiceDescriptor GetPostgreSqlOutboxRelayClaimStrategyDescriptor()
     {
         var services = new ServiceCollection();
-        services.AddIntegrationEventOutboxRelay<ConsumerOutboxDbContext>();
-        services.AddPostgreSqlIntegrationEventOutboxRelayAtomicClaims<ConsumerOutboxDbContext>();
+        services.AddIntegrationEvents<ConsumerOutboxDbContext>().WithPostgreSqlOutboxRelay();
 
         return services
             .Where(service => service.ServiceType == typeof(IIntegrationEventOutboxClaimStrategy<ConsumerOutboxDbContext>))
@@ -133,7 +134,7 @@ internal static class ConsumerMessagingTestServices
     {
         var services = new ServiceCollection();
         services.AddSingleton(timeProvider ?? TimeProvider.System);
-        services.AddPostgreSqlIntegrationEventTransportProducer<ConsumerTransportDbContext>("consumer");
+        services.AddIntegrationEvents<ConsumerTransportDbContext>().WithPostgreSqlTransportProducer("consumer");
         services.AddDbContext<ConsumerTransportDbContext>(options =>
         {
             options.UseInMemoryDatabase(Guid.NewGuid().ToString("N"));

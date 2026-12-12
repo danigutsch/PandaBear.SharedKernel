@@ -3,13 +3,17 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Idempotency.Abstractions</PackageId>
-        <Description>Validated idempotency identities and storage-neutral lifecycle contracts.</Description>
+        <Description>Validated idempotency identities, storage-neutral lifecycle contracts and an idempotent command runner.</Description>
         <RootNamespace>SharedKernel.Idempotency</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <PackageTags>idempotency;shared-kernel;messaging;dotnet</PackageTags>
     </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
+    </ItemGroup>
 
     <ItemGroup>
         <None Include="README.md" Pack="true" PackagePath="\" />

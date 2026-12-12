@@ -61,7 +61,7 @@ internal sealed class EfIntegrationEventOutboxRelay<TContext>(
                 message.MarkPublishFailed(
                     attemptedAt,
                     attemptedAt.Add(GetRetryDelay(message.PublishAttempts)),
-                    FormatPublishError(exception, relayOptions.StorePublishExceptionTypeOnly));
+                    FormatPublishError(exception, relayOptions.StorePublishExceptionMessage));
             }
 
             await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -85,9 +85,9 @@ internal sealed class EfIntegrationEventOutboxRelay<TContext>(
             && (exception is not OperationCanceledException || !ct.IsCancellationRequested);
     }
 
-    private static string FormatPublishError(Exception exception, bool storeExceptionTypeOnly)
+    private static string FormatPublishError(Exception exception, bool storeExceptionMessage)
     {
-        var message = storeExceptionTypeOnly ? null : exception.Message;
+        var message = storeExceptionMessage ? exception.Message : null;
         if (string.IsNullOrWhiteSpace(message))
         {
             message = exception.GetType().FullName ?? exception.GetType().Name;
