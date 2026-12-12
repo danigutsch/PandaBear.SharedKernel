@@ -38,7 +38,7 @@ public sealed class ContextKeyedDefaultRegistrationTests
         var exception = resolve.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain(nameof(FirstMessagingDbContext), StringComparison.Ordinal);
         exception.Message.ShouldContain(nameof(SecondMessagingDbContext), StringComparison.Ordinal);
-        exception.Message.ShouldContain("UseDefaultIntegrationEventOutbox", StringComparison.Ordinal);
+        exception.Message.ShouldContain("AsDefaultOutbox()", StringComparison.Ordinal);
     }
 
     [Fact]

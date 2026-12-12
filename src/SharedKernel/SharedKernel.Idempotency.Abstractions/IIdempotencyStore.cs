@@ -52,22 +52,6 @@ public interface IIdempotencyStore
         CancellationToken ct);
 
     /// <summary>
-    /// Marks an idempotent operation as completed without recording a result fingerprint.
-    /// </summary>
-    /// <param name="operation">The idempotent operation.</param>
-    /// <param name="completedAt">The time at which processing completed.</param>
-    /// <param name="ct">A token that can cancel the operation.</param>
-    /// <returns>A task that completes when the entry has been updated.</returns>
-    async ValueTask Complete(
-        IdempotencyOperation operation,
-        DateTimeOffset completedAt,
-        CancellationToken ct) => await Complete(
-            operation,
-            completedAt,
-            resultFingerprint: null,
-            ct: ct).ConfigureAwait(false);
-
-    /// <summary>
     /// Stages an idempotent operation as completed for a caller-owned unit-of-work commit.
     /// </summary>
     /// <param name="operation">The idempotent operation.</param>

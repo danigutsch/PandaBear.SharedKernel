@@ -113,7 +113,7 @@ internal sealed class PostgreSqlIdempotencyStoreScenario : IAsyncDisposable
         saveBarrier.Release();
         await using var scope = serviceProvider.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IIdempotencyStore>();
-        await store.Complete(operation, completedAt, ct);
+        await store.Complete(operation, completedAt, resultFingerprint: null, ct);
     }
 
     /// <summary>

@@ -1,7 +1,6 @@
 #nullable enable
 
 SharedKernel.Idempotency.IIdempotencyStore
-SharedKernel.Idempotency.IIdempotencyStore.Complete(SharedKernel.Idempotency.IdempotencyOperation operation, System.DateTimeOffset completedAt, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 SharedKernel.Idempotency.IIdempotencyStore.Complete(SharedKernel.Idempotency.IdempotencyOperation operation, System.DateTimeOffset completedAt, string? resultFingerprint, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 SharedKernel.Idempotency.IIdempotencyStore.Get(SharedKernel.Idempotency.IdempotencyOperation operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyEntry?>
 SharedKernel.Idempotency.IIdempotencyStore.StageCompletion(SharedKernel.Idempotency.IdempotencyOperation operation, System.DateTimeOffset completedAt, string? resultFingerprint, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
@@ -121,3 +120,8 @@ override SharedKernel.Idempotency.IdempotencyPurgedEntry.GetHashCode() -> int
 override SharedKernel.Idempotency.IdempotencyPurgedEntry.ToString() -> string!
 static SharedKernel.Idempotency.IdempotencyPurgedEntry.operator !=(SharedKernel.Idempotency.IdempotencyPurgedEntry? left, SharedKernel.Idempotency.IdempotencyPurgedEntry? right) -> bool
 static SharedKernel.Idempotency.IdempotencyPurgedEntry.operator ==(SharedKernel.Idempotency.IdempotencyPurgedEntry? left, SharedKernel.Idempotency.IdempotencyPurgedEntry? right) -> bool
+SharedKernel.Idempotency.IdempotentCommandRunner
+SharedKernel.Idempotency.IdempotentCommandRunner.Execute<T>(SharedKernel.Idempotency.IdempotencyOperation operation, string! requestFingerprint, string? retentionOwner, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<T>>>! command, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<T>>
+SharedKernel.Idempotency.IdempotentCommandRunner.IdempotentCommandRunner(SharedKernel.Idempotency.IIdempotencyStore! store, System.TimeProvider! timeProvider) -> void
+SharedKernel.Idempotency.IdempotentCommandRunner.ProcessingTimeout.get -> System.TimeSpan
+SharedKernel.Idempotency.IdempotentCommandRunner.ProcessingTimeout.init -> void

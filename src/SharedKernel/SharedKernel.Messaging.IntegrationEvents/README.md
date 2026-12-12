@@ -20,10 +20,9 @@ Source is public; registry publication remains deferred. Consume a validated can
 
 ## Compose EF integration-event storage and delivery
 
-The existing `PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` package offers
-`AddIntegrationEvents<TContext>()` for context-qualified composition. It uses the same registrations
-as the individual `AddIntegrationEventOutbox`, `AddIntegrationEventInbox`, and PostgreSQL transport
-extensions. No additional package or transport dependency is needed.
+The `PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` package registers storage and delivery
+through one fluent builder per context, `AddIntegrationEvents<TContext>()`. Each `With*` call adds one component; there
+are no separate registration methods. No additional package or transport dependency is needed.
 
 A producer host can own an outbox and relay messages to a durable PostgreSQL destination:
 
@@ -31,31 +30,37 @@ A producer host can own an outbox and relay messages to a durable PostgreSQL des
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
 services.AddIntegrationEvents<ProducerDbContext>()
-    .WithOutbox(storage =>
+    .WithStorage(storage =>
     {
         storage.OutboxSchema = "producer";
         storage.TransportSchema = "messaging";
         storage.ExcludeTransportFromMigrations = true;
     })
-    .WithOutboxRelay(options => options.BatchSize = 20)
-    .WithPostgreSqlAtomicClaims()
+    .WithOutbox()
+    .WithPostgreSqlOutboxRelay(options => options.BatchSize = 20)
     .WithPostgreSqlTransportProducer("destination");
 ```
 
 The outbox and business data must commit in the same owning context transaction. When another
 context owns transport migrations, exclude that table from producer migrations as above; one owner
 must create it. Omit the exclusion when this context owns the transport table. Unconfigured storage
-keeps the existing `messaging` schema and table names.
+uses the `messaging` schema and the default table names.
+
+`WithPostgreSqlOutboxRelay` registers the relay with PostgreSQL atomic claims and hosts it; `WithOutboxRelay` does the
+same with provider-neutral claims for other providers. The hosted relay stays idle while the process generates OpenAPI
+documents, and when `PublishInBackground` is `false`, for a host that registers the relay but leaves delivery to another
+process. By default a failed publication stores only the publisher exception type; set `StorePublishExceptionMessage`
+to also store the exception message.
 
 A dedicated consumer worker explicitly enables background delivery:
 
 ```csharp
-services.ConfigureIntegrationEventStorage<ConsumerDbContext>(storage =>
-{
-    storage.TransportSchema = "messaging";
-    storage.ExcludeTransportFromMigrations = true;
-});
 services.AddIntegrationEvents<ConsumerDbContext>()
+    .WithStorage(storage =>
+    {
+        storage.TransportSchema = "messaging";
+        storage.ExcludeTransportFromMigrations = true;
+    })
     .WithInbox(storage => storage.Schema = "consumer")
     .WithPostgreSqlTransportConsumer("destination", options => options.BatchSize = 20)
     .WithHostedConsumer();
@@ -63,16 +68,15 @@ services.AddIntegrationEvents<ConsumerDbContext>()
 
 `WithPostgreSqlTransportConsumer` registers the consumer without starting it. Only the process that
 owns delivery should call `WithHostedConsumer`; an API that delegates delivery to a standalone worker
-must omit it. Hosting requires a consumer for the same context and is idempotent. Fluent composition
-rejects a second consumer or producer registration for the same context instead of silently replacing
-its queue or destination.
+must omit it. Hosting requires a consumer for the same context and is idempotent. The hosted consumer also stays idle
+while the process generates OpenAPI documents. The builder rejects a second consumer or producer registration for the
+same context instead of silently replacing its queue or destination.
 
 Register each co-hosted module using its own context. Outboxes, inbox stores, transport producers,
 storage options, and relay options remain context-qualified. Resolve outbox and inbox interfaces with
 `GetRequiredKeyedService<T>(typeof(TContext))`. The unkeyed `IIntegrationEventOutbox` and `IIdempotencyStore`
-resolve to the only registered context, or to the context chosen with
-`UseDefaultIntegrationEventOutbox<TContext>()` / `UseDefaultIdempotencyStore<TContext>()` (fluent:
-`AsDefaultOutbox()` / `AsDefaultInbox()`). When several contexts register one and none is chosen, resolving
+resolve to the only registered context, or to the context chosen with `AsDefaultOutbox()` / `AsDefaultInbox()`.
+When several contexts register one and none is chosen, resolving
 the unkeyed service throws instead of silently binding whichever registered first. Register an
 `IIntegrationEventSerializer` globally or keyed by context.
 `IIntegrationEventSerializer.SerializePayload` returns the payload with its `EventPayloadEncoding` and content type;

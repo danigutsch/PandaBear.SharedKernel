@@ -11,6 +11,8 @@ namespace SharedKernel.Idempotency.EntityFrameworkCore;
 /// </summary>
 public static class IdempotencyServiceCollectionExtensions
 {
+    private const string ChooseDefaultStoreCall = "UseDefaultIdempotencyStore<TContext>()";
+
     /// <summary>
     /// Adds an EF Core idempotency store for the target DbContext.
     /// </summary>
@@ -83,11 +85,11 @@ public static class IdempotencyServiceCollectionExtensions
         services.TryAddKeyedScoped<IIdempotencyRetentionStore>(
             typeof(TContext),
             (serviceProvider, _) => serviceProvider.GetRequiredService<EfIdempotencyRetentionStore<TContext>>());
-        ContextKeyedDefault<IIdempotencyRetentionStore>.Register(services, typeof(TContext), nameof(UseDefaultIdempotencyStore));
+        ContextKeyedDefault<IIdempotencyRetentionStore>.Register(services, typeof(TContext), ChooseDefaultStoreCall);
         services.TryAddKeyedScoped<IIdempotencyStore>(
             typeof(TContext),
             (serviceProvider, _) => serviceProvider.GetRequiredService<EfIdempotencyStore<TContext>>());
-        ContextKeyedDefault<IIdempotencyStore>.Register(services, typeof(TContext), nameof(UseDefaultIdempotencyStore));
+        ContextKeyedDefault<IIdempotencyStore>.Register(services, typeof(TContext), ChooseDefaultStoreCall);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDbContextConfiguration<TContext>, IdempotencyDbContextConfiguration<TContext>>());
 
         return services;
