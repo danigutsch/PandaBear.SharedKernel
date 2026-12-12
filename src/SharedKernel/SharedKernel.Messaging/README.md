@@ -11,7 +11,7 @@ sourcing, or one transport provider.
 
 ## Usage
 
-Use `EventEnvelope` for storage-neutral metadata and encoded payloads. Implement `IEventEnvelopePublisher.Publish` at the transport boundary and propagate its cancellation token. Typed integration contracts and provider persistence belong in their respective integration-event modules.
+Use `EventEnvelope` for storage-neutral metadata and encoded payloads. It is sealed and immutable: build one with its validating constructor, and compose it in a storage row rather than deriving from it. Implement `IEventEnvelopePublisher.Publish` at the transport boundary and propagate its cancellation token. Typed integration contracts and provider persistence belong in their respective integration-event modules.
 
 ## Terms
 
