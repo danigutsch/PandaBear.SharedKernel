@@ -1,6 +1,4 @@
-using System.Text;
 using SharedKernel.ConfigurationFiles.Yaml;
-using SharedKernel.IO;
 using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
@@ -16,13 +14,7 @@ internal sealed record ImmichSite(Uri Server, ImmichAdminDeclaration? Admin, Imm
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<ImmichSite> Read(string path, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw new FormatException("The declaration is larger than 256 KiB.");
-        var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server"], ["admin", "settings", "photos"]);
-        if (!root["version"].IsPlain || Text(root["version"]) != "1")
-        {
-            throw new FormatException("Only version 1 is supported.");
-        }
+        var root = await DeclarationFile.Read(path, ["server"], ["admin", "settings", "photos"], ct).ConfigureAwait(false);
 
         var admin = root.TryGetValue("admin", out var adminNode) ? ImmichAdminDeclaration.Read(adminNode) : null;
         var settings = root.TryGetValue("settings", out var settingsNode) ? ImmichSettingsDeclaration.Read(settingsNode) : ImmichSettingsDeclaration.Empty;

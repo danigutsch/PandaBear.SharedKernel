@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.ConfigurationFiles.Yaml;
-using SharedKernel.IO;
 using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
@@ -50,11 +48,7 @@ internal sealed record HomeAssistantSite(Uri Origin, string Username, string Nam
     /// <exception cref="FormatException">The declaration is missing, oversized, incomplete or contains an unsupported value.</exception>
     internal static async Task<HomeAssistantSite> Read(string path, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadFile(path, 65_536, ct).ConfigureAwait(false) ?? throw Invalid();
-        var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "endpoint", "owner", "location"], ["administrator", "reader", "people", "camera", "configuration", "backupTarget", "restore"]);
-        if (!root["version"].IsPlain || Text(root["version"]) != "1")
-        { throw Invalid(); }
+        var root = await DeclarationFile.Read(path, ["endpoint", "owner", "location"], ["administrator", "reader", "people", "camera", "configuration", "backupTarget", "restore"], ct).ConfigureAwait(false);
         var owner = Fields(root["owner"], "username", "name", "language", "passwordRef");
         var username = Text(owner["username"]);
         var reference = Text(owner["passwordRef"]);

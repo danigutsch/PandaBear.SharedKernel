@@ -12,7 +12,7 @@ internal sealed record SecretsHygieneSite(string Directory, SecretsFilesSection?
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous or holds an unknown or invalid value.</exception>
     internal static async Task<SecretsHygieneSite> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version"], ["files", "document"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, [], ["files", "document"], ct).ConfigureAwait(false);
         return root.Count == 1
             ? throw new FormatException("Declare at least one of files and document.")
             : new(Path.GetDirectoryName(Path.GetFullPath(path))!,

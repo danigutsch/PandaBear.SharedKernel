@@ -84,7 +84,7 @@ public sealed class VaultwardenEdgeTests
     }
 
     [Fact]
-    public async Task A_declaration_that_is_not_text_or_is_missing_is_refused_without_a_reason()
+    public async Task A_declaration_that_is_not_text_is_refused_with_the_reason_and_a_missing_one_without()
     {
         using var f = new VaultwardenFixture();
         var path = Path.Join(f.Directory, "bytes.yml");
@@ -96,7 +96,7 @@ public sealed class VaultwardenEdgeTests
         r2.ShouldBe(1);
         var r3 = await new VaultwardenOperator().Run(io, "plan", new VaultwardenRequest(Path.Join(f.Directory, "absent.yml"), null, null, null), TestContext.Current.CancellationToken);
         r3.ShouldBe(1);
-        error.ToString().ShouldBe("Invalid vault declaration.\nInvalid vault declaration.\n");
+        error.ToString().ShouldBe("Invalid vault declaration: The declaration is not valid UTF-8.\nInvalid vault declaration.\n");
     }
 
     [Fact]

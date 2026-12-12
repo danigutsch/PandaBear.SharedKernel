@@ -17,7 +17,7 @@ internal sealed record HeartbeatDeclaration(Uri Origin, string TokenRef, string 
     /// <exception cref="FormatException">A field is missing, unknown, duplicated or malformed.</exception>
     internal static async Task<HeartbeatDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "endpoint", "tokenRef", "services", "group"], ["address"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["endpoint", "tokenRef", "services", "group"], ["address"], ct).ConfigureAwait(false);
         var services = Items(root["services"]).Select(static node => Segment(node, "A service")).ToList();
         if (services.Count is 0 or > 16 || services.Distinct(StringComparer.Ordinal).Count() != services.Count)
         {

@@ -1,4 +1,4 @@
-using System.Text;
+using SharedKernel.ConfigurationFiles;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.IO;
 using SharedKernel.Secrets;
@@ -12,6 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="Policy">The store-relative path of the site declaration whose recipient policy every encrypted file must satisfy, or <see langword="null"/>.</param>
 internal sealed record CredentialMap(IReadOnlyDictionary<string, CredentialSource> Sources, RepositoryPath? Policy = null, IReadOnlyDictionary<string, CredentialPattern>? Patterns = null)
 {
+    /// <summary>The largest credentials document accepted: 64 KiB. It names sources only, so it stays smaller than a declaration.</summary>
     private const int MaxBytes = 65_536;
     private const int MaxNameLength = 128;
     private const int MaxRevisionLength = 200;
@@ -22,23 +23,8 @@ internal sealed record CredentialMap(IReadOnlyDictionary<string, CredentialSourc
     /// <exception cref="UnauthorizedAccessException">The document cannot be opened.</exception>
     internal static async Task<CredentialMap> Read(string path, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadFile(path, MaxBytes, ct).ConfigureAwait(false) ?? throw new FormatException("The credentials document is larger than 64 KiB.");
-        var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        string text;
-        try
-        {
-            text = new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset);
-        }
-        catch (DecoderFallbackException)
-        {
-            throw new FormatException("The credentials document is not valid UTF-8.");
-        }
-
-        var root = Fields(YamlDocument.Read(text), ["version"], ["credentials", "policy"]);
-        if (!root["version"].IsPlain || Text(root["version"]) != "1")
-        {
-            throw new FormatException("Only version 1 is supported.");
-        }
+        var text = await ConfigurationTextFile.Read(path, "The credentials document", MaxBytes, ct).ConfigureAwait(false);
+        var root = DeclarationFile.Root(YamlDocument.Read(text), [], ["credentials", "policy"]);
 
         var sources = new Dictionary<string, CredentialSource>(StringComparer.Ordinal);
         var patterns = new Dictionary<string, CredentialPattern>(StringComparer.Ordinal);

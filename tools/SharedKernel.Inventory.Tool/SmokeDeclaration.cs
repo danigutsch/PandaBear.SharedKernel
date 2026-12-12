@@ -1,23 +1,11 @@
-using System.Text;
 using SharedKernel.ConfigurationFiles.Yaml;
-using SharedKernel.IO;
 using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>Reads the parts that the sign-in smoke declarations share: the versioned root, origins, identifiers and the break-glass account.</summary>
+/// <summary>Reads the parts that the sign-in smoke declarations share: origins, identifiers and the break-glass account.</summary>
 internal static class SmokeDeclaration
 {
-    /// <summary>Reads a bounded declaration file and checks its version and exact keys.</summary>
-    /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous or has an unknown key or version.</exception>
-    internal static async Task<Dictionary<string, YamlValue>> Root(string path, string[] required, string[] optional, CancellationToken ct)
-    {
-        var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw new FormatException("The declaration is larger than 256 KiB.");
-        var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), required, optional);
-        return root["version"].IsPlain && Text(root["version"]) == "1" ? root : throw new FormatException("Only version 1 is supported.");
-    }
-
     /// <summary>Reads an origin: HTTPS, or HTTP only for a loopback address, without credentials, path, query or fragment.</summary>
     /// <exception cref="FormatException">The value is not such an origin.</exception>
     internal static Uri Origin(YamlValue value)

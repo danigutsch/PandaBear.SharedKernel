@@ -15,7 +15,7 @@ internal sealed record OpenCloudRestoreSite(Uri Server, string Account, string A
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous or contains an unknown or unsafe value.</exception>
     internal static async Task<OpenCloudRestoreSite> Read(string path, CancellationToken ct)
     {
-        var root = await OpenCloudSiteFile.Read(path, ["server", "account", "appTokenFile"], ["minimumDrives", "files"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["server", "account", "appTokenFile"], ["minimumDrives", "files"], ct).ConfigureAwait(false);
         var drives = root.TryGetValue("minimumDrives", out var count) ? Count(count, 1000) : 1;
         return drives >= 1
             ? new(OpenCloudNames.Origin(Text(root["server"])) ?? throw Invalid(), Scalar(root["account"], OpenCloudNames.IsUser),

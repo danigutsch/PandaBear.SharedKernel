@@ -1,7 +1,5 @@
-using System.Text;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.Forgejo;
-using SharedKernel.IO;
 using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
@@ -25,13 +23,7 @@ internal sealed record ForgejoSite(Uri Server, AccountCredential Operator, Accou
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<ForgejoSite> Read(string path, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw Invalid("The declaration is larger than 256 KiB.");
-        var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)), ["version", "server", "operator"], ["delegate", "protection", "access", "runners"]);
-        if (!root["version"].IsPlain || Text(root["version"]) != "1")
-        {
-            throw Invalid("Only version 1 is supported.");
-        }
+        var root = await DeclarationFile.Read(path, ["server", "operator"], ["delegate", "protection", "access", "runners"], ct).ConfigureAwait(false);
 
         var rules = default(IReadOnlyList<ForgejoRule>);
         IReadOnlyList<ForgejoUnprotectedRepository> unprotected = [];

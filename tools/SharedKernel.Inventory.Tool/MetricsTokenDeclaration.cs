@@ -13,7 +13,7 @@ internal sealed record MetricsTokenDeclaration(TechnitiumAdmin Admin, string Use
     /// <exception cref="FormatException">A field is missing, unknown or malformed, or the user could be an administrator.</exception>
     internal static async Task<MetricsTokenDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await TechnitiumSiteFile.Read(path, ct, "version", "endpoint", "admin", "metrics").ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["endpoint", "admin", "metrics"], [], ct).ConfigureAwait(false);
         var metrics = Fields(root["metrics"], "user", "tokenName");
         var admin = TechnitiumAdmin.Read(root["endpoint"], root["admin"]);
         var user = Text(metrics["user"]);

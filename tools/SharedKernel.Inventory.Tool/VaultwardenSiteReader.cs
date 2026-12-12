@@ -1,7 +1,5 @@
-using System.Text;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.Cryptography;
-using SharedKernel.IO;
 using SharedKernel.Secrets;
 using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
 
@@ -15,12 +13,7 @@ internal static class VaultwardenSiteReader
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<VaultwardenSite> Read(string path, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw Invalid("The declaration is larger than 256 KiB.");
-        var root = Fields(YamlDocument.Read(new UTF8Encoding(false, true).GetString(bytes)), ["version", "endpoint", "account", "organization", "collection", "items"], ["deviceId"]);
-        if (!root["version"].IsPlain || Text(root["version"]) != "1")
-        {
-            throw Invalid("Only version 1 is supported.");
-        }
+        var root = await DeclarationFile.Read(path, ["endpoint", "account", "organization", "collection", "items"], ["deviceId"], ct).ConfigureAwait(false);
 
         var account = Fields(root["account"], ["email", "name", "kdf"], ["passwordRef", "passwordSecret", "register", "maxMemoryMiB"]);
         var organization = Fields(root["organization"], ["name"], ["create"]);

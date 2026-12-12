@@ -23,7 +23,7 @@ internal sealed record DrillDeclaration(string Alert, TimeSpan WindowStart, Time
     /// <exception cref="FormatException">A field is missing, unknown or malformed.</exception>
     internal static async Task<DrillDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "alert", "window", "requiredDownSeconds", "restartMarginSeconds"], ["restartUnit", "metricsUrl", "notificationIntegration"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["alert", "window", "requiredDownSeconds", "restartMarginSeconds"], ["restartUnit", "metricsUrl", "notificationIntegration"], ct).ConfigureAwait(false);
         var window = Fields(root["window"], "start", "end");
         var required = Count(root["requiredDownSeconds"], MaximumSeconds);
         var url = root.TryGetValue("metricsUrl", out var origin) ? Url(origin) : null;

@@ -1,7 +1,5 @@
-using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.ConfigurationFiles.Yaml;
-using SharedKernel.IO;
 using static SharedKernel.Inventory.Tool.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
@@ -14,14 +12,7 @@ internal static class JellyfinSiteReader
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<JellyfinSite> Read(string path, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadFile(path, 262_144, ct).ConfigureAwait(false) ?? throw Invalid("The declaration is larger than 256 KiB.");
-        var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
-        var root = Fields(SiteYaml.Read(new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset)),
-            ["version", "endpoint", "administrator", "wizard"], ["deviceId", "network", "encoding", "users", "libraries"]);
-        if (!root["version"].IsPlain || Text(root["version"]) != "1")
-        {
-            throw Invalid("Only version 1 is supported.");
-        }
+        var root = await DeclarationFile.Read(path, ["endpoint", "administrator", "wizard"], ["deviceId", "network", "encoding", "users", "libraries"], ct).ConfigureAwait(false);
 
         var settings = new List<JellyfinSettings>();
         foreach (var document in JellyfinSettingsReader.Documents.Where(root.ContainsKey))

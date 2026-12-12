@@ -15,7 +15,7 @@ internal sealed record RadicaleSmokeSite(Uri Origin, IReadOnlyList<string> Share
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
     internal static async Task<RadicaleSmokeSite> Read(string path, CancellationToken ct)
     {
-        var root = await SmokeDeclaration.Root(path, ["version", "origin", "shared", "link", "canary", "accounts"], ["collections"], ct).ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["origin", "shared", "link", "canary", "accounts"], ["collections"], ct).ConfigureAwait(false);
         var shared = Text(root["shared"]).Split('/').Select(static part => Segment(part)).ToArray();
         var collections = root.TryGetValue("collections", out var names) ? Items(names).Select(static name => SmokeDeclaration.Identifier(name, "A collection name")).ToArray() : [];
         var accounts = Items(root["accounts"]).Select(static node => SmokeDeclaration.BreakGlass(node)).Select(static glass => new RadicaleSmokeAccount(glass.User, glass.PasswordReference))

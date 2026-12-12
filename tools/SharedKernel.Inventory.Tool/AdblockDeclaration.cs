@@ -24,7 +24,7 @@ internal sealed record AdblockDeclaration(TechnitiumAdmin Admin, bool Enforce, b
     /// <exception cref="FormatException">A field is missing, unknown, duplicated, overlapping or malformed.</exception>
     internal static async Task<AdblockDeclaration> Read(string path, CancellationToken ct)
     {
-        var root = await TechnitiumSiteFile.Read(path, ct, "version", "endpoint", "admin", "mode", "blocking", "prerequisites").ConfigureAwait(false);
+        var root = await DeclarationFile.Read(path, ["endpoint", "admin", "mode", "blocking", "prerequisites"], [], ct).ConfigureAwait(false);
         var blocking = Fields(root["blocking"], "enabled", "type", "blocklistUrls", "bypass", "allow", "block", "probe");
         var mode = Text(root["mode"]);
         var type = Text(blocking["type"]);

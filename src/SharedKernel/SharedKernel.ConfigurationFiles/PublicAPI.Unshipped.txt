@@ -23,3 +23,5 @@ static SharedKernel.ConfigurationFiles.JsonConfigurationFile.Read<T>(string! roo
 static SharedKernel.ConfigurationFiles.JsonConfigurationFile.ReadOptional<T>(string! root, string! relativePath, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T?>!
 static SharedKernel.ConfigurationFiles.Yaml.YamlDocument.Read(string! source, int maximumDepth = 32) -> SharedKernel.ConfigurationFiles.Yaml.YamlValue!
 static SharedKernel.ConfigurationFiles.Yaml.YamlDocument.ResolveAliases(SharedKernel.ConfigurationFiles.Yaml.YamlValue! root, int maximumDepth = 32) -> SharedKernel.ConfigurationFiles.Yaml.YamlValue!
+SharedKernel.ConfigurationFiles.ConfigurationTextFile
+static SharedKernel.ConfigurationFiles.ConfigurationTextFile.Read(string! path, string! description, int maxBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
