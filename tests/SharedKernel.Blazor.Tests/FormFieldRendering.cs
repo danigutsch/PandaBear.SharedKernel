@@ -15,8 +15,9 @@ internal static class FormFieldRendering
     /// <param name="editContext">The edit context the field is rendered in.</param>
     /// <param name="model">The model whose name is bound.</param>
     /// <param name="describedBy">The ids passed to <see cref="FormField{TValue}.DescribedBy"/>, or <see langword="null"/>.</param>
+    /// <param name="required">The value of <see cref="FormField{TValue}.Required"/>.</param>
     /// <returns>The rendered component tree.</returns>
-    public static IRenderedComponent<CascadingValue<EditContext>> RenderField(this BunitContext context, EditContext editContext, ServerValidationModel model, string? describedBy = null)
+    public static IRenderedComponent<CascadingValue<EditContext>> RenderField(this BunitContext context, EditContext editContext, ServerValidationModel model, string? describedBy = null, bool required = false)
         => context.Render<CascadingValue<EditContext>>(parameters => parameters
             .Add(value => value.Value, editContext)
             .AddChildContent<FormField<string>>(field => field
@@ -24,6 +25,7 @@ internal static class FormFieldRendering
                 .Add(item => item.InputId, "name-input")
                 .Add(item => item.For, () => model.Name)
                 .Add(item => item.DescribedBy, describedBy)
+                .Add(item => item.Required, required)
                 .Add(item => item.ChildContent, NameInput(model))));
 
     /// <summary>Adds messages to the name field, replacing earlier ones, and tells the edit context that the validation state changed.</summary>

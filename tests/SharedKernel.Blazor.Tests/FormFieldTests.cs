@@ -135,6 +135,30 @@ public sealed class FormFieldTests : BunitContext
     }
 
     [Fact]
+    public void A_required_field_marks_its_label_and_tells_assistive_technology()
+    {
+        // Act
+        var cut = this.RenderField(new EditContext(_model), _model, required: true);
+
+        // Assert
+        cut.Find("input#name-input").GetAttribute("aria-required").ShouldBe("true");
+        var mark = cut.Find("label > span.required-mark");
+        mark.TextContent.ShouldBe("*");
+        mark.GetAttribute("aria-hidden").ShouldBe("true");
+    }
+
+    [Fact]
+    public void An_optional_field_has_no_mark_and_no_required_state()
+    {
+        // Act
+        var cut = this.RenderField(new EditContext(_model), _model);
+
+        // Assert
+        cut.Find("input#name-input").HasAttribute("aria-required").ShouldBeFalse();
+        cut.FindAll(".required-mark").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void A_field_outside_an_edit_form_is_rejected()
     {
         // Act

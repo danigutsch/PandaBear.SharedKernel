@@ -61,7 +61,8 @@ public sealed class NamedFormField : ComponentBase, IDisposable
     {
         ArgumentNullException.ThrowIfNull(builder);
         string[] messages = _subscribed is null ? [] : [.. _subscribed.GetValidationMessages(Field)];
-        FormFieldMarkup.Render(builder, InputId, Label, DescribedBy, Help, Inline, ChildContent, messages);
+        new FormFieldMarkup { InputId = InputId, Label = Label, DescribedBy = DescribedBy, Help = Help, Inline = Inline, Control = ChildContent }
+            .Render(builder, messages);
     }
 
     /// <inheritdoc />

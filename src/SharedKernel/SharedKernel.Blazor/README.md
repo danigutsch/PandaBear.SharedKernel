@@ -139,12 +139,13 @@ for assistive technology (WCAG 1.3.1 and 3.3.1). Each message is a `div class="v
 `{InputId}-error` for the first and `{InputId}-error-2` and so on for more. The field hands the control its attributes as the child
 content's context; spread them with `@attributes="context"`: `aria-describedby` lists the ids in `DescribedBy` (a help text, for
 example) and then the message ids, and `aria-invalid="true"` is set while the field has a message. A valid field without
-`DescribedBy` hands the control nothing. Pass the help id in `DescribedBy` rather than writing `aria-describedby` on the control,
-which would replace the field's attribute. The field re-renders when the validation state changes and must be inside an `EditForm`.
+`DescribedBy` hands it neither. Pass the help id in `DescribedBy` rather than writing `aria-describedby` on the control,
+which would replace the field's attribute. `Required` ends the label with a star (`span class="required-mark"`, hidden from assistive
+technology) and sets `aria-required="true"`; validation stays the job of the form. The field re-renders when the validation state changes and must be inside an `EditForm`.
 
 ```razor
 <EditForm EditContext="_context" OnSubmit="Save" Context="form">
-    <FormField Label="Email" InputId="customer-Email" For="() => _form.Email" DescribedBy="customer-Email-help">
+    <FormField Label="Email" InputId="customer-Email" For="() => _form.Email" DescribedBy="customer-Email-help" Required>
         <InputText id="customer-Email" @bind-Value="_form.Email" @attributes="context" />
         <p id="customer-Email-help">We send the booking confirmation here.</p>
     </FormField>
