@@ -23,4 +23,6 @@ public static class ItemErrors
 
 For `InvalidField` calls the detail template is the factory's message with constant arguments filled in, such as `Name cannot exceed 128 characters.`, and other arguments shown by name, such as `{maxLength}`; the label falls back to the field as it does at run time.
 
+Every detail template shows the value of a literal or a named constant, with the format of its interpolation in the invariant culture. An enum member and any run-time value are shown by name, such as `{TourState.Open}`.
+
 C# namespace: `SharedKernel.Results.SourceGenerator`. Assembly and project identity: `SharedKernel.Results.SourceGenerator`.

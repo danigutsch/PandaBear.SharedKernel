@@ -15,9 +15,13 @@ public sealed class InvalidFieldCatalogTests
             {
                 public const int NotesLimit = 500;
 
+                private const string Mobile = "Mobile";
+
                 public static Result EmptyGender() => InvalidField.Required("Gender");
 
                 public static Result EmptyBirthDate() => InvalidField.Required("BirthDate", label: "Birth date");
+
+                public static Result EmptyMobile() => InvalidField.Required(Mobile);
 
                 public static Result NotesTooLong() => InvalidField.TooLong("notes", NotesLimit, "Notes");
 
@@ -32,6 +36,8 @@ public sealed class InvalidFieldCatalogTests
                 public static Result RateOutOfRange() => InvalidField.OutOfRange("rate", 0.5m, 1.25m);
 
                 public static Result TextTooLong(string field, int maxLength) => InvalidField.TooLong(field, maxLength);
+
+                public static Result LineTooLong(int number) => InvalidField.TooLong("line", 80, $"Line {number}");
             }
         }
         """;
@@ -40,6 +46,8 @@ public sealed class InvalidFieldCatalogTests
     [InlineData("EmptyGender", "Gender is required.")]
     [InlineData("EmptyBirthDate", "Birth date is required.")]
     [InlineData("NameTooLong", "Name cannot exceed 128 characters.")]
+    [InlineData("NotesTooLong", "Notes cannot exceed 500 characters.")]
+    [InlineData("EmptyMobile", "Mobile is required.")]
     [InlineData("ReasonTooShort", "Reason must be at least 10 characters.")]
     [InlineData("InvalidBikeType", "BikeType must be a defined selection.")]
     [InlineData("HeightOutOfRange", "Height (cm) must be between 50 and 300.")]
@@ -63,8 +71,8 @@ public sealed class InvalidFieldCatalogTests
     }
 
     [Theory]
-    [InlineData("NotesTooLong", "Notes cannot exceed {NotesLimit} characters.")]
     [InlineData("TextTooLong", "{field} cannot exceed {maxLength} characters.")]
+    [InlineData("LineTooLong", "Line {number} cannot exceed 80 characters.")]
     public void A_factory_with_variable_arguments_names_them_in_the_template(string member, string expected)
     {
         // Arrange
