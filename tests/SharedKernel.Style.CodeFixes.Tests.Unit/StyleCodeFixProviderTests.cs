@@ -1284,6 +1284,150 @@ public sealed class StyleCodeFixProviderTests
         updatedText.ShouldNotContain("= default", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("public static Task<string> Use(TourLoader loader) => loader.Load();")]
+    [InlineData("public static Task<string>? Use(TourLoader? loader) => loader?.Load();")]
+    [InlineData("public static string Use(TourLoader loader) => string.Concat(loader.Load().Result, loader.Load(default).Result);")]
+    public async Task CancellationToken_default_value_fix_is_not_offered_when_a_caller_relies_on_it(string member)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            public class TourLoader(string region, CancellationToken stop = default)
+            {
+                public string Region { get; } = stop.IsCancellationRequested ? "" : region;
+
+                public Task<string> Load(CancellationToken ct = default) => Task.FromResult("VT-42");
+
+                public Task<string> Load(int id, CancellationToken token) => Task.FromResult("VT-43");
+            }
+
+            public static class Caller
+            {
+                private static Task<T> Run<T>(Func<CancellationToken, Task<T>> load, CancellationToken ct = default) => load(ct);
+
+                {{member}}
+            }
+            """;
+        var workspace = CodeFixWorkspace.Create(source);
+        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
+
+        // Act
+        var codeActions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+
+        // Assert
+        codeActions.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("public static Task<string> Use(TourLoader loader, CancellationToken ct) => loader.Load(ct);")]
+    [InlineData("public static Task<string> Use(TourLoader loader) => loader.Load(ct: CancellationToken.None);")]
+    [InlineData("public static Task<string> Use(TourLoader loader) => Run(loader.Load);")]
+    [InlineData("public static string Use() => nameof(TourLoader.Load);")]
+    public async Task CancellationToken_default_value_fix_is_offered_when_every_caller_passes_a_token(string member)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            public class TourLoader(string region, CancellationToken stop = default)
+            {
+                public string Region { get; } = stop.IsCancellationRequested ? "" : region;
+
+                public Task<string> Load(CancellationToken ct = default) => Task.FromResult("VT-42");
+
+                public Task<string> Load(int id, CancellationToken token) => Task.FromResult("VT-43");
+            }
+
+            public static class Caller
+            {
+                private static Task<T> Run<T>(Func<CancellationToken, Task<T>> load, CancellationToken ct = default) => load(ct);
+
+                {{member}}
+            }
+            """;
+        var workspace = CodeFixWorkspace.Create(source);
+        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
+
+        // Act
+        var codeActions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+
+        // Assert
+        codeActions.ShouldHaveSingleItem().EquivalenceKey.ShouldBe("RemoveCancellationTokenDefaultValue");
+    }
+
+    [Theory]
+    [InlineData("public static TourLoader Use() => new(\"north\");")]
+    [InlineData("public static TourLoader Use() => new TourLoader(\"north\");")]
+    [InlineData("private sealed class NorthLoader() : TourLoader(\"north\");")]
+    [InlineData("private sealed class NorthLoader : TourLoader { public NorthLoader() : base(\"north\") { } }")]
+    public async Task CancellationToken_default_value_fix_is_not_offered_when_a_constructor_call_relies_on_it(string member)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            public class TourLoader(string region, CancellationToken stop = default)
+            {
+                public string Region { get; } = stop.IsCancellationRequested ? "" : region;
+
+                public Task<string> Load(CancellationToken ct = default) => Task.FromResult("VT-42");
+
+                public Task<string> Load(int id, CancellationToken token) => Task.FromResult("VT-43");
+            }
+
+            public static class Caller
+            {
+                private static Task<T> Run<T>(Func<CancellationToken, Task<T>> load, CancellationToken ct = default) => load(ct);
+
+                {{member}}
+            }
+            """;
+        var workspace = CodeFixWorkspace.Create(source);
+        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken stop = default");
+
+        // Act
+        var codeActions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+
+        // Assert
+        codeActions.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("public static TourLoader Use(CancellationToken ct) => new(\"north\", ct);")]
+    public async Task CancellationToken_default_value_fix_is_offered_when_every_constructor_call_passes_a_token(string member)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            public class TourLoader(string region, CancellationToken stop = default)
+            {
+                public string Region { get; } = stop.IsCancellationRequested ? "" : region;
+
+                public Task<string> Load(CancellationToken ct = default) => Task.FromResult("VT-42");
+
+                public Task<string> Load(int id, CancellationToken token) => Task.FromResult("VT-43");
+            }
+
+            public static class Caller
+            {
+                private static Task<T> Run<T>(Func<CancellationToken, Task<T>> load, CancellationToken ct = default) => load(ct);
+
+                {{member}}
+            }
+            """;
+        var workspace = CodeFixWorkspace.Create(source);
+        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken stop = default");
+
+        // Act
+        var codeActions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+
+        // Assert
+        codeActions.ShouldHaveSingleItem();
+    }
+
     [Fact]
     public async Task CancellationToken_default_value_fix_is_not_offered_when_preceding_parameter_is_optional()
     {
