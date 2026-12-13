@@ -28,8 +28,8 @@ and hosts it; `WithOutboxRelay(configure)` uses provider-neutral claims that rel
   option applies to future failures for the configured context; applications govern access to the field and retention
   of existing records.
 - The relay retries a failed publication without limit, with a delay that grows to five minutes. Each failed attempt is logged at
-  warning level with event id 2104 (`MessagePublishFailed`), the exception, the context name, the message id and the attempt
-  number. Alert on that event or on the retries that `IntegrationEventMessagingHealth.ReadOutbox` reports; the polling telemetry
+  warning level with event id 2104 (`MessagePublishFailed`), the context name, the message id, the attempt number and the
+  exception type; the exception itself is attached only with `StorePublishExceptionMessage = true`. Alert on that event or on the retries that `IntegrationEventMessagingHealth.ReadOutbox` reports; the polling telemetry
   counts failed attempts as processed items, because a drain continues past them.
 - The hosted relay stays idle while the process generates OpenAPI documents, detected as `OpenApiGenerationMode` in
   `PandaBear.SharedKernel.OpenApi` does: the build-time document generator running in the `OpenApiGeneration` host

@@ -325,8 +325,10 @@ public sealed class IntegrationEventOutboxMessageTests
             .ShouldBe(typeof(InvalidOperationException).FullName);
     }
 
-    [Fact]
-    public async Task Relay_logs_each_failed_publication_with_the_context_message_and_attempt()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Relay_logs_each_failed_publication_and_attaches_the_exception_only_when_its_message_may_be_stored(bool storeExceptionMessage)
     {
         // Arrange
         var publisher = new RecordingEventEnvelopePublisher
@@ -338,6 +340,7 @@ public sealed class IntegrationEventOutboxMessageTests
         await using var provider = ConsumerMessagingTestServices.CreateOutboxRelayProvider(
             publisher,
             timeProvider,
+            options => options.StorePublishExceptionMessage = storeExceptionMessage,
             configureServices: services => services.AddSingleton<ILoggerProvider>(logs));
         await ConsumerMessagingTestServices.EnqueueConsumerTestIntegrationEvent(provider, "andes-logged-failure-2026");
         var relay = provider.GetRequiredService<EfIntegrationEventOutboxRelay<ConsumerOutboxDbContext>>();
@@ -348,11 +351,12 @@ public sealed class IntegrationEventOutboxMessageTests
         _ = await relay.PublishPending(1, TestContext.Current.CancellationToken);
 
         // Assert
+        var attached = storeExceptionMessage ? publisher.Failure : null;
         var failures = logs.Records.Where(static record => record.EventId.Name == "MessagePublishFailed").ToArray();
         failures.Select(static record => (record.Level, record.EventId.Id, record.Exception)).ShouldBe(
         [
-            (LogLevel.Warning, 2104, publisher.Failure),
-            (LogLevel.Warning, 2104, publisher.Failure),
+            (LogLevel.Warning, 2104, attached),
+            (LogLevel.Warning, 2104, attached),
         ]);
         var messageId = ConsumerMessagingTestServices.GetSingleOutboxMessage(provider).Id;
         failures[1].State.Where(static entry => entry.Key != "{OriginalFormat}").ShouldBe(
@@ -360,6 +364,7 @@ public sealed class IntegrationEventOutboxMessageTests
             new("ContextName", nameof(ConsumerOutboxDbContext)),
             new("MessageId", messageId),
             new("Attempt", 2),
+            new("ErrorType", typeof(InvalidOperationException).FullName),
         ]);
     }
 

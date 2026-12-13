@@ -263,7 +263,7 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2101 | `MessageHandlingFailed` | Warning | `ConsumerName`, `MessageId`, `Attempt`; the exception is attached |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2102 | `MessagePoisoned` | Error | `ConsumerName`, `MessageId`, `Attempt`; the exception is attached |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2103 | `MessageHandlingDeferred` | Information | `ConsumerName`, `MessageId`, `ErrorType`, `Attempt`, `NextAttemptAt`; no exception is attached |
-| `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2104 | `MessagePublishFailed` | Warning | `ContextName`, `MessageId`, `Attempt`; the exception is attached |
+| `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2104 | `MessagePublishFailed` | Warning | `ContextName`, `MessageId`, `Attempt`, `ErrorType`; the exception is attached only with `StorePublishExceptionMessage` |
 | `SharedKernel.Scheduling` | 3001 | `PollingCycleFailed` | Error | `ServiceName`, `ErrorType` |
 | `SharedKernel.AspNetCore` | 4001 | `UnhandledException` | Error | `ErrorType`, `RouteTemplate`, `StatusCode`, `TraceId` |
 | `SharedKernel.AspNetCore` | 4004 | `UnsafeRedirectTargetIgnored` | Warning | none |

@@ -22,8 +22,8 @@ public sealed class IntegrationEventOutboxRelayOptions
 
     /// <summary>
     /// Gets or sets whether the outbox relay stores the bounded publisher exception message in
-    /// <see cref="IntegrationEventOutboxMessage.LastPublishError" />. The default stores only the exception type, because a
-    /// message can embed payload or personal data. Transport consumers ignore this setting.
+    /// <see cref="IntegrationEventOutboxMessage.LastPublishError" /> and attaches the exception to its log entry. The default
+    /// records only the exception type in both places, because a message can embed payload or personal data. Transport consumers ignore this setting.
     /// </summary>
     public bool StorePublishExceptionMessage { get; set; }
 

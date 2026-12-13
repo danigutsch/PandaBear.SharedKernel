@@ -12,7 +12,7 @@ namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 /// <param name="scopeFactory">Factory for the per-batch service scope.</param>
 /// <param name="timeProvider">Clock for claim and retry times.</param>
 /// <param name="options">Monitor that supplies the per-context relay options.</param>
-/// <param name="logger">Logger that receives each failed publication with its exception.</param>
+/// <param name="logger">Logger that receives each failed publication, with its exception only when the options allow its message.</param>
 internal sealed partial class EfIntegrationEventOutboxRelay<TContext>(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
@@ -72,7 +72,12 @@ internal sealed partial class EfIntegrationEventOutboxRelay<TContext>(
                     attemptedAt,
                     attemptedAt.Add(GetRetryDelay(message.PublishAttempts)),
                     FormatPublishError(exception, relayOptions.StorePublishExceptionMessage));
-                LogPublishFailed(exception, typeof(TContext).Name, message.Id, message.PublishAttempts);
+                LogPublishFailed(
+                    relayOptions.StorePublishExceptionMessage ? exception : null,
+                    typeof(TContext).Name,
+                    message.Id,
+                    message.PublishAttempts,
+                    exception.GetType().FullName ?? exception.GetType().Name);
             }
 
             await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -109,6 +114,6 @@ internal sealed partial class EfIntegrationEventOutboxRelay<TContext>(
             : message[..IntegrationEventOutboxMessage.LastPublishErrorMaxLength];
     }
 
-    [LoggerMessage(2104, LogLevel.Warning, "Outbox relay of {ContextName} failed to publish message {MessageId} on attempt {Attempt}; it will be retried", EventName = "MessagePublishFailed")]
-    private partial void LogPublishFailed(Exception exception, string contextName, Guid messageId, int attempt);
+    [LoggerMessage(2104, LogLevel.Warning, "Outbox relay of {ContextName} failed to publish message {MessageId} on attempt {Attempt}; it will be retried. Error type: {ErrorType}.", EventName = "MessagePublishFailed")]
+    private partial void LogPublishFailed(Exception? exception, string contextName, Guid messageId, int attempt, string errorType);
 }
