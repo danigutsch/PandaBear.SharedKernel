@@ -47,4 +47,19 @@ public static class RecordVersionBuilderExtensions
         builder.Metadata.SetAnnotation(RelationshipAnnotation, raises);
         return builder;
     }
+
+    /// <summary>
+    /// Declares the same for a one-to-one relationship, whose builder does not share a base type with the other ones.
+    /// </summary>
+    /// <param name="builder">The relationship builder.</param>
+    /// <param name="raises">Whether the dependent entity is part of the record.</param>
+    /// <returns>The same builder.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
+    public static ReferenceReferenceBuilder RaisesRecordVersion(this ReferenceReferenceBuilder builder, bool raises = true)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.Metadata.SetAnnotation(RelationshipAnnotation, raises);
+        return builder;
+    }
 }

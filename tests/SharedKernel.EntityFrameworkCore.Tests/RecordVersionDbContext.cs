@@ -83,6 +83,12 @@ internal sealed class RecordVersionDbContext(DbContextOptions<RecordVersionDbCon
             bookmark.Property(entity => entity.Id).ValueGeneratedNever();
             bookmark.HasOne<Folder>().WithMany().HasForeignKey(entity => entity.FolderId).OnDelete(DeleteBehavior.Restrict).RaisesRecordVersion(false);
         });
+        modelBuilder.Entity<Summary>(summary =>
+        {
+            summary.HasKey(entity => entity.FolderId);
+            summary.Property(entity => entity.FolderId).ValueGeneratedNever();
+            summary.HasOne<Folder>().WithOne().HasForeignKey<Summary>(entity => entity.FolderId).RaisesRecordVersion(false);
+        });
         modelBuilder.Entity<Remark>(remark =>
         {
             remark.Property(entity => entity.Id).ValueGeneratedNever();
@@ -201,6 +207,13 @@ internal sealed class RecordVersionDbContext(DbContextOptions<RecordVersionDbCon
         public Guid Id { get; init; } = Guid.CreateVersion7();
 
         /// <summary>Gets the folder.</summary>
+        public Guid FolderId { get; init; }
+    }
+
+    /// <summary>An entity that a folder has at most one of and that is not part of it.</summary>
+    internal sealed class Summary
+    {
+        /// <summary>Gets the key, which is the key of the folder.</summary>
         public Guid FolderId { get; init; }
     }
 
