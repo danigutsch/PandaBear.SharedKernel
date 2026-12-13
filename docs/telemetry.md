@@ -173,7 +173,11 @@ Activity source `SharedKernel.ObjectStorage.S3` (`S3ObjectStoreTelemetry.Name`).
 
 | Span | Kind | Attributes |
 | --- | --- | --- |
-| `object_storage.{operation}`: `put`, `open_read`, `exists`, `list`, `create_upload_url`, `delete`, `health` | Client | `sharedkernel.object_storage.operation` |
+| `object_storage.{operation}`: `put`, `open_read`, `exists`, `list`, `create_upload_url`, `delete`, `health` | Client | `sharedkernel.object_storage.operation`, `error.type` |
+
+An operation that throws ends its span with status `Error` and `error.type`, including `open_read` of a missing object and a
+`health` probe that cannot reach the bucket. The status carries no description, because provider messages can name the endpoint,
+bucket or key. `exists` that finds no object succeeded, and a call that its caller cancelled keeps the status unset.
 
 ### SharedKernel.AspNetCore.Authentication.Bff
 
@@ -255,9 +259,11 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | --- | --- | --- | --- | --- |
 | `SharedKernel.Observability` | 1001 | `ApplicationVersion` | Information | `ApplicationName`, `ApplicationVersion` |
 | `SharedKernel.Mediator.EntityFrameworkCore` | 2001 | `OutcomeHookFailed` | Error | `RequestName`, `HookKind`, `HookType`, `ErrorType` |
+| `SharedKernel.Mediator.EntityFrameworkCore` | 2002 | `OutcomeHooksUnavailable` | Error | `RequestName`, `HookKind`, `ErrorType` |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2101 | `MessageHandlingFailed` | Warning | `ConsumerName`, `MessageId`, `Attempt`; the exception is attached |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2102 | `MessagePoisoned` | Error | `ConsumerName`, `MessageId`, `Attempt`; the exception is attached |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2103 | `MessageHandlingDeferred` | Information | `ConsumerName`, `MessageId`, `ErrorType`, `Attempt`, `NextAttemptAt`; no exception is attached |
+| `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2104 | `MessagePublishFailed` | Warning | `ContextName`, `MessageId`, `Attempt`, `ErrorType`; the exception is attached only with `StorePublishExceptionMessage` |
 | `SharedKernel.Scheduling` | 3001 | `PollingCycleFailed` | Error | `ServiceName`, `ErrorType` |
 | `SharedKernel.AspNetCore` | 4001 | `UnhandledException` | Error | `ErrorType`, `RouteTemplate`, `StatusCode`, `TraceId` |
 | `SharedKernel.AspNetCore` | 4004 | `UnsafeRedirectTargetIgnored` | Warning | none |

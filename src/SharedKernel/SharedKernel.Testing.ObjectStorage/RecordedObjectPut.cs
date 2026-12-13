@@ -9,7 +9,7 @@ namespace SharedKernel.Testing.ObjectStorage;
 /// <param name="StartPosition">The position of the content stream when the store received it, or <see langword="null" /> when the stream cannot seek.</param>
 /// <param name="ContentCanWrite">Whether the content stream accepted writes when the store received it.</param>
 /// <param name="ContentStreamType">The runtime type of the content stream.</param>
-/// <param name="BytesRead">The number of bytes the store read from the content stream, starting at its position.</param>
+/// <param name="BytesRead">The number of bytes the store read from the content stream, seekable content from its start.</param>
 /// <param name="Content">The bytes the store read, or empty when the store discards writes.</param>
 public sealed record RecordedObjectPut(
     string ObjectKey,

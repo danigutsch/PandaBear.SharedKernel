@@ -41,13 +41,13 @@ internal static class RuleExemptionAnalysis
         var ruleId = Text(context, arguments, 0);
         if (string.IsNullOrWhiteSpace(ruleId))
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, attribute.GetLocation(), string.Empty, "name the rule it exempts from"));
+            context.ReportWrittenCode(Diagnostic.Create(Rule, attribute.GetLocation(), string.Empty, "name the rule it exempts from"));
             return;
         }
 
         if (!RuleExemptions.IsHonored(ruleId!))
         {
-            context.ReportDiagnostic(Diagnostic.Create(
+            context.ReportWrittenCode(Diagnostic.Create(
                 Rule,
                 attribute.GetLocation(),
                 ruleId!.Trim(),
@@ -59,7 +59,7 @@ internal static class RuleExemptionAnalysis
         var policy = JustificationPolicy.For(context.Options.AnalyzerConfigOptionsProvider, context.Node.SyntaxTree);
         if (policy.Reject(Text(context, arguments, 1)) is { } rejection)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, attribute.GetLocation(), ruleId!.Trim(), "give a reason that explains it; " + rejection));
+            context.ReportWrittenCode(Diagnostic.Create(Rule, attribute.GetLocation(), ruleId!.Trim(), "give a reason that explains it; " + rejection));
         }
     }
 

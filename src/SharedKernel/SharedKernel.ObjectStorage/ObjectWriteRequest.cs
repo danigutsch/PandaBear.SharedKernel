@@ -4,10 +4,10 @@ namespace SharedKernel.ObjectStorage;
 /// Describes an object write.
 /// </summary>
 /// <param name="ObjectKey">The application-owned object key.</param>
-/// <param name="Content">The object content stream.</param>
+/// <param name="Content">The object content. The caller keeps the stream and disposes it after the write.</param>
 /// <param name="ContentType">The content type.</param>
-/// <param name="Length">The object length in bytes.</param>
-/// <param name="Checksum">The optional content checksum.</param>
+/// <param name="Length">The exact object length in bytes; a write of content with another length fails.</param>
+/// <param name="Checksum">The optional SHA-256 of the content as <c>sha256:</c> and 64 hexadecimal digits, which the store verifies and keeps.</param>
 /// <param name="Metadata">The optional object metadata.</param>
 public sealed record ObjectWriteRequest(
     string ObjectKey,

@@ -1,5 +1,4 @@
 using System.Data;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,17 +29,18 @@ namespace SharedKernel.Mediator.EntityFrameworkCore;
 /// When a transaction is already active the behavior joins it and takes no locks; it throws when that transaction runs at repeatable read,
 /// serializable or snapshot isolation, because per-statement snapshots are required for checks that read state after taking locks.
 /// <see cref="IAfterRollback{TRequest, TResponse}"/> and <see cref="IAfterCommit{TRequest, TResponse}"/> hooks run once after the last attempt.
+/// Once the handler rejected the command or the transaction committed, the caller's cancellation token no longer applies: the rollback and the
+/// hooks finish, and hooks that fail or cannot be resolved are logged without changing the response.
 /// </para>
 /// </remarks>
 /// <typeparam name="TRequest">The command type.</typeparam>
 /// <typeparam name="TResponse">The result type.</typeparam>
-public partial class ResultTransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+public class ResultTransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : ICommand<TResponse>
     where TResponse : struct, IResultLike<TResponse>
 {
     private readonly DbContext dbContext;
-    private readonly IServiceScopeFactory scopeFactory;
-    private readonly ILogger logger;
+    private readonly OutcomeHooks<TRequest, TResponse> hooks;
 
     /// <summary>
     /// Initializes the behavior.
@@ -56,8 +56,7 @@ public partial class ResultTransactionBehavior<TRequest, TResponse> : IPipelineB
         ArgumentNullException.ThrowIfNull(logger);
 
         this.dbContext = dbContext;
-        this.scopeFactory = scopeFactory;
-        this.logger = logger;
+        hooks = new OutcomeHooks<TRequest, TResponse>(scopeFactory, logger);
     }
 
     /// <inheritdoc />
@@ -82,7 +81,7 @@ public partial class ResultTransactionBehavior<TRequest, TResponse> : IPipelineB
             .ExecuteAsync((Behavior: this, Request: request, Next: next), RunAttempt, ct)
             .ConfigureAwait(false);
 
-        await RunHooks(request, response, committed, ct).ConfigureAwait(false);
+        await hooks.Run(request, response, committed).ConfigureAwait(false);
         return response;
     }
 
@@ -116,7 +115,8 @@ public partial class ResultTransactionBehavior<TRequest, TResponse> : IPipelineB
                 return (response, true);
             }
 
-            await transaction.RollbackAsync(ct).ConfigureAwait(false);
+            // The command is already rejected: a caller that gives up now must not turn that into an exception that skips the hooks.
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
             dbContext.ChangeTracker.Clear();
             return (response, false);
         }
@@ -147,46 +147,4 @@ public partial class ResultTransactionBehavior<TRequest, TResponse> : IPipelineB
         var locks = new PostgreSqlOrderedTransactionLocks(connection, npgsqlTransaction);
         await locks.Acquire(declaration.TransactionLocks.Select(static name => new PostgreSqlTransactionLockRequest(0, name)), ct).ConfigureAwait(false);
     }
-
-    [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "A failing outcome hook is logged and must never change the committed or failed result.")]
-    private async ValueTask RunHooks(TRequest request, TResponse response, bool committed, CancellationToken ct)
-    {
-        var scope = scopeFactory.CreateAsyncScope();
-        await using var _ = scope.ConfigureAwait(false);
-
-        if (committed)
-        {
-            foreach (var hook in scope.ServiceProvider.GetServices<IAfterCommit<TRequest, TResponse>>())
-            {
-                try
-                {
-                    await hook.Handle(request, response, ct).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    LogHookFailure(logger, typeof(TRequest).Name, nameof(IAfterCommit<,>), hook.GetType().Name, ex.GetType().FullName ?? ex.GetType().Name);
-                }
-            }
-
-            return;
-        }
-
-        foreach (var hook in scope.ServiceProvider.GetServices<IAfterRollback<TRequest, TResponse>>())
-        {
-            try
-            {
-                await hook.Handle(request, response, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                LogHookFailure(logger, typeof(TRequest).Name, nameof(IAfterRollback<,>), hook.GetType().Name, ex.GetType().FullName ?? ex.GetType().Name);
-            }
-        }
-    }
-
-    [LoggerMessage(2001, LogLevel.Error, "Command {RequestName}: {HookKind} hook {HookType} failed and was ignored. Error type: {ErrorType}.", EventName = "OutcomeHookFailed")]
-    private static partial void LogHookFailure(ILogger logger, string requestName, string hookKind, string hookType, string errorType);
 }

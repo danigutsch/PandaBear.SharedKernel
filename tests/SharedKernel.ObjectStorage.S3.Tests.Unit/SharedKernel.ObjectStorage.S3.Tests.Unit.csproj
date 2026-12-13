@@ -11,6 +11,13 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\SharedKernel.Testing.ObjectStorage.Tests.Unit\ObjectStoreContractTests.cs" Link="Contract\ObjectStoreContractTests.cs" />
+        <Compile Include="..\SharedKernel.Testing.ObjectStorage.Tests.Unit\NonSeekableStream.cs" Link="Contract\NonSeekableStream.cs" />
+        <Compile Include="..\SharedKernel.Testing.ObjectStorage.Tests.Unit\SampleObject.cs" Link="Contract\SampleObject.cs" />
+        <Compile Include="..\SharedKernel.Testing.ObjectStorage.Tests.Unit\StoreUnderTest.cs" Link="Contract\StoreUnderTest.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
         <PackageReference Include="coverlet.MTP">
             <PrivateAssets>all</PrivateAssets>

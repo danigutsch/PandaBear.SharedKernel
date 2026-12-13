@@ -53,7 +53,7 @@
         <ul class="site-theme-preview__issues">
             @foreach (var (field, message, isError) in _issues)
             {
-                <li data-field="@field"><strong>@(isError ? Texts.Error : Texts.Warning)</strong> @field: @message</li>
+                <li @key="(field, message, isError)" data-field="@field"><strong>@(isError ? Texts.Error : Texts.Warning)</strong> @field: @message</li>
             }
         </ul>
     }

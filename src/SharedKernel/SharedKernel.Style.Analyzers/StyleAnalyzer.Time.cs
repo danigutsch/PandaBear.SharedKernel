@@ -23,7 +23,7 @@ public sealed partial class StyleAnalyzer
 
         if (property.ContainingType.ToDisplayString() is "System.DateTime" or "System.DateTimeOffset")
         {
-            context.ReportDiagnostic(Diagnostic.Create(CurrentTimeRule, context.Operation.Syntax.GetLocation(), property.ContainingType.Name, property.Name));
+            context.ReportWrittenCode(Diagnostic.Create(CurrentTimeRule, context.Operation.Syntax.GetLocation(), property.ContainingType.Name, property.Name));
         }
     }
 }

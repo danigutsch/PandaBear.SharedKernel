@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using SharedKernel.Messaging;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.CloudEvents;
@@ -288,10 +289,10 @@ public sealed class IntegrationEventOutboxMessageTests
 
         // Act
         var relay = provider.GetRequiredService<EfIntegrationEventOutboxRelay<ConsumerOutboxDbContext>>();
-        var publishedCount = await relay.PublishPending(1, TestContext.Current.CancellationToken);
+        var attemptedCount = await relay.PublishPending(1, TestContext.Current.CancellationToken);
 
         // Assert
-        publishedCount.ShouldBe(1);
+        attemptedCount.ShouldBe(1, "The drain loop stops at a batch that claims nothing, so a failed attempt counts.");
         var message = ConsumerMessagingTestServices.GetSingleOutboxMessage(provider);
         message.PublishedAt.ShouldBeNull();
         message.PublishAttempts.ShouldBe(1);
@@ -322,6 +323,49 @@ public sealed class IntegrationEventOutboxMessageTests
         // Assert
         ConsumerMessagingTestServices.GetSingleOutboxMessage(provider).LastPublishError
             .ShouldBe(typeof(InvalidOperationException).FullName);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Relay_logs_each_failed_publication_and_attaches_the_exception_only_when_its_message_may_be_stored(bool storeExceptionMessage)
+    {
+        // Arrange
+        var publisher = new RecordingEventEnvelopePublisher
+        {
+            Failure = new InvalidOperationException("transport unavailable")
+        };
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero));
+        using var logs = new RecordingLoggerProvider();
+        await using var provider = ConsumerMessagingTestServices.CreateOutboxRelayProvider(
+            publisher,
+            timeProvider,
+            options => options.StorePublishExceptionMessage = storeExceptionMessage,
+            configureServices: services => services.AddSingleton<ILoggerProvider>(logs));
+        await ConsumerMessagingTestServices.EnqueueConsumerTestIntegrationEvent(provider, "andes-logged-failure-2026");
+        var relay = provider.GetRequiredService<EfIntegrationEventOutboxRelay<ConsumerOutboxDbContext>>();
+
+        // Act
+        _ = await relay.PublishPending(1, TestContext.Current.CancellationToken);
+        timeProvider.Advance(TimeSpan.FromMinutes(10));
+        _ = await relay.PublishPending(1, TestContext.Current.CancellationToken);
+
+        // Assert
+        var attached = storeExceptionMessage ? publisher.Failure : null;
+        var failures = logs.Records.Where(static record => record.EventId.Name == "MessagePublishFailed").ToArray();
+        failures.Select(static record => (record.Level, record.EventId.Id, record.Exception)).ShouldBe(
+        [
+            (LogLevel.Warning, 2104, attached),
+            (LogLevel.Warning, 2104, attached),
+        ]);
+        var messageId = ConsumerMessagingTestServices.GetSingleOutboxMessage(provider).Id;
+        failures[1].State.Where(static entry => entry.Key != "{OriginalFormat}").ShouldBe(
+        [
+            new("ContextName", nameof(ConsumerOutboxDbContext)),
+            new("MessageId", messageId),
+            new("Attempt", 2),
+            new("ErrorType", typeof(InvalidOperationException).FullName),
+        ]);
     }
 
     [Fact]
@@ -573,10 +617,10 @@ public sealed class IntegrationEventOutboxMessageTests
 
         // Act
         var relay = provider.GetRequiredService<EfIntegrationEventOutboxRelay<ConsumerOutboxDbContext>>();
-        var publishedCount = await relay.PublishPending(1, TestContext.Current.CancellationToken);
+        var attemptedCount = await relay.PublishPending(1, TestContext.Current.CancellationToken);
 
         // Assert
-        publishedCount.ShouldBe(1);
+        attemptedCount.ShouldBe(1, "The drain loop stops at a batch that claims nothing, so a failed attempt counts.");
         var message = ConsumerMessagingTestServices.GetSingleOutboxMessage(provider);
         message.PublishAttempts.ShouldBe(1);
         message.LastPublishError.ShouldBe(typeof(InvalidOperationException).FullName);
@@ -597,10 +641,10 @@ public sealed class IntegrationEventOutboxMessageTests
 
         // Act
         var relay = provider.GetRequiredService<EfIntegrationEventOutboxRelay<ConsumerOutboxDbContext>>();
-        var publishedCount = await relay.PublishPending(1, TestContext.Current.CancellationToken);
+        var attemptedCount = await relay.PublishPending(1, TestContext.Current.CancellationToken);
 
         // Assert
-        publishedCount.ShouldBe(1);
+        attemptedCount.ShouldBe(1, "The drain loop stops at a batch that claims nothing, so a failed attempt counts.");
         var message = ConsumerMessagingTestServices.GetSingleOutboxMessage(provider);
         message.PublishAttempts.ShouldBe(1);
         message.LastPublishError.ShouldNotBeNull();

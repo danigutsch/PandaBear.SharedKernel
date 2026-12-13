@@ -161,3 +161,6 @@ SharedKernel.ObjectStorage.ObjectInventoryReport.OrphanObjects.get -> System.Col
 static SharedKernel.ObjectStorage.ObjectInventoryReport.Compare(System.Collections.Generic.IEnumerable<SharedKernel.ObjectStorage.ObjectInventoryItem!>! inventory, System.Collections.Generic.IEnumerable<string!>! referencedKeys) -> SharedKernel.ObjectStorage.ObjectInventoryReport!
 SharedKernel.ObjectStorage.ObjectStorageKeyValidator
 static SharedKernel.ObjectStorage.ObjectStorageKeyValidator.IsValidRelativeKey(string? value, int maxLength) -> bool
+SharedKernel.ObjectStorage.VerifiedObjectContent
+static SharedKernel.ObjectStorage.VerifiedObjectContent.CopyTo(SharedKernel.ObjectStorage.ObjectWriteRequest! request, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+static SharedKernel.ObjectStorage.VerifiedObjectContent.Validate(SharedKernel.ObjectStorage.ObjectWriteRequest! request) -> void

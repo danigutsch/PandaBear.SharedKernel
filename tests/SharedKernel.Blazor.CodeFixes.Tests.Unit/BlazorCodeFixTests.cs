@@ -52,6 +52,42 @@ public sealed class BlazorCodeFixTests
     }
 
     [Fact]
+    public async Task The_busy_flag_fix_keeps_each_comment_once_and_next_to_its_statement()
+    {
+        // Arrange
+        var source = FlagSource.Replace(
+            "await Save();\n        _saving = false;",
+            "\n        // Saves the form.\n        await Save(); // Can throw.\n\n        // Lets the user edit again.\n        _saving = false; // Always.",
+            StringComparison.Ordinal);
+        source.ShouldContain("Lets the user", StringComparison.Ordinal);
+        var workspace = CodeFixWorkspace.Create(source);
+        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.UnguardedBusyFlag, "_saving = true");
+
+        // Act
+        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
+        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
+        var text = await workspace.GetDocumentText();
+
+        // Assert
+        text.ReplaceLineEndings("\n").ShouldContain(
+            """
+                    _saving = true;
+
+                    try
+                    {
+                        // Saves the form.
+                        await Save(); // Can throw.
+                    }
+                    finally
+                    {
+                        // Lets the user edit again.
+                        _saving = false; // Always.
+                    }
+            """,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_busy_flag_fix_wraps_an_await_foreach_with_a_deconstruction()
     {
         // Arrange

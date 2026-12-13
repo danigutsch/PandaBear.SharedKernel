@@ -45,7 +45,7 @@ internal static class EmptyCatchAnalysis
 
         if (rejection is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, catchClause.CatchKeyword.GetLocation(), rejection));
+            context.ReportWrittenCode(Diagnostic.Create(Rule, catchClause.CatchKeyword.GetLocation(), rejection));
         }
     }
 

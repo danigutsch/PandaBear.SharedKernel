@@ -43,7 +43,7 @@ public sealed partial class StyleAnalyzer
             }
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(CaseInsensitiveJsonContextRule, location, type.Name));
+        context.ReportWrittenCode(Diagnostic.Create(CaseInsensitiveJsonContextRule, location, type.Name));
     }
 
     private static bool IsCaseInsensitive(AttributeData attribute)

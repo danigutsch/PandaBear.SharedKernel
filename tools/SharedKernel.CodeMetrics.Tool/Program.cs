@@ -1,5 +1,4 @@
 using SharedKernel.CodeMetrics.Tool;
-using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -105,45 +104,30 @@ if (OutputOverlaps(args[2], args[0]))
 }
 
 var project = Path.GetFullPath(args[0]);
-var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Path.GetDirectoryName(project)! };
-var inputPath = Path.GetTempFileName();
-byte[] data;
-try
+using var build = new ProjectBuild(project, args[1]);
+var buildStatus = build.Run();
+if (buildStatus != 0)
 {
-    foreach (var argument in new[] { "msbuild", project, "-nologo", "-t:Build", "-p:Configuration=Release",
-        "-p:TargetFramework=" + args[1], "-getItem:Compile,ReferencePath", "-getProperty:DefineConstants",
-        "-getResultOutputFile:" + inputPath })
-    {
-        start.ArgumentList.Add(argument);
-    }
-
-    using var process = Process.Start(start)!;
-    process.WaitForExit();
-    if (process.ExitCode != 0)
-    {
-        return process.ExitCode;
-    }
-
-    data = File.ReadAllBytes(inputPath);
-}
-finally
-{
-    File.Delete(inputPath);
+    return buildStatus;
 }
 
-using var input = JsonDocument.Parse(data);
-var items = input.RootElement.GetProperty("Items");
-var defines = input.RootElement.GetProperty("Properties").GetProperty("DefineConstants").GetString()!;
-var options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview)
-    .WithPreprocessorSymbols(defines.Split(';', StringSplitOptions.RemoveEmptyEntries));
-string[] Paths(string key) => items.GetProperty(key).EnumerateArray()
-    .Select(item => item.GetProperty("FullPath").GetString()!).Distinct().ToArray();
-var trees = Paths("Compile").Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), options, path)).ToArray();
-var compilation = CSharpCompilation.Create("Measurement", trees,
-    Paths("ReferencePath").Select(path => MetadataReference.CreateFromFile(path)));
-var declarations = trees.SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>());
+var source = new MeasuredSource(build);
+var errors = source.Errors();
+if (errors.Length > 0)
+{
+    // An unresolved symbol would lower the numbers without a trace.
+    Console.Error.WriteLine($"The measured source of '{args[0]}' has {errors.Length} compiler errors:");
+    foreach (var error in errors.Take(20))
+    {
+        Console.Error.WriteLine(error);
+    }
+
+    return 2;
+}
+
+var compilation = source.Compilation;
 var results = new List<object>();
-foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(node.SyntaxTree).GetDeclaredSymbol(node),
+foreach (var group in source.Types().GroupBy(node => compilation.GetSemanticModel(node.SyntaxTree).GetDeclaredSymbol(node),
              SymbolEqualityComparer.Default).OrderBy(group => group.Key!.ToDisplayString(), StringComparer.Ordinal))
 {
     var owner = (INamedTypeSymbol)group.Key!;
@@ -160,7 +144,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
     foreach (var part in group)
     {
         var model = compilation.GetSemanticModel(part.SyntaxTree);
-        foreach (var routine in part.Members.OfType<BaseMethodDeclarationSyntax>())
+        foreach (var routine in part.Members.OfType<BaseMethodDeclarationSyntax>().Where(source.IsWritten))
         {
             var body = (SyntaxNode?)routine.Body ?? routine.ExpressionBody;
             if (body is null || model.GetDeclaredSymbol(routine) is not IMethodSymbol symbol)
@@ -179,25 +163,25 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
                 or SyntaxKind.AndPattern or SyntaxKind.OrPattern
                 || node is SwitchExpressionArmSyntax { Pattern: not DiscardPatternSyntax });
             var points = SharedKernel.Style.Analyzers.CognitiveComplexity.Measure(routine);
-            var span = routine.GetLocation().GetLineSpan();
+            var place = source.Place(routine);
             routines.Add(new
             {
                 name = RoutineName(symbol),
-                file = Path.GetRelativePath(Path.GetDirectoryName(project)!, span.Path).Replace(Path.DirectorySeparatorChar, '/'),
-                line = span.StartLinePosition.Line + 1,
-                sourceLines = span.EndLinePosition.Line - span.StartLinePosition.Line + 1,
+                file = place.File,
+                line = place.Line,
+                sourceLines = place.EndLine - place.Line + 1,
                 parameters = symbol.Parameters.Length,
                 cognitiveComplexity = points.Sum(point => point.Cost),
                 contributions = points.Select(point => new
                 {
-                    line = point.Location.GetLineSpan().StartLinePosition.Line + 1,
+                    line = source.Line(point.Location),
                     cost = point.Cost
                 }),
                 branchComplexity = 1 + decisions
             });
         }
 
-        foreach (var node in part.DescendantNodes(n => n == part || n is not BaseTypeDeclarationSyntax).OfType<SimpleNameSyntax>())
+        foreach (var node in source.Names(part))
         {
             var symbol = model.GetSymbolInfo(node).Symbol;
             var target = symbol switch
@@ -212,7 +196,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
             }
         }
 
-        foreach (var declaration in part.Members.OfType<MethodDeclarationSyntax>())
+        foreach (var declaration in part.Members.OfType<MethodDeclarationSyntax>().Where(source.IsWritten))
         {
             if (model.GetDeclaredSymbol(declaration) is not IMethodSymbol method || method.IsStatic || method.IsPartialDefinition)
             {
@@ -297,7 +281,7 @@ foreach (var group in declarations.GroupBy(node => compilation.GetSemanticModel(
     {
         type = owner.ToDisplayString(),
         fileLocal,
-        file = fileLocal ? Path.GetRelativePath(Path.GetDirectoryName(project)!, group.First().SyntaxTree.FilePath).Replace(Path.DirectorySeparatorChar, '/') : null,
+        file = fileLocal ? source.Place(group.First()).File : null,
         stateful = owner.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic),
         inheritanceDepth,
         directInterfaces = owner.Interfaces.Length,

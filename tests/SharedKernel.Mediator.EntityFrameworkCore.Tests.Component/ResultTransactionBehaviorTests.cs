@@ -91,4 +91,61 @@ public sealed class ResultTransactionBehaviorTests
         ranInTransaction.ShouldBeTrue();
         dbContext.Database.CurrentTransaction.ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData(true, "committed")]
+    [InlineData(false, "rolled back")]
+    public async Task Every_hook_of_the_outcome_runs_although_an_earlier_one_fails(bool succeeds, string expectedOutcome)
+    {
+        // Arrange
+        var options = new DbContextOptionsBuilder<TestDbContext>().UseSqlite("Data Source=:memory:").Options;
+        await using var dbContext = new TestDbContext(options);
+        await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
+        List<string> outcomes = [];
+        await using var provider = new ServiceCollection()
+            .AddSingleton<IAfterCommit<ResultTransactionCommand, Result>>(new RecordingOutcomeHook(outcomes, fails: true))
+            .AddSingleton<IAfterCommit<ResultTransactionCommand, Result>>(new RecordingOutcomeHook(outcomes, fails: false))
+            .AddSingleton<IAfterRollback<ResultTransactionCommand, Result>>(new RecordingOutcomeHook(outcomes, fails: true))
+            .AddSingleton<IAfterRollback<ResultTransactionCommand, Result>>(new RecordingOutcomeHook(outcomes, fails: false))
+            .BuildServiceProvider();
+        var behavior = new ResultTransactionBehavior<ResultTransactionCommand, Result>(
+            dbContext,
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger.Instance);
+
+        // Act
+        var result = await behavior.Handle(
+            new ResultTransactionCommand(),
+            () => ValueTask.FromResult(succeeds ? Result.Ok() : Result.NotFound("missing")),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.ShouldBe(succeeds);
+        outcomes.ShouldBe([expectedOutcome, expectedOutcome]);
+    }
+
+    [Fact]
+    public async Task A_committed_result_stays_when_its_hooks_cannot_be_created()
+    {
+        // Arrange
+        var options = new DbContextOptionsBuilder<TestDbContext>().UseSqlite("Data Source=:memory:").Options;
+        await using var dbContext = new TestDbContext(options);
+        await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
+        await using var provider = new ServiceCollection()
+            .AddTransient<IAfterCommit<ResultTransactionCommand, Result>>(static _ => throw new InvalidOperationException("hook unavailable"))
+            .BuildServiceProvider();
+        var behavior = new ResultTransactionBehavior<ResultTransactionCommand, Result>(
+            dbContext,
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger.Instance);
+
+        // Act
+        var result = await behavior.Handle(
+            new ResultTransactionCommand(),
+            static () => ValueTask.FromResult(Result.Ok()),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+    }
 }

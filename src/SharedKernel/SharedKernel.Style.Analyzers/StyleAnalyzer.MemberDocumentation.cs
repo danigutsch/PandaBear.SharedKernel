@@ -46,7 +46,7 @@ public sealed partial class StyleAnalyzer
         if (symbol.Locations.FirstOrDefault(static location => location.IsInSource) is { } location)
         {
             var name = symbol is IMethodSymbol { MethodKind: MethodKind.Constructor } ? symbol.ContainingType.Name : symbol.Name;
-            context.ReportDiagnostic(Diagnostic.Create(MemberDocumentationRule, location, DescribeKind(symbol), name));
+            context.ReportWrittenCode(Diagnostic.Create(MemberDocumentationRule, location, DescribeKind(symbol), name));
         }
     }
 

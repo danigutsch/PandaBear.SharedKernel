@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -7,8 +6,8 @@ using SharedKernel.ObjectStorage;
 namespace SharedKernel.Testing.ObjectStorage;
 
 /// <summary>
-/// Thread-safe in-memory <see cref="IObjectStore" /> that keeps the argument, missing-object, listing and upload-ticket contract of
-/// the S3 provider, records the calls it receives, and throws injected failures.
+/// Thread-safe in-memory <see cref="IObjectStore" /> that keeps the argument, content check, missing-object, listing and upload-ticket
+/// contract of the S3 provider, records the calls it receives, and throws injected failures.
 /// </summary>
 /// <remarks>
 /// Every member validates its arguments before it records the call, so a call with an invalid key, prefix or upload request, or a
@@ -17,7 +16,6 @@ namespace SharedKernel.Testing.ObjectStorage;
 /// </remarks>
 public sealed class InMemoryObjectStore : IObjectStore
 {
-    private const int CopyBufferSize = 81_920;
     private static readonly TimeSpan MaxUploadLifetime = TimeSpan.FromDays(7);
     private static readonly ReadOnlyDictionary<string, string> NoMetadata = ReadOnlyDictionary<string, string>.Empty;
 
@@ -237,17 +235,21 @@ public sealed class InMemoryObjectStore : IObjectStore
     }
 
     /// <summary>
-    /// Reads the content from its current position and stores it, or drains it when <see cref="DiscardWrites" /> is set. An
-    /// injected failure throws before the content is read.
+    /// Reads the content, seekable content from its start, checks it against the declared length and the checksum, and stores it, or
+    /// only checks it when <see cref="DiscardWrites" /> is set. The content stays open. An injected failure throws before the content
+    /// is read.
     /// </summary>
     /// <param name="request">The write request.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The stored object result with storage and public URIs.</returns>
-    /// <exception cref="ArgumentNullException">The request is <see langword="null" />.</exception>
-    /// <exception cref="ArgumentException">The key is invalid, or the content length differs from the declared length.</exception>
+    /// <exception cref="ArgumentNullException">The request or its content is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentException">The key is invalid, or the checksum is not <c>sha256:</c> followed by 64 hexadecimal digits.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The length is negative.</exception>
+    /// <exception cref="InvalidDataException">The length or the checksum differs from the content.</exception>
     public async ValueTask<ObjectWriteResult> Put(ObjectWriteRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
+        VerifiedObjectContent.Validate(request);
         ct.ThrowIfCancellationRequested();
         ValidateKey(request.ObjectKey);
         Begin(ObjectStoreOperation.Put, request.ObjectKey);
@@ -256,30 +258,21 @@ public sealed class InMemoryObjectStore : IObjectStore
         long? startPosition = source.CanSeek ? source.Position : null;
         var canWrite = source.CanWrite;
         var streamType = source.GetType();
-        byte[] content;
-        long bytesRead;
+        byte[] content = [];
         if (DiscardWrites)
         {
-            bytesRead = await Drain(source, destination: null, ct).ConfigureAwait(false);
-            content = [];
+            await VerifiedObjectContent.CopyTo(request, Stream.Null, ct).ConfigureAwait(false);
         }
         else
         {
             using var buffer = new MemoryStream();
-            bytesRead = await Drain(source, buffer, ct).ConfigureAwait(false);
+            await VerifiedObjectContent.CopyTo(request, buffer, ct).ConfigureAwait(false);
             content = buffer.ToArray();
-        }
-
-        if (bytesRead != request.Length)
-        {
-            throw new ArgumentException(
-                string.Create(CultureInfo.InvariantCulture, $"The content held {bytesRead} bytes but the request declared {request.Length}."),
-                nameof(request));
         }
 
         var metadata = CopyMetadata(request.Metadata);
         var put = new RecordedObjectPut(
-            request.ObjectKey, request.ContentType, request.Length, request.Checksum, metadata, startPosition, canWrite, streamType, bytesRead, content);
+            request.ObjectKey, request.ContentType, request.Length, request.Checksum, metadata, startPosition, canWrite, streamType, request.Length, content);
         lock (gate)
         {
             puts.Add(put);
@@ -290,7 +283,7 @@ public sealed class InMemoryObjectStore : IObjectStore
             }
         }
 
-        return new ObjectWriteResult(request.ObjectKey, CreateStorageUri(request.ObjectKey), CreatePublicUri(request.ObjectKey), request.ContentType, bytesRead, request.Checksum);
+        return new ObjectWriteResult(request.ObjectKey, CreateStorageUri(request.ObjectKey), CreatePublicUri(request.ObjectKey), request.ContentType, request.Length, request.Checksum);
     }
 
     /// <summary>Opens a read-only copy of a stored object, passed through <see cref="WrapReadContent" /> when it is set.</summary>
@@ -471,31 +464,6 @@ public sealed class InMemoryObjectStore : IObjectStore
         catch (Exception exception)
         {
             return ValueTask.FromException(exception);
-        }
-    }
-
-    private static async ValueTask<long> Drain(Stream source, MemoryStream? destination, CancellationToken ct)
-    {
-        var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferSize);
-        try
-        {
-            long total = 0;
-            int read;
-            while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
-            {
-                if (destination is not null)
-                {
-                    await destination.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-                }
-
-                total += read;
-            }
-
-            return total;
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
         }
     }
 

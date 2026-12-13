@@ -43,8 +43,13 @@ jobs:
       - name: Select affected test projects
         id: selection
         env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
-        run: dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- select --base "$BASE_SHA" --candidate-excluded-source "benchmarks/**/*.cs" --github-output "$GITHUB_OUTPUT"
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          BASE_SHA=''
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            BASE_SHA="$(git rev-parse HEAD^1)"
+          fi
+          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- select --base "$BASE_SHA" --candidate-excluded-source "benchmarks/**/*.cs" --github-output "$GITHUB_OUTPUT"
       - name: Upload selection reasons
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -152,9 +157,9 @@ jobs:
           pattern: validation-*-evidence
           path: artifacts
       - name: Enforce changed-code coverage
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" coverage verify --report artifacts --base "$BASE_SHA" --symbols TestResults/symbol-evidence.json
+        run: |
+          BASE_SHA="$(git rev-parse HEAD^1)"
+          dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" coverage verify --report artifacts --base "$BASE_SHA" --symbols TestResults/symbol-evidence.json
       - name: Retain coverage evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

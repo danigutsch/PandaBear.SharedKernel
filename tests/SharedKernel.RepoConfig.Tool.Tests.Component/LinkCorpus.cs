@@ -12,7 +12,7 @@ internal static class LinkCorpus
         {
           "version": 1,
           "links": {
-            "include": ["AGENTS.md", "CONTRIBUTING.md", "README.md", "SECURITY.md", "LICENSE.txt", ".agents/*.md", ".devcontainer/*.md", ".github/*.md", "benchmarks/*.md", "docs/*.md", "samples/*.md", "src/*.md", "tests/*.md"],
+            "include": ["README.md", "LICENSE.txt", "docs/*.md", "src/*.md"],
             "exclude": [".git/*", "*/.git/*", ".worktrees/*", "*/.worktrees/*", "bin/*", "*/bin/*", "obj/*", "*/obj/*", "TestResults/*", "*/TestResults/*", ".github/ISSUE_TEMPLATE/*", "docs/pull_request_template.md", "docs/GENERATED*.md", "tests/ISSUE-*.md"]
           }
         }

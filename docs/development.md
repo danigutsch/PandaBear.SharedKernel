@@ -203,8 +203,9 @@ the `library` slice runs every other selected test project. Linux and Windows co
 in parallel. Repository quality runs on every validation. A documentation-only PR skips candidates, tests,
 and full-solution bootstrap and formatting while every tracked build file is inert. Repository quality then builds only the
 documentation and repository tools, checks generated-document drift and documentation links, and lints Markdown. Package READMEs, scripts, and uncertain inputs select
-validation. Pull requests compare against their current base revision. Main pushes, nightly runs, and manual runs
-without `candidate_version` select full validation. An unavailable or invalid PR comparison also selects full validation.
+validation. Pull requests compare against the first parent of the tested merge commit, so changes that are already on `main` do
+not count. Main pushes, nightly runs, and manual runs without `candidate_version` select full validation. An unavailable or
+invalid PR comparison also selects full validation.
 
 Keep the validation workflow eligible to run for every PR. Conditional jobs report their applicability to the aggregate,
 which evaluates all job results even when a dependency fails or is skipped.

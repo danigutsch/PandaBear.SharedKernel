@@ -154,7 +154,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             throw new ArgumentNullException(nameof(context));
         }
 
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.EnableConcurrentExecution();
         context.RegisterOperationAction(AnalyzeCurrentTime, OperationKind.PropertyReference);
         context.RegisterCompilationStartAction(InitializeCompilation);
@@ -280,7 +280,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
+        context.ReportWrittenCode(Diagnostic.Create(
             SuccessOnlyResultMethodRule,
             location,
             method.Name));
@@ -362,7 +362,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(OptionalResultMethodRule, location, method.Name));
+        context.ReportWrittenCode(Diagnostic.Create(OptionalResultMethodRule, location, method.Name));
     }
 
     private static bool TryGetReachableReturnValues(
@@ -496,7 +496,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(
+        context.ReportWrittenCode(
             Diagnostic.Create(
                 AsyncSuffixRule,
                 method.Locations.FirstOrDefault(),
@@ -571,7 +571,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         if (!string.Equals(parameter.Name, CancellationTokenParameterName, StringComparison.Ordinal)
             && !IsDiscard(parameter))
         {
-            context.ReportDiagnostic(
+            context.ReportWrittenCode(
                 Diagnostic.Create(
                     CancellationTokenParameterNameRule,
                     parameter.Locations.First(),
@@ -580,7 +580,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
 
         if (parameter.HasExplicitDefaultValue)
         {
-            context.ReportDiagnostic(
+            context.ReportWrittenCode(
                 Diagnostic.Create(
                     CancellationTokenDefaultValueRule,
                     parameter.Locations.First(),
@@ -626,7 +626,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
+        context.ReportWrittenCode(Diagnostic.Create(
             DomainEventSuffixRule,
             location,
             type.Name));
@@ -656,7 +656,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
+        context.ReportWrittenCode(Diagnostic.Create(
             GenericTypeNameSuffixRule,
             location,
             type.Name,
@@ -678,7 +678,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
 
         var offendingType = topLevelTypes.Skip(1).FirstOrDefault(static type => !IsPartialType(type)) ?? topLevelTypes[1];
         var typeName = GetTypeName(offendingType);
-        context.ReportDiagnostic(
+        context.ReportWrittenCode(
             Diagnostic.Create(
                 MultipleTopLevelTypesPerFileRule,
                 offendingType.GetLocation(),
@@ -701,7 +701,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
+        context.ReportWrittenCode(Diagnostic.Create(
             BroadOperationCanceledExceptionFilterRule,
             filter.FilterExpression.GetLocation(),
             exceptionName));
@@ -762,7 +762,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
 
         if (wholeRead)
         {
-            context.ReportDiagnostic(Diagnostic.Create(UnboundedWholeReadRule, invocation.GetLocation(), method.Name));
+            context.ReportWrittenCode(Diagnostic.Create(UnboundedWholeReadRule, invocation.GetLocation(), method.Name));
         }
     }
 
@@ -775,7 +775,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
+        context.ReportWrittenCode(Diagnostic.Create(
             NonSourceGeneratedLoggingRule,
             invocation.GetLocation(),
             invocationName));

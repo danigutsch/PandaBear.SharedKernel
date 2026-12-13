@@ -14,14 +14,14 @@ public sealed class InMemoryObjectStoreRecordingTests
         using var content = new MemoryStream([1, 2, 3], writable: false);
 
         // Act
-        await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 3, "sha256:abc", metadata), TestContext.Current.CancellationToken);
+        await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 3, "sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81", metadata), TestContext.Current.CancellationToken);
 
         // Assert
         var put = store.Puts.ShouldHaveSingleItem();
         put.ObjectKey.ShouldBe("media/a.jpg");
         put.ContentType.ShouldBe("image/jpeg");
         put.DeclaredLength.ShouldBe(3);
-        put.Checksum.ShouldBe("sha256:abc");
+        put.Checksum.ShouldBe("sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81");
         put.Metadata.ShouldNotBeNull()["owner"].ShouldBe("tests");
         put.StartPosition.ShouldBe(0);
         put.ContentCanWrite.ShouldBeFalse();
@@ -31,7 +31,7 @@ public sealed class InMemoryObjectStoreRecordingTests
     }
 
     [Fact]
-    public static async Task Puts_record_the_start_position_and_only_the_bytes_read_from_there()
+    public static async Task Puts_record_the_start_position_and_the_whole_content()
     {
         // Arrange
         var store = new InMemoryObjectStore();
@@ -39,14 +39,14 @@ public sealed class InMemoryObjectStoreRecordingTests
         content.Position = 1;
 
         // Act
-        await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 2), TestContext.Current.CancellationToken);
+        await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 3), TestContext.Current.CancellationToken);
 
         // Assert
         var put = store.Puts.ShouldHaveSingleItem();
         put.StartPosition.ShouldBe(1);
         put.ContentCanWrite.ShouldBeTrue();
-        put.BytesRead.ShouldBe(2);
-        put.Content.ToArray().ShouldBe([1, 2]);
+        put.BytesRead.ShouldBe(3);
+        put.Content.ToArray().ShouldBe([9, 1, 2]);
     }
 
     [Fact]

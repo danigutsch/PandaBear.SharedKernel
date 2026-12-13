@@ -85,6 +85,7 @@ public sealed class BlazorAnalyzer : DiagnosticAnalyzer
             compilationContext.RegisterSyntaxNodeAction(
                 nodeContext => AnalyzeLoop(nodeContext, component),
                 SyntaxKind.ForEachStatement,
+                SyntaxKind.ForEachVariableStatement,
                 SyntaxKind.ForStatement);
 
             var parameter = compilationContext.Compilation.GetTypeByMetadataName("Microsoft.AspNetCore.Components.ParameterAttribute");
@@ -193,7 +194,7 @@ public sealed class BlazorAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var body = context.Node is ForEachStatementSyntax forEach ? forEach.Statement : ((ForStatementSyntax)context.Node).Statement;
+        var body = context.Node is CommonForEachStatementSyntax forEach ? forEach.Statement : ((ForStatementSyntax)context.Node).Statement;
         InvocationExpressionSyntax? firstKeyed = null;
         var hasKey = false;
         foreach (var invocation in OwnInvocations(body))
@@ -221,7 +222,7 @@ public sealed class BlazorAnalyzer : DiagnosticAnalyzer
     private static IEnumerable<InvocationExpressionSyntax> OwnInvocations(SyntaxNode body)
     {
         return body
-            .DescendantNodesAndSelf(node => node == body || node is not (ForEachStatementSyntax or ForStatementSyntax or WhileStatementSyntax))
+            .DescendantNodesAndSelf(node => node == body || node is not (CommonForEachStatementSyntax or ForStatementSyntax or WhileStatementSyntax))
             .OfType<InvocationExpressionSyntax>();
     }
 

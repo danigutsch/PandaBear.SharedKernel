@@ -51,20 +51,14 @@ public sealed class FileSystemObjectStore : IObjectStore
     public async ValueTask<ObjectWriteResult> Put(ObjectWriteRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(request.Content);
+        VerifiedObjectContent.Validate(request);
         ct.ThrowIfCancellationRequested();
         var key = ParseKey(request.ObjectKey);
         var path = ResolvePath(key);
         var publicUri = PublicUri(key);
-        var expectedHash = VerifiedObjectContent.ParseChecksum(request.Checksum);
-        if (request.Length < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(request), request.Length, "Object length must not be negative.");
-        }
-
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await AtomicFile.Replace(path, options.TemporaryFilePrefix,
-            (destination, token) => VerifiedObjectContent.Copy(request.Content, destination, request.Length, expectedHash, token),
+            (destination, token) => VerifiedObjectContent.CopyTo(request, destination, token),
             ct).ConfigureAwait(false);
         return new ObjectWriteResult(request.ObjectKey, new Uri(path), publicUri, request.ContentType, request.Length, request.Checksum);
     }

@@ -1,3 +1,3 @@
 [
-  {"symbol": "SharedKernel.ObjectStorage.S3.S3ObjectStore", "metric": "coupling", "actual": 64}
+  {"symbol": "SharedKernel.ObjectStorage.S3.S3ObjectStore", "metric": "coupling", "actual": 63}
 ]

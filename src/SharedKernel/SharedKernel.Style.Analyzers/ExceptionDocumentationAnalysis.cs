@@ -69,7 +69,7 @@ internal static class ExceptionDocumentationAnalysis
             }
 
             var name = method.MethodKind == MethodKind.Constructor ? method.ContainingType.Name : method.Name;
-            context.ReportDiagnostic(Diagnostic.Create(Rule, location, StyleAnalyzer.DescribeKind(method), name, type.Name));
+            context.ReportWrittenCode(Diagnostic.Create(Rule, location, StyleAnalyzer.DescribeKind(method), name, type.Name));
         }
     }
 

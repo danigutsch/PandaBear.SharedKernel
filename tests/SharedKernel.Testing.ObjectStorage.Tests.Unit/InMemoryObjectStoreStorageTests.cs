@@ -12,7 +12,7 @@ public sealed class InMemoryObjectStoreStorageTests
         // Arrange
         var store = new InMemoryObjectStore();
         byte[] content = [1, 2, 3, 4];
-        await store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream(content), "image/jpeg", content.Length, "sha256:abc"), TestContext.Current.CancellationToken);
+        await store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream(content), "image/jpeg", content.Length, "sha256:9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a"), TestContext.Current.CancellationToken);
 
         // Act
         using var result = await store.OpenRead("media/a.jpg", TestContext.Current.CancellationToken);
@@ -21,7 +21,7 @@ public sealed class InMemoryObjectStoreStorageTests
         result.ObjectKey.ShouldBe("media/a.jpg");
         result.ContentType.ShouldBe("image/jpeg");
         result.Length.ShouldBe(4);
-        result.Checksum.ShouldBe("sha256:abc");
+        result.Checksum.ShouldBe("sha256:9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a");
         var bytes = await StreamBytes.ReadAll(result.Content);
         bytes.ShouldBe(content);
     }
@@ -200,7 +200,7 @@ public sealed class InMemoryObjectStoreStorageTests
     }
 
     [Fact]
-    public static async Task Put_rejects_content_whose_length_differs_from_the_declared_length_and_stores_nothing()
+    public static async Task Put_records_no_write_whose_content_differs_from_the_declared_length()
     {
         // Arrange
         var store = new InMemoryObjectStore();
@@ -209,7 +209,7 @@ public sealed class InMemoryObjectStoreStorageTests
         Func<Task> act = () => store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream([1, 2, 3]), "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask();
 
         // Assert
-        (await act.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("request");
+        await act.ShouldThrow<InvalidDataException>();
         store.ObjectKeys.ShouldBeEmpty();
         store.Puts.ShouldBeEmpty();
     }
@@ -221,7 +221,7 @@ public sealed class InMemoryObjectStoreStorageTests
         var store = new InMemoryObjectStore();
         byte[] content = [1, 2, 3];
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["owner"] = "tests" };
-        await store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream(content), "image/jpeg", 3, "sha256:abc", metadata), TestContext.Current.CancellationToken);
+        await store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream(content), "image/jpeg", 3, "sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81", metadata), TestContext.Current.CancellationToken);
 
         // Act
         content[0] = 9;
@@ -233,7 +233,7 @@ public sealed class InMemoryObjectStoreStorageTests
         found.Content.ToArray().ShouldBe([1, 2, 3]);
         found.Length.ShouldBe(3);
         found.ContentType.ShouldBe("image/jpeg");
-        found.Checksum.ShouldBe("sha256:abc");
+        found.Checksum.ShouldBe("sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81");
         found.Metadata["owner"].ShouldBe("tests");
         store.FindObject("media/missing.jpg").ShouldBeNull();
     }

@@ -53,13 +53,13 @@ internal static class PragmaWarningAnalysis
                 && pragma.DisableOrRestoreKeyword.IsKind(SyntaxKind.DisableKeyword)
                 && policy.Reject(TrailingComment(pragma)) is { } rejection)
             {
-                context.ReportDiagnostic(Diagnostic.Create(JustificationRule, pragma.GetLocation(), DescribeCodes(PragmaWarningScope.Codes(pragma)), rejection));
+                context.ReportWrittenCode(Diagnostic.Create(JustificationRule, pragma.GetLocation(), DescribeCodes(PragmaWarningScope.Codes(pragma)), rejection));
             }
         }
 
         foreach (var (pragma, codes) in PragmaWarningScope.Unrestored(root))
         {
-            context.ReportDiagnostic(Diagnostic.Create(UnrestoredRule, pragma.GetLocation(), DescribeCodes(codes)));
+            context.ReportWrittenCode(Diagnostic.Create(UnrestoredRule, pragma.GetLocation(), DescribeCodes(codes)));
         }
     }
 

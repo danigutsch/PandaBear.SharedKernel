@@ -48,12 +48,12 @@ public sealed class VerifyLinksCommandTests
 
         // Act
         var result = await repository.RunCommand(
-            ["verify-links", "docs/sub", "README.md", "src/App/bin/x.md", "docs/sub/other.png", "--root", repository.RootPath],
+            ["verify-links", "docs/sub", "README.md", "src/App/bin/x.md", "--root", repository.RootPath],
             TestContext.Current.CancellationToken,
             workingDirectory.Path);
 
         // Assert
-        result.ExitCode.ShouldBe(0, "Explicit paths resolve against --root; the excluded file and the non-Markdown path are skipped.");
+        result.ExitCode.ShouldBe(0, "Explicit paths resolve against --root; the excluded file is skipped.");
         result.StandardError.ShouldBe(string.Empty);
         result.StandardOutput.ShouldBe("Link validation passed for 2 documentation files.\n");
     }
@@ -153,6 +153,66 @@ public sealed class VerifyLinksCommandTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.StandardError.ShouldBe(LinkTestRepository.Lines("Link validation failed:", expectedFinding));
+    }
+
+    [Theory]
+    [InlineData("docs/typo-dir")]
+    [InlineData("empty")]
+    [InlineData("docs/image.png")]
+    [InlineData("docs/missing.png")]
+    [InlineData("../outside.md")]
+    public async Task Verify_links_fails_on_a_path_that_names_no_documentation_file(string path)
+    {
+        // Arrange
+        using var workspace = LinkTestRepository.CreateWorkspace(DocsConfiguration);
+        workspace.WriteFile("docs/guide.md", "# Guide\n");
+        workspace.WriteFile("docs/image.png", "binary");
+        workspace.WriteFile("empty/data.json", "{}");
+
+        // Act
+        var result = await LinkTestRepository.Run(workspace, ["verify-links", "docs/guide.md", path, "--root", workspace.RootPath], TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardOutput.ShouldBe(string.Empty);
+        result.StandardError.ShouldBe(LinkTestRepository.Lines("Link validation failed:", $"- {path}: names no documentation file."));
+    }
+
+    [Theory]
+    [InlineData("SECURITY.md")]
+    [InlineData("guides/*.md")]
+    [InlineData("docs/*.txt")]
+    public async Task Verify_links_fails_on_an_include_pattern_that_matches_no_file(string pattern)
+    {
+        // Arrange
+        using var workspace = LinkTestRepository.CreateWorkspace($$$"""{"version":1,"links":{"include":["docs/*.md","{{{pattern}}}"],"exclude":[]}}""");
+        workspace.WriteFile("docs/guide.md", "[x](missing.md)\n");
+
+        // Act
+        var result = await LinkTestRepository.Run(workspace, ["verify-links", "--root", workspace.RootPath], TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardError.ShouldBe(LinkTestRepository.Lines(
+            "Link validation failed:",
+            $"- .config/sharedkernel-repo.json: $.links.include pattern '{pattern}' matches no file.",
+            "- docs/guide.md:1: missing local link target: missing.md"));
+    }
+
+    [Fact]
+    public async Task Verify_links_accepts_an_include_pattern_whose_files_are_all_excluded()
+    {
+        // Arrange
+        using var workspace = LinkTestRepository.CreateWorkspace("""{"version":1,"links":{"include":["docs/*.md","generated/*.md"],"exclude":["generated/*"]}}""");
+        workspace.WriteFile("docs/guide.md", "# Guide\n");
+        workspace.WriteFile("generated/api.md", "[x](missing.md)\n");
+
+        // Act
+        var result = await LinkTestRepository.Run(workspace, ["verify-links", "--root", workspace.RootPath], TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(0);
+        result.StandardOutput.ShouldBe("Link validation passed for 1 documentation files.\n");
     }
 
     [Theory]
