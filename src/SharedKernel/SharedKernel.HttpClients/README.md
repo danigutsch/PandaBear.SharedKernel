@@ -31,6 +31,24 @@ client timeout. It accepts 1 to 128 visible ASCII characters. A missing, malform
 outcome: it keeps its kind and status and has no code. The outcome, its message and the telemetry never contain the body, and the
 telemetry does not contain the code. The server chooses the code, so compare it with the codes you know and do not show it.
 
+## Conditional writes
+
+A write with `If-Match` has two outcomes of its own. `HttpOutcomeKind.PreconditionFailed` (412) says that the resource changed after the
+client read it and that nothing was stored: load it again and let the user reapply the edit. `HttpOutcomeKind.PreconditionRequired` (428)
+says that the request sent no entity tag. `HttpOutcome<T>.ETag` is the tag of a read, to send back as it is. `WithoutValue()` converts an
+`HttpOutcome<T>` to an `HttpOutcome` for code that only reports what happened.
+
+```csharp
+request.Headers.IfMatch.Add(EntityTagHeaderValue.Parse(read.ETag!));
+HttpOutcome<Thing> outcome = await HttpOutcomeMapper.Send(client, request, HttpStatusCode.OK, thingJson, validationProblemJson, ct);
+if (outcome.Kind == HttpOutcomeKind.PreconditionFailed)
+{
+    return await ReloadAndKeepEdit(ct);
+}
+
+return Report(outcome.WithoutValue());
+```
+
 ## Standard resilience customization
 
 Set `ServiceDefaultsOptions.ConfigureResilience` to customize the shared standard resilience
@@ -84,8 +102,8 @@ Source is public; registry publication remains deferred. Consume a validated can
 `IdempotentSubmission<T>` retains one callback and a generated, validated `IdempotencyKey` value when an HTTP outcome cannot
 establish whether the server committed the command. `Retry` invokes that same callback with the
 same key. `Submit` and `Retry` return null while a request is busy; a pending command rejects
-replacement submissions. Terminal success, validation, missing-resource and authorization/conflict
-outcomes release the pending command. Transport failures, timeouts and unusable response bodies
+replacement submissions. Terminal success, validation, missing-resource, authorization, conflict
+and precondition outcomes release the pending command. Transport failures, timeouts and unusable response bodies
 retain it. Exceptions and cancellation also preserve the pending command while releasing the busy flag.
 
 Capture immutable input snapshots in the callback, use server-enforced idempotency, and keep operation

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using SharedKernel.HttpCaching.AspNetCore;
@@ -12,6 +11,8 @@ namespace SharedKernel.AspNetCore.Tests.Component;
 /// </summary>
 public sealed class IfMatchConditionTests
 {
+    private const string CodeMember = "code";
+
     [Theory]
     [InlineData("\"a\"", "\"a\"", true)]
     [InlineData("\"a\", \"b\"", "\"b\"", true)]
@@ -90,6 +91,25 @@ public sealed class IfMatchConditionTests
         condition.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("\"7\"", 7, true)]
+    [InlineData("\"6\", \"7\"", 7, true)]
+    [InlineData("*", 7, true)]
+    [InlineData("\"6\"", 7, false)]
+    [InlineData("W/\"7\"", 7, false)]
+    [InlineData("\"007\"", 7, false)]
+    public void A_condition_matches_the_current_version_of_a_record(string header, long version, bool expected)
+    {
+        // Arrange
+        IfMatchCondition.TryParse(header, out var condition).ShouldBeTrue();
+
+        // Act
+        var matches = condition!.Matches(version);
+
+        // Assert
+        matches.ShouldBe(expected);
+    }
+
     [Fact]
     public void Reading_a_request_without_the_header_answers_428()
     {
@@ -97,14 +117,16 @@ public sealed class IfMatchConditionTests
         var context = new DefaultHttpContext();
 
         // Act
-        var problem = IfMatchCondition.Read(context.Request, out var condition);
+        var read = IfMatchCondition.TryRead(context.Request, out var condition, out var problem);
 
         // Assert
+        read.ShouldBeFalse();
         condition.ShouldBeNull();
         var result = problem.ShouldNotBeNull();
         result.StatusCode.ShouldBe(StatusCodes.Status428PreconditionRequired);
         result.ProblemDetails.Status.ShouldBe(StatusCodes.Status428PreconditionRequired);
         result.ProblemDetails.Detail.ShouldBe(PreconditionProblems.RequiredDetail);
+        result.ProblemDetails.Extensions[CodeMember].ShouldBe("precondition_required");
     }
 
     [Fact]
@@ -115,13 +137,15 @@ public sealed class IfMatchConditionTests
         context.Request.Headers.IfMatch = "not-a-tag";
 
         // Act
-        var problem = IfMatchCondition.Read(context.Request, out var condition);
+        var read = IfMatchCondition.TryRead(context.Request, out var condition, out var problem);
 
         // Assert
+        read.ShouldBeFalse();
         condition.ShouldBeNull();
         var result = problem.ShouldNotBeNull();
         result.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
         result.ProblemDetails.Detail.ShouldBe(PreconditionProblems.InvalidIfMatchDetail);
+        result.ProblemDetails.Extensions[CodeMember].ShouldBe("invalid_if_match");
     }
 
     [Fact]
@@ -129,41 +153,24 @@ public sealed class IfMatchConditionTests
     {
         // Arrange
         var context = new DefaultHttpContext();
-        context.Request.Headers.IfMatch = "\"3\"";
+        context.Request.Headers.IfMatch = VersionEntityTag.Format(3);
 
         // Act
-        var problem = IfMatchCondition.Read(context.Request, out var condition);
+        var read = IfMatchCondition.TryRead(context.Request, out var condition, out var problem);
 
         // Assert
+        read.ShouldBeTrue();
         problem.ShouldBeNull();
-        condition.ShouldNotBeNull().Matches("\"3\"").ShouldBeTrue();
+        condition.ShouldNotBeNull().Matches(3).ShouldBeTrue();
     }
 
     [Fact]
-    public void The_problems_carry_their_status_the_detail_and_the_extensions()
-    {
-        // Arrange
-        var extensions = new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = "settings.stale" };
-
-        // Act
-        ProblemHttpResult required = PreconditionProblems.Required("Send If-Match.", extensions);
-        ProblemHttpResult failed = PreconditionProblems.Failed("Reload and retry.", extensions);
-        ProblemHttpResult invalid = PreconditionProblems.InvalidIfMatch("Bad If-Match.", extensions);
-
-        // Assert
-        (required.StatusCode, required.ProblemDetails.Detail).ShouldBe((StatusCodes.Status428PreconditionRequired, "Send If-Match."));
-        (failed.StatusCode, failed.ProblemDetails.Detail).ShouldBe((StatusCodes.Status412PreconditionFailed, "Reload and retry."));
-        (invalid.StatusCode, invalid.ProblemDetails.Detail).ShouldBe((StatusCodes.Status400BadRequest, "Bad If-Match."));
-        failed.ProblemDetails.Extensions["code"].ShouldBe("settings.stale");
-    }
-
-    [Fact]
-    public void A_failed_problem_without_a_detail_uses_the_default_detail()
+    public void Reading_the_header_requires_a_request()
     {
         // Act
-        var failed = PreconditionProblems.Failed();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<object?>)(() => IfMatchCondition.TryRead(null!, out _, out _)));
 
         // Assert
-        failed.ProblemDetails.Detail.ShouldBe(PreconditionProblems.FailedDetail);
+        exception.ParamName.ShouldBe("request");
     }
 }

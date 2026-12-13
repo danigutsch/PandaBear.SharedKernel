@@ -31,6 +31,24 @@ public sealed class ConditionalRequestEndpointExtensionsTests
     }
 
     [Fact]
+    public async Task A_create_or_update_documents_an_optional_if_match_header_and_the_same_problems()
+    {
+        // Arrange
+        var document = await OpenApiDocumentFactory.CreateDocument("settings", group =>
+            group.MapPut("/item", () => TypedResults.Ok()).WithIfMatchPrecondition(required: false));
+
+        // Act
+        var operation = document.Paths["/settings/item"].Operations.ShouldNotBeNull()[HttpMethod.Put];
+
+        // Assert
+        var header = operation.Parameters.ShouldNotBeNull().Where(parameter => parameter.Name == "If-Match").ShouldHaveSingleItem();
+        header.In.ShouldBe(ParameterLocation.Header);
+        header.Required.ShouldBeFalse();
+        header.Description.ShouldBe(ConditionalRequestEndpointExtensions.OptionalIfMatchDescription);
+        operation.Responses.ShouldNotBeNull().Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["200", "400", "412", "428"]);
+    }
+
+    [Fact]
     public async Task The_if_match_description_can_be_replaced()
     {
         // Arrange

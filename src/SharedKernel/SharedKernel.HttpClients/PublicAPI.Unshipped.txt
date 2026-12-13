@@ -40,18 +40,21 @@ SharedKernel.HttpClients.HttpOutcome<TValue>.ValidationErrors.get -> System.Coll
 SharedKernel.HttpClients.HttpOutcome<TValue>.ValidationErrors.init -> void
 SharedKernel.HttpClients.HttpOutcome<TValue>.Value.get -> TValue?
 SharedKernel.HttpClients.HttpOutcome<TValue>.Value.init -> void
+SharedKernel.HttpClients.HttpOutcome<TValue>.WithoutValue() -> SharedKernel.HttpClients.HttpOutcome!
 SharedKernel.HttpClients.HttpOutcomeKind
 SharedKernel.HttpClients.HttpOutcomeKind.Conflict = 5 -> SharedKernel.HttpClients.HttpOutcomeKind
-SharedKernel.HttpClients.HttpOutcomeKind.EmptyBody = 6 -> SharedKernel.HttpClients.HttpOutcomeKind
+SharedKernel.HttpClients.HttpOutcomeKind.EmptyBody = 8 -> SharedKernel.HttpClients.HttpOutcomeKind
 SharedKernel.HttpClients.HttpOutcomeKind.Forbidden = 4 -> SharedKernel.HttpClients.HttpOutcomeKind
-SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody = 7 -> SharedKernel.HttpClients.HttpOutcomeKind
+SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody = 9 -> SharedKernel.HttpClients.HttpOutcomeKind
 SharedKernel.HttpClients.HttpOutcomeKind.NotFound = 2 -> SharedKernel.HttpClients.HttpOutcomeKind
+SharedKernel.HttpClients.HttpOutcomeKind.PreconditionFailed = 6 -> SharedKernel.HttpClients.HttpOutcomeKind
+SharedKernel.HttpClients.HttpOutcomeKind.PreconditionRequired = 7 -> SharedKernel.HttpClients.HttpOutcomeKind
 SharedKernel.HttpClients.HttpOutcomeKind.Succeeded = 0 -> SharedKernel.HttpClients.HttpOutcomeKind
-SharedKernel.HttpClients.HttpOutcomeKind.TimedOut = 10 -> SharedKernel.HttpClients.HttpOutcomeKind
-SharedKernel.HttpClients.HttpOutcomeKind.TransportFailure = 11 -> SharedKernel.HttpClients.HttpOutcomeKind
+SharedKernel.HttpClients.HttpOutcomeKind.TimedOut = 12 -> SharedKernel.HttpClients.HttpOutcomeKind
+SharedKernel.HttpClients.HttpOutcomeKind.TransportFailure = 13 -> SharedKernel.HttpClients.HttpOutcomeKind
 SharedKernel.HttpClients.HttpOutcomeKind.Unauthorized = 3 -> SharedKernel.HttpClients.HttpOutcomeKind
-SharedKernel.HttpClients.HttpOutcomeKind.UnexpectedStatus = 8 -> SharedKernel.HttpClients.HttpOutcomeKind
-SharedKernel.HttpClients.HttpOutcomeKind.UnsupportedContentType = 9 -> SharedKernel.HttpClients.HttpOutcomeKind
+SharedKernel.HttpClients.HttpOutcomeKind.UnexpectedStatus = 10 -> SharedKernel.HttpClients.HttpOutcomeKind
+SharedKernel.HttpClients.HttpOutcomeKind.UnsupportedContentType = 11 -> SharedKernel.HttpClients.HttpOutcomeKind
 SharedKernel.HttpClients.HttpOutcomeKind.ValidationProblem = 1 -> SharedKernel.HttpClients.HttpOutcomeKind
 SharedKernel.HttpClients.HttpOutcomeMapper
 SharedKernel.HttpClients.ProgressStreamContent

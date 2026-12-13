@@ -108,7 +108,8 @@ public sealed class IdempotentSubmission<T>
         {
             var result = await pending(key.Value, ct).ConfigureAwait(false);
             if (result.Kind is HttpOutcomeKind.Succeeded or HttpOutcomeKind.ValidationProblem or HttpOutcomeKind.NotFound
-                or HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden or HttpOutcomeKind.Conflict)
+                or HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden or HttpOutcomeKind.Conflict
+                or HttpOutcomeKind.PreconditionFailed or HttpOutcomeKind.PreconditionRequired)
             {
                 lock (_gate)
                 {

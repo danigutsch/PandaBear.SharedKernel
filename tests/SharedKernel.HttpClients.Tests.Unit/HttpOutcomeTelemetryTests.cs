@@ -13,6 +13,8 @@ public sealed class HttpOutcomeTelemetryTests
     [InlineData(HttpOutcomeKind.Unauthorized, "unauthorized")]
     [InlineData(HttpOutcomeKind.Forbidden, "forbidden")]
     [InlineData(HttpOutcomeKind.Conflict, "conflict")]
+    [InlineData(HttpOutcomeKind.PreconditionFailed, "precondition_failed")]
+    [InlineData(HttpOutcomeKind.PreconditionRequired, "precondition_required")]
     [InlineData(HttpOutcomeKind.EmptyBody, "empty_body")]
     [InlineData(HttpOutcomeKind.MalformedBody, "malformed_body")]
     [InlineData(HttpOutcomeKind.UnexpectedStatus, "unexpected_status")]

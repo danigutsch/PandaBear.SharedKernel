@@ -7,10 +7,6 @@ static SharedKernel.Results.AspNet.ResultHttpExtensions.ToHttpResult(this Shared
 static SharedKernel.Results.AspNet.ResultHttpExtensions.ToHttpResult<T>(this SharedKernel.Results.Result<T> result) -> Microsoft.AspNetCore.Http.IResult!
 const SharedKernel.Results.AspNet.ResultHttpExtensions.InternalServerErrorDetail = "An unexpected error occurred." -> string!
 const SharedKernel.Results.AspNet.ResultHttpExtensions.ServiceUnavailableDetail = "The service is temporarily unavailable." -> string!
-SharedKernel.Results.AspNet.ConcurrencyHeaders
-static SharedKernel.Results.AspNet.ConcurrencyHeaders.ETag(long version) -> string!
-static SharedKernel.Results.AspNet.ConcurrencyHeaders.ReadVersion(Microsoft.AspNetCore.Http.HttpRequest! request) -> SharedKernel.Results.Result<long>
-static SharedKernel.Results.AspNet.ConcurrencyHeaders.Update(Microsoft.AspNetCore.Http.HttpRequest! request, System.Func<long, System.Threading.Tasks.ValueTask<SharedKernel.Results.Result>>! send) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
 SharedKernel.Results.AspNet.VersionedResultHttpExtensions
 static SharedKernel.Results.AspNet.VersionedResultHttpExtensions.ToCreatedHttpResult<TValue, TBody>(this SharedKernel.Results.Result<TValue> result, System.Func<TValue, string!>! location, System.Func<TValue, TBody>! body) -> Microsoft.AspNetCore.Http.IResult!
 static SharedKernel.Results.AspNet.VersionedResultHttpExtensions.ToHttpResult<T>(this SharedKernel.Results.Result<T> result, System.Func<T, long>! version) -> Microsoft.AspNetCore.Http.IResult!

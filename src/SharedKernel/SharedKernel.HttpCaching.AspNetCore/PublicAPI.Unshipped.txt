@@ -15,17 +15,23 @@ const SharedKernel.HttpCaching.AspNetCore.HttpCacheHeaders.ImmutableCacheControl
 const SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.FailedDetail = "The resource changed after it was read. Read it again and reapply the changes." -> string!
 const SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.InvalidIfMatchDetail = "If-Match must be \"*\" or a list of entity tags." -> string!
 const SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.RequiredDetail = "Send If-Match with the entity tag from the latest read." -> string!
+const SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.FailedCode = "precondition_failed" -> string!
+const SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.InvalidIfMatchCode = "invalid_if_match" -> string!
+const SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.RequiredCode = "precondition_required" -> string!
 SharedKernel.HttpCaching.AspNetCore.IfMatchCondition
 SharedKernel.HttpCaching.AspNetCore.IfMatchCondition.EntityTags.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Net.Http.Headers.EntityTagHeaderValue!>!
 SharedKernel.HttpCaching.AspNetCore.IfMatchCondition.Matches(Microsoft.Net.Http.Headers.EntityTagHeaderValue? current) -> bool
 SharedKernel.HttpCaching.AspNetCore.IfMatchCondition.Matches(string? currentEntityTag) -> bool
+SharedKernel.HttpCaching.AspNetCore.IfMatchCondition.Matches(long currentVersion) -> bool
 SharedKernel.HttpCaching.AspNetCore.IfMatchCondition.MatchesAny.get -> bool
 SharedKernel.HttpCaching.AspNetCore.PreconditionProblems
 static SharedKernel.HttpCaching.AspNetCore.HttpCacheHeaders.SetImmutable(Microsoft.AspNetCore.Http.HttpContext! httpContext) -> void
-static SharedKernel.HttpCaching.AspNetCore.IfMatchCondition.Read(Microsoft.AspNetCore.Http.HttpRequest! request, out SharedKernel.HttpCaching.AspNetCore.IfMatchCondition? condition) -> Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult?
 static SharedKernel.HttpCaching.AspNetCore.IfMatchCondition.TryParse(Microsoft.Extensions.Primitives.StringValues values, out SharedKernel.HttpCaching.AspNetCore.IfMatchCondition? condition) -> bool
+static SharedKernel.HttpCaching.AspNetCore.IfMatchCondition.TryRead(Microsoft.AspNetCore.Http.HttpRequest! request, out SharedKernel.HttpCaching.AspNetCore.IfMatchCondition? condition, out Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult? problem) -> bool
 static SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.Failed(string? detail = null, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>? extensions = null) -> Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!
 static SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.InvalidIfMatch(string? detail = null, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>? extensions = null) -> Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!
 static SharedKernel.HttpCaching.AspNetCore.PreconditionProblems.Required(string? detail = null, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>? extensions = null) -> Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!
 SharedKernel.HttpCaching.AspNetCore.VersionedStylesheetExtensions
 static SharedKernel.HttpCaching.AspNetCore.VersionedStylesheetExtensions.MapVersionedStylesheet(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, System.Func<Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.ValueTask<(string! Css, string! Version)>>! snapshot) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+SharedKernel.HttpCaching.AspNetCore.VersionEntityTag
+static SharedKernel.HttpCaching.AspNetCore.VersionEntityTag.Format(long version) -> string!

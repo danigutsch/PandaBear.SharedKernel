@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
+using SharedKernel.HttpCaching.AspNetCore;
 
 namespace SharedKernel.Results.AspNet;
 
@@ -21,7 +22,7 @@ public static class VersionedResultHttpExtensions
         ArgumentNullException.ThrowIfNull(version);
 
         var http = result.ToHttpResult();
-        return result.IsSuccess ? new ETagHttpResult(http, ConcurrencyHeaders.ETag(version(result.Value))) : http;
+        return result.IsSuccess ? new ETagHttpResult(http, VersionEntityTag.Format(version(result.Value))) : http;
     }
 
     /// <summary>Converts a successful result to 201 Created with a <c>Location</c> header; a failure becomes the usual problem response.</summary>

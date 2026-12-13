@@ -53,4 +53,19 @@ public sealed record HttpOutcome<TValue>
     /// Gets an optional diagnostic message. Mapper-generated failures use fixed messages; caller-supplied messages must exclude sensitive data.
     /// </summary>
     public string? Message { get; init; }
+
+    /// <summary>
+    /// Converts this outcome to one without a value, for a caller that only reports what happened. The value and its <see cref="ETag"/> are
+    /// dropped.
+    /// </summary>
+    /// <returns>An outcome with the same kind, status, location, validation errors, problem code and message.</returns>
+    public HttpOutcome WithoutValue() => new()
+    {
+        Kind = Kind,
+        StatusCode = StatusCode,
+        Location = Location,
+        ValidationErrors = ValidationErrors,
+        ProblemCode = ProblemCode,
+        Message = Message,
+    };
 }

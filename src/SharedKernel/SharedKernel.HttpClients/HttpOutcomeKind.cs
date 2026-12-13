@@ -36,6 +36,16 @@ public enum HttpOutcomeKind
     Conflict,
 
     /// <summary>
+    /// The API returned precondition failed: the resource is no longer the one that the request's <c>If-Match</c> names, and nothing was stored.
+    /// </summary>
+    PreconditionFailed,
+
+    /// <summary>
+    /// The API returned precondition required: the request needs an <c>If-Match</c> with the entity tag of the latest read.
+    /// </summary>
+    PreconditionRequired,
+
+    /// <summary>
     /// The API returned a response that required a body but the body was empty.
     /// </summary>
     EmptyBody,

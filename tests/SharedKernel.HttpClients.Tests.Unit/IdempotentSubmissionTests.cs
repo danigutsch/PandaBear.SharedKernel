@@ -10,6 +10,8 @@ public sealed class IdempotentSubmissionTests
     [InlineData(HttpOutcomeKind.Unauthorized, false)]
     [InlineData(HttpOutcomeKind.Forbidden, false)]
     [InlineData(HttpOutcomeKind.Conflict, false)]
+    [InlineData(HttpOutcomeKind.PreconditionFailed, false)]
+    [InlineData(HttpOutcomeKind.PreconditionRequired, false)]
     [InlineData(HttpOutcomeKind.EmptyBody, true)]
     [InlineData(HttpOutcomeKind.MalformedBody, true)]
     [InlineData(HttpOutcomeKind.UnexpectedStatus, true)]

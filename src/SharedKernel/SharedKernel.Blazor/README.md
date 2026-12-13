@@ -16,7 +16,7 @@ Show server failures in two tiers and never join server text into one message.
 ```csharp
 private static readonly HttpOutcomeMessages Messages = new HttpOutcomeMessages("We could not save the customer. Try again later.")
     .With(HttpOutcomeKind.NotFound, "That customer no longer exists.")
-    .With(HttpOutcomeKind.Conflict, "Someone else changed this customer. Reload and try again.");
+    .With(HttpOutcomeKind.PreconditionFailed, "Someone else changed this customer. Reload and try again.");
 
 _binder = new ServerValidationBinder(_editContext, new ServerValidationOptions(["Name", "Email"], "This value is not valid."));
 

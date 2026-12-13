@@ -48,6 +48,7 @@ public sealed class HttpOutcomeProblemCodeTests
     [InlineData(HttpStatusCode.NotFound, HttpOutcomeKind.NotFound)]
     [InlineData(HttpStatusCode.Unauthorized, HttpOutcomeKind.Unauthorized)]
     [InlineData(HttpStatusCode.Forbidden, HttpOutcomeKind.Forbidden)]
+    [InlineData(HttpStatusCode.PreconditionFailed, HttpOutcomeKind.PreconditionFailed)]
     [InlineData(HttpStatusCode.TooManyRequests, HttpOutcomeKind.UnexpectedStatus)]
     [InlineData(HttpStatusCode.ServiceUnavailable, HttpOutcomeKind.UnexpectedStatus)]
     [InlineData(HttpStatusCode.BadRequest, HttpOutcomeKind.MalformedBody)]

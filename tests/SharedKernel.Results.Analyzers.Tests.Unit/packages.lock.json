@@ -207,6 +207,9 @@
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.HttpCaching.AspNetCore": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"
       },
@@ -219,6 +222,7 @@
       "PandaBear.SharedKernel.Results.AspNet": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.HttpCaching.AspNetCore": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
       },

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using SharedKernel.HttpCaching.AspNetCore;
 
 namespace SharedKernel.Results.AspNet.Tests.Component;
 
@@ -23,8 +24,8 @@ public sealed class ProblemCodeTests
     public async Task A_client_failure_writes_its_code(Result result, int expectedStatusCode, string expectedCode)
     {
         // Arrange
-        var untyped = ConcurrencyTestSupport.NewContext();
-        var typed = ConcurrencyTestSupport.NewContext();
+        var untyped = VersionedResultTestSupport.NewContext();
+        var typed = VersionedResultTestSupport.NewContext();
 
         // Act
         await result.ToHttpResult().ExecuteAsync(untyped);
@@ -47,7 +48,7 @@ public sealed class ProblemCodeTests
     public async Task A_server_side_failure_writes_no_code(ResultStatus status)
     {
         // Arrange
-        var context = ConcurrencyTestSupport.NewContext();
+        var context = VersionedResultTestSupport.NewContext();
 
         // Act
         await HttpResultTestSupport.FailureWithSecret(status).ToHttpResult().ExecuteAsync(context);
@@ -55,5 +56,15 @@ public sealed class ProblemCodeTests
 
         // Assert
         body.RootElement.TryGetProperty("code", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_failed_precondition_carries_its_code_in_the_same_member()
+    {
+        // Act
+        var failed = PreconditionProblems.Failed();
+
+        // Assert
+        failed.ProblemDetails.Extensions[ResultHttpExtensions.ProblemCodeMember].ShouldBe(PreconditionProblems.FailedCode);
     }
 }
