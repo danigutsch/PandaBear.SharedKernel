@@ -37,6 +37,29 @@ public static class WebApplicationTestHost
             TestContext.Current.TestOutputHelper);
     }
 
+    /// <summary>Starts the host of <paramref name="factory"/>, which must fail, and returns the reason the host itself gives.</summary>
+    /// <param name="factory">The factory whose application is expected to refuse to start. The caller keeps its ownership.</param>
+    /// <returns>The exception the host logged, or the one that stopped the application before it had a host.</returns>
+    /// <remarks>
+    /// Do not assert on what <see cref="WebApplicationFactory{TEntryPoint}.CreateClient()"/> throws: it races with the application, which
+    /// disposes its host when startup fails, and sometimes reports <see cref="ObjectDisposedException"/> instead of the reason.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="factory"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The host started.</exception>
+    public static Exception StartupFailure<TEntryPoint>(this WebApplicationFactory<TEntryPoint> factory)
+        where TEntryPoint : class
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+
+        using var recorder = new StartupFailureRecorder();
+        using var recorded = factory.WithWebHostBuilder(builder =>
+            Microsoft.AspNetCore.TestHost.WebHostBuilderExtensions.ConfigureTestServices(builder, services => services.AddLogging(logging =>
+                logging.AddProvider(recorder).AddFilter<StartupFailureRecorder>(null, LogLevel.Trace))));
+        var thrown = Record.Exception(() => recorded.CreateClient().Dispose())
+            ?? throw new InvalidOperationException("The host started, but its startup was expected to fail.");
+        return recorder.Failure ?? thrown;
+    }
+
     private static void LogToTestOutput(IServiceCollection services, ITestOutputHelper? owner)
     {
         foreach (var console in services.Where(static service =>
