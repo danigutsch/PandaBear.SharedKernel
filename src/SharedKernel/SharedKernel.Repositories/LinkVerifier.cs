@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Enumeration;
 using System.Text;
 using SharedKernel.IO;
 
@@ -13,13 +12,6 @@ public static class LinkVerifier
     private const int MaxFileBytes = 64 * 1024 * 1024;
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
     private static readonly StringComparison PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
-    private static readonly EnumerationOptions DirectoryEntries = new()
-    {
-        AttributesToSkip = 0,
-        IgnoreInaccessible = true,
-        RecurseSubdirectories = false,
-    };
 
     /// <summary>
     /// Verifies the documentation files that the <c>links</c> section of the consumer configuration selects, or the
@@ -45,7 +37,8 @@ public static class LinkVerifier
     /// <summary>
     /// Scans the files that <paramref name="paths"/> name, or the files that match an include pattern when none is
     /// given, and returns how many it scanned with the findings in path order. A path names a Markdown or text file,
-    /// or a directory whose Markdown files are scanned recursively; other paths are skipped. Files resolve through
+    /// or a directory whose Markdown files are scanned recursively. A path or include pattern that names no
+    /// documentation file inside the root is a finding, which precedes those of the files. Files resolve through
     /// symbolic links, and a resolved file outside the root or matching an exclude pattern is skipped.
     /// </summary>
     internal static async Task<(int FileCount, IReadOnlyList<VerificationIssue> Issues)> Verify(
@@ -55,31 +48,23 @@ public static class LinkVerifier
         CancellationToken cancellationToken)
     {
         var root = RealPath.Resolve(Path.GetFullPath(rootPath));
-        var candidates = paths.Count > 0 ? Requested(root, paths) : Included(root, configuration.Include);
-        var files = candidates
-            .Select(RealPath.Resolve)
-            .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
-            .Select(path => (Path: path, Relative: Relative(root, path)))
-            .Where(file => file.Relative is not null && !configuration.Exclude.Any(pattern => Matches(pattern, file.Relative)))
-            .OrderBy(file => file.Relative, StringComparer.Ordinal)
-            .ToArray();
-        List<VerificationIssue> issues = [];
-        foreach (var (path, relative) in files)
+        var (files, issues) = DocumentationFiles.Select(root, configuration, paths);
+        foreach (var (relative, path) in files)
         {
             var (text, failure) = await ReadText(path, cancellationToken).ConfigureAwait(false);
             if (text is null)
             {
-                issues.Add(new VerificationIssue(relative!, failure!));
+                issues.Add(new VerificationIssue(relative, failure!));
                 continue;
             }
 
-            foreach (var (line, message) in await Validate(root, path, relative!, text, cancellationToken).ConfigureAwait(false))
+            foreach (var (line, message) in await Validate(root, path, relative, text, cancellationToken).ConfigureAwait(false))
             {
                 issues.Add(new VerificationIssue(string.Create(CultureInfo.InvariantCulture, $"{relative}:{line}"), message));
             }
         }
 
-        return (files.Length, issues);
+        return (files.Count, issues);
     }
 
     private static async Task<List<(int Line, string Message)>> Validate(string root, string path, string relative, string text, CancellationToken cancellationToken)
@@ -130,7 +115,7 @@ public static class LinkVerifier
         var resolved = targetPath.Length == 0
             ? path
             : RealPath.Resolve(Path.Combine(Path.GetDirectoryName(path)!, MarkdownLinkRules.Unquote(targetPath)));
-        if (Relative(root, resolved) is null)
+        if (DocumentationFiles.Relative(root, resolved) is null)
         {
             return "link escapes repository: " + target;
         }
@@ -152,76 +137,6 @@ public static class LinkVerifier
         return targetAnchors.Contains(MarkdownLinkRules.Lower(MarkdownLinkRules.Unquote(fragment)))
             ? null
             : $"missing Markdown anchor '{fragment}' in {(targetPath.Length == 0 ? relative : targetPath)}";
-    }
-
-    private static List<string> Requested(string root, IReadOnlyList<string> paths)
-    {
-        List<string> candidates = [];
-        foreach (var value in paths)
-        {
-            // Symbolic links resolve before '..' applies, so the path is not normalized first.
-            var path = RealPath.Resolve(Path.Combine(root, value));
-            if (Directory.Exists(path))
-            {
-                candidates.AddRange(Walk(path, static entry => entry.Name.EndsWith(".md", StringComparison.Ordinal)));
-            }
-            else if (MarkdownLinkRules.Lower(MarkdownLinkRules.Suffix(path)) is ".md" or ".txt")
-            {
-                candidates.Add(path);
-            }
-        }
-
-        return candidates;
-    }
-
-    private static List<string> Included(string root, string[] include)
-    {
-        List<string> candidates = [];
-        foreach (var pattern in include)
-        {
-            var wildcard = pattern.IndexOfAny(['*', '?']);
-            if (wildcard < 0)
-            {
-                var path = Path.Combine(root, pattern);
-                if (File.Exists(path) || Directory.Exists(path))
-                {
-                    candidates.Add(path);
-                }
-
-                continue;
-            }
-
-            // Only the directory before the first wildcard can hold a match.
-            var directory = pattern.LastIndexOf('/', wildcard, StringComparison.Ordinal);
-            var start = directory < 0 ? root : Path.Combine(root, pattern[..directory]);
-            if (Directory.Exists(start))
-            {
-                candidates.AddRange(Walk(start, entry => Matches(pattern, Path.GetRelativePath(root, entry.FullName).Replace('\\', '/'))));
-            }
-        }
-
-        return candidates;
-    }
-
-    // Like Python's Path.rglob, the walk lists every entry, but it does not descend into symbolic links to directories.
-    private static IEnumerable<string> Walk(string directory, Func<FileSystemInfo, bool> matches)
-    {
-        Stack<DirectoryInfo> pending = new([new DirectoryInfo(directory)]);
-        while (pending.TryPop(out var current))
-        {
-            foreach (var entry in current.EnumerateFileSystemInfos("*", DirectoryEntries))
-            {
-                if (matches(entry))
-                {
-                    yield return entry.FullName;
-                }
-
-                if (entry is DirectoryInfo subdirectory && entry.LinkTarget is null)
-                {
-                    pending.Push(subdirectory);
-                }
-            }
-        }
     }
 
     private static async Task<(string? Text, string? Failure)> ReadText(string path, CancellationToken cancellationToken)
@@ -251,18 +166,4 @@ public static class LinkVerifier
             return (null, "is not valid UTF-8.");
         }
     }
-
-    private static string? Relative(string root, string path)
-    {
-        if (string.Equals(path, root, PathComparison))
-        {
-            return ".";
-        }
-
-        var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
-        return path.StartsWith(prefix, PathComparison) ? path[prefix.Length..].Replace('\\', '/') : null;
-    }
-
-    private static bool Matches(string pattern, string path) =>
-        FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false);
 }

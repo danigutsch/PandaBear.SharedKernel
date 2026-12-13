@@ -109,7 +109,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `run-with-budget` | Runs one trusted Linux command while its caller-supplied resource floors hold. |
 | `verify-json` | Fails when the working-tree content of a `*.json` file in the Git index is missing, not UTF-8, or not JSON. Comments, trailing commas, and a UTF-8 byte order mark are allowed. Each failure names the path, line, and byte. |
 | `verify-line-endings` | Fails when a file in the Git index has CRLF or mixed line endings, staged or in the working tree, while its attributes set `eol=lf`, or LF or mixed line endings in the working tree while they set `eol=crlf`. |
-| `verify-links [<path>...]` | Fails on a broken local link or Markdown anchor, a link that leaves the repository, or an issue or pull request reference in documentation files; see [Documentation links](#documentation-links). |
+| `verify-links [<path>...]` | Fails on a broken local link or Markdown anchor, a link that leaves the repository, an issue or pull request reference in documentation files, or a path or pattern that selects no file; see [Documentation links](#documentation-links). |
 | `verify-references` | Fails on an issue or pull request reference in a tracked text file; see [Issue and pull request references](#issue-and-pull-request-references). |
 | `verify-gherkin [<path>...]` | Checks tracked Gherkin feature files against the configured rules; see [Gherkin feature files](#gherkin-feature-files). |
 | `verify-action-pins [--manifest <path>]` | Fails when an external `uses:` reference in `.github/workflows` or `.github/actions` is not pinned to a full 40-character commit SHA, is absent from the manifest (default `.github/action-pins.json`), pins another SHA than the manifest, or lacks the manifest version as its trailing comment. Local `./` references are skipped, `docker://` references fail, and `firstParty` repositories need only the full SHA. See [reusable workflows](../../docs/ci/reusable-workflows.md#pinned-third-party-actions). |
@@ -226,9 +226,11 @@ files, because NuGet reports NU1005 for a lock file next to a project with the p
   `/`, and `?` matches one character.
 
 Paths given as arguments replace `include` but not `exclude`. Each names a `.md` or `.txt` file, or a directory whose
-`*.md` files are scanned recursively, relative to the root; other paths are skipped. Files resolve through symbolic
-links, and a file that resolves outside the root is skipped. The walk does not descend into symbolic links to
-directories.
+`*.md` files are scanned recursively, relative to the root. Files resolve through symbolic links, and a file that
+resolves outside the root is skipped. The walk does not descend into symbolic links to directories.
+
+A path that names no such file, and an `include` pattern that matches no file, fail the check, so a typing error or a
+moved folder cannot pass unnoticed. Files that only `exclude` removes do not count as missing.
 
 Outside fenced code (lines that start with three backticks or tildes), every line, including inline code and HTML
 comments, is checked:
