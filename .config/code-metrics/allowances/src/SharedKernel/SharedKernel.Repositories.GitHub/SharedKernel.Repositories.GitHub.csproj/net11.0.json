@@ -1,8 +1,5 @@
 [
-  {"symbol": "SharedKernel.Repositories.GitHub.GitHubDependencySnapshot.WriteFramework(System.Text.Json.Utf8JsonWriter, string, System.Text.Json.JsonProperty, ref int)", "metric": "cognitiveComplexity", "actual": 18},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubDependencySnapshot", "metric": "coupling", "actual": 58},
-  {"symbol": "SharedKernel.Repositories.GitHub.GitHubDependencySnapshot.Build(string, string, string, string, string, SharedKernel.Repositories.RoadmapGitRepository, System.Threading.CancellationToken)", "metric": "sourceLines", "actual": 95},
-  {"symbol": "SharedKernel.Repositories.GitHub.GitHubDependencySnapshot.WriteFramework(System.Text.Json.Utf8JsonWriter, string, System.Text.Json.JsonProperty, ref int)", "metric": "sourceLines", "actual": 84},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubDependencySubmission", "metric": "coupling", "actual": 45},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubIssueReferenceResolver", "metric": "coupling", "actual": 41},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubLabelStore", "metric": "coupling", "actual": 47},
