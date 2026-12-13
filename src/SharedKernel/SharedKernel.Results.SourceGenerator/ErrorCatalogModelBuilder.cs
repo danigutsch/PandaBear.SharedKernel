@@ -95,7 +95,7 @@ internal static class ErrorCatalogModelBuilder
             return null;
         }
 
-        var detailTemplate = DetailTemplate(invocation, invokedMethod, out var status, out var defaultCode);
+        var detailTemplate = DetailTemplate(invocation, invokedMethod, semanticModel, out var status, out var defaultCode, cancellationToken);
         if (detailTemplate is null)
         {
             return null;
@@ -115,9 +115,10 @@ internal static class ErrorCatalogModelBuilder
             NormalizeSummary(memberSymbol.GetDocumentationCommentXml(cancellationToken: cancellationToken) ?? string.Empty));
     }
 
-    private static string? DetailTemplate(InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod, out string status, out string code)
+    private static string? DetailTemplate(
+        InvocationExpressionSyntax invocation, IMethodSymbol invokedMethod, SemanticModel semanticModel, out string status, out string code, CancellationToken cancellationToken)
     {
-        if (ErrorDetailTemplate.ForInvalidField(invocation, invokedMethod) is { } invalidFieldTemplate)
+        if (ErrorDetailTemplate.ForInvalidField(invocation, invokedMethod, semanticModel, cancellationToken) is { } invalidFieldTemplate)
         {
             status = "Invalid";
             code = "invalid";
@@ -129,7 +130,7 @@ internal static class ErrorCatalogModelBuilder
             return null;
         }
 
-        return ErrorDetailTemplate.ForDetailArgument(invocation, invokedMethod);
+        return ErrorDetailTemplate.ForDetailArgument(invocation, invokedMethod, semanticModel, cancellationToken);
     }
 
     private static bool ReturnsResult(ITypeSymbol type)

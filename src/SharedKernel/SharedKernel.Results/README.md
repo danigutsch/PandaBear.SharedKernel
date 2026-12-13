@@ -113,7 +113,7 @@ caller that must recognize a stale version compares `ErrorDetails.Code` instead 
 
 The bundled generator emits one provider per assembly that has static `*Errors` classes whose members return a `Result` factory call
 (`Result.Invalid`, `Result.NotFound` and the other failure factories) or an `InvalidField` call, whose message becomes the detail
-template with constant arguments filled in and other arguments named (`{maxLength}`). An entry lists the constant code that
+template. A template shows the value of a literal or a named constant and names everything else (`{maxLength}`). An entry lists the constant code that
 `Result.Conflict(detail, code)` passes, or names the argument (`{code}`). It names the provider in
 `[assembly: ResultErrorCatalogProvider(typeof(...))]` and implements `IResultErrorCatalogProvider` on it.
 `ResultErrorCatalog.Read(assemblies)` reads the providers of the given assemblies through that interface, not by

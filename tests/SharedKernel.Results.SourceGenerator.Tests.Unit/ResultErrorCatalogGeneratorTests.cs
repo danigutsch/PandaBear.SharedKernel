@@ -202,6 +202,56 @@ public sealed class ResultErrorCatalogGeneratorTests
         generatedSource.ShouldContain("Start date {startDate:yyyy-MM-dd} cannot be in the past.", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("TooFew", "Minimum customers must be between 1 and 20. Received: {value}.")]
+    [InlineData("TooExpensive", "The price cannot exceed 100,000.00.")]
+    [InlineData("Closed", "The tour is closed.")]
+    [InlineData("WrongState", "The tour must be {TourState.Open}.")]
+    [InlineData("Refused", "{detail}")]
+    [InlineData("StartsTooEarly", "The tour cannot start on {start:yyyy-MM-dd}.")]
+    public void A_detail_shows_the_value_of_a_constant_and_the_name_of_anything_else(string member, string expected)
+    {
+        // Arrange
+        const string source = """
+        namespace Demo
+        {
+            public enum TourState { Draft, Open }
+
+            public static class Limits
+            {
+                public const int MinCustomers = 1;
+                public const int MaxCustomers = 20;
+                public const decimal MaxPrice = 100_000m;
+            }
+
+            public static class TourErrors
+            {
+                private const string ClosedDetail = "The tour is closed.";
+
+                public static Result TooFew(int value) =>
+                    Result.Error($"Minimum customers must be between {Limits.MinCustomers} and {Limits.MaxCustomers}. Received: {value}.");
+
+                public static Result TooExpensive() => Result.Error($"The price cannot exceed {Limits.MaxPrice:N2}.");
+
+                public static Result Closed() => Result.Conflict(ClosedDetail);
+
+                public static Result WrongState() => Result.Conflict($"The tour must be {TourState.Open}.");
+
+                public static Result Refused(string detail) => Result.Conflict(detail);
+
+                public static Result StartsTooEarly(DateTime start) => Result.Conflict($"The tour cannot start on {start:yyyy-MM-dd}.");
+            }
+        }
+        """;
+        var assembly = GeneratorTestHarness.LoadGeneratedAssembly(source, "Catalog.Constants." + member);
+
+        // Act
+        var entry = ResultErrorCatalog.Read([assembly]).Where(candidate => candidate.MemberName == member).ShouldHaveSingleItem();
+
+        // Assert
+        entry.DetailTemplate.ShouldBe(expected);
+    }
+
     [Fact]
     public void Escapes_generated_string_literals()
     {
