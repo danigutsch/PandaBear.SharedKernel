@@ -173,7 +173,11 @@ Activity source `SharedKernel.ObjectStorage.S3` (`S3ObjectStoreTelemetry.Name`).
 
 | Span | Kind | Attributes |
 | --- | --- | --- |
-| `object_storage.{operation}`: `put`, `open_read`, `exists`, `list`, `create_upload_url`, `delete`, `health` | Client | `sharedkernel.object_storage.operation` |
+| `object_storage.{operation}`: `put`, `open_read`, `exists`, `list`, `create_upload_url`, `delete`, `health` | Client | `sharedkernel.object_storage.operation`, `error.type` |
+
+An operation that throws ends its span with status `Error` and `error.type`, including `open_read` of a missing object and a
+`health` probe that cannot reach the bucket. The status carries no description, because provider messages can name the endpoint,
+bucket or key. `exists` that finds no object succeeded, and a call that its caller cancelled keeps the status unset.
 
 ### SharedKernel.AspNetCore.Authentication.Bff
 

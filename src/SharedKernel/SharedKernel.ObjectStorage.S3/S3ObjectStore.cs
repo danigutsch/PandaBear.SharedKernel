@@ -22,9 +22,8 @@ public sealed class S3ObjectStore(
     /// The content is checked before the upload starts, so it is read twice. Content that cannot seek is first copied to memory, or to a
     /// private temporary file when it is larger than 1 MiB, which also lets the client repeat a failed upload.
     /// </remarks>
-    public async ValueTask<ObjectWriteResult> Put(ObjectWriteRequest request, CancellationToken ct)
+    public async ValueTask<ObjectWriteResult> Put(ObjectWriteRequest request, CancellationToken ct) => await S3ObjectStoreTelemetry.Trace("put", async () =>
     {
-        using var operation = S3ObjectStoreTelemetry.Start("put");
         ArgumentNullException.ThrowIfNull(request);
         ValidateKey(request.ObjectKey);
         var content = await CheckedUploadContent.Open(request, ct).ConfigureAwait(false);
@@ -57,12 +56,11 @@ public sealed class S3ObjectStore(
         await client.PutObjectAsync(putRequest, ct).ConfigureAwait(false);
 
         return new ObjectWriteResult(request.ObjectKey, GetPrivateUri(request.ObjectKey), GetPublicUri(request.ObjectKey), request.ContentType, request.Length, request.Checksum);
-    }
+    }, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async ValueTask<ObjectReadResult> OpenRead(string objectKey, CancellationToken ct)
+    public async ValueTask<ObjectReadResult> OpenRead(string objectKey, CancellationToken ct) => await S3ObjectStoreTelemetry.Trace("open_read", async () =>
     {
-        using var operation = S3ObjectStoreTelemetry.Start("open_read");
         ValidateKey(objectKey);
         await bucket.Ensure(ct).ConfigureAwait(false);
 
@@ -76,12 +74,11 @@ public sealed class S3ObjectStore(
         {
             throw new FileNotFoundException("The object is unavailable.", objectKey, exception);
         }
-    }
+    }, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async ValueTask<bool> Exists(string objectKey, CancellationToken ct)
+    public async ValueTask<bool> Exists(string objectKey, CancellationToken ct) => await S3ObjectStoreTelemetry.Trace("exists", async () =>
     {
-        using var operation = S3ObjectStoreTelemetry.Start("exists");
         ValidateKey(objectKey);
         await bucket.Ensure(ct).ConfigureAwait(false);
 
@@ -94,28 +91,25 @@ public sealed class S3ObjectStore(
         {
             return false;
         }
-    }
+    }, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct)
+    public async ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct) => await S3ObjectStoreTelemetry.Trace("list", async () =>
     {
-        using var operation = S3ObjectStoreTelemetry.Start("list");
         var objects = await List(prefix, ct).ConfigureAwait(false);
         return objects.Select(static item => item.Key).ToArray();
-    }
+    }, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct)
+    public async ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct) => await S3ObjectStoreTelemetry.Trace("list", async () =>
     {
-        using var operation = S3ObjectStoreTelemetry.Start("list");
         var objects = await List(prefix, ct).ConfigureAwait(false);
         return objects.Select(static item => new ObjectInventoryItem(item.Key, ToUtcDateTimeOffset(item.LastModified.GetValueOrDefault()))).ToArray();
-    }
+    }, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async ValueTask<ObjectUploadTicket> CreateUploadUrl(ObjectUploadRequest request, CancellationToken ct)
+    public async ValueTask<ObjectUploadTicket> CreateUploadUrl(ObjectUploadRequest request, CancellationToken ct) => await S3ObjectStoreTelemetry.Trace("create_upload_url", async () =>
     {
-        using var operation = S3ObjectStoreTelemetry.Start("create_upload_url");
         ArgumentNullException.ThrowIfNull(request);
         ct.ThrowIfCancellationRequested();
         ValidateKey(request.ObjectKey);
@@ -149,7 +143,7 @@ public sealed class S3ObjectStore(
             ["Content-Length"] = request.Length.ToString(CultureInfo.InvariantCulture)
         };
         return new ObjectUploadTicket(request.ObjectKey, uri, expiresAt, headers);
-    }
+    }, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     public Uri GetPublicUri(string objectKey)
@@ -165,13 +159,13 @@ public sealed class S3ObjectStore(
     }
 
     /// <inheritdoc />
-    public async ValueTask Delete(string objectKey, CancellationToken ct)
+    public async ValueTask Delete(string objectKey, CancellationToken ct) => _ = await S3ObjectStoreTelemetry.Trace("delete", async () =>
     {
-        using var operation = S3ObjectStoreTelemetry.Start("delete");
         ValidateKey(objectKey);
         await bucket.Ensure(ct).ConfigureAwait(false);
         await client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = options.Bucket, Key = objectKey }, ct).ConfigureAwait(false);
-    }
+        return true;
+    }, ct).ConfigureAwait(false);
 
     private async Task<IReadOnlyList<S3Object>> List(string prefix, CancellationToken ct)
     {

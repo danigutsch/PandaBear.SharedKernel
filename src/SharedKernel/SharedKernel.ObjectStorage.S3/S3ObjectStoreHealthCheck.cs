@@ -16,10 +16,12 @@ internal sealed class S3ObjectStoreHealthCheck(IAmazonS3 client, IOptions<S3Obje
     /// <inheritdoc />
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
-        using var operation = S3ObjectStoreTelemetry.Start("health");
         try
         {
-            _ = await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Value.Bucket, MaxKeys = 1 }, cancellationToken).ConfigureAwait(false);
+            _ = await S3ObjectStoreTelemetry.Trace(
+                "health",
+                () => client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Value.Bucket, MaxKeys = 1 }, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
             return HealthCheckResult.Healthy();
         }
         catch (AmazonServiceException)
