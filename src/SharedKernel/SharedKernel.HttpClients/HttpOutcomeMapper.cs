@@ -570,6 +570,8 @@ public static class HttpOutcomeMapper
             HttpStatusCode.Unauthorized => HttpOutcomeKind.Unauthorized,
             HttpStatusCode.Forbidden => HttpOutcomeKind.Forbidden,
             HttpStatusCode.Conflict => HttpOutcomeKind.Conflict,
+            HttpStatusCode.PreconditionFailed => HttpOutcomeKind.PreconditionFailed,
+            HttpStatusCode.PreconditionRequired => HttpOutcomeKind.PreconditionRequired,
             _ => HttpOutcomeKind.UnexpectedStatus
         };
     }

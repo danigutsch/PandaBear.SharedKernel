@@ -64,20 +64,32 @@ public sealed class IfMatchCondition
     /// both with their default detail. Call <see cref="TryParse"/> and the <see cref="PreconditionProblems"/> methods instead for other wording.
     /// </summary>
     /// <param name="request">The request.</param>
-    /// <param name="condition">The condition, or <see langword="null"/> when a problem is returned.</param>
-    /// <returns>The problem to answer, or <see langword="null"/> when <paramref name="condition"/> is set.</returns>
+    /// <param name="condition">The condition, or <see langword="null"/> when the request has no usable one.</param>
+    /// <param name="problem">The problem to answer, or <see langword="null"/> when the condition was read.</param>
+    /// <returns><see langword="true"/> when the request carries a valid condition.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
-    public static ProblemHttpResult? Read(HttpRequest request, out IfMatchCondition? condition)
+    public static bool TryRead(
+        HttpRequest request,
+        [NotNullWhen(true)] out IfMatchCondition? condition,
+        [NotNullWhen(false)] out ProblemHttpResult? problem)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         condition = null;
+        problem = null;
         if (!request.Headers.TryGetValue(HeaderNames.IfMatch, out var values))
         {
-            return PreconditionProblems.Required();
+            problem = PreconditionProblems.Required();
+            return false;
         }
 
-        return TryParse(values, out condition) ? null : PreconditionProblems.InvalidIfMatch();
+        if (!TryParse(values, out condition))
+        {
+            problem = PreconditionProblems.InvalidIfMatch();
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>Evaluates the condition against the current representation.</summary>
@@ -100,4 +112,10 @@ public sealed class IfMatchCondition
     /// <returns><see langword="true"/> when the condition matches; an unparseable tag never matches.</returns>
     public bool Matches(string? currentEntityTag) =>
         currentEntityTag is not null && EntityTagHeaderValue.TryParse(currentEntityTag, out var current) && Matches(current);
+
+    /// <summary>Evaluates the condition against the current version of a record whose entity tag is <see cref="VersionEntityTag.Format"/>.</summary>
+    /// <param name="currentVersion">The current version.</param>
+    /// <returns><see langword="true"/> when the condition is <c>*</c> or lists the entity tag of the version.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="currentVersion"/> is negative.</exception>
+    public bool Matches(long currentVersion) => Matches(VersionEntityTag.Format(currentVersion));
 }

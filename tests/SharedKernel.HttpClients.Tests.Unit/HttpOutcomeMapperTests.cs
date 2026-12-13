@@ -125,6 +125,8 @@ public sealed class HttpOutcomeMapperTests
     [InlineData(HttpStatusCode.Unauthorized, HttpOutcomeKind.Unauthorized)]
     [InlineData(HttpStatusCode.Forbidden, HttpOutcomeKind.Forbidden)]
     [InlineData(HttpStatusCode.Conflict, HttpOutcomeKind.Conflict)]
+    [InlineData(HttpStatusCode.PreconditionFailed, HttpOutcomeKind.PreconditionFailed)]
+    [InlineData(HttpStatusCode.PreconditionRequired, HttpOutcomeKind.PreconditionRequired)]
     public async Task Send_returns_bounded_kind_for_known_non_success_status(
         HttpStatusCode statusCode,
         HttpOutcomeKind expectedKind)

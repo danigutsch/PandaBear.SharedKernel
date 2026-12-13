@@ -11,8 +11,8 @@ public sealed class VersionedResultHttpExtensionsTests
     public async Task A_read_answers_ok_with_the_version_as_entity_tag()
     {
         // Arrange
-        var result = Result.Ok(new ConcurrencyTestSupport.Row("a", 3));
-        var context = ConcurrencyTestSupport.NewContext();
+        var result = Result.Ok(new VersionedResultTestSupport.Row("a", 3));
+        var context = VersionedResultTestSupport.NewContext();
 
         // Act
         var http = result.ToHttpResult(row => row.Version);
@@ -27,8 +27,8 @@ public sealed class VersionedResultHttpExtensionsTests
     public async Task A_failed_read_sends_no_entity_tag()
     {
         // Arrange
-        var result = Result.NotFound<ConcurrencyTestSupport.Row>("missing");
-        var context = ConcurrencyTestSupport.NewContext();
+        var result = Result.NotFound<VersionedResultTestSupport.Row>("missing");
+        var context = VersionedResultTestSupport.NewContext();
 
         // Act
         var http = result.ToHttpResult(row => row.Version);
@@ -43,7 +43,7 @@ public sealed class VersionedResultHttpExtensionsTests
     public void A_read_with_a_negative_version_is_rejected()
     {
         // Act
-        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>((Func<object?>)(() => Result.Ok(new ConcurrencyTestSupport.Row("a", -1)).ToHttpResult(row => row.Version)));
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>((Func<object?>)(() => Result.Ok(new VersionedResultTestSupport.Row("a", -1)).ToHttpResult(row => row.Version)));
 
         // Assert
         exception.ParamName.ShouldBe("version");
@@ -53,7 +53,7 @@ public sealed class VersionedResultHttpExtensionsTests
     public void A_read_requires_a_version_selector()
     {
         // Act
-        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<object?>)(() => Result.Ok(new ConcurrencyTestSupport.Row("a", 1)).ToHttpResult(null!)));
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<object?>)(() => Result.Ok(new VersionedResultTestSupport.Row("a", 1)).ToHttpResult(null!)));
 
         // Assert
         exception.ParamName.ShouldBe("version");
@@ -66,10 +66,10 @@ public sealed class VersionedResultHttpExtensionsTests
         var id = Guid.NewGuid();
 
         // Act
-        var http = Result.Ok(id).ToCreatedHttpResult(value => $"/api/v1/things/{value}", value => new ConcurrencyTestSupport.Row(value.ToString(), 0));
+        var http = Result.Ok(id).ToCreatedHttpResult(value => $"/api/v1/things/{value}", value => new VersionedResultTestSupport.Row(value.ToString(), 0));
 
         // Assert
-        var created = http.ShouldBeOfType<Created<ConcurrencyTestSupport.Row>>();
+        var created = http.ShouldBeOfType<Created<VersionedResultTestSupport.Row>>();
         created.StatusCode.ShouldBe(StatusCodes.Status201Created);
         created.Location.ShouldBe($"/api/v1/things/{id}");
     }

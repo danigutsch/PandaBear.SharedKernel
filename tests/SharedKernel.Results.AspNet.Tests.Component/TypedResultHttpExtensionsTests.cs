@@ -186,7 +186,7 @@ public sealed class TypedResultHttpExtensionsTests
     public async Task A_typed_not_found_writes_a_problem_body()
     {
         // Arrange
-        var context = ConcurrencyTestSupport.NewContext();
+        var context = VersionedResultTestSupport.NewContext();
         var http = Result.NotFound("Missing.").ToTypedHttpResult(TypedResults.NoContent);
 
         // Act

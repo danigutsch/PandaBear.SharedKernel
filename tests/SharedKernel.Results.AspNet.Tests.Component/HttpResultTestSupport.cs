@@ -43,7 +43,7 @@ internal static class HttpResultTestSupport
     }
 
     /// <summary>Reads the JSON body that a result wrote.</summary>
-    /// <param name="context">The context of <see cref="ConcurrencyTestSupport.NewContext"/>.</param>
+    /// <param name="context">The context of <see cref="VersionedResultTestSupport.NewContext"/>.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The parsed body.</returns>
     internal static async Task<JsonDocument> ReadBody(HttpContext context, CancellationToken ct)

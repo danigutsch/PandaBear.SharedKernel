@@ -61,23 +61,47 @@ compared strongly, so a weak tag never matches. `TryParse` refuses the whole val
 when `*` is combined with tags. `Matches(current)` is false when the resource does not exist (`null`).
 
 ```csharp
-if (IfMatchCondition.Read(httpContext.Request, out var ifMatch) is { } problem)
+if (!IfMatchCondition.TryRead(httpContext.Request, out var ifMatch, out var problem))
 {
     return problem; // 428 without If-Match, 400 for an unusable one
 }
 
 var current = await store.Get(ct);
-if (!ifMatch!.Matches(current?.ETag))
+if (!ifMatch.Matches(current?.ETag))
 {
     return PreconditionProblems.Failed(); // 412
 }
 ```
 
-`PreconditionProblems.Required` (428), `InvalidIfMatch` (400) and `Failed` (412) take an optional detail and extension members, such as
-an application error code, when the defaults do not fit. A numeric version carried in `If-Match` is simpler with `ConcurrencyHeaders` in
-`PandaBear.SharedKernel.Results.AspNet`, which answers 400 and leaves a stale version to the operation. Document the header and the
-problems with `WithIfMatchPrecondition()` and `WithEntityTagResponseHeader()` from `PandaBear.SharedKernel.OpenApi`, which already
-references the OpenAPI packages that this one does not.
+`PreconditionProblems.Required` (428), `InvalidIfMatch` (400) and `Failed` (412) carry a standard code in the member `code`, where
+`PandaBear.SharedKernel.Results.AspNet` writes error codes and `PandaBear.SharedKernel.HttpClients` reads them: `precondition_required`,
+`invalid_if_match` and `precondition_failed`. Each takes an optional detail and extension members; a `code` among them replaces the
+standard one.
+
+### Record versions
+
+A record with a numeric version uses `VersionEntityTag.Format(version)` as its entity tag, such as `"3"`, and `Matches(version)` to check
+the condition. Set the tag on the read, and hand the condition to the code that loads the record for the write:
+
+```csharp
+httpContext.Response.Headers.ETag = VersionEntityTag.Format(thing.Version);
+
+// In the PUT, after TryRead:
+var result = await service.Update(id, body, isExpectedVersion: ifMatch.Matches, ct); // Func<long, bool>
+return result.ErrorDetails is { Code: ResultErrorCodes.ConcurrencyConflict }
+    ? PreconditionProblems.Failed()
+    : result.ToHttpResult();
+```
+
+The condition covers the time since the caller read the record. Only the database sees a change between loading and
+saving, so store the version as a concurrency token too.
+
+An operation that creates or updates has no entity tag to ask for when the resource does not exist. Read the header only when the request
+has it, and answer `PreconditionProblems.Required()` when the resource turns out to exist.
+
+Document the header and the problems with `WithIfMatchPrecondition()` and `WithEntityTagResponseHeader()` from
+`PandaBear.SharedKernel.OpenApi`, which already references the OpenAPI packages that this one does not; an operation that creates or
+updates documents an optional header with `WithIfMatchPrecondition(required: false)`.
 
 ## Package identity and availability
 

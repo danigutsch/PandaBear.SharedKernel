@@ -117,7 +117,7 @@ Activity source `SharedKernel.HttpClients` (`HttpOutcomeMapper.ActivitySourceNam
 
 | Span | Attributes |
 | --- | --- |
-| `http_client.outcome` | `http.request.method`, `http.response.status_code` (when a response arrived), `sharedkernel.http_client.outcome`: the `HttpOutcomeKind` in snake_case (`succeeded`, `validation_problem`, `not_found`, `unauthorized`, `forbidden`, `conflict`, `empty_body`, `malformed_body`, `unexpected_status`, `unsupported_content_type`, `timed_out`, `transport_failure`) |
+| `http_client.outcome` | `http.request.method`, `http.response.status_code` (when a response arrived), `sharedkernel.http_client.outcome`: the `HttpOutcomeKind` in snake_case (`succeeded`, `validation_problem`, `not_found`, `unauthorized`, `forbidden`, `conflict`, `precondition_failed`, `precondition_required`, `empty_body`, `malformed_body`, `unexpected_status`, `unsupported_content_type`, `timed_out`, `transport_failure`) |
 
 ### SharedKernel.MalwareScanning.ClamAv
 

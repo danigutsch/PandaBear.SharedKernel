@@ -26,9 +26,10 @@ static SharedKernel.OpenApi.OpenApiServiceCollectionExtensions.AddBoundaryOpenAp
 static SharedKernel.OpenApi.OpenApiServiceCollectionExtensions.AddApiVersionOpenApiDocuments(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Collections.Generic.IReadOnlyCollection<SharedKernel.ApiVersioning.ApiVersionDefinition!>! versions, string! routePrefix = "api") -> void
 const SharedKernel.OpenApi.ConditionalRequestEndpointExtensions.EntityTagDescription = "Strong validator of the returned representation; send it as If-Match on the next write." -> string!
 const SharedKernel.OpenApi.ConditionalRequestEndpointExtensions.IfMatchDescription = "The entity tag (ETag) from the latest read, or \"*\"." -> string!
+const SharedKernel.OpenApi.ConditionalRequestEndpointExtensions.OptionalIfMatchDescription = "The entity tag (ETag) from the latest read, or \"*\". Omit it to create the resource." -> string!
 SharedKernel.OpenApi.ConditionalRequestEndpointExtensions
 static SharedKernel.OpenApi.ConditionalRequestEndpointExtensions.WithEntityTagResponseHeader<TBuilder>(this TBuilder builder, string? description = null, int statusCode = 200) -> TBuilder
-static SharedKernel.OpenApi.ConditionalRequestEndpointExtensions.WithIfMatchPrecondition<TBuilder>(this TBuilder builder, string? description = null) -> TBuilder
+static SharedKernel.OpenApi.ConditionalRequestEndpointExtensions.WithIfMatchPrecondition<TBuilder>(this TBuilder builder, string? description = null, bool required = true) -> TBuilder
 SharedKernel.OpenApi.OpenApiBoundaryDocument.<Clone>$() -> SharedKernel.OpenApi.OpenApiBoundaryDocument!
 SharedKernel.OpenApi.OpenApiBoundaryDocument.Deconstruct(out string! DocumentName, out string! RoutePrefix) -> void
 SharedKernel.OpenApi.OpenApiBoundaryDocument.Equals(SharedKernel.OpenApi.OpenApiBoundaryDocument? other) -> bool

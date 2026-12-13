@@ -123,24 +123,30 @@ because the code of an internal failure is not for callers.
 
 ## Optimistic concurrency over HTTP
 
-`ConcurrencyHeaders` carries a record's numeric version as a strong entity tag. `ETag(version)` formats `"3"` and throws for a negative version. `ReadVersion(request)`
-reads the version an update is based on from `If-Match` and returns an invalid result keyed to `version` when the header is missing, `*`, a
-weak tag (`W/"3"`), a list of tags, malformed (`"7", junk`), unquoted, or not a canonical non-negative integer (`"007"`, `"+7"`), because RFC 9110 requires strong comparison for `If-Match`. A missing or unusable header is deliberately a 400 validation
-problem, not 428. A stale version is not detected here: the update reports it (a Conflict result, HTTP 409, is recommended; not 412). `Update(request, send)` reads the
-version, skips `send` when it is unusable, and converts the outcome with `ToHttpResult()`.
+`ToHttpResult(version)` sets the numeric version of a record as the strong `ETag` of a successful read. The write that is based on it reads
+`If-Match` with `IfMatchCondition` of `PandaBear.SharedKernel.HttpCaching.AspNetCore`, which this package references: a request without the
+header gets 428, an unusable one 400. The operation reports a version that the caller did not read as a conflict with the code
+`ResultErrorCodes.ConcurrencyConflict`. For a conditional write that is a failed precondition, so answer 412 instead of 409.
 
 ```csharp
 group.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
     (await sender.Send(new GetThing(id), ct)).ToHttpResult(thing => thing.Version));
-group.MapPut("/{id:guid}", (Guid id, ThingBody body, HttpRequest request, ISender sender, CancellationToken ct) =>
-    ConcurrencyHeaders.Update(request, version => sender.Send(new UpdateThing(id, body, version), ct)));
+group.MapPut("/{id:guid}", async Task<IResult> (Guid id, ThingBody body, HttpRequest request, ISender sender, CancellationToken ct) =>
+{
+    if (!IfMatchCondition.TryRead(request, out var ifMatch, out var problem))
+    {
+        return problem;
+    }
+
+    var result = await sender.Send(new UpdateThing(id, body, ifMatch.Matches), ct); // Func<long, bool>
+    return result.ErrorDetails is { Code: ResultErrorCodes.ConcurrencyConflict } ? PreconditionProblems.Failed() : result.ToHttpResult();
+});
 group.MapPost("/", async (ThingBody body, ISender sender, CancellationToken ct) =>
     (await sender.Send(new CreateThing(body), ct)).ToCreatedHttpResult(id => $"/api/v1/things/{id}", id => new { id }));
 ```
 
-`ToHttpResult(version)` sets the `ETag` header on a successful read. `ToCreatedHttpResult(location, body)` answers 201 with a `Location`
-header and the body you choose, and the usual problem response for a failure.
+`ToCreatedHttpResult(location, body)` answers 201 with a `Location` header and the body you choose, and the usual problem response for a
+failure.
 
-Notes: `Update` returns no new `ETag`, so the client reads again after a change. `ToCreatedHttpResult` sends the location as given, so
-URL-encode path segments you build into it. `ToHttpResult(version)` wraps the response, which hides the typed `Ok<T>` metadata; declare
-`.Produces<T>()` on the endpoint for OpenAPI.
+Notes: `ToCreatedHttpResult` sends the location as given, so URL-encode path segments you build into it. `ToHttpResult(version)` wraps the
+response, which hides the typed `Ok<T>` metadata; declare `.Produces<T>()` on the endpoint for OpenAPI.

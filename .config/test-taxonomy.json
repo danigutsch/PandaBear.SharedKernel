@@ -982,7 +982,7 @@
       "path": "tests/SharedKernel.Results.AspNet.Tests.Component/SharedKernel.Results.AspNet.Tests.Component.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Results.AspNet/SharedKernel.Results.AspNet.csproj","type":"Component","dependency":"in-process-aspnet","capabilities":["ConcurrencyHeaders","ResultHttpExtensions"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Results.AspNet/SharedKernel.Results.AspNet.csproj","type":"Component","dependency":"in-process-aspnet","capabilities":["ResultHttpExtensions","VersionedResultHttpExtensions"],"lane":"library"}
       ]
     },
     {

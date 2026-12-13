@@ -7,7 +7,7 @@ using Microsoft.OpenApi;
 namespace SharedKernel.OpenApi;
 
 /// <summary>
-/// Documents optimistic concurrency with entity tags: a read that returns an <c>ETag</c>, and a write that requires it back in
+/// Documents optimistic concurrency with entity tags: a read that returns an <c>ETag</c>, and a write that takes it back in
 /// <c>If-Match</c> and answers 400, 412 or 428 problems (see <c>SharedKernel.HttpCaching.AspNetCore.IfMatchCondition</c>).
 /// </summary>
 public static class ConditionalRequestEndpointExtensions
@@ -15,26 +15,37 @@ public static class ConditionalRequestEndpointExtensions
     /// <summary>The default description of the <c>If-Match</c> request header.</summary>
     public const string IfMatchDescription = "The entity tag (ETag) from the latest read, or \"*\".";
 
+    /// <summary>The default description of an optional <c>If-Match</c> request header.</summary>
+    public const string OptionalIfMatchDescription = "The entity tag (ETag) from the latest read, or \"*\". Omit it to create the resource.";
+
     /// <summary>The default description of the <c>ETag</c> response header.</summary>
     public const string EntityTagDescription = "Strong validator of the returned representation; send it as If-Match on the next write.";
 
     private const string ProblemContentType = "application/problem+json";
 
     /// <summary>
-    /// Documents a required <c>If-Match</c> request header and the problem responses of a conditional write: 400 for an unusable header,
+    /// Documents the <c>If-Match</c> request header and the problem responses of a conditional write: 400 for an unusable header,
     /// 412 Precondition Failed for a stale tag and 428 Precondition Required for a missing header.
     /// </summary>
+    /// <remarks>
+    /// Set <paramref name="required"/> to <see langword="false"/> for an operation that creates or updates: a client has no entity tag to
+    /// send for a resource that does not exist, and gets the 428 only when the resource does.
+    /// </remarks>
     /// <typeparam name="TBuilder">The endpoint convention builder type.</typeparam>
     /// <param name="builder">The endpoint or group builder.</param>
-    /// <param name="description">The header description; <see cref="IfMatchDescription"/> when <see langword="null"/>.</param>
+    /// <param name="description">
+    /// The header description; <see cref="IfMatchDescription"/>, or <see cref="OptionalIfMatchDescription"/> for an optional header, when
+    /// <see langword="null"/>.
+    /// </param>
+    /// <param name="required">Whether every request must send the header.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
-    public static TBuilder WithIfMatchPrecondition<TBuilder>(this TBuilder builder, string? description = null)
+    public static TBuilder WithIfMatchPrecondition<TBuilder>(this TBuilder builder, string? description = null, bool required = true)
         where TBuilder : IEndpointConventionBuilder
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        var headerDescription = description ?? IfMatchDescription;
+        var headerDescription = description ?? (required ? IfMatchDescription : OptionalIfMatchDescription);
         builder.WithMetadata(
             Problem(StatusCodes.Status400BadRequest),
             Problem(StatusCodes.Status412PreconditionFailed),
@@ -46,7 +57,7 @@ public static class ConditionalRequestEndpointExtensions
             {
                 Name = HeaderNames.IfMatch,
                 In = ParameterLocation.Header,
-                Required = true,
+                Required = required,
                 Description = headerDescription,
                 Schema = new OpenApiSchema { Type = JsonSchemaType.String }
             });

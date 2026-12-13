@@ -172,6 +172,7 @@ flowchart TB
     SharedKernel_Repositories_GitHub[SharedKernel.Repositories.GitHub] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Repositories_GitHub[SharedKernel.Repositories.GitHub] --> SharedKernel_Repositories[SharedKernel.Repositories]
     SharedKernel_Results[SharedKernel.Results] --> SharedKernel_Results_SourceGenerator[SharedKernel.Results.SourceGenerator]
+    SharedKernel_Results_AspNet[SharedKernel.Results.AspNet] --> SharedKernel_HttpCaching_AspNetCore[SharedKernel.HttpCaching.AspNetCore]
     SharedKernel_Results_AspNet[SharedKernel.Results.AspNet] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Review[SharedKernel.Review] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Sandbox[SharedKernel.Sandbox] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
