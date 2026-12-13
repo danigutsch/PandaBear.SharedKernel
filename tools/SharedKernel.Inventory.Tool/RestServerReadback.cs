@@ -33,7 +33,7 @@ internal static class RestServerReadback
             return local.ExitCode == 0;
         }
 
-        var address = host.Addresses.Single(entry => entry.NetworkId == http.Network).Value;
+        var address = host.AddressOn(http.Network);
         var url = new UriBuilder("http", address, http.Port, "/").Uri.AbsoluteUri;
         var published = await observer.Run(HostCommandLine.Command("/usr/bin/curl", "--noproxy", "*", "--silent", "--max-time", "10", "--output", "/dev/null", "--write-out", "%{http_code}", url), null, token).ConfigureAwait(false);
         return published.ExitCode == 0 && published.StandardOutput == "401";

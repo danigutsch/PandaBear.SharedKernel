@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Processes;
@@ -43,7 +42,7 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
                 await secondary.Login(pair.SecondaryUser, right, ct).ConfigureAwait(false);
                 try
                 {
-                    return await Execute(io.Output, apply, inventory.Value, pair, Convert.ToBase64String(Encoding.UTF8.GetBytes(key)),
+                    return await Execute(io.Output, apply, inventory.Value, pair, DnsTransferKeys.Encode(key),
                         new(primary, secondary, primaryRead, secondaryRead), ct).ConfigureAwait(false);
                 }
                 finally

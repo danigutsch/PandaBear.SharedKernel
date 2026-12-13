@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool;
@@ -5,6 +6,9 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Preserves the server's other TSIG keys whenever its native whole-list setting changes.</summary>
 internal static class DnsTransferKeys
 {
+    /// <summary>Writes a shared secret the way the server stores it.</summary>
+    internal static string Encode(string secret) => Convert.ToBase64String(Encoding.UTF8.GetBytes(secret));
+
     /// <summary>Reads the list, checks the selected key, and returns a replacement only when the selected key differs.</summary>
     /// <exception cref="InvalidDataException">The native administration response is incomplete or invalid.</exception>
     internal static async Task<string?> Replacement(TechnitiumApi api, string key, string encoded, CancellationToken ct)

@@ -70,7 +70,6 @@ internal static class MetricInspectionCommand
         }
 
         var host = inventory.Hosts.Single(item => item.Id == service.Host);
-        var address = host.Addresses.Single(entry => entry.NetworkId == http.Network);
-        return new UriBuilder("http", address.Value, http.Port).Uri;
+        return new UriBuilder("http", host.AddressOn(http.Network), http.Port).Uri;
     }
 }

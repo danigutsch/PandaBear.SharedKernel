@@ -25,7 +25,7 @@ internal sealed class DeployedForgejo(ForgejoService forge) : DeployedService(fo
     /// <inheritdoc />
     internal override async Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken token)
     {
-        var ip = host.Addresses.Single(entry => entry.NetworkId == forge.HttpNetwork).Value;
+        var ip = host.AddressOn(forge.HttpNetwork);
         var url = new UriBuilder("http", ip, forge.HttpPort, "api/v1/version").Uri.AbsoluteUri;
         var response = await ServiceGuest.Read(observer, "/usr/bin/curl", ["--noproxy", "*", "--fail", "--silent", "--max-time", "10", url], token).ConfigureAwait(false);
         return response.IsSuccess && VersionAvailable(response.Value) ? null : "restore Forgejo API readiness for " + process;

@@ -60,8 +60,7 @@ public static class AnsibleInventoryRenderer
             writer.WriteStartObject(host.Id);
             foreach (var (variable, network) in variables)
             {
-                var address = host.Addresses.Single(address => StringComparer.Ordinal.Equals(address.NetworkId, network));
-                writer.WriteString(variable, IPAddress.Parse(address.Value).ToString());
+                writer.WriteString(variable, IPAddress.Parse(host.AddressOn(network)).ToString());
             }
 
             writer.WriteEndObject();

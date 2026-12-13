@@ -24,7 +24,7 @@ internal sealed class ServiceLayout(InventoryHost host)
 
     /// <summary>Expects a container port to be published on the host's address in one network.</summary>
     internal void Publish(string containerPort, string network, int port)
-        => Ports.Add(containerPort, (host.Addresses.Single(entry => entry.NetworkId == network).Value, port.ToString(CultureInfo.InvariantCulture)));
+        => Ports.Add(containerPort, (host.AddressOn(network), port.ToString(CultureInfo.InvariantCulture)));
 
     /// <summary>Expects the HTTP port to be published when the declaration exposes it, and to stay private otherwise.</summary>
     internal void Publish(string containerPort, ServiceHttpEndpoint? http)

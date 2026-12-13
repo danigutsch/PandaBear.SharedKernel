@@ -82,7 +82,7 @@ public static class InventoryComposeInspector
     /// <summary>Formats the selected public socket using the declared network interface.</summary>
     internal static string Bind(InventoryHost host, string network, int port)
     {
-        var address = host.Addresses.Single(entry => entry.NetworkId == network).Value;
+        var address = host.AddressOn(network);
         var listen = address.Contains(':', StringComparison.Ordinal) ? "[" + address + "]" : address;
         return string.Create(CultureInfo.InvariantCulture, $"{listen}:{port}");
     }

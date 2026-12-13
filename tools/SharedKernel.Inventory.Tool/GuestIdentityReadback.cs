@@ -10,7 +10,7 @@ internal static class GuestIdentityReadback
     /// <summary>Checks issuer, authorization, token and key endpoints returned by the native identity service.</summary>
     internal static async Task<bool> Check(IProcessRunner observer, InventoryHost host, AuthentikService service, CancellationToken token)
     {
-        var address = host.Addresses.Single(entry => entry.NetworkId == service.Http.Network).Value;
+        var address = host.AddressOn(service.Http.Network);
         foreach (var application in service.Identity.Applications)
         {
             var path = "/application/o/" + application.Slug + "/.well-known/openid-configuration";

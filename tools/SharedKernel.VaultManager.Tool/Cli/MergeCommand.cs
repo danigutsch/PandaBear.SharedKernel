@@ -15,10 +15,13 @@ namespace SharedKernel.VaultManager.Tool.Cli;
 /// <summary>
 /// <c>merge</c>: merges the inputs into one Bitwarden export, password-protected unless <c>--plaintext</c> is given. While
 /// a field or a proposed finding needs a decision, it writes no vault, adds pending entries to the decisions file, and
-/// exits with <see cref="VaultExitCodes.DecisionsNeeded"/>.
+/// exits with <see cref="DecisionsNeeded"/>.
 /// </summary>
 internal static class MergeCommand
 {
+    /// <summary>Fields or findings need a decision, so the merged vault was not written. No other command has this code.</summary>
+    internal const int DecisionsNeeded = 3;
+
     private const string PreferPrefix = "prefer:";
     private const string OutputFile = "output file";
     private const string DecisionsFileName = "decisions file";
@@ -391,7 +394,7 @@ internal static class MergeCommand
         }
 
         error.WriteLine(result.HasWriteErrors ? "The merged vault was not written because Bitwarden would reject the import." : "The merged vault was not written.");
-        return result.HasWriteErrors ? ToolExitCodes.NoResult : VaultExitCodes.DecisionsNeeded;
+        return result.HasWriteErrors ? ToolExitCodes.NoResult : DecisionsNeeded;
     }
 
     private static PipelineOutput RequestedOutput(MergeArguments arguments) => new(arguments.Output, arguments.Plaintext, arguments.Force);

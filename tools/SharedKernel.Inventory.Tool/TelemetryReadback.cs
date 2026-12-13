@@ -15,7 +15,7 @@ internal static class TelemetryReadback
     {
         var metrics = service is VictoriaMetricsService;
         var endpoint = metrics ? ((VictoriaMetricsService)service).Http : ((VictoriaLogsService)service).Http;
-        var address = endpoint is null ? "127.0.0.1" : host.Addresses.Single(entry => entry.NetworkId == endpoint.Network).Value;
+        var address = endpoint is null ? "127.0.0.1" : host.AddressOn(endpoint.Network);
         var port = endpoint?.Port ?? (metrics ? 8428 : 9428);
         var url = new UriBuilder("http", address, port).Uri;
         var pid = endpoint is null ? await ProcessId(observer, container, token).ConfigureAwait(false) : null;
@@ -53,7 +53,7 @@ internal static class TelemetryReadback
             return false;
         }
 
-        var address = service.Http is { } http ? host.Addresses.Single(entry => entry.NetworkId == http.Network).Value : "127.0.0.1";
+        var address = service.Http is { } http ? host.AddressOn(http.Network) : "127.0.0.1";
         var url = new UriBuilder("http", address, service.Http?.Port ?? 9428, "/select/logsql/query") { Query = "query=%2A&limit=1" }.Uri.AbsoluteUri;
         string[] curl = ["--config", "-", "--noproxy", "*", "--silent", "--fail", "--max-time", "10", "--output", "/dev/null", url];
         var command = pid is null ? HostCommandLine.Command("/usr/bin/curl", curl)
