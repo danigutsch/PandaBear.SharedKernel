@@ -92,6 +92,33 @@ public sealed class IfMatchCondition
         return true;
     }
 
+    /// <summary>
+    /// Reads the <c>If-Match</c> header of a request that may omit it, such as one that creates or updates. A missing header leaves the
+    /// condition <see langword="null"/>; answer <see cref="PreconditionProblems.Required"/> (428) when the resource turns out to exist. An
+    /// unusable header is answered with <see cref="PreconditionProblems.InvalidIfMatch"/> (400), as in <see cref="TryRead"/>.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="condition">The condition, or <see langword="null"/> when the request has none or an unusable one.</param>
+    /// <param name="problem">The problem to answer, or <see langword="null"/> when the header is missing or valid.</param>
+    /// <returns><see langword="false"/> when the request carries an unusable header.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
+    public static bool TryReadOptional(
+        HttpRequest request,
+        out IfMatchCondition? condition,
+        [NotNullWhen(false)] out ProblemHttpResult? problem)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.Headers.ContainsKey(HeaderNames.IfMatch))
+        {
+            return TryRead(request, out condition, out problem);
+        }
+
+        condition = null;
+        problem = null;
+        return true;
+    }
+
     /// <summary>Evaluates the condition against the current representation.</summary>
     /// <param name="current">The current entity tag, or <see langword="null"/> when the resource does not exist.</param>
     /// <returns>

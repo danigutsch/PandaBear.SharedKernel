@@ -165,6 +165,65 @@ public sealed class IfMatchConditionTests
     }
 
     [Fact]
+    public void Reading_an_optional_header_that_is_missing_returns_no_condition_and_no_problem()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+
+        // Act
+        var read = IfMatchCondition.TryReadOptional(context.Request, out var condition, out var problem);
+
+        // Assert
+        read.ShouldBeTrue();
+        condition.ShouldBeNull();
+        problem.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("not-a-tag")]
+    [InlineData("")]
+    public void Reading_an_optional_header_that_is_unusable_answers_400(string header)
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers.IfMatch = new StringValues([header]);
+
+        // Act
+        var read = IfMatchCondition.TryReadOptional(context.Request, out var condition, out var problem);
+
+        // Assert
+        read.ShouldBeFalse();
+        condition.ShouldBeNull();
+        problem.ShouldNotBeNull().StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+    }
+
+    [Fact]
+    public void Reading_an_optional_header_that_is_usable_returns_the_condition()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers.IfMatch = VersionEntityTag.Format(3);
+
+        // Act
+        var read = IfMatchCondition.TryReadOptional(context.Request, out var condition, out var problem);
+
+        // Assert
+        read.ShouldBeTrue();
+        problem.ShouldBeNull();
+        condition.ShouldNotBeNull().Matches(3).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Reading_an_optional_header_requires_a_request()
+    {
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<object?>)(() => IfMatchCondition.TryReadOptional(null!, out _, out _)));
+
+        // Assert
+        exception.ParamName.ShouldBe("request");
+    }
+
+    [Fact]
     public void Reading_the_header_requires_a_request()
     {
         // Act
