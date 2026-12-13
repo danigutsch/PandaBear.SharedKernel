@@ -28,7 +28,7 @@ public sealed class RecoveryCommandTests
 
         var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, ct);
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         error.ToString().ShouldNotContain(privateValue, StringComparison.Ordinal);
         output.ToString().ShouldBeEmpty();
     }
@@ -71,7 +71,7 @@ public sealed class RecoveryCommandTests
 
         var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, ct);
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         error.ToString().ShouldBe("The credentials document cannot be read or is invalid." + Environment.NewLine);
         output.ToString().ShouldBeEmpty();
     }

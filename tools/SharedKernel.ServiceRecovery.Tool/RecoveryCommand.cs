@@ -72,18 +72,18 @@ internal static class RecoveryCommand
                     }
 
                     await parsed.InvocationConfiguration.Output.WriteLineAsync("Service recovery operation completed.".AsMemory(), ct).ConfigureAwait(false);
-                    return 0;
+                    return ToolExitCodes.Success;
                 }
                 catch (RecoveryException ex)
                 {
                     await parsed.InvocationConfiguration.Error.WriteLineAsync(ex.Message.AsMemory(), ct).ConfigureAwait(false);
-                    return 1;
+                    return ToolExitCodes.Failed;
                 }
-                catch (Exception ex) when (ex is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or TimeoutException
+                catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or TimeoutException
                     or FormatException or System.Text.Json.JsonException or System.ComponentModel.Win32Exception)
                 {
                     await parsed.InvocationConfiguration.Error.WriteLineAsync("Service recovery failed. Check the selected deployment, custody, source fence and target state.".AsMemory(), ct).ConfigureAwait(false);
-                    return 1;
+                    return ToolExitCodes.NoResult;
                 }
             });
             root.Subcommands.Add(command);
