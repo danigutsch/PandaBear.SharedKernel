@@ -25,7 +25,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         // Act
         var result = await scenario.Finalize(command, ct);
         var receipt = result.ShouldBeSuccess();
-        var loaded = await scenario.Run(store => store.LoadByRevision(command.RevisionId, ct));
+        var loaded = await scenario.Read(reader => reader.LoadByRevision(command.RevisionId, ct));
         var finalized = loaded.ShouldBeSuccess();
         var revision = finalized.Lineage.GetRevision(command.RevisionId).ShouldNotBeNull();
         var finalizedStatus = revision.Status;
@@ -112,7 +112,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
 
         // Act
         var rejected = await scenario.Finalize(incomplete, ct);
-        var unchanged = await scenario.Run(store => store.LoadByRevision(request.RevisionId, ct));
+        var unchanged = await scenario.Read(reader => reader.LoadByRevision(request.RevisionId, ct));
         var audit = await scenario.ReadAudit(ct);
 
         // Assert
@@ -143,7 +143,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
 
         // Act
         var rejected = await scenario.Finalize(invalid, ct);
-        var unchanged = await scenario.Run(store => store.LoadByRevision(request.RevisionId, ct));
+        var unchanged = await scenario.Read(reader => reader.LoadByRevision(request.RevisionId, ct));
         var auditBeforeRetry = await scenario.ReadAudit(ct);
         var retry = await scenario.Finalize(request, ct);
         var committedAudit = await scenario.ReadAudit(ct);
@@ -196,7 +196,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         // Act
         Func<Task> finalize = () => scenario.FinalizeWithoutTransaction(request, ct);
         await finalize.ShouldThrow<InvalidOperationException>();
-        var unchanged = await scenario.Run(store => store.LoadByRevision(request.RevisionId, ct));
+        var unchanged = await scenario.Read(reader => reader.LoadByRevision(request.RevisionId, ct));
 
         // Assert
         unchanged.ShouldBeSuccess().Version.ShouldBe(approved.Version);
@@ -244,7 +244,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
 
         // Act
         var lost = await scenario.Finalize(request, ct);
-        var loaded = await scenario.Run(store => store.LoadByRevision(request.RevisionId, ct));
+        var loaded = await scenario.Read(reader => reader.LoadByRevision(request.RevisionId, ct));
         var audit = await scenario.ReadAudit(ct);
 
         // Assert
@@ -271,7 +271,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         // Act
         Func<Task> send = () => scenario.Finalize(command, ct).AsTask();
         var failure = await send.ShouldThrow<InvalidOperationException>();
-        var restored = await scenario.Run(store => store.LoadByRevision(command.RevisionId, ct));
+        var restored = await scenario.Read(reader => reader.LoadByRevision(command.RevisionId, ct));
         var rolledBackAudit = await scenario.ReadAudit(ct);
         var retry = await scenario.Finalize(command, ct);
         var replay = await scenario.Finalize(command, ct);

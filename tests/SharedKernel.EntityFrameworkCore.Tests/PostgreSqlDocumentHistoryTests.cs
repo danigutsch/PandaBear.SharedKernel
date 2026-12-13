@@ -62,7 +62,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
             results.Add(await database.Run(store => store.Save(candidate, version, ct)));
         }
 
-        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
+        var loaded = await database.Read(reader => reader.Load(lineage.Id, ct));
 
         // Assert
         results.ShouldAllSatisfy(result => result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid));
@@ -108,7 +108,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
             results.Add(await database.Run(store => store.Save(candidate, version, ct)));
         }
 
-        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
+        var loaded = await database.Read(reader => reader.Load(lineage.Id, ct));
 
         // Assert
         results.ShouldAllSatisfy(result => result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid));
@@ -125,7 +125,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var lineage = await Generate(new ReleaseDocumentSource(), ct);
         var created = await database.Run(store => store.Create(lineage, ct));
-        lineage.RequireRegeneration(lineage.Revisions[0].Id, Context(1)).ShouldBeSuccess();
+        lineage.RequireRegeneration(lineage.Revisions[0].Id, Context(1));
         var saved = await database.Run(store => store.Save(lineage, created.ShouldBeSuccess().Version, ct));
         var version = saved.ShouldBeSuccess().Version;
         var rewound = DocumentLineage.Restore(lineage.Snapshot() with { HighestFinalizedRevision = 0, RegenerationRequiredRevisionId = null })
@@ -133,7 +133,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
 
         // Act
         var rejected = await database.Run(store => store.Save(rewound, version, ct));
-        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
+        var loaded = await database.Read(reader => reader.Load(lineage.Id, ct));
 
         // Assert
         rejected.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
@@ -157,11 +157,11 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         saved.ShouldBeSuccess();
         var purged = await database.Purge(RecordedAt + DraftRetention + TimeSpan.FromMinutes(5), 10, ct);
         purged.ShouldBeSuccess().Purged.ShouldBe(1);
-        var current = await database.Run(store => store.Load(lineage.Id, ct));
+        var current = await database.Read(reader => reader.Load(lineage.Id, ct));
 
         // Act
         var rejected = await database.Run(store => store.Save(lineage, current.ShouldBeSuccess().Version, ct));
-        var loaded = await database.Run(store => store.Load(lineage.Id, ct));
+        var loaded = await database.Read(reader => reader.Load(lineage.Id, ct));
 
         // Assert
         rejected.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);

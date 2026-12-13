@@ -261,6 +261,29 @@ public sealed class DocumentLineage
         return Result.Ok();
     }
 
+    /// <summary>Checks that a revision is in human review, so the host can stop before it reads the sources an approval needs.</summary>
+    /// <param name="revisionId">The revision identity.</param>
+    /// <returns>A success when the state permits an approval, or a failure when the revision is absent or not in review.</returns>
+    public Result CheckApprovable(Guid revisionId) =>
+        GetRevision(revisionId)?.CheckInReview() ?? RevisionNotFound();
+
+    /// <summary>
+    /// Checks that a revision is approved, newer than the finalization history and not marked for regeneration, so the host
+    /// can stop before it reads the sources and renders the artifact.
+    /// </summary>
+    /// <param name="revisionId">The revision identity.</param>
+    /// <returns>A success when the state permits finalization, or a failure when the revision is absent or cannot be finalized.</returns>
+    public Result CheckSealable(Guid revisionId)
+    {
+        if (GetRevision(revisionId) is not { } revision)
+        {
+            return RevisionNotFound();
+        }
+
+        var sealable = CheckSealable(revisionId, revision.Review.Revision);
+        return sealable.IsSuccess ? Result.Ok() : sealable.ConvertError();
+    }
+
     /// <summary>Records the approval of an authorized reviewer for the expected lane of the exact reviewed content.</summary>
     /// <param name="revisionId">The revision identity.</param>
     /// <param name="reviewed">The review version the reviewer saw.</param>
@@ -366,29 +389,32 @@ public sealed class DocumentLineage
     /// such as after a restore. That revision and every older one can no longer be finalized, the finalized revisions older
     /// than it are superseded, and finalizing a newer revision clears the mark.
     /// </summary>
-    /// <param name="revisionId">The revision whose artifact was lost.</param>
+    /// <remarks>
+    /// A restore can also lack the revision itself. Such a revision was generated after every revision the lineage holds, so
+    /// none of the held revisions can be finalized any more, and the audit entry carries the revision number zero.
+    /// </remarks>
+    /// <param name="revisionId">The revision whose artifact was lost, held by the lineage or not.</param>
     /// <param name="context">The actor, correlation and time of the operation.</param>
-    /// <returns>A success, or a failure when the revision is absent.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the context is null.</exception>
-    public Result RequireRegeneration(Guid revisionId, DocumentOperationContext context)
+    /// <exception cref="ArgumentException">Thrown when the revision identity is empty.</exception>
+    public void RequireRegeneration(Guid revisionId, DocumentOperationContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var lost = GetRevision(revisionId);
-        if (lost is null)
+        if (revisionId == Guid.Empty)
         {
-            return RevisionNotFound();
+            throw new ArgumentException("A revision identifier is required.", nameof(revisionId));
         }
 
-        foreach (var previous in revisions.Where(revision => revision.Number < lost.Number && revision.IsFinalized))
+        var lost = GetRevision(revisionId);
+        foreach (var previous in revisions.Where(revision => revision.IsFinalized && (lost is null || revision.Number < lost.Number)))
         {
             previous.Supersede(context.OccurredAt);
             Record(previous, DocumentLifecycleOperation.Supersede, context);
         }
 
-        RegenerationRequiredRevisionId = lost.Id;
-        HighestFinalizedRevision = Math.Max(HighestFinalizedRevision, lost.Number);
-        Record(lost, DocumentLifecycleOperation.RequireRegeneration, context);
-        return Result.Ok();
+        RegenerationRequiredRevisionId = revisionId;
+        HighestFinalizedRevision = Math.Max(HighestFinalizedRevision, lost?.Number ?? HighestRevision);
+        Record(revisionId, lost?.Number ?? 0, DocumentLifecycleOperation.RequireRegeneration, context, null);
     }
 
     /// <summary>Checks that a revision can be sealed with an artifact rendered from the targeted approval.</summary>
@@ -466,7 +492,11 @@ public sealed class DocumentLineage
 
     private void Record(
         DocumentRevision revision, DocumentLifecycleOperation operation, DocumentOperationContext context, string? reasonCode = null) =>
+        Record(revision.Id, revision.Number, operation, context, reasonCode);
+
+    private void Record(
+        Guid revisionId, int revisionNumber, DocumentLifecycleOperation operation, DocumentOperationContext context, string? reasonCode) =>
         pendingAuditEntries.Add(new DocumentLifecycleAuditEntry(
-            Id, revision.Id, revision.Number, operation, context.ActorPseudonym, context.CorrelationId, reasonCode,
+            Id, revisionId, revisionNumber, operation, context.ActorPseudonym, context.CorrelationId, reasonCode,
             context.OccurredAt.UtcDateTime));
 }

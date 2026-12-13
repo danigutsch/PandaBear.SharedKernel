@@ -24,28 +24,6 @@ public sealed class DocumentWorkflowStore<TContext>(
     private readonly IConstraintViolationParser parser = violationParser ?? throw new ArgumentNullException(nameof(violationParser));
     private readonly IAuditTrailSink<DocumentLifecycleAuditEntry> auditSink = auditTrail ?? throw new ArgumentNullException(nameof(auditTrail));
 
-    /// <summary>Loads and validates a lineage with all of its revisions.</summary>
-    /// <param name="lineageId">The lineage identity.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>The lineage and its concurrency token, not found, or invalid for inconsistent stored state.</returns>
-    public async ValueTask<Result<PersistedDocumentLineage>> Load(Guid lineageId, CancellationToken ct)
-    {
-        var row = await dbContext.Set<DocumentLineageRow>().AsNoTracking().Include(lineage => lineage.Revisions)
-            .SingleOrDefaultAsync(lineage => lineage.Id == lineageId, ct).ConfigureAwait(false);
-        return row is null ? LineageNotFound() : Restore(row);
-    }
-
-    /// <summary>Loads and validates the lineage that owns a revision.</summary>
-    /// <param name="revisionId">The revision identity.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>The lineage and its concurrency token, not found, or invalid for inconsistent stored state.</returns>
-    public async ValueTask<Result<PersistedDocumentLineage>> LoadByRevision(Guid revisionId, CancellationToken ct)
-    {
-        var lineageId = await dbContext.Set<DocumentRevisionRow>().AsNoTracking().Where(revision => revision.Id == revisionId)
-            .Select(static revision => (Guid?)revision.LineageId).SingleOrDefaultAsync(ct).ConfigureAwait(false);
-        return lineageId is null ? LineageNotFound() : await Load(lineageId.Value, ct).ConfigureAwait(false);
-    }
-
     /// <summary>Inserts a lineage that holds only its first generated draft.</summary>
     /// <param name="lineage">The new lineage.</param>
     /// <param name="ct">The cancellation token.</param>
@@ -87,7 +65,7 @@ public sealed class DocumentWorkflowStore<TContext>(
             return DocumentWorkflowSave.Stale<PersistedDocumentLineage>();
         }
 
-        var stored = Restore(row);
+        var stored = DocumentWorkflowReader<TContext>.Restore(row);
         if (stored.IsFailure)
         {
             return stored;
@@ -104,16 +82,38 @@ public sealed class DocumentWorkflowStore<TContext>(
     }
 
     /// <summary>
+    /// Discards unfinalized revisions the host selected, such as the drafts of an erasure request, and records a discard audit
+    /// entry for each. A lineage left without revisions is deleted. The host checks its disposition holds before the call.
+    /// </summary>
+    /// <param name="revisionIds">The revisions to discard; finalized and absent revisions are left alone.</param>
+    /// <param name="reasonCode">The host-defined reason recorded in the audit entries.</param>
+    /// <param name="operation">The actor, correlation and time of the operation.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The number of discarded revisions, or a concurrency conflict when a lineage changed in between.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when a required argument is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when the reason code is blank.</exception>
+    public async ValueTask<Result<int>> DiscardDrafts(
+        IReadOnlyCollection<Guid> revisionIds, string reasonCode, DocumentOperationContext operation, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(revisionIds);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+        ArgumentNullException.ThrowIfNull(operation);
+        return await new DocumentDraftRemoval<TContext>(dbContext, parser, auditSink)
+            .Discard(revisionIds, reasonCode, operation, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Deletes one batch of unfinalized revisions whose retention expired, except in lineages that a disposition hold
-    /// restrains, and records a purge audit entry for each deleted revision.
+    /// restrains, and records a purge audit entry for each deleted revision. Held drafts never fill the batch: while other
+    /// expired drafts exist, a purge deletes at least one of them.
     /// </summary>
     /// <param name="now">The time of the purge.</param>
-    /// <param name="batchSize">The maximum number of expired revisions to consider.</param>
+    /// <param name="batchSize">The maximum number of revisions to delete.</param>
     /// <param name="holds">The disposition hold guard of the same unit of work.</param>
     /// <param name="holdScopeKind">The scope kind under which the host places holds on lineages; see <see cref="DocumentLineageHoldScope"/>.</param>
     /// <param name="operation">The actor and correlation of the purge.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The purge counts, or a concurrency conflict when a lineage changed during the purge.</returns>
+    /// <returns>The number of deleted revisions and of the expired revisions found under a hold, or a concurrency conflict when a lineage changed during the purge.</returns>
     /// <exception cref="ArgumentNullException">Thrown when a required argument is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the batch size is not positive.</exception>
     /// <exception cref="ArgumentException">Thrown when the scope kind is not valid.</exception>
@@ -132,27 +132,8 @@ public sealed class DocumentWorkflowStore<TContext>(
             throw new InvalidOperationException("Purging document drafts requires an active EF transaction.");
         }
 
-        return await new DocumentDraftPurge<TContext>(dbContext, parser, auditSink)
-            .Run(now, batchSize, holds, holdScopeKind, operation, ct).ConfigureAwait(false);
-    }
-
-    private static Result<PersistedDocumentLineage> Restore(DocumentLineageRow row)
-    {
-        if (row.Version <= 0)
-        {
-            return DocumentRevisionRow.InvalidState<PersistedDocumentLineage>();
-        }
-
-        var snapshot = row.ToSnapshot();
-        if (snapshot is null)
-        {
-            return DocumentRevisionRow.InvalidState<PersistedDocumentLineage>();
-        }
-
-        var restored = DocumentLineage.Restore(snapshot);
-        return restored.IsFailure
-            ? restored.ConvertError<DocumentLineage, PersistedDocumentLineage>()
-            : Result.Ok(new PersistedDocumentLineage(restored.Value, row.Version));
+        return await new DocumentDraftRemoval<TContext>(dbContext, parser, auditSink)
+            .Purge(now, batchSize, holds, holdScopeKind, operation, ct).ConfigureAwait(false);
     }
 
     private async ValueTask<Result<PersistedDocumentLineage>> Commit(DocumentLineage lineage, DocumentLineageRow row, CancellationToken ct)
@@ -171,7 +152,4 @@ public sealed class DocumentWorkflowStore<TContext>(
         lineage.ClearPendingAuditEntries();
         return Result.Ok(new PersistedDocumentLineage(lineage, row.Version));
     }
-
-    private static Result<PersistedDocumentLineage> LineageNotFound() =>
-        Result.NotFound<PersistedDocumentLineage>("The document lineage was not found.");
 }

@@ -173,7 +173,7 @@ public sealed class DocumentLineageSnapshotTests
         var consumer = new ReleaseNoteConsumer();
         var lineage = await Generate(consumer, ct);
         var revision = ApproveAndSeal(lineage, lineage.Revisions[0], "private/release-1");
-        lineage.RequireRegeneration(revision.Id, Context(minutes: 2)).ShouldBeSuccess();
+        lineage.RequireRegeneration(revision.Id, Context(minutes: 2));
 
         // Act
         var restored = DocumentLineage.Restore(lineage.Snapshot()).ShouldBeSuccess();

@@ -10,7 +10,21 @@ namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 /// <summary>Registers the optional document workflow EF storage.</summary>
 public static class DocumentWorkflowServiceCollectionExtensions
 {
-    /// <summary>Adds the document store and its context model configuration.</summary>
+    /// <summary>Adds the document reader and its context model configuration, for a context that only reads documents.</summary>
+    /// <typeparam name="TContext">The context that maps the workflow tables.</typeparam>
+    /// <param name="services">The application's services.</param>
+    /// <returns>The services collection.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when the collection is null.</exception>
+    public static IServiceCollection AddDocumentWorkflowReader<TContext>(this IServiceCollection services)
+        where TContext : DbContext
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddScoped<DocumentWorkflowReader<TContext>>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IDbContextConfiguration<TContext>, DocumentWorkflowDbContextConfiguration<TContext>>());
+        return services;
+    }
+
+    /// <summary>Adds the document store, the document reader and their context model configuration.</summary>
     /// <remarks>Register an <see cref="IAuditTrailSink{TAuditTrailEntry}"/> of <see cref="DocumentLifecycleAuditEntry"/> that stages entries in the same context.</remarks>
     /// <typeparam name="TContext">The context that owns the workflow table.</typeparam>
     /// <param name="services">The application's services.</param>
@@ -20,8 +34,8 @@ public static class DocumentWorkflowServiceCollectionExtensions
         where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddDocumentWorkflowReader<TContext>();
         services.TryAddScoped<DocumentWorkflowStore<TContext>>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IDbContextConfiguration<TContext>, DocumentWorkflowDbContextConfiguration<TContext>>());
         return services;
     }
 

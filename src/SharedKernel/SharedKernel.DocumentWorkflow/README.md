@@ -51,7 +51,13 @@ correlation identifier and the time.
   generated value is unchanged.
 - `RequireRegeneration` marks the lineage when the artifact of a revision cannot be
   reproduced, such as after a restore. That revision and every older one can no
-  longer be finalized until a newer revision is.
+  longer be finalized until a newer revision is. The revision can be one that the
+  restored lineage does not hold; then no held revision can be finalized any more.
+
+A host that reads its sources or renders before a decision first asks
+`CheckApprovable` or `CheckSealable` whether the state permits it.
+`DocumentRevision.CheckOrigin` compares current provenance with the captured one,
+for example to warn a reviewer.
 
 Superseded and voided revisions keep their content, review evidence and artifact
 provenance. Look revisions up by identity with `GetRevision`.

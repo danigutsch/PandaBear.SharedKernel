@@ -27,4 +27,7 @@ public enum DocumentLifecycleOperation
     RequireRegeneration = 10,
     /// <summary>An expired unfinalized revision was purged.</summary>
     PurgeDraft = 11,
+
+    /// <summary>An unfinalized revision was discarded at the host's request, such as an erasure.</summary>
+    DiscardDraft = 12,
 }

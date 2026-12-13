@@ -78,6 +78,23 @@ public sealed class DocumentRevision
     /// <returns><see langword="true"/> when the revision was never finalized and its retention expired at or before <paramref name="now"/>.</returns>
     public bool IsExpiredDraft(DateTimeOffset now) => FinalizedAt is null && RetentionExpiresAt <= now;
 
+    /// <summary>Checks that the source and template still match the provenance captured at generation.</summary>
+    /// <param name="currentOrigin">The current source and template provenance read by the host, or null when the source is gone.</param>
+    /// <returns>A success, or a conflict that names whether the source or the template changed.</returns>
+    public Result CheckOrigin(DocumentOrigin? currentOrigin)
+    {
+        if (currentOrigin is null || currentOrigin.SourceId != Origin.SourceId ||
+            !string.Equals(currentOrigin.SourceVersion, Origin.SourceVersion, StringComparison.Ordinal))
+        {
+            return Result.Conflict("The document source changed after generation. Regenerate the draft and review it again.");
+        }
+
+        return string.Equals(currentOrigin.TemplateId, Origin.TemplateId, StringComparison.Ordinal) &&
+            string.Equals(currentOrigin.TemplateVersion, Origin.TemplateVersion, StringComparison.Ordinal)
+            ? Result.Ok()
+            : Result.Conflict("The document template changed after generation. Regenerate the draft and review it again.");
+    }
+
     /// <summary>Captures the revision for durable storage.</summary>
     /// <returns>The typed snapshot.</returns>
     public DocumentRevisionSnapshot Snapshot() => new(
@@ -208,9 +225,10 @@ public sealed class DocumentRevision
     internal Result Approve(
         ReviewRevision reviewed, string lane, string actorPseudonym, string reasonCode, DocumentOrigin? currentOrigin, DateTimeOffset at)
     {
-        if (Status != DocumentLifecycleStatus.InReview)
+        var open = CheckInReview();
+        if (open.IsFailure)
         {
-            return Result.Conflict("Approval requires active human review.");
+            return open;
         }
 
         var freshness = CheckOrigin(currentOrigin);
@@ -253,26 +271,15 @@ public sealed class DocumentRevision
         return Result.Ok();
     }
 
+    /// <summary>Checks that human review is open.</summary>
+    internal Result CheckInReview() =>
+        Status == DocumentLifecycleStatus.InReview ? Result.Ok() : Result.Conflict("Approval requires active human review.");
+
     /// <summary>Checks that the targeted review version is the approved one.</summary>
     internal Result CheckApproval(ReviewRevision reviewed) =>
         Status == DocumentLifecycleStatus.Approved && reviewed == Review.Revision
             ? Result.Ok()
             : Result.Conflict("Finalization requires an artifact rendered from the approved review version.");
-
-    /// <summary>Checks that the source and template still match the draft provenance.</summary>
-    internal Result CheckOrigin(DocumentOrigin? currentOrigin)
-    {
-        if (currentOrigin is null || currentOrigin.SourceId != Origin.SourceId ||
-            !string.Equals(currentOrigin.SourceVersion, Origin.SourceVersion, StringComparison.Ordinal))
-        {
-            return Result.Conflict("The document source changed after generation.");
-        }
-
-        return string.Equals(currentOrigin.TemplateId, Origin.TemplateId, StringComparison.Ordinal) &&
-            string.Equals(currentOrigin.TemplateVersion, Origin.TemplateVersion, StringComparison.Ordinal)
-            ? Result.Ok()
-            : Result.Conflict("The document template changed after generation.");
-    }
 
     /// <summary>Seals the approved revision with its artifact provenance; the lineage has checked approval and freshness.</summary>
     internal void Seal(DocumentArtifact artifact, DateTimeOffset at)
