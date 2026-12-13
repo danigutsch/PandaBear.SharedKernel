@@ -188,6 +188,7 @@ public sealed class RecordVersionTests
         var folder = await context.Load(id, ct);
         context.AddRange(
             new RecordVersionDbContext.Bookmark { FolderId = id },
+            new RecordVersionDbContext.Summary { FolderId = id },
             new RecordVersionDbContext.Remark { FolderId = id },
             new RecordVersionDbContext.Extract { FolderId = id },
             new RecordVersionDbContext.Shelf());

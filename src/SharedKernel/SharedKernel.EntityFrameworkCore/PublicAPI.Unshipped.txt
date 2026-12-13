@@ -79,6 +79,7 @@ SharedKernel.EntityFrameworkCore.RecordVersionBuilderExtensions
 SharedKernel.EntityFrameworkCore.RecordVersionEntryExtensions
 SharedKernel.EntityFrameworkCore.RecordVersionOptionsExtensions
 static SharedKernel.EntityFrameworkCore.RecordVersionBuilderExtensions.IsRecordVersion(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<long>! builder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<long>!
+static SharedKernel.EntityFrameworkCore.RecordVersionBuilderExtensions.RaisesRecordVersion(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder! builder, bool raises = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder!
 static SharedKernel.EntityFrameworkCore.RecordVersionBuilderExtensions.RaisesRecordVersion<TBuilder>(this TBuilder! builder, bool raises = true) -> TBuilder!
 static SharedKernel.EntityFrameworkCore.RecordVersionEntryExtensions.MarkRecordChanged(this Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry! record) -> void
 static SharedKernel.EntityFrameworkCore.RecordVersionEntryExtensions.RequireUnchanged(this Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry! record) -> void
