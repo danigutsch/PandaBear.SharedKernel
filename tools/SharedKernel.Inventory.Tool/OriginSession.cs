@@ -3,12 +3,12 @@ using System.Text;
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
-/// One origin, one cookie jar and no redirect: every recovery request goes through here, so that a credential, a cookie or a token can only ever be sent to the declared
+/// One origin, one cookie jar and no redirect: every request of a signed-in check goes through here, so that a credential, a cookie or a token can only ever be sent to the declared
 /// origin, and a flow that bounces somewhere else is reported instead of followed.
 /// </summary>
 /// <param name="client">The single-request client with a deadline per request.</param>
 /// <param name="origin">The declared origin; no request leaves it.</param>
-internal sealed class RecoverySession(SmokeClient client, Uri origin)
+internal sealed class OriginSession(SmokeClient client, Uri origin)
 {
     private readonly Dictionary<string, string> jar = new(StringComparer.Ordinal);
 

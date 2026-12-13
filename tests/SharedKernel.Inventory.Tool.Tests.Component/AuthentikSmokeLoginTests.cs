@@ -10,7 +10,7 @@ public sealed class AuthentikSmokeLoginTests
         f.Secrets["BREAK_GLASS_REF"] = "wrong-secret";
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: authentik refused the akadmin break-glass credential at the password stage", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL REJECTED: authentik refused the akadmin credential in the flow (password stage)", StringComparison.Ordinal);
         f.Server.Sessions.ShouldBe(0);
         f.Secrets["BREAK_GLASS_REF"] = AuthentikSmokeFixture.BreakGlassPassword;
         (await f.Run()).ExitCode.ShouldBe(0);
@@ -64,17 +64,18 @@ public sealed class AuthentikSmokeLoginTests
         f.Server.LogoutBroken = true;
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("the session it opened could not be shown to be ended; the session is still valid, end it in the admin interface", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL UNPROVEN: the session that this check opened is still valid; end it in the admin interface", StringComparison.Ordinal);
         f.Server.Sessions.ShouldBe(1);
     }
 
     [Fact]
-    public async Task An_unknown_account_never_converges_and_is_unproven()
+    public async Task An_unknown_account_is_asked_for_once_and_is_unproven()
     {
         using var f = new AuthentikSmokeFixture();
         var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("user: akadmin", "user: nobody", StringComparison.Ordinal));
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("UNPROVEN: the authentication flow did not converge in 8 steps", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN: authentik asked for the account again instead of advancing past nobody", StringComparison.Ordinal);
+        f.Server.Requests.Count(static request => request.Method == "POST").ShouldBe(1);
         f.Server.Sessions.ShouldBe(0);
     }
 }

@@ -170,11 +170,11 @@ public sealed class RecoveryAuthentikRequestTests
     }
 
     [Fact]
-    public async Task An_executor_answer_that_is_not_JSON_is_rejected_as_not_a_challenge()
+    public async Task An_executor_answer_that_is_not_JSON_is_unproven_as_not_a_challenge()
     {
         using var f = new RecoveryFixture();
         f.Authentik.ExecutorBody = "<html>";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL UNPROVEN: the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
     }
 
     [Theory]

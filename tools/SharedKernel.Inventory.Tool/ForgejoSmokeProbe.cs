@@ -1,6 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
-
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>The unauthenticated checks of a Forgejo instance, plus the one authenticated read that proves the break-glass password.</summary>
@@ -16,7 +13,7 @@ internal sealed class ForgejoSmokeProbe(SmokeClient client, Uri origin)
             return SmokeVerdict.Fail($"{url}: {SmokeText.Status(answer.Status)}, expected 200. An unreachable forge, a redirect or an error page is not healthy");
         }
 
-        return Status(answer.Body) is "pass" or "warn"
+        return answer.Text("status") is "pass" or "warn"
             ? SmokeVerdict.Pass($"{url} -> 200")
             : SmokeVerdict.Fail($"{url}: 200, but the answer is not Forgejo's health report with a passing status");
     }
@@ -80,23 +77,9 @@ internal sealed class ForgejoSmokeProbe(SmokeClient client, Uri origin)
             return SmokeVerdict.Fail($"UNPROVEN: the {account.User} login was never tested: {SmokeText.Status(answer.Status)}");
         }
 
-        var login = Member(answer.Body, "login");
+        var login = answer.Text("login");
         return login == account.User
             ? SmokeVerdict.Pass($"{account.User} break-glass password authenticates (/api/v1/user -> {login}); Basic authentication accepted, so 2FA is off on it")
             : SmokeVerdict.Fail($"REJECTED: /api/v1/user authenticated as '{SmokeText.Excerpt(login ?? string.Empty)}', expected '{account.User}'");
-    }
-
-    private static string? Status(string body) => Member(body, "status");
-
-    private static string? Member(string body, string name)
-    {
-        try
-        {
-            return JsonNode.Parse(body) is JsonObject node && node[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
     }
 }

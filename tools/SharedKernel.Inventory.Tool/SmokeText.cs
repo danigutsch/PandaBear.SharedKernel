@@ -9,20 +9,11 @@ internal static class SmokeText
     internal static string Status(int status)
         => status == 0 ? "no answer within the deadline, or the connection failed" : string.Create(CultureInfo.InvariantCulture, $"HTTP {status}");
 
-    /// <summary>Returns at most 200 printable characters of a body, with every secret removed.</summary>
+    /// <summary>Returns at most 200 printable characters of a body.</summary>
     /// <param name="body">The body to excerpt.</param>
-    /// <param name="secrets">Values that must never appear in a finding.</param>
-    internal static string Excerpt(string body, params ReadOnlySpan<string> secrets)
+    internal static string Excerpt(string body)
     {
         var text = body.Length > 200 ? body[..200] : body;
-        foreach (var secret in secrets)
-        {
-            if (secret.Length > 0)
-            {
-                text = text.Replace(secret, "***", StringComparison.Ordinal);
-            }
-        }
-
         return string.Concat(text.Select(static c => char.IsControl(c) ? ' ' : c));
     }
 }

@@ -1,7 +1,5 @@
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -10,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 /// registered callback with the original state, the token request with the client secret, the claims of the ID token that bind it to this request, and the user-info read that binds
 /// the access token to the same subject. An implicit-consent provider flow is executed with GET requests only; a consent or enrollment challenge is refused, never granted.
 /// </summary>
-internal sealed partial class RecoveryAuthentikOidc(RecoverySession session, RecoveryAuthentikSite site, string clientSecret, Func<DateTimeOffset> clock)
+internal sealed class RecoveryAuthentikOidc(OriginSession session, RecoveryAuthentikSite site, string clientSecret, Func<DateTimeOffset> clock)
 {
     /// <summary>Runs the exchange.</summary>
     /// <exception cref="RecoveryRefusal">A request would leave the declared origin, or the provider flow gave no answer.</exception>
@@ -19,7 +17,7 @@ internal sealed partial class RecoveryAuthentikOidc(RecoverySession session, Rec
     {
         var application = site.Application;
         var discovery = await session.Get($"/application/o/{application.Slug}/.well-known/openid-configuration", null, ct).ConfigureAwait(false);
-        var document = Object(discovery.Body);
+        var document = discovery.Json();
         var issuer = document?["issuer"]?.GetValue<string>();
         if (discovery.Status != 200 || issuer is null || !Uri.TryCreate(issuer, UriKind.Absolute, out var issuerUri) || issuerUri.Scheme != session.Origin.Scheme || issuerUri.Authority != session.Origin.Authority
             || document?["token_endpoint"]?.GetValue<string>() != new Uri(session.Origin, "/application/o/token/").AbsoluteUri)
@@ -57,10 +55,9 @@ internal sealed partial class RecoveryAuthentikOidc(RecoverySession session, Rec
         }
 
         var location = answer.Location;
-        if (session.IsOwn(location) && FlowPath().Match(location.AbsolutePath) is { Success: true } flow)
+        if (session.IsOwn(location) && AuthentikFlowPath.Slug(location) is { } slug)
         {
-            var slug = flow.Groups[1].Value;
-            var resolved = await Flow($"/api/v3/flows/executor/{slug}/?query=" + Uri.EscapeDataString(query), ct).ConfigureAwait(false);
+            var resolved = await Flow(AuthentikFlowPath.Executor(slug, query), ct).ConfigureAwait(false);
             if (resolved is null)
             {
                 return (null, SmokeVerdict.Fail($"REJECTED: the provider flow of {application.Slug} asks for consent, enrollment or another step that this check never grants"));
@@ -89,7 +86,7 @@ internal sealed partial class RecoveryAuthentikOidc(RecoverySession session, Rec
             if (answer.Status is 302 or 303 && answer.Location is { } next)
             {
                 var target = session.Target(next.AbsoluteUri);
-                if (session.IsOwn(target) && target.AbsolutePath.StartsWith("/api/v3/flows/executor/", StringComparison.Ordinal))
+                if (session.IsOwn(target) && AuthentikFlowPath.IsExecutor(target))
                 {
                     executor = target.PathAndQuery;
                     continue;
@@ -98,7 +95,7 @@ internal sealed partial class RecoveryAuthentikOidc(RecoverySession session, Rec
                 return target;
             }
 
-            var challenge = answer.Status == 200 ? Object(answer.Body) : null;
+            var challenge = answer.Status == 200 ? answer.Json() : null;
             return challenge?["component"]?.GetValue<string>() == "xak-flow-redirect" && challenge["response_errors"] is not JsonObject { Count: > 0 } && challenge["to"]?.GetValue<string>() is { } to ? session.Target(to) : null;
         }
 
@@ -117,7 +114,7 @@ internal sealed partial class RecoveryAuthentikOidc(RecoverySession session, Rec
             ["client_secret"] = clientSecret
         };
         var answer = await session.PostForm("/application/o/token/", form, null, ct).ConfigureAwait(false);
-        var tokens = answer.Status == 200 ? Object(answer.Body) : null;
+        var tokens = answer.Status == 200 ? answer.Json() : null;
         if (tokens?["access_token"]?.GetValue<string>() is not { Length: > 0 } access || tokens["id_token"]?.GetValue<string>() is not { Length: > 0 } id)
         {
             return [Failed(answer.Status, $"the token request of {application.ClientId} issued no access token and ID token")];
@@ -131,31 +128,13 @@ internal sealed partial class RecoveryAuthentikOidc(RecoverySession session, Rec
         }
 
         var info = await session.Get("/application/o/userinfo/", new Dictionary<string, string> { ["Authorization"] = "Bearer " + access }, ct).ConfigureAwait(false);
-        var who = info.Status == 200 ? Object(info.Body) : null;
+        var who = info.Status == 200 ? info.Json() : null;
         return [SmokeVerdict.Pass($"token exchange: {application.ClientId} received an access token and an ID token bound to this request"),
             who?["preferred_username"]?.GetValue<string>() == site.Username && who["sub"]?.GetValue<string>() is { Length: > 0 } sub && sub == claims["sub"]?.GetValue<string>()
                 ? SmokeVerdict.Pass($"user info: the access token names {site.Username} and the same subject as the ID token")
                 : Failed(info.Status, "the user-info answer does not name the signed-in identity and the ID token's subject")];
     }
 
-    private static JsonObject? Object(string body)
-    {
-        JsonObject? parsed = null;
-        try
-        {
-            parsed = JsonNode.Parse(body) as JsonObject;
-        }
-        catch (JsonException)
-        {
-            // A body that is not JSON is not an object; parsed stays null.
-        }
-
-        return parsed;
-    }
-
     private static SmokeVerdict Failed(int status, string what)
         => SmokeVerdict.Fail(status == 0 ? $"UNPROVEN: {what}: {SmokeText.Status(0)}" : $"REJECTED: {what} ({SmokeText.Status(status)})");
-
-    [GeneratedRegex("^/if/flow/([a-zA-Z0-9_-]+)/$", RegexOptions.None, 1000)]
-    private static partial Regex FlowPath();
 }

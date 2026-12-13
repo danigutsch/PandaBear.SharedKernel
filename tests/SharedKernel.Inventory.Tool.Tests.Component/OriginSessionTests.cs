@@ -3,7 +3,7 @@ using System.Net;
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
 /// <summary>Proves the cookie jar, the headers and the origin pin of the session that every recovery request goes through.</summary>
-public sealed class RecoverySessionTests
+public sealed class OriginSessionTests
 {
     private static readonly Uri Origin = new("https://auth.test");
 
@@ -23,7 +23,7 @@ public sealed class RecoverySessionTests
 
             return response;
         });
-        var session = new RecoverySession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
+        var session = new OriginSession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
         for (var request = 0; request < 6; request++)
         {
             await session.Get("/x", null, TestContext.Current.CancellationToken);
@@ -44,7 +44,7 @@ public sealed class RecoverySessionTests
             response.Headers.TryAddWithoutValidation("Set-Cookie", "authentik_csrf=token-1; Path=/");
             return response;
         });
-        var session = new RecoverySession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
+        var session = new OriginSession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
         await session.Get("/x", null, TestContext.Current.CancellationToken);
         await session.Get("/y", new Dictionary<string, string> { ["Accept"] = "text/html" }, TestContext.Current.CancellationToken);
         await session.PostJson("/z", """{"k":"v"}""", TestContext.Current.CancellationToken);
@@ -74,7 +74,7 @@ public sealed class RecoverySessionTests
             count++;
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
-        var session = new RecoverySession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
+        var session = new OriginSession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
         if (allowed)
         {
             await session.Get(target, null, TestContext.Current.CancellationToken);
@@ -92,7 +92,7 @@ public sealed class RecoverySessionTests
     public void A_target_may_name_another_origin_without_being_requested_and_is_recognised_as_not_own()
     {
         using var harness = new SmokeClientHarness(static _ => new HttpResponseMessage(HttpStatusCode.OK));
-        var session = new RecoverySession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
+        var session = new OriginSession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
         session.Target("https://app.test/callback?code=1").AbsoluteUri.ShouldBe("https://app.test/callback?code=1");
         session.Target("/local").AbsoluteUri.ShouldBe("https://auth.test/local");
         session.IsOwn(session.Target("https://app.test/callback")).ShouldBeFalse();

@@ -13,7 +13,7 @@ public sealed class AuthentikSmokeTests
         result.ExitCode.ShouldBe(0, result.Output);
         foreach (var line in new[] { "OK https://auth.test/-/health/live/ -> 204", "OK https://auth.test/-/health/ready/ -> 204", "OK https://auth.test/if/flow/default-authentication-flow/ -> 200",
             "OK https://app.test/ -> 302 to https://auth.test/ authorize", "OK https://auth.test/application/o/app-one/.well-known/openid-configuration issuer=https://auth.test/application/o/app-one/",
-            "OK app-one authorize -> 302 to the login flow", "OK akadmin password accepted: logged in; the session it opened was ended again" })
+            "OK app-one authorize -> 302 to the login flow", "OK akadmin signed in with password; the session identifies it\nOK the session that this check opened was ended" })
         {
             result.Output.ShouldContain(line, StringComparison.Ordinal);
         }

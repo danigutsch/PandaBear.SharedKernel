@@ -83,14 +83,14 @@ public sealed class RecoveryEdgeTests
     }
 
     [Fact]
-    public async Task A_flow_that_never_ends_is_cut_off_after_twenty_steps()
+    public async Task A_flow_that_starts_over_is_unproven_and_sends_no_credential_twice()
     {
         using var f = new RecoveryFixture();
         f.Authentik.Endless = true;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the authentication flow did not converge in 20 steps", StringComparison.Ordinal);
-        f.Authentik.Posts.ShouldBe(20);
+        result.Output.ShouldContain("FAIL UNPROVEN: authentik asked for the account again instead of advancing past tester", StringComparison.Ordinal);
+        f.Authentik.Posts.ShouldBe(1);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class RecoveryEdgeTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.FlowStatus = HttpStatusCode.InternalServerError;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL UNPROVEN: the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
         f.Authentik.FlowStatus = null;
         f.Authentik.FlowRedirect = "/if/flow/elsewhere-inside/";
         (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the flow completed without a password, so the identity's password was never proven", StringComparison.Ordinal);
@@ -133,7 +133,7 @@ public sealed class RecoveryEdgeTests
         f.Authentik.DownAfter = 3;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the flow executor gave no answer within the deadline", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL UNPROVEN: tester was not signed in: the flow executor gave no answer within the deadline", StringComparison.Ordinal);
     }
 
     [Fact]

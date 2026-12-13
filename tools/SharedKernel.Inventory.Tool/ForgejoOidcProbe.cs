@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>The half of the Forgejo check that depends on the identity provider: its discovery document and the OIDC client credential.</summary>
@@ -27,7 +25,7 @@ internal sealed class ForgejoOidcProbe(SmokeClient client, Uri forge)
             return SmokeVerdict.Fail($"UNPROVEN: the OIDC credential was never tested: {url}: {SmokeText.Status(0)}");
         }
 
-        var error = Error(answer.Body);
+        var error = answer.Text("error") ?? string.Empty;
         return error switch
         {
             "invalid_grant" => SmokeVerdict.Pass($"the {oidc.ClientId} OIDC client credential is accepted by the provider (only the deliberately invalid code was refused)"),
@@ -36,17 +34,5 @@ internal sealed class ForgejoOidcProbe(SmokeClient client, Uri forge)
             _ when answer.Status == 200 => SmokeVerdict.Fail("UNPROVEN: the provider issued a token for a deliberately invalid code, so this probe is not measuring what it claims"),
             _ => SmokeVerdict.Fail($"UNPROVEN: the token endpoint answered {SmokeText.Status(answer.Status)} with error '{SmokeText.Excerpt(error)}', which says nothing about the client credential")
         };
-    }
-
-    private static string Error(string body)
-    {
-        try
-        {
-            return JsonNode.Parse(body) is JsonObject node && node["error"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : string.Empty;
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return string.Empty;
-        }
     }
 }

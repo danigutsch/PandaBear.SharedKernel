@@ -67,7 +67,10 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
 
         if (site.BreakGlass is { } account)
         {
-            await report.Add(await BreakGlass(client, probe, site, account, ct).ConfigureAwait(false)).ConfigureAwait(false);
+            foreach (var verdict in await BreakGlass(client, site, account, ct).ConfigureAwait(false))
+            {
+                await report.Add(verdict).ConfigureAwait(false);
+            }
         }
 
         if (site.StoreProofs is { } proofs)
@@ -78,12 +81,12 @@ internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTrans
         return report.ExitCode;
     }
 
-    private async Task<SmokeVerdict> BreakGlass(SmokeClient client, AuthentikSmokeProbe probe, AuthentikSmokeSite site, SmokeBreakGlass account, CancellationToken ct)
+    private async Task<IReadOnlyList<SmokeVerdict>> BreakGlass(SmokeClient client, AuthentikSmokeSite site, SmokeBreakGlass account, CancellationToken ct)
     {
         var password = SmokeSecret.Read(readSecret ?? SiteCustody.Read, account.PasswordReference);
         return password is null
-            ? SmokeVerdict.Fail($"UNPROVEN: the {account.User} login was never tested: the variable {account.PasswordReference} is not set or is a placeholder")
-            : await new AuthentikLoginProbe(client, probe, site.Server, account, password).Run(ct).ConfigureAwait(false);
+            ? [SmokeVerdict.Fail($"UNPROVEN: the {account.User} login was never tested: the variable {account.PasswordReference} is not set or is a placeholder")]
+            : await new AuthentikFlowSignIn(new(client, site.Server), account.User, password).Run(null, ct).ConfigureAwait(false);
     }
 
     private static async Task<AuthentikSmokeSite?> ReadSite(InvocationConfiguration io, string path, CancellationToken ct)

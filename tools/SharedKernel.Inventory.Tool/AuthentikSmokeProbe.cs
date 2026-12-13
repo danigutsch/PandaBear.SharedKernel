@@ -1,12 +1,11 @@
 using System.Net;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using SharedKernel.InfrastructureInventory;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>The unauthenticated, nonredirecting checks of an Authentik instance: health, the login flow, forward authentication and the authorization request.</summary>
-internal sealed partial class AuthentikSmokeProbe(SmokeClient client, Uri origin)
+internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
 {
     /// <summary>Reads a health endpoint. Only 200 and 204 are healthy; a redirect, an error page or no answer is not.</summary>
     internal async Task<SmokeVerdict> Health(string path, CancellationToken ct)
@@ -18,25 +17,16 @@ internal sealed partial class AuthentikSmokeProbe(SmokeClient client, Uri origin
             : SmokeVerdict.Fail($"{url}: {SmokeText.Status(answer.Status)}, expected 200 or 204. An unreachable provider, a redirect or an ingress error page is not healthy");
     }
 
-    /// <summary>Resolves the brand's live authentication flow from the redirect of the default path, never from a hard-coded slug.</summary>
-    /// <returns>The flow slug and a finding that is <see langword="null"/> when the slug was resolved.</returns>
-    internal async Task<(string? Slug, string? Finding)> Flow(string path, CancellationToken ct)
-    {
-        var answer = await client.Get(new Uri(origin, path), null, ct).ConfigureAwait(false);
-        var match = answer.Location is { } location && answer.IsRedirect && Uri.TryCreate(origin, location, out var target)
-            && target.GetLeftPart(UriPartial.Authority) == origin.GetLeftPart(UriPartial.Authority) ? FlowPath().Match(target.AbsolutePath) : Match.Empty;
-        return match.Success
-            ? (match.Groups[1].Value, null)
-            : (null, $"UNPROVEN: cannot resolve the default flow at {path} (answered {SmokeText.Status(answer.Status)}, Location {answer.Location})");
-    }
-
     /// <summary>Proves that the login flow page itself serves, so that a redirect that leads nowhere or an error page is not read as a working login.</summary>
     internal async Task<SmokeVerdict> LoginFlow(CancellationToken ct)
     {
-        var (slug, finding) = await Flow("/flows/-/default/authentication/", ct).ConfigureAwait(false);
+        const string start = "/flows/-/default/authentication/";
+        var redirect = await client.Get(new Uri(origin, start), null, ct).ConfigureAwait(false);
+        var slug = redirect.IsRedirect && redirect.Location is { } location && location.GetLeftPart(UriPartial.Authority) == origin.GetLeftPart(UriPartial.Authority)
+            ? AuthentikFlowPath.Slug(location) : null;
         if (slug is null)
         {
-            return SmokeVerdict.Fail(finding!);
+            return SmokeVerdict.Fail($"UNPROVEN: cannot resolve the default flow at {start} (answered {SmokeText.Status(redirect.Status)}, Location {redirect.Location})");
         }
 
         var url = new Uri(origin, $"/if/flow/{slug}/");
@@ -98,7 +88,4 @@ internal sealed partial class AuthentikSmokeProbe(SmokeClient client, Uri origin
             ? $"REJECTED: {name} authorize refused with {SmokeText.Excerpt(error)} ({SmokeText.Excerpt(parameters.GetValueOrDefault("error_description", string.Empty).Replace('+', ' '))}); the provider did not accept the client, redirect URI or grant types"
             : $"REJECTED: {name} authorize redirected somewhere unexpected: {SmokeText.Excerpt(answer.Location.OriginalString)}";
     }
-
-    [GeneratedRegex("^/if/flow/([^/]+)/$", RegexOptions.None, 1000)]
-    private static partial Regex FlowPath();
 }

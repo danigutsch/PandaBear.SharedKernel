@@ -294,7 +294,7 @@ internal sealed class FakeRecoveryAuthentik(DateTimeOffset now)
 
     private HttpResponseMessage SignInExecutor(HttpRequestMessage request, string content)
     {
-        var components = SecondStage is null ? stages[..2] : RepeatSecondStage ? new List<string>([.. stages, stages[^1]]) : stages;
+        var components = Combined ? [stages[0], stages[^1]] : SecondStage is null ? stages[..2] : RepeatSecondStage ? new List<string>([.. stages, stages[^1]]) : stages;
         if (request.Method == HttpMethod.Get && stage == 0 && (ExecutorBody is not null || FlowStatus is not null || FlowRedirect is not null))
         {
             return FirstRead();

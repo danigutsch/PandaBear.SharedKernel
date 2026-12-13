@@ -1,4 +1,3 @@
-using System.Text.Json;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,39 +12,26 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="clientSecret">The application's client secret.</param>
 /// <param name="clock">The current time.</param>
 /// <param name="delay">Waits, so that a test does not.</param>
-internal sealed class RecoveryAuthentikVerifier(RecoverySession session, RecoveryAuthentikSite site, string password, string totpSecret, string clientSecret, Func<DateTimeOffset> clock, Func<TimeSpan, CancellationToken, Task> delay)
+internal sealed class RecoveryAuthentikVerifier(OriginSession session, RecoveryAuthentikSite site, string password, string totpSecret, string clientSecret, Func<DateTimeOffset> clock, Func<TimeSpan, CancellationToken, Task> delay)
 {
     /// <summary>Runs every proof, stopping at the first that fails because each depends on the one before, and always ends the session.</summary>
     internal async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
+        => await new AuthentikFlowSignIn(session, site.Username, password, Code).Run(SignedIn, ct).ConfigureAwait(false);
+
+    /// <summary>Computes the one-time code only after the next time step has begun, because a code that an earlier run spent is refused as a replay, and the flow of a recovered
+    /// instance must not read as broken because it was checked twice in half a minute.</summary>
+    private async Task<string> Code(CancellationToken ct)
     {
-        var signIn = new RecoveryAuthentikSignIn(session, site, password, totpSecret, clock, delay);
-        var verdicts = new List<SmokeVerdict>();
-        try
-        {
-            var sign = await signIn.Run(ct).ConfigureAwait(false);
-            verdicts.Add(sign);
-            if (!sign.Passed)
-            {
-                return verdicts;
-            }
+        await delay(RecoveryTotp.UntilFreshStep(clock()), ct).ConfigureAwait(false);
+        return RecoveryTotp.Code(totpSecret, clock());
+    }
 
-            verdicts.AddRange(await new RecoveryAuthentikOidc(session, site, clientSecret, clock).Run(ct).ConfigureAwait(false));
-            if (site.ForwardAuth is { } protectedHost && verdicts.All(static verdict => verdict.Passed))
-            {
-                verdicts.Add(await ForwardAuth(protectedHost, ct).ConfigureAwait(false));
-            }
-        }
-        catch (Exception ex) when (ex is RecoveryRefusal or InvalidOperationException or FormatException or JsonException or KeyNotFoundException)
-        {
-            verdicts.Add(SmokeVerdict.Fail("UNPROVEN: " + (ex is RecoveryRefusal ? ex.Message : "an answer did not have the shape that the flow, the discovery document or a token must have")));
-        }
-
-        if (session.Cookie("authentik_session").Length > 0)
-        {
-            verdicts.Add(await End(signIn, ct).ConfigureAwait(false));
-        }
-
-        return verdicts;
+    private async Task<IReadOnlyList<SmokeVerdict>> SignedIn(CancellationToken ct)
+    {
+        var exchange = await new RecoveryAuthentikOidc(session, site, clientSecret, clock).Run(ct).ConfigureAwait(false);
+        return site.ForwardAuth is { } protectedHost && exchange.All(static verdict => verdict.Passed)
+            ? [.. exchange, await ForwardAuth(protectedHost, ct).ConfigureAwait(false)]
+            : exchange;
     }
 
     private async Task<SmokeVerdict> ForwardAuth(Uri protectedHost, CancellationToken ct)
@@ -66,31 +52,5 @@ internal sealed class RecoveryAuthentikVerifier(RecoverySession session, Recover
         return answer.Status is >= 200 and < 300 && answer.Header("X-Authentik-Username") == site.Username
             ? SmokeVerdict.Pass($"forward authentication: {protectedHost} admits {site.Username}")
             : SmokeVerdict.Fail($"REJECTED: forward authentication for {protectedHost} answered {SmokeText.Status(answer.Status)}{(answer.Status is >= 200 and < 300 ? " but did not name the signed-in identity" : string.Empty)}");
-    }
-
-    /// <summary>Runs the default invalidation flow with the session's cookies and requires the session to stop identifying the user.</summary>
-    private async Task<SmokeVerdict> End(RecoveryAuthentikSignIn signIn, CancellationToken ct)
-    {
-        try
-        {
-            if (await signIn.FlowSlug("/flows/-/default/invalidation/", ct).ConfigureAwait(false) is { } slug)
-            {
-                await session.Get($"/api/v3/flows/executor/{slug}/?query=next%3D%252F", null, ct).ConfigureAwait(false);
-            }
-
-            var after = await session.Get("/api/v3/core/users/me/", null, ct).ConfigureAwait(false);
-            if (after.Status == 0)
-            {
-                return SmokeVerdict.Fail($"UNPROVEN: whether the session that this check opened was ended could not be read: {SmokeText.Status(0)}");
-            }
-
-            return after.Status == 200
-                ? SmokeVerdict.Fail("UNPROVEN: the session that this check opened is still valid; end it in the admin interface")
-                : SmokeVerdict.Pass("the session that this check opened was ended");
-        }
-        catch (RecoveryRefusal ex)
-        {
-            return SmokeVerdict.Fail("UNPROVEN: " + ex.Message);
-        }
     }
 }

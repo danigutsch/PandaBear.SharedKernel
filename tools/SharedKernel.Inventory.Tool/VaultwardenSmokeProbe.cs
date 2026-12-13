@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool;
@@ -74,7 +73,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     {
         var url = new Uri(origin, "/api/config");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
-        if (answer.Status != 200 || Member(answer.Body, "environment", "vault") is not { } vault || !Uri.TryCreate(vault, UriKind.Absolute, out var live))
+        if (answer.Status != 200 || answer.Text("environment", "vault") is not { } vault || !Uri.TryCreate(vault, UriKind.Absolute, out var live))
         {
             return SmokeVerdict.Fail($"UNPROVEN: {url}: {SmokeText.Status(answer.Status)}, no environment.vault in the answer: the WebAuthn rp_id could not be read");
         }
@@ -98,9 +97,9 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
             return SmokeVerdict.Fail($"UNPROVEN: {url}: {SmokeText.Status(answer.Status)}: a server or ingress failure says nothing about whether single sign-on is configured");
         }
 
-        return answer.Status == 200 && Member(answer.Body, "token") is { Length: > 0 }
+        return answer.Status == 200 && answer.Text("token") is { Length: > 0 }
             ? SmokeVerdict.Pass($"{url} -> token issued (SSO on)")
-            : SmokeVerdict.Fail($"REJECTED: {url}: {SmokeText.Status(answer.Status)} and no token: single sign-on is off or not configured ({SmokeText.Excerpt(Member(answer.Body, "message") ?? string.Empty)})");
+            : SmokeVerdict.Fail($"REJECTED: {url}: {SmokeText.Status(answer.Status)} and no token: single sign-on is off or not configured ({SmokeText.Excerpt(answer.Text("message") ?? string.Empty)})");
     }
 
     /// <summary>
@@ -128,22 +127,4 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     }
 
     private static string Shown(string? value) => value is null ? "no X-Frame-Options at all" : $"X-Frame-Options: {SmokeText.Excerpt(value)}";
-
-    private static string? Member(string body, params string[] path)
-    {
-        try
-        {
-            var node = JsonNode.Parse(body);
-            foreach (var name in path)
-            {
-                node = (node as JsonObject)?[name];
-            }
-
-            return node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
 }

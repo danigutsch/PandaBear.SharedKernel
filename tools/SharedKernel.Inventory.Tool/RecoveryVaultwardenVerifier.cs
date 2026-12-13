@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="session">The session on the declared origin.</param>
 /// <param name="site">The declared section.</param>
 /// <param name="apiKey">The account's personal API key secret.</param>
-internal sealed class RecoveryVaultwardenVerifier(RecoverySession session, RecoveryVaultwardenSite site, string apiKey)
+internal sealed class RecoveryVaultwardenVerifier(OriginSession session, RecoveryVaultwardenSite site, string apiKey)
 {
     private const string Device = "inventory-recovery-verification";
 
@@ -32,14 +32,14 @@ internal sealed class RecoveryVaultwardenVerifier(RecoverySession session, Recov
                 ["deviceName"] = Device
             };
             var login = await session.PostForm("/identity/connect/token", form, null, ct).ConfigureAwait(false);
-            if (login.Status != 200 || Object(login.Body)?["access_token"]?.GetValue<string>() is not { Length: > 0 } token)
+            if (login.Status != 200 || login.Json()?["access_token"]?.GetValue<string>() is not { Length: > 0 } token)
             {
                 return [Failed(login.Status, "the test account's API key was not accepted")];
             }
 
             var headers = new Dictionary<string, string>(StringComparer.Ordinal) { ["Authorization"] = "Bearer " + token };
             var profile = await session.Get("/api/accounts/profile", headers, ct).ConfigureAwait(false);
-            if (profile.Status != 200 || !string.Equals(Object(profile.Body)?["email"]?.GetValue<string>(), site.Email, StringComparison.OrdinalIgnoreCase))
+            if (profile.Status != 200 || !string.Equals(profile.Json()?["email"]?.GetValue<string>(), site.Email, StringComparison.OrdinalIgnoreCase))
             {
                 return [SmokeVerdict.Pass("the test account's API key was accepted"), Failed(profile.Status, "the signed-in profile is not the declared account")];
             }
@@ -49,7 +49,7 @@ internal sealed class RecoveryVaultwardenVerifier(RecoverySession session, Recov
             verdicts.Add(Cipher(cipher));
             if (verdicts[^1].Passed)
             {
-                verdicts.Add(await Attachment(Object(cipher.Body)!, headers, ct).ConfigureAwait(false));
+                verdicts.Add(await Attachment(cipher.Json()!, headers, ct).ConfigureAwait(false));
             }
 
             return verdicts;
@@ -62,7 +62,7 @@ internal sealed class RecoveryVaultwardenVerifier(RecoverySession session, Recov
 
     private SmokeVerdict Cipher(SmokeAnswer answer)
     {
-        if (answer.Status != 200 || Object(answer.Body) is not { } item)
+        if (answer.Status != 200 || answer.Json() is not { } item)
         {
             return Failed(answer.Status, "the declared vault item is not served");
         }
@@ -110,21 +110,6 @@ internal sealed class RecoveryVaultwardenVerifier(RecoverySession session, Recov
         return CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(digest), System.Text.Encoding.ASCII.GetBytes(site.AttachmentSha256))
             ? SmokeVerdict.Pass("the declared attachment is served, and its encrypted bytes have the recorded digest")
             : SmokeVerdict.Fail("REJECTED: the declared attachment is served with other bytes than were recorded");
-    }
-
-    private static JsonObject? Object(string body)
-    {
-        JsonObject? parsed = null;
-        try
-        {
-            parsed = JsonNode.Parse(body) as JsonObject;
-        }
-        catch (JsonException)
-        {
-            // A body that is not JSON is not an object; parsed stays null.
-        }
-
-        return parsed;
     }
 
     private static SmokeVerdict Failed(int status, string what)
