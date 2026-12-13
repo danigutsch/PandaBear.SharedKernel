@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -10,6 +9,9 @@ namespace SharedKernel.Inventory.Tool;
 /// <param name="deadline">The deadline of each request, or <see langword="null"/> for twenty seconds.</param>
 internal sealed class MetricsTokenProbe(HttpClient http, TimeSpan? deadline = null)
 {
+    private const int MaxBytes = 4_194_304;
+    private readonly TimeSpan limit = deadline ?? TimeSpan.FromSeconds(20);
+
     /// <summary>The endpoint the metrics scrape must be able to read.</summary>
     internal const string MetricsPath = "api/dashboard/metrics/text";
 
@@ -19,19 +21,9 @@ internal sealed class MetricsTokenProbe(HttpClient http, TimeSpan? deadline = nu
     /// <summary>Reads the metrics endpoint and requires a nonempty text body, not an error envelope.</summary>
     internal async Task<bool> ReadsMetrics(string token, CancellationToken ct)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(deadline ?? TimeSpan.FromSeconds(20));
         using var request = Request(HttpMethod.Get, MetricsPath, token);
-        try
-        {
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-            var body = response.StatusCode == HttpStatusCode.OK ? await BoundedReader.ReadContent(response.Content, 4_194_304, limit.Token).ConfigureAwait(false) : null;
-            return body is { Length: > 0 } && !body.AsSpan().TrimStart((byte)' ').StartsWith("{"u8);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException && !ct.IsCancellationRequested)
-        {
-            return false;
-        }
+        var body = await OperatorHttp.TrySend(http, request, limit, static response => response.StatusCode == HttpStatusCode.OK ? MaxBytes : null, static (_, bytes) => bytes ?? [], ct).ConfigureAwait(false);
+        return body is { Length: > 0 } && !body.AsSpan().TrimStart((byte)' ').StartsWith("{"u8);
     }
 
     /// <summary>Reports whether the token can read anything beyond the dashboard.</summary>
@@ -44,35 +36,34 @@ internal sealed class MetricsTokenProbe(HttpClient http, TimeSpan? deadline = nu
     {
         foreach (var path in PrivilegedPaths)
         {
-            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            limit.CancelAfter(deadline ?? TimeSpan.FromSeconds(20));
-            using var request = Request(HttpMethod.Post, path, token);
-            request.Content = new FormUrlEncodedContent([]);
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            {
-                continue;
-            }
-
-            var body = response.IsSuccessStatusCode ? await BoundedReader.ReadContent(response.Content, 4_194_304, limit.Token).ConfigureAwait(false) : null;
-            if (body is null || JsonNode.Parse(body) is not JsonObject answer)
-            {
-                throw new InvalidDataException("An unrecognised answer was returned for a privileged probe.");
-            }
-
-            var status = (string?)answer["status"];
-            if (status == "ok")
+            if (await Reaches(path, token, ct).ConfigureAwait(false))
             {
                 return true;
-            }
-
-            if (status != "error" || ((string?)answer["errorMessage"])?.Contains("denied", StringComparison.OrdinalIgnoreCase) != true)
-            {
-                throw new InvalidDataException("An unrecognised answer was returned for a privileged probe.");
             }
         }
 
         return false;
+    }
+
+    private async Task<bool> Reaches(string path, string token, CancellationToken ct)
+    {
+        using var content = new FormUrlEncodedContent([]);
+        using var request = Request(HttpMethod.Post, path, token);
+        request.Content = content;
+        var (refused, body) = await OperatorHttp.Send(http, request, limit, static response => response.IsSuccessStatusCode ? MaxBytes : null,
+            static (response, bytes) => (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden, bytes), ct).ConfigureAwait(false);
+        if (refused)
+        {
+            return false;
+        }
+
+        var answer = body is null ? null : JsonNode.Parse(body) as JsonObject;
+        return (string?)answer?["status"] switch
+        {
+            "ok" => true,
+            "error" when ((string?)answer!["errorMessage"])?.Contains("denied", StringComparison.OrdinalIgnoreCase) == true => false,
+            _ => throw new InvalidDataException("An unrecognised answer was returned for a privileged probe.")
+        };
     }
 
     private static HttpRequestMessage Request(HttpMethod method, string path, string token)

@@ -49,7 +49,7 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
         {
             using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
-            var (code, message) = await new AdminPasswordChange(new(http, site.Admin.User), desired, candidates).Run(verb == "apply", ct).ConfigureAwait(false);
+            var (code, message) = await new AdminPasswordChange(new(http), site.Admin.User, desired, candidates).Run(verb == "apply", ct).ConfigureAwait(false);
             await (code == 0 ? io.Output : io.Error).WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);
             return code;
         }
