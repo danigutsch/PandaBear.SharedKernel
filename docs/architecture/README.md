@@ -143,6 +143,7 @@ flowchart TB
     SharedKernel_Messaging_Protobuf[SharedKernel.Messaging.Protobuf] --> SharedKernel_Messaging_IntegrationEvents[SharedKernel.Messaging.IntegrationEvents]
     SharedKernel_ObjectStorage_FileSystem[SharedKernel.ObjectStorage.FileSystem] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_ObjectStorage_FileSystem[SharedKernel.ObjectStorage.FileSystem] --> SharedKernel_ObjectStorage[SharedKernel.ObjectStorage]
+    SharedKernel_ObjectStorage_S3[SharedKernel.ObjectStorage.S3] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_ObjectStorage_S3[SharedKernel.ObjectStorage.S3] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
     SharedKernel_ObjectStorage_S3[SharedKernel.ObjectStorage.S3] --> SharedKernel_ObjectStorage[SharedKernel.ObjectStorage]
     SharedKernel_Offerings[SharedKernel.Offerings] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]

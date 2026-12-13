@@ -12,6 +12,16 @@ slash-delimited object keys. It carries no application key policy, variants, or 
 Provider implementations belong in separate packages. Use `SharedKernel.ObjectStorage.S3` for S3-compatible
 storage or `SharedKernel.ObjectStorage.FileSystem` for an application-owned local directory.
 
+## Writing content
+
+`Put` keeps the same promises in every store. It reads seekable content from its start, stores the object only when the content
+has the declared length and matches the optional checksum, and leaves the stream open for the caller to dispose. The checksum is
+`sha256:` followed by 64 hexadecimal digits; any other form is an `ArgumentException`. Content that differs from its length or
+checksum is an `InvalidDataException`.
+
+A store implementation gets these checks from `VerifiedObjectContent`: `Validate` checks what the request declares, and `CopyTo`
+copies the content while it checks it. Publish the destination only after `CopyTo` completes.
+
 ## Validated object identities
 
 Use `ObjectStorageKey.From` or `TryFrom` to validate relative slash-delimited identities before passing

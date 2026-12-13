@@ -8,9 +8,19 @@ public interface IObjectStore
     /// <summary>
     /// Writes an object to storage.
     /// </summary>
+    /// <remarks>
+    /// Every store reads seekable content from its start, whatever its position, and other content from where it is. It stores the object
+    /// only when the content has the declared length and matches the checksum, if the request has one. The content stays open: the caller
+    /// disposes it. A store can read the content more than once, so nothing else can use it until the write completes. Implementations
+    /// check the content with <see cref="VerifiedObjectContent" />.
+    /// </remarks>
     /// <param name="request">The write request.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The stored object result.</returns>
+    /// <exception cref="ArgumentNullException">The request or its content is null.</exception>
+    /// <exception cref="ArgumentException">The object key is invalid, or the checksum is not <c>sha256:</c> followed by 64 hexadecimal digits.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The length is negative.</exception>
+    /// <exception cref="InvalidDataException">The length or the checksum differs from the content; nothing was stored.</exception>
     ValueTask<ObjectWriteResult> Put(ObjectWriteRequest request, CancellationToken ct);
 
     /// <summary>

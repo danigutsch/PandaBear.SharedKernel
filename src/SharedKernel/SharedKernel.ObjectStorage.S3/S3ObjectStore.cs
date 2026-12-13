@@ -15,22 +15,29 @@ public sealed class S3ObjectStore(
 {
     private const string Separator = "/";
     private readonly S3ObjectStoreOptions options = storageOptions.Value;
-    private readonly Lock bucketInitializationLock = new();
-    private Task? bucketInitialization;
+    private readonly S3BucketProvisioning bucket = new(client, storageOptions.Value);
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The content is checked before the upload starts, so it is read twice. Content that cannot seek is first copied to memory, or to a
+    /// private temporary file when it is larger than 1 MiB, which also lets the client repeat a failed upload.
+    /// </remarks>
     public async ValueTask<ObjectWriteResult> Put(ObjectWriteRequest request, CancellationToken ct)
     {
         using var operation = S3ObjectStoreTelemetry.Start("put");
         ArgumentNullException.ThrowIfNull(request);
         ValidateKey(request.ObjectKey);
-        await EnsureBucketProvisioned(ct).ConfigureAwait(false);
+        var content = await CheckedUploadContent.Open(request, ct).ConfigureAwait(false);
+        await using var _ = content.ConfigureAwait(false);
+        await bucket.Ensure(ct).ConfigureAwait(false);
 
+        // The client rewinds the stream before each attempt, and closes it by default.
         var putRequest = new PutObjectRequest
         {
             BucketName = options.Bucket,
             Key = request.ObjectKey,
-            InputStream = request.Content,
+            InputStream = content.Stream,
+            AutoCloseStream = false,
             ContentType = request.ContentType,
             Headers = { ContentLength = request.Length }
         };
@@ -57,7 +64,7 @@ public sealed class S3ObjectStore(
     {
         using var operation = S3ObjectStoreTelemetry.Start("open_read");
         ValidateKey(objectKey);
-        await EnsureBucketProvisioned(ct).ConfigureAwait(false);
+        await bucket.Ensure(ct).ConfigureAwait(false);
 
         try
         {
@@ -76,7 +83,7 @@ public sealed class S3ObjectStore(
     {
         using var operation = S3ObjectStoreTelemetry.Start("exists");
         ValidateKey(objectKey);
-        await EnsureBucketProvisioned(ct).ConfigureAwait(false);
+        await bucket.Ensure(ct).ConfigureAwait(false);
 
         try
         {
@@ -162,14 +169,14 @@ public sealed class S3ObjectStore(
     {
         using var operation = S3ObjectStoreTelemetry.Start("delete");
         ValidateKey(objectKey);
-        await EnsureBucketProvisioned(ct).ConfigureAwait(false);
+        await bucket.Ensure(ct).ConfigureAwait(false);
         await client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = options.Bucket, Key = objectKey }, ct).ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<S3Object>> List(string prefix, CancellationToken ct)
     {
         ValidatePrefix(prefix);
-        await EnsureBucketProvisioned(ct).ConfigureAwait(false);
+        await bucket.Ensure(ct).ConfigureAwait(false);
         var objects = new List<S3Object>();
         string? continuationToken = null;
         do
@@ -215,53 +222,6 @@ public sealed class S3ObjectStore(
             ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
             : value.ToUniversalTime();
         return new DateTimeOffset(utc);
-    }
-
-    private async Task EnsureBucketProvisioned(CancellationToken ct)
-    {
-        if (!options.AutoProvisionBucket)
-        {
-            return;
-        }
-
-        Task initialization;
-        lock (bucketInitializationLock)
-        {
-            initialization = bucketInitialization ??= EnsureBucketCore();
-        }
-
-        try
-        {
-            await initialization.WaitAsync(ct).ConfigureAwait(false);
-        }
-        catch
-        {
-            if (initialization.IsFaulted || initialization.IsCanceled)
-            {
-                lock (bucketInitializationLock)
-                {
-                    if (ReferenceEquals(bucketInitialization, initialization))
-                    {
-                        bucketInitialization = null;
-                    }
-                }
-            }
-
-            throw;
-        }
-    }
-
-    private async Task EnsureBucketCore()
-    {
-        using var timeout = new CancellationTokenSource(options.BucketProvisioningTimeout);
-        try
-        {
-            await client.PutBucketAsync(new PutBucketRequest { BucketName = options.Bucket }, timeout.Token).ConfigureAwait(false);
-        }
-        catch (AmazonS3Exception exception) when (string.Equals(exception.ErrorCode, "BucketAlreadyOwnedByYou", StringComparison.Ordinal))
-        {
-            // A concurrent process created the application-owned bucket first.
-        }
     }
 
     private void ValidateKey(string objectKey)

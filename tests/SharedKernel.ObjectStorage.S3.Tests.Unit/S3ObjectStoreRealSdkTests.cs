@@ -1,6 +1,7 @@
 using System.Net;
 using System.Runtime.InteropServices;
 using Amazon.S3;
+using SharedKernel.Testing.ObjectStorage.Tests.Unit;
 
 namespace SharedKernel.ObjectStorage.S3.Tests.Unit;
 
@@ -48,6 +49,28 @@ public sealed class S3ObjectStoreRealSdkTests
         using var client = RealSdkHarness.CreateClient(stub);
         var store = RealSdkHarness.CreateStore(client);
         await using var content = new ReadOnlyMemoryStream(payload);
+
+        // Act
+        await store.Put(new ObjectWriteRequest("a/b.bin", content, "application/octet-stream", payload.Length), ct);
+
+        // Assert
+        var requests = stub.Requests;
+        requests.Count.ShouldBe(2);
+        RealSdkHarness.DecodedBody(requests[0]).ShouldBe(payload);
+        RealSdkHarness.DecodedBody(requests[1]).ShouldBe(payload);
+    }
+
+    [Fact]
+    public async Task Put_resends_content_that_cannot_seek_when_the_first_attempt_fails_with_500()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var payload = new byte[2 * 1024 * 1024];
+        new Random(11).NextBytes(payload);
+        using var stub = new LoopbackS3Stub(HttpStatusCode.InternalServerError);
+        using var client = RealSdkHarness.CreateClient(stub);
+        var store = RealSdkHarness.CreateStore(client);
+        await using var content = new NonSeekableStream(payload);
 
         // Act
         await store.Put(new ObjectWriteRequest("a/b.bin", content, "application/octet-stream", payload.Length), ct);

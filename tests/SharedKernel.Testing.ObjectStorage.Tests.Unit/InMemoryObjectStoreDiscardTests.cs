@@ -14,11 +14,11 @@ public sealed class InMemoryObjectStoreDiscardTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var result = await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 3, "sha256:abc"), ct);
+        var result = await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 3, "sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"), ct);
 
         // Assert
         result.Length.ShouldBe(3);
-        result.Checksum.ShouldBe("sha256:abc");
+        result.Checksum.ShouldBe("sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81");
         content.Position.ShouldBe(3);
         var put = store.Puts.ShouldHaveSingleItem();
         put.StartPosition.ShouldBe(0);

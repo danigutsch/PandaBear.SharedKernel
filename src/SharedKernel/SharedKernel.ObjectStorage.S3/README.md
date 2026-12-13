@@ -13,6 +13,10 @@ bucket in production; `AutoProvisionBucket` is for local development only. `Publ
 independent of the authenticated endpoint. Presigned PUT tickets sign `Content-Type` and the exact
 `Content-Length`, and last at most seven days.
 
+`Put` checks the declared length and the SHA-256 checksum before it uploads, so it reads the content twice. Content that cannot
+seek is first copied to memory, or to a private temporary file when it is larger than 1 MiB; the copy also lets the client repeat
+a failed upload. The checksum is stored as object metadata and returned by `OpenRead`.
+
 Traces come from the `SharedKernel.ObjectStorage.S3` activity source, which `tracing.AddInstrumentation()` from
 `SharedKernel.Observability` exports, and carry only the operation name, as `sharedkernel.object_storage.operation`; bucket, object
 key, URL and request identifiers are never tagged. AWS SDK tracing is not registered, and HttpClient instrumentation is

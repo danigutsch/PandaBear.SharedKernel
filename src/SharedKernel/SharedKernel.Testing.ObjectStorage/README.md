@@ -31,9 +31,10 @@ store.CallCount(ObjectStoreOperation.Delete).ShouldBe(1);
   call throws `ArgumentException`; a `null` prefix throws `ArgumentNullException`, and the empty prefix lists everything.
 - `OpenRead` of a missing key throws `FileNotFoundException` whose `FileName` is the key. Each read returns its own read-only stream.
 - `Delete` of a missing key completes. `ListKeys` and `ListObjects` return keys that start with the exact prefix, in ordinal order.
-- `Put` reads the content from its current position and throws `ArgumentException` when the bytes read differ from the declared
-  `Length`. The result carries the escaped key under `StorageBaseUri` and `PublicBaseUri`; `GetPublicUri` uses the same rule and
-  accepts a relative base.
+- `Put` reads seekable content from its start and leaves the stream open. It throws `InvalidDataException` when the content
+  differs from the declared length or the checksum, and `ArgumentException` when the checksum is not `sha256:` followed by 64
+  hexadecimal digits. `Seed` stores any checksum text unchecked. The result carries the escaped key under `StorageBaseUri` and
+  `PublicBaseUri`; `GetPublicUri` uses the same rule and accepts a relative base.
 - `CreateUploadUrl` rejects the requests the S3 provider rejects and returns a ticket for the storage URI that expires
   `ExpiresAfter` from now and requires `Content-Type` and `Content-Length`. The store accepts no uploads; call `Put` to simulate one.
 - Every asynchronous member returns a faulted or cancelled task rather than throwing, and checks the token before it records the call.

@@ -208,14 +208,14 @@ public sealed class S3ObjectStoreTests
         // Arrange
         using var client = new FakeAmazonS3Client();
         var store = S3ObjectStoreTestFactory.CreateStore(client);
-        var request = new ObjectWriteRequest("media/folder/image 1.jpg", new MemoryStream("image"u8.ToArray()), "image/jpeg", 5, "sha256:abc");
+        var request = new ObjectWriteRequest("media/folder/image 1.jpg", new MemoryStream("image"u8.ToArray()), "image/jpeg", 5, "sha256:6105d6cc76af400325e94d588ce511be5bfdbb73b437dc51eca43917d7a43e3d");
 
         // Act
         var result = await store.Put(request, TestContext.Current.CancellationToken);
 
         // Assert
         client.LastPutObjectRequest.ShouldNotBeNull();
-        client.LastPutObjectRequest.Metadata["checksum"].ShouldBe("sha256:abc");
+        client.LastPutObjectRequest.Metadata["checksum"].ShouldBe("sha256:6105d6cc76af400325e94d588ce511be5bfdbb73b437dc51eca43917d7a43e3d");
         result.PublicUri.ToString().ShouldBe("/cdn/media/folder/image%201.jpg");
     }
 
@@ -230,7 +230,7 @@ public sealed class S3ObjectStoreTests
             new MemoryStream("image"u8.ToArray()),
             "image/jpeg",
             5,
-            "sha256:explicit",
+            "sha256:6105d6cc76af400325e94d588ce511be5bfdbb73b437dc51eca43917d7a43e3d",
             new Dictionary<string, string> { ["checksum"] = "caller-value" });
 
         // Act
@@ -238,7 +238,7 @@ public sealed class S3ObjectStoreTests
 
         // Assert
         client.LastPutObjectRequest.ShouldNotBeNull();
-        client.LastPutObjectRequest.Metadata["checksum"].ShouldBe("sha256:explicit");
+        client.LastPutObjectRequest.Metadata["checksum"].ShouldBe("sha256:6105d6cc76af400325e94d588ce511be5bfdbb73b437dc51eca43917d7a43e3d");
     }
 
     [Fact]
