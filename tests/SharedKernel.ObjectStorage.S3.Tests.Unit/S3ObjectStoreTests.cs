@@ -121,6 +121,48 @@ public sealed class S3ObjectStoreTests
     }
 
     [Fact]
+    public async Task Exists_creates_the_bucket_again_after_its_creation_failed()
+    {
+        // Arrange
+        using var client = new FakeAmazonS3Client
+        {
+            PutBucketTask = Task.FromException<PutBucketResponse>(new AmazonS3Exception("Unavailable"))
+        };
+        var store = S3ObjectStoreTestFactory.CreateStore(client);
+
+        // Act
+        Func<Task> act = () => store.Exists("media/image.jpg", TestContext.Current.CancellationToken).AsTask();
+        await act.ShouldThrow<AmazonS3Exception>();
+        client.PutBucketTask = null;
+        var exists = await store.Exists("media/image.jpg", TestContext.Current.CancellationToken);
+
+        // Assert
+        exists.ShouldBe(true);
+        client.Operations.ShouldBe([
+            "PutBucket:media",
+            "PutBucket:media",
+            "GetObjectMetadata:media/media/image.jpg"]);
+    }
+
+    [Fact]
+    public async Task Exists_accepts_a_bucket_that_another_process_created_first()
+    {
+        // Arrange
+        using var client = new FakeAmazonS3Client
+        {
+            PutBucketTask = Task.FromException<PutBucketResponse>(new AmazonS3Exception("Exists") { ErrorCode = "BucketAlreadyOwnedByYou" })
+        };
+        var store = S3ObjectStoreTestFactory.CreateStore(client);
+
+        // Act
+        var exists = await store.Exists("media/image.jpg", TestContext.Current.CancellationToken);
+
+        // Assert
+        exists.ShouldBe(true);
+        client.Operations.ShouldBe(["PutBucket:media", "GetObjectMetadata:media/media/image.jpg"]);
+    }
+
+    [Fact]
     public async Task Delete_initializes_the_bucket_before_deleting_an_object()
     {
         // Arrange
