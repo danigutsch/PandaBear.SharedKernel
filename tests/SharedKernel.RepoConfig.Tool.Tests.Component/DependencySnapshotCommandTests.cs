@@ -51,6 +51,43 @@ public sealed class DependencySnapshotCommandTests
     }
 
     [Fact]
+    public async Task Snapshot_completes_a_runtime_section_with_the_packages_of_its_framework()
+    {
+        // Arrange
+        // NuGet lists only the packages that a runtime adds or changes, so their edges can point into the framework section.
+        using var repository = await DependencySnapshotTestRepository.Create("""
+            {"version":2,"dependencies":{
+              "net11.0":{
+                "Native.Package":{"type":"Direct","resolved":"1.0.0","contentHash":"HASH","dependencies":{"Leaf.Package":"3.0.0"}},
+                "Leaf.Package":{"type":"Transitive","resolved":"3.0.0","contentHash":"HASH"}
+              },
+              "net11.0/linux-x64":{
+                "Native.Package":{"type":"Direct","resolved":"1.0.0","contentHash":"HASH","dependencies":{"Leaf.Package":"3.0.0","Runtime.Package":"2.0.0"}},
+                "Runtime.Package":{"type":"Transitive","resolved":"2.0.0","contentHash":"HASH","dependencies":{"Leaf.Package":"3.0.0"}}
+              },
+              "net11.0/win-x64":{}
+            }}
+            """);
+
+        // Act
+        var result = await repository.Run();
+
+        // Assert
+        result.ExitCode.ShouldBe(0);
+        using var snapshot = repository.ReadSnapshot();
+        var manifests = snapshot.RootElement.GetProperty("manifests");
+        var portable = repository.ReadPackages("net11.0");
+        portable.ShouldBe(["pkg:nuget/Leaf.Package@3.0.0", "pkg:nuget/Native.Package@1.0.0"]);
+        repository.ReadPackages("net11.0/linux-x64")
+            .ShouldBe(["pkg:nuget/Leaf.Package@3.0.0", "pkg:nuget/Native.Package@1.0.0", "pkg:nuget/Runtime.Package@2.0.0"]);
+        repository.ReadPackages("net11.0/win-x64").ShouldBe(portable);
+        var nativeDependencies = manifests.GetProperty("src/packages.lock.json#net11.0/linux-x64").GetProperty("resolved")
+            .GetProperty("pkg:nuget/Native.Package@1.0.0").GetProperty("dependencies")
+            .EnumerateArray().Select(static dependency => dependency.GetString());
+        nativeDependencies.ShouldBe(["pkg:nuget/Leaf.Package@3.0.0", "pkg:nuget/Runtime.Package@2.0.0"]);
+    }
+
+    [Fact]
     public async Task Snapshot_rejects_amplified_package_urls_before_publishing_output()
     {
         // Arrange
@@ -83,6 +120,15 @@ public sealed class DependencySnapshotCommandTests
     [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"contentHash\":\"HASH\"}}}}")]
     [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\",\"dependencies\":{\"Absent\":\"1.0.0\"}}}}}")]
     [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Project\"},\"a\":{\"type\":\"Project\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0/linux-x64\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{}}")]
+    [InlineData("{\"version\":0,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":1.5,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\" \":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\" \",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\\n\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"not base64\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"AAAA\"}}}}")]
     public async Task Snapshot_rejects_incomplete_or_ambiguous_lock_graphs(string graph)
     {
         // Arrange
@@ -107,6 +153,25 @@ public sealed class DependencySnapshotCommandTests
         Directory.CreateDirectory(Path.Combine(repository.RootPath, "other"));
         await File.WriteAllTextAsync(Path.Combine(repository.RootPath, "other/Missing.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />", TestContext.Current.CancellationToken);
         await repository.Commit();
+
+        // Act
+        var result = await repository.Run();
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardError.ShouldContain("dependency snapshot:", StringComparison.Ordinal);
+        repository.SnapshotExists.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("<Solution><Project /></Solution>")]
+    [InlineData("<Solution />")]
+    [InlineData("<Solution><Project Path=\"src/Example.csproj\" /><Project Path=\"src/Example.csproj\" /></Solution>")]
+    public async Task Snapshot_rejects_a_solution_without_unique_project_paths(string solution)
+    {
+        // Arrange
+        using var repository = await DependencySnapshotTestRepository.Create(
+            "{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Project\"}}}}", solution);
 
         // Act
         var result = await repository.Run();

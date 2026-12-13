@@ -55,6 +55,14 @@ internal sealed class DependencySnapshotTestRepository : IDisposable
     public async Task<TemporaryGitRepository.CommandResult> Run(string? destination = null, string? sha = null, IReadOnlyDictionary<string, string?>? environment = null) =>
         await repository.RunCommand(["dependency", "snapshot", "--root", RootPath, "--sha", sha ?? Head, "--ref", "refs/heads/test", "--job", "123", "--correlator", "test-locks", "--output", destination ?? "TestResults/snapshot.json"], TestContext.Current.CancellationToken, environment: environment);
 
+    /// <summary>Reads the sorted package URLs that the snapshot lists for one framework section of the lock file.</summary>
+    public string[] ReadPackages(string framework)
+    {
+        using var snapshot = ReadSnapshot();
+        var resolved = snapshot.RootElement.GetProperty("manifests").GetProperty($"src/packages.lock.json#{framework}").GetProperty("resolved");
+        return [.. resolved.EnumerateObject().Select(static package => package.Name).Order(StringComparer.Ordinal)];
+    }
+
     /// <summary>Parses the snapshot file that the command wrote to <c>TestResults/snapshot.json</c>.</summary>
     public JsonDocument ReadSnapshot() =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(RootPath, "TestResults/snapshot.json")));

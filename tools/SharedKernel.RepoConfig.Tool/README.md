@@ -1327,6 +1327,9 @@ Centrally pinned transitive packages remain indirect. Project cycles are rejecte
 and dependency expansion is limited to one million edge visits. Package scope is conservatively `runtime`
 because lockfiles do not encode development-only asset usage.
 
+A lock file section for a runtime, such as `net11.0/linux-x64`, lists only the packages that the runtime adds or changes.
+Its manifest also contains the packages of the plain framework section, so it describes the complete graph of that runtime.
+
 Missing committed locks, unresolved edges, ambiguous names, unsupported node kinds or lock versions,
 dirty/mislabeled commits, and unsafe output paths fail before publication. Existing output is not overwritten.
 The command itself performs no network calls. One source-built tool can inspect both historical base and

@@ -83,13 +83,7 @@ public static class GitHubDependencySnapshot
         var remainingBytes = MaximumInputBytes;
         var solutionBytes = await ReadInput(root, solutions[0], sha, git, remainingBytes, cancellationToken).ConfigureAwait(false);
         remainingBytes -= solutionBytes.Length;
-        using var solutionStream = new MemoryStream(solutionBytes, writable: false);
-        using var reader = XmlReader.Create(solutionStream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-        var solution = XDocument.Load(reader);
-        var projects = solution.Descendants("Project")
-            .Select(project => project.Attribute("Path")?.Value ?? throw new InvalidOperationException("Project path is required."))
-            .Select(path => Path.GetFullPath(path.Replace('\\', '/'), root))
-            .ToArray();
+        var projects = ReadProjects(root, solutionBytes);
         var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         if (projects.Length == 0 || projects.Distinct(comparer).Count() != projects.Length)
         {
@@ -137,23 +131,10 @@ public static class GitHubDependencySnapshot
                 var bytes = await ReadInput(root, lockPath, sha, git, remainingBytes, cancellationToken).ConfigureAwait(false);
                 remainingBytes -= bytes.Length;
                 using var document = JsonDocument.Parse(bytes);
-                var value = document.RootElement;
-                RequireObject(value);
-                if (!value.GetProperty("version").TryGetInt32(out var version) || version is < 1 or > 2)
+                var manifest = Path.GetRelativePath(root, lockPath).Replace('\\', '/');
+                foreach (var (framework, nodes) in ReadFrameworks(document.RootElement))
                 {
-                    throw new InvalidOperationException("Unsupported lockfile version.");
-                }
-
-                var frameworks = value.GetProperty("dependencies");
-                RequireObject(frameworks);
-                if (!frameworks.EnumerateObject().Any())
-                {
-                    throw new InvalidOperationException("A lockfile must declare its target frameworks.");
-                }
-
-                foreach (var framework in frameworks.EnumerateObject())
-                {
-                    WriteFramework(writer, Path.GetRelativePath(root, lockPath).Replace('\\', '/'), framework, ref remainingEdgeVisits);
+                    WriteFramework(writer, manifest, framework, nodes, ref remainingEdgeVisits);
                 }
             }
 
@@ -163,6 +144,17 @@ public static class GitHubDependencySnapshot
         }
 
         return Encoding.UTF8.GetString(buffer.ToArray()) + Environment.NewLine;
+    }
+
+    private static string[] ReadProjects(string root, byte[] solutionBytes)
+    {
+        using var solutionStream = new MemoryStream(solutionBytes, writable: false);
+        using var reader = XmlReader.Create(solutionStream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+        var solution = XDocument.Load(reader);
+        return solution.Descendants("Project")
+            .Select(project => project.Attribute("Path")?.Value ?? throw new InvalidOperationException("Project path is required."))
+            .Select(path => Path.GetFullPath(path.Replace('\\', '/'), root))
+            .ToArray();
     }
 
     // Projects that the committed consumer configuration exempts from lock files. Every entry must be a solution project
@@ -217,10 +209,52 @@ public static class GitHubDependencySnapshot
         return bytes;
     }
 
-    private static void WriteFramework(Utf8JsonWriter writer, string path, JsonProperty framework, ref int remainingEdgeVisits)
+    private static Dictionary<string, Dictionary<string, JsonElement>> ReadFrameworks(JsonElement lockFile)
+    {
+        RequireObject(lockFile);
+        if (!lockFile.GetProperty("version").TryGetInt32(out var version) || version is < 1 or > 2)
+        {
+            throw new InvalidOperationException("Unsupported lockfile version.");
+        }
+
+        var frameworks = lockFile.GetProperty("dependencies");
+        RequireObject(frameworks);
+        if (!frameworks.EnumerateObject().Any())
+        {
+            throw new InvalidOperationException("A lockfile must declare its target frameworks.");
+        }
+
+        return frameworks.EnumerateObject()
+            .ToDictionary(static framework => framework.Name, framework => ReadNodes(frameworks, framework), StringComparer.Ordinal);
+    }
+
+    // A runtime section, such as net11.0/linux-x64, lists only the packages that the runtime adds or changes. The rest of
+    // its graph is in the section of the framework, so the two are read as one.
+    private static Dictionary<string, JsonElement> ReadNodes(JsonElement frameworks, JsonProperty framework)
     {
         RequireObject(framework.Value);
-        var nodes = framework.Value.EnumerateObject().ToDictionary(property => property.Name, property => property.Value, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, JsonElement> nodes = new(StringComparer.OrdinalIgnoreCase);
+        var runtimeSeparator = framework.Name.IndexOf('/', StringComparison.Ordinal);
+        if (runtimeSeparator >= 0)
+        {
+            var shared = frameworks.GetProperty(framework.Name[..runtimeSeparator]);
+            RequireObject(shared);
+            foreach (var property in shared.EnumerateObject())
+            {
+                nodes[property.Name] = property.Value;
+            }
+        }
+
+        foreach (var property in framework.Value.EnumerateObject())
+        {
+            nodes[property.Name] = property.Value;
+        }
+
+        return nodes;
+    }
+
+    private static Dictionary<string, string> ReadPackageUrls(Dictionary<string, JsonElement> nodes)
+    {
         Dictionary<string, string> identifiers = new(StringComparer.OrdinalIgnoreCase);
         Span<byte> decodedHash = stackalloc byte[64];
         foreach (var (name, node) in nodes)
@@ -251,6 +285,13 @@ public static class GitHubDependencySnapshot
             }
         }
 
+        return identifiers;
+    }
+
+    private static void WriteFramework(
+        Utf8JsonWriter writer, string path, string framework, Dictionary<string, JsonElement> nodes, ref int remainingEdgeVisits)
+    {
+        var identifiers = ReadPackageUrls(nodes);
         var edges = nodes.ToDictionary(pair => pair.Key, pair => ReadEdges(pair.Value), StringComparer.OrdinalIgnoreCase);
         foreach (var targets in edges.Values)
         {
@@ -263,13 +304,13 @@ public static class GitHubDependencySnapshot
         var projectNames = nodes.Keys.Where(name => !identifiers.ContainsKey(name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         ValidateProjectCycles(edges, projectNames);
 
-        writer.WriteStartObject(path + "#" + framework.Name);
-        writer.WriteString("name", path + " (" + framework.Name + ")");
+        writer.WriteStartObject(path + "#" + framework);
+        writer.WriteString("name", path + " (" + framework + ")");
         writer.WriteStartObject("file");
         writer.WriteString("source_location", path);
         writer.WriteEndObject();
         writer.WriteStartObject("metadata");
-        writer.WriteString("target_framework", framework.Name);
+        writer.WriteString("target_framework", framework);
         writer.WriteEndObject();
         writer.WriteStartObject("resolved");
         ValidateOutputBudget(writer);
