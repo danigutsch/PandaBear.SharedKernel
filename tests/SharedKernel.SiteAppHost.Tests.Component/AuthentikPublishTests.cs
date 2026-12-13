@@ -61,13 +61,12 @@ public sealed class AuthentikPublishTests
         compose.ShouldContain("standby.signal", StringComparison.Ordinal);
         compose.ShouldContain("pg_controldata", StringComparison.Ordinal);
         compose.ShouldContain("5917538123951982639", StringComparison.Ordinal);
-        compose.ShouldContain("identity-cache:", StringComparison.Ordinal);
         compose.ShouldContain("profiles:", StringComparison.Ordinal);
         var parsed = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
         var inventory = parsed.ShouldBeSuccess();
         var inspected = InventoryComposeInspector.Images(inventory, "lab-cedar", compose);
         inspected.ShouldBeSuccess().Keys.Order(StringComparer.Ordinal).ToArray()
-            .ShouldBe(["identity", "identity-cache", "identity-db", "identity-worker"]);
+            .ShouldBe(["identity", "identity-db", "identity-worker"]);
     }
 
     [Fact]

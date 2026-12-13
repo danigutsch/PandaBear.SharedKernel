@@ -34,18 +34,4 @@ internal static class AuthentikDataServices
 
         return node;
     }
-
-    /// <summary>Requires a private pinned Valkey service gated by the application profile.</summary>
-    internal static JsonObject Cache(AuthentikService service) => new()
-    {
-        ["image"] = "docker.io/valkey/valkey@sha256:" + AuthentikComposeProfile.CacheDigest,
-        ["command"] = new JsonArray("--save", "60", "1", "--loglevel", "warning"),
-        ["expose"] = new JsonArray("6379"),
-        ["volumes"] = new JsonArray(ComposeResourceContract.Bind(service.StorageRoot + "/redis", "/data", false)),
-        ["networks"] = new JsonArray("aspire"),
-        ["restart"] = "unless-stopped",
-        ["healthcheck"] = ComposeResourceContract.Health(["CMD-SHELL", "valkey-cli ping | grep -Fxq PONG"], "10s", "5s", "5", "0s"),
-        ["profiles"] = new JsonArray("app"),
-        ["stop_grace_period"] = "30s"
-    };
 }

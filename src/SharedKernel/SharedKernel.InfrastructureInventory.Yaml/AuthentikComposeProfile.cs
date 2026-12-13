@@ -6,9 +6,6 @@ public static class AuthentikComposeProfile
     /// <summary>The approved upstream Authentik server and worker image digest.</summary>
     public const string WriterDigest = "602227a86455d6772e3d16b7d852713c4f864f40df5df894abd1285bb53979a5";
 
-    /// <summary>The approved upstream standby cache image digest.</summary>
-    public const string CacheDigest = "2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a";
-
     private const string ReplicaGuard = """
         data=${PGDATA:?}
         [ -d "$data" ]

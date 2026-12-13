@@ -68,8 +68,7 @@
         "AUTHENTIK_SECRET_KEY": "${IDENTITY_SIGNING}",
         "AK_ADMIN_PASSWORD": "${IDENTITY_PASSWORD}",
         "AK_ADMIN_TOKEN": "${IDENTITY_TOKEN}",
-        "AK_NOTEBOOK_SECRET": "${IDENTITY_NOTEBOOK}",
-        "AUTHENTIK_REDIS__HOST": "identity-cache"
+        "AK_NOTEBOOK_SECRET": "${IDENTITY_NOTEBOOK}"
       },
       "ports": [
         "192.0.2.69:9215:9000"
@@ -105,9 +104,6 @@
       ],
       "depends_on": {
         "identity-db": {
-          "condition": "service_healthy"
-        },
-        "identity-cache": {
           "condition": "service_healthy"
         }
       },
@@ -149,8 +145,7 @@
         "AUTHENTIK_SECRET_KEY": "${IDENTITY_SIGNING}",
         "AK_ADMIN_PASSWORD": "${IDENTITY_PASSWORD}",
         "AK_ADMIN_TOKEN": "${IDENTITY_TOKEN}",
-        "AK_NOTEBOOK_SECRET": "${IDENTITY_NOTEBOOK}",
-        "AUTHENTIK_REDIS__HOST": "identity-cache"
+        "AK_NOTEBOOK_SECRET": "${IDENTITY_NOTEBOOK}"
       },
       "volumes": [
         {
@@ -181,9 +176,6 @@
       "depends_on": {
         "identity-db": {
           "condition": "service_healthy"
-        },
-        "identity-cache": {
-          "condition": "service_healthy"
         }
       },
       "networks": [
@@ -200,45 +192,6 @@
         "timeout": "8s",
         "retries": 8,
         "start_period": "120s"
-      },
-      "profiles": [
-        "app"
-      ],
-      "stop_grace_period": "30s"
-    },
-    "identity-cache": {
-      "image": "docker.io/valkey/valkey@sha256:2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a",
-      "command": [
-        "--save",
-        "60",
-        "1",
-        "--loglevel",
-        "warning"
-      ],
-      "expose": [
-        "6379"
-      ],
-      "volumes": [
-        {
-          "type": "bind",
-          "target": "/data",
-          "source": "/srv/cedar/identity/redis",
-          "read_only": false
-        }
-      ],
-      "networks": [
-        "aspire"
-      ],
-      "restart": "unless-stopped",
-      "healthcheck": {
-        "test": [
-          "CMD-SHELL",
-          "valkey-cli ping | grep -Fxq PONG"
-        ],
-        "interval": "10s",
-        "timeout": "5s",
-        "retries": 5,
-        "start_period": "0s"
       },
       "profiles": [
         "app"

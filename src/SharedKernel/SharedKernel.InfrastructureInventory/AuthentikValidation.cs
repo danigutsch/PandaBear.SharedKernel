@@ -11,9 +11,9 @@ internal static class AuthentikValidation
     /// <summary>Validates the dedicated names and identity policy for a selected host.</summary>
     internal static void Validate(AuthentikService service, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
     {
-        if (!ids.Add(service.Id + "-worker") || (service.StandbySystemIdentifier is not null && !ids.Add(service.Id + "-cache")))
+        if (!ids.Add(service.Id + "-worker"))
         {
-            errors.Add(field + ".id", "The server, worker and any standby cache require distinct resource names.");
+            errors.Add(field + ".id", "The server and worker require distinct resource names.");
         }
 
         if (service.StandbySystemIdentifier is { } system && (!ulong.TryParse(system, NumberStyles.None, CultureInfo.InvariantCulture, out var identifier)

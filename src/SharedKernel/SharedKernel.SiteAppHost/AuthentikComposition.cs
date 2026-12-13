@@ -41,7 +41,7 @@ internal static class AuthentikComposition
             if (service.StandbySystemIdentifier is { } system)
             {
                 AuthentikStandby.GuardDatabase(builder.CreateResourceBuilder(database.Resource.Parent), system);
-                AuthentikStandby.Configure(builder, service, writers, disposable);
+                AuthentikStandby.GateWriters(writers);
             }
         }
     }

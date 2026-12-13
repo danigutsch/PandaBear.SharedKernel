@@ -8,15 +8,13 @@ internal static class AuthentikWriterContract
     /// <summary>Builds the native service contract for a server or worker on the selected host.</summary>
     internal static JsonObject Render(AuthentikService service, PostgresService database, InventoryHost host, string role)
     {
-        var environment = Environment(service, database);
-        var dependencies = new JsonObject { [database.Id] = HealthyDependency() };
         var blueprint = "./" + AuthentikBlueprintFiles.PublishedDirectory(service) + "/blueprints";
         var writer = new JsonObject
         {
             ["image"] = "ghcr.io/goauthentik/server@sha256:" + AuthentikComposeProfile.WriterDigest,
             ["command"] = new JsonArray(role),
-            ["environment"] = environment,
-            ["depends_on"] = dependencies,
+            ["environment"] = Environment(service, database),
+            ["depends_on"] = new JsonObject { [database.Id] = new JsonObject { ["condition"] = "service_healthy" } },
             ["networks"] = new JsonArray("aspire"),
             ["restart"] = "unless-stopped",
             ["stop_grace_period"] = "30s",
@@ -34,10 +32,7 @@ internal static class AuthentikWriterContract
 
         if (service.StandbySystemIdentifier is not null)
         {
-            var cache = service.Id + "-cache";
             writer["profiles"] = new JsonArray("app");
-            environment["AUTHENTIK_REDIS__HOST"] = cache;
-            dependencies[cache] = HealthyDependency();
         }
 
         return writer;
@@ -65,6 +60,4 @@ internal static class AuthentikWriterContract
 
         return values;
     }
-
-    private static JsonObject HealthyDependency() => new() { ["condition"] = "service_healthy" };
 }
