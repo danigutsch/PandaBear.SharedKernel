@@ -121,6 +121,14 @@ public sealed class DependencySnapshotCommandTests
     [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\",\"dependencies\":{\"Absent\":\"1.0.0\"}}}}}")]
     [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Project\"},\"a\":{\"type\":\"Project\"}}}}")]
     [InlineData("{\"version\":2,\"dependencies\":{\"net10.0/linux-x64\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{}}")]
+    [InlineData("{\"version\":0,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":1.5,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\" \":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\" \",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\\n\",\"contentHash\":\"HASH\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"not base64\"}}}}")]
+    [InlineData("{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"AAAA\"}}}}")]
     public async Task Snapshot_rejects_incomplete_or_ambiguous_lock_graphs(string graph)
     {
         // Arrange
@@ -145,6 +153,25 @@ public sealed class DependencySnapshotCommandTests
         Directory.CreateDirectory(Path.Combine(repository.RootPath, "other"));
         await File.WriteAllTextAsync(Path.Combine(repository.RootPath, "other/Missing.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />", TestContext.Current.CancellationToken);
         await repository.Commit();
+
+        // Act
+        var result = await repository.Run();
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.StandardError.ShouldContain("dependency snapshot:", StringComparison.Ordinal);
+        repository.SnapshotExists.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("<Solution><Project /></Solution>")]
+    [InlineData("<Solution />")]
+    [InlineData("<Solution><Project Path=\"src/Example.csproj\" /><Project Path=\"src/Example.csproj\" /></Solution>")]
+    public async Task Snapshot_rejects_a_solution_without_unique_project_paths(string solution)
+    {
+        // Arrange
+        using var repository = await DependencySnapshotTestRepository.Create(
+            "{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Project\"}}}}", solution);
 
         // Act
         var result = await repository.Run();
