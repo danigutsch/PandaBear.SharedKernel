@@ -14,7 +14,7 @@ public sealed class AuthentikArtifactTests
 
         var approved = InventoryComposeInspector.Images(site, "lab-cedar", native.ToJsonString());
 
-        approved.ShouldBeSuccess().Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["identity", "identity-cache", "identity-db", "identity-worker"]);
+        approved.ShouldBeSuccess().Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["identity", "identity-db", "identity-worker"]);
     }
 
     [Theory]
@@ -33,7 +33,7 @@ public sealed class AuthentikArtifactTests
     [InlineData("services/identity/environment/AK_ADMIN_TOKEN", "\"plaintext\"")]
     [InlineData("services/identity-worker/environment/AK_NOTEBOOK_SECRET", "\"$OTHER\"")]
     [InlineData("services/identity/depends_on/identity-db/condition", "\"service_started\"")]
-    [InlineData("services/identity-worker/depends_on/identity-cache", null)]
+    [InlineData("services/identity-worker/depends_on/identity-db", null)]
     [InlineData("services/identity/ports/0", "\"0.0.0.0:9215:9000\"")]
     [InlineData("services/identity-worker/ports", "[\"127.0.0.1:9999:9000\"]")]
     [InlineData("services/identity/healthcheck/retries", "0")]
@@ -43,13 +43,6 @@ public sealed class AuthentikArtifactTests
     [InlineData("services/identity-worker/volumes/0/source", "\"/foreign/host/path\"")]
     [InlineData("services/identity/profiles", null)]
     [InlineData("services/identity-worker/profiles", "[\"default\"]")]
-    [InlineData("services/identity-cache/profiles", null)]
-    [InlineData("services/identity-cache/image", "\"docker.io/valkey/valkey:latest\"")]
-    [InlineData("services/identity-cache/environment", "{\"ALLOW_EMPTY_PASSWORD\":\"yes\"}")]
-    [InlineData("services/identity-cache/command/2", "\"9999\"")]
-    [InlineData("services/identity-cache/networks", "[\"host\"]")]
-    [InlineData("services/identity-cache/healthcheck/test", "[\"CMD\",\"true\"]")]
-    [InlineData("services/identity-cache/volumes/0/source", "\"/other/redis\"")]
     [InlineData("configs", "{}")]
     public async Task Refuses_native_drift_before_any_guest_operations(string path, string? json)
     {

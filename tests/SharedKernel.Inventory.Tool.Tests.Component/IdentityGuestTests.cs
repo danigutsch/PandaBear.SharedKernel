@@ -28,11 +28,6 @@ public sealed class IdentityGuestTests
             [identity.Id] = "authentik",
             [identity.Id + "-worker"] = "authentik"
         };
-        if (standby)
-        {
-            images.Add(identity.Id + "-cache", "valkey");
-        }
-
         using var inputs = new ServiceInputs(Directory.CreateTempSubdirectory(), [], "digest", images, "credentials");
         var result = await ServiceObservation.Read(site.Hosts[0], observer, inputs, [database, identity], TestContext.Current.CancellationToken);
 
@@ -41,7 +36,6 @@ public sealed class IdentityGuestTests
         observation.ExtraMembers.ShouldBe(existingWorker);
         observation.Changes.Contains("start service identity", StringComparer.Ordinal).ShouldBe(!standby);
         observation.Changes.Contains("start service identity-worker", StringComparer.Ordinal).ShouldBe(!standby);
-        observation.Changes.ShouldNotContain("start service identity-cache");
         if (existingWorker)
         {
             observation.Changes.ShouldContain("review removal or relocation of service identity-worker");

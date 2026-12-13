@@ -34,6 +34,7 @@ public sealed class AuthentikDeclarationTests
     [InlineData("duplicate-client", false)]
     [InlineData("callback", false)]
     [InlineData("worker-collision", false)]
+    [InlineData("worker-name-taken", false)]
     public void Separates_roles_and_requires_verifiable_inputs(string scenario, bool valid)
     {
         var variable = scenario switch
@@ -61,9 +62,13 @@ public sealed class AuthentikDeclarationTests
             StandbySystemIdentifier = scenario switch { "standby" => "51928374", "zero" => "0", "ambiguous-id" => "0100", _ => null }
         };
         var db = new PostgresService("data", scenario == "wrong-host" ? "elsewhere" : "example-1", "/srv/db", "lab", "db-secret", "account.sops.yaml#db");
-        var site = scenario == "worker-collision"
-            ? InventoryFixture.WithServices(service, db, new VictoriaMetricsService("id-worker", "example-1", "/srv/metrics", 1))
-            : InventoryFixture.WithServices(db, service);
+        var namesake = new VictoriaMetricsService("id-worker", "example-1", "/srv/metrics", 1);
+        var site = scenario switch
+        {
+            "worker-collision" => InventoryFixture.WithServices(service, db, namesake),
+            "worker-name-taken" => InventoryFixture.WithServices(namesake, db, service),
+            _ => InventoryFixture.WithServices(db, service)
+        };
 
         InventoryValidator.Validate(site).IsSuccess.ShouldBe(valid);
     }
