@@ -140,6 +140,7 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
         {
             await using var connection = await dataSource.OpenConnectionAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
+            // One append at a time: positions follow the commit order, so a reader that stores its last position misses nothing.
             await PostgreSqlTransactionAdvisoryLock.Acquire(connection, transaction, appendLockKey, ct);
 
             var recordedAt = timeProvider.GetUtcNow();
@@ -185,15 +186,6 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
             RecordAppendConflict(schemaName);
 
             throw;
-        }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
-        {
-            var actualRevision = await GetCurrentRevision(schema, streamId, ct);
-            CompleteConflictActivity(activity, actualRevision);
-            RecordAppendDuration(schemaName, PostgreSqlEventSourcingTelemetry.OutcomeConflict, Stopwatch.GetElapsedTime(start));
-            RecordAppendConflict(schemaName);
-
-            throw new ExpectedStreamRevisionConflictException(streamId, expectedRevision, actualRevision);
         }
         catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
         {
@@ -342,8 +334,7 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
         var sql = $"""
             SELECT stream_revision
             FROM {schema}.event_streams
-            WHERE stream_id = @streamId
-            FOR UPDATE;
+            WHERE stream_id = @streamId;
             """;
 
         await using var command = new NpgsqlCommand(sql, connection, transaction);
@@ -351,24 +342,6 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
         var result = await command.ExecuteScalarAsync(ct);
 
         return result is null or DBNull ? null : (long)result;
-    }
-
-    private async ValueTask<StreamRevision?> GetCurrentRevision(
-        string schema,
-        StreamId streamId,
-        CancellationToken ct)
-    {
-        var sql = $"""
-            SELECT stream_revision
-            FROM {schema}.event_streams
-            WHERE stream_id = @streamId;
-            """;
-
-        await using var command = dataSource.CreateCommand(sql);
-        command.Parameters.AddWithValue("streamId", streamId.Value);
-        var result = await command.ExecuteScalarAsync(ct);
-
-        return result is null or DBNull ? null : ToStreamRevision((long)result);
     }
 
     private static void EnsureExpectedRevision(
@@ -394,8 +367,6 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
         var actualRevision = currentRevision is > 0 ? StreamRevision.From(currentRevision.Value) : default(StreamRevision?);
         throw new ExpectedStreamRevisionConflictException(streamId, expectedRevision, actualRevision);
     }
-
-    private static StreamRevision? ToStreamRevision(long value) => value > 0 ? StreamRevision.From(value) : default(StreamRevision?);
 
     private static Activity? StartAppendActivity(
         string schemaName,
