@@ -18,13 +18,9 @@ internal static class RecordRunPush
     {
         try
         {
-            using var handler = transport();
-            using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
+            using var http = OperatorHttp.Client(transport);
             using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(body, new UTF8Encoding(false), new MediaTypeHeaderValue("text/plain")) };
-            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            limit.CancelAfter(deadline);
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-            return response.IsSuccessStatusCode ? null : string.Create(CultureInfo.InvariantCulture, $"the store answered HTTP {(int)response.StatusCode}");
+            return await OperatorHttp.Send(http, request, deadline, static _ => null, static (response, _) => response.IsSuccessStatusCode ? null : string.Create(CultureInfo.InvariantCulture, $"the store answered HTTP {(int)response.StatusCode}"), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {

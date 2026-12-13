@@ -20,15 +20,11 @@ internal static class HeartbeatPush
         {
             var key = string.Create(CultureInfo.InvariantCulture, $"{site.Group}_{report.Service}-{(report.Result is null ? "controller" : "result")}");
             var success = report.Result == "failure" ? "false" : "true";
-            using var handler = (openTransport ?? (() => HeartbeatTransport.Open(site.Address)))();
-            using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
+            using var http = OperatorHttp.Client(openTransport ?? (() => HeartbeatTransport.Open(site.Address)));
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(site.Origin, $"api/v1/endpoints/{key}/external?success={success}")) { Content = new ByteArrayContent([]) };
             request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            limit.CancelAfter(deadline);
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-            return (int)response.StatusCode is >= 200 and < 300;
+            return await OperatorHttp.Send(http, request, deadline, static _ => null, static (response, _) => response.IsSuccessStatusCode, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {

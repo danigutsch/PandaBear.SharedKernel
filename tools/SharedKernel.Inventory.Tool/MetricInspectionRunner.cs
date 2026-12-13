@@ -110,18 +110,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         ? Result.Error<JsonArray>("Declare the mounted rule directory.") : await MetricRuleCatalog.Read(root, source.Directory, token).ConfigureAwait(false);
 
     private async Task<Result<JsonElement>> Read(MetricQuery query, Uri origin, CancellationToken token)
-    {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(timeout);
-        try
-        {
-            return await query.Read(client, origin, deadline.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
-        {
-            return Result.Unavailable<JsonElement>("The metrics query timed out.");
-        }
-    }
+        => await new MetricStoreReader(client, origin, timeout).Read(query, token).ConfigureAwait(false);
 
     private int Fail(string message, string label)
     {

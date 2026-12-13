@@ -31,6 +31,7 @@ internal static class StoreProofRunner
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
         }
 
+        var store = new MetricStoreReader(client, proofs.Store, deadline);
         string? unavailable = null;
         foreach (var proof in proofs.Proofs)
         {
@@ -40,27 +41,13 @@ internal static class StoreProofRunner
                 continue;
             }
 
-            var read = await Read(client, proofs.Store, proof, deadline, ct).ConfigureAwait(false);
+            var read = await store.Read(MetricQuery.Instant(proof.Query), ct).ConfigureAwait(false);
             if (read.IsFailure && read.Status == ResultStatus.Unavailable)
             {
                 unavailable = read.ErrorDetails.Detail;
             }
 
             await report.Add(read.IsFailure ? SmokeVerdict.Unproven($"store proof '{proof.Name}': {read.ErrorDetails.Detail}") : Judge(proof, read.Value)).ConfigureAwait(false);
-        }
-    }
-
-    private static async Task<Result<JsonElement>> Read(HttpClient client, Uri store, StoreProof proof, TimeSpan deadline, CancellationToken ct)
-    {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(deadline);
-        try
-        {
-            return await MetricQuery.Instant(proof.Query).Read(client, store, limit.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            return Result.Unavailable<JsonElement>("The metrics query timed out.");
         }
     }
 
