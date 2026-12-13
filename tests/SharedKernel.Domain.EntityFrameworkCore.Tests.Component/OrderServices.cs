@@ -13,10 +13,10 @@ internal static class OrderServices
     /// <summary>
     /// Builds a provider with the given dispatcher, domain-event dispatch and an in-memory OrderDbContext, optionally adding an interceptor that runs after dispatch.
     /// </summary>
-    public static ServiceProvider BuildProvider(RecordingDomainEventDispatcher dispatcher, SaveChangesInterceptor? afterDispatch = null)
+    public static ServiceProvider BuildProvider(IDomainEventDispatcher dispatcher, SaveChangesInterceptor? afterDispatch = null)
     {
         var services = new ServiceCollection();
-        _ = services.AddSingleton<IDomainEventDispatcher>(dispatcher);
+        _ = services.AddSingleton(dispatcher);
         _ = services.AddDomainEventDispatch<OrderDbContext>();
         var databaseName = Guid.NewGuid().ToString();
         _ = services.AddDbContext<OrderDbContext>(options =>

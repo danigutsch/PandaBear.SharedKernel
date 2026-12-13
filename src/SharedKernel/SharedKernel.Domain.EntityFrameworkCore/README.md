@@ -10,6 +10,10 @@ Entity Framework Core SaveChanges integration for dispatching aggregate domain e
 
 Register `AddDomainEventDispatch<TContext>()` for the application DbContext. The SaveChanges interceptor dispatches aggregate domain events through the configured domain dispatcher. Configure the concrete context, provider, domain handlers, and transaction boundary in the consuming host.
 
+A save dispatches the events of every aggregate root that the context tracks, also when only a part of the aggregate changed. Events
+that a handler raises are dispatched in the same save, so handlers must not raise events for each other without end. A successful save
+clears the events. After a failed save they stay, and a repeated save dispatches only those that no handler has received yet.
+
 ## Install and example
 
 The following placeholders are intentional: replace `<validated-candidate-version>` with a candidate that has actually been built and validated, and `<private-candidate-feed>` with its private local feed. The placeholders do not identify a published package version. The code requires the package's target runtime; integration examples assume application-owned host/provider configuration.

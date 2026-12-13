@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +8,7 @@ using SharedKernel.EntityFrameworkCore;
 namespace SharedKernel.Domain.EntityFrameworkCore;
 
 /// <summary>
-/// Dispatches aggregate domain events before EF Core saves changes and clears them after a successful save.
+/// Dispatches the domain events of every tracked aggregate before EF Core saves changes and clears them after a successful save.
 /// </summary>
 internal sealed class DispatchDomainEventsSaveChangesInterceptor : SaveChangesInterceptor
 {
@@ -84,11 +83,7 @@ internal sealed class DispatchDomainEventsSaveChangesInterceptor : SaveChangesIn
             return;
         }
 
-        var domainEvents = GetAggregatesWithDomainEvents(dbContext)
-            .SelectMany(static aggregate => aggregate.GetDomainEvents())
-            .Where(domainEvent => !HasDispatched(dbContext, domainEvent))
-            .ToArray();
-
+        var domainEvents = GetPendingDomainEvents(dbContext);
         if (domainEvents.Length == 0)
         {
             return;
@@ -103,12 +98,24 @@ internal sealed class DispatchDomainEventsSaveChangesInterceptor : SaveChangesIn
         await using var configuredDispatchScope = dispatchScope.ConfigureAwait(false);
         var domainEventDispatcher = dispatchScope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>();
 
-        foreach (var domainEvent in domainEvents)
+        // A handler can raise further events, and the save clears all of them.
+        while (domainEvents.Length > 0)
         {
-            await domainEventDispatcher.Dispatch(domainEvent, ct).ConfigureAwait(false);
-            MarkDispatched(dbContext, domainEvent);
+            foreach (var domainEvent in domainEvents)
+            {
+                await domainEventDispatcher.Dispatch(domainEvent, ct).ConfigureAwait(false);
+                MarkDispatched(dbContext, domainEvent);
+            }
+
+            domainEvents = GetPendingDomainEvents(dbContext);
         }
     }
+
+    private static IDomainEvent[] GetPendingDomainEvents(DbContext dbContext) =>
+        GetTrackedAggregatesWithDomainEvents(dbContext)
+            .SelectMany(static aggregate => aggregate.GetDomainEvents())
+            .Where(domainEvent => !HasDispatched(dbContext, domainEvent))
+            .ToArray();
 
     private static bool HasDispatched(DbContext dbContext, IDomainEvent domainEvent) =>
         TryGetCurrentDispatchState(dbContext, out var state) && state.Events.Contains(domainEvent);
@@ -158,18 +165,6 @@ internal sealed class DispatchDomainEventsSaveChangesInterceptor : SaveChangesIn
 
         DispatchedEvents.Remove(dbContext);
     }
-
-    private static EntityEntry<IAggregateRoot>[] GetAggregateEntries(DbContext dbContext) =>
-        dbContext.ChangeTracker
-            .Entries<IAggregateRoot>()
-            .Where(static entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .ToArray();
-
-    private static IAggregateRoot[] GetAggregatesWithDomainEvents(DbContext dbContext) =>
-        GetAggregateEntries(dbContext)
-            .Select(static entry => entry.Entity)
-            .Where(static aggregate => aggregate.GetDomainEvents().Count > 0)
-            .ToArray();
 
     private static IAggregateRoot[] GetTrackedAggregatesWithDomainEvents(DbContext dbContext) =>
         dbContext.ChangeTracker
