@@ -21,6 +21,7 @@ Source files are grouped by topic. The folders are organization only: every publ
 | `Finance` | `Money`, `MoneyDisplayOptions`, `Currency`, `CurrencyCodes`, `Iban`, `Bic` |
 | `Brazil` | `Cpf`, `Cnpj`, `PixKey`, `PixKeyType`, check-digit helpers |
 | `Portugal` | `Nif` |
+| `UnitedStates` | `UsRoutingNumber` |
 | `Time` | `BirthDate`, `DateRange`, `DateOnlyRange`, `DateRangePatterns`, `BusinessTimeProvider`, `TimeProvider` helpers |
 | `Failures` | concurrency and unique-constraint exceptions, cancellation helpers, `Compensation` |
 | `Http` | `HypermediaLink` |
@@ -250,7 +251,7 @@ var home = PostalAddress.Create(street, null, null, cep, city, state, "BR", new 
 
 ## Payment identifiers
 
-`Iban`, `Bic`, `Cpf`, `Cnpj`, and `PixKey` are immutable value objects in `SharedKernel.BuildingBlocks`.
+`Iban`, `Bic`, `Cpf`, `Cnpj`, `PixKey`, and `UsRoutingNumber` are immutable value objects in `SharedKernel.BuildingBlocks`.
 Create them from canonical input through `Result<T>` factories; invalid input never becomes an instance.
 No additional package or runtime network connection is required.
 
@@ -296,7 +297,7 @@ expose `Value`. Do not destructure these objects in logs. JSON/EF adapters must 
 handle validation failure. Persistence mappers (EF value converters) that rebuild a value from stored text must use the
 `Restore` factories instead of `Create(...).Value`: `EmailAddress.Restore`, `PhoneNumber.Restore`, `CountryCode.Restore`,
 `Currency.Restore`, `PersonName.Restore(firstName, lastName)`, `Money.Restore(amount, currency)`, `Cpf.Restore(value)`,
-`Iban.Restore(value)`, `Bic.Restore(value)`,
+`Iban.Restore(value)`, `Bic.Restore(value)`, `UsRoutingNumber.Restore(value)`,
 `BirthDate.Restore(value)` and `PostalAddress.Restore(street, complement, neighborhood, postalCode, city, state, country)`.
 `BirthDate.Restore` skips the age limits, which depend on the day, and refuses only the default date
 (`ArgumentOutOfRangeException`). `Restore` is for persistence mappers
@@ -304,7 +305,7 @@ only: it rebuilds a value from text this type produced earlier, performs no vali
 the same trim and case normalization as `Create`, so a stored value that a newer rule rejects (an allow-list that tightened, a
 longer-than-now name) still loads instead of throwing on every query. `CountryCode.Restore` keeps a code outside the assigned set (its
 `EnglishName` is the code), `Currency.Restore` keeps a delisted code (2 minor units) and `Money.Restore` does not round. `Cpf.Restore`,
-`Iban.Restore` and `Bic.Restore` trim and keep a value whose check digits or layout fail; `PostalAddress.Restore` sanitizes each part like `Create`, turns blank optional parts into
+`Iban.Restore`, `Bic.Restore` and `UsRoutingNumber.Restore` trim and keep a value whose check digits or layout fail; `PostalAddress.Restore` sanitizes each part like `Create`, turns blank optional parts into
 `null`, requires street, postal code and city, takes an already restored `CountryCode`, and does not enforce the part length limits. Never
 use `Restore` for user input.
 
@@ -315,6 +316,12 @@ registers. `Nif.Create` takes the canonical digits; `Nif.CreateFromInput` ignore
 `Cpf.CreateFromInput` (`NIF is required.` or `NIF is not valid.` on `nif`), and refuses a `PT` VAT prefix. `Nif.Formatted` prints
 `123 456 789`, `ToString()` stays redacted (an individual's NIF is personal data) and `Nif.Restore` rebuilds a stored value like
 `Cpf.Restore`. A valid NIF is well formed, not proof that it was assigned.
+
+`UsRoutingNumber` is the ABA routing number of a US bank: nine ASCII digits whose sum, weighted 3, 7 and 1 in turn, is a multiple of
+ten, and whose first two digits are 01 to 12, 21 to 32 or 61 to 72
+([format and prefixes](https://en.wikipedia.org/wiki/ABA_routing_transit_number)). It refuses the prefixes 00 (US government) and 80
+(traveler's checks), which no bank account uses. A bank may use one number for ACH transfers and another for wires, and the number
+does not tell which: keep them in separate fields. A valid number is well formed, not proof that a bank uses it.
 
 `Cpf.Formatted` returns the sensitive display mask `000.000.000-00` (for example on a printed contract); it is personal data like `Value`,
 while `ToString()` stays redacted. A restored value that is not eleven digits is returned unchanged.

@@ -337,6 +337,12 @@ SharedKernel.BuildingBlocks.Nif.Value.get -> string!
 static SharedKernel.BuildingBlocks.Nif.Create(string? value) -> SharedKernel.Results.Result<SharedKernel.BuildingBlocks.Nif!>
 static SharedKernel.BuildingBlocks.Nif.CreateFromInput(string? value) -> SharedKernel.Results.Result<SharedKernel.BuildingBlocks.Nif!>
 static SharedKernel.BuildingBlocks.Nif.Restore(string! value) -> SharedKernel.BuildingBlocks.Nif!
+const SharedKernel.BuildingBlocks.UsRoutingNumber.Length = 9 -> int
+override SharedKernel.BuildingBlocks.UsRoutingNumber.ToString() -> string!
+SharedKernel.BuildingBlocks.UsRoutingNumber
+SharedKernel.BuildingBlocks.UsRoutingNumber.Value.get -> string!
+static SharedKernel.BuildingBlocks.UsRoutingNumber.Create(string? value) -> SharedKernel.Results.Result<SharedKernel.BuildingBlocks.UsRoutingNumber!>
+static SharedKernel.BuildingBlocks.UsRoutingNumber.Restore(string! value) -> SharedKernel.BuildingBlocks.UsRoutingNumber!
 const SharedKernel.BuildingBlocks.ImageAltText.MaxLength = 500 -> int
 override SharedKernel.BuildingBlocks.ImageAltText.ToString() -> string!
 SharedKernel.BuildingBlocks.ImageAltText
