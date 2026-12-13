@@ -1,3 +1,0 @@
-[
-  {"symbol": "SharedKernel.Mediator.EntityFrameworkCore.ResultTransactionBehavior<TRequest, TResponse>", "metric": "coupling", "actual": 46}
-]

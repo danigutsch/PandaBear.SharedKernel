@@ -16,7 +16,8 @@ internal sealed class ResultTransactionTestScenario : IAsyncDisposable
 
     /// <summary>Creates the scenario on the given data source.</summary>
     /// <param name="dataSource">The isolated database data source.</param>
-    public ResultTransactionTestScenario(NpgsqlDataSource dataSource)
+    /// <param name="configureServices">Adds registrations after the recording hooks, or <see langword="null" /> for none.</param>
+    public ResultTransactionTestScenario(NpgsqlDataSource dataSource, Action<IServiceCollection>? configureServices = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
 
@@ -28,6 +29,7 @@ internal sealed class ResultTransactionTestScenario : IAsyncDisposable
         services.AddSingleton(Hooks);
         services.AddSingleton<IAfterCommit<ResultTransactionTestCommand, Result>>(Hooks);
         services.AddSingleton<IAfterRollback<ResultTransactionTestCommand, Result>>(Hooks);
+        configureServices?.Invoke(services);
         provider = services.BuildServiceProvider();
     }
 

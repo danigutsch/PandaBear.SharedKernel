@@ -17,7 +17,10 @@ public interface IAfterRollback<in TRequest, in TResponse>
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="response">The unsuccessful response.</param>
-    /// <param name="ct">The cancellation token.</param>
+    /// <param name="ct">
+    /// A token that is never canceled, because the outcome is final and the caller may already be gone. A hook that can wait without end
+    /// bounds that wait itself.
+    /// </param>
     /// <returns>A task that completes when the hook is done.</returns>
     ValueTask Handle(TRequest request, TResponse response, CancellationToken ct);
 }

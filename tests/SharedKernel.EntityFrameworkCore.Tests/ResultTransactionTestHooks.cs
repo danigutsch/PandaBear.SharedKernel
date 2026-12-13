@@ -20,14 +20,19 @@ internal sealed class ResultTransactionTestHooks
     /// <summary>Gets or sets the message of the exception the hooks throw, which the exception also carries as an inner exception.</summary>
     public string FailureMessage { get; set; } = "hook failed";
 
+    /// <summary>Gets or sets the action the hooks run first, before they observe their cancellation token.</summary>
+    public Action? OnCall { get; set; }
+
     async ValueTask IAfterCommit<ResultTransactionTestCommand, Result>.Handle(ResultTransactionTestCommand request, Result response, CancellationToken ct) =>
-        await Record("commit");
+        await Record("commit", ct);
 
     async ValueTask IAfterRollback<ResultTransactionTestCommand, Result>.Handle(ResultTransactionTestCommand request, Result response, CancellationToken ct) =>
-        await Record("rollback");
+        await Record("rollback", ct);
 
-    private ValueTask Record(string name)
+    private ValueTask Record(string name, CancellationToken ct)
     {
+        OnCall?.Invoke();
+        ct.ThrowIfCancellationRequested();
         calls.Add(name);
         return Throw ? throw new InvalidOperationException(FailureMessage, new ArgumentException(FailureMessage)) : ValueTask.CompletedTask;
     }

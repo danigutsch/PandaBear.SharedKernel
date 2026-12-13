@@ -1,8 +1,10 @@
 using System.Data;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.Results;
 using H = SharedKernel.EntityFrameworkCore.Tests.ResultTransactionBehaviorTestsHelpers;
 
@@ -397,5 +399,91 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         scenario.Logger.Records.Count(record => record.Level == LogLevel.Error).ShouldBe(1);
         scenario.Logger.Records.ShouldHaveSingleItem(record => record.Level == LogLevel.Error)
             .State.ShouldContain(new KeyValuePair<string, object?>("HookKind", "IAfterRollback"));
+    }
+
+    [Fact]
+    public async Task Rolls_back_and_runs_the_after_rollback_hook_when_the_caller_cancels_after_the_rejection()
+    {
+        // Arrange
+        await using var scenario = new ResultTransactionTestScenario(DataSource);
+        var (behavior, context, scope) = scenario.CreateBehavior();
+        using var scopeLease = scope;
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await behavior.Handle(
+            NoLocks,
+            async () =>
+            {
+                var rejection = await H.AddAndSave(context, "cancelled-rejection", Result.Conflict("rejected"));
+                await caller.CancelAsync();
+                return rejection;
+            },
+            caller.Token);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        var persisted = await H.CountNamed(DataSource, "cancelled-rejection");
+        persisted.ShouldBe(0);
+        scenario.Hooks.Calls.ShouldBe(["rollback"]);
+    }
+
+    [Theory]
+    [InlineData(true, "commit")]
+    [InlineData(false, "rollback")]
+    public async Task Hooks_finish_when_the_caller_cancels_while_they_run(bool commit, string expectedCall)
+    {
+        // Arrange
+        await using var scenario = new ResultTransactionTestScenario(DataSource);
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        scenario.Hooks.OnCall = caller.Cancel;
+        var (behavior, _, scope) = scenario.CreateBehavior();
+        using var scopeLease = scope;
+        var response = commit ? Result.Ok() : Result.Conflict("rejected");
+
+        // Act
+        var outcome = await behavior.Handle(NoLocks, () => ValueTask.FromResult(response), caller.Token);
+
+        // Assert
+        outcome.ShouldBe(response);
+        scenario.Hooks.Calls.ShouldBe([expectedCall]);
+        scenario.Logger.Records.ShouldNotContain(record => record.Level == LogLevel.Error);
+    }
+
+    [Theory]
+    [InlineData(true, "IAfterCommit")]
+    [InlineData(false, "IAfterRollback")]
+    public async Task Keeps_the_outcome_and_logs_it_when_the_hooks_cannot_be_resolved(bool commit, string expectedHookKind)
+    {
+        // Arrange
+        await using var scenario = new ResultTransactionTestScenario(DataSource, static services =>
+        {
+            services.AddScoped<IAfterCommit<ResultTransactionTestCommand, Result>>(static _ => throw new InvalidOperationException("broken registration"));
+            services.AddScoped<IAfterRollback<ResultTransactionTestCommand, Result>>(static _ => throw new InvalidOperationException("broken registration"));
+        });
+        var (behavior, context, scope) = scenario.CreateBehavior();
+        using var scopeLease = scope;
+        var response = commit ? Result.Ok() : Result.Conflict("rejected");
+
+        // Act
+        var outcome = await behavior.Handle(
+            NoLocks,
+            () => H.AddAndSave(context, "broken-hook", response),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.ShouldBe(response);
+        var persisted = await H.CountNamed(DataSource, "broken-hook");
+        persisted.ShouldBe(commit ? 1 : 0);
+        var failure = scenario.Logger.Records.ShouldHaveSingleItem(record => record.Level == LogLevel.Error);
+        failure.EventId.Id.ShouldBe(2002);
+        failure.EventId.Name.ShouldBe("OutcomeHooksUnavailable");
+        failure.Exception.ShouldBeNull();
+        failure.State.Where(entry => entry.Key != "{OriginalFormat}").ShouldBe(
+        [
+            new("RequestName", nameof(ResultTransactionTestCommand)),
+            new("HookKind", expectedHookKind),
+            new("ErrorType", typeof(InvalidOperationException).FullName),
+        ]);
     }
 }

@@ -255,6 +255,7 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | --- | --- | --- | --- | --- |
 | `SharedKernel.Observability` | 1001 | `ApplicationVersion` | Information | `ApplicationName`, `ApplicationVersion` |
 | `SharedKernel.Mediator.EntityFrameworkCore` | 2001 | `OutcomeHookFailed` | Error | `RequestName`, `HookKind`, `HookType`, `ErrorType` |
+| `SharedKernel.Mediator.EntityFrameworkCore` | 2002 | `OutcomeHooksUnavailable` | Error | `RequestName`, `HookKind`, `ErrorType` |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2101 | `MessageHandlingFailed` | Warning | `ConsumerName`, `MessageId`, `Attempt`; the exception is attached |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2102 | `MessagePoisoned` | Error | `ConsumerName`, `MessageId`, `Attempt`; the exception is attached |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2103 | `MessageHandlingDeferred` | Information | `ConsumerName`, `MessageId`, `ErrorType`, `Attempt`, `NextAttemptAt`; no exception is attached |
