@@ -142,7 +142,8 @@ public sealed class WorkflowContractTests
         gate.ShouldContain("          dotnet restore \"$SYMBOL_SOLUTION\" --locked-mode\n          dotnet build \"$SYMBOL_SOLUTION\" -c Release --no-restore", StringComparison.Ordinal);
         gate.ShouldContain("dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage record-symbols\n", StringComparison.Ordinal);
         gate.ShouldContain(
-            "dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage verify --report artifacts"
+            "          BASE_SHA=\"$(git rev-parse HEAD^1)\"\n"
+                + "          dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage verify --report artifacts"
                 + " --base \"$BASE_SHA\" --symbols TestResults/symbol-evidence.json\n",
             StringComparison.Ordinal);
         gate.ShouldContain("          pattern: validation-*-evidence\n", StringComparison.Ordinal);

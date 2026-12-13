@@ -95,9 +95,10 @@ jobs:
         if: inputs.changed-workflows-on-pull-request && github.event_name == 'pull_request'
         shell: bash
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- verify-workflows --base "$BASE_SHA" --head "$HEAD_SHA"
+        run: |
+          BASE_SHA="$(git rev-parse HEAD^1)"
+          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- verify-workflows --base "$BASE_SHA" --head "$HEAD_SHA"
 
       - name: Lint all GitHub Actions workflows
         if: ${{ !inputs.changed-workflows-on-pull-request || github.event_name != 'pull_request' }}

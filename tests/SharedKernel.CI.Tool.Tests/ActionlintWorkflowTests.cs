@@ -29,8 +29,9 @@ public sealed class ActionlintWorkflowTests
                 + "        uses: ./.github/actions/setup-dotnet-tool",
             StringComparison.Ordinal);
         job.ShouldContain(
-            "          BASE_SHA: ${{ github.event.pull_request.base.sha }}\n"
-                + "          HEAD_SHA: ${{ github.event.pull_request.head.sha }}",
+            "          HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n"
+                + "        run: |\n"
+                + "          BASE_SHA=\"$(git rev-parse HEAD^1)\"\n",
             StringComparison.Ordinal);
         job.ShouldContain("-- verify-workflows --base \"$BASE_SHA\" --head \"$HEAD_SHA\"", StringComparison.Ordinal);
         job.ShouldContain(
