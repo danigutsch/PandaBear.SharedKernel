@@ -27,33 +27,10 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
     internal static string[] Layout(IEnumerable<InventoryService> services)
     {
         var declarations = services.ToArray();
-        var replicas = ServiceMember.Replicas(declarations);
-        var layout = new List<string>();
-        foreach (var service in declarations.Where(service => service is not AuthentikService { StandbySystemIdentifier: not null }))
-        {
-            layout.AddRange([service.Id, replicas.TryGetValue(service.Id, out var system) ? "standby:" + system : Kind(service),
-                service.StorageRoot, service is PostgresService db ? db.DatabaseName : "-"]);
-            if (service is PaperlessService archive)
-            {
-                layout.AddRange([archive.Id + ".library", "paperless-library:" + archive.Library.MarkerSha256, archive.Library.Root, "-"]);
-            }
-        }
-
-        return [.. layout];
+        var replicas = DeployedService.Replicas(declarations);
+        return [.. DeployedService.Active(declarations).SelectMany(service => (string[])
+            [service.Id, replicas.TryGetValue(service.Id, out var system) ? "standby:" + system : service.StorageKind, service.StorageRoot, service.DatabaseName, .. service.ExternalStorage])];
     }
-
-    private static string Kind(InventoryService service) => service switch
-    {
-        PostgresService => "postgres",
-        ForgejoService => "forgejo",
-        AuthentikService => "authentik",
-        VictoriaMetricsService => "victoria-metrics",
-        VictoriaLogsService => "victoria-logs",
-        RestServerService => "rest-server",
-        SyncthingService => "syncthing",
-        PaperlessService => "paperless",
-        _ => throw new ArgumentException("The selected service has no native storage layout.", nameof(service)),
-    };
 
     /// <summary>Runs a read-only guest process and returns only its selected public output.</summary>
     internal static async Task<Result<string>> Read(IProcessRunner observer, string command, string[] arguments, CancellationToken token)

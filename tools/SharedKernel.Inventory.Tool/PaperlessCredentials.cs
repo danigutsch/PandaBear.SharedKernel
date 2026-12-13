@@ -10,35 +10,32 @@ internal static class PaperlessCredentials
     private const string Compare = "import hmac,os,sys; sys.exit(0 if hmac.compare_digest(os.environb.get(os.fsencode(sys.argv[1]), b''), sys.stdin.buffer.read()) else 1)";
 
     /// <summary>Authenticates both database controls and compares the selected configuration using a private input pipe.</summary>
-    internal static async Task<Result> Check(IEnumerable<PaperlessService> archives, ServiceGuest guest, ServicePasswords passwords,
+    internal static async Task<Result> Check(PaperlessService archive, ServiceGuest guest, ServicePasswords passwords,
         IReadOnlyDictionary<string, string> containers, CancellationToken token)
     {
-        foreach (var archive in archives)
+        var database = new GuestDatabaseCredentials(archive.Id + "-db", archive.StorageRoot + "/postgres", "paperless", "paperless", archive.Settings.DatabasePassword);
+        var authenticated = await GuestDatabaseCredentials.Check(guest, passwords, [database], containers, token).ConfigureAwait(false);
+        if (authenticated.IsFailure)
         {
-            var database = new GuestDatabaseCredentials(archive.Id + "-db", archive.StorageRoot + "/postgres", "paperless", "paperless", archive.Settings.DatabasePassword);
-            var authenticated = await GuestDatabaseCredentials.Check(guest, passwords, [database], containers, token).ConfigureAwait(false);
-            if (authenticated.IsFailure)
+            return authenticated;
+        }
+
+        if (!containers.TryGetValue(archive.Id, out var web))
+        {
+            if (containers.ContainsKey(database.Id))
             {
-                return authenticated;
+                return Result.Error("The initialized document archive must be available to confirm bootstrap credentials.");
             }
 
-            if (!containers.TryGetValue(archive.Id, out var web))
-            {
-                if (containers.ContainsKey(database.Id))
-                {
-                    return Result.Error("The initialized document archive must be available to confirm bootstrap credentials.");
-                }
+            return Result.Ok();
+        }
 
-                continue;
-            }
-
-            foreach (var (variable, binding) in Bindings(archive.Settings))
+        foreach (var (variable, binding) in Bindings(archive.Settings))
+        {
+            var matches = await Matches(guest, passwords, web, variable, binding, token).ConfigureAwait(false);
+            if (!matches)
             {
-                var matches = await Matches(guest, passwords, web, variable, binding, token).ConfigureAwait(false);
-                if (!matches)
-                {
-                    return Result.Error("The initialized archive's bootstrap values differ from the approved configuration or cannot be verified.");
-                }
+                return Result.Error("The initialized archive's bootstrap values differ from the approved configuration or cannot be verified.");
             }
         }
 

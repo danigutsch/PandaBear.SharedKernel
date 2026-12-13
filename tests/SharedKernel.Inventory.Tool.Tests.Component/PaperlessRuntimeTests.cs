@@ -41,7 +41,7 @@ public sealed class PaperlessRuntimeTests
             ? """{"8000/tcp":[{"HostIp":"192.0.2.86","HostPort":"9420"}]}""" : "{}";
         var observer = ScriptedProcessRunner.Answering(_ => new(0, binds + "\n" + ports + "\n{\"filing_aspire\":{}}"));
 
-        var matches = await ServiceRuntime.Matches(observer, host, archive, "native-container", TestContext.Current.CancellationToken, member);
+        var matches = await ServiceRuntime.Matches(observer, host, DeployedService.From(archive), member, "native-container", TestContext.Current.CancellationToken);
 
         matches.ShouldBe(valid);
     }

@@ -18,7 +18,7 @@ internal static class ServiceCommandLine
         var identity = new Option<string>("--age-identity") { Required = true, Description = "Local age identity file for the approved SOPS credentials." };
         var plan = new Command("plan", "List deployment and readiness differences.") { site, host, artifact, digest };
         var apply = new Command("apply", "Deploy the reviewed artifact and verify the resulting service state.") { site, host, artifact, digest, identity };
-        var verify = new Command("verify", "Read Docker and Forgejo state on the selected host.") { site, host, artifact, digest };
+        var verify = new Command("verify", "Read the Docker state and every declared service on the selected host.") { site, host, artifact, digest };
         var command = new Command("services", "Deploy site-declared services over pinned SSH.") { plan, apply, verify };
         foreach (var verb in command.Subcommands)
         {

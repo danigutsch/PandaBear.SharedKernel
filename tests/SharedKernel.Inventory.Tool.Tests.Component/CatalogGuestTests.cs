@@ -167,7 +167,7 @@ public sealed class CatalogGuestTests
             """.Replace("\n", "", StringComparison.Ordinal);
         var observer = ScriptedProcessRunner.Answering(_ => new ProcessOutput(0, json + "\n{}\n{\"site_aspire\":{}}"));
 
-        var matches = await ServiceRuntime.Matches(observer, host, service, "0123456789ab", TestContext.Current.CancellationToken);
+        var matches = await ServiceRuntime.Matches(observer, host, DeployedService.From(service), service.Id, "0123456789ab", TestContext.Current.CancellationToken);
 
         matches.ShouldBe(accepted);
     }
@@ -178,7 +178,7 @@ public sealed class CatalogGuestTests
         var host = ServiceArtifactFixture.Site().Hosts[0];
         var observer = ScriptedProcessRunner.Answering(_ => new ProcessOutput(0, """[{"Type":"bind","RW":true,"Destination":"/victoria-logs-data","Source":"/srv/site/logs"}]""" + "\nnull\n{\"site_aspire\":{}}"));
 
-        var matches = await ServiceRuntime.Matches(observer, host, Logs, "0123456789ab", TestContext.Current.CancellationToken);
+        var matches = await ServiceRuntime.Matches(observer, host, DeployedService.From(Logs), Logs.Id, "0123456789ab", TestContext.Current.CancellationToken);
 
         matches.ShouldBeTrue();
     }

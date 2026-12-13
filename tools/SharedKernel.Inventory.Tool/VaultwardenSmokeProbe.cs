@@ -103,7 +103,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     }
 
     /// <summary>
-    /// Requires registration to be refused. Vaultwarden 1.37 no longer serves <c>/identity/accounts/register</c> for this question (it answers 404 whatever the setting says,
+    /// Requires registration to be refused. Vaultwarden 1.37 does not answer this question at <c>/identity/accounts/register</c> (it answers 404 whatever the setting says,
     /// so a probe of it passes or fails for the wrong reason); the registration entry point is <c>/identity/accounts/register/send-verification-email</c>, which answers 400 with
     /// "Registration not allowed" when signups are off and 200 with a verification token when they are on. The token is never read into a finding. When signups are on and
     /// the server sends mail, this one request asks it to mail the unroutable probe address.

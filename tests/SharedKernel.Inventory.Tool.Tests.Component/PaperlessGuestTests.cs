@@ -12,7 +12,7 @@ public sealed class PaperlessGuestTests
         var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
         var site = loaded.ShouldBeSuccess();
         var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
-        var members = ServiceMember.Active([archive]).Select(member => member.Name).Order(StringComparer.Ordinal).ToArray();
+        var members = DeployedService.From(archive).Processes.Order(StringComparer.Ordinal).ToArray();
 
         members.ShouldBe([archive.Id, archive.Id + "-broker", archive.Id + "-db"]);
         var layout = ServiceGuest.Layout([archive]);

@@ -20,8 +20,9 @@ internal sealed record GuestDeploymentState(string Digest, string Credentials, s
     /// <summary>Reports differences in accepted inputs, including interrupted commissioning on an otherwise healthy host.</summary>
     internal IEnumerable<string> Differences(ServiceInputs inputs, InventoryService[] services)
     {
+        var active = DeployedService.Active(services).ToArray();
         if (Pending != "-" || (Digest == inputs.Digest && Verified != inputs.Digest + ":" + inputs.Credentials
-            && services.Any(service => service is VictoriaLogsService or AuthentikService or PaperlessService)))
+            && (active.Any(static service => service.HasProtectedRead) || DeployedService.Replicas(services).Count != 0)))
         {
             yield return "finish independent service readback";
         }
@@ -33,7 +34,7 @@ internal sealed record GuestDeploymentState(string Digest, string Credentials, s
 
         if (Credentials != "-" && Credentials != inputs.Credentials)
         {
-            yield return services.Any(service => service is PostgresService or PaperlessService) ? "verify changed database credentials before apply" : "apply changed service credentials";
+            yield return active.Any(static service => service.DatabaseProcess is not null) ? "verify changed database credentials before apply" : "apply changed service credentials";
         }
     }
 }
