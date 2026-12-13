@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
@@ -8,17 +9,26 @@ namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 /// Publishes pending integration-event outbox messages through a transport-neutral envelope publisher.
 /// </summary>
 /// <typeparam name="TContext">The DbContext type that owns the outbox table.</typeparam>
-internal sealed class EfIntegrationEventOutboxRelay<TContext>(
+/// <param name="scopeFactory">Factory for the per-batch service scope.</param>
+/// <param name="timeProvider">Clock for claim and retry times.</param>
+/// <param name="options">Monitor that supplies the per-context relay options.</param>
+/// <param name="logger">Logger that receives each failed publication with its exception.</param>
+internal sealed partial class EfIntegrationEventOutboxRelay<TContext>(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
-    IOptionsMonitor<IntegrationEventOutboxRelayOptions> options)
+    IOptionsMonitor<IntegrationEventOutboxRelayOptions> options,
+    ILogger<EfIntegrationEventOutboxRelay<TContext>> logger)
     where TContext : DbContext
 {
-    /// <summary>Publishes one batch sized by the context's configured relay options and returns how many messages were published.</summary>
+    /// <summary>Attempts one batch sized by the context's configured relay options and returns how many messages it attempted.</summary>
+    /// <remarks>
+    /// The count includes failed attempts, each of which is logged and scheduled for a retry. A drain continues until a batch attempts
+    /// nothing, so a batch that only fails does not hold back the messages behind it.
+    /// </remarks>
     public async ValueTask<int> PublishPending(CancellationToken ct) =>
         await PublishPending(options.Get(IntegrationEventOptionsNames.Relay<TContext>()).BatchSize, ct).ConfigureAwait(false);
 
-    /// <summary>Claims up to <paramref name="batchSize" /> due messages, publishes them, and returns how many were published.</summary>
+    /// <summary>Claims up to <paramref name="batchSize" /> due messages, attempts to publish each, and returns how many it attempted, failures included.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="batchSize"/> is zero or negative.</exception>
     internal async ValueTask<int> PublishPending(int batchSize, CancellationToken ct)
     {
@@ -62,6 +72,7 @@ internal sealed class EfIntegrationEventOutboxRelay<TContext>(
                     attemptedAt,
                     attemptedAt.Add(GetRetryDelay(message.PublishAttempts)),
                     FormatPublishError(exception, relayOptions.StorePublishExceptionMessage));
+                LogPublishFailed(exception, typeof(TContext).Name, message.Id, message.PublishAttempts);
             }
 
             await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -97,4 +108,7 @@ internal sealed class EfIntegrationEventOutboxRelay<TContext>(
             ? message
             : message[..IntegrationEventOutboxMessage.LastPublishErrorMaxLength];
     }
+
+    [LoggerMessage(2104, LogLevel.Warning, "Outbox relay of {ContextName} failed to publish message {MessageId} on attempt {Attempt}; it will be retried", EventName = "MessagePublishFailed")]
+    private partial void LogPublishFailed(Exception exception, string contextName, Guid messageId, int attempt);
 }
