@@ -61,7 +61,7 @@ public sealed class EndpointRenewerLogTests
         using var server = new TlsEndpoint(pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), "app.example.test"));
         f.Write("pki/ca.pem", pki.AuthorityPem);
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port, extra: Renewer));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the renewer log logs/renewer.log could not be read", StringComparison.Ordinal);
         result.Output.ShouldContain("the renewal loop is unproven", StringComparison.Ordinal);
     }
@@ -76,6 +76,6 @@ public sealed class EndpointRenewerLogTests
     {
         using var f = new EndpointsFixture();
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(1, extra: EndpointRenewerHarness.RenewerFile + fragments));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
     }
 }

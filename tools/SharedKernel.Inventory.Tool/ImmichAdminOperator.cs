@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -37,7 +38,7 @@ internal sealed class ImmichAdminOperator(Func<HttpMessageHandler>? openTranspor
         if (string.IsNullOrWhiteSpace(password) || (site.Settings.ClientSecretRef is not null && string.IsNullOrWhiteSpace(secret)))
         {
             await io.Error.WriteLineAsync("A credential named by the declaration is missing from the environment.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (!await ImmichLogin.IsInitialized(api, ct).ConfigureAwait(false))
@@ -74,7 +75,7 @@ internal sealed class ImmichAdminOperator(Func<HttpMessageHandler>? openTranspor
         {
             // An administrator exists with another identity or another password. Immich lets the first administrator be created once, so there is nothing to bootstrap; nothing is changed.
             await io.Error.WriteLineAsync("Immich refused the declared administrator credential. An administrator already exists with another identity or password; nothing was changed.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try

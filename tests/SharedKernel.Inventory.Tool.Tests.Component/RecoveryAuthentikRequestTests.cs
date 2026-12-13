@@ -109,7 +109,7 @@ public sealed class RecoveryAuthentikRequestTests
         }
 
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL REJECTED: forward authentication for https://app.test/ answered HTTP {status}{suffix}\n", StringComparison.Ordinal);
+        result.Output.ShouldContain($"FAIL forward authentication for https://app.test/ answered HTTP {status}{suffix}\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class RecoveryAuthentikRequestTests
 
         var result = await f.Run("authentik", declaration);
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL REJECTED: authentik refused the {(key.StartsWith("username", StringComparison.Ordinal) ? "nobody" : "tester")} credential in the flow ({stage} stage)", StringComparison.Ordinal);
+        result.Output.ShouldContain($"FAIL authentik refused the {(key.StartsWith("username", StringComparison.Ordinal) ? "nobody" : "tester")} credential in the flow ({stage} stage)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class RecoveryAuthentikRequestTests
         result.Output.ShouldContain("(password stage)", StringComparison.Ordinal);
         using var other = new RecoveryFixture();
         other.Authentik.ExecutorBody = "{}";
-        (await other.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the flow asks for '', a stage this check never answers: it enrolls no device, grants nothing and spends no printed code", StringComparison.Ordinal);
+        (await other.Run("authentik")).Output.ShouldContain("FAIL the flow asks for '', a stage this check never answers: it enrolls no device, grants nothing and spends no printed code", StringComparison.Ordinal);
         other.Authentik.Posts.ShouldBe(0);
     }
 
@@ -174,7 +174,7 @@ public sealed class RecoveryAuthentikRequestTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.ExecutorBody = "<html>";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL UNPROVEN: the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -185,8 +185,8 @@ public sealed class RecoveryAuthentikRequestTests
         using var f = new RecoveryFixture();
         f.Authentik.DiscoveryBody = body;
         var result = await f.Run("authentik");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: an answer did not have the shape that the flow, the discovery document or a token must have\n", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN an answer did not have the shape that the flow, the discovery document or a token must have\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed class RecoveryAuthentikRequestTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.IdToken = "badjson";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -212,9 +212,9 @@ public sealed class RecoveryAuthentikRequestTests
             using var f = new RecoveryFixture();
             f.Authentik.DownAfter = silentFrom;
             var result = await f.Run("authentik");
-            result.ExitCode.ShouldBe(1, $"silent from request {silentFrom + 1}: {result.Output}");
+            result.ExitCode.ShouldBe(2, $"silent from request {silentFrom + 1}: {result.Output}");
             var lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-            lines.Where(static line => line.StartsWith("FAIL", StringComparison.Ordinal)).All(static line => line.StartsWith("FAIL UNPROVEN", StringComparison.Ordinal)).ShouldBeTrue($"silent from request {silentFrom + 1}: {result.Output}");
+            lines.Any(static line => line.StartsWith("FAIL", StringComparison.Ordinal)).ShouldBeFalse($"silent from request {silentFrom + 1}: {result.Output}");
         }
     }
 
@@ -230,6 +230,6 @@ public sealed class RecoveryAuthentikRequestTests
 
         using var f = new RecoveryFixture();
         f.Authentik.DownAfter = index;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL UNPROVEN: the provider flow of app-one gave no answer within the deadline, or the connection failed\n", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the provider flow of app-one gave no answer within the deadline, or the connection failed\n", StringComparison.Ordinal);
     }
 }

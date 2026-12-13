@@ -26,7 +26,7 @@ internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
             ? AuthentikFlowPath.Slug(location) : null;
         if (slug is null)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: cannot resolve the default flow at {start} (answered {SmokeText.Status(redirect.Status)}, Location {redirect.Location})");
+            return SmokeVerdict.Unproven($"cannot resolve the default flow at {start} (answered {SmokeText.Status(redirect.Status)}, Location {redirect.Location})");
         }
 
         var url = new Uri(origin, $"/if/flow/{slug}/");
@@ -59,7 +59,7 @@ internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
         var name = application.Slug;
         if (answer.Status == 0)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: {name} authorize never answered: {SmokeText.Status(0)}");
+            return SmokeVerdict.Unproven($"{name} authorize never answered: {SmokeText.Status(0)}");
         }
 
         if (AuthentikAuthorization.Accepted(origin, application.RedirectUri, (HttpStatusCode)answer.Status, answer.Location, state))
@@ -74,7 +74,7 @@ internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
     {
         if (!answer.IsRedirect || answer.Location is null)
         {
-            return $"REJECTED: {name} authorize answered {SmokeText.Status(answer.Status)}, not a redirect to the login flow: {SmokeText.Excerpt(answer.Body)}";
+            return $"{name} authorize answered {SmokeText.Status(answer.Status)}, not a redirect to the login flow: {SmokeText.Excerpt(answer.Body)}";
         }
 
         var target = Uri.TryCreate(origin, answer.Location, out var resolved) ? resolved : origin;
@@ -85,7 +85,7 @@ internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
         }
 
         return parameters.TryGetValue("error", out var error)
-            ? $"REJECTED: {name} authorize refused with {SmokeText.Excerpt(error)} ({SmokeText.Excerpt(parameters.GetValueOrDefault("error_description", string.Empty).Replace('+', ' '))}); the provider did not accept the client, redirect URI or grant types"
-            : $"REJECTED: {name} authorize redirected somewhere unexpected: {SmokeText.Excerpt(answer.Location.OriginalString)}";
+            ? $"{name} authorize refused with {SmokeText.Excerpt(error)} ({SmokeText.Excerpt(parameters.GetValueOrDefault("error_description", string.Empty).Replace('+', ' '))}); the provider did not accept the client, redirect URI or grant types"
+            : $"{name} authorize redirected somewhere unexpected: {SmokeText.Excerpt(answer.Location.OriginalString)}";
     }
 }

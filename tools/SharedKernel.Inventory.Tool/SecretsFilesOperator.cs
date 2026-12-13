@@ -5,7 +5,7 @@ namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Asks <c>sops</c> about every store that a site declares. The declaration is read and the search is complete before the first question, a sweep that
-/// finds nothing is a failure, and every store that cannot be proven encrypted is one too. Exit codes: 0 every store is proven, 1 anything else.
+/// finds nothing proves nothing, and neither does a store that cannot be judged. Exit codes: 0 every store is proven, 1 a store is not encrypted, 2 a store could not be judged.
 /// </summary>
 /// <param name="executables">Finds <c>sops</c>.</param>
 /// <param name="processes">Runs <c>sops</c>.</param>
@@ -31,33 +31,33 @@ internal sealed class SecretsFilesOperator(IExecutableResolver executables, IPro
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync(InputFailure.Message("secrets declaration", ex).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (site.Files is not { } section)
         {
             await io.Error.WriteLineAsync("The declaration has no files section, so nothing is proven.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var report = new SmokeReport(io, ct);
         var found = SecretsFileFinder.Find(site.Directory, section);
         foreach (var problem in found.Problems)
         {
-            await report.Add(SmokeVerdict.Fail(problem)).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Unproven(problem)).ConfigureAwait(false);
         }
 
         if (found.Files.Count == 0)
         {
-            await report.Add(SmokeVerdict.Fail("no store was found: the search matched nothing, and a sweep that checks nothing refuses to pass")).ConfigureAwait(false);
-            return 1;
+            await report.Add(SmokeVerdict.Unproven("no store was found: the search matched nothing, and a sweep that checks nothing refuses to pass")).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         var sops = executables.Find("sops");
         if (sops is null)
         {
-            await report.Add(SmokeVerdict.Fail("sops was not found on PATH. Install sops 3.9.0 or later, which has filestatus; a check that cannot ask must not answer encrypted")).ConfigureAwait(false);
-            return 1;
+            await report.Add(SmokeVerdict.Unproven("sops was not found on PATH. Install sops 3.9.0 or later, which has filestatus; a check that cannot ask must not answer encrypted")).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         var status = new SecretsFileStatus(sops, section.InputType, processes);

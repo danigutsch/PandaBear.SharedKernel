@@ -18,7 +18,7 @@ public sealed class ImmichResponseTests
         (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
         f.Server.Replace(path, body);
         var result = await f.Run("admin", "verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }
@@ -33,9 +33,9 @@ public sealed class ImmichResponseTests
         var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
         f.Server.BulkCheckAnswer = answer;
         var window = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"))], Path.Join(f.Root, "v.txt"));
-        window.ExitCode.ShouldBe(1);
+        window.ExitCode.ShouldBe(2);
         ImmichImportFiles.Seed(f);
-        (await ImmichImportFiles.Import(f, execute: true)).ExitCode.ShouldBe(1);
+        (await ImmichImportFiles.Import(f, execute: true)).ExitCode.ShouldBe(2);
     }
 
     [Theory]
@@ -49,7 +49,7 @@ public sealed class ImmichResponseTests
         ImmichImportFiles.Camera(f);
         f.Server.UploadAnswer = answer;
         var result = await ImmichImportFiles.Import(f, execute: true);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }
@@ -79,7 +79,7 @@ public sealed class ImmichResponseTests
         f.Server.VerdictFor = id => new JsonObject { ["id"] = id, ["action"] = "reject", ["reason"] = "duplicate" };
         (await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"))).ExitCode.ShouldBe(0);
         f.Server.VerdictFor = id => new JsonObject { ["id"] = id, ["action"] = "reject", ["reason"] = "duplicate", ["isTrashed"] = "no" };
-        (await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "w.txt"))).ExitCode.ShouldBe(1);
+        (await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "w.txt"))).ExitCode.ShouldBe(2);
         File.Exists(Path.Join(f.Root, "w.txt")).ShouldBeFalse();
     }
 
@@ -88,11 +88,11 @@ public sealed class ImmichResponseTests
     {
         using var f = new ImmichFixture();
         (await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", f.Root], CancellationToken.None)).Output.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
-        (await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", Path.Join(f.Root, new string('a', 5000))], CancellationToken.None)).ExitCode.ShouldBe(1);
-        (await f.RunWith("version: 1\nserver: [", ["admin", "plan", "--site", "{site}"], CancellationToken.None)).ExitCode.ShouldBe(1);
+        (await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", Path.Join(f.Root, new string('a', 5000))], CancellationToken.None)).ExitCode.ShouldBe(2);
+        (await f.RunWith("version: 1\nserver: [", ["admin", "plan", "--site", "{site}"], CancellationToken.None)).ExitCode.ShouldBe(2);
         f.Server.Replace("server/config", "{not json");
         var result = await f.Run("admin", "plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
     }
 
@@ -102,7 +102,7 @@ public sealed class ImmichResponseTests
         using var f = new ImmichFixture();
         f.Server.Replace("server/config", new string('x', 17_000_000));
         var result = await f.Run("admin", "plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
     }
 
@@ -113,13 +113,13 @@ public sealed class ImmichResponseTests
         f.Server.SeedAdministrator(ImmichFixture.AdminEmail, FakeImmich.Password, "Site Admin");
         f.Server.Fail("POST", "auth/login", HttpStatusCode.InternalServerError);
         var refused = await f.Run("admin", "verify");
-        refused.ExitCode.ShouldBe(1);
+        refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("(HTTP 500)", StringComparison.Ordinal);
         f.Server.Fail("POST", "auth/login", HttpStatusCode.OK);
-        (await f.Run("admin", "verify")).ExitCode.ShouldBe(1);
+        (await f.Run("admin", "verify")).ExitCode.ShouldBe(2);
         f.Server.Drop("POST", "auth/login");
         var dropped = await f.Run("admin", "verify");
-        dropped.ExitCode.ShouldBe(1);
+        dropped.ExitCode.ShouldBe(2);
         dropped.Output.ShouldNotContain("(HTTP", StringComparison.Ordinal);
         f.Server.Logins.ShouldBe(0);
     }
@@ -134,7 +134,7 @@ public sealed class ImmichResponseTests
         f.Server.SeedAdministrator(ImmichFixture.AdminEmail, FakeImmich.Password, "Site Admin");
         f.Server.Drop("POST", "auth/login", (Exception)Activator.CreateInstance(failure)!);
         var result = await f.Run("admin", "verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
         result.Output.ShouldNotContain("   at ", StringComparison.Ordinal);
     }
@@ -158,7 +158,7 @@ public sealed class ImmichResponseTests
         var output = Path.Join(f.Root, "v.txt");
         await File.WriteAllBytesAsync(output, new byte[16_777_217], TestContext.Current.CancellationToken);
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"))], output);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         new FileInfo(output).Length.ShouldBe(16_777_217);
         File.Exists(output + ".tmp").ShouldBeFalse();
     }
@@ -171,7 +171,7 @@ public sealed class ImmichResponseTests
         await File.WriteAllBytesAsync(candidates, new byte[16_777_217], TestContext.Current.CancellationToken);
         var report = ImmichWindowFiles.Report(f.Root, "r.json");
         var result = await ImmichWindowFiles.Verify(f, candidates, [report], Path.Join(f.Root, "v.txt"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
 
@@ -189,7 +189,7 @@ public sealed class ImmichResponseTests
         using var error = new InvariantStringWriter();
         var result = await root.Parse(["immich", "admin", "plan", "--site", Path.Join(f.Root, "default.yml")]).InvokeAsync(
             new System.CommandLine.InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        result.ShouldBe(1);
+        result.ShouldBe(2);
         error.ToString().ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
     }
 }

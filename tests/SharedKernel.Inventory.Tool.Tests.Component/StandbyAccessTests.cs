@@ -209,7 +209,7 @@ public sealed class StandbyAccessTests
     {
         using var f = new AccessPolicyFixture();
         var result = await f.RunText("standby", YamlWriter.Write(StandbyDeclaration()), observation);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid standby observation: " + message, StringComparison.Ordinal);
     }
 
@@ -223,7 +223,7 @@ public sealed class StandbyAccessTests
         var declaration = StandbyDeclaration();
         Set(declaration, name, json);
         var result = await f.Standby(declaration, StandbyObservation());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"Invalid access policy declaration: {message}", StringComparison.Ordinal);
     }
 

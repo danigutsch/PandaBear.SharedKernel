@@ -102,7 +102,7 @@ public sealed class PoolPlanTests
 
         var result = await Run(site);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldStartWith("Invalid pool plan input: ", StringComparison.Ordinal);
         result.Error.ShouldContain(message, StringComparison.Ordinal);
@@ -135,7 +135,7 @@ public sealed class PoolPlanTests
     {
         var result = await RunText(text);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldStartWith("Invalid pool plan input: ", StringComparison.Ordinal);
     }
@@ -145,7 +145,7 @@ public sealed class PoolPlanTests
     {
         var result = await InventoryCommandHarness.Invoke("storage", "pools", "plan", "--input", Path.Join(Path.GetTempPath(), "absent-pool-plan.json"));
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("Invalid pool plan input: The file cannot be read.\n");
     }
 }

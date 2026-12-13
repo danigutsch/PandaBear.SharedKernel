@@ -135,7 +135,7 @@ public sealed class ImagePinsVerifyTests
         result.Output.ShouldContain("registry.example.test/team/other:14-vectorchord0.4.3: tag", StringComparison.Ordinal);
         result.Output.ShouldContain($"OK {File}:4 {Web}:14-vectorchord0.4.3", StringComparison.Ordinal);
         var noReason = await f.Run("pins verify", Pins(ComposeSource(File), $"  exceptions:\n    - repository: {Web}\n"), "--offline");
-        noReason.ExitCode.ShouldBe(1);
+        noReason.ExitCode.ShouldBe(2);
         noReason.Output.ShouldContain("Invalid images declaration", StringComparison.Ordinal);
     }
 
@@ -165,10 +165,10 @@ public sealed class ImagePinsVerifyTests
         using var f = new ImagesFixture();
         f.Write(File, "services: {}\n");
         var empty = await f.Run("pins verify", Pins(ComposeSource(File)), "--offline");
-        empty.ExitCode.ShouldBe(1);
+        empty.ExitCode.ShouldBe(2);
         empty.Output.ShouldContain("no image reference was found", StringComparison.Ordinal);
         var missing = await f.Run("pins verify", Pins(ComposeSource("compose/none/compose.yaml")), "--offline");
-        missing.ExitCode.ShouldBe(1);
+        missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("compose/none/compose.yaml: the file cannot be read. The file does not exist.", StringComparison.Ordinal);
     }
 
@@ -177,7 +177,7 @@ public sealed class ImagePinsVerifyTests
     {
         using var f = new ImagesFixture();
         var result = await f.Run("pins verify", Published("record.yml"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The declaration has no pins section, so nothing is proven.", StringComparison.Ordinal);
     }
 

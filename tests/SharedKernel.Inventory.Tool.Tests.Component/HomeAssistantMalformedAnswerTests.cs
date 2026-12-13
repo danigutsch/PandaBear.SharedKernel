@@ -20,7 +20,7 @@ public sealed class HomeAssistantMalformedAnswerTests
         await HomeAssistantConfigSetup.Files(f);
         f.Appliance.Core.CheckBody = body.Replace("PAD", new string('x', padding), StringComparison.Ordinal);
         var result = await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain(Private, StringComparison.Ordinal);
         f.Appliance.Core.RestartCalls.ShouldBe(0);
         f.Appliance.Core.Staged.ShouldBeEmpty();
@@ -37,7 +37,7 @@ public sealed class HomeAssistantMalformedAnswerTests
         f.Appliance.Core.Hold("abc12345", "backup.local");
         f.Appliance.Core.Replace(info: JsonNode.Parse(reply));
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345", "--remove-drill-copy");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain(Private, StringComparison.Ordinal);
         f.Appliance.Core.Backups.Keys.ToArray().ShouldBe(["abc12345"]);
     }
@@ -59,7 +59,7 @@ public sealed class HomeAssistantMalformedAnswerTests
         await HomeAssistantConfigSetup.Files(f);
         f.Appliance.Core.Replace(store: new JsonArray(Private));
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain(Private, StringComparison.Ordinal);
         f.Appliance.Core.Staged.ShouldBeEmpty();
         f.Appliance.Core.RestartCalls.ShouldBe(0);
@@ -130,7 +130,7 @@ public sealed class HomeAssistantMalformedAnswerTests
         using var f = new HomeAssistantApplianceFixture();
         var target = $"backupTarget:\n  name: {new string('a', nameLength)}\n  server: {string.Join('.', Enumerable.Repeat(new string('a', 60), serverLabels))}\n  path: /{new string('a', pathLength)}";
         var result = await f.Run("backup-target", "plan", f.Declaration(null, null, target), false, "--live", f.Scratch("none.json"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
     }
 
@@ -139,7 +139,7 @@ public sealed class HomeAssistantMalformedAnswerTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var result = await f.Run("config", "check", f.Declaration(null, null, "configuration:\n  directory: " + new string('d', 256)));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
         f.Appliance.Requests.ShouldBeEmpty();
     }

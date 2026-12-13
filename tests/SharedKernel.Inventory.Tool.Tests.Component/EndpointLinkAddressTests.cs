@@ -67,7 +67,7 @@ public sealed class EndpointLinkAddressTests
     {
         using var f = new EndpointsFixture();
         var result = await f.Run("links", EndpointDeclarations.Links($"    - url: https://{Name}/alive\n      address: {address}"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid endpoints declaration", StringComparison.Ordinal);
     }
 
@@ -80,7 +80,7 @@ public sealed class EndpointLinkAddressTests
         site.Answer($"https://{Name}/two", 200, "ok");
         f.Transport = site.Open;
         var conflict = await f.Run("links", EndpointDeclarations.Links($"    - url: https://{Name}/one\n      address: 192.0.2.1\n    - url: https://{Name}/two\n      address: 192.0.2.2"));
-        conflict.ExitCode.ShouldBe(1);
+        conflict.ExitCode.ShouldBe(2);
         conflict.Output.ShouldContain("One host and port is connected to one address.", StringComparison.Ordinal);
         var agreed = await f.Run("links", EndpointDeclarations.Links($"    - url: https://{Name}/one\n      address: 192.0.2.1\n    - url: https://{Name}/two\n      address: 192.0.2.1"));
         agreed.ExitCode.ShouldBe(0, agreed.Output);

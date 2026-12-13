@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
 using System.Text.Json.Nodes;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -39,9 +40,9 @@ internal static class AuthentikOffboardOperator
         if (plan.Declared || plan.OwnsToken)
         {
             await output.WriteLineAsync((plan.Declared
-                ? $"FAIL {username} is still declared, refusing to revoke: the next people apply would enable the account again. Remove them from the declaration first, then run this again. Nothing was changed."
-                : $"FAIL {username} owns the API token in use, refusing to revoke: disabling it would cut this run off halfway. Run it with another administrator's token. Nothing was changed.").AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+                ? $"REFUSED {username} is still declared, refusing to revoke: the next people apply would enable the account again. Remove them from the declaration first, then run this again. Nothing was changed."
+                : $"REFUSED {username} owns the API token in use, refusing to revoke: disabling it would cut this run off halfway. Run it with another administrator's token. Nothing was changed.").AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         if (account is null)

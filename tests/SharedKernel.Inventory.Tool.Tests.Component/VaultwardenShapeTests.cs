@@ -19,7 +19,7 @@ public sealed class VaultwardenShapeTests
 
             return body;
         };
-        await f.Expect("plan", 1, "The server did not confirm the declared state: The server's profile holds no account id.\n");
+        await f.Expect("plan", 2, "The server did not confirm the declared state: The server's profile holds no account id.\n");
     }
 
     [Theory]
@@ -60,7 +60,7 @@ public sealed class VaultwardenShapeTests
     {
         using var f = new VaultwardenFixture();
         f.Rewrite = (path, body) => path == "api/organizations" ? new JsonObject() : body;
-        await f.Expect("apply", 1, "CONVERGED account registered\nThe server did not confirm the declared state: The server created no organization.\n");
+        await f.Expect("apply", 2, "CONVERGED account registered\nThe server did not confirm the declared state: The server created no organization.\n");
     }
 
     [Theory]
@@ -89,7 +89,7 @@ public sealed class VaultwardenShapeTests
 
             return body;
         };
-        await f.Expect("plan", shape == "no-list" ? 1 : 0, shape == "no-list"
+        await f.Expect("plan", shape == "no-list" ? 2 : 0, shape == "no-list"
             ? "OK organization 'Home'\nOK collection 'Shared'\nThe server did not confirm the declared state: The item list is malformed.\n"
             : "OK organization 'Home'\nOK collection 'Shared'\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\n");
     }
@@ -105,7 +105,7 @@ public sealed class VaultwardenShapeTests
         var io = new System.CommandLine.InvocationConfiguration { Output = output, Error = error };
         var worker = new VaultwardenOperator(null, static _ => "master", (_, reference, _, _) => Task.FromResult(Results.Result.Ok(Secrets.SecretBytes.CopyOf(System.Text.Encoding.UTF8.GetBytes("value-of-" + reference)))));
         var exit = await worker.Run(io, "plan", new VaultwardenRequest(path, f.Directory, null, null), TestContext.Current.CancellationToken);
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         error.ToString().ShouldBe("The server did not answer as expected (status 0); stopped without further changes.\n");
     }
 
@@ -119,16 +119,16 @@ public sealed class VaultwardenShapeTests
         using var error = new InvariantStringWriter();
         var io = new System.CommandLine.InvocationConfiguration { Output = output, Error = error };
         var exit = await new VaultwardenOperator(null, static _ => "master").Run(io, "plan", new VaultwardenRequest(path, f.Directory, null, null), TestContext.Current.CancellationToken);
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         error.ToString().ShouldBe("The value of item 'alpha token' could not be read from the encrypted store, is empty or is not UTF-8 text; nothing was sent.\n");
     }
 
     [Theory]
-    [InlineData("api/sync", "answer", 1, "The server did not confirm the declared state: The server's profile holds no account id.\n")]
-    [InlineData("api/sync", "profile", 1, "The server did not confirm the declared state: The server's profile holds no account id.\n")]
-    [InlineData("api/ciphers/organization-details", "answer", 1, "OK organization 'Home'\nOK collection 'Shared'\nThe server did not confirm the declared state: The item list is malformed.\n")]
+    [InlineData("api/sync", "answer", 2, "The server did not confirm the declared state: The server's profile holds no account id.\n")]
+    [InlineData("api/sync", "profile", 2, "The server did not confirm the declared state: The server's profile holds no account id.\n")]
+    [InlineData("api/ciphers/organization-details", "answer", 2, "OK organization 'Home'\nOK collection 'Shared'\nThe server did not confirm the declared state: The item list is malformed.\n")]
     [InlineData("api/ciphers/organization-details", "collections", 0, "OK organization 'Home'\nOK collection 'Shared'\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\n")]
-    [InlineData("api/organizations/", "answer", 1, "OK organization 'Home'\nThe server did not confirm the declared state: The collection list is malformed.\n")]
+    [InlineData("api/organizations/", "answer", 2, "OK organization 'Home'\nThe server did not confirm the declared state: The collection list is malformed.\n")]
     public async Task An_answer_that_is_not_an_object_or_lacks_its_key_is_refused_or_read_as_empty(string route, string shape, int exit, string expected)
     {
         using var f = new VaultwardenFixture();
@@ -165,7 +165,7 @@ public sealed class VaultwardenShapeTests
     {
         using var f = new VaultwardenFixture();
         f.Rewrite = (path, body) => path == route || (route.EndsWith("/collections", StringComparison.Ordinal) && path.EndsWith("/collections", StringComparison.Ordinal) && body?["id"] is not null) ? new JsonArray() : body;
-        await f.Expect("apply", 1, expected);
+        await f.Expect("apply", 2, expected);
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class VaultwardenShapeTests
 
             return body;
         };
-        await f.Expect("plan", 1, "The server did not confirm the declared state: The server's answer holds no account keys.\n");
+        await f.Expect("plan", 2, "The server did not confirm the declared state: The server's answer holds no account keys.\n");
     }
 
     [Fact]
@@ -191,6 +191,6 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) => path.EndsWith("/collections", StringComparison.Ordinal) && body?["id"] is not null ? new JsonArray() : body;
-        await f.Expect("apply", VaultwardenSites.With("collection: Shared", "collection: Other"), 1, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
+        await f.Expect("apply", VaultwardenSites.With("collection: Shared", "collection: Other"), 2, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
     }
 }

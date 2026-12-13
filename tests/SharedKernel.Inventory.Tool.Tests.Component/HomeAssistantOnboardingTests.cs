@@ -15,7 +15,7 @@ public sealed class HomeAssistantOnboardingTests
         var declaration = Path.Join(root.Path, "synthetic-private-location.yml");
         await File.WriteAllTextAsync(declaration, "version: 1\nendpoint: https://example.invalid\n", TestContext.Current.CancellationToken);
         var result = await Invoke("home-assistant", mode, "--site", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Home Assistant site declaration", StringComparison.Ordinal);
         result.Error.ShouldNotContain("synthetic-private", StringComparison.Ordinal);
     }
@@ -48,7 +48,7 @@ public sealed class HomeAssistantOnboardingTests
     {
         using var fixture = new HomeAssistantOnboardingFixture();
         var data = HomeAssistantOnboardingFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
-        (await fixture.Run("apply", data)).ExitCode.ShouldBe(1);
+        (await fixture.Run("apply", data)).ExitCode.ShouldBe(2);
         fixture.Http.Requests.ShouldBeEmpty();
     }
 
@@ -56,7 +56,7 @@ public sealed class HomeAssistantOnboardingTests
     public async Task An_absent_site_credential_stops_before_the_first_request()
     {
         using var fixture = new HomeAssistantOnboardingFixture();
-        (await fixture.Run("apply", password: null)).ExitCode.ShouldBe(1);
+        (await fixture.Run("apply", password: null)).ExitCode.ShouldBe(2);
         fixture.Http.Requests.ShouldBeEmpty();
     }
 }

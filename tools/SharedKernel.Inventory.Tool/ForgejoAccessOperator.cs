@@ -82,7 +82,7 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
         }
         catch (HttpRequestException)
         {
-            await output.WriteLineAsync($"FAIL {entry.Login}: ssh key {ForgejoKeyMaterial.Fingerprint(entry.Key)} was refused by Forgejo and nothing was moved. A key that another account already holds is refused this way.".AsMemory(), ct).ConfigureAwait(false);
+            await output.WriteLineAsync($"REFUSED {entry.Login}: ssh key {ForgejoKeyMaterial.Fingerprint(entry.Key)} was refused by Forgejo and nothing was moved. A key that another account already holds is refused this way.".AsMemory(), ct).ConfigureAwait(false);
             throw;
         }
 

@@ -46,11 +46,11 @@ internal sealed class RecoveryAuthentikVerifier(OriginSession session, RecoveryA
         var answer = await session.Get("/outpost.goauthentik.io/auth/caddy", headers, ct).ConfigureAwait(false);
         if (answer.Status == 0)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: forward authentication for {protectedHost}: {SmokeText.Status(0)}");
+            return SmokeVerdict.Unproven($"forward authentication for {protectedHost}: {SmokeText.Status(0)}");
         }
 
         return answer.Status is >= 200 and < 300 && answer.Header("X-Authentik-Username") == site.Username
             ? SmokeVerdict.Pass($"forward authentication: {protectedHost} admits {site.Username}")
-            : SmokeVerdict.Fail($"REJECTED: forward authentication for {protectedHost} answered {SmokeText.Status(answer.Status)}{(answer.Status is >= 200 and < 300 ? " but did not name the signed-in identity" : string.Empty)}");
+            : SmokeVerdict.Fail($"forward authentication for {protectedHost} answered {SmokeText.Status(answer.Status)}{(answer.Status is >= 200 and < 300 ? " but did not name the signed-in identity" : string.Empty)}");
     }
 }

@@ -1,12 +1,13 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Plans an alert drill and reads what it left in the metrics store. <c>plan</c> only does arithmetic on a declared window. <c>report</c> only reads: its questions
-/// are fixed in <see cref="DrillQueries"/>, and a store that cannot be read is unproven, never a quiet drill. Exit codes: 0 done, 1 refused or invalid, 2 the store could not be read.
+/// are fixed in <see cref="DrillQueries"/>, and a store that cannot be read is unproven, never a quiet drill. Exit codes: 0 done, 1 the stop does not fit the window, 2 an invalid declaration or a store that could not be read.
 /// </summary>
 /// <param name="openTransport">Creates the HTTP transport, or <see langword="null"/> for the direct non-redirecting one.</param>
 /// <param name="time">The clock, or <see langword="null"/> for the system clock.</param>
@@ -25,13 +26,13 @@ internal sealed class DrillOperator(Func<HttpMessageHandler>? openTransport = nu
         var drill = await Declaration(io, path, ct).ConfigureAwait(false);
         if (drill is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (!DateTime.TryParseExact(at, AtFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var moment) && at is not null)
         {
             await io.Error.WriteLineAsync("--at is a local time such as 2026-09-01T12:00.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var plan = DrillPlan.Build(at is null ? (time ?? TimeProvider.System).GetLocalNow().DateTime : moment, drill);
@@ -60,13 +61,13 @@ internal sealed class DrillOperator(Func<HttpMessageHandler>? openTransport = nu
         var drill = await Declaration(io, path, ct).ConfigureAwait(false);
         if (drill is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (drill.MetricsUrl is null || !DrillQueries.ValidWindow(window) || !SmokeOptions.Valid(seconds))
         {
             await io.Error.WriteLineAsync("REJECTED: declare metricsUrl, give a window such as 12h, and a finite positive timeout.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var queries = DrillQueries.For(drill, window);
@@ -75,7 +76,7 @@ internal sealed class DrillOperator(Func<HttpMessageHandler>? openTransport = nu
         if (failure is var (detail, unavailable))
         {
             await io.Error.WriteLineAsync(((unavailable ? "UNPROVEN: " : "REJECTED: ") + detail).AsMemory(), ct).ConfigureAwait(false);
-            return unavailable ? 2 : 1;
+            return ToolExitCodes.NoResult;
         }
 
         return await Print(io, drill, window, answers, ct).ConfigureAwait(false);
@@ -92,7 +93,7 @@ internal sealed class DrillOperator(Func<HttpMessageHandler>? openTransport = nu
         catch (Exception ex) when (ex is FormatException or JsonException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
         {
             await io.Error.WriteLineAsync("UNPROVEN: the native result did not have the expected shape.".AsMemory(), ct).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
     }
 

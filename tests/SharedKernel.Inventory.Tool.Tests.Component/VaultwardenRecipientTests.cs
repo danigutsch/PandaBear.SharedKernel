@@ -13,7 +13,7 @@ public sealed class VaultwardenRecipientTests
     {
         using var f = new VaultwardenFixture();
         var result = await f.Run(verb, inventory: Path.Join(f.Directory, "absent.yaml"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("recipient check", StringComparison.Ordinal);
         f.StoreReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
@@ -27,7 +27,7 @@ public sealed class VaultwardenRecipientTests
         var inventory = Path.Join(f.Directory, "authentik.yaml");
         File.Copy(Path.Join(Samples, "authentik.yaml"), inventory);
         var result = await f.Run("apply", inventory: inventory);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("recipient check", StringComparison.Ordinal);
         f.StoreReads.ShouldBe(0);
         f.Transports.ShouldBe(0);

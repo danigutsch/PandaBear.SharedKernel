@@ -122,7 +122,7 @@ public sealed class HomeAssistantCallerTests
         using var f = new HomeAssistantApplianceFixture();
         var declaration = f.Declaration().Replace("administrator:\n  username: operations\n  name: Declared administrator\n  passwordRef: ADMIN_CREDENTIAL\n", string.Empty, StringComparison.Ordinal);
 
-        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(2);
 
         f.Appliance.Writes.ShouldBeEmpty();
     }

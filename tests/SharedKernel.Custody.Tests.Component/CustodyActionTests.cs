@@ -46,7 +46,7 @@ public sealed class CustodyActionTests
 
         var (code, output, error) = await CustodyProbe.Run(store, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity);
 
-        code.ShouldBe(1);
+        code.ShouldBe(2);
         output.ShouldBeEmpty();
         error.ShouldBe("REFUSING: Credential FIXTURE_TOKEN: An encrypted file exists but cannot be decrypted with the supplied identity.\n");
         error.ShouldNotContain(store.Root, StringComparison.Ordinal);
@@ -62,7 +62,7 @@ public sealed class CustodyActionTests
 
         var (code, output, error) = await CustodyProbe.Run(store, "--credentials", Path.Join(store.Root, "credentials.yml"));
 
-        code.ShouldBe(1);
+        code.ShouldBe(2);
         output.ShouldBeEmpty();
         error.ShouldBe("The credentials document cannot be read or is invalid.\n");
     }
@@ -74,7 +74,7 @@ public sealed class CustodyActionTests
 
         var (code, _, error) = await CustodyProbe.Run(store, "--credentials", Path.Join(store.Root, "absent.yml"));
 
-        code.ShouldBe(1);
+        code.ShouldBe(2);
         error.ShouldBe("The credentials document cannot be read or is invalid.\n");
     }
 
@@ -86,7 +86,7 @@ public sealed class CustodyActionTests
 
         var (code, _, error) = await CustodyProbe.Run(store, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", "identity.txt");
 
-        code.ShouldBe(1);
+        code.ShouldBe(2);
         error.ShouldBe("The credentials identity must be the absolute path of an age identity file.\n");
     }
 
@@ -117,7 +117,7 @@ public sealed class CustodyActionTests
 
         var (code, output, error) = await CustodyProbe.Run(store, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity);
 
-        code.ShouldBe(1);
+        code.ShouldBe(2);
         output.ShouldBeEmpty();
         error.ShouldBe("REFUSING: The site declaration named by the credentials document cannot be read or is invalid.\n");
         store.Sops.Asked.ShouldBeEmpty();

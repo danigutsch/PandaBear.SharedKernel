@@ -57,7 +57,7 @@ public sealed class MetricAssessmentCommandTests
 
         var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         output.ToString().ShouldBeEmpty();
         error.ToString().ShouldContain("assessment policy", StringComparison.Ordinal);
     }

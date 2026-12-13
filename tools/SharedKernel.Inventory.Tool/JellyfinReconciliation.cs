@@ -10,7 +10,8 @@ internal sealed class JellyfinReconciliation(JellyfinApi api, JellyfinSite site,
     /// <param name="output">Receives every report line.</param>
     /// <param name="verb"><c>plan</c>, <c>apply</c> or <c>verify</c>.</param>
     /// <param name="ct">Cancels the run.</param>
-    /// <exception cref="InvalidDataException">The credential is refused, or the readback after <c>apply</c> still differs.</exception>
+    /// <exception cref="InvalidDataException">The credential is refused.</exception>
+    /// <exception cref="ReadbackMismatchException">The readback after <c>apply</c> still differs.</exception>
     internal async Task<int> Execute(TextWriter output, string verb, CancellationToken ct)
     {
         var apply = verb == "apply";
@@ -57,7 +58,7 @@ internal sealed class JellyfinReconciliation(JellyfinApi api, JellyfinSite site,
         if (await api.WizardPending(ct).ConfigureAwait(false) || remaining.Count > 0)
         {
             await Report(output, "verify", remaining, ct).ConfigureAwait(false);
-            throw new InvalidDataException("The independent readback after apply did not match the declaration.");
+            throw new ReadbackMismatchException("The independent readback after apply did not match the declaration.");
         }
 
         await output.WriteLineAsync("Jellyfin verified.".AsMemory(), ct).ConfigureAwait(false);

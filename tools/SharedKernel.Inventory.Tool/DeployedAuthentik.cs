@@ -37,7 +37,7 @@ internal sealed class DeployedAuthentik(AuthentikService identity) : DeployedSer
     /// <inheritdoc />
     internal override async Task<Result> Commission(IProcessRunner observer, InventoryHost host, TimeProvider time, CancellationToken token)
         => await GuestIdentityReadback.Wait(observer, host, identity, time, token).ConfigureAwait(false)
-            ? Result.Ok() : Result.Error("The requested OIDC provider did not finish commissioning.");
+            ? Result.Ok() : Result.Conflict("The requested OIDC provider did not finish commissioning.");
 
     /// <inheritdoc />
     internal override async Task<Result> VerifyCredentials(ServiceGuest guest, InventoryHost host, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken token)

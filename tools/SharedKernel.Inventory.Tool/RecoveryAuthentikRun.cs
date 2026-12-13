@@ -17,6 +17,6 @@ internal static class RecoveryAuthentikRun
 
         return RecoveryTotp.IsSecret(totp!)
             ? await environment.Use(site.Server, site.Address, session => new RecoveryAuthentikVerifier(session, site, password!, totp!, secret!, environment.Time.GetUtcNow, environment.Delay).Run(ct)).ConfigureAwait(false)
-            : [SmokeVerdict.Fail($"UNPROVEN: the variable {site.TotpReference} does not hold a base32 authenticator secret, so the second factor was never tested")];
+            : [SmokeVerdict.Unproven($"the variable {site.TotpReference} does not hold a base32 authenticator secret, so the second factor was never tested")];
     }
 }

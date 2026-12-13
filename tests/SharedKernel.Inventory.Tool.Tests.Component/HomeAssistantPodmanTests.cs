@@ -17,7 +17,7 @@ public sealed class HomeAssistantPodmanTests
             ct.ThrowIfCancellationRequested();
             return Task.FromResult(new CapturedProcessOutput(0, default, ""));
         });
-        Func<Task> run = () => engine.Check([], default, HomeAssistantVerdict.Http, stopped.Token);
+        Func<Task> run = () => engine.Check([], default, HomeAssistantValidators.Http, stopped.Token);
         await run.ShouldThrow<OperationCanceledException>();
         calls.ShouldBe(["run", "rm"]);
     }
@@ -42,10 +42,8 @@ public sealed class HomeAssistantPodmanTests
             }
             return Task.FromResult(calls.Count == 1 ? new CapturedProcessOutput(0, "Home Assistant HTTP storage schema accepted the input"u8.ToArray(), "") : new(cleanupExit, default, ""));
         });
-        var result = await engine.Check([], default, HomeAssistantVerdict.Http, TestContext.Current.CancellationToken);
-        result.Accepted.ShouldBeFalse();
-        result.Rejected.ShouldBeFalse();
-        result.ExitCode.ShouldBe(1);
+        var result = await engine.Check([], default, HomeAssistantValidators.Http, TestContext.Current.CancellationToken);
+        result.ShouldBe(SmokeVerdict.Unproven("validator unavailable"));
         calls.ShouldBe(["run", "rm"]);
     }
 }

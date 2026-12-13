@@ -5,8 +5,8 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Proves how the authorization, the provider flow and the token exchange are followed: which redirects are walked, which are never requested, and what each refusal says.</summary>
 public sealed class RecoveryAuthentikOidcTests
 {
-    private const string NotEnded = "FAIL REJECTED: app-one authorization did not end in a code at the registered callback with the original state";
-    private const string Consent = "FAIL REJECTED: the provider flow of app-one asks for consent, enrollment or another step that this check never grants";
+    private const string NotEnded = "FAIL app-one authorization did not end in a code at the registered callback with the original state";
+    private const string Consent = "FAIL the provider flow of app-one asks for consent, enrollment or another step that this check never grants";
 
     [Theory]
     [InlineData(302)]
@@ -29,7 +29,7 @@ public sealed class RecoveryAuthentikOidcTests
         f.Authentik.AuthorizeNoLocation = withoutLocation;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL REJECTED: app-one authorization did not redirect (HTTP {status})", StringComparison.Ordinal);
+        result.Output.ShouldContain($"FAIL app-one authorization did not redirect (HTTP {status})", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -103,7 +103,7 @@ public sealed class RecoveryAuthentikOidcTests
         using var f = new RecoveryFixture();
         f.Authentik.TokenBody = """{"access_token":"x","id_token":"y"}""";
         f.Authentik.TokenStatus = HttpStatusCode.InternalServerError;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the token request of client-one issued no access token and ID token (HTTP 500)\n", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 500)\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class RecoveryAuthentikOidcTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.UserInfoStatus = HttpStatusCode.ServiceUnavailable;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 503)\n", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 503)\n", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -128,7 +128,7 @@ public sealed class RecoveryAuthentikOidcTests
         result.ExitCode.ShouldBe(accepted ? 0 : 1, result.Output);
         if (!accepted)
         {
-            result.Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's, with its own issuer and token endpoint (HTTP 200)", StringComparison.Ordinal);
+            result.Output.ShouldContain("FAIL the discovery document is not this origin's, with its own issuer and token endpoint (HTTP 200)", StringComparison.Ordinal);
         }
     }
 
@@ -137,6 +137,6 @@ public sealed class RecoveryAuthentikOidcTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.IdToken = "issuer";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
     }
 }

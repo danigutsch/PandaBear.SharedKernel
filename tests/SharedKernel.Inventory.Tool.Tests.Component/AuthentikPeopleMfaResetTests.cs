@@ -54,7 +54,7 @@ public sealed class AuthentikPeopleMfaResetTests
         f.Server.AddDevice("totp", "bob", "phone");
         f.Server.AddDevice("hologram", "bob", "future", modelName: "authentik_stages_authenticator_hologram.hologramdevice");
         var result = await f.Run("mfa-reset", extra: ["--person", "bob", "--ack"]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("WARN bob: unknown authenticator class authentik_stages_authenticator_hologram.hologramdevice", StringComparison.Ordinal);
         result.Output.ShouldContain("refusing to reset while a device of an unknown class exists", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -67,7 +67,7 @@ public sealed class AuthentikPeopleMfaResetTests
         f.SeedConverged();
         f.Server.AddDevice("totp", "root");
         var result = await f.Run("mfa-reset", extra: ["--person", "root", "--ack"]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("not declared, refusing", StringComparison.Ordinal);
         f.Server.DevicesOf("root").Length.ShouldBe(1);
     }
@@ -77,7 +77,7 @@ public sealed class AuthentikPeopleMfaResetTests
     {
         using var f = new AuthentikPeopleFixture();
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("declared but not in Authentik", StringComparison.Ordinal);
     }
 
@@ -89,7 +89,7 @@ public sealed class AuthentikPeopleMfaResetTests
         f.Server.AddDevice("totp", "alice");
         f.Server.WrongOwner = true;
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.DevicesOf("alice").Length.ShouldBe(1);
     }

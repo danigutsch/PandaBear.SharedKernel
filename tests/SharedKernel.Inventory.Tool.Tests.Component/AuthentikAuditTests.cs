@@ -138,7 +138,7 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
         var path = f.PathOf("missing-directory/export.json");
         var result = await f.Run("audit", "export", extra: ["--output", path]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The export file could not be written.", StringComparison.Ordinal);
         File.Exists(path).ShouldBeFalse();
     }
@@ -152,7 +152,7 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
         f.Server.OverrideStatus = status;
         var result = await f.Run("audit", "verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"(HTTP {(int)status})", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
         f.Server.Requests.Count.ShouldBe(2);
@@ -170,7 +170,7 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
         f.Server.Override = body;
         var result = await f.Run("audit", "verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Authentik did not confirm the declared state", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
@@ -180,15 +180,15 @@ public sealed class AuthentikAuditTests
     {
         using var f = new AuthentikFixture();
         f.Server.Endless = true;
-        (await f.Run("audit", "verify")).ExitCode.ShouldBe(1);
+        (await f.Run("audit", "verify")).ExitCode.ShouldBe(2);
         f.Server.Requests.Count.ShouldBe(501);
     }
 
     [Theory]
     [InlineData("""{"results":[]}""", 0)]
     [InlineData("""{"results":[],"pagination":{"next":null}}""", 0)]
-    [InlineData("""{"results":[],"pagination":5}""", 1)]
-    [InlineData("""{"results":[],"pagination":{"next":[]}}""", 1)]
+    [InlineData("""{"results":[],"pagination":5}""", 2)]
+    [InlineData("""{"results":[],"pagination":{"next":[]}}""", 2)]
     public async Task A_listing_without_a_next_page_ends_and_a_malformed_pagination_fails(string body, int expected)
     {
         using var f = new AuthentikFixture();
@@ -236,7 +236,7 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
         f.Server.Fault = fault;
         var result = await f.Run("audit", "verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Authentik did not confirm the declared state.", StringComparison.Ordinal);
     }
 
@@ -251,7 +251,7 @@ public sealed class AuthentikAuditTests
         missing.Output.ShouldContain("missing or malformed", StringComparison.Ordinal);
         scope.SetToken("environment-token");
         var refused = await AuthentikFixture.RunDefault(scope.Path);
-        refused.ExitCode.ShouldBe(1);
+        refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("Authentik did not confirm the declared state.", StringComparison.Ordinal);
         refused.Output.ShouldNotContain("environment-token", StringComparison.Ordinal);
     }
@@ -309,7 +309,7 @@ public sealed class AuthentikAuditTests
     {
         using var f = new AuthentikFixture();
         var refused = await f.Run("audit", "verify", token: "wrong-token");
-        refused.ExitCode.ShouldBe(1);
+        refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("(HTTP 403)", StringComparison.Ordinal);
         f.Server.Requests.Count.ShouldBe(1);
         (await f.Run("audit", "verify")).ExitCode.ShouldBe(0);

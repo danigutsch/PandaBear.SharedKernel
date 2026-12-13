@@ -24,7 +24,7 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
         if (await ServiceNetworkObservation.Unavailable(services, guest.Observer, token).ConfigureAwait(false) is { } network)
         {
             await report.WriteLineAsync(("provide existing Docker bridge " + network).AsMemory(), token).ConfigureAwait(false);
-            return verb == "plan" ? Result.Ok() : Result.Error("A declared external bridge is unavailable on the selected guest.");
+            return verb == "plan" ? Result.Ok() : Result.Conflict("A declared external bridge is unavailable on the selected guest.");
         }
 
         var state = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token).ConfigureAwait(false);
@@ -48,7 +48,7 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
         if (verb != "apply")
         {
             return verb == "plan" || state.Value.Changes.Count == 0
-                ? Result.Ok() : Result.Error("Service verification found differences on the selected guest.");
+                ? Result.Ok() : Result.Conflict("Service verification found differences on the selected guest.");
         }
 
         if (state.Value.Changes.Count == 0)
@@ -123,7 +123,7 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
         var after = await ServiceObservation.Read(selectedHost, guest.Observer, inputs, services, token, transaction.Attempt).ConfigureAwait(false);
         if (after.IsFailure || after.Value.Changes.Count != 0)
         {
-            return after.IsFailure ? after.ToResult() : Result.Error("Independent Docker and application readback did not converge.");
+            return after.IsFailure ? after.ToResult() : Result.Conflict("Independent Docker and application readback did not converge.");
         }
 
         var checkedCredentials = await VerifyCredentials(after.Value, passwords, token).ConfigureAwait(false);

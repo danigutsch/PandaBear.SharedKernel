@@ -100,7 +100,7 @@ public sealed class TechnitiumHiddenZoneTests
 
         var (exit, report, error) = await f.Invoke("apply");
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         report.Count.ShouldBe(0);
         error.ShouldBe("DNS reconciliation failed. Check administration access, the native response and the independent DNS listener.\n");
         f.Api.Requests.Select(r => r.PathAndQuery).ShouldNotContain("/api/zones/create");
@@ -117,7 +117,7 @@ public sealed class TechnitiumHiddenZoneTests
 
         var (exit, _, _) = await f.Invoke("apply");
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         f.Api.Requests.Select(r => r.PathAndQuery).ShouldNotContain("/api/zones/create");
     }
 

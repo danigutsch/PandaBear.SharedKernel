@@ -59,7 +59,7 @@ public sealed class ForgejoAccessTests
         f.Forge.TeamName = "owners";
         (await f.Run("access", "plan")).ExitCode.ShouldBe(0);
         f.Forge.TeamName = "Maintainers";
-        (await f.Run("access", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("access", "apply")).ExitCode.ShouldBe(2);
         f.Forge.Writes.ShouldBeEmpty();
     }
 
@@ -69,7 +69,7 @@ public sealed class ForgejoAccessTests
         using var f = new ForgejoFixture();
         f.Forge.Fail("PUT", "members/bob", HttpStatusCode.Forbidden);
         var first = await f.Run("access", "apply");
-        first.ExitCode.ShouldBe(1);
+        first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("HTTP 403", StringComparison.Ordinal);
         f.Forge.Owners.ShouldBe(["dave", "alice"]);
         (await f.Run("access", "apply")).ExitCode.ShouldBe(0);
@@ -89,7 +89,7 @@ public sealed class ForgejoAccessTests
     {
         using var f = new ForgejoFixture();
         var result = await f.Run("access", "apply", token: "wrong-token");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
     }

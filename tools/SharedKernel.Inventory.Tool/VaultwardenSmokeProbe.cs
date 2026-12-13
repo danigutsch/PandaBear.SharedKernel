@@ -20,8 +20,8 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
         return answer.Status switch
         {
             200 => SmokeVerdict.Pass($"{url} -> 200"),
-            0 => SmokeVerdict.Fail($"UNPROVEN: {url}: {SmokeText.Status(0)}"),
-            _ => SmokeVerdict.Fail($"REJECTED: {url}: {SmokeText.Status(answer.Status)}, expected 200. A redirect or an ingress error page is not a live vault")
+            0 => SmokeVerdict.Unproven($"{url}: {SmokeText.Status(0)}"),
+            _ => SmokeVerdict.Fail($"{url}: {SmokeText.Status(answer.Status)}, expected 200. A redirect or an ingress error page is not a live vault")
         };
     }
 
@@ -35,12 +35,12 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
         if (answer.Status != 200)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: {url} answered {SmokeText.Status(answer.Status)}, expected 200: the clickjacking guard could not be checked, and the headers of an error page prove nothing about the vault");
+            return SmokeVerdict.Unproven($"{url} answered {SmokeText.Status(answer.Status)}, expected 200: the clickjacking guard could not be checked, and the headers of an error page prove nothing about the vault");
         }
 
         return answer.Header("X-Frame-Options")?.Trim().Equals("DENY", StringComparison.OrdinalIgnoreCase) == true
             ? SmokeVerdict.Pass($"{url} answers X-Frame-Options: DENY")
-            : SmokeVerdict.Fail($"REJECTED: {url} answers {Shown(answer.Header("X-Frame-Options"))}, so the vault is framable. Only *connector.html is meant to be exempt (the two-step iframe); every other path must DENY. "
+            : SmokeVerdict.Fail($"{url} answers {Shown(answer.Header("X-Frame-Options"))}, so the vault is framable. Only *connector.html is meant to be exempt (the two-step iframe); every other path must DENY. "
                 + "Check the matcher and the header block of the ingress that fronts Vaultwarden.");
     }
 
@@ -55,13 +55,13 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
         if (answer.Status != 200)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: {url} answered {SmokeText.Status(answer.Status)}, expected 200: the two-step iframe could not be checked");
+            return SmokeVerdict.Unproven($"{url} answered {SmokeText.Status(answer.Status)}, expected 200: the two-step iframe could not be checked");
         }
 
         var value = answer.Header("X-Frame-Options")?.Trim();
         return value is null || value.Equals("SAMEORIGIN", StringComparison.OrdinalIgnoreCase)
             ? SmokeVerdict.Pass($"{Connector} is framable: the two-step prompt can load")
-            : SmokeVerdict.Fail($"REJECTED: {url} answers X-Frame-Options: {SmokeText.Excerpt(value)}. The two-step login prompt is a same-origin iframe on this page, so the browser refuses to load it and the login screen hangs "
+            : SmokeVerdict.Fail($"{url} answers X-Frame-Options: {SmokeText.Excerpt(value)}. The two-step login prompt is a same-origin iframe on this page, so the browser refuses to load it and the login screen hangs "
                 + "forever with no error (the server logs only '2FA token not provided'). Vaultwarden strips this header here on purpose; something in front of it is putting it back.");
     }
 
@@ -75,12 +75,12 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
         if (answer.Status != 200 || answer.Text("environment", "vault") is not { } vault || !Uri.TryCreate(vault, UriKind.Absolute, out var live))
         {
-            return SmokeVerdict.Fail($"UNPROVEN: {url}: {SmokeText.Status(answer.Status)}, no environment.vault in the answer: the WebAuthn rp_id could not be read");
+            return SmokeVerdict.Unproven($"{url}: {SmokeText.Status(answer.Status)}, no environment.vault in the answer: the WebAuthn rp_id could not be read");
         }
 
         return live.Host == anchor
             ? SmokeVerdict.Pass($"WebAuthn rp_id {anchor}: the registered security keys still bind")
-            : SmokeVerdict.Fail($"REJECTED: WebAuthn rp_id moved: the server serves '{SmokeText.Excerpt(live.Host)}', the security keys were enrolled against '{anchor}'. The browser refuses to prompt and the login screen hangs on "
+            : SmokeVerdict.Fail($"WebAuthn rp_id moved: the server serves '{SmokeText.Excerpt(live.Host)}', the security keys were enrolled against '{anchor}'. The browser refuses to prompt and the login screen hangs on "
                 + "'verify your identity' forever while the server logs only '2FA token not provided'. Sign in with another two-step method, re-enroll every key from the live host, then declare the live host.");
     }
 
@@ -94,12 +94,12 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
         if (answer.Status is 0 or >= 500)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: {url}: {SmokeText.Status(answer.Status)}: a server or ingress failure says nothing about whether single sign-on is configured");
+            return SmokeVerdict.Unproven($"{url}: {SmokeText.Status(answer.Status)}: a server or ingress failure says nothing about whether single sign-on is configured");
         }
 
         return answer.Status == 200 && answer.Text("token") is { Length: > 0 }
             ? SmokeVerdict.Pass($"{url} -> token issued (SSO on)")
-            : SmokeVerdict.Fail($"REJECTED: {url}: {SmokeText.Status(answer.Status)} and no token: single sign-on is off or not configured ({SmokeText.Excerpt(answer.Text("message") ?? string.Empty)})");
+            : SmokeVerdict.Fail($"{url}: {SmokeText.Status(answer.Status)} and no token: single sign-on is off or not configured ({SmokeText.Excerpt(answer.Text("message") ?? string.Empty)})");
     }
 
     /// <summary>
@@ -115,7 +115,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
         var answer = await client.Post(url, content, null, ct).ConfigureAwait(false);
         if (answer.Status is >= 200 and < 300)
         {
-            return SmokeVerdict.Fail($"REJECTED: self-registration is open: {url} accepted a registration request ({answer.Status}). Set SIGNUPS_ALLOWED=false");
+            return SmokeVerdict.Fail($"self-registration is open: {url} accepted a registration request ({answer.Status}). Set SIGNUPS_ALLOWED=false");
         }
 
         if (answer.Status is 400 or 403 && answer.Body.Contains("not allowed", StringComparison.OrdinalIgnoreCase))
@@ -123,7 +123,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
             return SmokeVerdict.Pass("self-registration refused");
         }
 
-        return SmokeVerdict.Fail($"UNPROVEN: {url}: {SmokeText.Status(answer.Status)}, not the refusal that signups are off, so registration was neither shown open nor shown closed");
+        return SmokeVerdict.Unproven($"{url}: {SmokeText.Status(answer.Status)}, not the refusal that signups are off, so registration was neither shown open nor shown closed");
     }
 
     private static string Shown(string? value) => value is null ? "no X-Frame-Options at all" : $"X-Frame-Options: {SmokeText.Excerpt(value)}";

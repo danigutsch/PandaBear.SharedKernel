@@ -14,8 +14,8 @@ public sealed class AuthentikSmokeFlowTests
         using var f = new AuthentikSmokeFixture();
         f.Server.Script.Enqueue(ScriptedAnswer.Reply("""{"detail":"boom"}""", HttpStatusCode.InternalServerError));
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -24,8 +24,8 @@ public sealed class AuthentikSmokeFlowTests
         using var f = new AuthentikSmokeFixture();
         f.Server.Script.Enqueue(ScriptedAnswer.Reply("<html>not json</html>"));
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("UNPROVEN: the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -37,7 +37,7 @@ public sealed class AuthentikSmokeFlowTests
         f.Server.Script.Enqueue(ScriptedAnswer.Reply($$"""{"component":"{{component}}","error_message":"Access denied"}"""));
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL REJECTED: the flow was denied at {component}", StringComparison.Ordinal);
+        result.Output.ShouldContain($"FAIL the flow was denied at {component}", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class AuthentikSmokeFlowTests
         f.Server.Script.Enqueue(ScriptedAnswer.Reply(Password));
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("REJECTED: authentik asked for the akadmin password again instead of advancing", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL authentik asked for the akadmin password again instead of advancing", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class AuthentikSmokeFlowTests
         f.Server.Script.Enqueue(ScriptedAnswer.Reply("""{"component":"ak-stage-identification","response_errors":{"uid_field":[{"string":"unknown"}]}}"""));
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("REJECTED: authentik refused the akadmin credential in the flow (identification stage)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL authentik refused the akadmin credential in the flow (identification stage)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class AuthentikSmokeFlowTests
         f.Server.Script.Enqueue(ScriptedAnswer.Reply("""{"component":"ak-stage-consent"}"""));
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("REJECTED: the flow asks for 'ak-stage-consent', a stage this check never answers", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the flow asks for 'ak-stage-consent', a stage this check never answers", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -79,8 +79,8 @@ public sealed class AuthentikSmokeFlowTests
         using var f = new AuthentikSmokeFixture();
         f.Server.Script.Enqueue(ScriptedAnswer.Found("https://elsewhere.test/login"));
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("UNPROVEN: A request would have left the declared origin.", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class AuthentikSmokeFlowTests
         f.Server.Script.Enqueue(ScriptedAnswer.Found("/if/user/"));
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("REJECTED: the flow completed but the session identifies '', not 'akadmin'", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the flow completed but the session identifies '', not 'akadmin'", StringComparison.Ordinal);
         f.Server.Requests.ShouldNotContain(static request => request.Path == "/if/user/");
     }
 
@@ -104,8 +104,8 @@ public sealed class AuthentikSmokeFlowTests
         f.Server.Script.Enqueue(ScriptedAnswer.Reply(Identification));
         f.Server.Script.Enqueue(ScriptedAnswer.Reset());
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("UNPROVEN: akadmin was not signed in: the flow executor gave no answer within the deadline", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN akadmin was not signed in: the flow executor gave no answer within the deadline", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class AuthentikSmokeFlowTests
         f.Server.MeUser = "intruder";
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("REJECTED: the flow completed but the session identifies 'intruder', not 'akadmin'", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the flow completed but the session identifies 'intruder', not 'akadmin'", StringComparison.Ordinal);
         f.Server.Sessions.ShouldBe(0);
     }
 

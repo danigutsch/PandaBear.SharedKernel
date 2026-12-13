@@ -1,10 +1,13 @@
+using SharedKernel.Processes;
+
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Plans, creates and independently confirms the declared people's accounts, and reports every undeclared account without touching it.</summary>
 internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext context)
 {
     /// <summary>Reads the accounts and reports pending work; <c>apply</c> changes the appliance only after every credential is available.</summary>
-    /// <exception cref="InvalidDataException">The owner login failed, a credential is missing, or the fresh readback still shows drift.</exception>
+    /// <exception cref="InvalidDataException">The owner login failed or a credential is missing.</exception>
+    /// <exception cref="ReadbackMismatchException">The fresh readback still shows drift.</exception>
     internal async Task<int> Execute(string verb, bool reset, CancellationToken ct)
     {
         var people = context.Site.People ?? throw new InvalidDataException("No people are declared.");
@@ -22,7 +25,7 @@ internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext c
         if (actions.Any(static action => action.Kind == HomeAssistantAccountAction.RefuseOwner))
         {
             await context.Output.WriteLineAsync("A declared login is the permanent owner. Nothing was changed.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         // Every password is read before the first write, so a missing credential changes nothing.
@@ -63,13 +66,14 @@ internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext c
         await context.Output.WriteLineAsync((actions.Count == 0 ? "No changes." : $"{actions.Count} change(s) pending.").AsMemory(), ct).ConfigureAwait(false);
     }
 
-    /// <exception cref="InvalidDataException">The fresh listing still differs, or a created or reset person cannot log in with the declared password.</exception>
+    /// <exception cref="InvalidDataException">A created or reset person cannot log in with the declared password.</exception>
+    /// <exception cref="ReadbackMismatchException">The fresh listing still differs.</exception>
     private async Task Confirm(HomeAssistantRole role, IReadOnlyList<HomeAssistantPerson> people, Dictionary<string, string> passwords, CancellationToken ct)
     {
         var users = await Read(await context.Login(role, ct).ConfigureAwait(false), role, ct).ConfigureAwait(false);
         if (HomeAssistantAccountPlanner.Plan(people, users, false).Count > 0)
         {
-            throw new InvalidDataException("Independent account readback did not confirm the change.");
+            throw new ReadbackMismatchException("Independent account readback did not confirm the change.");
         }
 
         foreach (var (login, password) in passwords)

@@ -13,7 +13,7 @@ public sealed class TechnitiumDefaultsTests
 
         var result = await fixture.Run("adblock", verb);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 
@@ -24,7 +24,7 @@ public sealed class TechnitiumDefaultsTests
 
         var result = await fixture.Run("adblock", "verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 
@@ -35,7 +35,7 @@ public sealed class TechnitiumDefaultsTests
 
         var result = await fixture.Run("metrics-token", "mint", "--output", fixture.TokenFile);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not complete", StringComparison.Ordinal);
         File.Exists(fixture.TokenFile).ShouldBeFalse();
     }
@@ -47,7 +47,7 @@ public sealed class TechnitiumDefaultsTests
 
         var result = await fixture.Run("metrics-token", "mint", "--output", fixture.TokenFile);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("credential is missing", StringComparison.Ordinal);
     }
 

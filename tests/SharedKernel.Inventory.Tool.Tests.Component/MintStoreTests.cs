@@ -58,7 +58,7 @@ public sealed class MintStoreTests
 
         var result = await fixture.MintInto(store, destination);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         var text = result.Output + result.Error;
         text.ShouldContain(malformed == "--output" ? "Give --output, --store or both." : "--store is '<file>#<key path>' with a file named '*.sops.yaml', '*.sops.yml' or '*.sops.json'.", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -81,7 +81,7 @@ public sealed class MintStoreTests
 
         var result = await fixture.MintInto(store, "--store", Reference);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldNotBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -93,7 +93,7 @@ public sealed class MintStoreTests
 
         var result = await fixture.MintWith("--store", Reference);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("--store needs --credentials", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -112,7 +112,7 @@ public sealed class MintStoreTests
 
         var current = await System.IO.File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         current.ShouldBe("changed: by-someone-else\n");
         fixture.Server.Tokens.ShouldBeEmpty();
     }
@@ -131,7 +131,7 @@ public sealed class MintStoreTests
 
         var result = await fixture.MintInto(store, "--store", Reference);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Tokens.ShouldBeEmpty();
     }
 
@@ -144,9 +144,9 @@ public sealed class MintStoreTests
         var neither = await fixture.Run("token", "mint", "--site", site, "--user", "alice");
         var uncustodied = await fixture.Run("token", "mint", "--site", site, "--user", "alice", "--store", Reference);
 
-        neither.Exit.ShouldBe(1);
+        neither.Exit.ShouldBe(2);
         neither.Error.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
-        uncustodied.Exit.ShouldBe(1);
+        uncustodied.Exit.ShouldBe(2);
         uncustodied.Error.ShouldContain("--store needs --credentials", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -159,9 +159,9 @@ public sealed class MintStoreTests
         var neither = await forge.Run("runners", "mint", ForgejoDeclarations.WithRunners(), FakeForgejo.Token, arguments: ["--owner", "acme", "--name", "ci"]);
         var uncustodied = await forge.Run("runners", "mint", ForgejoDeclarations.WithRunners(), FakeForgejo.Token, arguments: ["--owner", "acme", "--name", "ci", "--store", Reference]);
 
-        neither.ExitCode.ShouldBe(1);
+        neither.ExitCode.ShouldBe(2);
         neither.Output.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
-        uncustodied.ExitCode.ShouldBe(1);
+        uncustodied.ExitCode.ShouldBe(2);
         uncustodied.Output.ShouldContain("--store needs --credentials", StringComparison.Ordinal);
         forge.Forge.Runners.Named("org:acme", "ci").ShouldBeEmpty();
     }

@@ -39,7 +39,7 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
         }
         catch (Exception ex) when (ex is RecoveryRefusal or InvalidOperationException or FormatException or JsonException or KeyNotFoundException)
         {
-            verdicts.Add(SmokeVerdict.Fail("UNPROVEN: " + (ex is RecoveryRefusal ? ex.Message : "an answer did not have the shape that the flow, the discovery document or a token must have")));
+            verdicts.Add(SmokeVerdict.Unproven((ex is RecoveryRefusal ? ex.Message : "an answer did not have the shape that the flow, the discovery document or a token must have")));
         }
 
         if (session.Cookie("authentik_session").Length > 0)
@@ -55,7 +55,7 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
         const string start = "/flows/-/default/authentication/";
         if (await FlowSlug(start, ct).ConfigureAwait(false) is not { } slug)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: the default authentication flow could not be resolved from the redirect of {start}");
+            return SmokeVerdict.Unproven($"the default authentication flow could not be resolved from the redirect of {start}");
         }
 
         var executor = AuthentikFlowPath.Executor(slug);
@@ -71,14 +71,14 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
             answer = next!;
         }
 
-        return SmokeVerdict.Fail($"UNPROVEN: the authentication flow did not converge in {MaxSteps} steps");
+        return SmokeVerdict.Unproven($"the authentication flow did not converge in {MaxSteps} steps");
     }
 
     private async Task<(SmokeVerdict? Verdict, SmokeAnswer? Next)> Advance(SmokeAnswer answer, string executor, CancellationToken ct)
     {
         if (answer.Status == 0)
         {
-            return (SmokeVerdict.Fail($"UNPROVEN: {user} was not signed in: the flow executor gave {SmokeText.Status(0)}"), null);
+            return (SmokeVerdict.Unproven($"{user} was not signed in: the flow executor gave {SmokeText.Status(0)}"), null);
         }
 
         if (answer.IsRedirect)
@@ -90,13 +90,13 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
 
         if (answer.Status != 200 || answer.Json() is not { } challenge)
         {
-            return (SmokeVerdict.Fail($"UNPROVEN: the flow executor answered {SmokeText.Status(answer.Status)}, not a challenge"), null);
+            return (SmokeVerdict.Unproven($"the flow executor answered {SmokeText.Status(answer.Status)}, not a challenge"), null);
         }
 
         var component = challenge["component"]?.GetValue<string>() ?? string.Empty;
         if (Refusal(challenge, component) is { } refused)
         {
-            return (SmokeVerdict.Fail(refused), null);
+            return (refused, null);
         }
 
         if (component == "xak-flow-redirect")
@@ -111,21 +111,21 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
 
         return (secondFactor is null && sent.Contains("password") && component.StartsWith("ak-stage-", StringComparison.Ordinal)
             ? SmokeVerdict.Pass($"{user} password accepted: the flow advanced past the password stage to {SmokeText.Excerpt(component)}, left unanswered (answering would consume a printed code)")
-            : SmokeVerdict.Fail($"REJECTED: the flow asks for '{SmokeText.Excerpt(component)}', a stage this check never answers: it enrolls no device, grants nothing and spends no printed code"), null);
+            : SmokeVerdict.Fail($"the flow asks for '{SmokeText.Excerpt(component)}', a stage this check never answers: it enrolls no device, grants nothing and spends no printed code"), null);
     }
 
-    private string? Refusal(JsonObject challenge, string component)
+    private SmokeVerdict? Refusal(JsonObject challenge, string component)
     {
         if (challenge["response_errors"] is JsonObject { Count: > 0 })
         {
-            return $"REJECTED: authentik refused the {user} credential in the flow ({(sent.Contains("code") ? "second factor" : sent.Contains("password") ? "password" : "identification")} stage)";
+            return SmokeVerdict.Fail($"authentik refused the {user} credential in the flow ({(sent.Contains("code") ? "second factor" : sent.Contains("password") ? "password" : "identification")} stage)");
         }
 
         return component switch
         {
-            "ak-stage-access-denied" or "ak-stage-flow-error" => $"REJECTED: the flow was denied at {component}",
-            PasswordStage when sent.Contains("password") => $"REJECTED: authentik asked for the {user} password again instead of advancing; the declared password is not accepted",
-            Identification when sent.Contains("uid_field") => $"UNPROVEN: authentik asked for the account again instead of advancing past {user}",
+            "ak-stage-access-denied" or "ak-stage-flow-error" => SmokeVerdict.Fail($"the flow was denied at {component}"),
+            PasswordStage when sent.Contains("password") => SmokeVerdict.Fail($"authentik asked for the {user} password again instead of advancing; the declared password is not accepted"),
+            Identification when sent.Contains("uid_field") => SmokeVerdict.Unproven($"authentik asked for the account again instead of advancing past {user}"),
             _ => null
         };
     }
@@ -161,7 +161,7 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
     {
         if (!sent.Contains("password") || (secondFactor is not null && !sent.Contains("code")))
         {
-            return SmokeVerdict.Fail("REJECTED: the flow completed without " + (sent.Contains("password")
+            return SmokeVerdict.Fail("the flow completed without " + (sent.Contains("password")
                 ? "asking for the second factor, so the identity's authenticator was never proven"
                 : "a password, so the identity's password was never proven"));
         }
@@ -169,13 +169,13 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
         var me = await session.Get("/api/v3/core/users/me/", null, ct).ConfigureAwait(false);
         if (me.Status == 0)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: the session identity could not be read: {SmokeText.Status(0)}");
+            return SmokeVerdict.Unproven($"the session identity could not be read: {SmokeText.Status(0)}");
         }
 
         var who = me.Status == 200 && me.Json()?["user"] is JsonObject account ? account["username"]?.GetValue<string>() : null;
         return who == user
             ? SmokeVerdict.Pass($"{user} signed in with password{(secondFactor is null ? string.Empty : " and authenticator code")}; the session identifies it")
-            : SmokeVerdict.Fail($"REJECTED: the flow completed but the session identifies '{SmokeText.Excerpt(who ?? string.Empty)}', not '{user}'");
+            : SmokeVerdict.Fail($"the flow completed but the session identifies '{SmokeText.Excerpt(who ?? string.Empty)}', not '{user}'");
     }
 
     /// <summary>Runs the default invalidation flow with the session's cookies and requires the session to stop identifying the user.</summary>
@@ -191,14 +191,14 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
             var after = await session.Get("/api/v3/core/users/me/", null, ct).ConfigureAwait(false);
             return after.Status switch
             {
-                0 => SmokeVerdict.Fail($"UNPROVEN: whether the session that this check opened was ended could not be read: {SmokeText.Status(0)}"),
-                200 => SmokeVerdict.Fail("UNPROVEN: the session that this check opened is still valid; end it in the admin interface"),
+                0 => SmokeVerdict.Unproven($"whether the session that this check opened was ended could not be read: {SmokeText.Status(0)}"),
+                200 => SmokeVerdict.Unproven("the session that this check opened is still valid; end it in the admin interface"),
                 _ => SmokeVerdict.Pass("the session that this check opened was ended")
             };
         }
         catch (RecoveryRefusal ex)
         {
-            return SmokeVerdict.Fail("UNPROVEN: " + ex.Message);
+            return SmokeVerdict.Unproven(ex.Message);
         }
     }
 

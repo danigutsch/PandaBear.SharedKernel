@@ -82,7 +82,7 @@ public sealed class PostgresTlsVerdictTests
 
         var refused = await f.Mint("out", Ten);
 
-        refused.ExitCode.ShouldBe(1);
+        refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldBe("Refusing to mint: server.crt and server.key already exist; mint --rotate replaces BOTH halves, and every standby that pins the old certificate must then be re-seeded.\n");
     }
 

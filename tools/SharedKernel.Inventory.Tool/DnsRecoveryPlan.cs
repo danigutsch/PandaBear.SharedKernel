@@ -46,7 +46,7 @@ internal sealed record DnsRecoveryPlan(string Zone, bool Create, AuthoritativeDn
     /// <param name="ct">Cancels the requests.</param>
     /// <returns>The plan read after the change.</returns>
     /// <exception cref="DnsRecoveryRefusal">The zone or its records are not the recovery's own.</exception>
-    /// <exception cref="InvalidDataException">The server does not hold the declared record after the change.</exception>
+    /// <exception cref="ReadbackMismatchException">The server does not hold the declared record after the change.</exception>
     internal async Task<DnsRecoveryPlan> Apply(DnsRecoveryApi api, CancellationToken ct)
     {
         if (Create)
@@ -60,6 +60,6 @@ internal sealed record DnsRecoveryPlan(string Zone, bool Create, AuthoritativeDn
         }
 
         var final = await Read(api, Record, ct).ConfigureAwait(false);
-        return final.Converged ? final : throw new InvalidDataException("DNS read-back did not match the recovery target.");
+        return final.Converged ? final : throw new ReadbackMismatchException("DNS read-back did not match the recovery target.");
     }
 }

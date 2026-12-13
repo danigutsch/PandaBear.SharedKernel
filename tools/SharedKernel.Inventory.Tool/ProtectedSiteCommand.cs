@@ -44,7 +44,7 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
         if (loaded.Value.Services.OfType<T>().SingleOrDefault(item => item.Id == selected) is not { } service)
         {
             await error.WriteLineAsync("Select a declared service of this type.".AsMemory(), token).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var root = Path.GetDirectoryName(Path.GetFullPath(site))!;
@@ -67,9 +67,7 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
         var verified = await Check(http, service, secret, token).ConfigureAwait(false);
         if (verified.TryGetError(out var failure))
         {
-            // A refusal is not a failure of the service: the account does not fit the command, and nothing was read.
-            var code = InventoryCommandLine.Report(error, failure);
-            return failure.Code == ResultErrorCodes.Forbidden ? 2 : code;
+            return InventoryCommandLine.Report(error, failure);
         }
 
         await parsed.InvocationConfiguration.Output.WriteLineAsync(Success.AsMemory(), token).ConfigureAwait(false);

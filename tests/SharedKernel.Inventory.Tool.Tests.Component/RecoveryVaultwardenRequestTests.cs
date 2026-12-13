@@ -43,7 +43,7 @@ public sealed class RecoveryVaultwardenRequestTests
         f.Secrets["TEST_API_KEY_REF"] = "wrong-key";
         var result = await f.Run("vaultwarden");
         result.ExitCode.ShouldBe(1);
-        result.Output.Trim().ShouldBe("FAIL REJECTED: the test account's API key was not accepted (HTTP 400)");
+        result.Output.Trim().ShouldBe("FAIL the test account's API key was not accepted (HTTP 400)");
         f.Vault.Captured.ShouldHaveSingleItem();
         f.Vault.Failures.ShouldBe(1);
     }
@@ -78,7 +78,7 @@ public sealed class RecoveryVaultwardenRequestTests
         using var f = new RecoveryFixture();
         f.Vault.AttachmentPath = "/api/ciphers/other";
         var result = await f.Run("vaultwarden");
-        result.Output.ShouldContain("FAIL REJECTED: the declared attachment is listed with an address that is not its own download path", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the declared attachment is listed with an address that is not its own download path", StringComparison.Ordinal);
         f.Vault.Captured.Count.ShouldBe(3);
     }
 
@@ -92,7 +92,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.TrimEnd()).ToArray().ShouldBe([
             "OK the test account's API key was accepted",
-            "FAIL REJECTED: the signed-in profile is not the declared account (HTTP 200)"]);
+            "FAIL the signed-in profile is not the declared account (HTTP 200)"]);
     }
 
     [Fact]
@@ -101,8 +101,8 @@ public sealed class RecoveryVaultwardenRequestTests
         using var f = new RecoveryFixture();
         f.Vault.ProfileEmailIsNumber = true;
         var result = await f.Run("vaultwarden");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: an answer did not have the shape that a vault answer must have\n", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN an answer did not have the shape that a vault answer must have\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -120,8 +120,8 @@ public sealed class RecoveryVaultwardenRequestTests
             using var f = new RecoveryFixture();
             f.Vault.DownAfter = silentFrom;
             var result = await f.Run("vaultwarden");
-            result.ExitCode.ShouldBe(1, $"silent from request {silentFrom + 1}: {result.Output}");
-            result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(static line => line.StartsWith("FAIL", StringComparison.Ordinal)).All(static line => line.StartsWith("FAIL UNPROVEN", StringComparison.Ordinal)).ShouldBeTrue($"silent from request {silentFrom + 1}: {result.Output}");
+            result.ExitCode.ShouldBe(2, $"silent from request {silentFrom + 1}: {result.Output}");
+            result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Any(static line => line.StartsWith("FAIL", StringComparison.Ordinal)).ShouldBeFalse($"silent from request {silentFrom + 1}: {result.Output}");
         }
     }
 
@@ -130,7 +130,7 @@ public sealed class RecoveryVaultwardenRequestTests
     {
         using var f = new RecoveryFixture();
         f.Vault.ItemMissing = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class RecoveryVaultwardenRequestTests
         f.Vault.AttachmentOrigin = string.Empty;
         f.Vault.AttachmentPath = $"/attachments/{FakeRecoveryVault.CipherId}/{FakeRecoveryVault.AttachmentId}#x";
         var result = await f.Run("vaultwarden");
-        result.Output.ShouldContain("FAIL UNPROVEN: A request would have left the declared origin.\n", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.\n", StringComparison.Ordinal);
         f.Vault.Captured.Count.ShouldBe(3);
     }
 }

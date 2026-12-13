@@ -32,7 +32,7 @@ internal static class PaperlessReadback
             using var challenge = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (challenge.StatusCode is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
             {
-                return Result.Error("The document endpoint did not require a credential.");
+                return Result.Conflict("The document endpoint did not require a credential.");
             }
 
             var credential = secret.RevealUtf8();
@@ -65,13 +65,13 @@ internal static class PaperlessReadback
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.OK || (response.Content.Headers.ContentLength is { } size && size != receipt.OriginalBytes))
             {
-                return Result.Error("The protected original was unavailable or its length differed.");
+                return Result.Conflict("The protected original was unavailable or its length differed.");
             }
 
             var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             await using (source.ConfigureAwait(false))
             {
-                return await Matches(source, receipt, ct).ConfigureAwait(false) ? Result.Ok() : Result.Error("The protected original disagreed with the retained receipt.");
+                return await Matches(source, receipt, ct).ConfigureAwait(false) ? Result.Ok() : Result.Conflict("The protected original disagreed with the retained receipt.");
             }
         }
         catch (Exception exception) when (exception.ShouldHandleAsFailure(token) && exception is HttpRequestException or IOException or OperationCanceledException or JsonException or InvalidDataException)

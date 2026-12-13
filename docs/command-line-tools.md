@@ -55,7 +55,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   | Code | Meaning |
   | --- | --- |
   | 0 | The command did what was asked, and everything it checked holds. |
-  | 1 | The answer is no: a difference, a failed check or a change that did not complete. Also a parse error, a canceled command and an unexpected error. |
+  | 1 | The answer is no: a difference, a failed check, or a change that was made and did not take full effect. Also a parse error, a canceled command and an unexpected error. |
   | 2 | There is no answer: the request was refused (invalid input, a missing credential or program, an account with the wrong rights), or the result cannot be known. |
 
   A run that judges several things exits with the highest code it reached, so 1 means that everything could be judged. A tool

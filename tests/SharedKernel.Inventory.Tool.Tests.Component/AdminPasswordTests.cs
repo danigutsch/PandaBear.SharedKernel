@@ -93,7 +93,7 @@ public sealed class AdminPasswordTests
 
         var result = await fixture.Run("apply");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -105,7 +105,7 @@ public sealed class AdminPasswordTests
 
         var result = await fixture.Run("apply");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Password.ShouldBe(AdminPasswordFixture.Old);
     }
 
@@ -156,7 +156,7 @@ public sealed class AdminPasswordTests
 
         var result = await fixture.Run("apply");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private transport failure", StringComparison.Ordinal);
     }
 
@@ -172,7 +172,7 @@ public sealed class AdminPasswordTests
 
         var result = await fixture.Run("apply");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("user/changePassword");
     }
 
@@ -207,7 +207,7 @@ public sealed class AdminPasswordTests
 
         var result = await fixture.Run("apply", declaration);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid Technitium administrator password declaration", StringComparison.Ordinal);
         fixture.Reads.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();

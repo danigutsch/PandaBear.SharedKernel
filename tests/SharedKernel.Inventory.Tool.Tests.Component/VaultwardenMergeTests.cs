@@ -99,7 +99,7 @@ public sealed class VaultwardenMergeTests
         f.Seed("beta login", 1);
         f.Server.Writes.Clear();
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("2 items in the collection are named 'beta login'", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
     }

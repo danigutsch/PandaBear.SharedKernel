@@ -25,7 +25,7 @@ public sealed class FirmwareRosterTests
     {
         var run = await Run(Roster(Device("ok", Reading("1")), device), "--today", Today);
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldStartWith("Invalid firmware roster: ", StringComparison.Ordinal);
         run.Error.ShouldContain($"{reason}", StringComparison.Ordinal);
@@ -44,7 +44,7 @@ public sealed class FirmwareRosterTests
     {
         var run = await Run(document, "--today", Today);
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldStartWith("Invalid firmware roster", StringComparison.Ordinal);
     }
@@ -58,7 +58,7 @@ public sealed class FirmwareRosterTests
     {
         var run = await Run(Roster("{" + Good + ", neverReadBecause: " + reason + "}"), "--today", Today);
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("A reason is a nonempty text", StringComparison.Ordinal);
     }
@@ -81,7 +81,7 @@ public sealed class FirmwareRosterTests
 
         var run = await InventoryCommandHarness.Invoke("firmware", "status", "--site", Path.Join(directory.Path, "absent.yml"), "--today", Today);
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldBe("Invalid firmware roster.\n");
     }
 

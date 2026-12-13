@@ -35,7 +35,7 @@ public sealed class AuthentikPeopleMfaTests
     {
         using var f = new AuthentikPeopleFixture();
         var result = await f.Run("verify", AuthentikPeopleFixture.Declaration.Replace("  adminGroup: admins\n", string.Empty, StringComparison.Ordinal), ["--require-admin-mfa"]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("needs people.adminGroup", StringComparison.Ordinal);
         f.Server.Requests.Where(static r => r.Method != "GET").ShouldBeEmpty();
     }

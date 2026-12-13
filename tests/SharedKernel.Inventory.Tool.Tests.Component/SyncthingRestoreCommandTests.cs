@@ -36,7 +36,7 @@ public sealed class SyncthingRestoreCommandTests
         foreach (var spelling in new[] { device.Replace("-", string.Empty, StringComparison.Ordinal), string.Join(' ', device.Split('-')), device.ToLowerInvariant(), device[..^1] + (device[^1] == 'A' ? 'B' : 'A'), "short" })
         {
             var result = await SyncthingRestoreFixture.Invoke(root.Path, spelling, "photos");
-            result.ExitCode.ShouldBe(1);
+            result.ExitCode.ShouldBe(2);
             result.Output.ShouldBeEmpty();
             result.Error.Trim().ShouldBe("The expected device ID is not a native Syncthing device ID: eight groups of seven upper-case base32 characters separated by dashes, with valid check digits.");
         }

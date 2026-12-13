@@ -23,7 +23,7 @@ public sealed class AuthentikPeopleDeclarationTests
         using var f = new AuthentikPeopleFixture();
         var declaration = AuthentikPeopleFixture.Declaration.Replace(from, to, StringComparison.Ordinal);
         var result = await f.Run("plan", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Authentik site declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
@@ -34,7 +34,7 @@ public sealed class AuthentikPeopleDeclarationTests
     {
         using var f = new AuthentikPeopleFixture();
         var result = await f.Run("plan", "version: 1\nserver: https://auth.test\noperator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\npeople:\n  members: []\n");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Authentik site declaration", StringComparison.Ordinal);
     }
 
@@ -44,7 +44,7 @@ public sealed class AuthentikPeopleDeclarationTests
         using var f = new AuthentikPeopleFixture();
         var members = string.Concat(Enumerable.Range(0, 1001).Select(static number => $"    - username: u{number}\n      displayName: U\n      email: u{number}@example.test\n      groups: [family]\n"));
         var result = await f.Run("plan", "version: 1\nserver: https://auth.test\noperator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\npeople:\n  members:\n" + members);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Authentik site declaration", StringComparison.Ordinal);
     }
 
@@ -53,7 +53,7 @@ public sealed class AuthentikPeopleDeclarationTests
     {
         using var f = new AuthentikPeopleFixture();
         var result = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("Alice Example", new string('x', 300), StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Authentik site declaration", StringComparison.Ordinal);
     }
 
@@ -63,7 +63,7 @@ public sealed class AuthentikPeopleDeclarationTests
         using var f = new AuthentikPeopleFixture();
         var declaration = "version: 1\nserver: https://auth.test\noperator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\n";
         var result = await f.Run("plan", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no people section", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }

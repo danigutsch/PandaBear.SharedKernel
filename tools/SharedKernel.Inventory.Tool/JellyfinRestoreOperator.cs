@@ -2,7 +2,7 @@ using System.CommandLine;
 
 namespace SharedKernel.Inventory.Tool;
 
-/// <summary>Runs <c>jellyfin restore verify</c> and prints the one verdict. Exit codes: 0 the archive is proven, 1 anything else.</summary>
+/// <summary>Runs <c>jellyfin restore verify</c> and prints the one verdict. Exit codes: 0 the archive is proven, 1 it is not.</summary>
 internal static class JellyfinRestoreOperator
 {
     /// <summary>Creates the <c>restore</c> command with its <c>verify</c> verb, to be added under the <c>jellyfin</c> command.</summary>
@@ -15,9 +15,9 @@ internal static class JellyfinRestoreOperator
         verify.SetAction(async (parsed, ct) =>
         {
             var verdict = await JellyfinRestoreChecker.Check(parsed.GetRequiredValue(directory), parsed.GetValue(minimum), parsed.GetValue(deployed), ct).ConfigureAwait(false);
-            var io = parsed.InvocationConfiguration;
-            await (verdict.Passed ? io.Output : io.Error).WriteLineAsync($"{(verdict.Passed ? "OK" : "FAIL")} {verdict.Message}".AsMemory(), ct).ConfigureAwait(false);
-            return verdict.Passed ? 0 : 1;
+            var report = new SmokeReport(parsed.InvocationConfiguration, ct);
+            await report.Add(verdict).ConfigureAwait(false);
+            return report.ExitCode;
         });
         var restore = new Command("restore", "Verify a restored Jellyfin backup.") { verify };
         return restore;

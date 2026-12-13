@@ -156,7 +156,7 @@ public sealed class ForgejoRunnerVerifyTests
 
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 
@@ -168,8 +168,8 @@ public sealed class ForgejoRunnerVerifyTests
         var wrong = await ForgejoRunnerSteps.Verify(f, token: "wrong-token");
         var none = await ForgejoRunnerSteps.Verify(f, ForgejoFixture.Declaration);
 
-        wrong.ExitCode.ShouldBe(1);
-        none.ExitCode.ShouldBe(1);
+        wrong.ExitCode.ShouldBe(2);
+        none.ExitCode.ShouldBe(2);
         none.Output.ShouldContain("has no runners section", StringComparison.Ordinal);
     }
 
@@ -187,7 +187,7 @@ public sealed class ForgejoRunnerVerifyTests
 
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners("\nrunners:\n  " + section));
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);

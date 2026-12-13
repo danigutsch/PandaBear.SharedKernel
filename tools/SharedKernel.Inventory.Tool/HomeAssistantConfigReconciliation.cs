@@ -1,5 +1,6 @@
 using System.Text;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -36,11 +37,11 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
 
             return await Apply(snapshot, actions, reader, restart, ct).ConfigureAwait(false);
         }
-        catch (InvalidDataException ex)
+        catch (Exception ex) when (ex is InvalidDataException or ReadbackMismatchException)
         {
             // Every message of this tool is a fixed sentence and never carries text from the appliance.
             await context.Output.WriteLineAsync(ex.Message.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ex is ReadbackMismatchException ? ToolExitCodes.Failed : ToolExitCodes.NoResult;
         }
     }
 
@@ -50,13 +51,13 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
         if (!snapshot.Valid)
         {
             await context.Output.WriteLineAsync("Nothing was changed: Home Assistant reports an invalid configuration.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (actions.Contains(HomeAssistantConfigSnapshot.ConfigurationFile))
         {
             await context.Output.WriteLineAsync("Nothing was changed: the supplied configuration.yaml lacks the declared region, and this tool cannot write that file.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (actions.Count == 0 && !restart)

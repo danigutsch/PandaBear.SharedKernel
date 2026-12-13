@@ -62,8 +62,8 @@ public sealed class OpenCloudDeclarationTests
         var oversized = await fixture.Run("token", "mint", "--site", await fixture.Write("big.yml", new string('#', 70_000)), "--user", "alice", "--output", fixture.InDirectory("a.token"));
         var missing = await fixture.Run("token", "mint", "--site", fixture.InDirectory("absent.yml"), "--user", "alice", "--output", fixture.InDirectory("a.token"));
 
-        oversized.Exit.ShouldBe(1);
-        missing.Exit.ShouldBe(1);
+        oversized.Exit.ShouldBe(2);
+        missing.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
         fixture.Switch.Steps.ShouldBeEmpty();
     }

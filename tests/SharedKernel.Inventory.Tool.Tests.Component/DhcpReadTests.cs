@@ -158,8 +158,8 @@ public sealed class DhcpReadTests
         var wrong = await fixture.Run("apply", password: "wrong-value");
         var retried = await fixture.Run("apply");
 
-        missing.Exit.ShouldBe(1);
-        wrong.Exit.ShouldBe(1);
+        missing.Exit.ShouldBe(2);
+        wrong.Exit.ShouldBe(2);
         retried.Exit.ShouldBe(0, retried.Error);
         fixture.Server.Requests.Where(request => request.Path == "dhcp/scopes/set").ShouldHaveSingleItem();
     }
@@ -172,7 +172,7 @@ public sealed class DhcpReadTests
 
         var result = await fixture.Run("verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private transport failure", StringComparison.Ordinal);
     }
 
@@ -195,7 +195,7 @@ public sealed class DhcpReadTests
 
         var result = await fixture.Run("verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Report!.ShouldBeNull();
     }
 
@@ -212,7 +212,7 @@ public sealed class DhcpReadTests
 
         var result = await fixture.Run("verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Report!.ShouldBeNull();
     }
 }

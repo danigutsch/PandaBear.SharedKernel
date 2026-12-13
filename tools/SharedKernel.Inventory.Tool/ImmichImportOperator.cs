@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -31,7 +32,7 @@ internal sealed class ImmichImportOperator(Func<HttpMessageHandler>? openTranspo
         if (!Directory.Exists(source))
         {
             await io.Error.WriteLineAsync("No such source folder.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         return await session.Run(io, path, Needs, (site, api, read, token) => Login(io, site, api, read, (source, execute), token), ct).ConfigureAwait(false);
@@ -43,14 +44,14 @@ internal sealed class ImmichImportOperator(Func<HttpMessageHandler>? openTranspo
         if (string.IsNullOrWhiteSpace(key))
         {
             await io.Error.WriteLineAsync("The API key named by the declaration is missing from the environment.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         api.ApiKey = key.Trim();
         if (await ImmichCaller.Refusal(api, site.Photos.Email!, ct).ConfigureAwait(false) is { } refusal)
         {
             await io.Error.WriteLineAsync(refusal.AsMemory(), ct).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -60,7 +61,7 @@ internal sealed class ImmichImportOperator(Func<HttpMessageHandler>? openTranspo
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             await io.Error.WriteLineAsync("Stopped. The import is resumable: run the same command again and checksums skip what already landed.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 130;
+            return ToolExitCodes.Failed;
         }
     }
 }

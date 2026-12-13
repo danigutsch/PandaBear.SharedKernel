@@ -2,6 +2,7 @@ using System.CommandLine;
 using SharedKernel.CommandLine;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -30,7 +31,7 @@ internal static class PaperlessExportCommand
             if (archive is null)
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("Select a declared Paperless archive.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             var result = await PaperlessExportAudit.Check(parsed.GetRequiredValue(directory), archive.Library.Readback, parsed.GetRequiredValue(manifest),

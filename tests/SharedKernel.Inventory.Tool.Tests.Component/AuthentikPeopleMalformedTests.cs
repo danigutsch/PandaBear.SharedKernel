@@ -14,7 +14,7 @@ public sealed class AuthentikPeopleMalformedTests
         using var f = new AuthentikPeopleFixture();
         f.Server.Overrides["GET core/users"] = listing;
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
     }
 
@@ -46,7 +46,7 @@ public sealed class AuthentikPeopleMalformedTests
         f.SeedConverged();
         f.Server.Overrides["GET authenticators/admin/all"] = "{}";
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
     }
 
@@ -57,7 +57,7 @@ public sealed class AuthentikPeopleMalformedTests
         f.SeedConverged();
         f.Server.Overrides["GET authenticators/admin/all"] = $$"""[{"name":"x"}]""";
         var unknown = await f.Run("mfa-reset", extra: ["--person", "bob"]);
-        unknown.ExitCode.ShouldBe(1);
+        unknown.ExitCode.ShouldBe(2);
         unknown.Output.ShouldContain("unknown authenticator class unknown", StringComparison.Ordinal);
         f.Server.Overrides["GET authenticators/admin/all"] = $$"""[{"pk":7,"meta_model_name":"{{Totp}}"}]""";
         var bob = f.Server.UserKey("bob");
@@ -88,7 +88,7 @@ public sealed class AuthentikPeopleMalformedTests
         using var f = new AuthentikPeopleFixture();
         f.Server.Overrides["POST core/users"] = "{}";
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
     }
 

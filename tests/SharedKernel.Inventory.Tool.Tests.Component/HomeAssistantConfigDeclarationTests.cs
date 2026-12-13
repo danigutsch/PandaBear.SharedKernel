@@ -16,7 +16,7 @@ public sealed class HomeAssistantConfigDeclarationTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var result = await f.Run("config", "check", f.Declaration(null, null, section));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
@@ -29,7 +29,7 @@ public sealed class HomeAssistantConfigDeclarationTests
         foreach (var group in new[] { "config", "backup-target", "restore" })
         {
             var result = await f.Run(group, group == "config" ? "check" : group == "restore" ? "confirm" : "plan", f.Declaration(), false, group == "restore" ? ["abc12345"] : group == "backup-target" ? ["--live", "x"] : []);
-            result.ExitCode.ShouldBe(1);
+            result.ExitCode.ShouldBe(2);
             result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
         }
 

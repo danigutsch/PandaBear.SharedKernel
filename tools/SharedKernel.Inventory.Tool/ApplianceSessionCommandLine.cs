@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -20,7 +21,7 @@ internal static class ApplianceSessionCommandLine
                 if (!TryEndpoint(protocol, args.GetRequiredValue(endpoint), out var uri) || args.GetRequiredValue(timeout) is < 1 or > 3600)
                 {
                     await args.InvocationConfiguration.Error.WriteLineAsync("Supply an appliance API endpoint and a timeout from 1 to 3600 seconds.".AsMemory(), ct).ConfigureAwait(false);
-                    return 2;
+                    return ToolExitCodes.NoResult;
                 }
 
                 using var input = Console.OpenStandardInput();

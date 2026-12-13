@@ -60,7 +60,7 @@ internal sealed class RecoveryAuthentikOidc(OriginSession session, RecoveryAuthe
             var resolved = await Flow(AuthentikFlowPath.Executor(slug, query), ct).ConfigureAwait(false);
             if (resolved is null)
             {
-                return (null, SmokeVerdict.Fail($"REJECTED: the provider flow of {application.Slug} asks for consent, enrollment or another step that this check never grants"));
+                return (null, SmokeVerdict.Fail($"the provider flow of {application.Slug} asks for consent, enrollment or another step that this check never grants"));
             }
 
             location = resolved;
@@ -70,7 +70,7 @@ internal sealed class RecoveryAuthentikOidc(OriginSession session, RecoveryAuthe
         var callback = location.GetLeftPart(UriPartial.Path);
         return callback == application.RedirectUri.AbsoluteUri && location.Fragment.Length == 0 && found.GetValueOrDefault("state") == state && !found.ContainsKey("error") && found.GetValueOrDefault("code") is { Length: > 0 } code
             ? (code, null)
-            : (null, SmokeVerdict.Fail($"REJECTED: {application.Slug} authorization did not end in a code at the registered callback with the original state{(found.TryGetValue("error", out var error) ? $" ({SmokeText.Excerpt(error)})" : string.Empty)}"));
+            : (null, SmokeVerdict.Fail($"{application.Slug} authorization did not end in a code at the registered callback with the original state{(found.TryGetValue("error", out var error) ? $" ({SmokeText.Excerpt(error)})" : string.Empty)}"));
     }
 
     private async Task<Uri?> Flow(string executor, CancellationToken ct)
@@ -124,7 +124,7 @@ internal sealed class RecoveryAuthentikOidc(OriginSession session, RecoveryAuthe
         var claims = RecoveryIdToken.BoundClaims(id, nonce, issuer, application.ClientId, clock());
         if (claims is null)
         {
-            return [SmokeVerdict.Fail($"REJECTED: the ID token of {application.ClientId} is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ")];
+            return [SmokeVerdict.Fail($"the ID token of {application.ClientId} is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ")];
         }
 
         var info = await session.Get("/application/o/userinfo/", new Dictionary<string, string> { ["Authorization"] = "Bearer " + access }, ct).ConfigureAwait(false);
@@ -136,5 +136,5 @@ internal sealed class RecoveryAuthentikOidc(OriginSession session, RecoveryAuthe
     }
 
     private static SmokeVerdict Failed(int status, string what)
-        => SmokeVerdict.Fail(status == 0 ? $"UNPROVEN: {what}: {SmokeText.Status(0)}" : $"REJECTED: {what} ({SmokeText.Status(status)})");
+        => status == 0 ? SmokeVerdict.Unproven($"{what}: {SmokeText.Status(0)}") : SmokeVerdict.Fail($"{what} ({SmokeText.Status(status)})");
 }

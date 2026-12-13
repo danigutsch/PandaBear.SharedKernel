@@ -30,7 +30,7 @@ public sealed class HomeAssistantCommandTests
         await File.WriteAllBytesAsync(configuration, new byte[configurationSize], TestContext.Current.CancellationToken);
         await File.WriteAllBytesAsync(settings, new byte[settingsSize], TestContext.Current.CancellationToken);
         var result = await Invoke("home-assistant", "validate", "--image", "registry.test/ha@sha256:" + new string('b', 64), "--configuration", configuration, "--http-settings", settings);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("empty or exceed", StringComparison.Ordinal);
     }
 
@@ -40,7 +40,7 @@ public sealed class HomeAssistantCommandTests
         using var root = new TemporaryDirectory();
         var missing = Path.Join(root.Path, "sensitive-site-file");
         var result = await Invoke("home-assistant", "validate", "--image", "registry.test/ha@sha256:" + new string('b', 64), "--configuration", missing, "--http-settings", missing);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("could not be used", StringComparison.Ordinal);
         result.Error.ShouldNotContain("sensitive-site-file", StringComparison.Ordinal);
     }

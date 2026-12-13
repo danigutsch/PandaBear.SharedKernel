@@ -147,7 +147,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
 
         var result = await fixture.Run("plan");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.Select(static request => request.Path).ShouldBe(["user/login"]);
     }
 

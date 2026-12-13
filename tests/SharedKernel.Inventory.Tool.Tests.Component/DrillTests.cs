@@ -78,7 +78,7 @@ public sealed class DrillTests
     {
         using var f = new DrillFixture();
         var result = await f.Run(DrillFixture.PlanArguments(at));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("--at is a local time", StringComparison.Ordinal);
     }
 
@@ -100,9 +100,9 @@ public sealed class DrillTests
         using var f = new DrillFixture();
         var declaration = DrillFixture.Declaration.Replace(from, to, StringComparison.Ordinal);
         var plan = await f.Run(DrillFixture.PlanArguments("2026-09-01T00:30"), declaration);
-        plan.ExitCode.ShouldBe(1);
+        plan.ExitCode.ShouldBe(2);
         plan.Error.ShouldContain("Invalid drill declaration", StringComparison.Ordinal);
-        (await f.Run(["report"], declaration)).ExitCode.ShouldBe(1);
+        (await f.Run(["report"], declaration)).ExitCode.ShouldBe(2);
         f.Queries.ShouldBeEmpty();
     }
 
@@ -179,11 +179,11 @@ public sealed class DrillTests
     }
 
     [Fact]
-    public async Task A_refused_query_exits_1_and_a_malformed_result_is_unproven()
+    public async Task A_refused_query_is_rejected_and_a_malformed_result_is_unproven()
     {
         using var f = new DrillFixture { Status = System.Net.HttpStatusCode.BadRequest };
         var refused = await f.Run(["report"]);
-        refused.ExitCode.ShouldBe(1);
+        refused.ExitCode.ShouldBe(2);
         refused.Error.ShouldContain("REJECTED: ", StringComparison.Ordinal);
         using var g = new DrillFixture();
         g.Series("ALERTS{alertname", "{\"not\":\"an array\"}");
@@ -202,7 +202,7 @@ public sealed class DrillTests
     {
         using var f = new DrillFixture();
         var result = await f.Run(["report", "--window", window]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("REJECTED", StringComparison.Ordinal);
         f.Queries.ShouldBeEmpty();
     }
@@ -212,15 +212,15 @@ public sealed class DrillTests
     {
         using var f = new DrillFixture();
         var none = await f.Run(["report"], DrillFixture.Declaration.Replace("\nmetricsUrl: http://metrics.example.test:8428", string.Empty, StringComparison.Ordinal));
-        none.ExitCode.ShouldBe(1);
-        (await f.Run(["report", "--timeout", "0"])).ExitCode.ShouldBe(1);
+        none.ExitCode.ShouldBe(2);
+        (await f.Run(["report", "--timeout", "0"])).ExitCode.ShouldBe(2);
         f.Queries.ShouldBeEmpty();
     }
 
     [Theory]
     [InlineData("alert: _Leading_underscore-1.x", 0)]
-    [InlineData("alert: 1Leading", 1)]
-    [InlineData("alert: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 1)]
+    [InlineData("alert: 1Leading", 2)]
+    [InlineData("alert: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 2)]
     public async Task An_alert_name_is_a_name_that_cannot_break_out_of_a_query(string alert, int exitCode)
     {
         using var f = new DrillFixture();
@@ -235,7 +235,7 @@ public sealed class DrillTests
     {
         using var f = new DrillFixture();
         var result = await f.Run(["report"], DrillFixture.Declaration.Replace("metricsUrl: http://metrics.example.test:8428", endpoint, StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Queries.ShouldBeEmpty();
     }
 
@@ -280,7 +280,7 @@ public sealed class DrillTests
     {
         using var f = new DrillFixture();
         var result = await f.Run(["report"], missing: true);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Invalid drill declaration.", StringComparison.Ordinal);
     }
 

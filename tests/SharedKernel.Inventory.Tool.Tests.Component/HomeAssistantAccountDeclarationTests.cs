@@ -25,7 +25,7 @@ public sealed class HomeAssistantAccountDeclarationTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var people = HomeAssistantApplianceFixture.People.Replace(source, replacement, StringComparison.Ordinal);
-        (await f.Run("accounts", "apply", f.Declaration(people))).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply", f.Declaration(people))).ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -56,7 +56,7 @@ public sealed class HomeAssistantAccountDeclarationTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var people = "people:\n" + string.Concat(Enumerable.Range(0, 51).Select(static i => $"  - username: p{i}\n    name: P {i}\n    passwordRef: REF_{i}\n"));
-        (await f.Run("accounts", "plan", f.Declaration(people))).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "plan", f.Declaration(people))).ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
 
@@ -65,7 +65,7 @@ public sealed class HomeAssistantAccountDeclarationTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var declaration = f.Declaration(people: string.Empty);
-        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
         (await f.Run("camera", "plan", declaration)).ExitCode.ShouldBe(0);
     }

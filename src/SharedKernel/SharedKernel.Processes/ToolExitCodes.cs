@@ -10,7 +10,7 @@ public static class ToolExitCodes
     public const int Success = 0;
 
     /// <summary>
-    /// The command ran and the answer is no: a difference, a failed check, or a change that did not complete. System.CommandLine exits with the same code for an
+    /// The command ran and the answer is no: a difference, a failed check, or a change that was made and did not take full effect. System.CommandLine exits with the same code for an
     /// invalid command line, a canceled command and an unexpected error.
     /// </summary>
     public const int Failed = 1;

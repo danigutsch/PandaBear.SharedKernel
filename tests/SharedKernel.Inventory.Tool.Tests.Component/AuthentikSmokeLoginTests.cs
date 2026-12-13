@@ -10,7 +10,7 @@ public sealed class AuthentikSmokeLoginTests
         f.Secrets["BREAK_GLASS_REF"] = "wrong-secret";
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: authentik refused the akadmin credential in the flow (password stage)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL authentik refused the akadmin credential in the flow (password stage)", StringComparison.Ordinal);
         f.Server.Sessions.ShouldBe(0);
         f.Secrets["BREAK_GLASS_REF"] = AuthentikSmokeFixture.BreakGlassPassword;
         (await f.Run()).ExitCode.ShouldBe(0);
@@ -28,8 +28,8 @@ public sealed class AuthentikSmokeLoginTests
         using var f = new AuthentikSmokeFixture();
         f.Secrets["BREAK_GLASS_REF"] = password;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the akadmin login was never tested", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the akadmin login was never tested", StringComparison.Ordinal);
         result.Output.ShouldContain("OK app-one authorize", StringComparison.Ordinal);
         f.Server.Requests.ShouldNotContain(static request => request.Path.StartsWith("/api/v3/flows/executor/", StringComparison.Ordinal));
     }
@@ -63,8 +63,8 @@ public sealed class AuthentikSmokeLoginTests
         using var f = new AuthentikSmokeFixture();
         f.Server.LogoutBroken = true;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the session that this check opened is still valid; end it in the admin interface", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the session that this check opened is still valid; end it in the admin interface", StringComparison.Ordinal);
         f.Server.Sessions.ShouldBe(1);
     }
 
@@ -73,8 +73,8 @@ public sealed class AuthentikSmokeLoginTests
     {
         using var f = new AuthentikSmokeFixture();
         var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("user: akadmin", "user: nobody", StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("UNPROVEN: authentik asked for the account again instead of advancing past nobody", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN authentik asked for the account again instead of advancing past nobody", StringComparison.Ordinal);
         f.Server.Requests.Count(static request => request.Method == "POST").ShouldBe(1);
         f.Server.Sessions.ShouldBe(0);
     }

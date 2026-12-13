@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.Processes;
 using SharedKernel.Results;
 using SharedKernel.VictoriaMetrics;
 
@@ -16,7 +17,7 @@ internal sealed class ArchiveVerification(TextWriter output, TextWriter error)
         if (service.ArchiveChecks.Count == 0)
         {
             await error.WriteLineAsync("REJECTED: declare at least one archive check on the metrics store.".AsMemory(), token).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var exit = 0;
@@ -26,7 +27,7 @@ internal sealed class ArchiveVerification(TextWriter output, TextWriter error)
             if (roster.IsFailure)
             {
                 await error.WriteLineAsync($"REJECTED: {source.Name}: {roster.ErrorDetails.Detail}".AsMemory(), token).ConfigureAwait(false);
-                exit = Math.Max(exit, 1);
+                exit = ToolExitCodes.NoResult;
             }
             else if (roster.Value.Count == 0)
             {
@@ -53,8 +54,8 @@ internal sealed class ArchiveVerification(TextWriter output, TextWriter error)
                 .ConfigureAwait(false);
             if (values.IsFailure)
             {
-                var code = values.Status == ResultStatus.Unavailable ? 2 : 1;
-                await error.WriteLineAsync($"{(code == 2 ? "UNPROVEN" : "FAIL")} {source.Name}: {values.ErrorDetails.Detail}".AsMemory(), token).ConfigureAwait(false);
+                var code = values.Status == ResultStatus.Unavailable ? ToolExitCodes.NoResult : ToolExitCodes.Failed;
+                await error.WriteLineAsync($"{(code == ToolExitCodes.NoResult ? "UNPROVEN" : "FAIL")} {source.Name}: {values.ErrorDetails.Detail}".AsMemory(), token).ConfigureAwait(false);
                 failed = Math.Max(failed, code);
             }
             else
@@ -84,7 +85,7 @@ internal sealed class ArchiveVerification(TextWriter output, TextWriter error)
         if (age < 0 || count < 0 || count.HasValue && Math.Truncate(count.Value) != count.Value)
         {
             error.WriteLine($"UNPROVEN {name}: invalid archive age or item count.");
-            return 2;
+            return ToolExitCodes.NoResult;
         }
 
         var issue = (age, count, unfinished) switch

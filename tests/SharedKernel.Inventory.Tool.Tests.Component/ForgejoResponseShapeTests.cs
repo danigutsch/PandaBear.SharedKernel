@@ -96,7 +96,7 @@ public sealed class ForgejoResponseShapeTests
     {
         using var f = new ForgejoFixture();
         f.Forge.Replace(fragment, json);
-        (await f.Run("protection", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("protection", "plan")).ExitCode.ShouldBe(2);
     }
 
     [Theory]
@@ -109,7 +109,7 @@ public sealed class ForgejoResponseShapeTests
     {
         using var f = new ForgejoFixture();
         f.Forge.Replace("acme/teams", teams);
-        (await f.Run("access", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("access", "apply")).ExitCode.ShouldBe(2);
         f.Forge.Writes.ShouldBeEmpty();
     }
 
@@ -121,7 +121,7 @@ public sealed class ForgejoResponseShapeTests
     {
         using var f = new ForgejoFixture();
         f.Forge.Replace(fragment, json);
-        (await f.Run("access", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("access", "plan")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class ForgejoResponseShapeTests
         (await InventoryCommandHarness.Invoke("forgejo", "access", "plan", "--site", path)).Error.ShouldContain("token named by the declaration is missing", StringComparison.Ordinal);
         using var scoped = new ScopedEnvironmentVariable(Variable, "synthetic-token-value");
         var result = await InventoryCommandHarness.Invoke("forgejo", "access", "plan", "--site", path);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("did not confirm the declared state.", StringComparison.Ordinal);
         result.Error.ShouldNotContain("synthetic-token-value", StringComparison.Ordinal);
     }

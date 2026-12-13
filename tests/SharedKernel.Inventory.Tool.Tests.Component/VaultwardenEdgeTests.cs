@@ -21,7 +21,7 @@ public sealed class VaultwardenEdgeTests
     {
         using var f = new VaultwardenFixture();
         var result = await f.Run("plan", VaultwardenSites.With(find, string.Format(System.Globalization.CultureInfo.InvariantCulture, template, new string('a', length))));
-        result.ExitCode.ShouldBe(accepted ? 0 : 1, result.Output);
+        result.ExitCode.ShouldBe(accepted ? 0 : 2, result.Output);
         if (!accepted)
         {
             f.Transports.ShouldBe(0);
@@ -49,7 +49,7 @@ public sealed class VaultwardenEdgeTests
             return;
         }
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe("Invalid vault declaration: endpoint must be an https origin, or http only for a loopback address, without credentials, path, query or fragment.\n");
     }
 
@@ -68,7 +68,7 @@ public sealed class VaultwardenEdgeTests
     {
         using var f = new VaultwardenFixture();
         var result = await f.Run("plan", VaultwardenSites.Padded(262_145));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe("Invalid vault declaration: The declaration is larger than 256 KiB.\n");
     }
 
@@ -80,7 +80,7 @@ public sealed class VaultwardenEdgeTests
     public async Task A_refused_declaration_prints_the_reason_after_a_fixed_prefix(string find, string replace, string reason)
     {
         using var f = new VaultwardenFixture();
-        await f.Expect("plan", VaultwardenSites.With(find, replace), 1, "Invalid vault declaration: " + reason + "\n");
+        await f.Expect("plan", VaultwardenSites.With(find, replace), 2, "Invalid vault declaration: " + reason + "\n");
     }
 
     [Fact]
@@ -93,9 +93,9 @@ public sealed class VaultwardenEdgeTests
         using var error = new InvariantStringWriter();
         var io = new System.CommandLine.InvocationConfiguration { Output = output, Error = error };
         var r2 = await new VaultwardenOperator().Run(io, "plan", new VaultwardenRequest(path, null, null, null), TestContext.Current.CancellationToken);
-        r2.ShouldBe(1);
+        r2.ShouldBe(2);
         var r3 = await new VaultwardenOperator().Run(io, "plan", new VaultwardenRequest(Path.Join(f.Directory, "absent.yml"), null, null, null), TestContext.Current.CancellationToken);
-        r3.ShouldBe(1);
+        r3.ShouldBe(2);
         error.ToString().ShouldBe("Invalid vault declaration: The declaration is not valid UTF-8.\nInvalid vault declaration.\n");
     }
 
@@ -115,9 +115,9 @@ public sealed class VaultwardenEdgeTests
             return Task.FromResult(Results.Result.Error<SecretBytes>("missing"));
         });
         var r4 = await worker.Run(io, "plan", new VaultwardenRequest(path, "/explicit/root", null, null), TestContext.Current.CancellationToken);
-        r4.ShouldBe(1);
+        r4.ShouldBe(2);
         var r5 = await worker.Run(io, "plan", new VaultwardenRequest(path, null, null, null), TestContext.Current.CancellationToken);
-        r5.ShouldBe(1);
+        r5.ShouldBe(2);
         roots.ShouldBe(["/explicit/root", f.Directory]);
         error.ToString().ShouldBe("The value of item 'alpha token' could not be read from the encrypted store, is empty or is not UTF-8 text; nothing was sent.\nThe value of item 'alpha token' could not be read from the encrypted store, is empty or is not UTF-8 text; nothing was sent.\n");
     }
@@ -127,9 +127,9 @@ public sealed class VaultwardenEdgeTests
     {
         using var f = new VaultwardenFixture();
         var recipients = await f.Run("apply", inventory: Path.Join(f.Directory, "absent.yaml"));
-        recipients.ShouldBe((1, "The encrypted store failed its recipient check; nothing was sent.\n"));
+        recipients.ShouldBe((2, "The encrypted store failed its recipient check; nothing was sent.\n"));
         f.Variables.Clear();
-        await f.Expect("apply", 1, "The environment variable MASTER_REF is not set; nothing was sent.\n");
+        await f.Expect("apply", 2, "The environment variable MASTER_REF is not set; nothing was sent.\n");
     }
 
     [Fact]
@@ -183,12 +183,12 @@ public sealed class VaultwardenEdgeTests
     public async Task A_server_that_creates_nothing_is_reported_for_the_organization_and_for_the_collection()
     {
         using var f = new VaultwardenFixture { Rewrite = static (path, body) => path == "api/organizations" ? new JsonObject() : body };
-        await f.Expect("apply", 1, "CONVERGED account registered\nThe server did not confirm the declared state: The server created no organization.\n");
+        await f.Expect("apply", 2, "CONVERGED account registered\nThe server did not confirm the declared state: The server created no organization.\n");
         using var g = new VaultwardenFixture();
         var r9 = await g.Run("apply");
         r9.ExitCode.ShouldBe(0);
         g.Rewrite = (path, body) => path.EndsWith("/collections", StringComparison.Ordinal) && body is JsonObject { } obj && !obj.ContainsKey("data") ? new JsonObject() : body;
-        await g.Expect("apply", VaultwardenSites.With("collection: Shared", "collection: Other"), 1, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
+        await g.Expect("apply", VaultwardenSites.With("collection: Shared", "collection: Other"), 2, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public sealed class VaultwardenEdgeTests
         r11.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         f.Server.AddCollection(Cryptography.BitwardenEncString.EncryptText("Shared", key));
-        await f.Expect("plan", 1, "OK organization 'Home'\nThe server did not confirm the declared state: 2 collections share the declared name; delete the extras in the web vault, then run again.\n");
+        await f.Expect("plan", 2, "OK organization 'Home'\nThe server did not confirm the declared state: 2 collections share the declared name; delete the extras in the web vault, then run again.\n");
     }
 
     [Fact]

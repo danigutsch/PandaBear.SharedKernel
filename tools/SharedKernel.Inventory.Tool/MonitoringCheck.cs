@@ -27,8 +27,8 @@ internal sealed record MonitoringCheck(string Name, Uri Address, HttpStatusCode 
         new("standby-topic", new Uri(pair.StandbyNotifications, pair.Topic), HttpStatusCode.Forbidden, MonitoringExpectation.DeniedPublication)
     ];
 
-    /// <summary>Returns a redacted diagnostic on mismatch, and otherwise returns null.</summary>
-    internal async Task<string?> Verify(HttpClient client, MonitoringPair pair, TimeSpan timeout, CancellationToken token)
+    /// <summary>Sends the operation and judges the answer; the message names the operation and its address and is redacted.</summary>
+    internal async Task<SmokeVerdict> Verify(HttpClient client, MonitoringPair pair, TimeSpan timeout, CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(timeout);
@@ -37,10 +37,10 @@ internal sealed record MonitoringCheck(string Name, Uri Address, HttpStatusCode 
             using var response = await MonitoringRequest.Send(client, this, deadline.Token).ConfigureAwait(false);
             if (response.StatusCode != Expected)
             {
-                return string.Create(CultureInfo.InvariantCulture, $"expected HTTP {(int)Expected}, received {(int)response.StatusCode}");
+                return Fail(string.Create(CultureInfo.InvariantCulture, $"expected HTTP {(int)Expected}, received {(int)response.StatusCode}"));
             }
 
-            return Expectation switch
+            var difference = Expectation switch
             {
                 MonitoringExpectation.AuthorizationRedirect => VerifyAuthorization(pair.AuthorizationEndpoint, response.Headers.Location),
                 MonitoringExpectation.HealthyNotification => await CheckJson(response.Content, "healthy", JsonValueKind.True, deadline.Token).ConfigureAwait(false),
@@ -48,16 +48,19 @@ internal sealed record MonitoringCheck(string Name, Uri Address, HttpStatusCode 
                 MonitoringExpectation.ProtectedStandby => CheckHeaders(pair, response),
                 _ => null
             };
+            return difference is null ? SmokeVerdict.Pass($"{Name} {Address}") : Fail(difference);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            return "request timed out";
+            return SmokeVerdict.Unproven($"{Name} {Address} request timed out");
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException)
         {
-            return "the application response could not be read";
+            return SmokeVerdict.Unproven($"{Name} {Address} the application response could not be read");
         }
     }
+
+    private SmokeVerdict Fail(string difference) => SmokeVerdict.Fail($"{Name} {Address} {difference}");
 
     private static string? VerifyAuthorization(Uri expected, Uri? location)
     {

@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text.Json.Nodes;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -33,13 +34,13 @@ internal sealed class RecordRunOperator(Func<HttpMessageHandler>? openTransport 
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid apply-record declaration.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if ((lane is null) == (command.Count == 0))
         {
             await io.Error.WriteLineAsync("Give either --lane or the command that was run after --.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         lane ??= RecordRunLane.Of(command);
@@ -52,7 +53,7 @@ internal sealed class RecordRunOperator(Func<HttpMessageHandler>? openTransport 
         if (!RecordRunLane.Valid(lane) || exitCode is < 0 or > 255)
         {
             await io.Error.WriteLineAsync("The lane must be 1 to 64 letters, digits, '-', '_' or '.' and the exit code 0 to 255; nothing was recorded.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         return await Record(io, site, lane, exitCode, push, ct).ConfigureAwait(false);
@@ -70,7 +71,7 @@ internal sealed class RecordRunOperator(Func<HttpMessageHandler>? openTransport 
         catch (IOException)
         {
             await io.Error.WriteLineAsync("The state file cannot be written; nothing was recorded or pushed.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var outcome = "skipped";

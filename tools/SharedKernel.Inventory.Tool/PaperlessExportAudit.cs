@@ -22,7 +22,7 @@ internal static class PaperlessExportAudit
             using var metadata = JsonDocument.Parse(metadataBytes);
             if (!MatchesFormat(metadata.RootElement))
             {
-                return Result.Error("The native version or export encryption metadata disagreed with the qualified profile.");
+                return Result.Conflict("The native version or export encryption metadata disagreed with the qualified profile.");
             }
 
             await VerifiedArtifact.Verify(root, "manifest.json", manifestDigest, token).ConfigureAwait(false);
@@ -34,7 +34,7 @@ internal static class PaperlessExportAudit
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or JsonException or KeyNotFoundException or ArgumentException or FormatException)
         {
-            return Result.Error("The native export could not be verified against its retained evidence.");
+            return Result.Conflict("The native export could not be verified against its retained evidence.");
         }
     }
 
@@ -62,7 +62,7 @@ internal static class PaperlessExportAudit
             var id = entry.GetProperty("pk").GetInt32();
             if (id < 1 || !found.Add(id) || found.Count > expectedCount)
             {
-                return Result.Error("The native manifest contains unexpected document identities.");
+                return Result.Conflict("The native manifest contains unexpected document identities.");
             }
 
             var fields = entry.GetProperty("fields");
@@ -81,6 +81,6 @@ internal static class PaperlessExportAudit
             }
         }
 
-        return witnessed && found.Count == expectedCount ? Result.Ok() : Result.Error("The retained original or source count disagreed with the export.");
+        return witnessed && found.Count == expectedCount ? Result.Ok() : Result.Conflict("The retained original or source count disagreed with the export.");
     }
 }

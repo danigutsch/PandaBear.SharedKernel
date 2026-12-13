@@ -1,11 +1,12 @@
 using System.CommandLine;
 using System.Globalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Asserts that a restored ntfy auth database still authenticates the declared devices: every device that the declaration says reads the topic on the server is present, not tombstoned,
-/// has a surviving password hash and holds a read grant on the topic. It never writes and prints only declared names. Exit codes: 0 proven, 1 anything else.
+/// has a surviving password hash and holds a read grant on the topic. It never writes and prints only declared names. Exit codes: 0 proven, 1 not restored as declared, 2 the declaration was refused or names no device for the topic.
 /// </summary>
 internal static class NtfyRestoreOperator
 {
@@ -26,30 +27,31 @@ internal static class NtfyRestoreOperator
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync(InputFailure.Message("ntfy declaration", ex).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var devices = declared.Devices.Where(device => device.Reads.Any(read => read.Server == server && read.Topic == topic)).Select(static device => device.Name).ToArray();
         if (devices.Length == 0)
         {
-            await io.Error.WriteLineAsync($"FAIL no declared device reads topic {topic} on server {server}: the drill would assert nothing about the device set and would pass on an empty database".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await io.Error.WriteLineAsync($"REFUSED no declared device reads topic {topic} on server {server}: the drill would assert nothing about the device set and would pass on an empty database".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         var read = NtfyAuthDatabase.Read(database);
         var failures = read.Snapshot is { } snapshot ? NtfyRestoreChecker.Failures(snapshot, devices, topic) : [$"the restored database: {read.Failure}"];
+        var report = new SmokeReport(io, ct);
         foreach (var failure in failures)
         {
-            await io.Error.WriteLineAsync($"FAIL {failure}".AsMemory(), ct).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Fail(failure)).ConfigureAwait(false);
         }
 
-        if (failures.Count > 0)
+        if (report.Failed)
         {
-            return 1;
+            return report.ExitCode;
         }
 
         var count = devices.Length.ToString(CultureInfo.InvariantCulture);
-        await io.Output.WriteLineAsync($"OK {count} device user(s) restored with a read grant on {topic}: {string.Join(", ", devices)} ({read.Snapshot!.Users.Count.ToString(CultureInfo.InvariantCulture)} user(s) in the database)".AsMemory(), ct).ConfigureAwait(false);
-        return 0;
+        await report.Add(SmokeVerdict.Pass($"{count} device user(s) restored with a read grant on {topic}: {string.Join(", ", devices)} ({read.Snapshot!.Users.Count.ToString(CultureInfo.InvariantCulture)} user(s) in the database)")).ConfigureAwait(false);
+        return report.ExitCode;
     }
 }

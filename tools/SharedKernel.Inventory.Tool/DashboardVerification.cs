@@ -2,6 +2,7 @@ using System.Text.Json;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 using SharedKernel.Results;
 using SharedKernel.VictoriaMetrics;
 
@@ -23,14 +24,14 @@ internal sealed class DashboardVerification(TextWriter output, TextWriter error)
         if (service.Dashboards is not { } source || service.Scrape is not { } scrape)
         {
             Failure("Declare the provisioned dashboard directory and native scrape configuration.");
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var catalog = await MetricDashboardFiles.Read(root, source, scrape.Config, token).ConfigureAwait(false);
         if (catalog.IsFailure)
         {
             Failure(catalog.ErrorDetails.Detail);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         foreach (var (name, board) in catalog.Value)
@@ -39,7 +40,7 @@ internal sealed class DashboardVerification(TextWriter output, TextWriter error)
             {
                 if (!await Check(name, board.Window, target, source, query).ConfigureAwait(false))
                 {
-                    return 2;
+                    return ToolExitCodes.NoResult;
                 }
             }
         }

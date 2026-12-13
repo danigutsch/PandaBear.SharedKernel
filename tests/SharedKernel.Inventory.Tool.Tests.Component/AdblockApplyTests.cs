@@ -129,7 +129,7 @@ public sealed class AdblockApplyTests
         fixture.Server.Overrides.Clear();
         var retried = await fixture.Run("apply");
 
-        failed.Exit.ShouldBe(1);
+        failed.Exit.ShouldBe(2);
         failed.Error.ShouldNotContain("private upstream", StringComparison.Ordinal);
         failed.Report!.ShouldBeNull();
         retried.Exit.ShouldBe(0, retried.Error);
@@ -147,7 +147,7 @@ public sealed class AdblockApplyTests
         var stateAfterRefusal = (fixture.Server.Enabled, fixture.Server.Allowed.Count, fixture.Server.Blocked.Count);
         var retried = await fixture.Run("apply");
 
-        refused.Exit.ShouldBe(1);
+        refused.Exit.ShouldBe(2);
         stateAfterRefusal.ShouldBe((false, 0, 0));
         retried.Exit.ShouldBe(0, retried.Error);
     }

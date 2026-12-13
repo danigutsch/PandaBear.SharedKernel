@@ -40,7 +40,7 @@ public sealed class VaultwardenDeclarationTests
     {
         using var f = new VaultwardenFixture();
         var result = await f.Run("apply", VaultwardenFixture.Declaration.Replace(find, replace, StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         f.StoreReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
@@ -53,7 +53,7 @@ public sealed class VaultwardenDeclarationTests
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration.Replace("register: true", "register: true\n  maxMemoryMiB: 32", StringComparison.Ordinal).Replace("memoryMiB: 16", "memoryMiB: 64", StringComparison.Ordinal);
         var result = await f.Run("apply", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("outside the supported ranges", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -64,7 +64,7 @@ public sealed class VaultwardenDeclarationTests
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration[..VaultwardenFixture.Declaration.IndexOf("items:", StringComparison.Ordinal)] + "items: []\n";
         var result = await f.Run("plan", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("between 1 and 500", StringComparison.Ordinal);
     }
 
@@ -81,7 +81,7 @@ public sealed class VaultwardenDeclarationTests
     {
         using var f = new VaultwardenFixture();
         var result = await f.Run("plan", "version: 1\nunknown: [\n");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
 
@@ -91,7 +91,7 @@ public sealed class VaultwardenDeclarationTests
         using var f = new VaultwardenFixture();
         f.Variables.Clear();
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("MASTER_REF is not set", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -102,7 +102,7 @@ public sealed class VaultwardenDeclarationTests
         using var f = new VaultwardenFixture();
         f.Stored.Remove("app.sops.yaml#vault.beta");
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("item 'beta login'", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -112,7 +112,7 @@ public sealed class VaultwardenDeclarationTests
     {
         using var f = new VaultwardenFixture();
         f.Stored["app.sops.yaml#vault.alpha"] = string.Empty;
-        (await f.Run("apply")).ExitCode.ShouldBe(1);
+        (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
 
@@ -134,7 +134,7 @@ public sealed class VaultwardenDeclarationTests
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration.Replace("passwordRef: MASTER_REF", "passwordSecret: \"app.sops.yaml#vault.master\"", StringComparison.Ordinal);
         var result = await f.Run("apply", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("master password could not be read", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }

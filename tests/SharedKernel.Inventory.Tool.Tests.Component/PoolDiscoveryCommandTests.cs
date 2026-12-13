@@ -76,7 +76,7 @@ public sealed class PoolDiscoveryCommandTests
         }
 
         var result = await Resolve(site);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldNotBeEmpty();
     }
@@ -89,7 +89,7 @@ public sealed class PoolDiscoveryCommandTests
         disk["name"] = "primary";
         disk["pool"] = "archive";
         site["bootDisks"] = JsonNode.Parse("""["primary"]""");
-        (await Resolve(site)).ExitCode.ShouldBe(1);
+        (await Resolve(site)).ExitCode.ShouldBe(2);
 
         site["bootDisks"] = JsonNode.Parse("""["vdc"]""");
         (await Resolve(site)).ExitCode.ShouldBe(0);
@@ -103,7 +103,7 @@ public sealed class PoolDiscoveryCommandTests
     {
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         site["bootDisks"]![0] = name;
-        (await Resolve(site)).ExitCode.ShouldBe(1);
+        (await Resolve(site)).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class PoolDiscoveryCommandTests
         foreign["name"] = "other";
         site["active"]!.AsArray().Add(foreign);
         var result = await Resolve(site);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("multiple active pools", StringComparison.Ordinal);
     }
 
@@ -124,7 +124,7 @@ public sealed class PoolDiscoveryCommandTests
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         site["disks"]!.AsArray().Add(JsonNode.Parse("""{"devname":"vda","identifier":"another","serial":"third"}"""));
         var result = await Resolve(site);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("device", StringComparison.OrdinalIgnoreCase);
         result.Output.ShouldBe(string.Empty);
     }
@@ -157,7 +157,7 @@ public sealed class PoolDiscoveryCommandTests
         }
 
         var result = await Resolve(site);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);
     }
@@ -180,7 +180,7 @@ public sealed class PoolDiscoveryCommandTests
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         Set(site, field, json);
         var result = await Resolve(site);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);
     }
@@ -196,7 +196,7 @@ public sealed class PoolDiscoveryCommandTests
         site["active"] = new JsonArray();
         Set(site, "desired/0/topology/data/0/disk_identifiers/0", reference);
         var result = await Resolve(site);
-        result.ExitCode.ShouldBe(accepted ? 0 : 1);
+        result.ExitCode.ShouldBe(accepted ? 0 : 2);
         if (accepted)
         {
             var pool = JsonNode.Parse(result.Output)!["pools"]![0]!.AsObject();
@@ -226,7 +226,7 @@ public sealed class PoolDiscoveryCommandTests
         }
 
         var result = await Resolve(site);
-        result.ExitCode.ShouldBe(accepted ? 0 : 1);
+        result.ExitCode.ShouldBe(accepted ? 0 : 2);
         if (accepted)
         {
             var pool = JsonNode.Parse(result.Output)!["pools"]![0]!;
@@ -266,7 +266,7 @@ public sealed class PoolDiscoveryCommandTests
         }
 
         var result = await Resolve(site);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);
     }

@@ -17,7 +17,7 @@ public sealed class JellyfinCredentialTests
         f.Secrets["ADMIN_REF"] = "wrong-secret";
         f.Secrets.Remove("PREVIOUS_REF");
         var result = await f.Run(verb);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("refused the declared administrator credential", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.Network["KnownProxies"]!.AsArray().ShouldBeEmpty();
@@ -31,7 +31,7 @@ public sealed class JellyfinCredentialTests
         f.Converge();
         f.Server.Network["KnownProxies"] = new JsonArray();
         f.Secrets["ADMIN_REF"] = "wrong-secret";
-        (await f.Run("apply")).ExitCode.ShouldBe(1);
+        (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Secrets["ADMIN_REF"] = JellyfinFixture.AdminPassword;
         var retry = await f.Run("apply");
         retry.ExitCode.ShouldBe(0, retry.Output);
@@ -71,7 +71,7 @@ public sealed class JellyfinCredentialTests
         f.Converge();
         f.Server.User("keeper").Password = "something-else";
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.User("keeper").Password.ShouldBe("something-else");
     }
@@ -84,7 +84,7 @@ public sealed class JellyfinCredentialTests
         f.Server.User("keeper").Password = JellyfinFixture.PreviousPassword;
         f.Secrets.Remove("PREVIOUS_REF");
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Requests.Count(static request => request.Path == "/Users/AuthenticateByName").ShouldBe(1);
     }
 
@@ -95,7 +95,7 @@ public sealed class JellyfinCredentialTests
         f.Converge();
         f.Server.User("keeper").Password = "something-else";
         f.Secrets["PREVIOUS_REF"] = JellyfinFixture.AdminPassword;
-        (await f.Run("apply")).ExitCode.ShouldBe(1);
+        (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Server.Requests.Count(static request => request.Path == "/Users/AuthenticateByName").ShouldBe(1);
     }
 
@@ -107,7 +107,7 @@ public sealed class JellyfinCredentialTests
         f.Server.User("keeper").Password = JellyfinFixture.PreviousPassword;
         f.Server.IgnoreWrites = true;
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("refused the declared administrator credential", StringComparison.Ordinal);
     }
 

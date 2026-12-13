@@ -144,7 +144,7 @@ public sealed class VaultwardenSyncTests
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Server.AddCollection(f.Server.CollectionNames.ToList().ShouldHaveSingleItem());
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("2 collections share the declared name", StringComparison.Ordinal);
     }
 }

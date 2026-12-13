@@ -22,7 +22,7 @@ public sealed class DhcpShapeTests
 
         var result = await fixture.Run("verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Report.ShouldBeNull();
     }
 
@@ -39,7 +39,7 @@ public sealed class DhcpShapeTests
 
         var result = await fixture.Run("verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Report.ShouldBeNull();
     }
 
@@ -107,7 +107,7 @@ public sealed class DhcpShapeTests
 
         var result = await fixture.Run("summary", declaration);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
     }
 
     [Fact]
@@ -118,6 +118,6 @@ public sealed class DhcpShapeTests
 
         var result = await fixture.Run("summary", declaration);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
     }
 }

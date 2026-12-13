@@ -29,7 +29,7 @@ public sealed class DnsRecordValidationTests
 
         var result = await Invoke("dns-records", "summary", "--records", path);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBeEmpty();
         result.Error.ShouldContain("DNS declaration", StringComparison.Ordinal);
         result.Error.ShouldNotContain("workshop.test", StringComparison.Ordinal);

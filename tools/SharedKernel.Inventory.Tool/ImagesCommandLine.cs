@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -42,7 +43,7 @@ internal static class ImagesCommandLine
             if (!SmokeOptions.Valid(seconds))
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             return await worker.Run(parsed.InvocationConfiguration, new(action, parsed.GetRequiredValue(site), seconds, offline is not null && parsed.GetValue(offline), adopt is not null && parsed.GetValue(adopt)), ct).ConfigureAwait(false);

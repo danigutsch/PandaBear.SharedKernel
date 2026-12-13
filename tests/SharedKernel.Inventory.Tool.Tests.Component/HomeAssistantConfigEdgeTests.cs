@@ -23,7 +23,7 @@ public sealed class HomeAssistantConfigEdgeTests
         using var f = new HomeAssistantApplianceFixture();
         await HomeAssistantConfigSetup.Files(f);
         f.Appliance.Core.MalformedPending = true;
-        (await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -35,11 +35,11 @@ public sealed class HomeAssistantConfigEdgeTests
         var stage = new[] { "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json") };
 
         await File.WriteAllBytesAsync(Path.Join(f.ConfigDirectory, "broken.yaml"), [0xC3, 0x28], TestContext.Current.CancellationToken);
-        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(1);
+        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(2);
         File.Delete(Path.Join(f.ConfigDirectory, "broken.yaml"));
 
         await File.WriteAllTextAsync(Path.Join(f.ConfigDirectory, "large.yaml"), "large:\n  value: " + new string('x', 300_000) + "\n", TestContext.Current.CancellationToken);
-        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(1);
+        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(2);
         File.Delete(Path.Join(f.ConfigDirectory, "large.yaml"));
 
         foreach (var number in Enumerable.Range(0, 65))
@@ -47,7 +47,7 @@ public sealed class HomeAssistantConfigEdgeTests
             await File.WriteAllTextAsync(Path.Join(f.ConfigDirectory, $"key{number}.yaml"), $"key{number}:\n", TestContext.Current.CancellationToken);
         }
 
-        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(1);
+        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -58,9 +58,9 @@ public sealed class HomeAssistantConfigEdgeTests
         var large = await HomeAssistantConfigSetup.Appliance(f, "# " + new string('x', 1_100_000) + "\n");
         var declaration = HomeAssistantConfigSetup.Declaration(f);
         var staged = await f.Run("config", "stage", declaration, false, "--current", large, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
-        staged.ExitCode.ShouldBe(1);
+        staged.ExitCode.ShouldBe(2);
         staged.Output.ShouldContain("exceeds the input limit", StringComparison.Ordinal);
-        (await f.Run("config", "plan", declaration, false, "--appliance-configuration", large)).ExitCode.ShouldBe(1);
+        (await f.Run("config", "plan", declaration, false, "--appliance-configuration", large)).ExitCode.ShouldBe(2);
         File.Exists(f.Scratch("staged.yaml")).ShouldBeFalse();
     }
 
@@ -69,7 +69,7 @@ public sealed class HomeAssistantConfigEdgeTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var result = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
 
@@ -102,7 +102,7 @@ public sealed class HomeAssistantConfigEdgeTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var result = await f.Run("config", "check", f.Declaration(null, null, section));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
         Encoding.UTF8.GetByteCount(result.Output).ShouldBeLessThan(200);
     }

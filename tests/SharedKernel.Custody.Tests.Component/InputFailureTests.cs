@@ -43,7 +43,7 @@ public sealed class InputFailureTests
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         var code = await InputFailure.Report(new InvocationConfiguration { Output = output, Error = error }, "thing", exception, TestContext.Current.CancellationToken);
-        code.ShouldBe(1);
+        code.ShouldBe(2);
         error.ToString().Trim().ShouldBe(expected);
         output.ToString().ShouldBeEmpty();
     }

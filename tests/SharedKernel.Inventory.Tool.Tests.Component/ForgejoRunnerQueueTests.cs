@@ -65,7 +65,7 @@ public sealed class ForgejoRunnerQueueTests
 
         var result = await ForgejoRunnerSteps.Queue(f, refuse: true);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK the forge has no job", StringComparison.Ordinal);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
@@ -77,7 +77,7 @@ public sealed class ForgejoRunnerQueueTests
 
         var wrong = await ForgejoRunnerSteps.Queue(f, refuse: false, token: "wrong-token");
 
-        wrong.ExitCode.ShouldBe(1);
+        wrong.ExitCode.ShouldBe(2);
         wrong.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
     }
 }

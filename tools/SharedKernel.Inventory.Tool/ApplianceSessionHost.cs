@@ -1,6 +1,7 @@
 using System.Net.WebSockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -33,7 +34,7 @@ internal static class ApplianceSessionHost
                 await ApplianceControllerPipe.Write(output, reply, operation.Token).ConfigureAwait(false);
                 if (reply["error"]?.GetValue<string>() == "authentication")
                 {
-                    return 1;
+                    return ToolExitCodes.NoResult;
                 }
             }
 
@@ -50,7 +51,7 @@ internal static class ApplianceSessionHost
                 await ApplianceControllerPipe.Write(output, ApplianceSessionProtocol.Failure(error is OperationCanceledException ? "timeout" : "transport"), reporting.Token).ConfigureAwait(false);
             }
 
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

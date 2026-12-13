@@ -66,7 +66,7 @@ public sealed class PostgresTlsStoreTests
 
         var result = flaw == "no-custody" ? await f.MintWithoutCredentials(destination) : await f.MintInto(store, destination);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
         store.Sops.Set.ShouldBeEmpty();
     }
@@ -132,7 +132,7 @@ public sealed class PostgresTlsStoreTests
 
         var result = await f.VerifyFromStore(store, source);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
     }
 

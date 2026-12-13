@@ -1,13 +1,14 @@
 using System.CommandLine;
 using System.Text;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Renders a registry reference between two marker lines of a document. The declaration, the registry and the document are all read and the rendering is
 /// complete before anything is written, and only the lines between the markers change. Exit codes: 0 the block is current (or was just written),
-/// 1 the block is stale under <c>verify</c>, or anything could not be read or rendered.
+/// 1 the block is stale under <c>verify</c>, 2 something could not be read or rendered.
 /// </summary>
 internal static class SecretsDocOperator
 {
@@ -28,13 +29,13 @@ internal static class SecretsDocOperator
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync(InputFailure.Message("secrets declaration", ex).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (site.Document is not { } section)
         {
             await io.Error.WriteLineAsync("The declaration has no document section, so nothing is rendered.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -47,7 +48,7 @@ internal static class SecretsDocOperator
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException)
         {
             await io.Error.WriteLineAsync((ex is UnauthorizedAccessException ? "Registry reference failed: access was denied." : "Registry reference failed: " + ex.Message).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

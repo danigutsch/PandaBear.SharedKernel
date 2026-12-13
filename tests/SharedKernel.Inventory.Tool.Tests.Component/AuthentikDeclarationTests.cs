@@ -52,7 +52,7 @@ public sealed class AuthentikDeclarationTests
         data.ShouldNotBe(AuthentikFixture.Declaration);
         foreach (var group in new[] { "audit", "blueprints" })
         {
-            (await f.Run(group, group == "audit" ? "verify" : "apply", data)).ExitCode.ShouldBe(1);
+            (await f.Run(group, group == "audit" ? "verify" : "apply", data)).ExitCode.ShouldBe(2);
         }
 
         f.SecretReads.ShouldBe(0);
@@ -77,7 +77,7 @@ public sealed class AuthentikDeclarationTests
         using var f = new AuthentikFixture();
         var huge = AuthentikFixture.Declaration + "\n# " + new string('x', 300_000);
         var result = await f.Run("audit", "verify", huge);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }

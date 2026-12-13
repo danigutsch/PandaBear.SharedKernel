@@ -1,11 +1,12 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Decides where each service runs from a declared set of facts, by gates in a fixed order, and fails every service that is declared somewhere its facts
 /// do not put it. It reads one declaration file and nothing else: no network and no credential. Exit codes: 0 everything agrees or a single answer was given,
-/// 1 a failure, a refusal or an invalid declaration.
+/// 1 a service is not where its facts put it, 2 a refusal or an invalid declaration.
 /// </summary>
 internal static class PlacementOperator
 {
@@ -19,7 +20,7 @@ internal static class PlacementOperator
     {
         if (await Load(io, site, mode, ct).ConfigureAwait(false) is not { } loaded)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var (declaration, resolved) = loaded;
@@ -40,7 +41,7 @@ internal static class PlacementOperator
     {
         if (await Load(io, site, mode, ct).ConfigureAwait(false) is not { } loaded)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var (declaration, resolved) = loaded;
@@ -48,14 +49,14 @@ internal static class PlacementOperator
         if (!declaration.Facts.TryGetValue(service, out var row))
         {
             await Refuse(io, $"{PlacementText.Clean(service)}: no placement facts. State them in the facts section of the declaration - the workflow answers from facts or not at all.", ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var decision = PlacementDecision.Of(row, declaration.Hosts, resolved);
         if (decision.Refusal is not null)
         {
             await Refuse(io, decision.Refusal, ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var chosen = decision.Chosen!;

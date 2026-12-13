@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -30,27 +31,27 @@ internal sealed class OpenCloudMintOperator(OpenCloudHost host)
         var site = await OpenCloudTokenCommand.Declaration(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var deadline = OpenCloudNames.Deadline(seconds);
         if (!OpenCloudNames.IsUser(user) || !site.Roster.Contains(user, StringComparer.Ordinal) || deadline is null)
         {
             await OpenCloudHost.Refuse(io, "Supply an account from the declared roster and a positive, finite per-request timeout.", ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var unusable = destination.Problem ?? await destination.Preflight(ct).ConfigureAwait(false);
         if (unusable is not null)
         {
             await OpenCloudHost.Refuse(io, unusable, ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var session = await OpenCloudTokenCommand.Open(host, io, site, deadline.Value, ct).ConfigureAwait(false);
         if (session is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         using (session)

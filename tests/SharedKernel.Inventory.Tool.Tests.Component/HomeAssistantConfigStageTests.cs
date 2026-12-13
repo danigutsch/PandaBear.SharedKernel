@@ -48,7 +48,7 @@ public sealed class HomeAssistantConfigStageTests
         await HomeAssistantConfigSetup.Files(f);
         var current = await HomeAssistantConfigSetup.Appliance(f, HomeAssistantConfigSetup.Stock + "recorder:\n  purge_keep_days: 2\n");
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--current", current, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("`recorder:`", StringComparison.Ordinal);
         File.Exists(f.Scratch("staged.yaml")).ShouldBeFalse();
     }
@@ -60,7 +60,7 @@ public sealed class HomeAssistantConfigStageTests
         Directory.CreateDirectory(f.ConfigDirectory);
         await File.WriteAllTextAsync(Path.Join(f.ConfigDirectory, "recorder.yaml"), HomeAssistantApplianceFixture.RecorderYaml, TestContext.Current.CancellationToken);
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("http.yaml is missing", StringComparison.Ordinal);
     }
 
@@ -75,7 +75,7 @@ public sealed class HomeAssistantConfigStageTests
         using var f = new HomeAssistantApplianceFixture();
         await HomeAssistantConfigSetup.Files(f, http);
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no `http:` mapping", StringComparison.Ordinal);
     }
 
@@ -85,7 +85,7 @@ public sealed class HomeAssistantConfigStageTests
         using var f = new HomeAssistantApplianceFixture();
         await HomeAssistantConfigSetup.Files(f, recorder: null);
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("No Home Assistant configuration files were supplied.", StringComparison.Ordinal);
     }
 
@@ -99,7 +99,7 @@ public sealed class HomeAssistantConfigStageTests
         using var f = new HomeAssistantApplianceFixture();
         await HomeAssistantConfigSetup.Files(f, http);
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
     }
 
     [Fact]

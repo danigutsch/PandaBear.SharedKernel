@@ -35,7 +35,7 @@ public sealed class DhcpDeclarationTests
 
         var result = await fixture.Run("apply", declaration);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid Technitium DHCP declaration", StringComparison.Ordinal);
         fixture.Reads.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
@@ -50,7 +50,7 @@ public sealed class DhcpDeclarationTests
 
         var result = await fixture.Run("summary", declaration);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class DhcpDeclarationTests
         using var fixture = new DhcpFixture();
         var result = await fixture.Run("summary", "");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 

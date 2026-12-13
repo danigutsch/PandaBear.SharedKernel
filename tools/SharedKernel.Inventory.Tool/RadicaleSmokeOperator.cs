@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -17,14 +18,14 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned declaration of the Radicale origin, the shared collection, its link and canary, the collections of every home and the accounts.");
         var timeout = SmokeOptions.Timeout();
-        var smoke = new Command("smoke", "Prove through the ingress that anonymous access is refused, discovery is Radicale's own redirect and every declared account reads its collections and the shared canary. Makes no change; exits 1 on any failure.") { site, timeout };
+        var smoke = new Command("smoke", "Prove through the ingress that anonymous access is refused, discovery is Radicale's own redirect and every declared account reads its collections and the shared canary. Makes no change; exits 1 when a check failed and 2 when one could not be proven.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>
         {
             var seconds = parsed.GetValue(timeout);
             if (!SmokeOptions.Valid(seconds))
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             return await worker.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), seconds, ct).ConfigureAwait(false);
@@ -37,7 +38,7 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         using var handler = (openTransport ?? OperatorHttp.Handler)();
@@ -55,7 +56,7 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
             }
             else
             {
-                await report.Add(SmokeVerdict.Fail($"UNPROVEN: the {account.User} login was never tested: the variable {account.PasswordReference} is not set or is a placeholder")).ConfigureAwait(false);
+                await report.Add(SmokeVerdict.Unproven($"the {account.User} login was never tested: the variable {account.PasswordReference} is not set or is a placeholder")).ConfigureAwait(false);
             }
         }
 

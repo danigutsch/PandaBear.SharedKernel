@@ -27,7 +27,7 @@ public sealed partial class RecoveryDeclarationTests
         var declaration = Regex.Replace(RecoveryFixture.Declaration, $@"^\s+{key}: .*\n?", string.Empty, RegexOptions.Multiline | RegexOptions.NonBacktracking);
         declaration.ShouldNotBe(RecoveryFixture.Declaration);
         var result = await f.Run(service, declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldStartWith("Invalid recovery declaration: ", StringComparison.Ordinal);
         (f.SecretReads, f.Transports).ShouldBe((0, 0));
     }
@@ -83,7 +83,7 @@ public sealed partial class RecoveryDeclarationTests
             ? RecoveryFixture.Declaration.Replace("server: https://auth.test", "server: https://auth.test\n  address: 0.0.0.0", StringComparison.Ordinal)
             : Regex.Replace(RecoveryFixture.Declaration, $@"^(\s+){key}: .*$", $"$1{replacement}", RegexOptions.Multiline | RegexOptions.NonBacktracking);
         var result = await f.Run(service, declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid recovery declaration: " + message, StringComparison.Ordinal);
         (f.SecretReads, f.Transports).ShouldBe((0, 0));
     }
@@ -105,7 +105,7 @@ public sealed partial class RecoveryDeclarationTests
     {
         using var f = new RecoveryFixture();
         var result = await f.Run("authentik", missing: true, timeout: null);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe("Invalid recovery declaration.");
         f.Transports.ShouldBe(0);
     }
@@ -143,7 +143,7 @@ public sealed partial class RecoveryDeclarationTests
         using var verify = new InvariantStringWriter();
         await root.Parse(["recovery", "verify", "--help"]).InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = verify }, TestContext.Current.CancellationToken);
         foreach (var text in new[] { "Private versioned declaration of the existing test identities and data that are read.", "The recovered service to read: authentik or vaultwarden. OpenCloud is read by 'opencloud restore verify'.",
-            "Deadline in seconds for each request.", "Read the declared test identity and data through the recovered service. Provisions nothing; exits 1 on any failure." })
+            "Deadline in seconds for each request.", "Read the declared test identity and data through the recovered service. Provisions nothing; exits 1 when a check failed and 2 when one could not be proven." })
         {
             verify.ToString().ShouldContain(text, StringComparison.Ordinal);
         }

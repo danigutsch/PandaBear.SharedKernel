@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class HomeAssistantReconciliation(HomeAssistantApi api, HomeAssistantSite site, Func<HomeAssistantSite, string, bool, CancellationToken, Task> owner)
 {
     /// <summary>Reads the appliance, reports pending work and, for <c>apply</c>, completes and independently confirms it.</summary>
-    /// <exception cref="InvalidDataException">The fresh owner readback still shows pending onboarding or location drift.</exception>
+    /// <exception cref="ReadbackMismatchException">The fresh owner readback still shows pending onboarding or location drift.</exception>
     internal async Task<int> Execute(TextWriter output, string password, string verb, CancellationToken ct)
     {
         var pending = await api.Pending(ct).ConfigureAwait(false);
@@ -45,7 +45,7 @@ internal sealed class HomeAssistantReconciliation(HomeAssistantApi api, HomeAssi
         var remaining = await api.Pending(ct).ConfigureAwait(false);
         if (remaining?.Count > 0 || (await Drift(api, site.Location, readback, remaining is null, ct).ConfigureAwait(false)).Length > 0)
         {
-            throw new InvalidDataException("Independent owner readback did not confirm the change.");
+            throw new ReadbackMismatchException("Independent owner readback did not confirm the change.");
         }
 
         await output.WriteLineAsync("Onboarding and location verified.".AsMemory(), ct).ConfigureAwait(false);

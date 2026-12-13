@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -24,16 +25,16 @@ internal static class AuthentikLinksOperator
         var unknown = names.Where(name => declaration.Members.All(person => person.Username != name)).ToArray();
         if (unknown.Length > 0)
         {
-            await output.WriteLineAsync($"FAIL not declared: {string.Join(", ", unknown)}".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await output.WriteLineAsync($"REFUSED not declared: {string.Join(", ", unknown)}".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         var live = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).ToDictionary(static account => account.Username, static account => account.Pk, StringComparer.Ordinal);
         var absent = names.Where(name => !live.ContainsKey(name)).ToArray();
         if (absent.Length > 0)
         {
-            await output.WriteLineAsync($"FAIL declared but not in Authentik, run apply first: {string.Join(", ", absent)}".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await output.WriteLineAsync($"REFUSED declared but not in Authentik, run apply first: {string.Join(", ", absent)}".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         var links = new Dictionary<string, string>(StringComparer.Ordinal);

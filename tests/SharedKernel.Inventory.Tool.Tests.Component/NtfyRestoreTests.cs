@@ -236,7 +236,7 @@ public sealed class NtfyRestoreTests
 
         var run = await db.Verify(topic: "unknown-topic");
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("the drill would assert nothing", StringComparison.Ordinal);
     }
 
@@ -248,7 +248,7 @@ public sealed class NtfyRestoreTests
 
         var run = await db.Verify(NtfyAuthFile.Declaration.Replace("version: 1", "version: 2", StringComparison.Ordinal));
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldBe("Invalid ntfy declaration: Only version 1 is supported.\n");
     }
 
@@ -260,7 +260,7 @@ public sealed class NtfyRestoreTests
 
         var run = await InventoryCommandHarness.Invoke(["ntfy", "restore", "verify", "--site", db.PathOf("absent.yml"), "--database", db.Database, "--topic", "alerts"]);
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldBe("Invalid ntfy declaration.\n");
     }
 }

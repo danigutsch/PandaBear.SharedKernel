@@ -91,7 +91,7 @@ public sealed class MetricsTokenVerdictTests
 
         var result = await fixture.Mint(output: fixture.InDirectory("."));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldBe("Supply a new output file in an existing directory; an existing file is never replaced.\n");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -115,7 +115,7 @@ public sealed class MetricsTokenVerdictTests
 
         var result = await fixture.Mint();
 
-        result.Error.ShouldBe("FAIL User 'metrics' exists and its password was never kept. Delete it in the administration console and run again.\n");
+        result.Error.ShouldBe("REFUSED User 'metrics' exists and its password was never kept. Delete it in the administration console and run again.\n");
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class MetricsTokenVerdictTests
 
         var result = await fixture.Verify("fixture-unknown");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldNotBeEmpty();
     }
@@ -163,7 +163,7 @@ public sealed class MetricsTokenVerdictTests
 
         var result = await fixture.MintWith();
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
     }
 

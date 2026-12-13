@@ -26,8 +26,8 @@ public sealed class AuthentikPeopleLinksTests
         using var f = new AuthentikPeopleFixture();
         f.SeedConverged();
         var result = await f.Run("links", extra: ["--person", "root", "--links-file", f.PathOf("links.txt")]);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL not declared: root", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("REFUSED not declared: root", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
     }
 
@@ -36,7 +36,7 @@ public sealed class AuthentikPeopleLinksTests
     {
         using var f = new AuthentikPeopleFixture();
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("declared but not in Authentik, run apply first: alice", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
     }

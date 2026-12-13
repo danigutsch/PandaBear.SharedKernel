@@ -25,8 +25,8 @@ public sealed class PaperlessCommandTests
 
     [Theory]
     [InlineData("valid", 0)]
-    [InlineData("missing-site", 1)]
-    [InlineData("wrong-service", 1)]
+    [InlineData("missing-site", 2)]
+    [InlineData("wrong-service", 2)]
     [InlineData("wrong-digest", 1)]
     public async Task Reports_the_result_of_a_selected_archive_audit(string scenario, int exit)
     {

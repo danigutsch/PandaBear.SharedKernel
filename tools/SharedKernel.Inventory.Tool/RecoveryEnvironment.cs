@@ -22,6 +22,6 @@ internal sealed record RecoveryEnvironment(Func<Uri, IPAddress?, HttpMessageHand
     /// <param name="credentials">Each variable name with the value that was read.</param>
     internal static SmokeVerdict? Missing(params (string Reference, string? Value)[] credentials)
         => credentials.FirstOrDefault(static credential => credential.Value is null) is { Reference: { } name }
-            ? SmokeVerdict.Fail($"UNPROVEN: nothing was read: the variable {name} is not set or is a placeholder")
+            ? SmokeVerdict.Unproven($"nothing was read: the variable {name} is not set or is a placeholder")
             : null;
 }

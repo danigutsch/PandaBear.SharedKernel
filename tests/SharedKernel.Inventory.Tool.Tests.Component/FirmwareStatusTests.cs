@@ -161,7 +161,7 @@ public sealed class FirmwareStatusTests
     {
         var run = await Run(Roster(Device("a", Reading("1"))), "--today", today);
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldBe("--today is a date written yyyy-MM-dd.\n");
     }

@@ -97,7 +97,7 @@ public sealed class SnapshotPlanTests
     {
         var desired = Desired.Replace("\"lifetime_value\": 14", $"\"lifetime_value\": {value}", StringComparison.Ordinal);
         var result = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("A lifetime value must be a whole number.", StringComparison.Ordinal);
         result.Output.ShouldBeEmpty();
     }
@@ -117,7 +117,7 @@ public sealed class SnapshotPlanTests
     public async Task An_input_that_cannot_be_compared_is_refused_and_plan_prints_nothing(string payload, string message)
     {
         var result = await SnapshotInputs.Run("plan", payload);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Invalid snapshot input: " + message, StringComparison.Ordinal);
         result.Output.ShouldBeEmpty();
     }
@@ -127,7 +127,7 @@ public sealed class SnapshotPlanTests
     {
         (await SnapshotInputs.Run("plan", """{"version": 1, "desired": [], "live": []}""")).ExitCode.ShouldBe(0);
         var missing = await Invoke("storage", "snapshots", "plan", "--input", "private-absent.json");
-        missing.ExitCode.ShouldBe(1);
+        missing.ExitCode.ShouldBe(2);
         missing.Error.ShouldContain("Invalid snapshot input: The file cannot be read.", StringComparison.Ordinal);
         missing.Error.ShouldNotContain("private-absent", StringComparison.Ordinal);
     }

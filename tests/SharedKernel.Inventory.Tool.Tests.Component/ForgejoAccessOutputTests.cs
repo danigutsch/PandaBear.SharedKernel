@@ -38,7 +38,7 @@ public sealed class ForgejoAccessOutputTests
 
         var result = await f.Run("access", "apply");
 
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
     }

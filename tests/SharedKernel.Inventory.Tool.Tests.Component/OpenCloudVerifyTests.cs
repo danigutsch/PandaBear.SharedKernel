@@ -74,7 +74,7 @@ public sealed class OpenCloudVerifyTests
 
         var result = await fixture.Verify("alice", token);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("MISSING", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -89,7 +89,7 @@ public sealed class OpenCloudVerifyTests
 
         var result = await fixture.Verify(user, "token", reference: reference);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -101,7 +101,7 @@ public sealed class OpenCloudVerifyTests
 
         var result = await fixture.Run("token", "verify", "--site", await fixture.Write("bad.yml", "version: 2\n"), "--user", "alice", "--token-env", "OC_PROOF_TOKEN");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid OpenCloud token declaration", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }

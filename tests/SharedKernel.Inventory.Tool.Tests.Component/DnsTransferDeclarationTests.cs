@@ -37,7 +37,7 @@ public sealed class DnsTransferDeclarationTests
         var (oversized, output) = await DnsTransferDeclarationFixture.Describe(Document + "\n#" + new string('x', 1_048_576));
 
         valid.ShouldBe(0);
-        oversized.ShouldBe(1);
+        oversized.ShouldBe(2);
         output.ShouldBeEmpty();
     }
 
@@ -76,7 +76,7 @@ public sealed class DnsTransferDeclarationTests
         var (exit, output) = await DnsTransferDeclarationFixture.Describe(document);
 
         // Assert
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         output.ShouldBeEmpty();
     }
 }

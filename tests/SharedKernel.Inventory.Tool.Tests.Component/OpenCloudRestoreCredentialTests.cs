@@ -40,7 +40,7 @@ public sealed class OpenCloudRestoreCredentialTests
 
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("missing or unsafe", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -53,8 +53,8 @@ public sealed class OpenCloudRestoreCredentialTests
         var absent = await fixture.Verify(fixture.Declaration(token: fixture.InDirectory("absent.token")));
         var directory = await fixture.Verify(fixture.Declaration(token: Path.GetDirectoryName(fixture.TokenFile)!));
 
-        absent.Exit.ShouldBe(1);
-        directory.Exit.ShouldBe(1);
+        absent.Exit.ShouldBe(2);
+        directory.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -66,7 +66,7 @@ public sealed class OpenCloudRestoreCredentialTests
 
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -81,7 +81,7 @@ public sealed class OpenCloudRestoreCredentialTests
 
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("missing or unsafe", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -96,7 +96,7 @@ public sealed class OpenCloudRestoreCredentialTests
 
         var result = await fixture.Verify(fixture.Declaration(token: link));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("missing or unsafe", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }

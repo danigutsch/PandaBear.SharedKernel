@@ -33,7 +33,7 @@ public sealed class JellyfinTransportTests
     {
         using var f = new JellyfinFixture { Redirect = HttpStatusCode.Found };
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("status 302", StringComparison.Ordinal);
         result.Output.ShouldNotContain("elsewhere", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -50,7 +50,7 @@ public sealed class JellyfinTransportTests
         f.Server.Fail = status;
         f.Server.FailPath = path;
         var result = await f.Run("verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
     }
 
@@ -64,7 +64,7 @@ public sealed class JellyfinTransportTests
         f.Converge();
         f.Server.Garbage = garbage;
         var result = await f.Run("verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
 
@@ -75,7 +75,7 @@ public sealed class JellyfinTransportTests
         f.Converge();
         f.Server.OmitToken = true;
         var result = await f.Run("verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("returned no access token", StringComparison.Ordinal);
     }
 
@@ -85,7 +85,7 @@ public sealed class JellyfinTransportTests
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Garbage = "{\"Items\":[]}";
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
+        (await f.Run("verify")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class JellyfinTransportTests
         using var f = new JellyfinFixture();
         f.Server.Crash = (Exception)Activator.CreateInstance(kind, "connection to secret-host broke")!;
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ReplaceLineEndings("\n").ShouldBe("Jellyfin did not confirm the declared state.\n");
     }
 
@@ -130,9 +130,9 @@ public sealed class JellyfinTransportTests
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Garbage = new string('x', 5_000_000);
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
+        (await f.Run("verify")).ExitCode.ShouldBe(2);
         f.Server.Garbage = string.Empty;
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
+        (await f.Run("verify")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class JellyfinTransportTests
         using var f = new JellyfinFixture();
         f.Server.Crash = new HttpRequestException("refused");
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("(status 0)", StringComparison.Ordinal);
         result.Output.ShouldNotContain("refused", StringComparison.Ordinal);
     }

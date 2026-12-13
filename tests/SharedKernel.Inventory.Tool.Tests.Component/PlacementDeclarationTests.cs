@@ -31,7 +31,7 @@ public sealed class PlacementDeclarationTests
         {
             var run = await Run(Document(Row("svc", "{}"), mode: modeLine), verb);
 
-            run.ExitCode.ShouldBe(1);
+            run.ExitCode.ShouldBe(2);
             run.Output.ShouldBeEmpty();
             run.Error.ShouldContain($"mode must be one of ['constrained', 'unconstrained'], not {shown} (--mode overrides it for one run)", StringComparison.Ordinal);
         }
@@ -66,7 +66,7 @@ public sealed class PlacementDeclarationTests
     {
         var run = await Run(document, "check", "--mode", "constrained");
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldStartWith("Invalid placement declaration", StringComparison.Ordinal);
     }
@@ -78,7 +78,7 @@ public sealed class PlacementDeclarationTests
 
         var run = await InventoryCommandHarness.Invoke("placement", "check", "--site", Path.Join(directory.Path, "absent.yml"));
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldBe("Invalid placement declaration.\n");
     }
 }

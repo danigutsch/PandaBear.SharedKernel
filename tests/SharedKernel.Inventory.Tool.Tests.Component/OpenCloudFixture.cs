@@ -76,7 +76,7 @@ internal sealed class OpenCloudFixture : IDisposable
     {
         var result = await Mint("alice", declaration: declaration);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid OpenCloud token declaration", StringComparison.Ordinal);
         Reads.ShouldBeEmpty();
         Switch.Steps.ShouldBeEmpty();

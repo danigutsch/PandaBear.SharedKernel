@@ -10,10 +10,10 @@ public sealed class RecoveryBranchTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.UserInfoStatus = HttpStatusCode.Forbidden;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 403)", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 403)", StringComparison.Ordinal);
         f.Authentik.UserInfoStatus = null;
         f.Authentik.UserInfoUser = "someone-else";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the user-info answer does not name the signed-in identity", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -28,7 +28,7 @@ public sealed class RecoveryBranchTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.TokenBody = body;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the token request of client-one issued no access token and ID token (HTTP 200)", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 200)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -36,17 +36,17 @@ public sealed class RecoveryBranchTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.DiscoveryStatus = HttpStatusCode.NotFound;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.DiscoveryStatus = HttpStatusCode.OK;
         f.Authentik.TokenEndpoint = "https://auth.test/other/token/";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.TokenEndpoint = "https://auth.test/application/o/token/";
         f.Authentik.Issuer = "http://auth.test/application/o/app-one/";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.Issuer = "https://auth.test:8443/application/o/app-one/";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.Issuer = "not a uri";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -61,7 +61,7 @@ public sealed class RecoveryBranchTests
         f.Authentik.CallbackPath = path;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: app-one authorization did not end in a code at the registered callback with the original state", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL app-one authorization did not end in a code at the registered callback with the original state", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class RecoveryBranchTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.MeStatus = HttpStatusCode.InternalServerError;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the flow completed but the session identifies ''", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the flow completed but the session identifies ''", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -82,7 +82,7 @@ public sealed class RecoveryBranchTests
         using var f = new RecoveryFixture();
         f.Authentik.FlowRedirect = target;
         var result = await f.Run("authentik");
-        result.Output.ShouldContain("FAIL UNPROVEN: A request would have left the declared origin.", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -93,7 +93,7 @@ public sealed class RecoveryBranchTests
     {
         using var f = new RecoveryFixture();
         f.Vault.TokenBody = body;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the test account's API key was not accepted (HTTP 200)", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the test account's API key was not accepted (HTTP 200)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -112,10 +112,10 @@ public sealed class RecoveryBranchTests
     {
         using var f = new RecoveryFixture();
         f.Vault.NoAttachments = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
         f.Vault.NoAttachments = false;
         f.Vault.AttachmentWithoutUrl = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
     }
 
     [Fact]

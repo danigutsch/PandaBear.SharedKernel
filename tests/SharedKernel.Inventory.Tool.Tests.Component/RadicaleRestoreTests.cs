@@ -278,7 +278,7 @@ public sealed class RadicaleRestoreTests
 
         var run = await tree.VerifyWithLinks([name], RadicaleTree.Canary, "shared/family");
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("a link name is one file name", StringComparison.Ordinal);
     }
 
@@ -395,7 +395,7 @@ public sealed class RadicaleRestoreTests
 
         var run = await tree.Verify(RadicaleTree.Canary, expected);
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldStartWith("The canary UID and each expected collection must be nonempty text", StringComparison.Ordinal);
     }
@@ -409,7 +409,7 @@ public sealed class RadicaleRestoreTests
 
         var run = await tree.Verify(canary);
 
-        run.ExitCode.ShouldBe(1);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldStartWith("The canary UID", StringComparison.Ordinal);
     }
 

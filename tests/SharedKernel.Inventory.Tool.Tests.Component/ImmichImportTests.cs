@@ -128,7 +128,7 @@ public sealed class ImmichImportTests
         ImmichImportFiles.Camera(f);
         await File.WriteAllBytesAsync(Path.Join(f.Source, "DCIM", "huge.jpg"), new byte[1_048_577], TestContext.Current.CancellationToken);
         var result = await ImmichImportFiles.Import(f, execute: true, declaration: ImmichDeclarations.Replace("deviceId: test-device", "deviceId: test-device\n  maxFileMiB: 1"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Refusing: 1 file(s) exceed the declared size limit, for example DCIM/huge.jpg. Nothing was uploaded.", StringComparison.Ordinal);
         f.Server.Uploads.ShouldBeEmpty();
     }
@@ -164,7 +164,7 @@ public sealed class ImmichImportTests
         f.Server.Fail("POST", "assets", HttpStatusCode.InternalServerError);
         var before = ImmichSourceFiles.Snapshot(f.Source);
         var result = await ImmichImportFiles.Import(f, execute: true);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Immich did not confirm the declared state (HTTP 500)", StringComparison.Ordinal);
         f.Server.Logouts.ShouldBe(f.Server.Logins);
         ImmichSourceFiles.Snapshot(f.Source).ShouldBe(before);
@@ -178,7 +178,7 @@ public sealed class ImmichImportTests
         ImmichImportFiles.Camera(f);
         f.Server.AfterUpload = count => f.Stop.Cancel();
         var interrupted = await ImmichImportFiles.Import(f, execute: true);
-        interrupted.ExitCode.ShouldBe(130);
+        interrupted.ExitCode.ShouldBe(1);
         interrupted.Output.ShouldContain("Stopped. The import is resumable", StringComparison.Ordinal);
         f.Server.Logouts.ShouldBe(f.Server.Logins);
         f.Server.Assets.Count.ShouldBe(1);
@@ -216,7 +216,7 @@ public sealed class ImmichImportTests
         using var f = new ImmichFixture();
         ImmichImportFiles.Camera(f);
         var result = await ImmichImportFiles.Import(f, execute: false, declaration: ImmichDeclarations.WithoutPhotos);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("needs a photos section with apiKeyRef and email", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -234,7 +234,7 @@ public sealed class ImmichImportTests
         ImmichImportFiles.Camera(f);
         f.Server.Replace(path, body);
         var result = await ImmichImportFiles.Import(f, execute: true);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Uploads.ShouldBeEmpty();
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }

@@ -96,7 +96,7 @@ public sealed class GeneratorEscapingTests
 
         var run = await fixture.Run("profile", "dav", "--person", "ben");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         fixture.Exists("tmp/ben.mobileconfig").ShouldBeFalse();
     }
 }

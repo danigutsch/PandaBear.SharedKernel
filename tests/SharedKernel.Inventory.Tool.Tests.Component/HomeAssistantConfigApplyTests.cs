@@ -44,7 +44,7 @@ public sealed class HomeAssistantConfigApplyTests
         await HomeAssistantConfigSetup.Files(f);
         f.Appliance.Core.ConfigurationValid = false;
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Nothing was changed: Home Assistant reports an invalid configuration.", StringComparison.Ordinal);
         f.Appliance.Core.Staged.ShouldBeEmpty();
         f.Appliance.Core.RestartCalls.ShouldBe(0);
@@ -52,7 +52,7 @@ public sealed class HomeAssistantConfigApplyTests
 
         // Not even a requested restart gets past an appliance that rejects what it holds.
         var restart = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f), false, "--restart");
-        restart.ExitCode.ShouldBe(1);
+        restart.ExitCode.ShouldBe(2);
         f.Appliance.Core.RestartCalls.ShouldBe(0);
     }
 
@@ -62,9 +62,9 @@ public sealed class HomeAssistantConfigApplyTests
         using var f = new HomeAssistantApplianceFixture();
         await HomeAssistantConfigSetup.Files(f);
         f.Secrets["ADMIN_CREDENTIAL"] = "synthetic-wrong";
-        (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
         f.Secrets.Remove("OWNER_CREDENTIAL");
-        (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
         f.Appliance.Core.Staged.ShouldBeEmpty();
         f.Appliance.Commands.ShouldNotContain("http/config/configure");
 
@@ -114,7 +114,7 @@ public sealed class HomeAssistantConfigApplyTests
         HomeAssistantConfigSetup.InStep(f.Appliance.Core);
         f.Appliance.Core.RestartIgnored = true;
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f), false, "--restart");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("never stopped answering", StringComparison.Ordinal);
         f.Appliance.Core.RestartCalls.ShouldBe(1);
     }
@@ -127,7 +127,7 @@ public sealed class HomeAssistantConfigApplyTests
         HomeAssistantConfigSetup.InStep(f.Appliance.Core);
         f.Appliance.Core.DownProbes = int.MaxValue;
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f, ingress: false), false, "--restart");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class HomeAssistantConfigApplyTests
         HomeAssistantConfigSetup.InStep(f.Appliance.Core);
         f.Appliance.Replacements["POST /api/services/homeassistant/restart"] = (500, "{}");
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f), false, "--restart");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("refused to restart", StringComparison.Ordinal);
     }
 
@@ -178,7 +178,7 @@ public sealed class HomeAssistantConfigApplyTests
         var declaration = HomeAssistantConfigSetup.Declaration(f);
         var stale = await HomeAssistantConfigSetup.Appliance(f, HomeAssistantConfigSetup.Stock);
         var blocked = await f.Run("config", "apply", declaration, false, "--appliance-configuration", stale);
-        blocked.ExitCode.ShouldBe(1);
+        blocked.ExitCode.ShouldBe(2);
         blocked.Output.ShouldContain("this tool cannot write that file", StringComparison.Ordinal);
         f.Appliance.Core.Staged.ShouldBeEmpty();
         f.Appliance.Core.RestartCalls.ShouldBe(0);
@@ -197,7 +197,7 @@ public sealed class HomeAssistantConfigApplyTests
         await HomeAssistantConfigSetup.Files(f);
         f.Appliance.Refused.Add("http/config/configure");
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Appliance.Core.Pending.ShouldBeNull();
         f.Appliance.Core.RestartCalls.ShouldBe(0);
     }

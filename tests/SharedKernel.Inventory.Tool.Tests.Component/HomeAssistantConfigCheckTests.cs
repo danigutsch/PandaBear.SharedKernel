@@ -24,10 +24,10 @@ public sealed class HomeAssistantConfigCheckTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Secrets["ADMIN_CREDENTIAL"] = "synthetic-wrong";
-        (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
         f.Secrets.Remove("ADMIN_CREDENTIAL");
         f.Appliance.Requests.Clear();
-        (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
 
@@ -36,9 +36,9 @@ public sealed class HomeAssistantConfigCheckTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Replacements["POST /api/config/core/check_config"] = (200, """{"result":"maybe"}""");
-        (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
         f.Appliance.Replacements["POST /api/config/core/check_config"] = (200, "{}");
-        (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class HomeAssistantConfigCheckTests
         await HomeAssistantConfigSetup.Files(f);
         var clash = await HomeAssistantConfigSetup.Appliance(f, HomeAssistantConfigSetup.Stock + "recorder:\n  purge_keep_days: 2\n");
         var plan = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f), false, "--appliance-configuration", clash);
-        plan.ExitCode.ShouldBe(1);
+        plan.ExitCode.ShouldBe(2);
         plan.Output.ShouldContain("`recorder:`", StringComparison.Ordinal);
     }
 
@@ -106,7 +106,7 @@ public sealed class HomeAssistantConfigCheckTests
         foreach (var verb in new[] { "plan", "verify", "apply" })
         {
             var result = await f.Run("config", verb, HomeAssistantConfigSetup.Declaration(f));
-            result.ExitCode.ShouldBe(1);
+            result.ExitCode.ShouldBe(2);
             result.Output.ShouldContain("gateway could not reach the appliance", StringComparison.Ordinal);
         }
 
@@ -123,10 +123,10 @@ public sealed class HomeAssistantConfigCheckTests
         using var f = new HomeAssistantApplianceFixture();
         await HomeAssistantConfigSetup.Files(f);
         f.Appliance.Core.MalformedStore = true;
-        (await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
         f.Appliance.Core.MalformedStore = false;
         f.Appliance.Refused.Add("http/config");
-        (await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(1);
+        (await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
     }
 
     [Fact]

@@ -102,7 +102,7 @@ public sealed class AuthentikCallerTests
         using var f = new AuthentikPeopleFixture();
         var declaration = AuthentikPeopleFixture.Declaration.Replace("delegate:\n  account: helper\n  tokenRef: AK_DELEGATE_REF\n", string.Empty, StringComparison.Ordinal);
         var result = await f.Run("links", declaration, ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no delegate section", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -112,7 +112,7 @@ public sealed class AuthentikCallerTests
     {
         using var f = new AuthentikPeopleFixture();
         var result = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("account: helper", "account: operator-example", StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("delegate must name a different account than operator", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -148,12 +148,12 @@ public sealed class AuthentikCallerTests
     [InlineData("""{"user":{"username":"operator-example"}}""")]
     [InlineData("""{"user":{"username":7,"is_superuser":true}}""")]
     [InlineData("""{"user":{"username":"operator-example","is_superuser":"yes"}}""")]
-    public async Task An_unreadable_account_report_is_not_confirmed_and_exits_one(string body)
+    public async Task An_unreadable_account_report_is_not_confirmed_and_exits_two(string body)
     {
         using var f = new AuthentikFixture();
         f.Server.MeBody = body;
         var result = await f.Run("audit", "verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 }

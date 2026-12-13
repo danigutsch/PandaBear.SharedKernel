@@ -36,7 +36,7 @@ public sealed class ImagesDeclarationTests
         using var f = new ImagesFixture();
         f.Write("a.yaml", ImagesDeclarations.Compose($"web={ImagesDeclarations.Pinned("web", "1.2.3", 'a')}"));
         var result = await f.Run("pins verify", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid images declaration", StringComparison.Ordinal);
         f.Registry.Requests.ShouldBeEmpty();
         f.Transports.ShouldBe(0);
@@ -47,7 +47,7 @@ public sealed class ImagesDeclarationTests
     {
         using var f = new ImagesFixture();
         var large = await f.Run("pins verify", "version: 1\n# " + new string('x', 262_200) + "\n");
-        large.ExitCode.ShouldBe(1);
+        large.ExitCode.ShouldBe(2);
         large.Output.ShouldContain("Invalid images declaration: The declaration is larger than 256 KiB.", StringComparison.Ordinal);
     }
 
@@ -61,7 +61,7 @@ public sealed class ImagesDeclarationTests
         using var f = new ImagesFixture();
         f.Timeout = seconds;
         var result = await f.Run(verb, ImagesDeclarations.Published("a.yml"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Supply a finite per-request timeout", StringComparison.Ordinal);
         f.Registry.Requests.ShouldBeEmpty();
     }

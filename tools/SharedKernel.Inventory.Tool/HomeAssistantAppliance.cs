@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Net.WebSockets;
 using System.Text.Json;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,7 +17,7 @@ internal sealed class HomeAssistantAppliance(Func<HttpMessageHandler>? openTrans
         var site = await Read(io, path, declares, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -34,13 +35,13 @@ internal sealed class HomeAssistantAppliance(Func<HttpMessageHandler>? openTrans
         catch (HomeAssistantRefusal refusal)
         {
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
         catch (Exception ex) when (ex is IOException or HttpRequestException or WebSocketException or JsonException or InvalidOperationException or FormatException
             or InvalidDataException or ArgumentException or OperationCanceledException)
         {
             await io.Error.WriteLineAsync(failure.AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 1;
+            return ex is ReadbackMismatchException ? ToolExitCodes.Failed : ToolExitCodes.NoResult;
         }
     }
 

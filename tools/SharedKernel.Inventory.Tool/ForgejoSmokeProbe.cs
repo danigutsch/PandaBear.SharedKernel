@@ -28,7 +28,7 @@ internal sealed class ForgejoSmokeProbe(SmokeClient client, Uri origin)
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
         if (answer.Status != 200)
         {
-            return [SmokeVerdict.Fail($"{url}: {SmokeText.Status(answer.Status)}, expected 200; the sign-in page and the absence of registration are unproven")];
+            return [SmokeVerdict.Unproven($"{url}: {SmokeText.Status(answer.Status)}, expected 200; the sign-in page and the absence of registration are unproven")];
         }
 
         var verdicts = new List<SmokeVerdict>();
@@ -68,18 +68,18 @@ internal sealed class ForgejoSmokeProbe(SmokeClient client, Uri origin)
         var answer = await client.Get(new Uri(origin, "/api/v1/user"), headers, ct).ConfigureAwait(false);
         if (answer.Status is 401 or 403)
         {
-            return SmokeVerdict.Fail($"REJECTED: Forgejo refused HTTP Basic as {account.User} (HTTP {answer.Status}). Read it two ways, check both: (1) the break-glass password is no longer the live one, "
+            return SmokeVerdict.Fail($"Forgejo refused HTTP Basic as {account.User} (HTTP {answer.Status}). Read it two ways, check both: (1) the break-glass password is no longer the live one, "
                 + $"or (2) 2FA got enabled on {account.User}; Forgejo rejects Basic authentication on 2FA accounts, which breaks the administrative lanes that use it");
         }
 
         if (answer.Status != 200)
         {
-            return SmokeVerdict.Fail($"UNPROVEN: the {account.User} login was never tested: {SmokeText.Status(answer.Status)}");
+            return SmokeVerdict.Unproven($"the {account.User} login was never tested: {SmokeText.Status(answer.Status)}");
         }
 
         var login = answer.Text("login");
         return login == account.User
             ? SmokeVerdict.Pass($"{account.User} break-glass password authenticates (/api/v1/user -> {login}); Basic authentication accepted, so 2FA is off on it")
-            : SmokeVerdict.Fail($"REJECTED: /api/v1/user authenticated as '{SmokeText.Excerpt(login ?? string.Empty)}', expected '{account.User}'");
+            : SmokeVerdict.Fail($"/api/v1/user authenticated as '{SmokeText.Excerpt(login ?? string.Empty)}', expected '{account.User}'");
     }
 }

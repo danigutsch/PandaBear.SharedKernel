@@ -26,9 +26,9 @@ public sealed class VaultwardenSmokeTests
         using var f = new VaultwardenSmokeFixture();
         f.Vault.Down = true;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        foreach (var finding in new[] { "FAIL UNPROVEN: https://vault.test/alive", "FAIL UNPROVEN: https://vault.test/ answered no answer", "FAIL UNPROVEN: https://vault.test/webauthn-connector.html answered no answer",
-            "FAIL UNPROVEN: https://vault.test/api/config", "FAIL UNPROVEN: https://vault.test/identity/sso/prevalidate", "FAIL UNPROVEN: https://vault.test/identity/accounts/register/send-verification-email" })
+        result.ExitCode.ShouldBe(2);
+        foreach (var finding in new[] { "UNPROVEN https://vault.test/alive", "UNPROVEN https://vault.test/ answered no answer", "UNPROVEN https://vault.test/webauthn-connector.html answered no answer",
+            "UNPROVEN https://vault.test/api/config", "UNPROVEN https://vault.test/identity/sso/prevalidate", "UNPROVEN https://vault.test/identity/accounts/register/send-verification-email" })
         {
             result.Output.ShouldContain(finding, StringComparison.Ordinal);
         }
@@ -47,7 +47,7 @@ public sealed class VaultwardenSmokeTests
         f.Vault.Signups = true;
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: self-registration is open: https://vault.test/identity/accounts/register/send-verification-email accepted a registration request (200). Set SIGNUPS_ALLOWED=false", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL self-registration is open: https://vault.test/identity/accounts/register/send-verification-email accepted a registration request (200). Set SIGNUPS_ALLOWED=false", StringComparison.Ordinal);
         f.Vault.Signups = false;
         (await f.Run()).ExitCode.ShouldBe(0);
     }
@@ -63,8 +63,8 @@ public sealed class VaultwardenSmokeTests
         f.Vault.RefusalStatus = (System.Net.HttpStatusCode)status;
         f.Vault.RefusalBody = body;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/identity/accounts/register/send-verification-email: HTTP " + status, StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN https://vault.test/identity/accounts/register/send-verification-email: HTTP " + status, StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK self-registration", StringComparison.Ordinal);
     }
 
@@ -74,8 +74,8 @@ public sealed class VaultwardenSmokeTests
         using var f = new VaultwardenSmokeFixture();
         f.Vault.SsoStatus = System.Net.HttpStatusCode.BadGateway;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/identity/sso/prevalidate: HTTP 502", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN https://vault.test/identity/sso/prevalidate: HTTP 502", StringComparison.Ordinal);
         result.Output.ShouldNotContain("single sign-on is off", StringComparison.Ordinal);
     }
 
@@ -86,7 +86,7 @@ public sealed class VaultwardenSmokeTests
         f.Vault.Sso = false;
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
         f.Vault.Sso = true;
         (await f.Run()).ExitCode.ShouldBe(0);
     }
@@ -100,7 +100,7 @@ public sealed class VaultwardenSmokeTests
         f.Vault.FrameGuard = header;
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL REJECTED: https://vault.test/ answers {reading}, so the vault is framable", StringComparison.Ordinal);
+        result.Output.ShouldContain($"FAIL https://vault.test/ answers {reading}, so the vault is framable", StringComparison.Ordinal);
         result.Output.ShouldContain("OK /webauthn-connector.html is framable", StringComparison.Ordinal);
         f.Vault.FrameGuard = "deny";
         (await f.Run()).ExitCode.ShouldBe(0);
@@ -115,7 +115,7 @@ public sealed class VaultwardenSmokeTests
         f.Vault.ConnectorGuard = header;
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL REJECTED: https://vault.test/webauthn-connector.html answers X-Frame-Options: {header}. The two-step login prompt is a same-origin iframe", StringComparison.Ordinal);
+        result.Output.ShouldContain($"FAIL https://vault.test/webauthn-connector.html answers X-Frame-Options: {header}. The two-step login prompt is a same-origin iframe", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://vault.test/ answers X-Frame-Options: DENY", StringComparison.Ordinal);
         f.Vault.ConnectorGuard = "SAMEORIGIN";
         (await f.Run()).ExitCode.ShouldBe(0);
@@ -129,10 +129,10 @@ public sealed class VaultwardenSmokeTests
         f.Vault.ConnectorStatus = System.Net.HttpStatusCode.NotFound;
         f.Vault.AliveStatus = System.Net.HttpStatusCode.Found;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/ answered HTTP 502, expected 200: the clickjacking guard could not be checked", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/webauthn-connector.html answered HTTP 404, expected 200: the two-step iframe could not be checked", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL REJECTED: https://vault.test/alive: HTTP 302, expected 200", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN https://vault.test/ answered HTTP 502, expected 200: the clickjacking guard could not be checked", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN https://vault.test/webauthn-connector.html answered HTTP 404, expected 200: the two-step iframe could not be checked", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL https://vault.test/alive: HTTP 302, expected 200", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -142,10 +142,10 @@ public sealed class VaultwardenSmokeTests
         f.Vault.Domain = "https://vault-moved.test";
         var moved = await f.Run();
         moved.ExitCode.ShouldBe(1);
-        moved.Output.ShouldContain("FAIL REJECTED: WebAuthn rp_id moved: the server serves 'vault-moved.test', the security keys were enrolled against 'vault.test'", StringComparison.Ordinal);
+        moved.Output.ShouldContain("FAIL WebAuthn rp_id moved: the server serves 'vault-moved.test', the security keys were enrolled against 'vault.test'", StringComparison.Ordinal);
         f.Vault.ConfigIsHtml = true;
         var html = await f.Run();
-        html.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/api/config: HTTP 200, no environment.vault in the answer", StringComparison.Ordinal);
+        html.Output.ShouldContain("UNPROVEN https://vault.test/api/config: HTTP 200, no environment.vault in the answer", StringComparison.Ordinal);
         html.Output.ShouldNotContain("OK WebAuthn", StringComparison.Ordinal);
         f.Vault.ConfigIsHtml = false;
         f.Vault.Domain = "https://vault.test";
@@ -180,8 +180,8 @@ public sealed class VaultwardenSmokeTests
         using var f = new VaultwardenSmokeFixture();
         f.Hang = true;
         var result = await f.Run(timeout: "0.2");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: https://vault.test/alive: no answer within the deadline", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN https://vault.test/alive: no answer within the deadline", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -190,7 +190,7 @@ public sealed class VaultwardenSmokeTests
     public async Task An_unusable_timeout_is_refused_before_any_request(string timeout)
     {
         using var f = new VaultwardenSmokeFixture();
-        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(1);
+        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
     }
 
@@ -212,7 +212,7 @@ public sealed class VaultwardenSmokeTests
         var data = VaultwardenSmokeFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
         data.ShouldNotBe(VaultwardenSmokeFixture.Declaration);
         var result = await f.Run(data);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Vaultwarden smoke declaration", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
         f.Vault.Requests.ShouldBeEmpty();
@@ -232,8 +232,8 @@ public sealed class VaultwardenSmokeTests
     {
         using var f = new VaultwardenSmokeFixture();
         var result = await f.Run(VaultwardenSmokeFixture.Declaration.Replace("https://vault.test", "http://127.0.0.1:1", StringComparison.Ordinal).Replace("https://auth.test", "http://127.0.0.1:1", StringComparison.Ordinal), real: true);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: http://127.0.0.1:1/alive", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN http://127.0.0.1:1/alive", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
 }

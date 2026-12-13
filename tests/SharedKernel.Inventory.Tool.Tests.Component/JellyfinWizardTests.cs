@@ -91,7 +91,7 @@ public sealed class JellyfinWizardTests
         using var f = new JellyfinFixture();
         f.Server.StartWizardAs(name, password);
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("started by another administrator", StringComparison.Ordinal);
         f.Server.Completed.ShouldBeFalse();
         f.Server.Writes.Select(static request => request.Path).ShouldNotContain("/Startup/Complete");
@@ -104,7 +104,7 @@ public sealed class JellyfinWizardTests
         f.Server.WizardConfiguration = new JsonObject { ["ServerName"] = "theirs", ["UICulture"] = "fr-FR" };
         var before = f.Server.WizardConfiguration.ToJsonString();
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("started by another administrator", StringComparison.Ordinal);
         f.Server.Writes.Where(static request => request.Path != "/Users/AuthenticateByName").ShouldBeEmpty();
         f.Server.WizardConfiguration.ToJsonString().ShouldBe(before);
@@ -116,7 +116,7 @@ public sealed class JellyfinWizardTests
     {
         using var f = new JellyfinFixture();
         f.Server.StartWizardAs("outsider", "x");
-        (await f.Run("apply")).ExitCode.ShouldBe(1);
+        (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Server.Writes.Select(static request => request.Path).ShouldBe(["/Startup/User"]);
         f.Server.WizardConfiguration.ShouldBeNull();
     }
@@ -128,7 +128,7 @@ public sealed class JellyfinWizardTests
         f.Server.Fail = HttpStatusCode.InternalServerError;
         f.Server.FailPath = "/Startup/RemoteAccess";
         var broken = await f.Run("apply");
-        broken.ExitCode.ShouldBe(1);
+        broken.ExitCode.ShouldBe(2);
         broken.Output.ShouldContain("status 500", StringComparison.Ordinal);
         f.Server.Completed.ShouldBeFalse();
         f.Server.Fail = null;
@@ -145,7 +145,7 @@ public sealed class JellyfinWizardTests
         foreach (var verb in new[] { "plan", "apply", "verify" })
         {
             var result = await f.Run(verb);
-            result.ExitCode.ShouldBe(1);
+            result.ExitCode.ShouldBe(2);
             result.Output.ShouldContain("refused the declared administrator credential", StringComparison.Ordinal);
         }
 
@@ -161,7 +161,7 @@ public sealed class JellyfinWizardTests
         f.Server.Fail = HttpStatusCode.ServiceUnavailable;
         f.Server.FailPath = "/Startup/User";
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("status 503", StringComparison.Ordinal);
         f.Server.Requests.ShouldHaveSingleItem();
     }

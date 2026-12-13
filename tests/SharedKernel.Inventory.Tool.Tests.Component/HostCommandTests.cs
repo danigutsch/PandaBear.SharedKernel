@@ -54,7 +54,7 @@ public sealed class HostCommandTests
 
         var result = await site.Invoke(controller, "apply");
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("login verification", StringComparison.Ordinal);
         controller.Runs.ShouldHaveSingleItem();
     }
@@ -84,7 +84,7 @@ public sealed class HostCommandTests
 
         var result = await site.Invoke(controller, "verify");
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("dpkg-query", StringComparison.Ordinal);
         controller.Runs.Count.ShouldBe(2);
     }
@@ -97,7 +97,7 @@ public sealed class HostCommandTests
 
         var result = await site.Invoke(controller, "apply", "--apt-lock", "missing.json");
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         controller.Runs.ShouldHaveSingleItem();
     }
 }

@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,14 +17,14 @@ internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTra
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned declaration of the vault origin, its single sign-on application and the optional security-key host.");
         var timeout = SmokeOptions.Timeout();
-        var smoke = new Command("smoke", "Prove the vault is alive, framing headers, security-key host, single sign-on, closed registration and the issuer. Makes no change; exits 1 on any failure.") { site, timeout };
+        var smoke = new Command("smoke", "Prove the vault is alive, framing headers, security-key host, single sign-on, closed registration and the issuer. Makes no change; exits 1 when a check failed and 2 when one could not be proven.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>
         {
             var seconds = parsed.GetValue(timeout);
             if (!SmokeOptions.Valid(seconds))
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             return await worker.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), seconds, ct).ConfigureAwait(false);
@@ -36,7 +37,7 @@ internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTra
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         using var handler = (openTransport ?? OperatorHttp.Handler)();

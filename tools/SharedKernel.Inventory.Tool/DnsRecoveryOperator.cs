@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.InfrastructureInventory;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -32,26 +33,26 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid recovery DNS declaration.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (!site.Names.TryGetValue(service, out var name) || !site.Targets.TryGetValue(target, out var address))
         {
             await io.Error.WriteLineAsync("Select a service and a target that the declaration lists.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (verb == "apply" && !acknowledged)
         {
             await io.Error.WriteLineAsync("apply requires --ack, after isolation and readiness have been verified.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var password = SmokeSecret.Read(readSecret ?? SiteCustody.Read, site.Admin.PasswordRef);
         if (password is null)
         {
             await io.Error.WriteLineAsync("The secondary DNS credential is missing.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var record = new AuthoritativeDnsRecord(name, new DnsAddressData(address), site.Ttl, false, site.Owner);
@@ -86,18 +87,18 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
         catch (DnsRecoveryRefusal refusal)
         {
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
         catch (TechnitiumPrivilegeRefusal refusal)
         {
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
-            return TechnitiumPrivilegeRefusal.ExitCode;
+            return ToolExitCodes.NoResult;
         }
 
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync(Failed.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ex is ReadbackMismatchException ? ToolExitCodes.Failed : ToolExitCodes.NoResult;
         }
     }
 }

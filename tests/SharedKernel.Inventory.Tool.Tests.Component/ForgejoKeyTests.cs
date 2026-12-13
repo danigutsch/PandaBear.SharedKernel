@@ -72,8 +72,8 @@ public sealed class ForgejoKeyTests
         var declaration = ForgejoDeclarations.WithKeys(("alice", [Alice]));
         (await f.Run("access", "plan", declaration)).Output.ShouldContain("DRIFT alice: declared ssh key", StringComparison.Ordinal);
         var result = await f.Run("access", "apply", declaration);
-        result.ExitCode.ShouldBe(1, result.Output);
-        result.Output.ShouldContain($"FAIL alice: ssh key {SshKeys.Fingerprint(Alice)} was refused by Forgejo and nothing was moved", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2, result.Output);
+        result.Output.ShouldContain($"REFUSED alice: ssh key {SshKeys.Fingerprint(Alice)} was refused by Forgejo and nothing was moved", StringComparison.Ordinal);
         result.Output.ShouldContain("HTTP 422", StringComparison.Ordinal);
         f.Forge.KeysOf("bob").ShouldBe([Alice]);
         f.Forge.KeysOf("alice").ShouldBeEmpty();
@@ -117,7 +117,7 @@ public sealed class ForgejoKeyTests
         var declaration = ForgejoDeclarations.WithKeys(("dave", [Alice, Bob]));
         f.Forge.Fail("POST", "dave/keys", HttpStatusCode.InternalServerError);
         var first = await f.Run("access", "apply", declaration);
-        first.ExitCode.ShouldBe(1);
+        first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("HTTP 500", StringComparison.Ordinal);
         (await f.Run("access", "apply", declaration)).ExitCode.ShouldBe(0);
         f.Forge.KeysOf("dave").ShouldBe([Alice, Bob]);
@@ -127,7 +127,7 @@ public sealed class ForgejoKeyTests
     public async Task A_wrong_token_changes_nothing()
     {
         using var f = new ForgejoFixture();
-        (await f.Run("access", "apply", ForgejoDeclarations.WithKeys(("dave", [Alice])), token: "wrong-token")).ExitCode.ShouldBe(1);
+        (await f.Run("access", "apply", ForgejoDeclarations.WithKeys(("dave", [Alice])), token: "wrong-token")).ExitCode.ShouldBe(2);
         f.Forge.Writes.ShouldBeEmpty();
     }
 
@@ -153,7 +153,7 @@ public sealed class ForgejoKeyTests
     public async Task An_invalid_key_never_reads_the_credential_or_starts_the_transport(string key)
     {
         using var f = new ForgejoFixture();
-        (await f.Run("access", "plan", ForgejoDeclarations.WithKeys(("alice", [key])))).ExitCode.ShouldBe(1);
+        (await f.Run("access", "plan", ForgejoDeclarations.WithKeys(("alice", [key])))).ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
     }
@@ -173,7 +173,7 @@ public sealed class ForgejoKeyTests
             ForgejoFixture.Declaration + "\n  keys:\n    - login: alice\n      publicKeys:\n        - \"" + Alice + "\"\n      extra: 1\n"
         })
         {
-            (await f.Run("access", "plan", declaration)).ExitCode.ShouldBe(1);
+            (await f.Run("access", "plan", declaration)).ExitCode.ShouldBe(2);
         }
 
         f.Transports.ShouldBe(0);
@@ -207,7 +207,7 @@ public sealed class ForgejoKeyTests
     public async Task A_key_longer_than_any_real_public_key_is_invalid()
     {
         using var f = new ForgejoFixture();
-        (await f.Run("access", "plan", ForgejoDeclarations.WithKeys(("alice", ["ssh-ed25519 " + new string('A', 4200)])))).ExitCode.ShouldBe(1);
+        (await f.Run("access", "plan", ForgejoDeclarations.WithKeys(("alice", ["ssh-ed25519 " + new string('A', 4200)])))).ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
     }
 }

@@ -47,8 +47,8 @@ public sealed class StoreProofTests
         using var f = StoreProofSetup.Healthy();
         f.Store.Raw(StoreProofSetup.Refused, """{"status":"success","data":{"resultType":"vector","result":[]}}""");
         var result = await f.Run(StoreProofSetup.Forgejo());
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL store proof 'wrong-credential-refused': the query returned no series, so nothing is proven: the database accepted the wrong credential", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN store proof 'wrong-credential-refused': the query returned no series, so nothing is proven: the database accepted the wrong credential", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK store proof 'wrong-credential-refused'", StringComparison.Ordinal);
     }
 
@@ -58,8 +58,8 @@ public sealed class StoreProofTests
         using var f = StoreProofSetup.Healthy();
         f.Secrets["STORE_REF"] = "other-bearer-value";
         var result = await f.Run(StoreProofSetup.Forgejo());
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: store proof 'app-scraped': The metrics store answered HTTP 401.", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN store proof 'app-scraped': The metrics store answered HTTP 401.", StringComparison.Ordinal);
         result.Output.ShouldNotContain("other-bearer-value", StringComparison.Ordinal);
         f.Secrets["STORE_REF"] = FakeStoreProofStore.Bearer;
         (await f.Run(StoreProofSetup.Forgejo())).ExitCode.ShouldBe(0);
@@ -74,8 +74,8 @@ public sealed class StoreProofTests
         using var f = StoreProofSetup.Healthy();
         f.Secrets["STORE_REF"] = value;
         var result = await f.Run(StoreProofSetup.Forgejo());
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the store proofs were never run: the variable STORE_REF is not set, is a placeholder or is not a usable bearer credential", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the store proofs were never run: the variable STORE_REF is not set, is a placeholder or is not a usable bearer credential", StringComparison.Ordinal);
         f.Store.Requests.ShouldBeEmpty();
     }
 
@@ -85,10 +85,10 @@ public sealed class StoreProofTests
         using var f = StoreProofSetup.Healthy();
         f.Store.Down = true;
         var result = await f.Run(StoreProofSetup.Forgejo());
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: store proof 'app-scraped': The metrics query could not be completed.", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL UNPROVEN: store proof 'exporter-login' was not asked", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL UNPROVEN: store proof 'wrong-credential-refused' was not asked", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN store proof 'app-scraped': The metrics query could not be completed.", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN store proof 'exporter-login' was not asked", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN store proof 'wrong-credential-refused' was not asked", StringComparison.Ordinal);
         f.Store.Requests.ShouldHaveSingleItem();
         f.Store.Down = false;
         (await f.Run(StoreProofSetup.Forgejo())).ExitCode.ShouldBe(0);
@@ -100,36 +100,36 @@ public sealed class StoreProofTests
         using var f = StoreProofSetup.Healthy();
         f.StoreHang = true;
         var result = await f.Run(StoreProofSetup.Forgejo(), "0.3");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: store proof 'app-scraped': The metrics query timed out.", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN store proof 'app-scraped': The metrics query timed out.", StringComparison.Ordinal);
         result.Output.ShouldContain("was not asked: The metrics query timed out.", StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("""{"status":"success","data":{"resultType":"scalar","result":[1700000000,"1"]}}""", true)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"+Inf"]}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"NaN"]}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"1"]},{"metric":{},"value":[1,"0"]}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"matrix","result":[]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"abc"]}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{}}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,5]}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":{}}}""", false)]
-    [InlineData("""{"status":"success","data":{"result":[]}}""", false)]
-    [InlineData("""{"status":"success","data":[]}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector"}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1]}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":"1"}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"-Inf"]}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"Inf"]}]}}""", false)]
-    [InlineData("""{"status":"success","data":{"resultType":"string","result":[1,"1"]}}""", false)]
-    public async Task Only_a_vector_or_scalar_of_numbers_that_all_satisfy_the_comparison_passes(string body, bool passes)
+    [InlineData("""{"status":"success","data":{"resultType":"scalar","result":[1700000000,"1"]}}""", "OK", 0)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"+Inf"]}]}}""", "FAIL", 1)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"NaN"]}]}}""", "FAIL", 1)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"1"]},{"metric":{},"value":[1,"0"]}]}}""", "FAIL", 1)]
+    [InlineData("""{"status":"success","data":{"resultType":"matrix","result":[]}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"abc"]}]}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{}}]}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,5]}]}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":{}}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"result":[]}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":[]}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector"}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1]}]}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":"1"}]}}""", "UNPROVEN", 2)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"-Inf"]}]}}""", "FAIL", 1)]
+    [InlineData("""{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"Inf"]}]}}""", "FAIL", 1)]
+    [InlineData("""{"status":"success","data":{"resultType":"string","result":[1,"1"]}}""", "UNPROVEN", 2)]
+    public async Task Only_a_vector_or_scalar_of_numbers_that_all_satisfy_the_comparison_passes(string body, string label, int exitCode)
     {
         using var f = StoreProofSetup.Healthy();
         f.Store.Raw(StoreProofSetup.Up, body);
         var result = await f.Run(StoreProofSetup.Forgejo());
-        result.Output.ShouldContain(passes ? "OK store proof 'app-scraped'" : "FAIL store proof 'app-scraped'", StringComparison.Ordinal);
-        result.ExitCode.ShouldBe(passes ? 0 : 1);
+        result.Output.ShouldContain(label + " store proof 'app-scraped'", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(exitCode);
     }
 
     [Theory]
@@ -142,7 +142,7 @@ public sealed class StoreProofTests
     {
         using var f = StoreProofSetup.Healthy();
         var result = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace("expect: \"== 1\"", expect, StringComparison.Ordinal)));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Forgejo smoke declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
@@ -165,7 +165,7 @@ public sealed class StoreProofTests
     {
         using var f = StoreProofSetup.Healthy();
         var result = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace(from, to, StringComparison.Ordinal)));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Forgejo smoke declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
@@ -175,11 +175,11 @@ public sealed class StoreProofTests
     public async Task No_queries_too_many_queries_and_an_oversized_text_are_refused()
     {
         using var f = StoreProofSetup.Healthy();
-        (await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries: []"))).ExitCode.ShouldBe(1);
+        (await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries: []"))).ExitCode.ShouldBe(2);
         var many = string.Concat(Enumerable.Range(0, 33).Select(static i => $"    - name: p{i}\n      query: 'up'\n      expect: '> 0'\n      failure: f\n"));
-        (await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries:\n" + many))).ExitCode.ShouldBe(1);
+        (await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries:\n" + many))).ExitCode.ShouldBe(2);
         var long_ = new string('x', 301);
-        (await f.Run(StoreProofSetup.Forgejo($"storeProofs:\n  store: https://metrics.test\n  queries:\n    - name: p\n      query: 'up'\n      expect: '> 0'\n      failure: {long_}"))).ExitCode.ShouldBe(1);
+        (await f.Run(StoreProofSetup.Forgejo($"storeProofs:\n  store: https://metrics.test\n  queries:\n    - name: p\n      query: 'up'\n      expect: '> 0'\n      failure: {long_}"))).ExitCode.ShouldBe(2);
         f.Store.Requests.ShouldBeEmpty();
     }
 
@@ -251,7 +251,7 @@ public sealed class StoreProofTests
     {
         using var f = StoreProofSetup.Healthy();
         var oversized = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace("count(refused)", new string('q', 2001), StringComparison.Ordinal)));
-        oversized.ExitCode.ShouldBe(1);
+        oversized.ExitCode.ShouldBe(2);
         oversized.Output.ShouldContain("Invalid Forgejo smoke declaration", StringComparison.Ordinal);
     }
 }

@@ -89,7 +89,7 @@ public sealed class OpenCloudEdgeTests
 
         var result = await fixture.Revoke("alice");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not give an answer", StringComparison.Ordinal);
         result.Error.ShouldContain("INCOMPLETE", StringComparison.Ordinal);
     }
@@ -104,7 +104,7 @@ public sealed class OpenCloudEdgeTests
 
         var result = await fixture.Run("token", "revoke", "--site", await fixture.Write("token.yml", OpenCloudFixture.Declaration), "--user", user, "--timeout", timeout);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -117,8 +117,8 @@ public sealed class OpenCloudEdgeTests
         fixture.Environment["OC_ADMIN_TOKEN"] = null;
         var unset = await fixture.Revoke("alice");
 
-        broken.Exit.ShouldBe(1);
-        unset.Exit.ShouldBe(1);
+        broken.Exit.ShouldBe(2);
+        unset.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -144,7 +144,7 @@ public sealed class OpenCloudEdgeTests
 
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("missing or unsafe", StringComparison.Ordinal);
     }
 
@@ -158,7 +158,7 @@ public sealed class OpenCloudEdgeTests
 
         var result = await fixture.Verify(fixture.Declaration(files: $"  - path: \"{path}\"\n    sha256: {new string('0', 64)}"));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid OpenCloud restore declaration", StringComparison.Ordinal);
     }
 
@@ -172,8 +172,8 @@ public sealed class OpenCloudEdgeTests
         var tooMany = await fixture.Verify(fixture.Declaration(files: many));
         var tooLong = await fixture.Verify(fixture.Declaration(files: long_));
 
-        tooMany.Exit.ShouldBe(1);
-        tooLong.Exit.ShouldBe(1);
+        tooMany.Exit.ShouldBe(2);
+        tooLong.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 

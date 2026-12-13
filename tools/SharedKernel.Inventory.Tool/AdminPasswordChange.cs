@@ -1,3 +1,5 @@
+using SharedKernel.Processes;
+
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>The sequence that decides, changes and proves one administrator password.</summary>
@@ -36,7 +38,7 @@ internal sealed class AdminPasswordChange(TechnitiumConnection connection, strin
 
         if (token is null || current is null)
         {
-            return (2, "REFUSED Neither the desired nor a previous password authenticates, so the live credential is unknown. Nothing was changed and no further value was tried.");
+            return (ToolExitCodes.NoResult, "REFUSED Neither the desired nor a previous password authenticates, so the live credential is unknown. Nothing was changed and no further value was tried.");
         }
 
         await connection.ChangePassword(token, current, desired, ct).ConfigureAwait(false);

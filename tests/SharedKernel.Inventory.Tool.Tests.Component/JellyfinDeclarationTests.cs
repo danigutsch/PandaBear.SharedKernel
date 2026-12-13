@@ -55,7 +55,7 @@ public sealed class JellyfinDeclarationTests
         foreach (var verb in new[] { "plan", "apply", "verify" })
         {
             var result = await fixture.Run(verb, data);
-            result.ExitCode.ShouldBe(1);
+            result.ExitCode.ShouldBe(2);
             result.Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         }
 
@@ -90,7 +90,7 @@ public sealed class JellyfinDeclarationTests
     {
         using var fixture = new JellyfinFixture();
         var data = JellyfinFixture.Declaration[..JellyfinFixture.Declaration.IndexOf("wizard:", StringComparison.Ordinal)];
-        (await fixture.Run("plan", data)).ExitCode.ShouldBe(1);
+        (await fixture.Run("plan", data)).ExitCode.ShouldBe(2);
         fixture.Transports.ShouldBe(0);
     }
 
@@ -98,13 +98,13 @@ public sealed class JellyfinDeclarationTests
     public async Task An_oversized_or_missing_declaration_is_refused()
     {
         using var fixture = new JellyfinFixture();
-        (await fixture.Run("plan", JellyfinFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(1);
+        (await fixture.Run("plan", JellyfinFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
         using var empty = new TemporaryDirectory();
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create() };
         using var error = new InvariantStringWriter();
         var code = await root.Parse(["jellyfin", "plan", "--site", Path.Join(empty.Path, "absent-jellyfin-site.yml")]).InvokeAsync(
             new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        code.ShouldBe(1);
+        code.ShouldBe(2);
         error.ToString().ShouldContain("Invalid Jellyfin site declaration.", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
     }
@@ -138,7 +138,7 @@ public sealed class JellyfinDeclarationTests
         using var fixture = new JellyfinFixture();
         fixture.Secrets.Remove("BOB_REF");
         var result = await fixture.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("BOB_REF is not set", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -181,7 +181,7 @@ public sealed class JellyfinDeclarationTests
         using var error = new InvariantStringWriter();
         var code = await root.Parse(["jellyfin", "verify", "--site", path]).InvokeAsync(
             new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        code.ShouldBe(1);
+        code.ShouldBe(2);
         error.ToString().ShouldContain("JELLYFIN_TEST_REF_THAT_IS_NOT_SET is not set", StringComparison.Ordinal);
     }
 }

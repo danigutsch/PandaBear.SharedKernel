@@ -15,8 +15,8 @@ public sealed class AuthentikFlowSignInTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the flow executor answered HTTP 300, not a challenge", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 300, not a challenge", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public sealed class AuthentikFlowSignInTests
 
         var result = await f.Run();
 
-        result.Output.ShouldContain("FAIL REJECTED: the flow asks for '', a stage this check never answers", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the flow asks for '', a stage this check never answers", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -38,8 +38,8 @@ public sealed class AuthentikFlowSignInTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("UNPROVEN: the default authentication flow could not be resolved from the redirect of /flows/-/default/authentication/", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the default authentication flow could not be resolved from the redirect of /flows/-/default/authentication/", StringComparison.Ordinal);
         f.Server.Exchanges.ShouldNotContain(static exchange => exchange.Path.StartsWith("/api/v3/flows/executor/default-authentication", StringComparison.Ordinal));
     }
 
@@ -92,8 +92,8 @@ public sealed class AuthentikFlowSignInTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the authentication flow did not converge in 20 steps", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the authentication flow did not converge in 20 steps", StringComparison.Ordinal);
         f.Server.Script.Count.ShouldBe(4);
     }
 
@@ -105,8 +105,8 @@ public sealed class AuthentikFlowSignInTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: A request would have left the declared origin.", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
         f.Upstream.ShouldHaveSingleItem().Path.ShouldBe("/");
     }
 
@@ -120,15 +120,15 @@ public sealed class AuthentikFlowSignInTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: an answer did not have the shape", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN an answer did not have the shape", StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("""{"component":"ak-stage-identification"}""", "FAIL UNPROVEN: authentik asked for the account again instead of advancing past akadmin")]
-    [InlineData("""{"component":""}""", "FAIL REJECTED: the flow asks for '', a stage this check never answers")]
-    [InlineData("""{"component":"ak-stage-access-denied"}""", "FAIL REJECTED: the flow was denied at ak-stage-access-denied")]
-    public async Task An_answer_after_the_password_that_is_no_further_stage_never_proves_the_password(string answer, string expected)
+    [InlineData("""{"component":"ak-stage-identification"}""", "UNPROVEN authentik asked for the account again instead of advancing past akadmin", 2)]
+    [InlineData("""{"component":""}""", "FAIL the flow asks for '', a stage this check never answers", 1)]
+    [InlineData("""{"component":"ak-stage-access-denied"}""", "FAIL the flow was denied at ak-stage-access-denied", 1)]
+    public async Task An_answer_after_the_password_that_is_no_further_stage_never_proves_the_password(string answer, string expected, int exitCode)
     {
         using var f = new AuthentikSmokeFixture();
         f.Server.Script.Enqueue(ScriptedAnswer.Reply("""{"component":"ak-stage-identification"}"""));
@@ -137,7 +137,7 @@ public sealed class AuthentikFlowSignInTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(exitCode);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         result.Output.ShouldNotContain("password accepted", StringComparison.Ordinal);
     }

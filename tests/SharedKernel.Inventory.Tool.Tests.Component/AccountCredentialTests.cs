@@ -20,7 +20,7 @@ public sealed class AccountCredentialTests
         using var f = new AuthentikFixture();
         var from = replacement.StartsWith("account", StringComparison.Ordinal) ? "account: operator-example" : "tokenRef: AK_TOKEN_REF";
         var result = await f.Run("audit", "verify", AuthentikFixture.Declaration.Replace(from, replacement, StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe("Invalid Authentik site declaration: " + message);
         f.SecretReads.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
@@ -39,7 +39,7 @@ public sealed class AccountCredentialTests
         using var f = new ForgejoFixture();
         var from = replacement.StartsWith("account", StringComparison.Ordinal) ? "account: operator-example" : "tokenRef: FORGE_TOKEN_REF";
         var result = await f.Run("protection", "plan", ForgejoFixture.Declaration.Replace(from, replacement, StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe("Invalid Forgejo site declaration: " + message);
         f.SecretReads.ShouldBe(0);
         f.Forge.Requests.ShouldBeEmpty();
@@ -51,11 +51,11 @@ public sealed class AccountCredentialTests
         using var authentik = new AuthentikFixture();
         var noAuthentik = AuthentikFixture.Declaration.Replace("operator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\n", string.Empty, StringComparison.Ordinal);
         noAuthentik.ShouldNotBe(AuthentikFixture.Declaration);
-        (await authentik.Run("audit", "verify", noAuthentik)).ExitCode.ShouldBe(1);
+        (await authentik.Run("audit", "verify", noAuthentik)).ExitCode.ShouldBe(2);
         using var forgejo = new ForgejoFixture();
         var noForgejo = ForgejoFixture.Declaration.Replace("operator:\n  account: operator-example\n  tokenRef: FORGE_TOKEN_REF\n", string.Empty, StringComparison.Ordinal);
         noForgejo.ShouldNotBe(ForgejoFixture.Declaration);
-        (await forgejo.Run("protection", "plan", noForgejo)).ExitCode.ShouldBe(1);
+        (await forgejo.Run("protection", "plan", noForgejo)).ExitCode.ShouldBe(2);
         authentik.Server.Requests.ShouldBeEmpty();
         forgejo.Forge.Requests.ShouldBeEmpty();
     }

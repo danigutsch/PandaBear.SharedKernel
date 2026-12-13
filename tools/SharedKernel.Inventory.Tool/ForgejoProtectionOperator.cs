@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
 using System.Text.Json.Nodes;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -41,7 +42,7 @@ internal sealed class ForgejoProtectionOperator(Func<HttpMessageHandler>? openTr
         {
             await plan.Report(output, ct).ConfigureAwait(false);
             await output.WriteLineAsync("Refused: no change was made.".AsMemory(), ct).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
 
         foreach (var rule in plan.Creates)

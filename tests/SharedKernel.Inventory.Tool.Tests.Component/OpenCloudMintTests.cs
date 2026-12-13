@@ -60,7 +60,7 @@ public sealed class OpenCloudMintTests
 
         var result = await fixture.Mint("alice");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("never replaced", StringComparison.Ordinal);
         var content = await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken);
         content.ShouldBe("kept");
@@ -75,7 +75,7 @@ public sealed class OpenCloudMintTests
 
         var result = await fixture.Mint("alice", Path.Join("missing", "minted.token"));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -90,7 +90,7 @@ public sealed class OpenCloudMintTests
 
         var result = await fixture.Mint(user);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
         File.Exists(fixture.InDirectory("minted.token")).ShouldBeFalse();
@@ -104,7 +104,7 @@ public sealed class OpenCloudMintTests
 
         var result = await fixture.Mint("alice");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("not set", StringComparison.Ordinal);
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
@@ -132,7 +132,7 @@ public sealed class OpenCloudMintTests
 
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("[switchctl, restart]", "[absent, restart]", StringComparison.Ordinal));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("cannot be found", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -174,7 +174,7 @@ public sealed class OpenCloudMintTests
         var result = await fixture.Run("token", "mint", "--site", await fixture.Write("token.yml", OpenCloudFixture.Declaration), "--user", "alice",
             "--output", fixture.InDirectory("minted.token"), "--timeout", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 

@@ -75,20 +75,20 @@ public sealed class SecretsDocTests
         ArgumentNullException.ThrowIfNull(runbook);
         using var f = Site(runbook);
         var result = await f.Run("doc generate", Declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Registry reference failed: ", StringComparison.Ordinal);
         f.Read("docs/runbook.md").ShouldBe(runbook);
     }
 
     [Theory]
     [InlineData("stored: []\nunstored: []\n", 0)]
-    [InlineData("stored: []\n", 1)]
-    [InlineData("stored: not-a-list\nunstored: []\n", 1)]
-    [InlineData("stored:\n  - file: a.sops.yml\nunstored: []\n", 1)]
-    [InlineData("stored:\n  - key: [a, b]\nunstored: []\n", 1)]
-    [InlineData("base: &base\n  origin: repo\nstored:\n  - key: a\n    <<: *base\nunstored: []\n", 1)]
-    [InlineData("stored:\n  - key: !!str a\nunstored: []\n", 1)]
-    [InlineData("- a\n- b\n", 1)]
+    [InlineData("stored: []\n", 2)]
+    [InlineData("stored: not-a-list\nunstored: []\n", 2)]
+    [InlineData("stored:\n  - file: a.sops.yml\nunstored: []\n", 2)]
+    [InlineData("stored:\n  - key: [a, b]\nunstored: []\n", 2)]
+    [InlineData("base: &base\n  origin: repo\nstored:\n  - key: a\n    <<: *base\nunstored: []\n", 2)]
+    [InlineData("stored:\n  - key: !!str a\nunstored: []\n", 2)]
+    [InlineData("- a\n- b\n", 2)]
     public async Task A_registry_that_cannot_be_rendered_faithfully_fails_instead_of_dropping_what_it_cannot_read(string registry, int exitCode)
     {
         using var f = Site(registry: registry);
@@ -102,7 +102,7 @@ public sealed class SecretsDocTests
         using var f = new SecretsFixture();
         f.Write("docs/runbook.md", Runbook());
         var result = await f.Run("doc generate", Declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The file does not exist.", StringComparison.Ordinal);
     }
 
@@ -122,7 +122,7 @@ public sealed class SecretsDocTests
     {
         using var f = new SecretsFixture();
         var result = await f.Run("doc generate", "version: 1\n" + body);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
     }
 
@@ -131,7 +131,7 @@ public sealed class SecretsDocTests
     {
         using var f = Site(registry: "stored:\n  - key: a\n    origin:\n      nested: private-text\nunstored: []\n");
         var result = await f.Run("doc generate", Declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("stored[0] column Origin is not a single value.", StringComparison.Ordinal);
         result.Output.ShouldNotContain("private-text", StringComparison.Ordinal);
     }
@@ -141,7 +141,7 @@ public sealed class SecretsDocTests
     {
         using var f = Site();
         var result = await f.Run("doc verify", "version: 1\nfiles:\n  suffixes: [.sops.yml]\n");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no document section", StringComparison.Ordinal);
     }
 
@@ -211,7 +211,7 @@ public sealed class SecretsDocTests
         using var f = Site();
         var declaration = Small(string.Empty, $"      heading: H\n      {conditions}\n      columns:\n        - header: K\n          field: k\n");
         var result = await f.Run("doc generate", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
     }
 
@@ -226,7 +226,7 @@ public sealed class SecretsDocTests
         using var f = Site();
         var declaration = Small(settings, "      heading: H\n      columns:\n        - header: K\n          field: k\n", begin);
         var result = await f.Run("doc generate", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
     }
 
@@ -239,7 +239,7 @@ public sealed class SecretsDocTests
         using var f = Site();
         var declaration = Small(string.Empty, $"      heading: H\n      columns:\n        - header: K\n          flags:\n            - text: \"{text}\"\n              when:\n                truthy: k\n");
         var result = await f.Run("doc generate", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
     }
 
@@ -250,7 +250,7 @@ public sealed class SecretsDocTests
         using var f = Site();
         using var locked = new ReadOnlyDirectory(Path.Join(f.Directory, "docs"));
         var result = await f.Run("doc generate", Declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Registry reference failed: access was denied.", StringComparison.Ordinal);
     }
 

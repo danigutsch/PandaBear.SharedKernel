@@ -116,7 +116,7 @@ public sealed class AuthentikPeopleReconcileTests
     {
         using var f = new AuthentikPeopleFixture();
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("pass --links-file, nothing was changed", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
     }
@@ -126,7 +126,7 @@ public sealed class AuthentikPeopleReconcileTests
     {
         using var f = new AuthentikPeopleFixture();
         var result = await f.Run("apply", AuthentikPeopleFixture.Declaration.Replace("groups: [family]", "groups: [family, ghost]", StringComparison.Ordinal), ["--links-file", f.PathOf("links.txt")]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("declared groups are missing in Authentik, nothing was changed: ghost", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         (await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("groups: [family]", "groups: [family, ghost]", StringComparison.Ordinal))).Output
@@ -139,7 +139,7 @@ public sealed class AuthentikPeopleReconcileTests
         using var f = new AuthentikPeopleFixture();
         var links = f.PathOf("links.txt");
         var denied = await f.Run("apply", extra: ["--links-file", links], token: "wrong-token");
-        denied.ExitCode.ShouldBe(1);
+        denied.ExitCode.ShouldBe(2);
         denied.Output.ShouldContain("(HTTP 403)", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.Has("alice").ShouldBeFalse();
@@ -179,7 +179,7 @@ public sealed class AuthentikPeopleReconcileTests
         using var f = new AuthentikPeopleFixture();
         f.Server.MintBody = "{}";
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
     }
 
@@ -198,7 +198,7 @@ public sealed class AuthentikPeopleReconcileTests
         using var f = new AuthentikPeopleFixture();
         f.Server.Fault = new HttpRequestException("connection lost");
         var result = await f.Run("verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
     }
 

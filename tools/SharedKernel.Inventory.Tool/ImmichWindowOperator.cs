@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -35,19 +36,19 @@ internal sealed class ImmichWindowOperator(Func<HttpMessageHandler>? openTranspo
         if (string.IsNullOrWhiteSpace(key))
         {
             await io.Error.WriteLineAsync("The API key named by the declaration is missing; export the photo owner's key, because Immich checksums are per user.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (await ImmichWindowInputs.Read(io, site.Photos.Window, files.Candidates, files.Reports, ct).ConfigureAwait(false) is not { } inputs)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         api.ApiKey = key.Trim();
         if (await ImmichCaller.Refusal(api, site.Photos.Email!, ct).ConfigureAwait(false) is { } refusal)
         {
             await io.Error.WriteLineAsync(refusal.AsMemory(), ct).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
 
         return await ImmichWindowReport.Write(io, files.Output, inputs.Candidates, await ImmichWindowCheck.Run(api, site.Photos, inputs.Candidates, inputs.Rows, ct).ConfigureAwait(false), ct).ConfigureAwait(false);

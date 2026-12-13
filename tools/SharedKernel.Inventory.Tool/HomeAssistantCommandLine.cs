@@ -34,7 +34,7 @@ internal static partial class HomeAssistantCommandLine
         if (image.Length > 512 || !DigestReference().IsMatch(image))
         {
             await io.Error.WriteLineAsync("Supply a registry image reference pinned to a SHA-256 digest.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -44,7 +44,7 @@ internal static partial class HomeAssistantCommandLine
             if (configuration is not { Length: > 0 } || settings is not { Length: > 0 })
             {
                 await io.Error.WriteLineAsync("The staged configuration or HTTP settings are empty or exceed the input limit.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             var engine = podman ?? new HomeAssistantPodman(PathExecutableResolver.Default.Resolve("podman"));
@@ -53,7 +53,7 @@ internal static partial class HomeAssistantCommandLine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or TimeoutException)
         {
             await io.Error.WriteLineAsync("The site inputs or the local Podman validator could not be used.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
+using SharedKernel.Processes;
 using SharedKernel.Secrets;
 
 namespace SharedKernel.Custody;
@@ -40,7 +41,7 @@ internal sealed class CustodyAction : AsynchronousCommandLineAction
         catch (Exception exception) when (InputFailure.Handles(exception))
         {
             await error.WriteLineAsync("The credentials document cannot be read or is invalid.".AsMemory(), cancellationToken).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var file = parseResult.GetValue(options.Identity);
@@ -48,7 +49,7 @@ internal sealed class CustodyAction : AsynchronousCommandLineAction
         if (file is not null && identity.IsFailure)
         {
             await error.WriteLineAsync("The credentials identity must be the absolute path of an age identity file.".AsMemory(), cancellationToken).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var root = Path.GetDirectoryName(Path.GetFullPath(path))!;
@@ -62,7 +63,7 @@ internal sealed class CustodyAction : AsynchronousCommandLineAction
             catch (Exception exception) when (exception is CustodyRefusalException or InvalidOperationException)
             {
                 await error.WriteLineAsync("REFUSING: The site declaration named by the credentials document cannot be read or is invalid.".AsMemory(), cancellationToken).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
         }
 
@@ -75,7 +76,7 @@ internal sealed class CustodyAction : AsynchronousCommandLineAction
         catch (CustodyRefusalException refusal)
         {
             await error.WriteLineAsync(("REFUSING: " + refusal.Message).AsMemory(), cancellationToken).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

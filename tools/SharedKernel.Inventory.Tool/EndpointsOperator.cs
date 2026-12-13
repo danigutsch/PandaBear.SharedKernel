@@ -1,10 +1,11 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Reads one declaration and runs one family of its checks. Nothing is sent before the whole declaration is valid, every check is a read, no check is
-/// retried, and a check that cannot run is a failure, never a pass. Exit codes: 0 all proven, 1 a failure or an invalid declaration, 2 the census file
+/// retried, and a check that cannot run is unproven, never a pass. Exit codes: 0 all proven, 1 a failure, 2 an unproven check, an invalid declaration or the census file
 /// could not be read.
 /// </summary>
 internal sealed class EndpointsOperator(Func<HttpMessageHandler>? openTransport = null, TimeProvider? time = null)
@@ -20,7 +21,7 @@ internal sealed class EndpointsOperator(Func<HttpMessageHandler>? openTransport 
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync(InputFailure.Message("endpoints declaration", ex).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var report = new SmokeReport(io, ct);
@@ -43,13 +44,13 @@ internal sealed class EndpointsOperator(Func<HttpMessageHandler>? openTransport 
                     break;
                 default:
                     await io.Error.WriteLineAsync($"The declaration has no {kind} section, so nothing is proven.".AsMemory(), ct).ConfigureAwait(false);
-                    return 1;
+                    return ToolExitCodes.NoResult;
             }
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException)
         {
             await io.Error.WriteLineAsync($"Invalid endpoints declaration input: {ex.Message}".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         return report.ExitCode;
@@ -66,8 +67,8 @@ internal sealed class EndpointsOperator(Func<HttpMessageHandler>? openTransport 
             }
             catch (IOException ex)
             {
-                await io.Error.WriteLineAsync($"FAIL {section.Address}: could not read the listener census: {ex.Message}".AsMemory(), ct).ConfigureAwait(false);
-                return 2;
+                await io.Error.WriteLineAsync($"UNPROVEN {section.Address}: could not read the listener census: {ex.Message}".AsMemory(), ct).ConfigureAwait(false);
+                return ToolExitCodes.NoResult;
             }
         }
 

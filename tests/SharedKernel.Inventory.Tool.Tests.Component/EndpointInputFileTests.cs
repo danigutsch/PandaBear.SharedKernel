@@ -35,7 +35,7 @@ public sealed class EndpointInputFileTests
         census.Output.ShouldContain("The file is not UTF-8 text.", StringComparison.Ordinal);
         f.Write("ca.pem", "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n");
         var pem = await f.Run("certificates", EndpointDeclarations.Certificate(1, trust: "trust: ca.pem"));
-        pem.ExitCode.ShouldBe(1);
+        pem.ExitCode.ShouldBe(2);
         pem.Output.ShouldContain("The declared CA bundle is not PEM.", StringComparison.Ordinal);
     }
 

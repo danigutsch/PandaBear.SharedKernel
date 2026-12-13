@@ -30,16 +30,16 @@ public sealed class ServiceCommandTests
         using var root = new TemporaryDirectory();
         var result = await Invoke("services", "plan", "--host", "guest", "--site", Path.Join(root.Path, "missing.yaml"), "--compose-file", "compose.yaml", "--sha256", new string('0', 64));
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotBeEmpty();
     }
 
     [Theory]
     [InlineData("plan", "matched", 0, 2)]
     [InlineData("verify", "matched", 1, 2)]
-    [InlineData("apply", "matched", 1, 2)]
-    [InlineData("plan", "bad-digest", 1, 0)]
-    [InlineData("plan", "failed-read", 1, 1)]
+    [InlineData("apply", "matched", 2, 2)]
+    [InlineData("plan", "bad-digest", 2, 0)]
+    [InlineData("plan", "failed-read", 2, 1)]
     public async Task Invokes_the_pinned_transport_only_after_accepting_the_approved_bytes(string verb, string scenario, int exitCode, int calls)
     {
         using var site = new HostCommandFixture();

@@ -18,7 +18,7 @@ public sealed class HomeAssistantMalformedResponseTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Listing = System.Text.Json.Nodes.JsonNode.Parse(listing);
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
 
@@ -38,7 +38,7 @@ public sealed class HomeAssistantMalformedResponseTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.MalformedCreate = true;
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBe(["config/auth/create"]);
     }
 
@@ -47,7 +47,7 @@ public sealed class HomeAssistantMalformedResponseTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Secrets["PERSON_ALEX"] = string.Empty;
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
 
@@ -56,7 +56,7 @@ public sealed class HomeAssistantMalformedResponseTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.RejectSocket = true;
-        (await f.Run("accounts", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "plan")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class HomeAssistantMalformedResponseTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Replacements[route] = (status, body);
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("camera", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("POST /api/config", StringComparison.Ordinal));
     }
 
@@ -104,7 +104,7 @@ public sealed class HomeAssistantMalformedResponseTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Replacements[Entries] = (200, "[" + new string(' ', 1_100_000) + "]");
-        (await f.Run("camera", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("camera", "plan")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class HomeAssistantMalformedResponseTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Replacements[route] = (200, body);
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("camera", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Entries.ShouldBeEmpty();
     }
 }

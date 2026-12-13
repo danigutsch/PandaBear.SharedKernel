@@ -134,7 +134,7 @@ public sealed class ForgejoProtectionTests
         using var f = new ForgejoFixture();
         f.Forge.Fail("POST", "branch_protections", HttpStatusCode.InternalServerError);
         var first = await f.Run("protection", "apply");
-        first.ExitCode.ShouldBe(1);
+        first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("HTTP 500", StringComparison.Ordinal);
         f.Forge.Rules("acme/widgets").ShouldBeEmpty();
         (await f.Run("protection", "apply")).ExitCode.ShouldBe(0);
@@ -146,7 +146,7 @@ public sealed class ForgejoProtectionTests
     {
         using var f = new ForgejoFixture();
         var refused = await f.Run("protection", "apply", token: "wrong-token");
-        refused.ExitCode.ShouldBe(1);
+        refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
         (await f.Run("protection", "apply")).ExitCode.ShouldBe(0);

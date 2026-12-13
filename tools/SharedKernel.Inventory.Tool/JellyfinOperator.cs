@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -7,7 +8,7 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
 {
     private static readonly TimeSpan Deadline = TimeSpan.FromMinutes(5);
 
-    /// <summary>Runs one verb and returns 1 when the declaration is invalid, a credential is missing or refused, or the server does not match.</summary>
+    /// <summary>Runs one verb and returns 1 when the server does not match, and 2 when the declaration is invalid or a credential is missing or refused.</summary>
     /// <param name="io">The invocation streams.</param>
     /// <param name="verb"><c>plan</c>, <c>apply</c> or <c>verify</c>.</param>
     /// <param name="path">The declaration path.</param>
@@ -22,14 +23,14 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync(InputFailure.Message("Jellyfin site declaration", ex).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var secrets = Secrets(site, out var missing);
         if (missing is not null)
         {
             await io.Error.WriteLineAsync($"The environment variable {missing} is not set; nothing was sent.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         return await Reconcile(io, verb, site, secrets, ct).ConfigureAwait(false);
@@ -48,22 +49,22 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
         catch (JellyfinRefusal refusal)
         {
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
-        catch (InvalidDataException ex)
+        catch (Exception ex) when (ex is InvalidDataException or ReadbackMismatchException)
         {
             await io.Error.WriteLineAsync(("Jellyfin did not confirm the declared state: " + ex.Message).AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 1;
+            return ex is ReadbackMismatchException ? ToolExitCodes.Failed : ToolExitCodes.NoResult;
         }
         catch (HttpRequestException ex)
         {
             await io.Error.WriteLineAsync($"Jellyfin did not answer as expected (status {(ex.StatusCode is { } status ? (int)status : 0)}); stopped without further changes.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync("Jellyfin did not confirm the declared state.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

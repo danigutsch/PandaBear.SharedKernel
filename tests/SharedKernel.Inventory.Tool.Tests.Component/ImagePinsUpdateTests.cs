@@ -121,7 +121,7 @@ public sealed class ImagePinsUpdateTests
         using var f = new ImagesFixture();
         f.Write(File, "services: {}\n");
         var result = await f.Run("pins update", Pins(ComposeSource(File)));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no image reference was found", StringComparison.Ordinal);
     }
 
