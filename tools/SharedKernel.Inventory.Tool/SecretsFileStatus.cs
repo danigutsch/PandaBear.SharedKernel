@@ -35,11 +35,11 @@ internal sealed class SecretsFileStatus(string sops, string inputType, IProcessR
         }
         catch (Exception ex) when (ex is InvalidOperationException or TimeoutException)
         {
-            return SmokeVerdict.Fail($"{relative}: sops could not be run, so the file is not proven encrypted");
+            return SmokeVerdict.Unproven($"{relative}: sops could not be run, so the file is not proven encrypted");
         }
 
         return run.ExitCode != 0
-            ? SmokeVerdict.Fail($"{relative}: sops could not read the file (exit status {run.ExitCode}), so it is not proven encrypted; what sops said is not repeated")
+            ? SmokeVerdict.Unproven($"{relative}: sops could not read the file (exit status {run.ExitCode}), so it is not proven encrypted; what sops said is not repeated")
             : Answer(relative, run.StandardOutput);
     }
 
@@ -60,6 +60,6 @@ internal sealed class SecretsFileStatus(string sops, string inputType, IProcessR
             // Unparseable output is reported below as what it is: no answer.
         }
 
-        return SmokeVerdict.Fail($"{relative}: sops answered something other than an encrypted flag, so the file is not proven encrypted");
+        return SmokeVerdict.Unproven($"{relative}: sops answered something other than an encrypted flag, so the file is not proven encrypted");
     }
 }

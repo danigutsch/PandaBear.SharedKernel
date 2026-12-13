@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.Processes;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -39,7 +40,7 @@ internal static class EncryptOperation
         {
             await EscapedOutput.Line(output, $"Preview: would encrypt standard input to {path.Value} for {rule.Recipients.Count} recipients (rule {rule.PathRegex}).", cancellationToken).ConfigureAwait(false);
             await EscapedOutput.Line(output, "Standard input was not read and nothing was written. Run again with --force to encrypt.", cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
 
         var plaintext = await PlaintextInput.Read(settings.OpenPlaintext(), cancellationToken).ConfigureAwait(false);
@@ -73,6 +74,6 @@ internal static class EncryptOperation
         }
 
         await EscapedOutput.Line(output, $"Encrypted {path.Value} to {rule.Recipients.Count} recipients.", cancellationToken).ConfigureAwait(false);
-        return SecretsExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 }

@@ -36,7 +36,7 @@ public sealed class ImagePinSourcesTests
         using var f = new ImagesFixture();
         f.Write("compose/a/readme.txt", "x");
         var result = await f.Run("pins verify", Pins("    - kind: composeTree\n      directory: compose"), "--offline");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("compose: no compose.yaml found", StringComparison.Ordinal);
     }
 
@@ -64,10 +64,10 @@ public sealed class ImagePinSourcesTests
         File.CreateSymbolicLink(Path.Join(f.Directory, "linked.yaml"), Path.Join(f.Directory, "real", "compose.yaml"));
         Directory.CreateSymbolicLink(Path.Join(f.Directory, "tree"), Path.Join(f.Directory, "real"));
         var file = await f.Run("pins verify", Pins(ComposeSource("linked.yaml")), "--offline");
-        file.ExitCode.ShouldBe(1);
+        file.ExitCode.ShouldBe(2);
         file.Output.ShouldContain("linked.yaml: the file cannot be read.", StringComparison.Ordinal);
         var tree = await f.Run("pins verify", Pins("    - kind: composeTree\n      directory: tree"), "--offline");
-        tree.ExitCode.ShouldBe(1);
+        tree.ExitCode.ShouldBe(2);
         tree.Output.ShouldContain("tree: the source cannot be listed. A symbolic link is not followed.", StringComparison.Ordinal);
         Directory.CreateSymbolicLink(Path.Join(f.Directory, "real", "inner"), Path.Join(f.Directory, "real"));
         var nested = await f.Run("pins verify", Pins("    - kind: composeTree\n      directory: real"), "--offline");
@@ -80,7 +80,7 @@ public sealed class ImagePinSourcesTests
         using var f = new ImagesFixture();
         f.Write("big.yaml", "# " + new string('x', 1_048_600) + "\nservices: {}\n");
         var result = await f.Run("pins verify", Pins(ComposeSource("big.yaml")), "--offline");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The file is larger than 1 MiB.", StringComparison.Ordinal);
     }
 

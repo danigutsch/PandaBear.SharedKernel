@@ -122,7 +122,7 @@ public sealed class DnsTransferFlowTests
 
         var (exit, report, error) = await f.Invoke("apply");
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         report.Count.ShouldBe(0);
         error.ShouldNotContain("first-session", StringComparison.Ordinal);
         error.ShouldNotContain("second-session", StringComparison.Ordinal);
@@ -149,7 +149,7 @@ public sealed class DnsTransferFlowTests
 
         var (exit, _, _) = await f.Invoke("apply");
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         f.PrimaryRequests.ShouldBeEmpty();
         f.SecondaryRequests.ShouldBeEmpty();
     }

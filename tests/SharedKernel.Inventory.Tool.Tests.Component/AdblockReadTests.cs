@@ -245,7 +245,7 @@ public sealed class AdblockReadTests
         var requestsAfterRefusal = fixture.Server.Requests.Select(request => request.Path).ToArray();
         var retried = await fixture.Run("verify");
 
-        refused.Exit.ShouldBe(1);
+        refused.Exit.ShouldBe(2);
         refused.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
         requestsAfterRefusal.ShouldBe(["user/login"]);
         retried.Exit.ShouldBe(0);
@@ -260,7 +260,7 @@ public sealed class AdblockReadTests
 
         var result = await fixture.Run("verify", password: password);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Reads.ShouldBe(["TECHNITIUM_TEST_PASSWORD"]);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -287,7 +287,7 @@ public sealed class AdblockReadTests
 
         var result = await fixture.Run("verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
         fixture.Server.Writes.ShouldBe(["user/login"]);
         fixture.Server.Requests[^1].Path.ShouldBe("user/logout");
@@ -301,7 +301,7 @@ public sealed class AdblockReadTests
 
         var result = await fixture.Run("plan");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private upstream", StringComparison.Ordinal);
     }
 

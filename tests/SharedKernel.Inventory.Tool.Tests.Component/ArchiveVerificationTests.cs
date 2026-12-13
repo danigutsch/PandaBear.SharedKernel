@@ -63,11 +63,11 @@ public sealed class ArchiveVerificationTests
 
     [Theory]
     [InlineData("false", "[]", 0)]
-    [InlineData("ambiguous", "[]", 1)]
-    [InlineData("false", "none", 1)]
-    [InlineData("false", "[{id: a, active: true}, {id: a, active: false}]", 1)]
-    [InlineData("false", "[{id: a, active: sometimes}]", 1)]
-    [InlineData("false", "[{active: true}]", 1)]
+    [InlineData("ambiguous", "[]", 2)]
+    [InlineData("false", "none", 2)]
+    [InlineData("false", "[{id: a, active: true}, {id: a, active: false}]", 2)]
+    [InlineData("false", "[{id: a, active: sometimes}]", 2)]
+    [InlineData("false", "[{active: true}]", 2)]
     public async Task Missing_or_ambiguous_membership_never_uses_an_undeclared_archive(
         string monthly, string archives, int expected)
     {
@@ -88,10 +88,10 @@ public sealed class ArchiveVerificationTests
         using var folder = new TemporaryDirectory();
         using var native = new TestHttpMessageHandler();
         var unknown = await MetricInspectionFixture.Invoke(native, ["archives"]);
-        unknown.Exit.ShouldBe(1);
+        unknown.Exit.ShouldBe(2);
         unknown.Error.ShouldContain("declare at least one archive", StringComparison.Ordinal);
         var absent = await MetricInspectionFixture.Invoke(native, ["archives", "--root", folder.Path], Site);
-        absent.Exit.ShouldBe(1);
+        absent.Exit.ShouldBe(2);
         absent.Error.ShouldContain("roster", StringComparison.Ordinal);
         native.Requests.ShouldBeEmpty();
     }

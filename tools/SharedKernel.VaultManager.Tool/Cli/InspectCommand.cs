@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 using SharedKernel.Vault.Formats;
 using SharedKernel.Vault.Model;
 using SharedKernel.Vault.Import;
@@ -33,7 +34,7 @@ internal static class InspectCommand
         VaultFileFormat?[] formats = InputChecks.Detect(inputs, error);
         if (!InputChecks.PasswordsCanBeAsked(inputs, formats, prompts.IsInteractive, error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         bool failed = Array.IndexOf(formats, null) >= 0;
@@ -68,7 +69,7 @@ internal static class InspectCommand
             Write(output, name, format, read);
         }
 
-        return failed ? ExitCodes.InputOutputProblem : ExitCodes.Success;
+        return failed ? ToolExitCodes.NoResult : ToolExitCodes.Success;
     }
 
     private static void Write(TextWriter output, string name, VaultFileFormat format, VaultReadResult read)

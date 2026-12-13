@@ -4,7 +4,8 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, HomeAssistantConfigReader reader)
 {
     /// <summary>Applies the pending work of a snapshot whose configuration the appliance has already accepted.</summary>
-    /// <exception cref="InvalidDataException">The appliance refused a command, did not restart, did not come back, or the fresh readback still shows drift.</exception>
+    /// <exception cref="InvalidDataException">The appliance refused a command, did not restart or did not come back.</exception>
+    /// <exception cref="ReadbackMismatchException">The fresh readback still shows drift.</exception>
     internal async Task Apply(HomeAssistantConfigSnapshot snapshot, bool restart, CancellationToken ct)
     {
         var token = await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
@@ -27,7 +28,7 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
         var readback = await reader.Read(await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         if (!readback.Valid || readback.Actions(reader.Settings).Count > 0)
         {
-            throw new InvalidDataException("Independent configuration readback did not confirm the change.");
+            throw new ReadbackMismatchException("Independent configuration readback did not confirm the change.");
         }
     }
 

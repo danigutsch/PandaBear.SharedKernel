@@ -16,7 +16,7 @@ internal static class EndpointCertificateVerdicts
     {
         if (observation.Certificate is not { } certificate)
         {
-            return [SmokeVerdict.Fail($"{target.Label}: unreachable, no TLS handshake: {observation.Failure}; the certificate is unproven")];
+            return [SmokeVerdict.Unproven($"{target.Label}: unreachable, no TLS handshake: {observation.Failure}; the certificate is unproven")];
         }
 
         var days = (int)Math.Floor((new DateTimeOffset(certificate.NotAfter.ToUniversalTime()) - now).TotalDays);

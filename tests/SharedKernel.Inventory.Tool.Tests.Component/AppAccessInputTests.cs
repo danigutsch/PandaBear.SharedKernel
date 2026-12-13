@@ -13,7 +13,7 @@ public sealed class AppAccessInputTests
         var declaration = AppsDeclaration();
         declaration["policy"] = new System.Text.Json.Nodes.JsonObject();
         var result = await f.Apps(declaration, AppsObservation());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid access policy declaration: The declaration has no policy entries, so nothing would be proven.", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK", StringComparison.Ordinal);
     }
@@ -28,7 +28,7 @@ public sealed class AppAccessInputTests
         using var f = new AccessPolicyFixture();
         var declaration = YamlWriter.Write(AppsDeclaration()).Replace("version: 1\n", replacement, StringComparison.Ordinal);
         var result = await f.RunText("apps", declaration, AppsObservation().ToJsonString());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
     }
 
@@ -38,7 +38,7 @@ public sealed class AppAccessInputTests
     {
         using var f = new AccessPolicyFixture();
         var result = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()) + line + "\n", AppsObservation().ToJsonString());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
     }
 
@@ -84,7 +84,7 @@ public sealed class AppAccessInputTests
         var declaration = AppsDeclaration();
         Set(declaration, name, json);
         var result = await f.Apps(declaration, AppsObservation());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
     }
 
@@ -109,7 +109,7 @@ public sealed class AppAccessInputTests
     {
         using var f = new AccessPolicyFixture();
         var result = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()) + tail, AppsObservation().ToJsonString());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid access policy declaration:", StringComparison.Ordinal);
     }
 
@@ -126,12 +126,12 @@ public sealed class AppAccessInputTests
     {
         using var f = new AccessPolicyFixture();
         var missing = await f.Raw("access-policy", "apps", "verify", "--site", Path.Join(f.Directory, "private-absent.yml"));
-        missing.ExitCode.ShouldBe(1);
+        missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("Invalid access policy declaration: The file cannot be read.", StringComparison.Ordinal);
         var large = await f.RunText("apps", new string('#', 262_145), AppsObservation().ToJsonString());
         large.Output.ShouldContain("The declaration is larger than 256 KiB.", StringComparison.Ordinal);
         var binary = await f.Raw("access-policy", "apps", "verify", "--site", f.Directory);
-        binary.ExitCode.ShouldBe(1);
+        binary.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class AppAccessInputTests
     {
         using var f = new AccessPolicyFixture();
         var result = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()), observation);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid app observation: " + message, StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
@@ -187,7 +187,7 @@ public sealed class AppAccessInputTests
         Directory.CreateSymbolicLink(Path.Join(f.Directory, "linked"), Path.Join(f.Directory, "real"));
         var declaration = YamlWriter.Write(AppsDeclaration()).Replace("observed: \"observed.json\"", "observed: \"linked/observed.json\"", StringComparison.Ordinal);
         var result = await f.RunText("apps", declaration, "{}");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid app observation: The file cannot be read.", StringComparison.Ordinal);
     }
 

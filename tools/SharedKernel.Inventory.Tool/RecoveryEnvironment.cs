@@ -11,17 +11,17 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record RecoveryEnvironment(Func<Uri, IPAddress?, HttpMessageHandler> OpenTransport, Func<string, string?> ReadSecret, TimeProvider Time, Func<TimeSpan, CancellationToken, Task> Delay, double Seconds)
 {
     /// <summary>Opens a session on one origin, runs a check with it and disposes the transport.</summary>
-    internal async Task<IReadOnlyList<SmokeVerdict>> Use(Uri server, IPAddress? address, Func<RecoverySession, Task<IReadOnlyList<SmokeVerdict>>> run)
+    internal async Task<IReadOnlyList<SmokeVerdict>> Use(Uri server, IPAddress? address, Func<OriginSession, Task<IReadOnlyList<SmokeVerdict>>> run)
     {
         using var handler = OpenTransport(server, address);
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
-        return await run(new RecoverySession(new(http, TimeSpan.FromSeconds(Seconds), "inventory-recovery-verify", 1_048_576), server)).ConfigureAwait(false);
+        return await run(new OriginSession(new(http, TimeSpan.FromSeconds(Seconds), "inventory-recovery-verify", 1_048_576), server)).ConfigureAwait(false);
     }
 
     /// <summary>Returns a failing verdict naming the first variable that is not set, or <see langword="null"/> when all are.</summary>
     /// <param name="credentials">Each variable name with the value that was read.</param>
     internal static SmokeVerdict? Missing(params (string Reference, string? Value)[] credentials)
         => credentials.FirstOrDefault(static credential => credential.Value is null) is { Reference: { } name }
-            ? SmokeVerdict.Fail($"UNPROVEN: nothing was read: the variable {name} is not set or is a placeholder")
+            ? SmokeVerdict.Unproven($"nothing was read: the variable {name} is not set or is a placeholder")
             : null;
 }

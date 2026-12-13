@@ -43,14 +43,14 @@ internal static class AuthentikReadback
             var user = owner.RootElement.GetProperty("user");
             if (user.GetProperty("username").GetString() != service.Identity.AdminUsername || !user.GetProperty("is_superuser").GetBoolean())
             {
-                return Result.Error("The protected operator identity did not match.");
+                return Result.Conflict("The protected operator identity did not match.");
             }
 
             foreach (var application in service.Identity.Applications)
             {
                 if (!await CheckApplication(client, service.ExternalUrl, application, token).ConfigureAwait(false))
                 {
-                    return Result.Error("OIDC discovery or authorization for the declared client did not match.");
+                    return Result.Conflict("OIDC discovery or authorization for the declared client did not match.");
                 }
             }
 

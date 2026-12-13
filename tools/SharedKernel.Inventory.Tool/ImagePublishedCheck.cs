@@ -18,7 +18,7 @@ internal sealed class ImagePublishedCheck(string directory, string file, Registr
         }
         catch (Exception ex) when (ex is IOException or FormatException)
         {
-            await report.Add(SmokeVerdict.Fail($"{file}: the record cannot be read. {ex.Message}")).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Unproven($"{file}: the record cannot be read. {ex.Message}")).ConfigureAwait(false);
             return;
         }
 
@@ -35,9 +35,9 @@ internal sealed class ImagePublishedCheck(string directory, string file, Registr
         return answer.Outcome switch
         {
             RegistryOutcome.Gone => SmokeVerdict.Fail($"GONE {name}: registry answered {answer.Detail}. The recorded digest {digest} is no longer reachable under this tag, so a job that pulls it fails at container creation."),
-            RegistryOutcome.Denied => SmokeVerdict.Fail($"DENIED {name}: registry answered {answer.Detail}; the anonymous reader may not see this repository, so the recorded digest {digest} is neither confirmed nor refuted."),
-            RegistryOutcome.Unreachable => SmokeVerdict.Fail($"UNREACHABLE {name}: {answer.Detail}"),
-            RegistryOutcome.Unusable => SmokeVerdict.Fail($"UNUSABLE {name}: {answer.Detail}"),
+            RegistryOutcome.Denied => SmokeVerdict.Unproven($"DENIED {name}: registry answered {answer.Detail}; the anonymous reader may not see this repository, so the recorded digest {digest} is neither confirmed nor refuted."),
+            RegistryOutcome.Unreachable => SmokeVerdict.Unproven($"UNREACHABLE {name}: {answer.Detail}"),
+            RegistryOutcome.Unusable => SmokeVerdict.Unproven($"UNUSABLE {name}: {answer.Detail}"),
             _ when answer.Detail == digest => SmokeVerdict.Pass(name),
             _ => SmokeVerdict.Fail($"DRIFT {name}: registry serves {answer.Detail}, {Path.GetFileName(file)} records {digest}. Either the tag was re-pushed, which a registry without immutable tags allows and which "
                 + "freezes any machine that already pulled the old build, or the record was edited by hand. Do not fix the file until you know which.")

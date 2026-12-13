@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using SharedKernel.Processes;
 using Terminal.Gui.App;
 
 namespace SharedKernel.Secrets.Tool;
@@ -50,7 +51,7 @@ internal static class BrowserEdit
     }
 
     private static string Status(int result, StringWriter report) =>
-        result == SecretsExitCodes.Success ? "Returned from document review." : report.ToString().TrimEnd();
+        result == ToolExitCodes.Success ? "Returned from document review." : report.ToString().TrimEnd();
 
     // SOPS starts the editor in an isolated environment. Use the already-running framework's host
     // even when an apphost located it through DOTNET_ROOT, which is intentionally absent in the child.

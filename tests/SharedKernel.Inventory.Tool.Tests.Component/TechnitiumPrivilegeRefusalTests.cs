@@ -147,19 +147,19 @@ public sealed class TechnitiumPrivilegeRefusalTests
 
         var result = await fixture.Run("plan");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.Select(static request => request.Path).ShouldBe(["user/login"]);
     }
 
     [Fact]
-    public async Task The_metrics_token_login_sends_no_info_request()
+    public async Task The_metrics_token_login_asks_for_no_account_information()
     {
         using var fixture = new MetricsTokenFixture();
 
         var result = await fixture.Mint();
 
         result.Exit.ShouldBe(0, result.Error);
-        fixture.Server.Requests[0].Form.Keys.Order(StringComparer.Ordinal).ToList().ShouldBe(["pass", "user"]);
+        fixture.Server.Requests[0].Form.Keys.Order(StringComparer.Ordinal).ToList().ShouldBe(["includeInfo", "pass", "user"]);
     }
 
     [Fact]

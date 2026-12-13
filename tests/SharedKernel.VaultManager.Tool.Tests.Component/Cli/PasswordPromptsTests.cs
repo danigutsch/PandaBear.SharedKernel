@@ -1,5 +1,5 @@
 using System.CommandLine;
-using SharedKernel.VaultManager.Tool.Cli;
+using SharedKernel.Processes;
 using SharedKernel.VaultManager.Tool.Tests.Component.Pipeline;
 
 namespace SharedKernel.VaultManager.Tool.Tests.Component.Cli;
@@ -20,7 +20,7 @@ public sealed class PasswordPromptsTests
         {
             _ = run.Environment.ReadPassword(prompt);
             _ = run.Environment.ReadNewPassword(prompt);
-            return ExitCodes.Success;
+            return ToolExitCodes.Success;
         });
 
         // Act

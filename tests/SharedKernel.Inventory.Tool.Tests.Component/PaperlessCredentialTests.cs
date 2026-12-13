@@ -76,7 +76,7 @@ public sealed class PaperlessCredentialTests
             }
         }
 
-        var verified = await PaperlessCredentials.Check([archive], guest, secrets, members, TestContext.Current.CancellationToken);
+        var verified = await PaperlessCredentials.Check(archive, guest, secrets, members, TestContext.Current.CancellationToken);
         verified.IsSuccess.ShouldBe(passes);
         if (scenario is "with-oidc" or "no-oidc")
         {

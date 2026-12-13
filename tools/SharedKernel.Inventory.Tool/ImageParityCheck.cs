@@ -20,13 +20,13 @@ internal sealed class ImageParityCheck(string directory, ImageParitySection sect
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or FormatException)
         {
-            await report.Add(SmokeVerdict.Fail($"the stacks or the catalog cannot be read. {(ex is InvalidOperationException ? "A symbolic link is not followed." : ex.Message)}")).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Unproven($"the stacks or the catalog cannot be read. {(ex is InvalidOperationException ? "A symbolic link is not followed." : ex.Message)}")).ConfigureAwait(false);
             return;
         }
 
         if (stacks.Count == 0)
         {
-            await report.Add(SmokeVerdict.Fail($"{section.ComposeRoot}: no stack directory found, so nothing is proven")).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Unproven($"{section.ComposeRoot}: no stack directory found, so nothing is proven")).ConfigureAwait(false);
         }
 
         foreach (var stack in stacks)

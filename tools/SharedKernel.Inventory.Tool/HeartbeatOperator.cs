@@ -1,12 +1,13 @@
 using System.CommandLine;
 using System.Text.Json.Nodes;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Pushes the recovery controller's heartbeat or result to a Gatus external endpoint. The token comes only from the environment variable the declaration names,
 /// travels only in the <c>Authorization</c> header and is never printed. The exit code reports the delivery and nothing else: a delivered failure result exits 0,
-/// an undelivered report of any kind exits 1, and no raw error text is ever printed.
+/// an undelivered report of any kind exits 2, and no raw error text is ever printed.
 /// </summary>
 /// <param name="openTransport">Creates the HTTP transport, or <see langword="null"/> for the direct one.</param>
 /// <param name="readSecret">Reads an environment variable, or <see langword="null"/> for the process environment.</param>
@@ -33,7 +34,7 @@ internal sealed class HeartbeatOperator(Func<HttpMessageHandler>? openTransport 
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid heartbeat declaration.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var token = SmokeSecret.Read(readSecret ?? SiteCustody.Read, site.TokenRef);
@@ -47,6 +48,6 @@ internal sealed class HeartbeatOperator(Func<HttpMessageHandler>? openTransport 
         }
 
         await io.Output.WriteLineAsync(report.ToJsonString().AsMemory(), ct).ConfigureAwait(false);
-        return delivered ? 0 : 1;
+        return delivered ? ToolExitCodes.Success : ToolExitCodes.NoResult;
     }
 }

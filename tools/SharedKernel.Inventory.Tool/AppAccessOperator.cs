@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 /// </summary>
 internal static class AppAccessOperator
 {
-    /// <summary>Runs every check and prints a line for each; the exit code is 1 when any check failed or an input could not be trusted.</summary>
+    /// <summary>Runs every check and prints a line for each; the exit code is 1 when any check failed and 2 when an input could not be trusted.</summary>
     internal static async Task<int> Verify(InvocationConfiguration io, string path, CancellationToken ct)
     {
         AppAccessDeclaration declaration;

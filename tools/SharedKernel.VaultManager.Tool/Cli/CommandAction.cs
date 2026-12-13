@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.VaultManager.Tool.Cli;
 
@@ -34,8 +35,8 @@ internal static class CommandAction
     /// <summary>
     /// Runs work and maps its failures to exit codes. An input or output problem (<see cref="IsFileProblem"/>) and a
     /// failed password prompt of <paramref name="prompts"/> print their message on one line and give
-    /// <see cref="ExitCodes.InputOutputProblem"/>. Any other exception prints its type and stack trace without its message,
-    /// which can quote a vault value, and gives <see cref="ExitCodes.UnexpectedError"/>. The cancellation of
+    /// <see cref="ToolExitCodes.NoResult"/>. Any other exception prints its type and stack trace without its message,
+    /// which can quote a vault value, and gives <see cref="ToolExitCodes.Failed"/>. The cancellation of
     /// <paramref name="ct"/> is not a failure and propagates.
     /// </summary>
     /// <typeparam name="T">Result of the work.</typeparam>
@@ -54,7 +55,7 @@ internal static class CommandAction
         catch (Exception exception) when (IsFileProblem(exception) || prompts.Failed(exception))
         {
             error.WriteLine(PrintableText.OneLine(exception.Message));
-            return failed(ExitCodes.InputOutputProblem);
+            return failed(ToolExitCodes.NoResult);
         }
         catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
         {
@@ -62,7 +63,7 @@ internal static class CommandAction
             // text that failed, such as a vault value. Print the type and stack trace only.
             error.WriteLine($"Unexpected error ({exception.GetType().FullName}). Its message is not shown because it can contain vault values.");
             error.WriteLine(exception.StackTrace);
-            return failed(ExitCodes.UnexpectedError);
+            return failed(ToolExitCodes.Failed);
         }
     }
 

@@ -53,7 +53,7 @@ public sealed class AuthentikPeopleOffboardTests
         using var f = new AuthentikPeopleFixture();
         f.SeedConverged();
         var result = await f.Run("offboard", extra: ["--person", "bob", "--ack"]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("STILL DECLARED", StringComparison.Ordinal);
         result.Output.ShouldContain("bob is still declared, refusing to revoke", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -65,7 +65,7 @@ public sealed class AuthentikPeopleOffboardTests
         using var f = new AuthentikPeopleFixture();
         f.SeedConverged();
         var result = await f.Run("offboard", Gone, ["--person", "root", "--ack"]);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("owns the API token in use, refusing to revoke", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.User("root")["is_active"]!.GetValue<bool>().ShouldBeTrue();

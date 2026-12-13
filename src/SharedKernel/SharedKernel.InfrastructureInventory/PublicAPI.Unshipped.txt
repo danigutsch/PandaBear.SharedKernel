@@ -59,6 +59,7 @@ SharedKernel.InfrastructureInventory.InventoryAddress.Value.get -> string!
 SharedKernel.InfrastructureInventory.InventoryAddress.Value.init -> void
 SharedKernel.InfrastructureInventory.InventoryHost
 SharedKernel.InfrastructureInventory.InventoryHost.<Clone>$() -> SharedKernel.InfrastructureInventory.InventoryHost!
+SharedKernel.InfrastructureInventory.InventoryHost.AddressOn(string! networkId) -> string!
 SharedKernel.InfrastructureInventory.InventoryHost.Addresses.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryAddress!>!
 SharedKernel.InfrastructureInventory.InventoryHost.Addresses.init -> void
 SharedKernel.InfrastructureInventory.InventoryHost.Deconstruct(out string! Id, out System.Collections.Generic.IReadOnlyList<string!>! RoleIds, out System.Collections.Generic.IReadOnlyList<SharedKernel.InfrastructureInventory.InventoryAddress!>! Addresses, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! HardwareFacts) -> void

@@ -38,7 +38,7 @@ public sealed class EndpointDeclarationTests
         foreach (var kind in Kinds)
         {
             var (result, transports) = await EndpointInvalidRun.Run(kind, declaration);
-            result.ExitCode.ShouldBe(1, kind + ": " + result.Output);
+            result.ExitCode.ShouldBe(2, kind + ": " + result.Output);
             result.Output.ShouldContain("Invalid endpoints declaration", StringComparison.Ordinal);
             transports.ShouldBe(0);
         }
@@ -59,7 +59,7 @@ public sealed class EndpointDeclarationTests
             _ => EndpointDeclarations.Links("    - url: https://a.example.test/")
         };
         var result = await f.Run(kind, declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"The declaration has no {kind} section, so nothing is proven.", StringComparison.Ordinal);
     }
 
@@ -67,9 +67,9 @@ public sealed class EndpointDeclarationTests
     public async Task A_missing_declaration_and_an_unusable_timeout_fail_without_a_probe()
     {
         using var f = new EndpointsFixture();
-        (await f.Run("links", string.Empty, missing: true)).ExitCode.ShouldBe(1);
+        (await f.Run("links", string.Empty, missing: true)).ExitCode.ShouldBe(2);
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://a.example.test/"), "NaN");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Supply a finite per-request timeout", StringComparison.Ordinal);
     }
 
@@ -80,11 +80,11 @@ public sealed class EndpointDeclarationTests
         using var pki = new EndpointPki("Lab CA", f.Now);
         using var server = new TlsEndpoint(pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), "app.example.test"));
         var missing = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
-        missing.ExitCode.ShouldBe(1);
+        missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("Invalid endpoints declaration input", StringComparison.Ordinal);
         f.Write("pki/ca.pem", "this is not a certificate");
         var notPem = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
-        notPem.ExitCode.ShouldBe(1);
+        notPem.ExitCode.ShouldBe(2);
         notPem.Output.ShouldContain("The declared CA bundle holds no certificate.", StringComparison.Ordinal);
         server.Handshakes.ShouldBe(0);
     }

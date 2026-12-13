@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>
 /// Asks the instance which Actions jobs are waiting or running, so that stopping a runner can be refused. The instance-wide admin list is used on purpose:
 /// work arrives through every owner's registration, and an owner-scoped question would answer for part of the fleet and read as idle. A list that cannot be
-/// read is never read as empty: the session turns any failure into exit 1.
+/// read is never read as empty: the session turns any failure into exit 2.
 /// </summary>
 internal static class ForgejoRunnerQueue
 {

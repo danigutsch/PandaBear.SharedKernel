@@ -132,7 +132,7 @@ public sealed class JellyfinAccountTests
         f.Server.Garbage = """[{"Name":"alice","Policy":{}},{"Name":"bob"}]""";
         f.Server.GarbagePath = "/Users";
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("A user has no id.", StringComparison.Ordinal);
     }
 
@@ -144,7 +144,7 @@ public sealed class JellyfinAccountTests
         f.Server.Users.RemoveAll(static user => user.Name == "bob");
         f.Server.IgnoreWrites = true;
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not list the account it created", StringComparison.Ordinal);
     }
 }

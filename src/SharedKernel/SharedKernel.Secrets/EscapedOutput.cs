@@ -1,4 +1,5 @@
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets;
 
@@ -17,6 +18,6 @@ internal static class EscapedOutput
             await writer.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
         }
 
-        return SecretsExitCodes.Failure;
+        return ToolExitCodes.NoResult;
     }
 }

@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
 using System.Security.Cryptography;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -34,14 +35,14 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         var site = await Declaration(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var token = string.IsNullOrWhiteSpace(reference) || reference.Contains('=', StringComparison.Ordinal) ? null : (readSecret ?? SiteCustody.Read)(reference);
         if (string.IsNullOrEmpty(token))
         {
             await io.Error.WriteLineAsync("MISSING The token environment reference is unset or empty.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -54,8 +55,8 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         }
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
-            await io.Error.WriteLineAsync("FAIL Technitium did not give a recognisable answer, so the token's rights were not measured.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await io.Error.WriteLineAsync("UNPROVEN Technitium did not give a recognisable answer, so the token's rights were not measured.".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
     }
 
@@ -64,33 +65,32 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         var site = await Declaration(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var unusable = destination.Problem ?? await destination.Preflight(ct).ConfigureAwait(false);
         if (unusable is not null)
         {
             await io.Error.WriteLineAsync(unusable.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var password = (readSecret ?? SiteCustody.Read)(site.Admin.PasswordRef);
         if (string.IsNullOrEmpty(password))
         {
             await io.Error.WriteLineAsync("A site credential is missing.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
         {
             using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
-            using var open = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
             var session = new TechnitiumApi(http);
             await session.LoginAsAdministrator(site.Admin.User, password, ct).ConfigureAwait(false);
             try
             {
-                return await Create(io, new(session, new(open)), new(http), site, destination, ct).ConfigureAwait(false);
+                return await Create(io, new(session, new(http)), new(http), site, destination, ct).ConfigureAwait(false);
             }
             finally
             {
@@ -99,8 +99,8 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         }
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
-            await io.Error.WriteLineAsync("FAIL Technitium did not complete the metrics token request. Nothing was kept; check the console for a leftover user.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await io.Error.WriteLineAsync("UNPROVEN Technitium did not complete the metrics token request. Nothing was kept; check the console for a leftover user.".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
     }
 
@@ -109,8 +109,8 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
         // The new user's password is never kept, so an existing user can never be minted for again.
         if (await api.UserExists(site.User, ct).ConfigureAwait(false))
         {
-            await io.Error.WriteLineAsync($"FAIL User '{site.User}' exists and its password was never kept. Delete it in the administration console and run again.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await io.Error.WriteLineAsync($"REFUSED User '{site.User}' exists and its password was never kept. Delete it in the administration console and run again.".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         string? token = null;

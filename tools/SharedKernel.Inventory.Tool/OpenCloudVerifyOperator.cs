@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Net;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -28,20 +29,20 @@ internal sealed class OpenCloudVerifyOperator(OpenCloudHost host)
         var site = await OpenCloudTokenCommand.Declaration(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var deadline = OpenCloudNames.Deadline(seconds);
         if (!OpenCloudNames.IsUser(user) || !OpenCloudNames.IsReference(reference) || deadline is null)
         {
             await OpenCloudHost.Refuse(io, "Supply a valid account name, a token environment variable name and a positive, finite per-request timeout.", ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (host.Secret(reference) is not { Length: > 0 } token)
         {
             await OpenCloudHost.Refuse(io, "MISSING The token environment reference is unset or empty.", ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         using var http = new HttpClient(host.Transport()) { Timeout = Timeout.InfiniteTimeSpan };

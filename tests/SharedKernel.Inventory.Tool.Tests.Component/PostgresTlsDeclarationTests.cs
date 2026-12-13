@@ -24,9 +24,9 @@ public sealed class PostgresTlsDeclarationTests
         var mint = await f.Mint("out", declaration);
         var verify = await f.Verify("out", declaration);
 
-        mint.ExitCode.ShouldBe(1);
+        mint.ExitCode.ShouldBe(2);
         mint.Output.ShouldBe($"Invalid PostgreSQL TLS declaration: {reason}\n");
-        verify.ExitCode.ShouldBe(1);
+        verify.ExitCode.ShouldBe(2);
         verify.Output.ShouldBe($"Invalid PostgreSQL TLS declaration: {reason}\n");
         Directory.Exists(f.PathOf("out")).ShouldBeFalse();
     }

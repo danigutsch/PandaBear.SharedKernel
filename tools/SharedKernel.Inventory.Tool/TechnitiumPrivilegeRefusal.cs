@@ -6,9 +6,6 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class TechnitiumPrivilegeRefusal(string message) : Exception(message)
 #pragma warning restore CA1032
 {
-    /// <summary>The exit code every command returns when it refuses an over-privileged account.</summary>
-    internal const int ExitCode = 2;
-
     /// <summary>Builds the exact text printed when the account holds Administration rights.</summary>
     /// <param name="user">The account the command was told to sign in with.</param>
     /// <param name="rights">The granted rights, in the order View, Modify, Delete.</param>

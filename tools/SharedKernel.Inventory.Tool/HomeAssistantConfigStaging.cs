@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -39,7 +40,7 @@ internal sealed class HomeAssistantConfigStaging(HomeAssistantContext context)
         {
             // Every message of this tool is a fixed sentence and never carries text from the appliance.
             await context.Output.WriteLineAsync(ex.Message.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 }

@@ -17,7 +17,7 @@ public sealed class ForgejoMalformedResponseTests
         foreach (var group in new[] { "protection", "access" })
         {
             var result = await f.Run(group, "apply");
-            result.ExitCode.ShouldBe(1);
+            result.ExitCode.ShouldBe(2);
             result.Output.ShouldNotContain("not json", StringComparison.Ordinal);
         }
 
@@ -32,7 +32,7 @@ public sealed class ForgejoMalformedResponseTests
     {
         using var f = new ForgejoFixture();
         f.Forge.OverrideStatus = status;
-        (await f.Run("protection", "verify")).ExitCode.ShouldBe(1);
+        (await f.Run("protection", "verify")).ExitCode.ShouldBe(2);
         f.Forge.Requests.Count.ShouldBe(2);
     }
 
@@ -41,7 +41,7 @@ public sealed class ForgejoMalformedResponseTests
     {
         using var f = new ForgejoFixture();
         f.Forge.Override = "[" + new string(' ', 1_100_000) + "]";
-        (await f.Run("access", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("access", "plan")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -49,9 +49,9 @@ public sealed class ForgejoMalformedResponseTests
     {
         using var f = new ForgejoFixture();
         f.Forge.Override = """[{"name":"Owners","id":0}]""";
-        (await f.Run("access", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("access", "plan")).ExitCode.ShouldBe(2);
         f.Forge.Override = """[{"name":"Owners","id":7,"login":null}]""";
-        (await f.Run("access", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("access", "plan")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -59,6 +59,6 @@ public sealed class ForgejoMalformedResponseTests
     {
         using var f = new ForgejoFixture();
         f.Forge.Override = """[{"username":"acme","name":"acme","full_name":null}]""";
-        (await f.Run("protection", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("protection", "plan")).ExitCode.ShouldBe(2);
     }
 }

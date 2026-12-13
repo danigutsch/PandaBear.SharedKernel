@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -41,8 +42,8 @@ internal static class AuthentikPeopleOperator
     {
         if (requireMfa && declaration.AdminGroup is null)
         {
-            await output.WriteLineAsync("FAIL --require-admin-mfa needs people.adminGroup in the declaration".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await output.WriteLineAsync("REFUSED --require-admin-mfa needs people.adminGroup in the declaration".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         var live = await AuthentikDirectory.Users(api, ct).ConfigureAwait(false);
@@ -59,9 +60,9 @@ internal static class AuthentikPeopleOperator
         if (missing.Count > 0 || (plan.NeedsPassword.Count > 0 && linksFile is null))
         {
             await output.WriteLineAsync((missing.Count > 0
-                ? $"FAIL declared groups are missing in Authentik, nothing was changed: {string.Join(", ", missing)}"
-                : "FAIL a person still needs a password and links may have to be written; pass --links-file, nothing was changed").AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+                ? $"REFUSED declared groups are missing in Authentik, nothing was changed: {string.Join(", ", missing)}"
+                : "REFUSED a person still needs a password and links may have to be written; pass --links-file, nothing was changed").AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         return await Apply(output, api, declaration, plan, groups, linksFile, ct).ConfigureAwait(false);

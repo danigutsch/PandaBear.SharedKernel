@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 using SharedKernel.Results;
 using SharedKernel.VictoriaMetrics;
 
@@ -22,7 +23,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         }
         catch (ArgumentException)
         {
-            return Fail("Supply a valid metric label or native read argument.", 1);
+            return Fail("Supply a valid metric label or native read argument.", "REJECTED");
         }
 
         try
@@ -32,7 +33,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
                 var catalog = await Rules(root, service.Rules, token).ConfigureAwait(false);
                 if (catalog.IsFailure)
                 {
-                    return Fail(catalog.ErrorDetails.Detail, 1);
+                    return Fail(catalog.ErrorDetails.Detail, "REJECTED");
                 }
 
                 MetricAlertOutput.Rules(output, catalog.Value, view.Filter, json);
@@ -49,7 +50,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
 
             if (origin is null)
             {
-                return Fail("Select a VictoriaMetrics service with an operator HTTP endpoint.", 1);
+                return Fail("Select a VictoriaMetrics service with an operator HTTP endpoint.", "REJECTED");
             }
 
             if (view.View == "dashboards")
@@ -62,7 +63,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
             if (read.IsFailure)
             {
                 var subject = view.Subject is null ? view.View : ControlCharacters.Escape(view.Subject);
-                return Fail(subject + " — " + read.ErrorDetails.Detail, read.Status == ResultStatus.Unavailable ? 2 : 1);
+                return Fail(subject + " — " + read.ErrorDetails.Detail, read.Status == ResultStatus.Unavailable ? "UNPROVEN" : "REJECTED");
             }
 
             if (view.View == "alerts" && !json)
@@ -75,7 +76,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         }
         catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or JsonException or KeyNotFoundException or IndexOutOfRangeException)
         {
-            return Fail("The native result did not have the expected shape.", 2);
+            return Fail("The native result did not have the expected shape.", "UNPROVEN");
         }
     }
 
@@ -83,7 +84,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
     {
         if (rules is null)
         {
-            return Fail("Declare the evaluator query and its mounted rule directory.", 1);
+            return Fail("Declare the evaluator query and its mounted rule directory.", "REJECTED");
         }
 
         var rows = MetricQueryOutput.Vector(data);
@@ -98,7 +99,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         var catalog = await Rules(root, rules, token).ConfigureAwait(false);
         if (catalog.IsFailure)
         {
-            return Fail(catalog.ErrorDetails.Detail, 1);
+            return Fail(catalog.ErrorDetails.Detail, "REJECTED");
         }
 
         MetricAlertOutput.Alerts(output, rows, catalog.Value, rules.Directory, origin);
@@ -109,22 +110,11 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         ? Result.Error<JsonArray>("Declare the mounted rule directory.") : await MetricRuleCatalog.Read(root, source.Directory, token).ConfigureAwait(false);
 
     private async Task<Result<JsonElement>> Read(MetricQuery query, Uri origin, CancellationToken token)
-    {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(timeout);
-        try
-        {
-            return await query.Read(client, origin, deadline.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
-        {
-            return Result.Unavailable<JsonElement>("The metrics query timed out.");
-        }
-    }
+        => await new MetricStoreReader(client, origin, timeout).Read(query, token).ConfigureAwait(false);
 
-    private int Fail(string message, int code)
+    private int Fail(string message, string label)
     {
-        error.WriteLine((code == 2 ? "UNPROVEN: " : "REJECTED: ") + message);
-        return code;
+        error.WriteLine(label + ": " + message);
+        return ToolExitCodes.NoResult;
     }
 }

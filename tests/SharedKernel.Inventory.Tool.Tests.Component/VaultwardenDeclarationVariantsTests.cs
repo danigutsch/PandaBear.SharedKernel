@@ -41,7 +41,7 @@ public sealed class VaultwardenDeclarationVariantsTests
     {
         using var f = new VaultwardenFixture();
         var result = await f.Run("plan", VaultwardenFixture.Declaration.Replace(from, to, StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         f.Server.Requests.ShouldBeEmpty();
         f.Transports.ShouldBe(0);
     }
@@ -52,7 +52,7 @@ public sealed class VaultwardenDeclarationVariantsTests
         using var f = new VaultwardenFixture();
         var head = VaultwardenFixture.Declaration[..VaultwardenFixture.Declaration.IndexOf("items:", StringComparison.Ordinal)];
         var result = await f.Run("plan", head + "items: []\n");
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         f.Server.Requests.ShouldBeEmpty();
     }
 
@@ -61,6 +61,6 @@ public sealed class VaultwardenDeclarationVariantsTests
     {
         using var f = new VaultwardenFixture();
         var result = await f.Run("plan", "version: 1\n");
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
     }
 }

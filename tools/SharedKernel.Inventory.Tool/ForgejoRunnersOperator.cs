@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -70,7 +71,7 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
         if (refusal is not null)
         {
             await io.Error.WriteLineAsync(("REFUSING: " + refusal).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         return await ForgejoRunnerMint.Run(io, api, registration!, destination, ct).ConfigureAwait(false);

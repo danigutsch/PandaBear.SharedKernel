@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Text.Json.Nodes;
 using SharedKernel.ConfigurationFiles.Yaml;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
@@ -21,7 +22,7 @@ internal static class DnsTransferDeclaration
         catch (Exception error) when (InputFailure.Handles(error))
         {
             await io.Error.WriteLineAsync("Invalid DNS transfer site declaration or locator.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

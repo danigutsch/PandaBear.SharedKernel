@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -29,14 +30,14 @@ internal static class EndpointsCommandLine
     {
         var site = new SiteOption("Versioned declaration with optional certificates, listeners and links sections.");
         var timeout = SmokeOptions.Timeout();
-        var verify = new Command("verify", "Prints OK or FAIL per check and exits 1 when any check failed or could not be proven.") { site, timeout };
+        var verify = new Command("verify", "Prints OK or FAIL per check and exits 1 when a check failed and 2 when one could not be proven.") { site, timeout };
         verify.SetAction(async (parsed, ct) =>
         {
             var seconds = parsed.GetValue(timeout);
             if (!SmokeOptions.Valid(seconds))
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             return await worker.Run(parsed.InvocationConfiguration, kind, parsed.GetRequiredValue(site), seconds, ct).ConfigureAwait(false);

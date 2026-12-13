@@ -75,7 +75,7 @@ public sealed class AppConfigTests
     public async Task A_paths_file_of_the_wrong_shape_is_refused(string document, string paths, string message)
     {
         var result = await AppConfigRunner.Run("plan", document, document, paths);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Invalid app configuration input: " + message, StringComparison.Ordinal);
         result.Output.ShouldBeEmpty();
     }
@@ -84,10 +84,10 @@ public sealed class AppConfigTests
     public async Task An_input_that_is_not_JSON_or_does_not_exist_is_refused_without_a_path()
     {
         var invalid = await AppConfigRunner.Run("verify", "{", "{}", null);
-        invalid.ExitCode.ShouldBe(1);
+        invalid.ExitCode.ShouldBe(2);
         invalid.Error.ShouldContain("Invalid app configuration input: The file is not JSON with unique property names.", StringComparison.Ordinal);
         var missing = await Invoke("app-config", "plan", "--desired", "private-absent.json", "--current", "private-absent.json");
-        missing.ExitCode.ShouldBe(1);
+        missing.ExitCode.ShouldBe(2);
         missing.Error.ShouldContain("Invalid app configuration input: The file cannot be read.", StringComparison.Ordinal);
         missing.Error.ShouldNotContain("private-absent", StringComparison.Ordinal);
     }
@@ -96,7 +96,7 @@ public sealed class AppConfigTests
     public async Task An_input_larger_than_eight_mebibytes_is_refused()
     {
         var result = await AppConfigRunner.Run("plan", "[\"" + new string('x', 8 * 1024 * 1024) + "\"]", "{}", null);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("The file is larger than 8 MiB.", StringComparison.Ordinal);
     }
 
@@ -107,7 +107,7 @@ public sealed class AppConfigTests
         await File.WriteAllTextAsync(Path.Join(directory.Path, "real.json"), "{}", TestContext.Current.CancellationToken);
         File.CreateSymbolicLink(Path.Join(directory.Path, "linked.json"), Path.Join(directory.Path, "real.json"));
         var result = await Invoke("app-config", "plan", "--desired", Path.Join(directory.Path, "linked.json"), "--current", Path.Join(directory.Path, "real.json"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("The file is a symbolic link, which is not followed.", StringComparison.Ordinal);
     }
 

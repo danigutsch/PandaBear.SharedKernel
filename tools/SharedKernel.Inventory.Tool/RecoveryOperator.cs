@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Net;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -19,14 +20,14 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
         var service = new Option<string>("--service") { Required = true, Description = "The recovered service to read: authentik or vaultwarden. OpenCloud is read by 'opencloud restore verify'." };
         service.AcceptOnlyFromAmong("authentik", "vaultwarden");
         var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each request.") { DefaultValueFactory = _ => 20 };
-        var verify = new Command("verify", "Read the declared test identity and data through the recovered service. Provisions nothing; exits 1 on any failure.") { site, service, timeout };
+        var verify = new Command("verify", "Read the declared test identity and data through the recovered service. Provisions nothing; exits 1 when a check failed and 2 when one could not be proven.") { site, service, timeout };
         verify.SetAction(async (parsed, ct) =>
         {
             var seconds = parsed.GetValue(timeout);
             if (!SmokeOptions.Valid(seconds))
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             return await worker.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), seconds, ct).ConfigureAwait(false);
@@ -39,7 +40,7 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var clock = time ?? TimeProvider.System;
@@ -53,7 +54,7 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
         if (verdicts is null)
         {
             await io.Error.WriteLineAsync($"The declaration has no {service} section.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var report = new SmokeReport(io, ct);

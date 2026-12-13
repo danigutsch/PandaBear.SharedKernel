@@ -110,7 +110,7 @@ public sealed class ForgejoCallerTests
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         var result = await ForgejoRunnerSteps.Mint(f, owner, name, Path.Join(dir.Path, "token"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The declaration has no registration with that owner and name.", StringComparison.Ordinal);
         f.Forge.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(UserOnly);
         f.Forge.Requests[0].Authorization.ShouldBe("token " + FakeForgejo.Token);
@@ -122,7 +122,7 @@ public sealed class ForgejoCallerTests
         using var f = new ForgejoFixture();
         var declaration = ForgejoFixture.Declaration.Replace("delegate:\n  account: delegate-example\n  tokenRef: FORGE_DELEGATE_REF\n", string.Empty, StringComparison.Ordinal);
         var result = await f.Run("protection", "audit", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no delegate section", StringComparison.Ordinal);
         f.Forge.Requests.ShouldBeEmpty();
     }
@@ -132,7 +132,7 @@ public sealed class ForgejoCallerTests
     {
         using var f = new ForgejoFixture();
         var result = await f.Run("protection", "plan", ForgejoFixture.Declaration.Replace("account: delegate-example", "account: Operator-Example", StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("delegate must name a different account than operator", StringComparison.Ordinal);
         f.Forge.Requests.ShouldBeEmpty();
     }
@@ -143,12 +143,12 @@ public sealed class ForgejoCallerTests
     [InlineData("""{"login":7,"is_admin":true}""")]
     [InlineData("""{"login":"operator-example","is_admin":"yes"}""")]
     [InlineData("[]")]
-    public async Task An_unreadable_account_report_is_not_confirmed_and_exits_one(string body)
+    public async Task An_unreadable_account_report_is_not_confirmed_and_exits_two(string body)
     {
         using var f = new ForgejoFixture();
         f.Forge.UserBody = body;
         var result = await f.Run("protection", "plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 }

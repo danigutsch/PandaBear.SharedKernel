@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Text.Json;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -33,7 +34,7 @@ internal static class StorageCommandLine
         {
             var diagnostic = exception is InvalidDataException ? exception.Message : "The storage snapshot could not be read as JSON.";
             await invocation.Error.WriteLineAsync(diagnostic.AsMemory(), token).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 }

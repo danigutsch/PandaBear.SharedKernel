@@ -80,7 +80,7 @@ public sealed class ImmichCallerTests
 
         var result = await ImmichImportFiles.Import(f, execute: true);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("(HTTP 500)", StringComparison.Ordinal);
         f.Server.Uploads.ShouldBeEmpty();
     }
@@ -99,7 +99,7 @@ public sealed class ImmichCallerTests
 
         var result = await ImmichImportFiles.Import(f, execute: true);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Uploads.ShouldBeEmpty();
     }
 
@@ -128,7 +128,7 @@ public sealed class ImmichCallerTests
 
         var result = await f.RunWith(ImmichFixture.Declaration.Replace(from, to, StringComparison.Ordinal), ["photos", "import", "--site", "{site}", "--source", f.Source], f.Stop.Token);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
 }

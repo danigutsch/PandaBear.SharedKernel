@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets.Tool;
 
@@ -17,7 +18,7 @@ internal static class BufferEditor
     {
         if (OperatingSystem.IsWindows() || !isTerminal)
         {
-            return SecretsExitCodes.Failure;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -27,7 +28,7 @@ internal static class BufferEditor
                 || new DirectoryInfo(root).LinkTarget is not null || new DriveInfo(root).DriveFormat is not ("tmpfs" or "ramfs")
                 || File.GetUnixFileMode(root) != (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute))
             {
-                return SecretsExitCodes.Failure;
+                return ToolExitCodes.NoResult;
             }
 
             // Resolve every component again before opening the SOPS buffer. Cancellation only closes this handle.
@@ -35,7 +36,7 @@ internal static class BufferEditor
             using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             if (stream.Length is > Limit or 0)
             {
-                return SecretsExitCodes.Failure;
+                return ToolExitCodes.NoResult;
             }
 
             string? replacement = review("SOPS document", () => Read(stream));
@@ -43,7 +44,7 @@ internal static class BufferEditor
             {
                 if (Utf8.GetByteCount(replacement) > Limit)
                 {
-                    return SecretsExitCodes.Failure;
+                    return ToolExitCodes.NoResult;
                 }
 
                 byte[] bytes = Utf8.GetBytes(replacement);
@@ -60,12 +61,12 @@ internal static class BufferEditor
                 }
             }
 
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             // Child diagnostics must never quote the buffer's path or contents.
-            return SecretsExitCodes.Failure;
+            return ToolExitCodes.NoResult;
         }
     }
 

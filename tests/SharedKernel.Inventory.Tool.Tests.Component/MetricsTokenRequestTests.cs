@@ -70,8 +70,8 @@ public sealed class MetricsTokenRequestTests
 
         var result = await fixture.Verify(token);
 
-        result.Exit.ShouldBe(1);
-        result.Error.ShouldBe("FAIL Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
+        result.Exit.ShouldBe(2);
+        result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
     }
 
     [Fact]
@@ -96,6 +96,6 @@ public sealed class MetricsTokenRequestTests
 
         var result = await fixture.Verify(token);
 
-        result.Error.ShouldBe("FAIL Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
+        result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
     }
 }

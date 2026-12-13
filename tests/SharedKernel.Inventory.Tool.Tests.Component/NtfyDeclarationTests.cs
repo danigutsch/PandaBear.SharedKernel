@@ -43,7 +43,7 @@ public sealed class NtfyDeclarationTests
         var data = NtfyFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
         data.ShouldNotBe(NtfyFixture.Declaration);
         var result = await fixture.Run(data);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid ntfy site declaration", StringComparison.Ordinal);
         fixture.SecretReads.ShouldBe(0);
         fixture.Transports.ShouldBe(0);
@@ -55,7 +55,7 @@ public sealed class NtfyDeclarationTests
     public async Task An_oversized_declaration_is_refused()
     {
         using var fixture = new NtfyFixture();
-        (await fixture.Run(NtfyFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(1);
+        (await fixture.Run(NtfyFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
         fixture.Transports.ShouldBe(0);
     }
 

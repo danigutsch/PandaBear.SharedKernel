@@ -18,7 +18,7 @@ public sealed class DnsRecordFailureTests
 
         var (exit, report, error) = await f.Invoke("apply");
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         report.Count.ShouldBe(0);
         error.ShouldNotContain("private-body", StringComparison.Ordinal);
         error.ShouldNotContain("disposable-pass", StringComparison.Ordinal);
@@ -36,7 +36,7 @@ public sealed class DnsRecordFailureTests
 
         var (exit, _, _) = await f.Invoke("apply");
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         f.Api.Requests.Select(r => r.PathAndQuery).ShouldBe(["/api/user/login", "/api/zones/list", "/api/zones/records/get", "/api/user/logout"]);
     }
 
@@ -69,7 +69,7 @@ public sealed class DnsRecordFailureTests
 
         var result = await Invoke("dns-records", "plan", "--records", path, "--api", "https://workshop.test/?session=private-value", "--user", "service");
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("administration origin", StringComparison.Ordinal);
         result.Error.ShouldNotContain("private-value", StringComparison.Ordinal);
     }

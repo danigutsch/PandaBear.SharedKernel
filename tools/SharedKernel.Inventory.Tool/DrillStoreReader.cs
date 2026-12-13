@@ -18,10 +18,11 @@ internal static class DrillStoreReader
     internal static async Task<(List<JsonElement> Answers, (string Detail, bool Unavailable)? Failure)> Ask(HttpMessageHandler transport, Uri origin, IEnumerable<string> expressions, string window, TimeSpan deadline, CancellationToken ct)
     {
         using var client = new HttpClient(transport, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
+        var store = new MetricStoreReader(client, origin, deadline);
         var answers = new List<JsonElement>();
         foreach (var expression in expressions)
         {
-            var read = await Read(client, origin, expression, window, deadline, ct).ConfigureAwait(false);
+            var read = await store.Read(MetricQuery.Instant(expression, window), ct).ConfigureAwait(false);
             if (read.IsFailure)
             {
                 return (answers, (read.ErrorDetails.Detail, read.Status == ResultStatus.Unavailable));
@@ -31,19 +32,5 @@ internal static class DrillStoreReader
         }
 
         return (answers, null);
-    }
-
-    private static async Task<Result<JsonElement>> Read(HttpClient client, Uri origin, string expression, string window, TimeSpan deadline, CancellationToken ct)
-    {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(deadline);
-        try
-        {
-            return await MetricQuery.Instant(expression, window).Read(client, origin, limit.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            return Result.Unavailable<JsonElement>("The metrics query timed out.");
-        }
     }
 }

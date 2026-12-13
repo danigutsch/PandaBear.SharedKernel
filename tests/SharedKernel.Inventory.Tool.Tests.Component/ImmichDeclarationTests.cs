@@ -33,7 +33,7 @@ public sealed class ImmichDeclarationTests
     {
         using var f = new ImmichFixture();
         var result = await f.RunWith(ImmichDeclarations.Replace(from, to), ["admin", "plan", "--site", "{site}"], CancellationToken.None);
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("Invalid Immich site declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
@@ -48,7 +48,7 @@ public sealed class ImmichDeclarationTests
         var path = Path.Join(f.Root, "binary.yml");
         await File.WriteAllBytesAsync(path, [0xFF, 0xFE, 0xFD], TestContext.Current.CancellationToken);
         var binary = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", path], CancellationToken.None);
-        binary.ExitCode.ShouldBe(1);
+        binary.ExitCode.ShouldBe(2);
         binary.Output.ShouldContain("Invalid Immich site declaration: The declaration is not valid UTF-8.", StringComparison.Ordinal);
     }
 
@@ -63,7 +63,7 @@ public sealed class ImmichDeclarationTests
             using var error = new InvariantStringWriter();
             var result = await root.Parse([.. arguments, "--site", Path.Join(f.Root, "absent.yml")]).InvokeAsync(
                 new System.CommandLine.InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-            result.ShouldBe(1);
+            result.ShouldBe(2);
             error.ToString().ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
         }
     }

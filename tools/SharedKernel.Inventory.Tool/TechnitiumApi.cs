@@ -1,25 +1,22 @@
 using System.Globalization;
-using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using SharedKernel.InfrastructureInventory;
-using SharedKernel.IO;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>Reads and updates only the selected Technitium zone through its v15 bearer-authenticated form API.</summary>
 internal sealed class TechnitiumApi(HttpClient http)
 {
+    private readonly TechnitiumConnection connection = new(http);
     private string account = string.Empty;
+    private string? session;
 
     /// <summary>Signs in as an account that must hold no Administration permission, and refuses one that does before any other request.</summary>
     /// <exception cref="InvalidDataException">The response lacks a usable bearer session.</exception>
     /// <exception cref="TechnitiumPrivilegeRefusal">The account holds an Administration right, or the server did not report its rights.</exception>
     internal async Task Login(string user, string password, CancellationToken ct)
     {
-        var response = await Post("user/login", new() { ["user"] = user, ["pass"] = password, ["includeInfo"] = "true" }, ct).ConfigureAwait(false);
-        Open(response);
-        account = user;
-        var granted = Administration(response);
+        var granted = Administration(await Open(user, password, true, ct).ConfigureAwait(false));
         if (granted is null || granted.Count > 0)
         {
             await Logout(CancellationToken.None).ConfigureAwait(false);
@@ -32,19 +29,14 @@ internal sealed class TechnitiumApi(HttpClient http)
     /// <summary>Signs in as an account that the command needs to be an administrator, without inspecting its permissions.</summary>
     /// <exception cref="InvalidDataException">The response lacks a usable bearer session.</exception>
     internal async Task LoginAsAdministrator(string user, string password, CancellationToken ct)
-    {
-        Open(await Post("user/login", new() { ["user"] = user, ["pass"] = password }, ct).ConfigureAwait(false));
-    }
+        => _ = await Open(user, password, false, ct).ConfigureAwait(false);
 
-    private void Open(JsonObject response)
+    private async Task<JsonObject> Open(string user, string password, bool permissions, CancellationToken ct)
     {
-        var token = (string?)response["token"];
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            throw new InvalidDataException("DNS administration login did not return a session.");
-        }
-
-        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var (token, answer) = await connection.Login(user, password, permissions, ct).ConfigureAwait(false)
+            ?? throw new InvalidDataException("DNS administration login did not return a session.");
+        (session, account) = (token, user);
+        return answer;
     }
 
     /// <summary>Lists the Administration rights a login response grants, or null when the response does not report the account's permissions.</summary>
@@ -73,10 +65,11 @@ internal sealed class TechnitiumApi(HttpClient http)
     }
 
     /// <summary>Closes the short-lived administration session.</summary>
+    /// <exception cref="InvalidOperationException">No session is open.</exception>
     internal async Task Logout(CancellationToken ct)
     {
-        await Post("user/logout", [], ct).ConfigureAwait(false);
-        http.DefaultRequestHeaders.Authorization = null;
+        await connection.Logout(session ?? throw new InvalidOperationException("No DNS administration session is open."), ct).ConfigureAwait(false);
+        session = null;
     }
 
     /// <summary>Reads native zone names and their ownership types.</summary>
@@ -210,16 +203,8 @@ internal sealed class TechnitiumApi(HttpClient http)
         return json;
     }
 
-    /// <summary>Posts a bounded authenticated form request and returns the parsed answer whatever its status, or null when it is not a JSON object.</summary>
     private async Task<JsonObject?> Exchange(string path, Dictionary<string, string> fields, CancellationToken ct)
-    {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(TimeSpan.FromSeconds(20));
-        using var request = new HttpRequestMessage(HttpMethod.Post, "api/" + path) { Content = new FormUrlEncodedContent(fields) };
-        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
-        var body = response.IsSuccessStatusCode ? await BoundedReader.ReadContent(response.Content, 4_194_304, deadline.Token).ConfigureAwait(false) : null;
-        return body is not null && JsonNode.Parse(body) is JsonObject json ? json : null;
-    }
+        => await connection.Exchange(path, fields, session, ct, 4_194_304).ConfigureAwait(false);
 
     private static IEnumerable<JsonObject> Items(JsonObject response, string key)
         => (response["response"]?[key]?.AsArray() ?? throw Invalid()).Select(x => x?.AsObject() ?? throw Invalid());

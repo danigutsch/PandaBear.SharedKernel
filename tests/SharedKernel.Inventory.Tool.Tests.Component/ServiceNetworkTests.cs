@@ -39,7 +39,7 @@ public sealed class ServiceNetworkTests
         var observer = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.Arguments[2].Contains(".NetworkSettings.Networks", StringComparison.Ordinal)
             ? layout + "\n" + networks : layout));
 
-        var matches = await ServiceRuntime.Matches(observer, host, service, "0123456789ab", TestContext.Current.CancellationToken);
+        var matches = await ServiceRuntime.Matches(observer, host, DeployedService.From(service), service.Id, "0123456789ab", TestContext.Current.CancellationToken);
 
         matches.ShouldBe(expected);
     }

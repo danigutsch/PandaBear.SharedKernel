@@ -28,7 +28,7 @@ public sealed class VaultwardenHostileServerTests
         f.Rewrite = (requested, body) => requested.EndsWith(path, StringComparison.Ordinal) ? VaultwardenAnswers.Corrupt(shape, body) : body;
         var writes = f.Server.Writes.Count;
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
         f.Server.Writes.Count.ShouldBe(writes);
     }

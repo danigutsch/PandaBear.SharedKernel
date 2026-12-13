@@ -40,23 +40,23 @@ public static class SyncthingRestore
             var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
             if (!string.Equals(root, FilePaths.ResolveLinks(root), StringComparison.Ordinal) || expectedFolders.Count == 0 || expectedFolders.Any(string.IsNullOrWhiteSpace))
             {
-                return Result.Error<int>(failure);
+                return Result.Conflict<int>(failure);
             }
 
             var certificate = await Read(root, "cert.pem", PemLimit, cancellationToken).ConfigureAwait(false);
             var key = await Read(root, "key.pem", PemLimit, cancellationToken).ConfigureAwait(false);
             if (!MatchesPair(certificate, key, expectedDeviceId))
             {
-                return Result.Error<int>(failure);
+                return Result.Conflict<int>(failure);
             }
 
             var config = await Read(root, "config.xml", ConfigLimit, cancellationToken).ConfigureAwait(false);
             var folders = RestoredSyncthingConfig.Count(config, expectedDeviceId, expectedFolders);
-            return folders is { } count ? Result.Ok(count) : Result.Error<int>(failure);
+            return folders is { } count ? Result.Ok(count) : Result.Conflict<int>(failure);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or CryptographicException or XmlException)
         {
-            return Result.Error<int>(failure);
+            return Result.Conflict<int>(failure);
         }
     }
 

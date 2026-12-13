@@ -69,8 +69,7 @@ internal sealed class ManagedHost : IDisposable
             return Result.Error<ManagedHost>("The public host pin must resolve inside the site directory.");
         }
 
-        var address = host.Addresses.First(address => address.NetworkId == access.Network);
-        var target = new SshTarget(IPAddress.Parse(address.Value), access.Port, access.User, pin, identity);
+        var target = new SshTarget(IPAddress.Parse(host.AddressOn(access.Network)), access.Port, access.User, pin, identity);
         var opened = await PinnedSshRunner.Open(target, executables ?? PathExecutableResolver.Default,
             controller ?? new BoundedProcessRunner(TimeSpan.FromMinutes(15)), false, token).ConfigureAwait(false);
         return opened.TryGetError(out var error) ? Result<ManagedHost>.FromError(error) : Result.Ok(new ManagedHost(site.Value, host, root, opened.Value));

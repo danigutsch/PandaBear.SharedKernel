@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Text;
 using System.Text.Json;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -37,7 +38,7 @@ internal static class BundleReadbackCommand
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or InvalidOperationException or ArgumentException or NotSupportedException)
         {
             await invocation.Error.WriteLineAsync("The archive or manifest could not be verified.".AsMemory(), ct).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
     }
 

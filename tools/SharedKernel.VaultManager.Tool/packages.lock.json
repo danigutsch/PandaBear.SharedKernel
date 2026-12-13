@@ -167,6 +167,9 @@
       "PandaBear.SharedKernel.IO": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Processes": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"
       },

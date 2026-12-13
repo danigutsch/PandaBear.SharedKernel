@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -24,7 +25,7 @@ internal static class InventoryProjectionCommands
         if (document is not null && network is not null)
         {
             await invocation.Error.WriteLineAsync("Use --connection-network only for a host inventory.".AsMemory(), token).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var artifact = document is null ? AnsibleInventoryRenderer.Render(site, network) : InventoryVariableRenderer.Render(site, document);

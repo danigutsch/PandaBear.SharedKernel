@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>What a service answered to one request, with the status zero for no answer.</summary>
@@ -16,6 +19,34 @@ internal sealed record SmokeAnswer(int Status, Uri? Location, string Body, IRead
     /// <param name="name">The header name.</param>
     /// <returns>The value, or <see langword="null"/> when the service sent no such header.</returns>
     internal string? Header(string name) => Headers?.FirstOrDefault(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+
+    /// <summary>Reads the body as a JSON object.</summary>
+    /// <returns>The object, or <see langword="null"/> when the body is not JSON, repeats a member or holds another value.</returns>
+    internal JsonObject? Json()
+    {
+        try
+        {
+            return JsonNode.Parse(Body, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Reads one string of a JSON object body.</summary>
+    /// <param name="path">The member names from the outermost object to the string.</param>
+    /// <returns>The string, or <see langword="null"/> when the body has no such string.</returns>
+    internal string? Text(params ReadOnlySpan<string> path)
+    {
+        JsonNode? node = Json();
+        foreach (var name in path)
+        {
+            node = (node as JsonObject)?[name];
+        }
+
+        return node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+    }
 
     /// <summary>Gets a value indicating whether the status is one of the redirect statuses.</summary>
     internal bool IsRedirect => Status is 301 or 302 or 303 or 307 or 308;

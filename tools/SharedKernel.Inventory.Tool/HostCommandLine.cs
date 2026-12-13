@@ -78,14 +78,14 @@ internal static class HostCommandLine
 
         if (packages.Value.Count != 0)
         {
-            return Result.Error("The required guest runtime packages are missing.");
+            return Result.Conflict("The required guest runtime packages are missing.");
         }
 
         var server = await host.Administrative.Run(Command("/usr/bin/docker", "version", "--format", "{{.Server.Version}}"), null, token).ConfigureAwait(false);
         var compose = await host.Ssh.Run(Command("/usr/bin/docker", "compose", "version", "--short"), null, token).ConfigureAwait(false);
         if (server.ExitCode != 0 || compose.ExitCode != 0 || string.IsNullOrWhiteSpace(server.StandardOutput) || string.IsNullOrWhiteSpace(compose.StandardOutput))
         {
-            return Result.Error("The Docker daemon and Compose plugin must both answer their native version queries.");
+            return Result.Conflict("The Docker daemon and Compose plugin must both answer their native version queries.");
         }
 
         await report.WriteLineAsync($"Docker {server.StandardOutput.Trim()} and Compose {compose.StandardOutput.Trim()}".AsMemory(), token).ConfigureAwait(false);

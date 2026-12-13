@@ -117,7 +117,7 @@ public sealed class ImmichWindowTests
         var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
         var report = ImmichWindowFiles.Report(f.Root, "run-1.json", ImmichWindowFiles.Record(path, "id-a"), ImmichWindowFiles.Record(Path.Join(f.Source, "orphan.jpg"), null, error: "boom"));
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("failed, no photo attached:", StringComparison.Ordinal);
         result.Output.ShouldContain("A failure nobody owns could belong to any photo here; nothing verified.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -175,16 +175,16 @@ public sealed class ImmichWindowTests
     }
 
     [Theory]
-    [InlineData("{}", "Immich did not confirm the declared state")]
-    [InlineData("{\"results\":[]}", ": not on the server")]
-    [InlineData("{\"results\":[{\"id\":\"unrelated\",\"action\":\"reject\",\"reason\":\"duplicate\"}]}", ": not on the server")]
-    public async Task An_answer_that_omits_a_file_or_lacks_results_is_never_proof(string answer, string expected)
+    [InlineData("{}", "Immich did not confirm the declared state", 2)]
+    [InlineData("{\"results\":[]}", ": not on the server", 1)]
+    [InlineData("{\"results\":[{\"id\":\"unrelated\",\"action\":\"reject\",\"reason\":\"duplicate\"}]}", ": not on the server", 1)]
+    public async Task An_answer_that_omits_a_file_or_lacks_results_is_never_proof(string answer, string expected, int exitCode)
     {
         using var f = new ImmichFixture();
         var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
         f.Server.BulkCheckAnswer = answer;
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"))], Path.Join(f.Root, "v.txt"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(exitCode);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         File.Exists(Path.Join(f.Root, "v.txt")).ShouldBeFalse();
     }
@@ -228,7 +228,7 @@ public sealed class ImmichWindowTests
         var report = Path.Join(f.Root, "r.json");
         await File.WriteAllTextAsync(report, content, TestContext.Current.CancellationToken);
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }

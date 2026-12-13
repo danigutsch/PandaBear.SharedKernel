@@ -122,7 +122,7 @@ public sealed class ImageParityTests
         result.Output.ShouldContain("FAIL app/web: postgres major 18 does not match the counterpart's 17", StringComparison.Ordinal);
         (await f.CheckStack(compose.Replace("18.4", "17.4", StringComparison.Ordinal), extra: layout)).ExitCode.ShouldBe(0);
         var unreadable = await f.CheckStack(compose, extra: layout.Replace("catalog.yml", "absent.yml", StringComparison.Ordinal));
-        unreadable.ExitCode.ShouldBe(1);
+        unreadable.ExitCode.ShouldBe(2);
         unreadable.Output.ShouldContain("the stacks or the catalog cannot be read. The file does not exist.", StringComparison.Ordinal);
     }
 
@@ -156,7 +156,7 @@ public sealed class ImageParityTests
         using var f = new ImagesFixture();
         f.Write("catalog.yml", $"deployments:\n  - title: shop\n    blocks:\n      main:\n        {line}\n");
         var result = await f.CheckStack(ImagesDeclarations.Service(string.Empty), extra: "  catalog:\n    file: catalog.yml\n    list: deployments\n    name: title\n    sections: blocks\n    selector: db_hint\n");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The catalog selector of app 'shop' holds no number of one to four digits.", StringComparison.Ordinal);
     }
 
@@ -190,7 +190,7 @@ public sealed class ImageParityTests
         list.Output.ShouldContain("FAIL app: compose.yaml did not parse to a mapping", StringComparison.Ordinal);
         Directory.Delete(Path.Join(f.Directory, "compose", "app"), recursive: true);
         var empty = await f.Run("parity verify", ImagesDeclarations.Parity());
-        empty.ExitCode.ShouldBe(1);
+        empty.ExitCode.ShouldBe(2);
         empty.Output.ShouldContain("compose: no stack directory found, so nothing is proven", StringComparison.Ordinal);
         Directory.Delete(Path.Join(f.Directory, "compose"));
         (await f.Run("parity verify", ImagesDeclarations.Parity())).Output.ShouldContain("the stacks or the catalog cannot be read.", StringComparison.Ordinal);
@@ -214,7 +214,7 @@ public sealed class ImageParityTests
         Directory.CreateDirectory(Path.Join(f.Directory, "compose"));
         Directory.CreateSymbolicLink(Path.Join(f.Directory, "compose", "linked"), Path.Join(f.Directory, "elsewhere"));
         var result = await f.Run("parity verify", ImagesDeclarations.Parity());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("compose/linked is a symbolic link.", StringComparison.Ordinal);
     }
 
@@ -239,7 +239,7 @@ public sealed class ImageParityTests
         using var f = new ImagesFixture();
         f.Write("compose", "not a directory\n");
         var result = await f.Run("parity verify", ImagesDeclarations.Parity());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the stacks or the catalog cannot be read.", StringComparison.Ordinal);
     }
 
@@ -251,7 +251,7 @@ public sealed class ImageParityTests
         f.Write("compose/app/compose.yaml", ImagesDeclarations.Service(string.Empty));
         using var denied = new ReadOnlyDirectory(Path.Join(f.Directory, "compose"), UnixFileMode.None);
         var result = await f.Run("parity verify", ImagesDeclarations.Parity());
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("compose cannot be read.", StringComparison.Ordinal);
     }
 }

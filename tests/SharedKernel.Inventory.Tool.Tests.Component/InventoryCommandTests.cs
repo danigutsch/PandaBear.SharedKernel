@@ -100,7 +100,7 @@ public sealed class InventoryCommandTests
         var result = await Invoke(args);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldContain(detail, StringComparison.Ordinal);
     }
@@ -119,7 +119,7 @@ public sealed class InventoryCommandTests
         var result = await Invoke("render", "--site", site);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldNotBe(string.Empty);
         result.Error.ShouldNotContain("unexpected-private-marker", StringComparison.Ordinal);
@@ -135,7 +135,7 @@ public sealed class InventoryCommandTests
         var result = await Invoke("validate", "--site", Path.Combine(root.Path, "absent.yaml"));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldContain("cannot be read", StringComparison.Ordinal);
     }
@@ -153,7 +153,7 @@ public sealed class InventoryCommandTests
         var result = await Invoke("host", verb, "--site", sample, "--host", "lab-node");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("management endpoint", StringComparison.Ordinal);
         result.Output.ShouldBe(string.Empty);
     }

@@ -9,7 +9,7 @@ internal sealed class ImagePinsVerifier(ImagePinsSection pins, RegistryClient? r
         var references = files.SelectMany(static file => file.References).ToArray();
         if (references.Length == 0)
         {
-            await report.Add(SmokeVerdict.Fail("no image reference was found in the declared sources, so nothing is proven")).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Unproven("no image reference was found in the declared sources, so nothing is proven")).ConfigureAwait(false);
             return;
         }
 

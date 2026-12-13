@@ -30,14 +30,14 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
             if (origin is null || string.IsNullOrWhiteSpace(operation.User) || string.IsNullOrEmpty(password))
             {
                 await io.Error.WriteLineAsync("Supply an HTTP(S) administration origin, username and populated password environment reference.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             var reader = operation.Mode == "plan" ? null : AuthoritativeDnsReadback.Open(operation.Server, operation.Port, executables, processes);
             if (operation.Mode != "plan" && reader is null)
             {
                 await io.Error.WriteLineAsync("Supply the authoritative listener IP and port and install BIND dig.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             using var handler = (openTransport ?? OperatorHttp.Handler)();
@@ -56,13 +56,13 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
         catch (TechnitiumPrivilegeRefusal refusal)
         {
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
-            return TechnitiumPrivilegeRefusal.ExitCode;
+            return ToolExitCodes.NoResult;
         }
 
         catch (Exception exception) when (OperationFailure.Is(exception, ct))
         {
             await io.Error.WriteLineAsync("DNS reconciliation failed. Check administration access, the native response and the independent DNS listener.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

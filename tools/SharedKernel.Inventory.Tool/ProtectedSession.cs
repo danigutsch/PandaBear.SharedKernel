@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -31,13 +32,13 @@ internal sealed class ProtectedSession<TSite, TApi>(ProtectedService<TSite, TApi
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (needs(site) is { } missing)
         {
             await io.Error.WriteLineAsync($"The {service.Name} site declaration {missing}".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         AccountCredential? credential = null;
@@ -48,14 +49,14 @@ internal sealed class ProtectedSession<TSite, TApi>(ProtectedService<TSite, TApi
             if (credential is null)
             {
                 await io.Error.WriteLineAsync($"The {service.Name} site declaration has no delegate section.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             token = service.AcceptToken(Secrets(credential.TokenReference));
             if (token is null)
             {
                 await io.Error.WriteLineAsync(service.TokenRefused.AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
         }
 
@@ -69,7 +70,7 @@ internal sealed class ProtectedSession<TSite, TApi>(ProtectedService<TSite, TApi
             if (access is not null && credential is not null && await access.Refusal(api, site, credential.Account, timeout.Token).ConfigureAwait(false) is { } refusal)
             {
                 await io.Error.WriteLineAsync(refusal.AsMemory(), ct).ConfigureAwait(false);
-                return 2;
+                return ToolExitCodes.NoResult;
             }
 
             return await run(api, site, timeout.Token).ConfigureAwait(false);
@@ -78,7 +79,7 @@ internal sealed class ProtectedSession<TSite, TApi>(ProtectedService<TSite, TApi
         {
             var status = ex is HttpRequestException { StatusCode: { } code } ? $" (HTTP {(int)code})" : string.Empty;
             await io.Error.WriteLineAsync($"{service.Name} did not confirm the declared state{status}. Check {service.Check}; no state is assumed.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

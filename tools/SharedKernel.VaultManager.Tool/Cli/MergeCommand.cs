@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using SharedKernel.InputNormalization;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 using SharedKernel.Vault.Brief;
 using SharedKernel.Vault.Merge;
 using SharedKernel.Vault.Pipeline;
@@ -14,10 +15,13 @@ namespace SharedKernel.VaultManager.Tool.Cli;
 /// <summary>
 /// <c>merge</c>: merges the inputs into one Bitwarden export, password-protected unless <c>--plaintext</c> is given. While
 /// a field or a proposed finding needs a decision, it writes no vault, adds pending entries to the decisions file, and
-/// exits with <see cref="ExitCodes.DecisionsNeeded"/>.
+/// exits with <see cref="DecisionsNeeded"/>.
 /// </summary>
 internal static class MergeCommand
 {
+    /// <summary>Fields or findings need a decision, so the merged vault was not written. No other command has this code.</summary>
+    internal const int DecisionsNeeded = 3;
+
     private const string PreferPrefix = "prefer:";
     private const string OutputFile = "output file";
     private const string DecisionsFileName = "decisions file";
@@ -156,13 +160,13 @@ internal static class MergeCommand
         TextWriter error = invocation.Error;
         if (!CanWriteFiles(arguments, error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         VaultFileFormat?[] formats = InputChecks.Detect(arguments.Inputs, error);
         if (Array.IndexOf(formats, null) >= 0 || !PasswordsCanBeAsked(arguments, formats, prompts.IsInteractive, error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         MergeDecisions decisions = arguments.Decisions is { } decisionsPath ? DecisionsFile.Read(decisionsPath) : MergeDecisions.None;
@@ -174,7 +178,7 @@ internal static class MergeCommand
             bool sameInputs = SameInputs(arguments, fromAgent.Brief, error);
             if (!Report(agentPath, AgentDecisions.Check(fromAgent.Decisions, fromAgent.Brief), "decides what an agent may not", error) || !sameInputs)
             {
-                return ExitCodes.InputOutputProblem;
+                return ToolExitCodes.NoResult;
             }
 
             agent = fromAgent;
@@ -201,7 +205,7 @@ internal static class MergeCommand
                     _ => "decides what an agent may not",
                 };
                 Report(arguments.AgentDecisions!, preview.Problems, reason, error);
-                return ExitCodes.InputOutputProblem;
+                return ToolExitCodes.NoResult;
             }
 
             result = merged;
@@ -342,7 +346,7 @@ internal static class MergeCommand
             output.WriteLine(arguments.Plaintext
                 ? $"Wrote the merged vault to {outputPath} as unencrypted JSON. Delete it after the import."
                 : $"Wrote the merged vault to {outputPath} as a password-protected export.");
-            exitCode = ExitCodes.Success;
+            exitCode = ToolExitCodes.Success;
         }
         else
         {
@@ -366,7 +370,7 @@ internal static class MergeCommand
             catch (Exception exception) when (result.OutputWritten && CommandAction.IsFileProblem(exception))
             {
                 error.WriteLine(PrintableText.OneLine($"The merged vault was written to {arguments.Output}, but the report was not written: {exception.Message}"));
-                return ExitCodes.InputOutputProblem;
+                return ToolExitCodes.Failed;
             }
 
             output.WriteLine("Report: " + PrintableText.OneLine(reportPath));
@@ -390,7 +394,7 @@ internal static class MergeCommand
         }
 
         error.WriteLine(result.HasWriteErrors ? "The merged vault was not written because Bitwarden would reject the import." : "The merged vault was not written.");
-        return result.HasWriteErrors ? ExitCodes.InputOutputProblem : ExitCodes.DecisionsNeeded;
+        return result.HasWriteErrors ? ToolExitCodes.NoResult : DecisionsNeeded;
     }
 
     private static PipelineOutput RequestedOutput(MergeArguments arguments) => new(arguments.Output, arguments.Plaintext, arguments.Force);

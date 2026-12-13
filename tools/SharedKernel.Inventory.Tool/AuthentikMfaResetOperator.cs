@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -28,8 +29,8 @@ internal static class AuthentikMfaResetOperator
         var account = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).FirstOrDefault(user => user.Username == username);
         if (declared is null || account is null)
         {
-            await output.WriteLineAsync((declared is null ? $"FAIL {username}: not declared, refusing (declared people only)" : $"FAIL {username}: declared but not in Authentik, run apply first").AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await output.WriteLineAsync((declared is null ? $"REFUSED {username}: not declared, refusing (declared people only)" : $"REFUSED {username}: declared but not in Authentik, run apply first").AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         var (devices, unsupported) = await AuthentikDevices.Read(api, account.Pk, ct).ConfigureAwait(false);
@@ -40,8 +41,8 @@ internal static class AuthentikMfaResetOperator
 
         if (unsupported.Count > 0)
         {
-            await output.WriteLineAsync($"FAIL {username}: refusing to reset while a device of an unknown class exists, nothing was changed".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await output.WriteLineAsync($"REFUSED {username}: refusing to reset while a device of an unknown class exists, nothing was changed".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         await Describe(output, declaration, declared, devices, ack, ct).ConfigureAwait(false);

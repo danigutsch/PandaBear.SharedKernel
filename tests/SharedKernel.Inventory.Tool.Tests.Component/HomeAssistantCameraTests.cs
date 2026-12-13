@@ -56,7 +56,7 @@ public sealed class HomeAssistantCameraTests
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.RefuseCamera = true;
         var result = await f.Run("camera", "apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Appliance.Entries.ShouldBeEmpty();
         f.Appliance.Requests.ShouldContain("DELETE /api/config/config_entries/flow/abc123");
     }
@@ -76,7 +76,7 @@ public sealed class HomeAssistantCameraTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Secrets.Remove(reference);
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("camera", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
 
@@ -122,7 +122,7 @@ public sealed class HomeAssistantCameraTests
         using var f = new HomeAssistantApplianceFixture();
         var declaration = f.Declaration(camera: HomeAssistantApplianceFixture.Camera.Replace(source, replacement, StringComparison.Ordinal));
         var result = await f.Run("camera", "apply", declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -132,7 +132,7 @@ public sealed class HomeAssistantCameraTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var declaration = f.Declaration(camera: string.Empty);
-        (await f.Run("camera", "apply", declaration)).ExitCode.ShouldBe(1);
+        (await f.Run("camera", "apply", declaration)).ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
         (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(0);
     }

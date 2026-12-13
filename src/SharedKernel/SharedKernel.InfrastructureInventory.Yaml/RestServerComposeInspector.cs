@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace SharedKernel.InfrastructureInventory.Yaml;
@@ -43,9 +42,7 @@ public static class RestServerComposeInspector
                 return native["ports"] is null or JsonArray { Count: 0 };
             }
 
-            var address = host.Addresses.Single(entry => entry.NetworkId == http.Network).Value;
-            var listen = address.Contains(':', StringComparison.Ordinal) ? "[" + address + "]" : address;
-            return Sequence(native["ports"], [string.Create(CultureInfo.InvariantCulture, $"{listen}:{http.Port}:8000")]);
+            return Sequence(native["ports"], [InventoryComposeInspector.Bind(host, http.Network, http.Port) + ":8000"]);
         }
         catch (InvalidOperationException)
         {

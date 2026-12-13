@@ -17,7 +17,7 @@ public sealed class AdblockEdgeTests
 
         var result = await fixture.Run("verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private transport", StringComparison.Ordinal);
         fixture.Server.Requests[^1].Path.ShouldBe("user/logout");
     }
@@ -85,7 +85,7 @@ public sealed class AdblockEdgeTests
 
         var result = await fixture.Run("plan", data);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 

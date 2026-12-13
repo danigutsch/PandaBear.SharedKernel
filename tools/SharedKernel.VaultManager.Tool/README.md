@@ -42,7 +42,7 @@ Supported inputs are Keeper JSON (web vault and Commander, including Commander `
 JSON, password-protected JSON, CSV, and zip. The format is detected from the content, not the file extension. A
 Bitwarden JSON export with a null item, folder, or collection, a null entry in a list such as the custom fields, or
 two folders or collections with one ID is malformed: the command names the first malformed entry by its position
-and exits with code 3.
+and exits with code 2.
 
 1. Check what each export holds:
 
@@ -57,7 +57,7 @@ and exits with code 3.
    ```
 
 3. Merge. When fields or findings need a decision, the merge writes no vault, adds pending entries to the
-   decisions file, and exits with code 2:
+   decisions file, and exits with code 3:
 
    ```sh
    dotnet vault merge keeper.zip bitwarden.json --output merged.json --decisions decisions.json --report merge.md
@@ -120,7 +120,7 @@ Merges the inputs into one Bitwarden export and writes a summary to standard out
 | `--plaintext` | Writes unencrypted Bitwarden JSON instead of a password-protected export. Delete the file after the import. |
 | `--report <file>` | Writes the full Markdown report, including the decisions still needed. An existing vault report is replaced; any other existing file and an input never are. |
 | `--force` | Allows replacing an existing output file. |
-| `--brief <file>` | Writes the brief, a JSON file without secret values that lists what needs a decision, for an agent that proposes decisions. See [Brief](#brief). It is written also when the merge exits with code 2. An existing brief is replaced; any other existing file and an input never are. With `--agent-decisions`, it names the brief the agent read, which the merge reads instead of writing. |
+| `--brief <file>` | Writes the brief, a JSON file without secret values that lists what needs a decision, for an agent that proposes decisions. See [Brief](#brief). It is written also when the merge exits with code 3. An existing brief is replaced; any other existing file and an input never are. With `--agent-decisions`, it names the brief the agent read, which the merge reads instead of writing. |
 | `--agent-decisions <file>` | Decisions file that an agent wrote from the brief given with `--brief`. Its decisions apply where the decisions file has none, within the limits for agents. See [Agent decisions](#agent-decisions). Needs `--brief`. |
 
 By default the output is a Bitwarden password-protected export. Its password is asked twice at the terminal and
@@ -150,10 +150,10 @@ Opens a full-screen terminal UI for the decisions that `merge` leaves to the dec
 dotnet vault review keeper.zip bitwarden.json --decisions decisions.json --output merged.json
 ```
 
-The review needs a terminal. When standard input or standard output is redirected, it exits with code 3 before it
+The review needs a terminal. When standard input or standard output is redirected, it exits with code 2 before it
 reads any input; run `merge` with `--decisions <file>` and edit the file instead. Before the UI starts, the review
 checks the files and inputs as `merge` does and asks for the password of each password-protected input at the
-terminal. A problem found then also exits with code 3. Ctrl+C or SIGTERM before the UI starts ends the review at once
+terminal. A problem found then also exits with code 2. Ctrl+C or SIGTERM before the UI starts ends the review at once
 with code 1.
 
 Dialogs need a terminal of at least 60 columns by 15 rows. On a smaller terminal, including one that reports a size
@@ -284,12 +284,12 @@ dotnet vault apply merged.json --catalog catalog.json --output organized.json --
 ```
 
 The catalog applies only to the exact file it was made from: a different file name or any change to the file, which
-the catalog records as a SHA-256, exits with code 3 before any password is asked. Secrets, protected fields, masked
+the catalog records as a SHA-256, exits with code 2 before any password is asked. Secrets, protected fields, masked
 addresses, and withheld notes stay as they are. Notes change only when both the catalog and the decisions file
 share them; notes whose decision is `Hidden` move into a hidden field named `Notes`. Items cannot be added or
 removed. While the catalog changes something it may not, such as the text of withheld notes, a masked address, an
 item key, or an empty name, the command writes nothing, prints each problem by item key and name, and exits with code
-3. The output creates every folder of the catalog, including empty ones, and the parent of each.
+2. The output creates every folder of the catalog, including empty ones, and the parent of each.
 
 `apply --dry-run` describes each change by item key and name, and names only items, fields, folders, and website
 addresses that are not masked, never a value. A normal `apply` prints only the counts, and each removal when it refuses
@@ -326,12 +326,12 @@ Removals are what the vault holds and the catalog drops: a website address that 
 not hold as it is, also when it was edited, compared after trimming white space; the old value of a shown text field
 that the catalog removes or changes; shared notes that the catalog empties; and a folder that the vault declares and the
 output would not have. Without `--allow-removals`, `apply` reads the input, asking for its password when it is
-protected, prints each removal, writes nothing, and exits with code 3 before it asks for the password of the new export.
+protected, prints each removal, writes nothing, and exits with code 2 before it asks for the password of the new export.
 
 `--dry-run` prints the changes, the removals apart from them, and the counts, and writes nothing. It reads the input,
 asking for its password when it is protected, and asks for no new password. It checks the edited vault against
 Bitwarden's limits in memory, and checks `--output` when it is given, so a problem that `apply` would report exits with
-code 3 here too. It exits with code 0 when it lists removals, and its last line says whether `apply` refuses them.
+code 2 here too. It exits with code 0 when it lists removals, and its last line says whether `apply` refuses them.
 
 ## Decisions file
 
@@ -403,7 +403,7 @@ nothing, so a typo does not leave the policy or a pre-accepted finding in effect
 names an item outside its group is no decision: the policy decides the field, and when the field needs a decision,
 its pending entry takes the choice's place. The merge reads only the properties shown above, each at most once in
 its object. Any other property, such as a misspelled `findings`, and a repeated one, such as a second `findings`
-list, stop the merge with exit code 3 before any password is asked, and the error names the file and the
+list, stop the merge with exit code 2 before any password is asked, and the error names the file and the
 property's JSON path.
 
 ## Brief
@@ -508,7 +508,7 @@ neither file decides. This is an agent file that takes one member's password and
 
 An agent file may only take one holder's value for a field whose `agentMayDecide` is true, which keeps the other values
 as every merge does, and accept or reject the findings whose `agentMayAccept` or `agentMayReject` is true. Before any
-password is asked, the merge stops with exit code 3, writes nothing, and names each problem when:
+password is asked, the merge stops with exit code 2, writes nothing, and names each problem when:
 
 - the brief was made from other input files, as their names show;
 - the agent file is missing or is not a valid decisions file;
@@ -523,7 +523,7 @@ after it was written, or one made from another version of an input, lets the age
 allow. Which groups the agent may decide still comes from the brief file, so let the agent read a copy of it. Decisions
 you made since the brief was written may take a group out of the brief; your decision wins there. When your decisions
 changed what the agent decided on, for example a finding you accepted changed a user name and so the groups, the merge
-stops with exit code 3. After it places the agent's finding decisions, it stops with exit code 3 when they put an item
+stops with exit code 2. After it places the agent's finding decisions, it stops with exit code 2 when they put an item
 in a group with other items, which only links and splits may do, or empty the value that a member choice takes. In each
 case, write a new brief and let the agent decide from it.
 
@@ -559,7 +559,7 @@ that reads or writes a vault.
    dotnet vault merge keeper.zip bitwarden.json --output merged.json --decisions decisions.json --report merge-report.md --brief brief.json --agent-decisions agent.json
    ```
 
-5. When it exits with code 2, decide the pending entries in `decisions.json` and run the same command again. Before the
+5. When it exits with code 3, decide the pending entries in `decisions.json` and run the same command again. Before the
    import, read **Decided by agent** and **Rejected by agent** in `merge-report.md`, and delete `brief.json` and
    `agent.json` with the exports afterwards.
 
@@ -586,12 +586,14 @@ catalog, and you apply it:
 
 ## Exit codes
 
+The codes 0, 1 and 2 mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes); 3 is the code of this tool.
+
 | Code | Meaning |
 | --- | --- |
 | 0 | Success. |
-| 1 | Invalid command line, with the error on standard error and help on standard output, both shown as described under Output; canceled; or an unexpected error. Ctrl+C or SIGTERM cancels a command; inside the review UI, `Ctrl+C` is a key, and SIGTERM or SIGINT cancels, as described under `review`. Canceled at a password prompt or before the review UI starts, the command ends at once. Otherwise `inspect`, `scan`, and `merge` wait up to 1.5 seconds for their work to stop at its next check: no file write starts after the cancel, and a write already under way either completes or leaves its file unchanged, as described under Security. Work still running after 1.5 seconds ends with the process. An unexpected error shows the exception type and stack trace, but not its message, which can contain vault values. |
-| 2 | `merge` only: fields or findings need a decision. No vault is written; with `--decisions`, the decisions file holds a pending entry for each. |
-| 3 | An input or output problem: an input that is unreadable, unsupported, malformed, or account-restricted, or whose password is wrong; a decisions file that is not valid, such as one with an unknown or repeated property; an agent decisions file that is missing, not valid, outside the limits for agents, or that does not fit the inputs, or a brief that is not valid or was made from other inputs; a catalog that is not valid, was made from another file or another version of the input, or changes what it may not, or that removes what `apply` keeps without `--allow-removals`; an output that exists without `--force` or is an input; a missing output directory; a report path that names an existing file that is not a vault report, or a brief path that names an existing file that is not a brief; a report, brief, or decisions file that cannot be written; values that Bitwarden would reject; a password needed while standard input is not a terminal, or no acceptable new password in three attempts; or `review` started while standard input or output is not a terminal. No vault is written, except when `merge` writes the vault and then cannot write the report: standard output then names the written vault, and the error says that the vault is written and the report is not. When `merge` also needs decisions, it still adds their pending entries. |
+| 1 | Invalid command line, with the error on standard error and help on standard output, both shown as described under Output; canceled; or an unexpected error. Ctrl+C or SIGTERM cancels a command; inside the review UI, `Ctrl+C` is a key, and SIGTERM or SIGINT cancels, as described under `review`. Canceled at a password prompt or before the review UI starts, the command ends at once. Otherwise `inspect`, `scan`, and `merge` wait up to 1.5 seconds for their work to stop at its next check: no file write starts after the cancel, and a write already under way either completes or leaves its file unchanged, as described under Security. Work still running after 1.5 seconds ends with the process. An unexpected error shows the exception type and stack trace, but not its message, which can contain vault values. `merge` also exits with this code when it writes the vault and then cannot write the report: standard output names the written vault, and the error says that the vault is written and the report is not. |
+| 2 | No result: an input or output problem: an input that is unreadable, unsupported, malformed, or account-restricted, or whose password is wrong; a decisions file that is not valid, such as one with an unknown or repeated property; an agent decisions file that is missing, not valid, outside the limits for agents, or that does not fit the inputs, or a brief that is not valid or was made from other inputs; a catalog that is not valid, was made from another file or another version of the input, or changes what it may not, or that removes what `apply` keeps without `--allow-removals`; an output that exists without `--force` or is an input; a missing output directory; a report path that names an existing file that is not a vault report, or a brief path that names an existing file that is not a brief; a report, brief, or decisions file that cannot be written; values that Bitwarden would reject; a password needed while standard input is not a terminal, or no acceptable new password in three attempts; or `review` started while standard input or output is not a terminal. No vault is written. When `merge` also needs decisions, it still adds their pending entries. |
+| 3 | `merge` only: fields or findings need a decision. No vault is written; with `--decisions`, the decisions file holds a pending entry for each. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, before the tool handles it, or a canceled command that did not end within two seconds. |
 
 ## Output
@@ -643,7 +645,7 @@ that System.CommandLine repeats cannot send escape sequences either.
   resolving symbolic links and ignoring case, so a path that differs from an input only in case is refused too.
 - Passwords are read from the terminal without echo. They are never accepted as arguments or environment
   variables. Wait for the prompt before you type a password: the terminal shows what is typed earlier. When
-  standard input is not a terminal, a command that needs a password exits with code 3 before it reads any vault,
+  standard input is not a terminal, a command that needs a password exits with code 2 before it reads any vault,
   and names the input or output that needs the password.
 - A catalog holds item names, folder names, user names and text custom fields without secret findings, website
   addresses masked as described under `catalog`, attachment names, and the notes you share, exactly as they are,

@@ -44,3 +44,7 @@ static SharedKernel.Processes.GitStartInfo.Timeout.get -> System.TimeSpan
 static SharedKernel.Processes.GitStartInfo.ApplyEnvironment(System.Diagnostics.ProcessStartInfo! startInfo) -> void
 static SharedKernel.Processes.ProcessEnvironment.BuildServerOptOut.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 static SharedKernel.Processes.ProcessEnvironment.DisableBuildServers(System.Diagnostics.ProcessStartInfo! startInfo) -> void
+SharedKernel.Processes.ToolExitCodes
+const SharedKernel.Processes.ToolExitCodes.Failed = 1 -> int
+const SharedKernel.Processes.ToolExitCodes.NoResult = 2 -> int
+const SharedKernel.Processes.ToolExitCodes.Success = 0 -> int

@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 using static SharedKernel.Secrets.Tool.Tests.Component.SecretsToolHarness;
 
@@ -20,7 +21,7 @@ public sealed class BrowseCommandTests
         ToolRun run = await Run(repository.Path, "browse", "--root", repository.Path);
 
         // Assert
-        run.ExitCode.ShouldBe(SecretsExitCodes.Success);
+        run.ExitCode.ShouldBe(ToolExitCodes.Success);
         run.Output.ShouldContain("archives/sample.age", StringComparison.Ordinal);
         run.Output.ShouldContain("Unavailable from a standalone age file", StringComparison.Ordinal);
         run.Output.ShouldContain("secrets/app.sops.yaml", StringComparison.Ordinal);
@@ -44,7 +45,7 @@ public sealed class BrowseCommandTests
         ToolRun run = await Run(repository.Path, "browse");
 
         // Assert
-        run.ExitCode.ShouldBe(SecretsExitCodes.Failure);
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
         run.Output.ShouldContain("Inspection:", StringComparison.Ordinal);
         run.Output.ShouldContain("secrets/valid.sops.json", StringComparison.Ordinal);
         run.Output.ShouldContain(TestRecipients.First, StringComparison.Ordinal);
@@ -58,7 +59,7 @@ public sealed class BrowseCommandTests
 
         ToolRun run = await Run(repository.Path, "browse");
 
-        run.ExitCode.ShouldBe(SecretsExitCodes.Success);
+        run.ExitCode.ShouldBe(ToolExitCodes.Success);
         run.Output.TrimEnd().ShouldBe("No encrypted files found.");
     }
 
@@ -70,7 +71,7 @@ public sealed class BrowseCommandTests
 
         ToolRun run = await Run(repository.Path, "browse");
 
-        run.ExitCode.ShouldBe(SecretsExitCodes.Success);
+        run.ExitCode.ShouldBe(ToolExitCodes.Success);
         run.Output.ShouldContain("Creation rule: No matching rule", StringComparison.Ordinal);
         run.Output.ShouldContain("Reported recipient: " + TestRecipients.Second, StringComparison.Ordinal);
         run.Output.ShouldNotContain("Rule recipient:", StringComparison.Ordinal);

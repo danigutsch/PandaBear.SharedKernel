@@ -70,7 +70,7 @@ public sealed class ForgejoRunnerMintTests
 
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         f.Forge.Runners.TemporaryTokens.ShouldBe(0);
         File.Exists(Path.Join(dir.Path, "token")).ShouldBeFalse();
     }
@@ -130,9 +130,9 @@ public sealed class ForgejoRunnerMintTests
         f.Environment["GITEA_ACTIONS"] = "true";
         var inCi = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "b"));
 
-        onHost.ExitCode.ShouldBe(1);
+        onHost.ExitCode.ShouldBe(2);
         onHost.Output.ShouldContain("REFUSING: this host is Runner-Host", StringComparison.Ordinal);
-        inCi.ExitCode.ShouldBe(1);
+        inCi.ExitCode.ShouldBe(2);
         inCi.Output.ShouldContain("REFUSING: GITEA_ACTIONS is set, so this is a CI job", StringComparison.Ordinal);
         f.Forge.Requests.Where(static r => r.Path != "/api/v1/user").ShouldBeEmpty();
     }
@@ -152,7 +152,7 @@ public sealed class ForgejoRunnerMintTests
 
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("an existing file is never replaced", StringComparison.Ordinal);
         f.Forge.Requests.Where(static r => r.Path != "/api/v1/user").ShouldBeEmpty();
         if (flaw == "existing")
@@ -171,9 +171,9 @@ public sealed class ForgejoRunnerMintTests
         var unknown = await ForgejoRunnerSteps.Mint(f, "acme", "other", Path.Join(dir.Path, "token"));
         var none = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"), ForgejoFixture.Declaration);
 
-        unknown.ExitCode.ShouldBe(1);
+        unknown.ExitCode.ShouldBe(2);
         unknown.Output.ShouldContain("no registration with that owner and name", StringComparison.Ordinal);
-        none.ExitCode.ShouldBe(1);
+        none.ExitCode.ShouldBe(2);
         none.Output.ShouldContain("has no runners section", StringComparison.Ordinal);
         f.Forge.Requests.Where(static r => r.Path != "/api/v1/user").ShouldBeEmpty();
     }
@@ -188,7 +188,7 @@ public sealed class ForgejoRunnerMintTests
 
         var wrong = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file, delegateToken: "wrong-token");
 
-        wrong.ExitCode.ShouldBe(1);
+        wrong.ExitCode.ShouldBe(2);
         f.Forge.Runners.Rows.ShouldHaveSingleItem()["id"]!.GetValue<long>().ShouldBe(1);
         File.Exists(file).ShouldBeFalse();
         var retry = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);

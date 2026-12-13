@@ -96,7 +96,7 @@ public sealed class ScanCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", decisions], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldBe("The report file '" + decisions + "' exists and is not a vault report. Choose another path, or delete the file first.\n", StringComparer.Ordinal);
         string after = await File.ReadAllTextAsync(decisions, TestContext.Current.CancellationToken);
@@ -114,7 +114,7 @@ public sealed class ScanCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", keeper], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("may be the same file as an input", StringComparison.Ordinal);
         string after = await File.ReadAllTextAsync(keeper, TestContext.Current.CancellationToken);
         after.ShouldBe(before);
@@ -131,7 +131,7 @@ public sealed class ScanCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", bitwarden, "--report", report], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldBe("The report file '" + report + "' may be the same file as an input file: paths are compared after resolving symbolic links and ignoring case. Choose another path.\n", StringComparer.Ordinal);
     }
@@ -150,7 +150,7 @@ public sealed class ScanCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", Path.Combine(alias, "keeper.json")], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("may be the same file as an input", StringComparison.Ordinal);
         string after = await File.ReadAllTextAsync(keeper, TestContext.Current.CancellationToken);
@@ -168,7 +168,7 @@ public sealed class ScanCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", report], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("does not exist", StringComparison.Ordinal);
     }

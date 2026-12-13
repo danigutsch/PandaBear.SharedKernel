@@ -25,7 +25,7 @@ public sealed class OpenCloudDefaultsTests
 
         var (exit, _, error) = await InventoryCommandHarness.Invoke("opencloud", "token", "verify", "--site", site, "--user", "alice", "--token-env", "OPENCLOUD_DEFAULTS_TEST_ABSENT");
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         error.ShouldContain("MISSING", StringComparison.Ordinal);
     }
 
@@ -40,7 +40,7 @@ public sealed class OpenCloudDefaultsTests
 
         var (exit, _, error) = await InventoryCommandHarness.Invoke("opencloud", "token", "mint", "--site", site, "--user", "alice", "--output", fixture.InDirectory("a.token"));
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         error.ShouldContain("cannot be found", StringComparison.Ordinal);
     }
 
@@ -52,7 +52,7 @@ public sealed class OpenCloudDefaultsTests
         var (exit, _, error) = await InventoryCommandHarness.Invoke("opencloud", "restore", "verify", "--site",
             await fixture.Write("restore.yml", fixture.Declaration(server: "http://127.0.0.1:9/")), "--timeout", "2");
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         error.ShouldContain("nothing was proven", StringComparison.Ordinal);
     }
 }

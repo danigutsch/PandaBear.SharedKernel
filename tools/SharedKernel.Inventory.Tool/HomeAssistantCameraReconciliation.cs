@@ -8,7 +8,8 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
     private const string Handler = "mjpeg";
 
     /// <summary>Reads the existing entries to decide whether to act; an existing entry of the same title makes a rerun a no-op.</summary>
-    /// <exception cref="InvalidDataException">A credential is missing, the appliance refused the camera or the fresh readback does not show the entry.</exception>
+    /// <exception cref="InvalidDataException">A credential is missing or the appliance refused the camera.</exception>
+    /// <exception cref="ReadbackMismatchException">The fresh readback does not show the entry.</exception>
     internal async Task<int> Execute(string verb, CancellationToken ct)
     {
         var camera = context.Site.Camera ?? throw new InvalidDataException("No camera is declared.");
@@ -33,7 +34,7 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
         var readback = Entries(await context.Login(role, ct).ConfigureAwait(false));
         if (!(await readback.Titles(Handler, ct).ConfigureAwait(false)).Contains(camera.Name))
         {
-            throw new InvalidDataException("Independent entry readback did not confirm the change.");
+            throw new ReadbackMismatchException("Independent entry readback did not confirm the change.");
         }
 
         await context.Output.WriteLineAsync("Camera verified.".AsMemory(), ct).ConfigureAwait(false);

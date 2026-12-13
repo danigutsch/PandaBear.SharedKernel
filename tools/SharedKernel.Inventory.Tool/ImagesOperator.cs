@@ -1,11 +1,12 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Reads one declaration and runs one image check. Nothing is read from a file or sent to a registry before the whole declaration is valid, every registry request is a
 /// read with its own deadline, and a check that cannot run is a failure, never a pass. Only <c>pins update</c> writes, and only the digest of a reference in a declared file.
-/// Exit codes: 0 all proven, 1 a failure or an invalid declaration.
+/// Exit codes: 0 all proven, 1 a failure, 2 an unproven reference or an invalid declaration.
 /// </summary>
 internal sealed class ImagesOperator(Func<HttpMessageHandler>? openTransport = null)
 {
@@ -20,13 +21,13 @@ internal sealed class ImagesOperator(Func<HttpMessageHandler>? openTransport = n
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync(InputFailure.Message("images declaration", ex).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var report = new SmokeReport(io, ct);
         if (!await Section(io, site, command.Action, ct).ConfigureAwait(false))
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var asks = command.Action is ImagesAction.Published or ImagesAction.PinsUpdate || (command.Action == ImagesAction.PinsVerify && !command.Offline);

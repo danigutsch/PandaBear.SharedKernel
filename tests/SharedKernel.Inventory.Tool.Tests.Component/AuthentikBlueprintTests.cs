@@ -89,7 +89,7 @@ public sealed class AuthentikBlueprintTests
     {
         using var f = new AuthentikFixture();
         f.Server.AddRawBlueprint(System.Text.Json.Nodes.JsonNode.Parse(instance)!.AsObject());
-        (await f.Run("blueprints", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("blueprints", "plan")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class AuthentikBlueprintTests
     public async Task A_wrong_token_applies_nothing_and_the_retry_succeeds()
     {
         using var f = new AuthentikFixture();
-        (await f.Run("blueprints", "apply", token: "wrong-token")).ExitCode.ShouldBe(1);
+        (await f.Run("blueprints", "apply", token: "wrong-token")).ExitCode.ShouldBe(2);
         f.Server.Applied.ShouldBeEmpty();
         f.Server.Requests.Count.ShouldBe(1);
         (await f.Run("blueprints", "apply")).ExitCode.ShouldBe(0);
@@ -161,7 +161,7 @@ public sealed class AuthentikBlueprintTests
         using var f = new AuthentikFixture();
         f.Server.AddBlueprint(path, id: id);
         var result = await f.Run("blueprints", "apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Applied.ShouldBeEmpty();
     }
 
@@ -171,7 +171,7 @@ public sealed class AuthentikBlueprintTests
         using var f = new AuthentikFixture();
         var auditOnly = AuthentikFixture.Declaration[..AuthentikFixture.Declaration.IndexOf("blueprints:", StringComparison.Ordinal)];
         var result = await f.Run("blueprints", "apply", auditOnly);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no blueprints section", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }

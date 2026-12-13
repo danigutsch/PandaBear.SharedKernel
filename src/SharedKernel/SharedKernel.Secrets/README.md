@@ -65,8 +65,8 @@ whose tests check it against the BIP-173 vectors and reject the Bech32m vectors.
 ## Repository operations
 
 `SecretsRepository` takes the root and the programs, and each operation takes a settings record, writes what it reports with
-control characters escaped, writes a refusal or failure to the error writer, and returns `SecretsExitCodes.Success` (0),
-`Differences` (1), or `Failure` (2). Plaintext travels only through the streams the settings open.
+control characters escaped, writes a refusal or failure to the error writer, and returns a `ToolExitCodes`
+value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found a difference, or `NoResult` (2). Plaintext travels only through the streams the settings open.
 
 - `CreateIdentity`, `Encrypt`, and `Decrypt` with `OutputPath` preview without `Force`, and never overwrite a file.
 - `ListRecipients` and `CheckRecipients` read metadata; `CheckRecipients` proves identities by a trial decryption.

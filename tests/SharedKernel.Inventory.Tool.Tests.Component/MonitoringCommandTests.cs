@@ -48,17 +48,17 @@ public sealed class MonitoringCommandTests
     }
 
     [Theory]
-    [InlineData(0, "relative", "authorization")]
-    [InlineData(0, "origin", "authorization")]
-    [InlineData(0, "path", "authorization path")]
-    [InlineData(1, "type", "healthy")]
-    [InlineData(1, "oversize", "64 KiB")]
-    [InlineData(1, "json", "could not be read")]
-    [InlineData(5, "down", "status")]
-    [InlineData(7, "array", "healthy")]
-    [InlineData(6, "missing", "X-Frame-Options")]
-    [InlineData(6, "forbidden", "Server")]
-    public async Task A_matching_status_still_requires_the_declared_application_evidence(int failed, string change, string expected)
+    [InlineData("FAIL", 0, "relative", "authorization")]
+    [InlineData("FAIL", 0, "origin", "authorization")]
+    [InlineData("FAIL", 0, "path", "authorization path")]
+    [InlineData("FAIL", 1, "type", "healthy")]
+    [InlineData("FAIL", 1, "oversize", "64 KiB")]
+    [InlineData("UNPROVEN", 1, "json", "could not be read")]
+    [InlineData("FAIL", 5, "down", "status")]
+    [InlineData("FAIL", 7, "array", "healthy")]
+    [InlineData("FAIL", 6, "missing", "X-Frame-Options")]
+    [InlineData("FAIL", 6, "forbidden", "Server")]
+    public async Task A_matching_status_still_requires_the_declared_application_evidence(string label, int failed, string change, string expected)
     {
         using var native = new TestHttpMessageHandler();
         for (var index = 0; index < Names.Length; index++)
@@ -68,8 +68,8 @@ public sealed class MonitoringCommandTests
 
         var (exit, _, error) = await MonitoringCommandFixture.Invoke(native);
 
-        exit.ShouldBe(1);
-        error.ShouldContain("FAIL " + Names[failed], StringComparison.Ordinal);
+        exit.ShouldBe(label == "FAIL" ? 1 : 2);
+        error.ShouldContain(label + " " + Names[failed], StringComparison.Ordinal);
         error.ShouldContain(expected, StringComparison.Ordinal);
         error.ShouldNotContain("private-body", StringComparison.Ordinal);
     }
@@ -82,7 +82,7 @@ public sealed class MonitoringCommandTests
     {
         using var native = new TestHttpMessageHandler();
         var (exit, _, _) = await MonitoringCommandFixture.Invoke(native, pair, timeout);
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         native.Requests.ShouldBeEmpty();
     }
 
@@ -94,7 +94,7 @@ public sealed class MonitoringCommandTests
         Exception failure = timeout ? new TaskCanceledException("private-body") : new HttpRequestException("private-body");
         using var native = TestHttpMessageHandler.FromException(failure);
         var (exit, _, error) = await MonitoringCommandFixture.Invoke(native);
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(9);
         error.ShouldContain(diagnostic, StringComparison.Ordinal);
         error.ShouldNotContain("private-body", StringComparison.Ordinal);

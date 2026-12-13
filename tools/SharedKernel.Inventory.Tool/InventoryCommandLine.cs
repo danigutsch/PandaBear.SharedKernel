@@ -2,7 +2,9 @@ using System.CommandLine;
 using SharedKernel.CommandLine;
 using SharedKernel.InfrastructureInventory.Sops;
 using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.Processes;
 using ResultError = SharedKernel.Results.ResultError;
+using ResultErrorCodes = SharedKernel.Results.ResultErrorCodes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -47,7 +49,14 @@ internal static class InventoryCommandLine
         {
             var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
             var result = await InventorySecretVerifier.Verify(inventory.Value, directory, token).ConfigureAwait(false);
-            return result.TryGetError(out var invalidFiles) ? Report(error, invalidFiles) : 0;
+            if (result.TryGetError(out var differences))
+            {
+                // The declaration was read, so every finding is about an encrypted file that is not as declared.
+                _ = Report(error, differences);
+                return ToolExitCodes.Failed;
+            }
+
+            return ToolExitCodes.Success;
         }
 
         return parsed.CommandResult.Command.Name switch
@@ -58,7 +67,10 @@ internal static class InventoryCommandLine
         };
     }
 
-    /// <summary>Writes validation diagnostics and returns the CLI failure code.</summary>
+    /// <summary>
+    /// Writes the diagnostics of a failure and returns its exit code: <see cref="ToolExitCodes.Failed"/> for a conflict, which says that the observed state
+    /// differs from the declared one, and <see cref="ToolExitCodes.NoResult"/> for everything else.
+    /// </summary>
     internal static int Report(TextWriter writer, ResultError error)
     {
         if (error.ValidationErrors is { Count: > 0 } fields)
@@ -76,6 +88,6 @@ internal static class InventoryCommandLine
             writer.WriteLine(error.Detail);
         }
 
-        return 1;
+        return error.Code == ResultErrorCodes.Conflict ? ToolExitCodes.Failed : ToolExitCodes.NoResult;
     }
 }

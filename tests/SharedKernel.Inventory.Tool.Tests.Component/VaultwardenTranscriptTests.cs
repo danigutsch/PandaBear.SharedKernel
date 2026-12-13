@@ -148,16 +148,16 @@ public sealed class VaultwardenTranscriptTests
     public async Task A_server_error_a_transport_fault_and_a_malformed_answer_each_stop_with_their_own_line()
     {
         using var f = new VaultwardenFixture { Failure = System.Net.HttpStatusCode.InternalServerError };
-        await f.Expect("plan", 1, "The server did not answer as expected (status 500); stopped without further changes.\n");
+        await f.Expect("plan", 2, "The server did not answer as expected (status 500); stopped without further changes.\n");
         f.Failure = null;
         f.Fault = new HttpRequestException("down");
-        await f.Expect("plan", 1, "The server did not answer as expected (status 0); stopped without further changes.\n");
+        await f.Expect("plan", 2, "The server did not answer as expected (status 0); stopped without further changes.\n");
         f.Fault = new TimeoutException();
-        await f.Expect("plan", 1, "The server did not confirm the declared state.\n");
+        await f.Expect("plan", 2, "The server did not confirm the declared state.\n");
         f.Fault = null;
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) => path == "api/sync" ? VaultwardenAnswers.Corrupt("no-profile-id", body) : body;
-        await f.Expect("plan", 1, "The server did not confirm the declared state: The server's profile holds no account id.\n");
+        await f.Expect("plan", 2, "The server did not confirm the declared state: The server's profile holds no account id.\n");
     }
 
     [Fact]
@@ -175,6 +175,6 @@ public sealed class VaultwardenTranscriptTests
 
             return body;
         };
-        await f.Expect("apply", 1, "CONVERGED account registered\nA cryptographic check failed; stopped without further changes.\n");
+        await f.Expect("apply", 2, "CONVERGED account registered\nA cryptographic check failed; stopped without further changes.\n");
     }
 }

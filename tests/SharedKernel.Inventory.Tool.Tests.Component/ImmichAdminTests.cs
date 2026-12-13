@@ -172,7 +172,7 @@ public sealed class ImmichAdminTests
         f.Server.Config["oauth"]!["clientId"] = "drifted";
         f.Environment["IMMICH_PASSWORD_REF"] = "wrong-password";
         var failed = await f.Run("admin", "apply");
-        failed.ExitCode.ShouldBe(1);
+        failed.ExitCode.ShouldBe(2);
         failed.Output.ShouldContain("An administrator already exists with another identity or password; nothing was changed.", StringComparison.Ordinal);
         f.Server.Config["oauth"]!["clientId"]!.GetValue<string>().ShouldBe("drifted");
         f.Server.Requests.Select(static r => r.Path).Count(static path => path == "auth/admin-sign-up").ShouldBe(1);
@@ -189,7 +189,7 @@ public sealed class ImmichAdminTests
         foreach (var verb in new[] { "plan", "verify", "apply" })
         {
             var result = await f.Run("admin", verb);
-            result.ExitCode.ShouldBe(1, verb + result.Output);
+            result.ExitCode.ShouldBe(2, verb + result.Output);
         }
 
         f.Server.Requests.Select(static r => r.Path).ShouldNotContain("auth/admin-sign-up");
@@ -263,7 +263,7 @@ public sealed class ImmichAdminTests
         f.Server.Logouts.ShouldBe(f.Server.Logins);
         f.Server.Fail("GET", "system-config", HttpStatusCode.InternalServerError);
         var failed = await f.Run("admin", "verify");
-        failed.ExitCode.ShouldBe(1);
+        failed.ExitCode.ShouldBe(2);
         failed.Output.ShouldContain("Immich did not confirm the declared state (HTTP 500)", StringComparison.Ordinal);
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }
@@ -285,11 +285,11 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
         f.Environment.Remove("IMMICH_SECRET_REF");
         var result = await f.Run("admin", "apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("A credential named by the declaration is missing from the environment.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
         f.Environment.Remove("IMMICH_PASSWORD_REF");
-        (await f.Run("admin", "plan")).ExitCode.ShouldBe(1);
+        (await f.Run("admin", "plan")).ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
 
@@ -310,7 +310,7 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
         (await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", "{site}"], CancellationToken.None, bom: true)).ExitCode.ShouldBe(0);
         var result = await f.RunWith(ImmichDeclarations.PhotosOnly, ["admin", "plan", "--site", "{site}"], CancellationToken.None);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no admin section.", StringComparison.Ordinal);
     }
 
@@ -338,7 +338,7 @@ public sealed class ImmichAdminTests
     {
         using var f = new ImmichFixture();
         var result = await f.RunWith(ImmichDeclarations.Replace(from, to), ["admin", "apply", "--site", "{site}"], CancellationToken.None);
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("Invalid Immich site declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
@@ -368,7 +368,7 @@ public sealed class ImmichAdminTests
         (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
         f.Server.Replace(fragment, body);
         var result = await f.Run("admin", "verify");
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
     }
 }

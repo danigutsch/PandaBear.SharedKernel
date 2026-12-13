@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.InputNormalization;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 using SharedKernel.Vault.Analysis;
 using SharedKernel.Vault.Pipeline;
 using SharedKernel.Vault.Import;
@@ -36,13 +37,13 @@ internal static class ScanCommand
         TextWriter error = invocation.Error;
         if (reportPath is not null && !OutputFiles.CanWriteReport(reportPath, inputs, [], error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         VaultFileFormat?[] formats = InputChecks.Detect(inputs, error);
         if (Array.IndexOf(formats, null) >= 0 || !InputChecks.PasswordsCanBeAsked(inputs, formats, prompts.IsInteractive, error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         var pipeline = prompts.Environment.CreatePipeline();
@@ -59,7 +60,7 @@ internal static class ScanCommand
             output.WriteLine("Report: " + PrintableText.OneLine(reportPath));
         }
 
-        return ExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     private static void WriteSummary(TextWriter output, PipelineResult result)

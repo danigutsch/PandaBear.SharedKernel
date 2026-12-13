@@ -345,6 +345,7 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Terminal.Gui": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Vault": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Vault.Bitwarden": "[0.1.0-alpha.0, )",

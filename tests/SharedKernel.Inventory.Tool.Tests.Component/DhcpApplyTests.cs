@@ -164,7 +164,7 @@ public sealed class DhcpApplyTests
 
         var result = await fixture.Run("apply");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private native text", StringComparison.Ordinal);
         fixture.Server.Present.ShouldBeFalse();
     }

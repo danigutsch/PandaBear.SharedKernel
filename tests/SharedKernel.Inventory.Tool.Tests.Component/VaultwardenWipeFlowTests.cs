@@ -101,7 +101,7 @@ public sealed class VaultwardenWipeFlowTests
         var wipes = new List<(int Length, bool Zero)>();
         using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe("The server did not confirm the declared state: The server's keys do not open with the derived key.\n");
         wipes.Any(static item => !item.Zero).ShouldBeFalse();
         VaultwardenSites.Summary(wipes).ShouldBe("17x1,18x1,19x1,32x1,64x2");
@@ -124,7 +124,7 @@ public sealed class VaultwardenWipeFlowTests
             return body;
         };
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe("The server did not confirm the declared state: The server's answer holds no account keys.\n");
     }
 }

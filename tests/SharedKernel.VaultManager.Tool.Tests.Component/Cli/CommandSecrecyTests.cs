@@ -62,7 +62,7 @@ public sealed class CommandSecrecyTests : IDisposable
         var merge = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), mergeArgs, ct);
 
         // Assert
-        pendingMerge.ExitCode.ShouldBe(2);
+        pendingMerge.ExitCode.ShouldBe(3);
         merge.ExitCode.ShouldBe(0);
         pendingDecisions.ShouldContain("\"Pending\"", StringComparison.Ordinal);
         pendingReport.ShouldContain("## Decisions needed", StringComparison.Ordinal);
@@ -148,7 +148,7 @@ public sealed class CommandSecrecyTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(3);
         string json = await File.ReadAllTextAsync(briefPath, TestContext.Current.CancellationToken);
         var brief = BriefFile.Deserialize(json);
         string[] fieldPaths = [.. brief.Groups.SelectMany(group => group.Fields).Select(field => field.FieldPath)];

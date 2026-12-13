@@ -1,7 +1,7 @@
 using System.CommandLine;
-using System.Globalization;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -26,7 +26,7 @@ internal static class MonitoringCommandLine
         if (!double.IsFinite(seconds) || seconds <= 0 || seconds > (uint.MaxValue - 1L) / 1000d)
         {
             await output.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), token).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var inventory = await InventoryYamlReader.ReadFile(site, token).ConfigureAwait(false);
@@ -39,23 +39,16 @@ internal static class MonitoringCommandLine
         if (pair is null)
         {
             await output.Error.WriteLineAsync("Select a declared monitoring pair.".AsMemory(), token).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         using var client = OperatorHttp.Client(openTransport);
-        var failures = 0;
+        var report = new SmokeReport(output, token);
         foreach (var check in MonitoringCheck.For(pair))
         {
-            var failure = await check.Verify(client, pair, TimeSpan.FromSeconds(seconds), token).ConfigureAwait(false);
-            var writer = failure is null ? output.Output : output.Error;
-            var line = string.Create(CultureInfo.InvariantCulture, $"{(failure is null ? "OK" : "FAIL")} {check.Name} {check.Address} {failure}").TrimEnd();
-            await writer.WriteLineAsync(line.AsMemory(), token).ConfigureAwait(false);
-            if (failure is not null)
-            {
-                failures++;
-            }
+            await report.Add(await check.Verify(client, pair, TimeSpan.FromSeconds(seconds), token).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
-        return failures == 0 ? 0 : 1;
+        return report.ExitCode;
     }
 }

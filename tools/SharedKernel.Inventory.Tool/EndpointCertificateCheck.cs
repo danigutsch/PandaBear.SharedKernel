@@ -37,7 +37,7 @@ internal sealed class EndpointCertificateCheck(EndpointCertificateSection sectio
         }
         catch (IOException ex)
         {
-            return SmokeVerdict.Fail($"{target.Label}: the renewer log {log.File} could not be read ({ex.Message}); the renewal loop is unproven");
+            return SmokeVerdict.Unproven($"{target.Label}: the renewer log {log.File} could not be read ({ex.Message}); the renewal loop is unproven");
         }
     }
 }

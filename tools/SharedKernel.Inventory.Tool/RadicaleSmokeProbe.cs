@@ -20,7 +20,7 @@ internal sealed class RadicaleSmokeProbe(SmokeClient client, RadicaleSmokeSite s
         {
             401 => SmokeVerdict.Pass($"{url} -> 401 anonymously"),
             200 => SmokeVerdict.Fail($"{url} answered 200 anonymously - auth is off"),
-            0 => SmokeVerdict.Fail($"{url}: {SmokeText.Status(0)}"),
+            0 => SmokeVerdict.Unproven($"{url}: {SmokeText.Status(0)}"),
             _ => SmokeVerdict.Fail($"{url}: unexpected {answer.Status.ToString(CultureInfo.InvariantCulture)}"),
         };
     }
@@ -33,7 +33,9 @@ internal sealed class RadicaleSmokeProbe(SmokeClient client, RadicaleSmokeSite s
         var target = answer.Location?.AbsoluteUri ?? string.Empty;
         return Redirects.Contains(answer.Status) && target.EndsWith('/', StringComparison.Ordinal)
             ? SmokeVerdict.Pass($"/.well-known/caldav -> {answer.Status.ToString(CultureInfo.InvariantCulture)} {target} (Radicale's own answer)")
-            : SmokeVerdict.Fail($"/.well-known/caldav: {SmokeText.Status(answer.Status)} {SmokeText.Excerpt(target)}");
+            : answer.Status == 0
+                ? SmokeVerdict.Unproven($"/.well-known/caldav: {SmokeText.Status(0)}")
+                : SmokeVerdict.Fail($"/.well-known/caldav: {SmokeText.Status(answer.Status)} {SmokeText.Excerpt(target)}");
     }
 
     /// <summary>Lists the collection paths that one account must be able to read: its home, each collection that the configuration lane renders in it, the linked shared collection and the shared collection itself.</summary>
@@ -52,7 +54,7 @@ internal sealed class RadicaleSmokeProbe(SmokeClient client, RadicaleSmokeSite s
         return answer.Status switch
         {
             207 => (SmokeVerdict.Pass($"PROPFIND {path} -> 207 as {account.User}"), true),
-            0 => (SmokeVerdict.Fail($"PROPFIND {path}: {SmokeText.Status(0)}"), false),
+            0 => (SmokeVerdict.Unproven($"PROPFIND {path}: {SmokeText.Status(0)}"), false),
             _ => (SmokeVerdict.Fail($"PROPFIND {path} as {account.User}: {answer.Status.ToString(CultureInfo.InvariantCulture)} (207 expected)"), true),
         };
     }

@@ -15,10 +15,10 @@ internal sealed class HomeAssistantPodman(string executable, Func<ProcessStartIn
     }
 
     /// <summary>Runs one network-isolated container and removes only containers with this invocation's fresh ownership label.</summary>
-    internal async Task<HomeAssistantVerdict> Check(string[] arguments, ReadOnlyMemory<byte> input, Func<CapturedProcessOutput, HomeAssistantVerdict> classify, CancellationToken ct)
+    internal async Task<SmokeVerdict> Check(string[] arguments, ReadOnlyMemory<byte> input, Func<CapturedProcessOutput, SmokeVerdict> classify, CancellationToken ct)
     {
         var ownership = $"io.pandabear.ha-validation={Guid.NewGuid():N}";
-        HomeAssistantVerdict verdict;
+        SmokeVerdict verdict;
         bool cleaned;
         try
         {
@@ -27,14 +27,14 @@ internal sealed class HomeAssistantPodman(string executable, Func<ProcessStartIn
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or TimeoutException)
         {
-            verdict = new(1, false, false);
+            verdict = HomeAssistantValidators.Unavailable;
         }
         finally
         {
             // A killed Podman client can leave conmon and its container alive. Cleanup needs a fresh cancellation budget.
             cleaned = await Cleanup(ownership).ConfigureAwait(false);
         }
-        return cleaned ? verdict : new(1, false, false);
+        return cleaned ? verdict : HomeAssistantValidators.Unavailable;
     }
 
     private async Task<bool> Cleanup(string ownership)

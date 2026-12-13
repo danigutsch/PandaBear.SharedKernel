@@ -39,7 +39,7 @@ public sealed class PrintableOutputTests : IDisposable
 
         // Assert
         inspect.ExitCode.ShouldBe(0);
-        merge.ExitCode.ShouldBe(2);
+        merge.ExitCode.ShouldBe(3);
         markdown.ShouldContainInOrder("## Decisions needed", "` (" + PrintableName + ")");
         string[] texts = [inspect.Output, merge.Error, markdown];
         texts.ShouldAllSatisfy(text =>

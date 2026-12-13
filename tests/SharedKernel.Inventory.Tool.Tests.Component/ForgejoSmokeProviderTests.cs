@@ -11,8 +11,8 @@ public sealed class ForgejoSmokeProviderTests
         using var f = new ForgejoSmokeFixture();
         f.Provider.TokenReply = ScriptedAnswer.Reply("""{"access_token":"x"}""");
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the provider issued a token for a deliberately invalid code", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the provider issued a token for a deliberately invalid code", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -24,8 +24,8 @@ public sealed class ForgejoSmokeProviderTests
         using var f = new ForgejoSmokeFixture();
         f.Provider.TokenReply = ScriptedAnswer.Reply(body, status);
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL UNPROVEN: the token endpoint answered HTTP {(int)status} with error", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain($"UNPROVEN the token endpoint answered HTTP {(int)status} with error", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -34,8 +34,8 @@ public sealed class ForgejoSmokeProviderTests
         using var f = new ForgejoSmokeFixture();
         f.Provider.TokenReply = ScriptedAnswer.Found("https://elsewhere.test/token");
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("UNPROVEN: the token endpoint answered HTTP 302", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the token endpoint answered HTTP 302", StringComparison.Ordinal);
         f.Provider.Requests.Count(static request => request.Method == "POST").ShouldBe(1);
     }
 

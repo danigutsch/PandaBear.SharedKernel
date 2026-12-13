@@ -92,7 +92,7 @@ public sealed class HomeAssistantAccountsTests
     [Theory]
     [InlineData("plan", 0)]
     [InlineData("verify", 1)]
-    [InlineData("apply", 1)]
+    [InlineData("apply", 2)]
     public async Task A_declared_login_that_is_the_owner_is_refused_without_any_change(string verb, int expected)
     {
         using var f = new HomeAssistantApplianceFixture();
@@ -109,7 +109,7 @@ public sealed class HomeAssistantAccountsTests
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Add("blake", "owner-person", owner: true);
         var result = await f.Run("accounts", "apply");
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("refuse-owner: blake", StringComparison.Ordinal);
         result.Output.ShouldContain("A declared login is the permanent owner. Nothing was changed.", StringComparison.Ordinal);
         f.Appliance.Writes.ShouldBeEmpty();
@@ -134,7 +134,7 @@ public sealed class HomeAssistantAccountsTests
         using var f = new HomeAssistantApplianceFixture();
         f.Secrets["OWNER_CREDENTIAL"] = "wrong-owner-secret";
         var result = await f.Run("accounts", "apply", reset: true);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("wrong-owner-secret", StringComparison.Ordinal);
         f.Appliance.Commands.ShouldBeEmpty();
         f.Appliance.Users.Count.ShouldBe(3);
@@ -145,13 +145,13 @@ public sealed class HomeAssistantAccountsTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Secrets.Remove("PERSON_BLAKE");
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
         f.Appliance.Commands.ShouldNotBeEmpty();
         f.Appliance.Users.Count.ShouldBe(3);
         f.Appliance.Commands.Clear();
         f.Secrets.Remove("ADMIN_CREDENTIAL");
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Commands.ShouldBeEmpty();
     }
 
@@ -170,7 +170,7 @@ public sealed class HomeAssistantAccountsTests
         f.Appliance.Add("alex", "chosen-by-the-person");
         f.Appliance.Add("blake", "chosen-by-the-person");
         f.Appliance.Refused.Add("config/auth_provider/homeassistant/admin_change_password");
-        (await f.Run("accounts", "apply", reset: true)).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply", reset: true)).ExitCode.ShouldBe(2);
         f.Appliance.Login("alex", HomeAssistantApplianceFixture.AlexPassword).ShouldBeNull();
     }
 
@@ -184,7 +184,7 @@ public sealed class HomeAssistantAccountsTests
         if (!removable)
         { f.Appliance.Refused.Add("config/auth/delete"); }
         var result = await f.Run("accounts", "apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.Contains("could not be removed", StringComparison.Ordinal).ShouldBe(!removable);
         f.Appliance.Users.Count.ShouldBe(removable ? 3 : 4);
         f.Appliance.Writes.Count(static type => type == "config/auth/create").ShouldBe(1);
@@ -195,10 +195,10 @@ public sealed class HomeAssistantAccountsTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Refused.Add("config/auth/list");
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Refused.Clear();
         f.Appliance.Refused.Add("auth/current_user");
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
+        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
 
@@ -208,7 +208,7 @@ public sealed class HomeAssistantAccountsTests
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.RefuseRevocation = true;
         var result = await f.Run("accounts", "plan");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Appliance.Outstanding.ShouldNotBeEmpty();
     }
 }

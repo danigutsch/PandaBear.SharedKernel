@@ -35,7 +35,7 @@ internal static class GuestPaperlessReadback
     {
         var receipt = service.Library.Readback;
         var id = receipt.DocumentId.ToString(CultureInfo.InvariantCulture);
-        var address = host.Addresses.Single(entry => entry.NetworkId == service.Http.Network).Value;
+        var address = host.AddressOn(service.Http.Network);
         var route = new UriBuilder("http", address, service.Http.Port, "/api/documents/" + id + "/download/") { Query = "original=true" };
         var challenge = await ServiceGuest.Read(observer, "/usr/bin/curl", ["--noproxy", "*", "--silent", "--max-time", "8",
             "--output", "/dev/null", "--write-out", "%{http_code}", "--header", "Host: " + service.ExternalUrl.Authority, route.Uri.AbsoluteUri], token).ConfigureAwait(false);

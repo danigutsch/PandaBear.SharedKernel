@@ -241,7 +241,7 @@ public sealed class OpenCloudRestoreTests
 
         var result = await fixture.Verify(fixture.Declaration());
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("nothing was proven", StringComparison.Ordinal);
         result.Error.ShouldNotContain("private transport failure", StringComparison.Ordinal);
     }
@@ -253,7 +253,7 @@ public sealed class OpenCloudRestoreTests
 
         var result = await fixture.Verify(fixture.Declaration(), "--timeout", "0");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 }

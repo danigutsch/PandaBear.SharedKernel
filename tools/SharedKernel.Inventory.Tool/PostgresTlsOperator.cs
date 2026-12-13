@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using SharedKernel.Processes;
 using SharedKernel.Secrets;
 
 namespace SharedKernel.Inventory.Tool;
@@ -9,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>
 /// Mints and verifies the TLS identity of a PostgreSQL pair. The declaration is validated completely before any file is read or written. Minting refuses to
 /// touch existing material unless told to rotate, writes files only (encryption of them stays with the site), and then proves what it wrote with the same checks
-/// as <c>verify</c>. Exit codes: 0 everything proven, 1 a failure, a refusal or an invalid declaration. Nothing printed holds key material.
+/// as <c>verify</c>. Exit codes: 0 everything proven, 1 a failure, 2 a refusal or an invalid declaration. Nothing printed holds key material.
 /// </summary>
 /// <param name="time">The clock, or <see langword="null"/> for the system clock.</param>
 /// <param name="mint">Creates the identity, or <see langword="null"/> for <see cref="PostgresTlsIdentity.Mint"/>; a seam that proves that a pair which does not match is never written.</param>
@@ -31,7 +32,7 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
         var declaration = await Declaration(io, site, ct).ConfigureAwait(false);
         if (declaration is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var stored = StoreTarget.Read(storeCertificate, storeKey);
@@ -39,13 +40,13 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
         if (unusable is not null)
         {
             await io.Error.WriteLineAsync(unusable.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (output is not null && !rotate && PostgresTlsFiles.Existing(output) is { Count: > 0 } existing)
         {
             await io.Error.WriteLineAsync($"Refusing to mint: {string.Join(" and ", existing)} already exist; mint --rotate replaces BOTH halves, and every standby that pins the old certificate must then be re-seeded.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var report = new SmokeReport(io, ct);
@@ -139,7 +140,7 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
         var declaration = await Declaration(io, site, ct).ConfigureAwait(false);
         if (declaration is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var source = StoreTarget.Read(fromCertificate, fromKey);
@@ -147,7 +148,7 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
         if (unusable is not null)
         {
             await io.Error.WriteLineAsync(unusable.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var report = new SmokeReport(io, ct);

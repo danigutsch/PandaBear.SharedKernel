@@ -177,10 +177,6 @@ override SharedKernel.Secrets.SecretRef.ToString() -> string!
 SharedKernel.Secrets.SecretsConfigurationFile
 static SharedKernel.Secrets.SecretsConfigurationFile.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Secrets.SopsCreationRuleSet!>!
 const SharedKernel.Secrets.SecretsConfigurationFile.RelativePath = ".config/sharedkernel-secrets.json" -> string!
-SharedKernel.Secrets.SecretsExitCodes
-const SharedKernel.Secrets.SecretsExitCodes.Differences = 1 -> int
-const SharedKernel.Secrets.SecretsExitCodes.Failure = 2 -> int
-const SharedKernel.Secrets.SecretsExitCodes.Success = 0 -> int
 SharedKernel.Secrets.SecretsPrograms
 SharedKernel.Secrets.SecretsPrograms.<Clone>$() -> SharedKernel.Secrets.SecretsPrograms!
 SharedKernel.Secrets.SecretsPrograms.Age.get -> System.Func<SharedKernel.Secrets.IAgeTool!>!

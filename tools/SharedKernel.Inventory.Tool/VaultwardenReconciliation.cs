@@ -1,4 +1,5 @@
 using SharedKernel.Cryptography;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -18,7 +19,7 @@ internal sealed class VaultwardenReconciliation(VaultwardenApi api, VaultwardenS
         if (apply && !selfTest())
         {
             await Say(output, CryptographySelfTest.Failure, ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var session = await Open(output, apply, ct).ConfigureAwait(false);

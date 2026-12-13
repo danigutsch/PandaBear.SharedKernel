@@ -59,7 +59,7 @@ public sealed class ForgejoDeclarationTests
         data.ShouldNotBe(ForgejoFixture.Declaration);
         foreach (var group in new[] { "protection", "access" })
         {
-            (await fixture.Run(group, "apply", data)).ExitCode.ShouldBe(1);
+            (await fixture.Run(group, "apply", data)).ExitCode.ShouldBe(2);
         }
 
         fixture.SecretReads.ShouldBe(0);
@@ -97,15 +97,15 @@ public sealed class ForgejoDeclarationTests
         using var fixture = new ForgejoFixture();
         var local = ForgejoFixture.Declaration.Replace("https://forge.test", "http://127.0.0.1:3000", StringComparison.Ordinal);
         (await fixture.Run("access", "plan", local)).ExitCode.ShouldBe(0);
-        (await fixture.Run("access", "plan", ForgejoFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(1);
+        (await fixture.Run("access", "plan", ForgejoFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
     }
 
     [Fact]
     public async Task A_missing_credential_stops_before_the_first_request()
     {
         using var fixture = new ForgejoFixture();
-        (await fixture.Run("protection", "apply", token: null)).ExitCode.ShouldBe(1);
-        (await fixture.Run("access", "apply", token: "  ")).ExitCode.ShouldBe(1);
+        (await fixture.Run("protection", "apply", token: null)).ExitCode.ShouldBe(2);
+        (await fixture.Run("access", "apply", token: "  ")).ExitCode.ShouldBe(2);
         fixture.Forge.Requests.ShouldBeEmpty();
     }
 
@@ -113,7 +113,7 @@ public sealed class ForgejoDeclarationTests
     public async Task An_absent_or_undecodable_file_is_reported_without_its_path()
     {
         var result = await InventoryCommandHarness.Invoke("forgejo", "access", "plan", "--site", "/nonexistent/private-forge.yml");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotContain("private-forge", StringComparison.Ordinal);
     }
 }

@@ -22,7 +22,7 @@ public sealed class GeneratorRefusalTests
 
         var run = await fixture.Run(GeneratorCommands.Words(command));
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
         run.Transcript.ShouldNotContain(Secret, StringComparison.Ordinal);
         fixture.Snapshot().ShouldBe(before);
@@ -101,7 +101,7 @@ public sealed class GeneratorRefusalTests
 
         var run = await fixture.Run(GeneratorCommands.Words(command));
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
         fixture.Snapshot().ShouldBe(before);
     }
@@ -114,7 +114,7 @@ public sealed class GeneratorRefusalTests
 
         var run = await fixture.Run("catalog", "portal");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain("has no portal section", StringComparison.Ordinal);
     }
 
@@ -126,7 +126,7 @@ public sealed class GeneratorRefusalTests
 
         var run = await fixture.Run("catalog", "portal");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain("The file does not exist.", StringComparison.Ordinal);
     }
 
@@ -140,7 +140,7 @@ public sealed class GeneratorRefusalTests
 
         var run = await fixture.Run("catalog", "clients");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         Directory.EnumerateFileSystemEntries(elsewhere.Path).ShouldBeEmpty();
     }
 
@@ -152,7 +152,7 @@ public sealed class GeneratorRefusalTests
 
         var run = await fixture.Run("catalog", "portal");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
     }
 }

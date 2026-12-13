@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Custody;
 
@@ -24,7 +25,7 @@ public static class InputFailure
     public static string Message(string what, Exception exception)
         => exception is FormatException ? $"Invalid {what}: {exception.Message}" : $"Invalid {what}.";
 
-    /// <summary>Writes the diagnostic and returns the exit code 1.</summary>
+    /// <summary>Writes the diagnostic and returns <see cref="ToolExitCodes.NoResult"/>.</summary>
     /// <param name="io">The streams of the invocation.</param>
     /// <param name="what">What was being read, as <c>access policy declaration</c>.</param>
     /// <param name="exception">The failure.</param>
@@ -36,6 +37,6 @@ public static class InputFailure
         ArgumentNullException.ThrowIfNull(exception);
         var detail = exception is FormatException || (exception is IOException && exception.Message.StartsWith("The file ", StringComparison.Ordinal)) ? exception.Message : "The file cannot be read.";
         await io.Error.WriteLineAsync($"Invalid {what}: {detail}".AsMemory(), ct).ConfigureAwait(false);
-        return 1;
+        return ToolExitCodes.NoResult;
     }
 }

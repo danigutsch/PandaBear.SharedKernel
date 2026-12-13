@@ -60,8 +60,8 @@ public sealed class SecretsFilesTests
         f.Write("a.sops.yml", "x");
         f.Sops.Answer("a.sops.yml", 0, answer);
         var result = await f.Run("files verify", Declaration);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL a.sops.yml: sops answered something other than an encrypted flag", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN a.sops.yml: sops answered something other than an encrypted flag", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -71,8 +71,8 @@ public sealed class SecretsFilesTests
         f.Write("a.sops.yml", "x");
         f.Sops.Answer("a.sops.yml", 1, Leak, $"yaml: cannot unmarshal `{Leak}` into the store");
         var result = await f.Run("files verify", Declaration);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL a.sops.yml: sops could not read the file (exit status 1)", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN a.sops.yml: sops could not read the file (exit status 1)", StringComparison.Ordinal);
         result.Output.ShouldNotContain(Leak, StringComparison.Ordinal);
     }
 
@@ -83,7 +83,7 @@ public sealed class SecretsFilesTests
         f.Write("a.sops.yml", "x");
         f.Sops.Present = false;
         var result = await f.Run("files verify", Declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("sops was not found on PATH", StringComparison.Ordinal);
         f.Sops.Starts.ShouldBeEmpty();
     }
@@ -95,8 +95,8 @@ public sealed class SecretsFilesTests
         f.Write("a.sops.yml", "x");
         f.Sops.Crashes = true;
         var result = await f.Run("files verify", Declaration);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL a.sops.yml: sops could not be run", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN a.sops.yml: sops could not be run", StringComparison.Ordinal);
         result.Output.ShouldNotContain("private start failure", StringComparison.Ordinal);
     }
 
@@ -106,7 +106,7 @@ public sealed class SecretsFilesTests
         using var f = new SecretsFixture();
         f.Write(".sops.yaml", "creation_rules: []");
         var result = await f.Run("files verify", Declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no store was found", StringComparison.Ordinal);
         f.Sops.Starts.ShouldBeEmpty();
     }
@@ -152,8 +152,8 @@ public sealed class SecretsFilesTests
         using var f = new SecretsFixture();
         f.Write("inventory/a.sops.yml", "x");
         var result = await f.Run("files verify", Declaration.Replace("files:", "files:\n  roots: [inventory, secrets]", StringComparison.Ordinal));
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL secrets: the declared root does not exist", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN secrets: the declared root does not exist", StringComparison.Ordinal);
     }
 
     [UnixFact]
@@ -165,9 +165,9 @@ public sealed class SecretsFilesTests
         File.CreateSymbolicLink(Path.Join(f.Directory, "tree", "b.sops.yml"), Path.Join(f.Directory, "real", "a.sops.yml"));
         Directory.CreateSymbolicLink(Path.Join(f.Directory, "linked"), Path.Join(f.Directory, "real"));
         var result = await f.Run("files verify", Declaration);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL tree/b.sops.yml: a symbolic link is not followed", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL linked: a symbolic link to a directory is not followed", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN tree/b.sops.yml: a symbolic link is not followed", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN linked: a symbolic link to a directory is not followed", StringComparison.Ordinal);
         result.Output.ShouldContain("OK real/a.sops.yml", StringComparison.Ordinal);
     }
 
@@ -190,8 +190,8 @@ public sealed class SecretsFilesTests
         f.Write("plain/b.sops.yml", "x");
         Directory.CreateSymbolicLink(Path.Join(f.Directory, "linked"), Path.Join(f.Directory, "real"));
         var result = await f.Run("files verify", "version: 1\nfiles:\n  roots: [linked, plain]\n  suffixes: [.sops.yml]\n");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL linked: the declared root is a symbolic link, which is not followed", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN linked: the declared root is a symbolic link, which is not followed", StringComparison.Ordinal);
         result.Output.ShouldContain("OK plain/b.sops.yml", StringComparison.Ordinal);
     }
 
@@ -204,8 +204,8 @@ public sealed class SecretsFilesTests
         f.Write("closed/b.sops.yml", "x");
         using var locked = new ReadOnlyDirectory(Path.Join(f.Directory, "closed"), UnixFileMode.None);
         var result = await f.Run("files verify", Declaration);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL closed: the directory cannot be read", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN closed: the directory cannot be read", StringComparison.Ordinal);
         result.Output.ShouldContain("OK open/a.sops.yml", StringComparison.Ordinal);
     }
 
@@ -227,7 +227,7 @@ public sealed class SecretsFilesTests
         using var f = new SecretsFixture();
         f.Write("a.sops.yml", "x");
         var result = await f.Run("files verify", "version: 1\n" + body);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
         f.Sops.Starts.ShouldBeEmpty();
     }
@@ -239,7 +239,7 @@ public sealed class SecretsFilesTests
         f.Write("a.sops.yml", "x");
         f.WriteBytes("bad.yml", [0xFF, 0xFE, 0x00, 0xC3, 0x28]);
         var result = await f.Run("files verify", "version: 1\nfiles:\n  suffixes: [.sops.yml]\n", declarationPath: "bad.yml");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
         f.Sops.Starts.ShouldBeEmpty();
     }
@@ -252,7 +252,7 @@ public sealed class SecretsFilesTests
         f.Write("locked.yml", "version: 1\n");
         using var locked = new UnreadableFile(Path.Join(f.Directory, "locked.yml"));
         var result = await f.Run("files verify", "x", declarationPath: "locked.yml");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid secrets declaration.", StringComparison.Ordinal);
     }
 
@@ -261,9 +261,9 @@ public sealed class SecretsFilesTests
     {
         using var f = new SecretsFixture();
         var onlyDocument = await f.Run("files verify", "version: 1\ndocument:\n  registry: r.yml\n  target: t.md\n  begin: B\n  end: E\n  tables:\n    - list: l\n      heading: H\n      columns:\n        - header: K\n          field: k\n");
-        onlyDocument.ExitCode.ShouldBe(1);
+        onlyDocument.ExitCode.ShouldBe(2);
         onlyDocument.Output.ShouldContain("no files section", StringComparison.Ordinal);
-        (await f.Run("files verify", string.Empty, missing: true)).ExitCode.ShouldBe(1);
+        (await f.Run("files verify", string.Empty, missing: true)).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -277,7 +277,7 @@ public sealed class SecretsFilesTests
         using var error = new InvariantStringWriter();
         var result = await root.Parse(["secrets", "files", "verify", "--site", path]).InvokeAsync(
             new System.CommandLine.InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        result.ShouldBe(1);
+        result.ShouldBe(2);
         error.ToString().ShouldContain("no store was found", StringComparison.Ordinal);
     }
 }

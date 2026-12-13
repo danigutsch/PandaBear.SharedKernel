@@ -10,11 +10,11 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 public sealed class IdentityCommandTests
 {
     [Theory]
-    [InlineData("unknown", 1)]
-    [InlineData("policy", 1)]
-    [InlineData("missing-site", 1)]
-    [InlineData("key", 1)]
-    [InlineData("refused", 1)]
+    [InlineData("unknown", 2)]
+    [InlineData("policy", 2)]
+    [InlineData("missing-site", 2)]
+    [InlineData("key", 2)]
+    [InlineData("refused", 2)]
     [InlineData("verified", 0)]
     public async Task Verifies_only_after_the_site_and_recipient_policy_agree(string scenario, int exit)
     {

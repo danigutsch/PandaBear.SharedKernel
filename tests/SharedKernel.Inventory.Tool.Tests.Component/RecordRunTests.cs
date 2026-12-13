@@ -161,7 +161,7 @@ public sealed class RecordRunTests
 
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("state file cannot be written", StringComparison.Ordinal);
         fixture.Store.Requests.ShouldBeEmpty();
     }
@@ -174,7 +174,7 @@ public sealed class RecordRunTests
 
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Store.Requests.ShouldBeEmpty();
     }
 
@@ -193,7 +193,7 @@ public sealed class RecordRunTests
 
         var result = await fixture.Run(["--lane", lane, "--exit-code", "0"]);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("nothing was recorded", StringComparison.Ordinal);
         fixture.Store.Requests.ShouldBeEmpty();
         File.Exists(fixture.StatePath).ShouldBeFalse();
@@ -208,7 +208,7 @@ public sealed class RecordRunTests
 
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", code.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Store.Requests.ShouldBeEmpty();
         File.Exists(fixture.StatePath).ShouldBeFalse();
     }
@@ -248,7 +248,7 @@ public sealed class RecordRunTests
 
         var result = await fixture.Run(["--exit-code", "0", "--", "ansible-playbook", "a\"b.yml"]);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Store.Requests.ShouldBeEmpty();
     }
 
@@ -262,7 +262,7 @@ public sealed class RecordRunTests
 
         var result = await fixture.Run(arguments);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("either --lane or", StringComparison.Ordinal);
         fixture.Store.Requests.ShouldBeEmpty();
     }
@@ -281,7 +281,7 @@ public sealed class RecordRunTests
 
         var result = await fixture.Run(["--lane", "x", "--exit-code", "0"], RecordRunFixture.Declaration.Replace(original, replacement, StringComparison.Ordinal));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid apply-record declaration", StringComparison.Ordinal);
         fixture.Store.Requests.ShouldBeEmpty();
         File.Exists(fixture.StatePath).ShouldBeFalse();
@@ -294,7 +294,7 @@ public sealed class RecordRunTests
 
         var result = await fixture.Run(["--lane", "x", "--exit-code", "0"], RecordRunFixture.Declaration.Replace("prefix: homelab_apply_lane", "", StringComparison.Ordinal));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Store.Requests.ShouldBeEmpty();
         File.Exists(fixture.StatePath).ShouldBeFalse();
     }

@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text.Json.Nodes;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -25,7 +26,7 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Technitium DHCP declaration.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (verb == "summary")
@@ -37,14 +38,14 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
         if (verb == "apply" && Refusal(site) is { } reason)
         {
             await io.Error.WriteLineAsync(new JsonObject { ["refused"] = reason }.ToJsonString().AsMemory(), ct).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
 
         var password = (readSecret ?? SiteCustody.Read)(site.Admin.PasswordRef);
         if (string.IsNullOrEmpty(password))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -65,13 +66,13 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
         catch (TechnitiumPrivilegeRefusal refusal)
         {
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
-            return TechnitiumPrivilegeRefusal.ExitCode;
+            return ToolExitCodes.NoResult;
         }
 
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

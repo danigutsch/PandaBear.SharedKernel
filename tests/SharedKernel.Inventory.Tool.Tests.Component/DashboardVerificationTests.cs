@@ -87,11 +87,11 @@ public sealed class DashboardVerificationTests
     }
 
     [Theory]
-    [InlineData(null, "no dashboard JSON")]
-    [InlineData("{}", "no panel expression")]
-    [InlineData("""{"panels":[{"title":"Missing","targets":[{"expr":"$unset"}]}]}""", "UNRESOLVED $unset")]
-    [InlineData("{", "invalid JSON")]
-    public async Task Missing_or_unresolved_targets_and_orphaned_exceptions_are_actionable(string? board, string diagnostic)
+    [InlineData(null, "no dashboard JSON", 1)]
+    [InlineData("{}", "no panel expression", 1)]
+    [InlineData("""{"panels":[{"title":"Missing","targets":[{"expr":"$unset"}]}]}""", "UNRESOLVED $unset", 1)]
+    [InlineData("{", "invalid JSON", 2)]
+    public async Task Missing_or_unresolved_targets_and_orphaned_exceptions_are_actionable(string? board, string diagnostic, int exit)
     {
         using var folder = new TemporaryDirectory();
         Directory.CreateDirectory(Path.Join(folder.Path, "boards"));
@@ -103,7 +103,7 @@ public sealed class DashboardVerificationTests
 
         using var native = new TestHttpMessageHandler();
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards", "--root", folder.Path], Site);
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(exit);
         result.Error.ShouldContain(diagnostic, StringComparison.Ordinal);
         if (board != "{")
         {
@@ -118,7 +118,7 @@ public sealed class DashboardVerificationTests
     {
         using var native = new TestHttpMessageHandler();
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"]);
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Declare the provisioned dashboard", StringComparison.Ordinal);
         native.Requests.ShouldBeEmpty();
     }

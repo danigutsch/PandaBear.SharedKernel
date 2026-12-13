@@ -10,7 +10,7 @@ internal static class AppConfigCommandLine
     {
         var root = new Command("app-config", "Compare the desired configuration of an app with its live configuration, along declared paths or as whole documents. Both commands read files only and print no configuration value.");
         root.Subcommands.Add(Verb("plan", "Print the comparison as JSON and exit 0, so that a caller can decide what to apply.", false));
-        root.Subcommands.Add(Verb("verify", "Print a line for each path and exit 1 when any path differs, is missing on either side, or the inputs cannot be read.", true));
+        root.Subcommands.Add(Verb("verify", "Print a line for each path and exit 1 when any path differs or is missing on either side.", true));
         return root;
     }
 

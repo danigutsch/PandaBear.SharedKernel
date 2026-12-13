@@ -1,10 +1,11 @@
+using SharedKernel.Processes;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
 
 /// <summary>
 /// The age and SOPS secrets of one repository: the creation rules in <c>.config/sharedkernel-secrets.json</c> under its
-/// root and the encrypted files they cover. Command operations return one of <see cref="SecretsExitCodes"/>, write what they
+/// root and the encrypted files they cover. Command operations return one of <see cref="ToolExitCodes"/>, write what they
 /// report with control characters escaped, and write a refusal or failure to the error writer instead of throwing it.
 /// Plaintext travels only through the streams that the settings open, never through an argument or a writer.
 /// </summary>

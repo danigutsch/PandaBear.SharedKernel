@@ -67,7 +67,7 @@ public sealed class HomeAssistantBackupTargetTests
         using var f = new HomeAssistantApplianceFixture();
         var path = f.Scratch("mounts.json");
         await File.WriteAllTextAsync(path, live, TestContext.Current.CancellationToken);
-        (await f.Run("backup-target", "verify", f.Declaration(null, null, Section), false, "--live", path)).ExitCode.ShouldBe(1);
-        (await f.Run("backup-target", "plan", f.Declaration(null, null, Section), false, "--live", f.Scratch("missing.json"))).ExitCode.ShouldBe(1);
+        (await f.Run("backup-target", "verify", f.Declaration(null, null, Section), false, "--live", path)).ExitCode.ShouldBe(2);
+        (await f.Run("backup-target", "plan", f.Declaration(null, null, Section), false, "--live", f.Scratch("missing.json"))).ExitCode.ShouldBe(2);
     }
 }

@@ -11,7 +11,7 @@ public sealed class VaultwardenDeadlineTests
     {
         using var f = new VaultwardenFixture { Hang = true, Deadline = TimeSpan.FromMilliseconds(300) };
         var started = System.Diagnostics.Stopwatch.StartNew();
-        await f.Expect(verb, 1, "The server did not confirm the declared state.\n");
+        await f.Expect(verb, 2, "The server did not confirm the declared state.\n");
         started.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30));
         f.Server.Writes.ShouldBeEmpty();
     }

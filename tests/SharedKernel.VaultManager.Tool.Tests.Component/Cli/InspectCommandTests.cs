@@ -92,7 +92,7 @@ public sealed class InspectCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Inspect_reports_the_readable_inputs_and_exits_3_for_an_unreadable_one()
+    public async Task Inspect_reports_the_readable_inputs_and_exits_2_for_an_unreadable_one()
     {
         // Arrange
         string bitwarden = CliInputs.BitwardenWithFolder(DirectoryPath);
@@ -102,7 +102,7 @@ public sealed class InspectCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", missing, bitwarden], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldStartWith("bitwarden.json\n", StringComparison.Ordinal);
         run.Output.ShouldNotContain("missing.json", StringComparison.Ordinal);
         run.Error.ShouldStartWith("missing.json: ", StringComparison.Ordinal);
@@ -118,7 +118,7 @@ public sealed class InspectCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", "@" + export], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("@" + export, StringComparison.Ordinal);
         string[] values = [CliInputs.BitwardenPassword, "fixture wifi note"];
@@ -154,7 +154,7 @@ public sealed class InspectCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", input], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldStartWith(name + ": ", StringComparison.Ordinal);
         run.Error.ShouldContain(reason, StringComparison.Ordinal);

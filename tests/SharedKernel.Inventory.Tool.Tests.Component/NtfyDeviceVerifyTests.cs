@@ -121,7 +121,7 @@ public sealed class NtfyDeviceVerifyTests
         using var f = new NtfyFixture();
         f.Standby.Body = body;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the answer is not an ntfy account document", StringComparison.Ordinal);
     }
 
@@ -132,7 +132,7 @@ public sealed class NtfyDeviceVerifyTests
         f.Primary.AddUser("tablet-two", NtfyFixture.TabletPassword);
         f.Primary.Body = """{"username":"tablet-two","role":"user","success":false}""";
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the answer is not an ntfy authorization document", StringComparison.Ordinal);
     }
 
@@ -145,7 +145,7 @@ public sealed class NtfyDeviceVerifyTests
         using var f = new NtfyFixture();
         f.Primary.Forced = status;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         f.Primary.Requests.Count.ShouldBe(3);
     }
@@ -156,8 +156,8 @@ public sealed class NtfyDeviceVerifyTests
         using var f = new NtfyFixture();
         f.Primary.Refuse = true;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL tablet-two @ primary: /v1/account -> unreachable", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN tablet-two @ primary: /v1/account -> unreachable", StringComparison.Ordinal);
         result.Output.ShouldContain("OK drill-reader @ standby", StringComparison.Ordinal);
     }
 
@@ -167,8 +167,8 @@ public sealed class NtfyDeviceVerifyTests
         using var f = new NtfyFixture();
         f.Standby.Hang = true;
         var result = await f.Run(timeout: "0.2");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL drill-reader @ standby: cannot read alerts -> unreachable", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN drill-reader @ standby: cannot read alerts -> unreachable", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -177,8 +177,8 @@ public sealed class NtfyDeviceVerifyTests
         using var f = new NtfyFixture();
         f.Primary.Body = "{\"role\":\"user\",\"padding\":\"" + new string('x', 70_000) + "\"}";
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL phone-one @ primary", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN phone-one @ primary", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -188,9 +188,9 @@ public sealed class NtfyDeviceVerifyTests
         f.Secrets.Remove("TABLET_TWO_REF");
         f.Secrets["DRILL_REF"] = string.Empty;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL tablet-two: the password variable TABLET_TWO_REF is not set", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL drill-reader: the password variable DRILL_REF is not set", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN tablet-two: the password variable TABLET_TWO_REF is not set", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN drill-reader: the password variable DRILL_REF is not set", StringComparison.Ordinal);
         result.Output.ShouldContain("OK phone-one @ primary, standby", StringComparison.Ordinal);
         f.Primary.Requests.Count(static r => r.Credentialed).ShouldBe(2);
     }
@@ -219,7 +219,7 @@ public sealed class NtfyDeviceVerifyTests
     public async Task An_absent_file_is_reported_without_its_path()
     {
         var result = await InventoryCommandHarness.Invoke("ntfy", "devices", "verify", "--site", "/nonexistent/private-ntfy.yml");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotContain("private-ntfy", StringComparison.Ordinal);
     }
 
@@ -231,7 +231,7 @@ public sealed class NtfyDeviceVerifyTests
     public async Task An_unusable_deadline_is_refused_before_anything_is_read(string timeout)
     {
         using var f = new NtfyFixture();
-        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(1);
+        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
     }

@@ -161,7 +161,7 @@ public sealed class OpenCloudRevokeTests
 
         var result = await fixture.Revoke("alice");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain(reason, StringComparison.Ordinal);
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
     }
@@ -188,7 +188,7 @@ public sealed class OpenCloudRevokeTests
 
         var result = await fixture.Revoke("alice");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("oversized", StringComparison.Ordinal);
     }
 }

@@ -13,4 +13,10 @@ public sealed record InventoryHost(
 {
     /// <summary>Gets the optional management endpoint and deployment directories for an explicitly provisioned Linux host.</summary>
     public HostManagement? Management { get; init; }
+
+    /// <summary>Gets the address of the host on a network. A validated host has exactly one on each network that it or its services select.</summary>
+    /// <param name="networkId">The identifier of the network.</param>
+    /// <returns>The IP address as it is declared.</returns>
+    /// <exception cref="InvalidOperationException">The host has no address on the network, or more than one.</exception>
+    public string AddressOn(string networkId) => Addresses.Single(address => address.NetworkId == networkId).Value;
 }

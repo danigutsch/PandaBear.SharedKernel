@@ -121,7 +121,7 @@ public sealed class MetricInspectionTests
 
     [Theory]
     [InlineData("https://metrics.test/gateway/", 0, 1)]
-    [InlineData("no-absolute-origin", 1, 0)]
+    [InlineData("no-absolute-origin", 2, 0)]
     public async Task The_operator_endpoint_override_is_parsed_before_opening_a_native_read(string endpoint, int expected, int count)
     {
         using var native = new TestHttpMessageHandler();
@@ -149,16 +149,16 @@ public sealed class MetricInspectionTests
     }
 
     [Theory]
-    [InlineData(422, 1, "REJECTED")]
-    [InlineData(403, 1, "REJECTED")]
-    [InlineData(503, 2, "UNPROVEN")]
-    [InlineData(200, 2, "UNPROVEN")]
-    public async Task The_process_distinguishes_a_refused_read_from_an_unproven_one(int code, int exit, string expected)
+    [InlineData(422, "REJECTED")]
+    [InlineData(403, "REJECTED")]
+    [InlineData(503, "UNPROVEN")]
+    [InlineData(200, "UNPROVEN")]
+    public async Task The_process_distinguishes_a_refused_read_from_an_unproven_one(int code, string expected)
     {
         using var native = new TestHttpMessageHandler();
         native.Enqueue(new HttpResponseMessage((HttpStatusCode)code) { Content = new StringContent("private-response") });
         var result = await MetricInspectionFixture.Invoke(native, ["query", "depth"]);
-        result.Exit.ShouldBe(exit);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain(expected, StringComparison.Ordinal);
         result.Error.ShouldContain("depth", StringComparison.Ordinal);
         result.Error.ShouldNotContain("private-response", StringComparison.Ordinal);

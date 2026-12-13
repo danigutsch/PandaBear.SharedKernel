@@ -3,6 +3,7 @@ using SharedKernel.CommandLine;
 using System.Text;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -74,7 +75,7 @@ internal sealed class AuthentikAuditOperator(Func<HttpMessageHandler>? openTrans
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             await io.Error.WriteLineAsync("The export file could not be written.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         await io.Output.WriteLineAsync($"OK exported {rows.Count} objects".AsMemory(), ct).ConfigureAwait(false);

@@ -10,11 +10,11 @@ public sealed class MetricCommandTests
     [Theory]
     [InlineData("complete", 0)]
     [InlineData("empty", 2)]
-    [InlineData("forbidden", 1)]
-    [InlineData("unknown", 1)]
-    [InlineData("missing-site", 1)]
-    [InlineData("internal", 1)]
-    [InlineData("undeclared", 1)]
+    [InlineData("forbidden", 2)]
+    [InlineData("unknown", 2)]
+    [InlineData("missing-site", 2)]
+    [InlineData("internal", 2)]
+    [InlineData("undeclared", 2)]
     public async Task Publishes_only_verified_readings_from_the_selected_store(string scenario, int exitCode)
     {
         using var root = new TemporaryDirectory();
@@ -56,7 +56,7 @@ public sealed class MetricCommandTests
         var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
         exit.ShouldBe(exitCode);
-        if (exitCode == 1)
+        if (scenario is not ("complete" or "empty"))
         {
             output.ToString().ShouldBeEmpty();
             error.ToString().ShouldNotBeEmpty();

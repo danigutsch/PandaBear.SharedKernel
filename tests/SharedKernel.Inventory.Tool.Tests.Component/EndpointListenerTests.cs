@@ -70,7 +70,7 @@ public sealed class EndpointListenerTests
         var declaration = EndpointDeclarations.Ports([sockets.Open()], [], "\n  census:\n    file: census/ss.txt\n    format: ss");
         var missing = await f.Run("listeners", declaration);
         missing.ExitCode.ShouldBe(2);
-        missing.Output.ShouldContain("FAIL 127.0.0.1: could not read the listener census:", StringComparison.Ordinal);
+        missing.Output.ShouldContain("UNPROVEN 127.0.0.1: could not read the listener census:", StringComparison.Ordinal);
         missing.Output.ShouldNotContain("accepts connections", StringComparison.Ordinal);
     }
 

@@ -10,7 +10,7 @@ public sealed class VaultwardenSafetyTests
     {
         using var f = new VaultwardenFixture { SelfTest = static () => false };
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("self-test", StringComparison.OrdinalIgnoreCase);
         f.Server.Requests.ShouldBeEmpty();
         f.Server.Registrations.ShouldBe(0);
@@ -95,7 +95,7 @@ public sealed class VaultwardenSafetyTests
         using var f = new VaultwardenFixture();
         f.Server.PreloginOverride = JsonNode.Parse(announced)!.AsObject();
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBe(["POST identity/accounts/prelogin"]);
         f.Server.Registrations.ShouldBe(0);
     }
@@ -168,7 +168,7 @@ public sealed class VaultwardenSafetyTests
     {
         using var f = new VaultwardenFixture { Failure = status };
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("stopped without further changes", StringComparison.Ordinal);
     }
 
@@ -179,7 +179,7 @@ public sealed class VaultwardenSafetyTests
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Server.Account!["userSymmetricKey"] = "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         var result = await f.Run("verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("do not open with the derived key", StringComparison.Ordinal);
     }
 

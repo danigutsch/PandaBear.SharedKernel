@@ -1,12 +1,13 @@
 using System.CommandLine;
 using System.Globalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Asserts that a restored Radicale collections tree is a usable calendar: not empty, every expected collection present with readable properties, every item a whole object with a
 /// UID, and the canary event that the configuration lane plants present. It reads files only, never follows a link and never reads more than a bounded size from one file. Exit
-/// codes: 0 the restore is proven, 1 anything else, including a refused argument.
+/// codes: 0 the restore is proven, 1 it is not, 2 an argument was refused.
 /// </summary>
 internal static class RadicaleRestoreOperator
 {
@@ -22,23 +23,24 @@ internal static class RadicaleRestoreOperator
         if (!Accepted(canaryUid, expect) || !linkNames.All(static name => Plain(name) && name.IndexOfAny(['/', '\\']) < 0 && name is not ("." or "..")))
         {
             await io.Error.WriteLineAsync("The canary UID and each expected collection must be nonempty text without control characters; a collection is a relative path of names separated by '/', and a link name is one file name.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var result = await RadicaleRestoreChecker.Check(root, canaryUid, expect, linkNames, ct).ConfigureAwait(false);
+        var report = new SmokeReport(io, ct);
         foreach (var failure in result.Failures)
         {
-            await io.Error.WriteLineAsync($"FAIL {Display(failure)}".AsMemory(), ct).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Fail(Display(failure))).ConfigureAwait(false);
         }
 
-        if (result.Failures.Count > 0)
+        if (report.Failed)
         {
-            return 1;
+            return report.ExitCode;
         }
 
         var items = result.Items.ToString(CultureInfo.InvariantCulture);
-        await io.Output.WriteLineAsync($"OK {result.Collections.Count.ToString(CultureInfo.InvariantCulture)} collection(s), {items} item(s), canary {Display(canaryUid)} present: {Display(string.Join(", ", result.Collections))}".AsMemory(), ct).ConfigureAwait(false);
-        return 0;
+        await report.Add(SmokeVerdict.Pass($"{result.Collections.Count.ToString(CultureInfo.InvariantCulture)} collection(s), {items} item(s), canary {Display(canaryUid)} present: {Display(string.Join(", ", result.Collections))}")).ConfigureAwait(false);
+        return report.ExitCode;
     }
 
     private static bool Accepted(string canaryUid, IReadOnlyList<string> expect)

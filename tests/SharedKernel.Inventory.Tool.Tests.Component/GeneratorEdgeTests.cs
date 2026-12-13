@@ -17,7 +17,7 @@ public sealed class GeneratorEdgeTests
 
         var run = await fixture.Run(GeneratorCommands.Words(command));
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain("has no ", StringComparison.Ordinal);
         fixture.Exists("tmp/ada.mobileconfig").ShouldBeFalse();
     }
@@ -29,13 +29,13 @@ public sealed class GeneratorEdgeTests
         var declaration = fixture.Read("site.yaml");
         fixture.Write("site.yaml", string.Concat(declaration.AsSpan(0, declaration.IndexOf("people:", StringComparison.Ordinal)), declaration.AsSpan(declaration.IndexOf("dav:", StringComparison.Ordinal))));
         var noRoster = await fixture.Run("profile", "dav", "--person", "ada");
-        noRoster.Exit.ShouldBe(1);
+        noRoster.Exit.ShouldBe(2);
         noRoster.Error.ShouldContain("has no people section", StringComparison.Ordinal);
 
         using var other = GeneratorFixture.For(AlphaSite.Create());
         other.Write("site.yaml", other.Read("site.yaml").Replace("domain:\n  file: inventory/group_vars/nas/apps.yml\n  key: truenas_app_domain\n", string.Empty, StringComparison.Ordinal));
         var noDomain = await other.Run("profile", "dav", "--person", "ada");
-        noDomain.Exit.ShouldBe(1);
+        noDomain.Exit.ShouldBe(2);
         noDomain.Error.ShouldContain("has no domain section", StringComparison.Ordinal);
     }
 
@@ -63,7 +63,7 @@ public sealed class GeneratorEdgeTests
 
         var unknown = await fixture.Run("profile", "dav", "--person", "nobody");
 
-        unknown.Exit.ShouldBe(1);
+        unknown.Exit.ShouldBe(2);
         unknown.Error.ShouldContain("the roster has: [ada, ben]", StringComparison.Ordinal);
     }
 
@@ -95,7 +95,7 @@ public sealed class GeneratorEdgeTests
 
         var run = await fixture.Run("catalog", "portal");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
     }
 
@@ -107,7 +107,7 @@ public sealed class GeneratorEdgeTests
 
         var run = await fixture.Run("catalog", "portal");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldBe("A file cannot be read or written.\n");
     }
 
@@ -119,7 +119,7 @@ public sealed class GeneratorEdgeTests
 
         var run = await fixture.Run("catalog", "portal");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain("The file is not UTF-8 text.", StringComparison.Ordinal);
     }
 
@@ -151,7 +151,7 @@ public sealed class GeneratorEdgeTests
 
         var result = await fixture.Run("profile", "bookmarks", "--person", site.Person);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain(message, StringComparison.Ordinal);
     }
 
@@ -164,7 +164,7 @@ public sealed class GeneratorEdgeTests
 
         var result = await fixture.Run("profile", "dav", "--person", site.Person);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("dav lacks the field 'outputDirectory'", StringComparison.Ordinal);
     }
 
@@ -192,7 +192,7 @@ public sealed class GeneratorEdgeTests
 
         var run = await fixture.Run("catalog", "portal");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain("must hold a mapping", StringComparison.Ordinal);
     }
 
@@ -205,7 +205,7 @@ public sealed class GeneratorEdgeTests
 
         var run = await fixture.Run("catalog", "clients");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         run.Error.ShouldContain("not deployed by either file", StringComparison.Ordinal);
     }
 }

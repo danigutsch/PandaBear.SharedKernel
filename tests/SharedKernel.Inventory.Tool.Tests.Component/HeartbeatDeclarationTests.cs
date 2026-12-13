@@ -20,7 +20,7 @@ public sealed class HeartbeatDeclarationTests
 
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration.Replace(original, replacement, StringComparison.Ordinal));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid heartbeat declaration", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -35,7 +35,7 @@ public sealed class HeartbeatDeclarationTests
 
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration + "\n" + line + "\n");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 

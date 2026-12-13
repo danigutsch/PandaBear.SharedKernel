@@ -13,7 +13,7 @@ public sealed class AuthentikSmokeTests
         result.ExitCode.ShouldBe(0, result.Output);
         foreach (var line in new[] { "OK https://auth.test/-/health/live/ -> 204", "OK https://auth.test/-/health/ready/ -> 204", "OK https://auth.test/if/flow/default-authentication-flow/ -> 200",
             "OK https://app.test/ -> 302 to https://auth.test/ authorize", "OK https://auth.test/application/o/app-one/.well-known/openid-configuration issuer=https://auth.test/application/o/app-one/",
-            "OK app-one authorize -> 302 to the login flow", "OK akadmin password accepted: logged in; the session it opened was ended again" })
+            "OK app-one authorize -> 302 to the login flow", "OK akadmin signed in with password; the session identifies it\nOK the session that this check opened was ended" })
         {
             result.Output.ShouldContain(line, StringComparison.Ordinal);
         }
@@ -34,10 +34,10 @@ public sealed class AuthentikSmokeTests
         using var f = new AuthentikSmokeFixture();
         f.Server.Down = true;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK https://auth.test", StringComparison.Ordinal);
-        foreach (var line in new[] { "FAIL https://auth.test/-/health/live/: no answer within the deadline", "FAIL https://auth.test/-/health/ready/: no answer", "UNPROVEN: cannot resolve the default flow",
-            "FAIL https://auth.test/application/o/app-one/.well-known/openid-configuration: discovery answered no answer", "UNPROVEN: app-one authorize never answered" })
+        foreach (var line in new[] { "FAIL https://auth.test/-/health/live/: no answer within the deadline", "FAIL https://auth.test/-/health/ready/: no answer", "UNPROVEN cannot resolve the default flow",
+            "FAIL https://auth.test/application/o/app-one/.well-known/openid-configuration: discovery answered no answer", "UNPROVEN app-one authorize never answered" })
         {
             result.Output.ShouldContain(line, StringComparison.Ordinal);
         }
@@ -74,7 +74,7 @@ public sealed class AuthentikSmokeTests
         using var f = new AuthentikSmokeFixture();
         var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("clientId: client-one", "clientId: client-wrong", StringComparison.Ordinal));
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: app-one authorize answered HTTP 400, not a redirect to the login flow: <html>Redirect URI Error</html>", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL app-one authorize answered HTTP 400, not a redirect to the login flow: <html>Redirect URI Error</html>", StringComparison.Ordinal);
         (await f.Run()).ExitCode.ShouldBe(0);
     }
 
@@ -89,7 +89,7 @@ public sealed class AuthentikSmokeTests
         f.Server.ErrorInQuery = query;
         var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("https://app.test/callback", "https://app.test/elsewhere", StringComparison.Ordinal));
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"REJECTED: app-one authorize {reason}", StringComparison.Ordinal);
+        result.Output.ShouldContain($"FAIL app-one authorize {reason}", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK app-one authorize", StringComparison.Ordinal);
     }
 
@@ -126,7 +126,7 @@ public sealed class AuthentikSmokeTests
         using var f = new AuthentikSmokeFixture();
         f.Hang = true;
         var result = await f.Run(timeout: "0.2");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("FAIL https://auth.test/-/health/live/: no answer within the deadline", StringComparison.Ordinal);
     }
 
@@ -139,7 +139,7 @@ public sealed class AuthentikSmokeTests
     {
         using var f = new AuthentikSmokeFixture();
         var result = await f.Run(timeout: timeout);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
         f.SecretReads.ShouldBe(0);
     }

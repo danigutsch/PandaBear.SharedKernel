@@ -30,7 +30,7 @@ public sealed class RecoveryTests
         f.Secrets["TEST_PASSWORD_REF"] = "wrong-value";
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: authentik refused the tester credential in the flow (password stage)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL authentik refused the tester credential in the flow (password stage)", StringComparison.Ordinal);
         f.Authentik.Posts.ShouldBe(2);
         f.Authentik.Requests.ShouldNotContain(static request => request.Path.StartsWith("/application/o/", StringComparison.Ordinal));
         f.Authentik.SignedIn.ShouldBeFalse();
@@ -43,7 +43,7 @@ public sealed class RecoveryTests
         f.Secrets["TEST_TOTP_REF"] = "MFRGGZDFMZTWQ2LK";
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: authentik refused the tester credential in the flow (second factor stage)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL authentik refused the tester credential in the flow (second factor stage)", StringComparison.Ordinal);
         f.Authentik.Posts.ShouldBe(3);
     }
 
@@ -54,7 +54,7 @@ public sealed class RecoveryTests
         f.Authentik.SecondStage = null;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the flow completed without asking for the second factor, so the identity's authenticator was never proven", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the flow completed without asking for the second factor, so the identity's authenticator was never proven", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class RecoveryTests
         f.Authentik.Reported = "someone-else";
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the flow completed but the session identifies 'someone-else', not 'tester'", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the flow completed but the session identifies 'someone-else', not 'tester'", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class RecoveryTests
         f.Authentik.ConsentRequired = true;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the provider flow of app-one asks for consent, enrollment or another step that this check never grants", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the provider flow of app-one asks for consent, enrollment or another step that this check never grants", StringComparison.Ordinal);
         f.Authentik.Posts.ShouldBe(3);
     }
 
@@ -85,7 +85,7 @@ public sealed class RecoveryTests
         f.Authentik.Issuer = "https://elsewhere.test/application/o/app-one/";
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's, with its own issuer and token endpoint (HTTP 200)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the discovery document is not this origin's, with its own issuer and token endpoint (HTTP 200)", StringComparison.Ordinal);
         f.Authentik.Requests.ShouldNotContain(static request => request.Path == "/application/o/token/");
     }
 
@@ -96,7 +96,7 @@ public sealed class RecoveryTests
         f.Secrets["TEST_CLIENT_SECRET_REF"] = "other-secret";
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the token request of client-one issued no access token and ID token (HTTP 400)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 400)", StringComparison.Ordinal);
         result.Output.ShouldContain("OK the session that this check opened was ended", StringComparison.Ordinal);
     }
 
@@ -107,7 +107,7 @@ public sealed class RecoveryTests
         f.Authentik.WrongNonce = true;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the ID token of client-one is not bound to this request", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the ID token of client-one is not bound to this request", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class RecoveryTests
         f.Authentik.ForwardAdmits = false;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: forward authentication for https://app.test/ answered HTTP 401", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL forward authentication for https://app.test/ answered HTTP 401", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -126,8 +126,8 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
         f.Authentik.SessionSurvives = true;
         var result = await f.Run("authentik");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the session that this check opened is still valid; end it in the admin interface", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the session that this check opened is still valid; end it in the admin interface", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -135,12 +135,12 @@ public sealed class RecoveryTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.NoFlow = true;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL UNPROVEN: the default authentication flow could not be resolved", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the default authentication flow could not be resolved", StringComparison.Ordinal);
         f.Authentik.NoFlow = false;
         f.Authentik.Down = true;
         var down = await f.Run("authentik");
-        down.ExitCode.ShouldBe(1);
-        down.Output.ShouldContain("FAIL UNPROVEN: the default authentication flow could not be resolved", StringComparison.Ordinal);
+        down.ExitCode.ShouldBe(2);
+        down.Output.ShouldContain("UNPROVEN the default authentication flow could not be resolved", StringComparison.Ordinal);
         down.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
 
@@ -150,12 +150,12 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
         f.Secrets["TEST_TOTP_REF"] = "TODO";
         var result = await f.Run("authentik");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: nothing was read: the variable TEST_TOTP_REF is not set or is a placeholder", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN nothing was read: the variable TEST_TOTP_REF is not set or is a placeholder", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
         f.Secrets["TEST_TOTP_REF"] = "not base32 !";
         var shape = await f.Run("authentik");
-        shape.Output.ShouldContain("FAIL UNPROVEN: the variable TEST_TOTP_REF does not hold a base32 authenticator secret", StringComparison.Ordinal);
+        shape.Output.ShouldContain("UNPROVEN the variable TEST_TOTP_REF does not hold a base32 authenticator secret", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
         f.Authentik.Requests.ShouldBeEmpty();
     }
@@ -180,7 +180,7 @@ public sealed class RecoveryTests
         f.Vault.ItemMissing = true;
         var missing = await f.Run("vaultwarden");
         missing.ExitCode.ShouldBe(1);
-        missing.Output.ShouldContain("FAIL REJECTED: the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
+        missing.Output.ShouldContain("FAIL the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
         f.Vault.ItemMissing = false;
         f.Vault.DeletedDate = "2026-01-01T00:00:00Z";
         (await f.Run("vaultwarden")).Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
@@ -196,7 +196,7 @@ public sealed class RecoveryTests
         f.Secrets["TEST_API_KEY_REF"] = "wrong-value";
         var result = await f.Run("vaultwarden");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the test account's API key was not accepted (HTTP 400)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the test account's API key was not accepted (HTTP 400)", StringComparison.Ordinal);
         f.Vault.Failures.ShouldBe(1);
         f.Vault.Requests.Count.ShouldBe(1);
     }
@@ -208,7 +208,7 @@ public sealed class RecoveryTests
         f.Vault.Email = "other@example.test";
         (await f.Run("vaultwarden")).Output.ShouldContain("the signed-in profile is not the declared account", StringComparison.Ordinal);
         f.Vault.ProfileFails = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("REJECTED: the signed-in profile is not the declared account (HTTP 500)", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the signed-in profile is not the declared account (HTTP 500)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -229,13 +229,13 @@ public sealed class RecoveryTests
     {
         using var f = new RecoveryFixture();
         f.Vault.Attachment = "tampered";
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the declared attachment is served with other bytes than were recorded", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is served with other bytes than were recorded", StringComparison.Ordinal);
         f.Vault.Attachment = FakeRecoveryVault.AttachmentBytes;
         f.Vault.AttachmentMissing = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the declared attachment is not served (HTTP 404)", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is not served (HTTP 404)", StringComparison.Ordinal);
         f.Vault.AttachmentMissing = false;
         f.Vault.ListedAttachment = "44444444-4444-4444-8444-444444444444";
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL REJECTED: the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -244,8 +244,8 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
         f.Vault.Down = true;
         var down = await f.Run("vaultwarden");
-        down.ExitCode.ShouldBe(1);
-        down.Output.ShouldContain("FAIL UNPROVEN: the test account's API key was not accepted: no answer within the deadline", StringComparison.Ordinal);
+        down.ExitCode.ShouldBe(2);
+        down.Output.ShouldContain("UNPROVEN the test account's API key was not accepted: no answer within the deadline", StringComparison.Ordinal);
         down.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
         f.Vault.Down = false;
         f.Vault.TokenMalformed = true;
@@ -258,8 +258,8 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
         f.Hang = true;
         var result = await f.Run("vaultwarden", timeout: "0.2");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the test account's API key was not accepted", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the test account's API key was not accepted", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -268,8 +268,8 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
         f.Secrets.Remove("TEST_API_KEY_REF");
         var result = await f.Run("vaultwarden");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: nothing was read: the variable TEST_API_KEY_REF is not set or is a placeholder", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN nothing was read: the variable TEST_API_KEY_REF is not set or is a placeholder", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }
 
@@ -279,7 +279,7 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
         var only = RecoveryFixture.Declaration[..RecoveryFixture.Declaration.IndexOf("vaultwarden:", StringComparison.Ordinal)];
         var result = await f.Run("vaultwarden", only);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The declaration has no vaultwarden section.", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
@@ -337,7 +337,7 @@ public sealed class RecoveryTests
         var data = RecoveryFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
         data.ShouldNotBe(RecoveryFixture.Declaration);
         var result = await f.Run("authentik", data);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
@@ -360,7 +360,7 @@ public sealed class RecoveryTests
     public async Task An_unusable_timeout_is_refused_before_any_request(string timeout)
     {
         using var f = new RecoveryFixture();
-        (await f.Run("authentik", timeout: timeout)).ExitCode.ShouldBe(1);
+        (await f.Run("authentik", timeout: timeout)).ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
         f.SecretReads.ShouldBe(0);
     }
@@ -371,8 +371,8 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
         var local = RecoveryFixture.Declaration.Replace("https://vault.test", "https://127.0.0.1:1", StringComparison.Ordinal);
         var result = await f.Run("vaultwarden", local, real: true);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN:", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN ", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
 }

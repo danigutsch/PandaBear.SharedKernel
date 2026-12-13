@@ -85,7 +85,7 @@ public sealed class WebDavCommandTests
     {
         using var store = new WebDavStore();
         var (exit, _, _) = await store.Run(collection: value);
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         store.Requests.ShouldBeEmpty();
     }
 
@@ -102,18 +102,18 @@ public sealed class WebDavCommandTests
     {
         using var store = new WebDavStore();
         var (exit, _, _) = await store.Run(["--account", "test=REFERENCE", "--account", reference]);
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         store.Requests.ShouldBeEmpty();
     }
 
     [Theory]
     [InlineData(0.75, 0)]
     [InlineData(3601, 0)]
-    [InlineData(0, 1)]
-    [InlineData(-1, 1)]
-    [InlineData(double.NaN, 1)]
-    [InlineData(double.PositiveInfinity, 1)]
-    [InlineData(uint.MaxValue, 1)]
+    [InlineData(0, 2)]
+    [InlineData(-1, 2)]
+    [InlineData(double.NaN, 2)]
+    [InlineData(double.PositiveInfinity, 2)]
+    [InlineData(uint.MaxValue, 2)]
     public async Task Finite_fractional_deadlines_match_the_operator_contract(double seconds, int expected)
     {
         using var store = new WebDavStore();

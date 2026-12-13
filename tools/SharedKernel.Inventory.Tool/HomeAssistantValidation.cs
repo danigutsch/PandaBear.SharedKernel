@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -17,12 +18,13 @@ internal static class HomeAssistantValidation
         try:
             HTTP_STORAGE_SCHEMA(settings)
         except Invalid:
-            print("{{HomeAssistantVerdict.HttpRejected}}", file=sys.stderr)
+            print("{{HomeAssistantValidators.HttpRejected}}", file=sys.stderr)
             sys.exit(1)
-        print("{{HomeAssistantVerdict.HttpAccepted}}")
+        print("{{HomeAssistantValidators.HttpAccepted}}")
         """;
 
     /// <summary>Runs both native checks, reports their redacted verdicts, and removes the private configuration snapshot.</summary>
+    /// <returns>The highest exit code of the two verdicts; with <paramref name="rejection"/>, success when both validators reject their input.</returns>
     /// <exception cref="IOException">The snapshot cannot be created or mounted by the local engine.</exception>
     internal static async Task<int> Run(InvocationConfiguration io, HomeAssistantPodman engine, string image, byte[] configuration,
         byte[] settings, bool rejection, CancellationToken ct)
@@ -37,16 +39,16 @@ internal static class HomeAssistantValidation
 
             await File.WriteAllBytesAsync(Path.Join(snapshot.FullName, "configuration.yaml"), configuration, ct).ConfigureAwait(false);
             var file = await engine.Check(["--volume", $"{snapshot.FullName}:/config:ro,z", image, "python", "-m", "homeassistant", "--script", "check_config", "-c", "/config"],
-                ReadOnlyMemory<byte>.Empty, HomeAssistantVerdict.Configuration, ct).ConfigureAwait(false);
-            var http = await engine.Check(["--interactive", image, "python", "-c", HttpScript], settings, HomeAssistantVerdict.Http, ct).ConfigureAwait(false);
-            await io.Output.WriteLineAsync($"Configuration file {Describe(file)}. HTTP storage {Describe(http)}.".AsMemory(), ct).ConfigureAwait(false);
-            return rejection ? file.Rejected && http.Rejected ? 0 : 1 : file.ExitCode != 0 ? file.ExitCode : http.ExitCode;
+                ReadOnlyMemory<byte>.Empty, HomeAssistantValidators.Configuration, ct).ConfigureAwait(false);
+            var http = await engine.Check(["--interactive", image, "python", "-c", HttpScript], settings, HomeAssistantValidators.Http, ct).ConfigureAwait(false);
+            await io.Output.WriteLineAsync($"Configuration file {file.Message}. HTTP storage {http.Message}.".AsMemory(), ct).ConfigureAwait(false);
+            var exit = Math.Max(file.ExitCode, http.ExitCode);
+            return !rejection || exit == ToolExitCodes.NoResult ? exit
+                : file.Passed || http.Passed ? ToolExitCodes.Failed : ToolExitCodes.Success;
         }
         finally
         {
             snapshot.Delete(true);
         }
     }
-
-    private static string Describe(HomeAssistantVerdict verdict) => verdict.Accepted ? "accepted" : verdict.Rejected ? "rejected" : "validator unavailable";
 }

@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -30,7 +31,7 @@ internal static class WebDavCommandLine
             || users is null || !double.IsFinite(seconds) || seconds <= 0 || seconds > (uint.MaxValue - 1L) / 1000d)
         {
             await io.Error.WriteLineAsync("Supply an HTTPS collection ending in a slash, distinct USER=VARIABLE references and a positive, finite per-request timeout within the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var timeout = TimeSpan.FromSeconds(seconds);

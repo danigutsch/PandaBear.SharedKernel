@@ -21,4 +21,4 @@ else, including the credentials document and the recipient policy, stays interna
 - `DeclarationRoot` and `SiteDeclarationFields` check the root and the fields of every versioned declaration, and
   `InputFailure` recognizes and reports a declaration that cannot be read, the same way in both tools.
 
-A refusal is reported as `REFUSING: <reason>` with exit code 1, and no message ever holds a value.
+A refusal is reported as `REFUSING: <reason>` with exit code 2, and no message ever holds a value.

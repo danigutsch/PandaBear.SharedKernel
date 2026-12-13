@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.App;
 
@@ -25,7 +26,7 @@ internal static class AgeBrowserEditor
             string? text = edit(TerminalText.OneLine(file), Reveal);
             if (text is null)
             {
-                return SecretsExitCodes.Success;
+                return ToolExitCodes.Success;
             }
 
             if (!displayed || session is null)
@@ -36,7 +37,7 @@ internal static class AgeBrowserEditor
             var recipients = chooseConfirmedRecipients();
             if (recipients is null)
             {
-                return SecretsExitCodes.Success;
+                return ToolExitCodes.Success;
             }
 
             byte[] content = Utf8.GetBytes(text);
@@ -53,17 +54,17 @@ internal static class AgeBrowserEditor
                 CryptographicOperations.ZeroMemory(content);
             }
 
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
         catch (Exception exception) when (exception is DecoderFallbackException or EncoderFallbackException)
         {
             await error.WriteLineAsync("Only UTF-8 text can be edited in the terminal.".AsMemory(), cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Failure;
+            return ToolExitCodes.NoResult;
         }
         catch (InvalidOperationException exception)
         {
             await error.WriteLineAsync(TerminalText.OneLine(exception.Message).AsMemory(), cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Failure;
+            return ToolExitCodes.NoResult;
         }
         finally
         {

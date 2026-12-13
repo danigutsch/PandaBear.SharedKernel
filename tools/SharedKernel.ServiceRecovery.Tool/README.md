@@ -62,3 +62,13 @@ Restore requires access to the original database's maintenance catalog to check 
 After a controller interruption, repeat the same operation on the same controller with the same archive path. The source journal identifies its partial native dump and capture helper. The target journal identifies staged directories, database names and the restore receipt. The next operation clears its previous plaintext directory under the controller’s per-user application data. A forced shutdown can leave plaintext there until the next attempt. Restrict access to this directory and the Docker daemon throughout recovery.
 
 An offline loss of the source requires an operator-custody procedure with independent evidence that the old writer cannot return.
+
+## Exit codes
+
+The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes).
+
+| Code | Meaning |
+| --- | --- |
+| 0 | The operation completed, including its protected readback. |
+| 1 | The recovery operation stopped: a guard refused the source or target, a native step failed, or the readback differs. The message names the reason. Also an invalid command line and a canceled command. |
+| 2 | The operation has no result: the selected deployment, a credential, the identity or a file is invalid, missing or cannot be read. |

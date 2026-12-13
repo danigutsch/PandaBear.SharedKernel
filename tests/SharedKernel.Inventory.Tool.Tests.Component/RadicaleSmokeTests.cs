@@ -64,11 +64,11 @@ public sealed class RadicaleSmokeTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL https://cal.example.test/shared/: no answer within the deadline", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL /.well-known/caldav: no answer", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL PROPFIND /alice/: no answer", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN https://cal.example.test/shared/: no answer within the deadline", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN /.well-known/caldav: no answer", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN PROPFIND /alice/: no answer", StringComparison.Ordinal);
         f.Server.Requests.Count(static r => r.Credentialed).ShouldBe(2);
     }
 
@@ -133,8 +133,8 @@ public sealed class RadicaleSmokeTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL PROPFIND /alice/appointments/: no answer", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN PROPFIND /alice/appointments/: no answer", StringComparison.Ordinal);
         result.Output.ShouldNotContain("GET /alice/", StringComparison.Ordinal);
         result.Output.ShouldContain("OK GET /bob/family/restore-canary.ics", StringComparison.Ordinal);
     }
@@ -151,8 +151,8 @@ public sealed class RadicaleSmokeTests
 
         var result = await f.Run();
 
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the alice login was never tested: the variable ALICE_REF is not set or is a placeholder", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the alice login was never tested: the variable ALICE_REF is not set or is a placeholder", StringComparison.Ordinal);
         f.Server.Requests.Count(static r => r.Path.StartsWith("/alice/", StringComparison.Ordinal)).ShouldBe(0);
     }
 
@@ -185,7 +185,7 @@ public sealed class RadicaleSmokeTests
 
         var result = await f.Run(data);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldStartWith("Invalid Radicale smoke declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
@@ -196,7 +196,7 @@ public sealed class RadicaleSmokeTests
     {
         using var f = new RadicaleSmokeFixture();
         var none = RadicaleSmokeFixture.Declaration.Replace("accounts:", "accounts: []\nignored:", StringComparison.Ordinal);
-        (await f.Run(none)).ExitCode.ShouldBe(1);
+        (await f.Run(none)).ExitCode.ShouldBe(2);
 
         var bare = RadicaleSmokeFixture.Declaration.Replace("collections:\n  - appointments\n", string.Empty, StringComparison.Ordinal);
         var result = await f.Run(bare);
@@ -215,7 +215,7 @@ public sealed class RadicaleSmokeTests
 
         var result = await f.Run(timeout: timeout);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("finite per-request timeout", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }
@@ -225,7 +225,7 @@ public sealed class RadicaleSmokeTests
     {
         var result = await InventoryCommandHarness.Invoke(["radicale", "smoke", "--site", Path.Join(Path.GetTempPath(), "no-such-radicale-declaration.yml")]);
 
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("Invalid Radicale smoke declaration.\n");
     }
 }

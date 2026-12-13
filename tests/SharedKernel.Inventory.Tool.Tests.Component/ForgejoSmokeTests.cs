@@ -29,9 +29,9 @@ public sealed class ForgejoSmokeTests
         using var f = new ForgejoSmokeFixture();
         f.Provider.Down = true;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("FAIL https://auth.test/application/o/forge/.well-known/openid-configuration: discovery answered no answer within the deadline", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL UNPROVEN: the OIDC credential was never tested: https://auth.test/application/o/token/", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN the OIDC credential was never tested: https://auth.test/application/o/token/", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://forge.test/api/healthz -> 200", StringComparison.Ordinal);
         result.Output.ShouldContain("OK sign-in page offers the idp OIDC source", StringComparison.Ordinal);
         result.Output.ShouldContain("OK forge-admin break-glass password authenticates", StringComparison.Ordinal);
@@ -46,7 +46,7 @@ public sealed class ForgejoSmokeTests
         f.Provider.RotateSecret("forge-client", "rotated-secret-value");
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the provider refused the forge-client OIDC client credential (invalid_client)", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the provider refused the forge-client OIDC client credential (invalid_client)", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://auth.test/application/o/forge/.well-known/openid-configuration", StringComparison.Ordinal);
         f.Provider.RotateSecret("forge-client", ForgejoSmokeFixture.ClientSecret);
         (await f.Run()).ExitCode.ShouldBe(0);
@@ -70,10 +70,10 @@ public sealed class ForgejoSmokeTests
         using var f = new ForgejoSmokeFixture();
         f.Forge.Down = true;
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("FAIL https://forge.test/api/healthz: no answer within the deadline", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL https://forge.test/user/login: no answer within the deadline, or the connection failed, expected 200; the sign-in page and the absence of registration are unproven", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL UNPROVEN: the forge-admin login was never tested: no answer within the deadline", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN https://forge.test/user/login: no answer within the deadline, or the connection failed, expected 200; the sign-in page and the absence of registration are unproven", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN the forge-admin login was never tested: no answer within the deadline", StringComparison.Ordinal);
         result.Output.ShouldContain("OK the forge-client OIDC client credential is accepted", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK no local registration link", StringComparison.Ordinal);
         f.Forge.Down = false;
@@ -87,7 +87,7 @@ public sealed class ForgejoSmokeTests
         f.Forge.ChangePassword("forge-admin", "rotated-secret-value");
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: Forgejo refused HTTP Basic as forge-admin (HTTP 401). Read it two ways, check both: (1) the break-glass password is no longer the live one, or (2) 2FA got enabled", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL Forgejo refused HTTP Basic as forge-admin (HTTP 401). Read it two ways, check both: (1) the break-glass password is no longer the live one, or (2) 2FA got enabled", StringComparison.Ordinal);
         f.Forge.ChangePassword("forge-admin", ForgejoSmokeFixture.AdminPassword);
         (await f.Run()).ExitCode.ShouldBe(0);
     }
@@ -109,7 +109,7 @@ public sealed class ForgejoSmokeTests
         f.Forge.ReportedLogin = "someone-else";
         var result = await f.Run();
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: /api/v1/user authenticated as 'someone-else', expected 'forge-admin'", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL /api/v1/user authenticated as 'someone-else', expected 'forge-admin'", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -136,8 +136,8 @@ public sealed class ForgejoSmokeTests
         f.Forge.OffersRegistration = false;
         f.Forge.LoginRedirects = true;
         var redirect = await f.Run();
-        redirect.ExitCode.ShouldBe(1);
-        redirect.Output.ShouldContain("FAIL https://forge.test/user/login: HTTP 302, expected 200", StringComparison.Ordinal);
+        redirect.ExitCode.ShouldBe(2);
+        redirect.Output.ShouldContain("UNPROVEN https://forge.test/user/login: HTTP 302, expected 200", StringComparison.Ordinal);
         redirect.Output.ShouldNotContain("OK no local registration link", StringComparison.Ordinal);
     }
 
@@ -161,9 +161,9 @@ public sealed class ForgejoSmokeTests
         f.Secrets["SSO_SECRET_REF"] = "TODO";
         f.Secrets.Remove("ADMIN_REF");
         var result = await f.Run();
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the OIDC client secret was never tested: the variable SSO_SECRET_REF is not set or is a placeholder", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL UNPROVEN: could not load the forge-admin password: the variable ADMIN_REF is not set or is a placeholder", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the OIDC client secret was never tested: the variable SSO_SECRET_REF is not set or is a placeholder", StringComparison.Ordinal);
+        result.Output.ShouldContain("UNPROVEN could not load the forge-admin password: the variable ADMIN_REF is not set or is a placeholder", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://auth.test/application/o/forge/.well-known/openid-configuration", StringComparison.Ordinal);
         f.Provider.Requests.ShouldNotContain(static request => request.Method == "POST");
     }
@@ -185,7 +185,7 @@ public sealed class ForgejoSmokeTests
         using var f = new ForgejoSmokeFixture();
         f.Hang = true;
         var result = await f.Run(timeout: "0.2");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("FAIL https://forge.test/api/healthz: no answer within the deadline", StringComparison.Ordinal);
     }
 
@@ -195,7 +195,7 @@ public sealed class ForgejoSmokeTests
     public async Task An_unusable_timeout_is_refused_before_any_request(string timeout)
     {
         using var f = new ForgejoSmokeFixture();
-        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(1);
+        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
     }
 }

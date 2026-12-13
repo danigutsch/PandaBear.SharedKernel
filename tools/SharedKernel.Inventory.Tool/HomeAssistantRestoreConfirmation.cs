@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -13,7 +14,7 @@ internal sealed class HomeAssistantRestoreConfirmation(HomeAssistantContext cont
         if (!HomeAssistantRestoreArchive.IsIdentifier(backupId))
         {
             await context.Output.WriteLineAsync("The backup identifier is not usable.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var token = await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
@@ -28,7 +29,7 @@ internal sealed class HomeAssistantRestoreConfirmation(HomeAssistantContext cont
             if (refusal is not null)
             {
                 await context.Output.WriteLineAsync(refusal.AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return before?.Contains(restore.AgentId) == true ? ToolExitCodes.NoResult : ToolExitCodes.Failed;
             }
 
             return remove ? await Remove(session, backupId, restore.AgentId, before!, ct).ConfigureAwait(false) : await Report($"OK {backupId}: Home Assistant lists it at {restore.AgentId}; the drill's copy was left in place.", ct).ConfigureAwait(false);

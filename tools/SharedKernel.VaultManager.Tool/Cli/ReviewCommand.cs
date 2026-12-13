@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 using SharedKernel.Vault.Formats;
 using SharedKernel.Vault.Merge;
 using SharedKernel.Vault.Model;
@@ -86,7 +87,7 @@ internal static class ReviewCommand
         if (!environment.IsInteractive || !terminal.OutputIsTerminal())
         {
             await error.WriteLineAsync("The review UI needs a terminal, and standard input or output is not one. To decide without the UI, run merge with --decisions <file> and edit the pending entries of that file.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         var prompts = new PasswordPrompts(environment, ct);
@@ -112,13 +113,13 @@ internal static class ReviewCommand
     {
         if (!CanWriteFiles(arguments, error))
         {
-            return (ExitCodes.InputOutputProblem, null);
+            return (ToolExitCodes.NoResult, null);
         }
 
         VaultFileFormat?[] formats = InputChecks.Detect(arguments.Inputs, error);
         if (Array.IndexOf(formats, null) >= 0 || !InputChecks.PasswordsCanBeAsked(arguments.Inputs, formats, prompts.IsInteractive, error))
         {
-            return (ExitCodes.InputOutputProblem, null);
+            return (ToolExitCodes.NoResult, null);
         }
 
         MergeDecisions decisions = arguments.Decisions is { } decisionsPath ? DecisionsFile.Read(decisionsPath) : MergeDecisions.None;
@@ -138,7 +139,7 @@ internal static class ReviewCommand
             error.WriteLine("Warning: " + PrintableText.OneLine(warning));
         }
 
-        return (ExitCodes.Success, workspace);
+        return (ToolExitCodes.Success, workspace);
     }
 
     private static bool CanWriteFiles(Arguments arguments, TextWriter error)

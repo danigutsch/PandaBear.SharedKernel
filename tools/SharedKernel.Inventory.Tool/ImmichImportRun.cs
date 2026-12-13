@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text.Json.Nodes;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -23,7 +24,7 @@ internal static class ImmichImportRun
         if (scan.Oversized.Count > 0)
         {
             await io.Error.WriteLineAsync($"Refusing: {scan.Oversized.Count} file(s) exceed the declared size limit, for example {ForgejoOutputText.Clean(scan.Oversized[0])}. Nothing was uploaded.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var files = await Hash(scan.Files, ct).ConfigureAwait(false);

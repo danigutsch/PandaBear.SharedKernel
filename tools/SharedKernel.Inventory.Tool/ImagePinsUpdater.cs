@@ -11,7 +11,7 @@ internal sealed class ImagePinsUpdater(ImagesSite site, ImagePinsSection pins, R
     {
         if (files.All(static file => file.References.Count == 0))
         {
-            await report.Add(SmokeVerdict.Fail("no image reference was found in the declared sources, so nothing is proven")).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Unproven("no image reference was found in the declared sources, so nothing is proven")).ConfigureAwait(false);
             return;
         }
 

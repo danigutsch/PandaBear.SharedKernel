@@ -39,7 +39,7 @@ public sealed class RequestDeadlineTests
         using var handler = new HangingHandler();
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/"), Timeout = Timeout.InfiniteTimeSpan };
 
-        Func<Task> login = async () => await new AdminPasswordApi(http, "admin", Deadline).Login("candidate", TestContext.Current.CancellationToken);
+        Func<Task> login = async () => await new TechnitiumConnection(http, Deadline).Login("admin", "candidate", false, TestContext.Current.CancellationToken);
 
         await login.ShouldThrow<TaskCanceledException>();
     }
@@ -50,7 +50,7 @@ public sealed class RequestDeadlineTests
         using var handler = new HangingHandler();
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/"), Timeout = Timeout.InfiniteTimeSpan };
 
-        Func<Task> change = async () => await new AdminPasswordApi(http, "admin", Deadline).Change("session", "current", "replacement", TestContext.Current.CancellationToken);
+        Func<Task> change = async () => await new TechnitiumConnection(http, Deadline).ChangePassword("session", "current", "replacement", TestContext.Current.CancellationToken);
 
         await change.ShouldThrow<TaskCanceledException>();
     }

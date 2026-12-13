@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -33,7 +34,7 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Technitium administrator password declaration.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var read = readSecret ?? SiteCustody.Read;
@@ -41,7 +42,7 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
         if (string.IsNullOrEmpty(desired))
         {
             await io.Error.WriteLineAsync("The reference of the desired password is unset or empty.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var candidates = site.Previous.Select(read).OfType<string>().Where(value => value.Length > 0 && value != desired).Distinct(StringComparer.Ordinal).ToList();
@@ -49,14 +50,14 @@ internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransp
         {
             using var handler = (openTransport ?? OperatorHttp.Handler)();
             using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = site.Admin.Origin };
-            var (code, message) = await new AdminPasswordChange(new(http, site.Admin.User), desired, candidates).Run(verb == "apply", ct).ConfigureAwait(false);
+            var (code, message) = await new AdminPasswordChange(new(http), site.Admin.User, desired, candidates).Run(verb == "apply", ct).ConfigureAwait(false);
             await (code == 0 ? io.Output : io.Error).WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);
             return code;
         }
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
-            await io.Error.WriteLineAsync("FAIL Technitium did not give a recognisable answer. Check the server and whether the password was changed before retrying.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await io.Error.WriteLineAsync("UNPROVEN Technitium did not give a recognisable answer. Check the server and whether the password was changed before retrying.".AsMemory(), ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
     }
 }

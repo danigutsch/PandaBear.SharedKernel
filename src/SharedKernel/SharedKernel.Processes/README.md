@@ -67,6 +67,8 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
   `DisableBuildServers` sets the variables of `BuildServerOptOut` (`UseSharedCompilation=false`,
   `MSBUILDDISABLENODEREUSE=1`, and `DOTNET_CLI_USE_MSBUILD_SERVER=false`) over inherited values, so a child that builds
   .NET code leaves no compiler server, MSBuild node or MSBuild server running after it exits.
+- `ToolExitCodes` names the exit codes that the command-line tools share: `Success` (0), `Failed` (1) when the answer is no,
+  and `NoResult` (2) when the request was refused or the result cannot be known.
 
 The runners pass arguments one by one without a shell. They set no environment; a caller that parses a tool's output
 sets the locale on the start information, as `PandaBear.SharedKernel.Packages` does.

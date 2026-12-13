@@ -3,6 +3,7 @@ using SharedKernel.CommandLine;
 using System.Text.Json;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
+using SharedKernel.Processes;
 using SharedKernel.VictoriaMetrics;
 
 namespace SharedKernel.Inventory.Tool;
@@ -46,13 +47,13 @@ internal static class MetricCommandLine
         if (service?.Http is null || service.Observations.Count == 0)
         {
             await output.Error.WriteLineAsync("Select a published VictoriaMetrics service with named observations.".AsMemory(), token).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (assess && service.Assessment is null)
         {
             await output.Error.WriteLineAsync("Declare an assessment policy for the selected metrics service.".AsMemory(), token).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var origin = MetricInspectionCommand.Origin(loaded.Value, service)!;
@@ -70,11 +71,11 @@ internal static class MetricCommandLine
             var result = service.Assessment!.Evaluate(readings, (clock ?? TimeProvider.System).GetUtcNow());
             var report = JsonSerializer.Serialize(result, MetricCommandJsonContext.Default.MetricAssessment);
             await output.Output.WriteLineAsync(report.AsMemory(), token).ConfigureAwait(false);
-            return result.Status switch { MetricStatus.Healthy => 0, MetricStatus.Unhealthy => 1, _ => 2 };
+            return result.Status switch { MetricStatus.Healthy => ToolExitCodes.Success, MetricStatus.Unhealthy => ToolExitCodes.Failed, _ => ToolExitCodes.NoResult };
         }
 
         var json = JsonSerializer.Serialize(readings, MetricCommandJsonContext.Default.Samples);
         await output.Output.WriteLineAsync(json.AsMemory(), token).ConfigureAwait(false);
-        return readings.Values.Any(sample => sample is null) ? 2 : 0;
+        return readings.Values.Any(sample => sample is null) ? ToolExitCodes.NoResult : ToolExitCodes.Success;
     }
 }

@@ -29,7 +29,7 @@ public sealed class DnsRecoveryDeclarationTests
 
         var result = await fixture.Run("plan", declaration: declaration);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid recovery DNS declaration", StringComparison.Ordinal);
         fixture.Reads.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();

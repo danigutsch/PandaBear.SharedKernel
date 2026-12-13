@@ -1,10 +1,13 @@
+using SharedKernel.Processes;
+
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>The sequence that decides, changes and proves one administrator password.</summary>
-/// <param name="api">Login and change calls for the administrator.</param>
+/// <param name="connection">The connection to the DNS server.</param>
+/// <param name="user">The administrator account.</param>
 /// <param name="desired">The password the server must end with.</param>
 /// <param name="candidates">The values the server may still hold, in order of preference.</param>
-internal sealed class AdminPasswordChange(AdminPasswordApi api, string desired, IReadOnlyList<string> candidates)
+internal sealed class AdminPasswordChange(TechnitiumConnection connection, string user, string desired, IReadOnlyList<string> candidates)
 {
     /// <summary>Runs the sequence and returns the exit code with a message that names no password.</summary>
     /// <param name="change">Whether the password may be changed; otherwise only the desired value is tried.</param>
@@ -25,7 +28,7 @@ internal sealed class AdminPasswordChange(AdminPasswordApi api, string desired, 
         string? current = null;
         foreach (var candidate in candidates)
         {
-            token = await api.Login(candidate, ct).ConfigureAwait(false);
+            token = await Login(candidate, ct).ConfigureAwait(false);
             if (token is not null)
             {
                 current = candidate;
@@ -35,10 +38,10 @@ internal sealed class AdminPasswordChange(AdminPasswordApi api, string desired, 
 
         if (token is null || current is null)
         {
-            return (2, "REFUSED Neither the desired nor a previous password authenticates, so the live credential is unknown. Nothing was changed and no further value was tried.");
+            return (ToolExitCodes.NoResult, "REFUSED Neither the desired nor a previous password authenticates, so the live credential is unknown. Nothing was changed and no further value was tried.");
         }
 
-        await api.Change(token, current, desired, ct).ConfigureAwait(false);
+        await connection.ChangePassword(token, current, desired, ct).ConfigureAwait(false);
         await Close(token).ConfigureAwait(false);
         if (!await Accepted(desired, ct).ConfigureAwait(false))
         {
@@ -50,9 +53,12 @@ internal sealed class AdminPasswordChange(AdminPasswordApi api, string desired, 
             : (0, "OK The password was changed; the desired value logs in and the replaced value no longer does.");
     }
 
+    private async Task<string?> Login(string password, CancellationToken ct)
+        => (await connection.Login(user, password, false, ct).ConfigureAwait(false))?.Token;
+
     private async Task<bool> Accepted(string password, CancellationToken ct)
     {
-        var token = await api.Login(password, ct).ConfigureAwait(false);
+        var token = await Login(password, ct).ConfigureAwait(false);
         if (token is not null)
         {
             await Close(token).ConfigureAwait(false);
@@ -66,7 +72,7 @@ internal sealed class AdminPasswordChange(AdminPasswordApi api, string desired, 
     {
         try
         {
-            await api.Logout(token, CancellationToken.None).ConfigureAwait(false);
+            await connection.Logout(token, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex) when (OperationFailure.Is(ex, CancellationToken.None))
         {

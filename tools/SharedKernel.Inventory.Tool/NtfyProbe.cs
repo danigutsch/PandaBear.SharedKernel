@@ -11,30 +11,30 @@ internal sealed class NtfyProbe(NtfyApi api, IReadOnlyDictionary<string, Uri> se
     /// <param name="user">The declared user name.</param>
     /// <param name="password">The password; it never appears in a finding.</param>
     /// <param name="ct">Cancels the read.</param>
-    /// <returns>Each reason the identity is not the declared one; empty when proven.</returns>
-    internal async Task<IReadOnlyList<string>> Identity(string server, string user, string password, CancellationToken ct)
+    /// <returns>Why the identity is not the declared one or is not proven; null when proven.</returns>
+    internal async Task<SmokeVerdict?> Identity(string server, string user, string password, CancellationToken ct)
     {
         var where = $"{user} @ {server}";
         var answer = await api.Get(servers[server], "/v1/account", (user, password), ct).ConfigureAwait(false);
         if (answer.Status != 200)
         {
-            return [$"{where}: /v1/account -> {Explain(answer.Status)}"];
+            return Unanswered(answer.Status, $"{where}: /v1/account");
         }
 
         if (answer.Body is null)
         {
-            return [$"{where}: /v1/account -> the answer is not an ntfy account document"];
+            return SmokeVerdict.Unproven($"{where}: /v1/account -> the answer is not an ntfy account document");
         }
 
-        // /v1/account is not behind authentication: an anonymous visitor gets a 200 as the user "*" (older servers: no user name), so "200" alone proves nothing.
+        // /v1/account is not behind authentication: an anonymous visitor gets a 200 as the user "*", so "200" alone proves nothing.
         var actual = Member(answer.Body, "username") is { } name and not "*" ? name : "(anonymous)";
         if (!string.Equals(actual, user, StringComparison.Ordinal))
         {
-            return [$"{where}: the credential authenticates as '{actual}', not '{user}', so it is somebody else's identity"];
+            return SmokeVerdict.Fail($"{where}: the credential authenticates as '{actual}', not '{user}', so it is somebody else's identity");
         }
 
         var role = Member(answer.Body, "role");
-        return role == "user" ? [] : [$"{where}: role is '{role}', not 'user'; an ntfy admin bypasses the ACL entirely, so this identity could publish"];
+        return role == "user" ? null : SmokeVerdict.Fail($"{where}: role is '{role}', not 'user'; an ntfy admin bypasses the ACL entirely, so this identity could publish");
     }
 
     /// <summary>Reads <c>/&lt;topic&gt;/auth</c>, which only authorizes a read and runs nothing else.</summary>
@@ -43,38 +43,42 @@ internal sealed class NtfyProbe(NtfyApi api, IReadOnlyDictionary<string, Uri> se
     /// <param name="password">The password; it never appears in a finding.</param>
     /// <param name="topic">The topic the user must read.</param>
     /// <param name="ct">Cancels the read.</param>
-    /// <returns>Each reason the user cannot read the topic; empty when proven.</returns>
-    internal async Task<IReadOnlyList<string>> Read(string server, string user, string password, string topic, CancellationToken ct)
+    /// <returns>Why the user cannot read the topic or why that is not proven; null when proven.</returns>
+    internal async Task<SmokeVerdict?> Read(string server, string user, string password, string topic, CancellationToken ct)
     {
         var answer = await api.Get(servers[server], $"/{topic}/auth", (user, password), ct).ConfigureAwait(false);
         if (answer.Status != 200)
         {
-            return [$"{user} @ {server}: cannot read {topic} -> {Explain(answer.Status)}"];
+            return Unanswered(answer.Status, $"{user} @ {server}: cannot read {topic}");
         }
 
         return answer.Body?["success"] is JsonValue { } success && success.TryGetValue<bool>(out var ok) && ok
-            ? []
-            : [$"{user} @ {server}: cannot read {topic} -> the answer is not an ntfy authorization document"];
+            ? null
+            : SmokeVerdict.Unproven($"{user} @ {server}: cannot read {topic} -> the answer is not an ntfy authorization document");
     }
 
     /// <summary>Reads <c>/&lt;topic&gt;/auth</c> with no credential: an anonymous visitor must be refused.</summary>
     /// <param name="server">The declared server name.</param>
     /// <param name="topic">The topic that must not be anonymously readable.</param>
     /// <param name="ct">Cancels the read.</param>
-    /// <returns>Each reason anonymous refusal is not proven; empty when proven.</returns>
-    internal async Task<IReadOnlyList<string>> Anonymous(string server, string topic, CancellationToken ct)
+    /// <returns>Why an anonymous visitor is not refused or why that is not proven; null when proven.</returns>
+    internal async Task<SmokeVerdict?> Anonymous(string server, string topic, CancellationToken ct)
     {
         var answer = await api.Get(servers[server], $"/{topic}/auth", null, ct).ConfigureAwait(false);
         return answer.Status switch
         {
-            401 or 403 => [],
-            200 => [$"anonymous @ {server}: can read {topic}; default access is not deny-all, so the topic is open to everyone who can reach the server"],
-            _ => [$"anonymous @ {server}: refusal of {topic} is not proven -> {Explain(answer.Status)}"]
+            401 or 403 => null,
+            200 => SmokeVerdict.Fail($"anonymous @ {server}: can read {topic}; default access is not deny-all, so the topic is open to everyone who can reach the server"),
+            _ => SmokeVerdict.Unproven($"anonymous @ {server}: refusal of {topic} is not proven -> {Explain(answer.Status)}")
         };
     }
 
     private static string? Member(JsonObject body, string name)
         => body[name] is JsonValue { } value && value.TryGetValue<string>(out var text) && text.Length > 0 ? text : null;
+
+    // Only a refusal says something about the account; any other status leaves the question open.
+    private static SmokeVerdict Unanswered(int status, string what)
+        => status is 401 or 403 ? SmokeVerdict.Fail($"{what} -> {Explain(status)}") : SmokeVerdict.Unproven($"{what} -> {Explain(status)}");
 
     private static string Explain(int status) => status switch
     {

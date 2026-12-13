@@ -20,7 +20,7 @@ public sealed class DefaultOperatorTests
         var exit = await root.Parse(["technitium", group, verb, "--site", path]).InvokeAsync(
             new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
-        exit.ShouldBe(1);
+        exit.ShouldBe(2);
         output.ToString().ShouldBeEmpty();
         error.ToString().ShouldNotBeEmpty();
     }

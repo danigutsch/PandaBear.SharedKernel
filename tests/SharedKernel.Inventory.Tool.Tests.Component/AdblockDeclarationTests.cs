@@ -45,7 +45,7 @@ public sealed class AdblockDeclarationTests
 
         var result = await fixture.Run("plan", data);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid Technitium adblock declaration", StringComparison.Ordinal);
         fixture.Reads.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
@@ -62,7 +62,7 @@ public sealed class AdblockDeclarationTests
 
         var result = await fixture.Run("verify", content);
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -73,7 +73,7 @@ public sealed class AdblockDeclarationTests
 
         var result = await fixture.RunMissing("verify");
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid Technitium adblock declaration", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -85,7 +85,7 @@ public sealed class AdblockDeclarationTests
 
         var result = await fixture.Run("verify", AdblockFixture.Declaration + new string('#', 270_000));
 
-        result.Exit.ShouldBe(1);
+        result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 

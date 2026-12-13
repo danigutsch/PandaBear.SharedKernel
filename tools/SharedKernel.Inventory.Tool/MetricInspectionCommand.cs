@@ -2,6 +2,7 @@ using System.CommandLine;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -42,14 +43,14 @@ internal static class MetricInspectionCommand
             if (choices.Length != 1 || !double.IsFinite(seconds) || seconds <= 0 || seconds > (uint.MaxValue - 1L) / 1000d)
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("REJECTED: select one declared metrics store and a finite positive timeout.".AsMemory(), token).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             var origin = Origin(loaded.Value, choices[0]);
             if (parsed.GetValue(endpoint) is { } address && !Uri.TryCreate(address, UriKind.Absolute, out origin))
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("REJECTED: supply an absolute metrics endpoint.".AsMemory(), token).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
             using var client = OperatorHttp.Client(transport);
             var runner = new MetricInspectionRunner(client, TimeSpan.FromSeconds(seconds), parsed.InvocationConfiguration.Output, parsed.InvocationConfiguration.Error);
@@ -69,7 +70,6 @@ internal static class MetricInspectionCommand
         }
 
         var host = inventory.Hosts.Single(item => item.Id == service.Host);
-        var address = host.Addresses.Single(entry => entry.NetworkId == http.Network);
-        return new UriBuilder("http", address.Value, http.Port).Uri;
+        return new UriBuilder("http", host.AddressOn(http.Network), http.Port).Uri;
     }
 }

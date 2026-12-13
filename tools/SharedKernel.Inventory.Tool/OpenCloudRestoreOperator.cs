@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -32,20 +33,20 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await OpenCloudHost.Refuse(io, "Invalid OpenCloud restore declaration.", ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (OpenCloudNames.Deadline(seconds) is not { } deadline)
         {
             await OpenCloudHost.Refuse(io, "Supply a positive, finite per-request timeout.", ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var (credential, failure) = await Credential(site, ct).ConfigureAwait(false);
         if (credential is null)
         {
-            await OpenCloudHost.Refuse(io, $"FAIL {failure}", ct).ConfigureAwait(false);
-            return 1;
+            await OpenCloudHost.Refuse(io, $"REFUSED {failure}", ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
 
         return await Verify(io, site, credential, deadline, ct).ConfigureAwait(false);
@@ -64,7 +65,7 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
             if (verdict.Refusal is { } refusal)
             {
                 await OpenCloudHost.Refuse(io, refusal, ct).ConfigureAwait(false);
-                return 2;
+                return ToolExitCodes.NoResult;
             }
 
             foreach (var failure in verdict.Failures)
@@ -82,8 +83,8 @@ internal sealed class OpenCloudRestoreOperator(OpenCloudHost host)
         }
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
-            await OpenCloudHost.Refuse(io, "FAIL The restored instance did not give a recognisable answer, so nothing was proven.", ct).ConfigureAwait(false);
-            return 1;
+            await OpenCloudHost.Refuse(io, "UNPROVEN The restored instance did not give a recognisable answer, so nothing was proven.", ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
     }
 }

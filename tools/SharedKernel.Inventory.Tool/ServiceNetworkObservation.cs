@@ -24,14 +24,14 @@ internal static class ServiceNetworkObservation
     }
 
     /// <summary>Checks that the container has the project bridge and each declared external attachment exactly once.</summary>
-    internal static bool Matches(JsonElement memberships, string project, InventoryService service)
+    internal static bool Matches(JsonElement memberships, string project, IReadOnlyList<string> external)
     {
         if (memberships.ValueKind != JsonValueKind.Object)
         {
             return false;
         }
 
-        HashSet<string> expected = [project + "_aspire", .. service.ExternalNetworks];
+        HashSet<string> expected = [project + "_aspire", .. external];
         return memberships.EnumerateObject().All(entry => expected.Remove(entry.Name)) && expected.Count == 0;
     }
 }

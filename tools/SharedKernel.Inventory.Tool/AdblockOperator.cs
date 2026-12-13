@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text.Json.Nodes;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -27,7 +28,7 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Technitium adblock declaration.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         if (verb == "apply" && !site.Enforce)
@@ -39,14 +40,14 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
                 ["future_apply_prerequisites"] = AdblockPlan.Names(site.Prerequisites)
             };
             await io.Error.WriteLineAsync(refusal.ToJsonString().AsMemory(), ct).ConfigureAwait(false);
-            return 2;
+            return ToolExitCodes.NoResult;
         }
 
         var password = (readSecret ?? SiteCustody.Read)(site.Admin.PasswordRef);
         if (string.IsNullOrEmpty(password))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -67,13 +68,13 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
         catch (TechnitiumPrivilegeRefusal refusal)
         {
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
-            return TechnitiumPrivilegeRefusal.ExitCode;
+            return ToolExitCodes.NoResult;
         }
 
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             await io.Error.WriteLineAsync(Unconfirmed.AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

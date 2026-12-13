@@ -24,7 +24,7 @@ public sealed class RecoveryEdgeTests
         result.ExitCode.ShouldBe(accepted ? 0 : 1, result.Output);
         if (!accepted)
         {
-            result.Output.ShouldContain("FAIL REJECTED: the ID token of client-one is not bound to this request", StringComparison.Ordinal);
+            result.Output.ShouldContain("FAIL the ID token of client-one is not bound to this request", StringComparison.Ordinal);
         }
     }
 
@@ -47,7 +47,7 @@ public sealed class RecoveryEdgeTests
         f.Authentik.ProviderFlow = flow;
         var result = await f.Run("authentik");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED:", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL ", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK token exchange", StringComparison.Ordinal);
     }
 
@@ -56,10 +56,10 @@ public sealed class RecoveryEdgeTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.AuthorizeStatus = HttpStatusCode.InternalServerError;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: app-one authorization did not redirect (HTTP 500)", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL app-one authorization did not redirect (HTTP 500)", StringComparison.Ordinal);
         f.Authentik.AuthorizeStatus = null;
         f.Authentik.DiscoveryIsHtml = true;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the discovery document is not this origin's", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -83,14 +83,14 @@ public sealed class RecoveryEdgeTests
     }
 
     [Fact]
-    public async Task A_flow_that_never_ends_is_cut_off_after_twenty_steps()
+    public async Task A_flow_that_starts_over_is_unproven_and_sends_no_credential_twice()
     {
         using var f = new RecoveryFixture();
         f.Authentik.Endless = true;
         var result = await f.Run("authentik");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the authentication flow did not converge in 20 steps", StringComparison.Ordinal);
-        f.Authentik.Posts.ShouldBe(20);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN authentik asked for the account again instead of advancing past tester", StringComparison.Ordinal);
+        f.Authentik.Posts.ShouldBe(1);
     }
 
     [Fact]
@@ -98,10 +98,10 @@ public sealed class RecoveryEdgeTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.FlowStatus = HttpStatusCode.InternalServerError;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
         f.Authentik.FlowStatus = null;
         f.Authentik.FlowRedirect = "/if/flow/elsewhere-inside/";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL REJECTED: the flow completed without a password, so the identity's password was never proven", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("FAIL the flow completed without a password, so the identity's password was never proven", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class RecoveryEdgeTests
         f.Authentik.FlowRedirect = "/api/v3/flows/executor/default-authentication-flow/";
         f.Authentik.FlowStatus = null;
         var result = await f.Run("authentik");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Authentik.Requests.Count(static request => request.Path == "/api/v3/flows/executor/default-authentication-flow/").ShouldBeGreaterThan(1);
     }
 
@@ -121,8 +121,8 @@ public sealed class RecoveryEdgeTests
         using var f = new RecoveryFixture();
         f.Authentik.FlowRedirect = "https://elsewhere.test/steal";
         var result = await f.Run("authentik");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: A request would have left the declared origin.", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
 
@@ -132,8 +132,8 @@ public sealed class RecoveryEdgeTests
         using var f = new RecoveryFixture();
         f.Authentik.DownAfter = 3;
         var result = await f.Run("authentik");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the flow executor gave no answer within the deadline", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN tester was not signed in: the flow executor gave no answer within the deadline", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -141,10 +141,10 @@ public sealed class RecoveryEdgeTests
     {
         using var f = new RecoveryFixture();
         f.Authentik.ForwardDown = true;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL UNPROVEN: forward authentication for https://app.test/: no answer within the deadline", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN forward authentication for https://app.test/: no answer within the deadline", StringComparison.Ordinal);
         f.Authentik.ForwardDown = false;
         f.Authentik.InvalidationPath = "https://elsewhere.test/out";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL UNPROVEN: A request would have left the declared origin.", StringComparison.Ordinal);
+        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class RecoveryEdgeTests
     {
         using var f = new RecoveryFixture();
         f.Vault.ProfileEmailIsNumber = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL UNPROVEN: an answer did not have the shape that a vault answer must have", StringComparison.Ordinal);
+        (await f.Run("vaultwarden")).Output.ShouldContain("UNPROVEN an answer did not have the shape that a vault answer must have", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class RecoveryEdgeTests
         f.Vault.AttachmentPath = "/internal/secrets";
         var result = await f.Run("vaultwarden");
         result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL REJECTED: the declared attachment is listed with an address that is not its own download path", StringComparison.Ordinal);
+        result.Output.ShouldContain("FAIL the declared attachment is listed with an address that is not its own download path", StringComparison.Ordinal);
         f.Vault.Requests.ShouldNotContain(static request => request.Path == "/internal/secrets");
     }
 
@@ -182,8 +182,8 @@ public sealed class RecoveryEdgeTests
         using var f = new RecoveryFixture();
         f.Vault.AttachmentIsHuge = true;
         var result = await f.Run("vaultwarden");
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNPROVEN: the declared attachment is larger than the 1 MiB that this check reads, so its digest was not compared", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain("UNPROVEN the declared attachment is larger than the 1 MiB that this check reads, so its digest was not compared", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -196,9 +196,11 @@ public sealed class RecoveryEdgeTests
     }
 
     [Fact]
-    public void The_refusal_has_the_three_conventional_constructors()
+    public void The_refusal_and_the_mismatch_have_the_three_conventional_constructors()
     {
         new RecoveryRefusal().Message.ShouldNotBeEmpty();
+        new ReadbackMismatchException().Message.ShouldNotBeEmpty();
+        new ReadbackMismatchException("differs", new IOException()).InnerException.ShouldBeOfType<IOException>();
         new RecoveryRefusal("fixed").Message.ShouldBe("fixed");
         new RecoveryRefusal("fixed", new InvalidOperationException("inner")).InnerException.ShouldNotBeNull();
     }

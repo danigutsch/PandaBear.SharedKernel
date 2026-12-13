@@ -121,7 +121,7 @@ public sealed class HomeAssistantRestoreTests
         f.Appliance.Core.Hold("abc12345", "backup.local");
         f.Appliance.Core.Hold("abc12345", "hassio.nas_backups");
         var refused = await f.Run("restore", "confirm", declaration, false, "abc12345", "--remove-drill-copy");
-        refused.ExitCode.ShouldBe(1);
+        refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("nothing was deleted", StringComparison.Ordinal);
         f.Appliance.Commands.ShouldNotContain("backup/delete");
         f.Appliance.Core.Backups["abc12345"].ShouldBe(["backup.local", "hassio.nas_backups"]);
@@ -151,7 +151,7 @@ public sealed class HomeAssistantRestoreTests
     {
         using var f = new HomeAssistantApplianceFixture();
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, id);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
 
@@ -160,7 +160,7 @@ public sealed class HomeAssistantRestoreTests
     {
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Refused.Add("backup/info");
-        (await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345")).ExitCode.ShouldBe(1);
+        (await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345")).ExitCode.ShouldBe(2);
     }
 
     [Fact]

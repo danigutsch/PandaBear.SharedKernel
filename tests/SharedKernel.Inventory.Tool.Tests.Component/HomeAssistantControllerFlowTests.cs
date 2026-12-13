@@ -79,8 +79,8 @@ public sealed class HomeAssistantControllerFlowTests
 
     [Theory]
     [InlineData(true, true, 0)]
-    [InlineData(false, true, 1)]
-    [InlineData(true, false, 1)]
+    [InlineData(false, true, 2)]
+    [InlineData(true, false, 2)]
     public async Task A_missing_onboarding_route_after_restart_requires_the_owner_and_the_loaded_component(bool loaded, bool owner, int expected)
     {
         using var f = new HomeAssistantOnboardingFixture();
@@ -107,7 +107,7 @@ public sealed class HomeAssistantControllerFlowTests
         f.Reply("");
         f.Reply("");
         var result = await f.Run("apply");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         f.Sessions.ShouldContain(("access-one", true));
     }
 
@@ -122,7 +122,7 @@ public sealed class HomeAssistantControllerFlowTests
         f.Reply(start);
         if (result is not null)
         { f.Reply(result); }
-        (await f.Run("apply")).ExitCode.ShouldBe(1);
+        (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Sessions.ShouldBeEmpty();
         f.Http.Requests.Count.ShouldBe(result is null ? 2 : 3);
         f.Http.Requests.ShouldNotContain(r => r.PathAndQuery == "/auth/token");
@@ -137,7 +137,7 @@ public sealed class HomeAssistantControllerFlowTests
         f.Reply(HomeAssistantOnboardingFixture.Desired);
         f.Reply("private", HttpStatusCode.InternalServerError);
         var result = await f.Run("verify");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         f.Http.Requests[^1].Body.ShouldBe("action=revoke&token=refresh-one");
     }
@@ -153,7 +153,7 @@ public sealed class HomeAssistantControllerFlowTests
     {
         using var f = new HomeAssistantOnboardingFixture();
         f.Reply(upstream);
-        (await f.Run("apply")).ExitCode.ShouldBe(1);
+        (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Http.Requests.Count.ShouldBe(1);
     }
 }

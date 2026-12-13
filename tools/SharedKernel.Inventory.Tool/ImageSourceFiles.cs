@@ -24,13 +24,13 @@ internal static class ImageSourceFiles
             }
             catch (Exception ex) when (ex is IOException or InvalidOperationException)
             {
-                await report.Add(SmokeVerdict.Fail($"{source.Path}: the source cannot be listed. {Reason(ex)}")).ConfigureAwait(false);
+                await report.Add(SmokeVerdict.Unproven($"{source.Path}: the source cannot be listed. {Reason(ex)}")).ConfigureAwait(false);
                 continue;
             }
 
             if (source.Kind == ImageSourceKind.ComposeTree && paths.Count == 0)
             {
-                await report.Add(SmokeVerdict.Fail($"{source.Path}: no {source.Name} found, so no reference was proven")).ConfigureAwait(false);
+                await report.Add(SmokeVerdict.Unproven($"{source.Path}: no {source.Name} found, so no reference was proven")).ConfigureAwait(false);
             }
 
             foreach (var path in paths)
@@ -54,7 +54,7 @@ internal static class ImageSourceFiles
         }
         catch (Exception ex) when (ex is IOException or FormatException)
         {
-            await report.Add(SmokeVerdict.Fail($"{path}: the file cannot be read. {Reason(ex)}")).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Unproven($"{path}: the file cannot be read. {Reason(ex)}")).ConfigureAwait(false);
             return null;
         }
     }

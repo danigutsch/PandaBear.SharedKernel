@@ -11,10 +11,9 @@ internal sealed class ServiceTransaction(InventoryHost host, InventoryService[] 
     /// <summary>Unique compare-and-set token associated with the exact artifact and credential provenance.</summary>
     internal string Attempt { get; } = Guid.NewGuid().ToString("N") + ":" + inputs.Digest + ":" + inputs.Credentials;
 
-    private string Roster => string.Join(' ', ServiceMember.Active(services).Select(member => member.Name));
+    private string Roster => string.Join(' ', DeployedService.Active(services).SelectMany(service => service.Processes));
 
-    private string Helper => services.OfType<PostgresService>().FirstOrDefault() is { } db ? inputs.Images[db.Id]
-        : services.OfType<PaperlessService>().FirstOrDefault() is { } archive ? inputs.Images[archive.Id + "-db"] : "-";
+    private string Helper => DeployedService.Active(services).Select(service => service.DatabaseProcess).FirstOrDefault(process => process is not null) is { } database ? inputs.Images[database] : "-";
 
     /// <summary>Runs the reviewed Compose project under the normal locks and leaves the attempt pending.</summary>
     internal async Task<Result> Start(ServiceObservation state, ServicePasswords passwords, CancellationToken token)

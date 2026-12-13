@@ -15,13 +15,25 @@ dotnet tool run inventory -- render --site site.yaml --document group_vars/forge
 dotnet tool run inventory -- render --site site.yaml --document .chezmoidata/service.yaml
 ```
 
-The commands accept UTF-8 YAML up to 1 MiB and exit 0 on success. A validation, parsing or file error writes a diagnostic to standard error and exits 1. Successful validation is silent. Rendering writes the complete inventory to standard output. It includes private host aliases and, when a connection network is selected, addresses. Use a private destination for real inventories.
+The commands accept UTF-8 YAML up to 1 MiB and exit 0 on success. A validation, parsing or file error writes a diagnostic to standard error and exits 2. Successful validation is silent. Rendering writes the complete inventory to standard output. It includes private host aliases and, when a connection network is selected, addresses. Use a private destination for real inventories.
 
 The renderer uses aliases for Ansible connections by default. With `--connection-network`, every host must have exactly one address on the named network. Rendering checks this requirement before it writes any output.
 
-`check-secrets` resolves encrypted file paths relative to the directory containing the site YAML. Run it in a checkout under your control. It checks SOPS metadata against the group's declared public recipients. Shared files require two distinct administrator recipients. It exits 1 if a file is missing, a path follows a symbolic link, or its key holders differ from the declaration.
+`check-secrets` resolves encrypted file paths relative to the directory containing the site YAML. Run it in a checkout under your control. It checks SOPS metadata against the group's declared public recipients. Shared files require two distinct administrator recipients. It exits 1 if a file is missing or cannot be read, a path follows a symbolic link, or its key holders differ from the declaration.
 
 Use `--document` to render one of the private YAML mappings declared under `variableDocuments`. Each key is the destination relative to the consumer's inventory or chezmoi source. The tool writes to standard output. Run it from a private workspace when the site contains real data.
+
+## Exit codes
+
+Every command uses the same codes (`ToolExitCodes` in SharedKernel.Processes):
+
+| Code | Meaning |
+| --- | --- |
+| 0 | The command did what was asked, and everything it checked holds. `plan` exits 0 whatever it lists, unless its section says otherwise. |
+| 1 | The answer is no: the target differs from the declaration, also after an `apply`, or a check failed. Also an invalid command line, an interrupted command and an unexpected error. |
+| 2 | There is no answer. Either the request was refused (an invalid declaration or input, a missing credential or program, an account with the wrong name or rights, a guard), or the target did not answer or gave an answer that the command does not understand. After an `apply`, code 2 alone does not say whether something changed; the message does. |
+
+A command that checks several things prints one line for each: `OK` on standard output, and on standard error `FAIL` for a wrong answer or `UNPROVEN` for a missing one. It runs every check and exits with the highest code, so exit 1 means that everything could be judged.
 
 ## Site declarations
 
@@ -145,7 +157,7 @@ A VictoriaMetrics service can declare an `observations` mapping from names to Me
 inventory metrics read --site samples/homelab/apphost/telemetry.yaml --service timeseries
 ```
 
-Each JSON entry contains the value and the source sample’s Unix timestamp in seconds. Exit code 0 means every reading has one matching series. Exit code 2 includes a `null` entry for each missing, ambiguous or non-finite reading. Exit code 1 reports a site or query failure. The caller decides how old a sample may be for its operation.
+Each JSON entry contains the value and the source sample’s Unix timestamp in seconds. Exit code 0 means every reading has one matching series. Exit code 2 means that a reading is missing; with JSON on standard output, each missing, ambiguous or non-finite reading is a `null` entry, and without it the site or a query failed. The caller decides how old a sample may be for its operation.
 
 To assess health, declare `assessment.maxAgeSeconds`, `futureToleranceSeconds` and a `signals` mapping on the service. Each required name selects a declared observation. Its rule pairs a domain (`finite`, `nonnegative` or `binary`) with one comparison (`equal`, `below` or `atLeast`). The time bounds include both endpoints. In the sample site, a fresh queue depth of 12 is unhealthy.
 
@@ -153,7 +165,7 @@ To assess health, declare `assessment.maxAgeSeconds`, `futureToleranceSeconds` a
 inventory metrics assess --site samples/homelab/apphost/telemetry.yaml --service timeseries
 ```
 
-The JSON report includes each required signal and the overall health. Exit code 0 means all required signals are healthy. Exit code 1 accompanies an unhealthy report or a site or query error on standard error. Exit code 2 means at least one required signal lacks timely, admissible evidence. A value outside its declared domain appears as `Invalid` in the signal report and makes the overall health `Unknown`.
+The JSON report includes each required signal and the overall health. Exit code 0 means all required signals are healthy. Exit code 1 accompanies an unhealthy report. Exit code 2 means at least one required signal lacks timely, admissible evidence, or the site or a query failed with a diagnostic on standard error. A value outside its declared domain appears as `Invalid` in the signal report and makes the overall health `Unknown`.
 
 Apply takes a local snapshot of the declared encrypted files, checks the complete recipient sets and decrypts the selected values with SOPS. The pinned SSH connection carries password bytes through standard input. A reopened descriptor in guest tmpfs supplies the dotenv data to Compose. Docker stores the resulting service environment in its daemon state. Restrict access to that daemon and its data.
 
@@ -187,7 +199,7 @@ inventory monitoring verify --site samples/homelab/apphost/monitoring.yaml --pai
 
 The operator makes nine anonymous application requests. It verifies the primary authorization redirect, primary and standby ntfy health, primary direct Gatus health and protected statuses, standby Gatus health and its protected browser response, and the refusal of a fixed canary notification on each declared topic. The standby browser challenge must carry each required error header and omit each forbidden header. An accepted canary reaches the managed topic and the command reports a failure.
 
-Health checks follow up to ten same-origin redirects. The browser challenge, the status listing and the publication checks inspect the response from the declared endpoint. Each operation has its own deadline. A mismatch or unavailable application produces a failing exit code after the remaining checks run.
+Health checks follow up to ten same-origin redirects. The browser challenge, the status listing and the publication checks inspect the response from the declared endpoint. Each operation has its own deadline. A mismatch is a `FAIL` and an application that does not answer is `UNPROVEN`; the remaining checks still run.
 
 ### Push the recovery heartbeat
 
@@ -204,7 +216,7 @@ address: 192.0.2.33    # optional: connect here instead of resolving the host
 
 The token comes only from the environment variable `tokenRef` names, must be 32 to 256 characters of letters, digits and `._~+/=-`, and is sent only in the `Authorization` header of an empty POST. It is never printed and never part of a URL. A service that is not listed sends nothing. `address` dials that address while the certificate and SNI are still checked against the host, which binds the push to a surviving ingress without DNS. Redirects and proxies are never followed, and the request has a ten second deadline.
 
-The output is one JSON line, `{"Ok":true,"ObservedAt":<unix seconds>}` or `{"Ok":false,"ObservedAt":...,"Error":"delivery_unproven"}`, and no raw error text is printed. The exit code reports delivery only: 0 when Gatus answered 2xx, 1 when delivery is not proven. A delivered `--result failure` therefore exits 0.
+The output is one JSON line, `{"Ok":true,"ObservedAt":<unix seconds>}` or `{"Ok":false,"ObservedAt":...,"Error":"delivery_unproven"}`, and no raw error text is printed. The exit code reports delivery only: 0 when Gatus answered 2xx, 2 when delivery is not proven. A delivered `--result failure` therefore exits 0.
 
 ## Verify ntfy devices
 
@@ -236,10 +248,10 @@ For each server a device reads from, the tool reads `/v1/account` and requires t
 
 - `401`: the user does not exist or the credential is rejected. ntfy answers both the same way, and a device that changed its own password lands here too.
 - `403`: authenticated, but without a read grant on the topic.
-- `429`: ntfy is rate-limiting authentication failures, so the answer is unknown, not healthy.
-- No answer within the deadline, or a failed connection, is a failure. Redirects are never followed, so a credential is not forwarded.
+- `429`: ntfy is rate-limiting authentication failures, so the answer is unknown (`UNPROVEN`), not healthy.
+- No answer within the deadline, a failed connection and any other status are `UNPROVEN`. Redirects are never followed, so a credential is not forwarded.
 
-A password variable that is not set is reported for its device without a request, and the remaining devices still run. Each response is read within 64 KiB and each request has its own `--timeout` deadline. Output is one `OK` line per proven subject on standard output and one `FAIL` line per finding on standard error. The exit code is 1 when anything is not proven.
+A password variable that is not set is `UNPROVEN` for its device without a request, and the remaining devices still run. Each response is read within 64 KiB and each request has its own `--timeout` deadline. Output is one `OK` line per proven subject on standard output and one `FAIL` or `UNPROVEN` line per finding on standard error.
 
 The command does not prove that a device cannot publish, and it does not enumerate undeclared users; both need the server's own CLI or an administrator credential. It does not read the server's databases.
 
@@ -253,7 +265,7 @@ Each declared device signs in as a named ntfy user whose role is `user` and who 
 
 The database is opened read-only and immutable with Microsoft.Data.Sqlite, so SQLite creates no `-wal` or `-shm` file beside it and never recovers a journal, and the tool never writes to the directory. Every statement is a fixed string; no table or column name comes from the file. The file must be a regular file of at most 256 MiB, and a link is refused. Password hashes are measured with `length()` in SQLite and never read, and the output names only declared devices and the topic.
 
-It refuses to call a restore: an absent or zero-byte file (`restic restore --include` exits 0 having written nothing when the path or tag matches no snapshot); a file that SQLite cannot read or whose `PRAGMA integrity_check` is not `ok`; a database without the `user` and `user_access` tables; a declared device that is absent, tombstoned (`user.deleted` is set), or whose password hash is shorter than 20 characters; a device that is not an `admin` and has no read grant on the topic, because ntfy runs deny-all; a declaration in which no device reads the topic, because the check would then assert nothing; and a non-empty `-wal` file beside the database, because the main file alone is then stale and may lack committed changes. Success prints `OK 2 device user(s) restored with a read grant on alerts: phone-one, tablet-one (4 user(s) in the database)`; every finding is a `FAIL` line on standard error and the exit code is 1.
+It refuses to call a restore: an absent or zero-byte file (`restic restore --include` exits 0 having written nothing when the path or tag matches no snapshot); a file that SQLite cannot read or whose `PRAGMA integrity_check` is not `ok`; a database without the `user` and `user_access` tables; a declared device that is absent, tombstoned (`user.deleted` is set), or whose password hash is shorter than 20 characters; a device that is not an `admin` and has no read grant on the topic, because ntfy runs deny-all; and a non-empty `-wal` file beside the database, because the main file alone is then stale and may lack committed changes. Success prints `OK 2 device user(s) restored with a read grant on alerts: phone-one, tablet-one (4 user(s) in the database)`; every finding is a `FAIL` line on standard error and the exit code is 1. A declaration in which no device reads the topic is refused with exit 2, because the check would assert nothing.
 
 ## Verify a restored Jellyfin backup
 
@@ -286,7 +298,7 @@ The smoke only reads: anonymous `GET` requests, and per account `PROPFIND` at de
 
 ## Verify an offline Syncthing restore
 
-Run `inventory syncthing verify-restore --config-dir /private/restored-config --expect-device-id "$known_device" --expect-folder photos --expect-folder archive` on the host that holds the quiesced restored directory. Obtain the device ID and folder expectations independently from the paired peers or retained site declarations. The device ID is given in Syncthing's native form, eight dash-separated groups of seven upper-case characters; any other spelling is refused before anything is read. Each expected folder can identify a native folder by ID, label or path. The command checks that `cert.pem` matches `key.pem`, that the certificate derives the expected Syncthing ID, and that `config.xml` registers the device and contains every expected folder. On success it prints the total number of native folders as JSON, for example `{"folders":3}`. A failed verification exits 1 and omits the identity, filenames and folder names from the diagnostic.
+Run `inventory syncthing verify-restore --config-dir /private/restored-config --expect-device-id "$known_device" --expect-folder photos --expect-folder archive` on the host that holds the quiesced restored directory. Obtain the device ID and folder expectations independently from the paired peers or retained site declarations. The device ID is given in Syncthing's native form, eight dash-separated groups of seven upper-case characters; any other spelling is refused before anything is read. Each expected folder can identify a native folder by ID, label or path. The command checks that `cert.pem` matches `key.pem`, that the certificate derives the expected Syncthing ID, and that `config.xml` registers the device and contains every expected folder. On success it prints the total number of native folders as JSON, for example `{"folders":3}`. A device ID in another spelling exits 2. A failed verification, which includes a missing or unreadable file, exits 1 and omits the identity, filenames and folder names from the diagnostic.
 
 For a Linux x64 restore host without a managed runtime, build the standalone operator from a reviewed checkout with `dotnet publish tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj -c Release -r linux-x64 -p:PublishProfile=Native`. Keep the executable on the host that owns the restored tree. The verifier reads PEM files up to 64 KiB each and native XML up to 1 MiB from physical directory and file paths.
 
@@ -308,7 +320,7 @@ inventory metrics dashboards --site samples/homelab/dashboards/site.yaml
 
 Run `inventory metrics archives --site samples/homelab/archive-health/site.yaml` to check a scheduled collection or manual export. Each archive source declares its native age and item-count queries, a query lookback, and its maximum age. An optional third query measures how much later an unfinished attempt began. The roster references a versioned YAML enablement flag or a collection of named members with individual flags. The example uses a two-day check for each enabled nightly archive and a separate 45-day check for a monthly export.
 
-The command returns 0 when all enabled archives have fresh, nonempty readback. A stale, missing, empty or interrupted archive returns 1. An unavailable store or ambiguous, invalid or non-finite readback returns 2. Disabled sources produce no requests.
+The command returns 0 when all enabled archives have fresh, nonempty readback. A stale, missing, empty or interrupted archive returns 1. An unreadable roster, an unavailable store or ambiguous, invalid or non-finite readback returns 2. Disabled sources produce no requests.
 
 `metrics dashboards` reads each provisioned Grafana JSON file under the declared
 `dashboards.directory`. It evaluates each target against the site's VictoriaMetrics
@@ -316,15 +328,15 @@ store with the board's lookback and the reviewed scraper's interval. Declare
 temporarily empty targets under `emptyUntilPopulated` and event-only targets
 under `quietWhenHealthy`. Each entry names its board, title, original expression
 and reason. A temporarily empty target returning data prompts removal of its
-exception. Exit 1 reports a target or configuration failure. Exit 2 reports
-missing evidence from the store.
+exception. Exit 1 reports a failed target or exception. Exit 2 reports an
+invalid declaration or missing evidence from the store.
 
 `metrics alerts` reads remote-written `ALERTS` and, for the human-readable
 report, independently queries `rules.evaluatorQuery` before explaining each
 alert from the mounted YAML. `metrics rules` reads `rules.directory` beneath
 the site file's directory or an explicit `--root` and can run offline. `--name`
-filters both rule output formats. A refused query exits 1 with `REJECTED`.
-An unavailable store or unreadable native result exits 2 with `UNPROVEN`.
+filters both rule output formats. Both a refused query (`REJECTED`)
+and an unavailable store or unreadable native result (`UNPROVEN`) exit 2.
 
 ## Check a site's secrets without a key
 
@@ -332,7 +344,7 @@ None of these commands decrypts anything, reads a key or prints a value. They na
 
 ### Verify that stores are still encrypted
 
-`inventory secrets files verify --site secrets.yml` finds every file under the declared roots that ends in a declared suffix and asks `sops filestatus` (found on `PATH`) whether it is encrypted. It exits 0 only when every store is proven encrypted. A store that is plaintext, a store that sops cannot read, an answer that is not exactly `{"encrypted":true|false}`, a missing `sops`, an unreadable directory, a symbolic-link root and a declaration that finds no store are all exit 1: a check that cannot ask never answers encrypted. Output is `OK <path>` or `FAIL <path>: <reason>`, never any sops output.
+`inventory secrets files verify --site secrets.yml` finds every file under the declared roots that ends in a declared suffix and asks `sops filestatus` (found on `PATH`) whether it is encrypted. It exits 0 only when every store is proven encrypted. A store that is plaintext is a `FAIL` (exit 1). A store that sops cannot read, an answer that is not exactly `{"encrypted":true|false}`, a missing `sops`, an unreadable directory, a symbolic-link root and a declaration that finds no store are `UNPROVEN` (exit 2): a check that cannot ask never answers encrypted. Output is `OK <path>`, `FAIL <path>: <reason>` or `UNPROVEN <path>: <reason>`, never any sops output.
 
 ```yaml
 version: 1
@@ -379,11 +391,11 @@ document:
               when: {ref: onPaper}
 ```
 
-Conditions are `truthy`, `notFalse`, `all`, `any`, `not` and `ref`. A missing marker, a required field that is empty and an unknown key are exit 1.
+Conditions are `truthy`, `notFalse`, `all`, `any`, `not` and `ref`. A missing marker, a required field that is empty and an unknown key are exit 2.
 
 ### Plan and report an alert drill
 
-`inventory metrics drill plan --site drill.yml [--at 2026-09-01T12:00] [--refuse-outside-window]` prints clock times for a drill: when the source stops, when it must come back, the latest start that still fits the window, and a verdict. It changes nothing. `inventory metrics drill report --site drill.yml --window 12h [--timeout 10]` reads, over the required `--window` lookback (which has to reach back past the start of the drill), a VictoriaMetrics instant query of `ALERTS` and prints whether the drilled alert reached firing, what else fired, and, when declared, notifications sent and failed. A store that cannot be read exits 2 (`UNPROVEN`); a refused plan or invalid declaration exits 1.
+`inventory metrics drill plan --site drill.yml [--at 2026-09-01T12:00] [--refuse-outside-window]` prints clock times for a drill: when the source stops, when it must come back, the latest start that still fits the window, and a verdict. It changes nothing. `inventory metrics drill report --site drill.yml --window 12h [--timeout 10]` reads, over the required `--window` lookback (which has to reach back past the start of the drill), a VictoriaMetrics instant query of `ALERTS` and prints whether the drilled alert reached firing, what else fired, and, when declared, notifications sent and failed. A store that cannot be read (`UNPROVEN`) and an invalid declaration exit 2; a plan that `--refuse-outside-window` refuses exits 1.
 
 ```yaml
 version: 1
@@ -409,11 +421,11 @@ prefix: apply_lane                  # the metric name every series starts with
 
 The series are `<prefix>_last_run_timestamp_seconds{lane}`, `<prefix>_last_success_timestamp_seconds{lane}` and `<prefix>_exit_code{lane}`, each stamped with the run's time in milliseconds. A failed run moves the last run and the exit code but keeps the last success, which is 0 for a lane that never worked, so a lane that fails every night and a lane nobody runs read differently. With `-- ansible-playbook ...` the lane is the playbook's stem and a check run (`--check`, `-C`, `--syntax-check`, `--list-tasks`, `--list-hosts`) or another program records nothing; arguments are matched one by one, so an extra-var value of `--check` does not silence a live apply. A lane is 1 to 64 letters, digits, `-`, `_` and `.` starting with a letter or digit, and the exit code is 0 to 255; anything else is refused before the state or the store is touched, so no value can break out of a label.
 
-The state file is replaced atomically and is readable only by its owner on Unix. The command runs after the apply it describes and never changes that apply's result: a store that cannot be reached, refuses the body or is slow leaves the exit code 0, prints a `NOTE` that names the reason but not the URL, and the state file is written either way. Exit 1 is reserved for a declaration, lane or exit code that cannot be trusted and for a state file that cannot be written.
+The state file is replaced atomically and is readable only by its owner on Unix. The command runs after the apply it describes and never changes that apply's result: a store that cannot be reached, refuses the body or is slow leaves the exit code 0, prints a `NOTE` that names the reason but not the URL, and the state file is written either way. Exit 2 is reserved for a declaration, lane or exit code that cannot be trusted and for a state file that cannot be written.
 
 ## Resolve TrueNAS pool discovery
 
-Use `inventory storage resolve-pools --input snapshot.json` to reconcile a declaration with observations from the selected appliance. Use `--input -` to stream private inventory on standard input. The command accepts up to 8 MiB of UTF-8 JSON. It writes one JSON document after every pool has resolved successfully. A diagnostic and exit code 1 indicate that the snapshot needs review.
+Use `inventory storage resolve-pools --input snapshot.json` to reconcile a declaration with observations from the selected appliance. Use `--input -` to stream private inventory on standard input. The command accepts up to 8 MiB of UTF-8 JSON. It writes one JSON document after every pool has resolved successfully. A diagnostic and exit code 2 indicate that the snapshot needs review.
 
 Read the boot devices with `boot.get_disks` and supply its nonempty result under `bootDisks`. Request `disk.query` with `extra.pools` set to `true` and include `pool` in the selected fields. Each selected disk needs an explicit pool name or JSON null. Boot devices and disks reserved by another active pool are rejected, including spares.
 
@@ -610,7 +622,7 @@ The delete that leaves the other locations alone goes through the appliance's Su
 1. Run `restore verify`, then `restore confirm` without `--remove-drill-copy`, and check that the backup is listed at both the local storage and the other location.
 2. Run `restore confirm --remove-drill-copy` and expect exit 0 with a line that names the locations still holding the backup.
 3. Check independently that the other location still has its file and that the local copy is gone.
-4. Repeat with a sign-in that is not an administrator and expect exit 1, no retry and nothing deleted anywhere.
+4. Repeat with a sign-in that is not an administrator and expect exit 2, no retry and nothing deleted anywhere.
 
 ## Govern a Forgejo instance
 
@@ -689,7 +701,7 @@ Access:
 - People in the team who are not declared are reported and never removed. `apply` adds the missing people, then reads again and requires a match.
 - `keys` declares SSH public keys per login; the person need not be in `admins`. A key is identified by its type and base64 body, never by its comment. `plan` and `verify` report a declared key that the account lacks as `DRIFT`; `apply` adds it under the first word of its comment as title, or `<login>-declared`, then reads the keys again and requires a match.
 - A person with no account yet is reported as `declared ssh keys wait for first login` and is not an error. A live key of a declared person that is not declared is reported and never removed.
-- A key that another account already holds is not detected in advance. Forgejo refuses to add it, `apply` prints `FAIL`, exits 1 and stops, and nothing is moved or removed.
+- A key that another account already holds is not detected in advance. Forgejo refuses to add it, `apply` prints `REFUSED`, exits 2 and stops, and nothing is moved or removed.
 - Keys are validated before any request: one line, a type starting `ssh-`, `ecdsa-` or `sk-`, a base64 body, and an optional comment word of at most 128 characters. A person or key body may be declared only once.
 
 ### Actions runners of a Forgejo instance
@@ -713,14 +725,14 @@ runners:
 Mint:
 
 - `mint --site f.yml --owner acme --name ci --output ci.token` is not idempotent. It deletes every earlier runner row of that owner and name, registers a new one and writes the registration token to `--output`. The output must be a new file in an existing directory; it is created owner-only, never replaced, and checked before any request. The token is never printed, never put in a URL and never kept anywhere else. The uuid, which identifies the registration, is printed so that it can be recorded with the runner's own configuration.
-- Re-registering disconnects the daemon, so `mint` refuses (exit 1, before any request) on a host named under `refuseOnHosts` and when `CI`, `GITEA_ACTIONS` or `GITHUB_ACTIONS` is set: that process would be the job that the daemon is running.
+- Re-registering disconnects the daemon, so `mint` refuses (exit 2, before any request) on a host named under `refuseOnHosts` and when `CI`, `GITEA_ACTIONS` or `GITHUB_ACTIONS` is set: that process would be the job that the daemon is running.
 - A user registration cannot be minted by an administrator, because the call registers whoever is authenticated. The tool creates a token named `runner-register` for that user with the single scope `write:user`, registers with it, and deletes it again whether or not the mint worked. A token that cannot be deleted is named and fails the run.
 - The earlier row is deleted first, so a registration that then fails leaves no runner under that name; the failure says so. Run the mint again.
 
 Queue:
 
 - `queue --site f.yml [--refuse-if-busy]` lists the jobs that the instance reports as waiting or running anywhere, not only for one owner, because work arrives through every registration. An empty list prints `OK` and exits 0. Without the flag a queue is news and the exit code is 0; with it, any job prints `REFUSING` and exits 1, so a caller stops before it stops a runner.
-- An answer that cannot be read (HTTP error, wrong token, a shape that is not a list of jobs) exits 1 in both modes and is never read as idle. Forgejo answers JSON `null` for an empty queue; that, and only that, means idle.
+- An answer that cannot be read (HTTP error, wrong token, a shape that is not a list of jobs) exits 2 in both modes and is never read as idle. Forgejo answers JSON `null` for an empty queue; that, and only that, means idle.
 
 Verify:
 
@@ -753,8 +765,8 @@ Only `version` and `server` are required. The declaration names environment vari
 - The sign-in page must answer 200, offer `/user/oauth2/<source>` when `oidc` is declared, and not link `/user/sign_up`. When the page was not served, the absence of registration is reported unproven, not passed.
 - With `metricsRequireBearer`, an anonymous request to `/metrics` must answer 401. An anonymous 200 means the token is empty.
 - OIDC half, with `oidc` declared: the provider's discovery document must be the declared provider's, as for Authentik, and the client credential is proven by a token request with a deliberately invalid code. `invalid_grant` passes, because the provider checks the client first, and `invalid_client` fails as the sign-in failure a person would see. A 200, a redirect or any other answer is unproven. The secret goes only to the declared provider origin.
-- With the provider down the OIDC half fails by name and is not skipped: the discovery check and the credential check each print a `FAIL` line, and the checks above and below still run.
-- Break-glass: `GET /api/v1/user` with HTTP Basic must answer 200 as the declared login. A 401 or 403 is reported as rejected with both readings, a changed password or two-factor authentication enabled on the account. Any other answer, including a redirect, is unproven. The read creates no token and no session.
+- With the provider down the OIDC half fails by name and is not skipped: the discovery check and the credential check each print their own line, and the checks above and below still run.
+- Break-glass: `GET /api/v1/user` with HTTP Basic must answer 200 as the declared login. A 401 or 403 is a `FAIL` with both readings, a changed password or two-factor authentication enabled on the account. Any other answer, including a redirect, is unproven. The read creates no token and no session.
 - Every request is a GET except the one token request. The output never contains a password or a secret.
 - Metrics store proofs, with `storeProofs` declared: see "Metrics store proofs" at the end of the Authentik smoke section; the section is the same.
 
@@ -815,7 +827,7 @@ Every key is checked exactly. Which settings and values to converge is site poli
 
 Administrator and settings:
 
-- `plan` and `verify` only read. On a fresh instance they report that the administrator does not exist (`plan` exits 0, `verify` exits 1) and never create it. Otherwise they sign in, list differences as `PENDING` (plan) or `DRIFT` (verify) lines and end the session. An instance that already has an administrator with another identity or password is never changed: sign-in is refused, nothing is written and the command exits 1.
+- `plan` and `verify` only read. On a fresh instance they report that the administrator does not exist (`plan` exits 0, `verify` exits 1) and never create it. Otherwise they sign in, list differences as `PENDING` (plan) or `DRIFT` (verify) lines and end the session. An instance that already has an administrator with another identity or password is never changed: sign-in is refused, nothing is written and the command exits 2.
 - `apply` creates the first administrator only when the instance reports that none exists (Immich allows this once), signs in, sets the display name, makes each declared person an administrator once their account exists, merges the declared values into the live settings document, reads everything again and requires a match. Settings are merged, never replaced: keys the declaration does not mention, for example `storageTemplate.hashVerificationEnabled`, are kept.
 - A declared person who has no account yet is not drift: accounts appear on first single sign-on login, so that converges late.
 - The local password sign-in form stays on. Immich has one global switch for it and the break-glass administrator signs in with it, so the tool always converges `passwordLogin.enabled: true` and refuses a declaration that sets it false.
@@ -837,7 +849,7 @@ Import (`photos import --site s.yml --source folder [--execute]`):
 - No code path deletes, moves, renames or modifies a source file; there is no delete option. Files are opened read-only and streamed.
 - Only files whose checksum the server does not hold are uploaded, once per distinct checksum, so a repeated or resumed import uploads nothing that already landed. A file held only in the server's trash fails the run and is named.
 - The proof is the server's answer, not the upload's status: afterwards every file's checksum must come back as present, and an upload that created assets while the server's asset count did not grow is a failure (an import into the wrong account looks exactly like that).
-- The login session is ended on every path out, including an interrupted run (exit 130; run the same command again to resume).
+- The login session is ended on every path out, including an interrupted run (exit 1; run the same command again to resume).
 
 ### Minimum privilege
 
@@ -954,8 +966,8 @@ breakGlass:
 - Forward authentication: an anonymous request to each declared host must answer 302 to this server's authorization endpoint.
 - Discovery: each application's document must answer 200 as JSON with an `issuer` equal to the declared issuer and an authorization endpoint, token endpoint and signing key set on the declared origin.
 - Authorization: one real `response_type=code` request per application. It passes only when Authentik redirects to the login flow, or to the exact registered callback with a code and the original state. An `error` in the query or in the fragment fails, and so does any other answer. No redirect is followed.
-- Break-glass: the password goes through the real flow executor, the way the browser submits it, and passing means Authentik moved past the password stage. A second factor is never answered, because that would spend a printed code. When the flow has no second factor and logs the account in, the tool checks the session identifies the account and then runs the invalidation flow to end it; if it cannot show that the session is gone, the check fails.
-- A finding starts with `REJECTED` when the service answered about the thing checked, and with `UNPROVEN` when the check could not run. Nothing unproven is reported healthy. Every request is a GET except the flow executor answers of the break-glass check. The output never contains the password, a cookie or a token.
+- Break-glass: the password goes through the real flow executor, the way the browser submits it, and passing means Authentik moved past the password stage. The account name and the password are each submitted at most once, and no request leaves the declared origin. A second factor is never answered, because that would spend a printed code. When the flow has no second factor and logs the account in, the session must identify the account. A session that the check opened is ended through the invalidation flow; if it cannot be shown to be gone, the check fails. `recovery verify` walks the same flow and also answers the authenticator.
+- A finding is a `FAIL` when the service answered about the thing checked, and `UNPROVEN` when the check could not run. Nothing unproven is reported healthy. Every request is a GET except the flow executor answers of the break-glass check. The output never contains the password, a cookie or a token.
 
 #### Metrics store proofs
 
@@ -978,7 +990,7 @@ storeProofs:
 
 `store` is an HTTPS endpoint (plain HTTP only for a loopback address) with an optional base path, no credentials, query or fragment. `bearerRef` is optional and names the environment variable that holds a bearer credential; it is sent only to the store. Each query has a unique `name`, an instant `query`, an `expect` of one operator (`==`, `!=`, `>=`, `<=`, `>`, `<`) and a finite number (quote it, because a leading `>` is YAML syntax), and the `failure` text that the report adds when the proof fails. An absent section changes nothing. The whole section is validated before any credential is read or request is sent, and the questions are sent through the same read-only query client as `inventory metrics query`.
 
-Every series that a query returns must satisfy the comparison. A query that returns no series proves nothing and fails; so does an answer that is not a vector or scalar of numbers, and `NaN` satisfies no comparison. A store that answers an error status, such as 401 for a wrong bearer, or does not answer within `--timeout` leaves the proof unproven, and once the store cannot be reached the remaining queries are reported unproven without being asked. An unset, placeholder or malformed bearer variable runs no proof. The output never contains the credential.
+Every series that a query returns must satisfy the comparison. A query that returns no series proves nothing and is `UNPROVEN`; so is an answer that is not a vector or scalar of numbers, and `NaN` satisfies no comparison. A store that answers an error status, such as 401 for a wrong bearer, or does not answer within `--timeout` leaves the proof unproven, and once the store cannot be reached the remaining queries are reported unproven without being asked. An unset, placeholder or malformed bearer variable runs no proof. The output never contains the credential.
 
 ### Controller WebSocket sessions
 
@@ -1054,14 +1066,13 @@ links:
 - Certificates: the endpoint's certificate is read from one handshake. Whole days left (rounded down) below `minDays` fail, and the dates and days left are always printed; `warnDays` only warns. The certificate must cover `name`, and its chain must validate against the declared bundle or, without one, the system store; a chain from an undeclared issuer fails and says so. An expired certificate fails on its days and not on its chain, so each fault names one check. An endpoint that does not answer or does not speak TLS is unreachable and failed, never skipped.
 - Renewer log: a renewal job that crash-loops looks healthy from outside, and the certificate on disk keeps working until it expires. The last 200 lines of the declared log must hold a line with one of the declared `decisions` fragments (issued, renewed or not due) that no line with an `errors` fragment follows; both lists are required, because what a renewer writes is the site's own; an empty log, an error after the last decision and no decision at all are three distinct failures. A log that cannot be read leaves the renewer unproven.
 - Listeners: an `open` port must accept a connection and a `closed` port must not. A refusal is told apart from a missing answer, because a firewall that drops is not a port that is not listening: a closed port that does not answer passes with a note that it is filtered, and an open port that does not answer fails. Any other network failure leaves the port unproven and failed.
-- Census: with a `census` the host's own listing is judged. Loopback and tailnet sockets are skipped, a socket reachable from the segment must be in `declared` or `expected` (or `switched`), and an `expected` entry that nothing listens on is `stale`, because an allow-list that outlives its service forgives whatever binds that number next. A socket on `::` or a global IPv6 address is judged only against `expectedV6`, and it is always reported with when the edge was last attested. With `reach: true` the tool also connects to each census port, and a port that the census says is pinned to loopback or the tailnet but answers is `unpinned`. A segment port that does not answer is not a finding. An unreadable census exits with 2.
+- Census: with a `census` the host's own listing is judged. Loopback and tailnet sockets are skipped, a socket reachable from the segment must be in `declared` or `expected` (or `switched`), and an `expected` entry that nothing listens on is `stale`, because an allow-list that outlives its service forgives whatever binds that number next. A socket on `::` or a global IPv6 address is judged only against `expectedV6`, and it is always reported with when the edge was last attested. With `reach: true` the tool also connects to each census port, and a port that the census says is pinned to loopback or the tailnet but answers is `unpinned`. A segment port that does not answer is not a finding. An unreadable census exits 2.
 - Links: each link, and every redirect hop of it, must be a DNS name inside `domain` and never an IP address, because a wildcard certificate never covers an address. Redirects are inspected one GET at a time and never followed by the client; a chain longer than `maxHops` fails. A 4xx or 5xx answer carries no redirect to leave on and passes this check unless a `status` is declared. `status`, `redirectTo` and `marker` apply to the first answer, so an ingress error page that answers 200 does not read as the service. Links that differ only by a trailing slash are requested once.
 - Forced address: a link with `address` connects there for its first request and for every redirect hop that stays on the same host, while certificate validation, SNI and the `Host` header keep the link's name. This proves an ingress that DNS does not yet point at, or that is reached by another route, without editing a hosts file. The address must be a literal IPv4 or IPv6 address without a scope, and the printed verdict names it.
-- Exit codes: 0 when everything was proven, 1 when anything failed or could not be proven or the declaration is invalid, 2 when the census file cannot be read.
 
 ## Check access policy, app configuration and snapshot tasks
 
-Four commands judge what a site publishes and what it has configured against what it declares. They read files only: no network, no credential, no process. Each exits 0 when everything was proven and 1 when anything failed or an input cannot be trusted. The product, the names of the apps and the layout of the site's own files are site data, so the declaration names them and none is built in. Output carries paths of values and verdicts, never a configuration value. An address or a bind is printed only when it is an IP address, `*` or `localhost` with an optional port; a value read from a name that looks like a credential (it contains `password`, `secret`, `token`, `credential`, `private`, `auth` or `key`) is never printed.
+Four commands judge what a site publishes and what it has configured against what it declares. They read files only: no network, no credential, no process. Each exits 0 when everything was proven, 1 when anything failed and 2 when an input cannot be trusted. The product, the names of the apps and the layout of the site's own files are site data, so the declaration names them and none is built in. Output carries paths of values and verdicts, never a configuration value. An address or a bind is printed only when it is an IP address, `*` or `localhost` with an optional port; a value read from a name that looks like a credential (it contains `password`, `secret`, `token`, `credential`, `private`, `auth` or `key`) is never printed.
 
 Observed inputs are JSON written by the site's own adapter, in the shapes below. Declarations are version 1 YAML read up to 256 KiB, validated completely before any other file is read, with exact known names. Files that a declaration references are relative paths below its directory, at most 1 MiB, and symbolic links are not followed. Files named on the command line are at most 8 MiB and are not read through a symbolic link.
 
@@ -1163,7 +1174,7 @@ Decides the one safe action for a declared storage pool: `none`, `import` or `cr
 
 `pool.guid` (an unsigned decimal number as text or as a JSON integer) is the identity of the pool the site knows; it is optional. `pool.recreate` (default false) states that the pool with that identity is gone on purpose. The topology names `data` (required) and optionally `cache`, `log`, `special` and `dedup`; the vdev types are `stripe` (one disk), `mirror` (two or more), `raidz1` (two or more), `raidz2` (three or more) and `raidz3` (four or more), with `data` allowing all, `cache` only `stripe`, and `log`, `special` and `dedup` `stripe` or `mirror`. Each declared disk needs its `id` and `serial`; `model`, `device` and `subsystem` are compared when given. Every observed disk reports `id`, `device` (with or without `/dev/`), `serial`, `system` (true for boot or system data) and `pool` (the pool it belongs to or carries a label of, or an explicit `null` for a blank disk); `model` and `subsystem` are optional. Each imported pool reports `name`, `guid` and `vdevs` by class with the `type` and whole-disk `disks` of every vdev. Each importable pool reports `name`, `guid` and the `disks` it sits on. `pools`, `importable` and `disks` must be present, because a missing observation must not read as an empty one. Unknown members are refused everywhere.
 
-The output is one JSON line: `version`, `pool`, `action`, `reason`, `guid` (for `none` and `import`) and `topology`, which lists all five classes in a fixed order and each vdev's disks as `id`, `device` and `serial` in declaration order. A `create` carries the exact disks to write; the site translates the lower-case vdev types to its appliance. A refusal prints `Invalid pool plan input: <reason>` to standard error, prints nothing to standard output and exits 1.
+The output is one JSON line: `version`, `pool`, `action`, `reason`, `guid` (for `none` and `import`) and `topology`, which lists all five classes in a fixed order and each vdev's disks as `id`, `device` and `serial` in declaration order. A `create` carries the exact disks to write; the site translates the lower-case vdev types to its appliance. A refusal prints `Invalid pool plan input: <reason>` to standard error, prints nothing to standard output and exits 2.
 
 The decision: an imported pool of the declared name needs nothing when its GUID equals the declared one (if declared) and its vdev types and members equal the declaration, in any order; any other difference is refused. A pool that exists only as an importable pool is imported, and only when the declaration names its GUID, an importable pool with that name and GUID exists, and it sits on exactly the declared disks. Otherwise the pool is created, only when every declared disk is blank (`pool` null). A declared `guid` with no imported or importable pool is refused unless `recreate` is true, because an identity that vanished is more often a missing disk or a failed discovery than a rebuild.
 
@@ -1195,9 +1206,9 @@ names:                         # subject alternative names: one to sixteen DNS n
 days: 3650                     # 1 to 3650; counted from the moment of minting
 ```
 
-- Mint: the declaration is validated first. Without `--rotate` the command refuses, exits 1 and touches nothing when `server.crt` or `server.key` already exists, because replacing the pair strands every standby that pins the old certificate until it is re-seeded. With `--rotate` both halves are replaced. The pair is generated in memory and checked there (the certificate's public key must be the key's) before anything is written; then the certificate is written first and the private key last, each atomically and owner-only on Unix (the directory is created owner-only too), and the written files are proven by the same checks as `verify`. The files are not encrypted: encrypting or staging them is left to the site. Nothing printed holds key material or a path.
+- Mint: the declaration is validated first. Without `--rotate` the command refuses, exits 2 and touches nothing when `server.crt` or `server.key` already exists, because replacing the pair strands every standby that pins the old certificate until it is re-seeded. With `--rotate` both halves are replaced. The pair is generated in memory and checked there (the certificate's public key must be the key's) before anything is written; then the certificate is written first and the private key last, each atomically and owner-only on Unix (the directory is created owner-only too), and the written files are proven by the same checks as `verify`. The files are not encrypted: encrypting or staging them is left to the site. Nothing printed holds key material or a path.
 - Verify: `server.key` and `server.crt` must both be present, non-empty and readable (a missing half is named: a half-entered pair strands every standby), symbolic links are not followed, and files are at most 1 MiB. On Unix the key must be owner-only. The certificate's public key must be the private key's (EC or RSA, unencrypted PEM). Then the validity window, every declared name in the subject alternative name, and that the certificate verifies under its own key and validates as its own pinned root, as a standby that uses it as `sslrootcert` does. A failed match ends the run, because nothing else can then be claimed.
-- Exit codes: 0 when everything was proven, 1 for any failure, refusal or invalid declaration.
+- Exit codes: 0 when everything was proven, 1 for a failed check or a mint that did not complete, 2 for a refusal or an invalid declaration.
 
 ## Container image pins, published images and parity
 
@@ -1243,7 +1254,7 @@ parity:
 ```
 
 - Pin rule: a reference is pinned when it names an exact version tag and a lowercase `sha256:` digest of 64 hexadecimal digits. A tag without a digest, a digest without a tag, a floating tag (`latest`, `main`, `master`, `stable`, `edge`, `develop`), a bare major (`17`), a suffix with no version (`trixie`), a base-OS version in place of the software's (`9-alpine3.22`) and a tag built from a variable all fail, also beside a valid digest. The leading version component needs a dot (`18.4-alpine`, `v0.20.1`); a repository listed under `exceptions`, with its reason, needs a dotted version anywhere in the tag.
-- `pins verify` asks each tag once for the digest it serves and prints `OK`, or `FAIL` with `TAG`, `UNPINNED` (naming the served digest), `DRIFT` (naming both digests), `GONE` (the registry answered 404 or 410), `DENIED` (it answered 401 or 403: the anonymous reader may not see the repository, which says nothing about the tag), `UNREACHABLE` or `UNUSABLE` (a success without a digest, or any other status). `--offline` judges only the rule and conflicts and opens no connection. One image (repository and tag) that carries different digests in different places fails with `CONFLICT`, naming each place, even when each place is well formed alone. A walk that finds no reference, an empty tree and an unreadable source fail instead of passing quietly. Exit 1 on any failure or an invalid declaration, otherwise 0.
+- `pins verify` asks each tag once for the digest it serves and prints `OK`; `FAIL` with `TAG`, `UNPINNED` (naming the served digest), `DRIFT` (naming both digests) or `GONE` (the registry answered 404 or 410); or `UNPROVEN` with `DENIED` (it answered 401 or 403: the anonymous reader may not see the repository, which says nothing about the tag), `UNREACHABLE` or `UNUSABLE` (a success without a digest, or any other status). `--offline` judges only the rule and conflicts and opens no connection. One image (repository and tag) that carries different digests in different places fails with `CONFLICT`, naming each place, even when each place is well formed alone. A walk that finds no reference, an empty tree and an unreadable source are `UNPROVEN` instead of passing quietly.
 - `pins update` is the only command that writes. It rewrites only the value of a reference in place (comments, ordering, quotes, line endings and a byte order mark stay, and the file keeps its permissions), writes the served digest for a reference that has none, never moves a tag, refuses a tag that is not an exact version, and refuses to overwrite a digest that differs (`DRIFT`) unless `--adopt-drift` is given after someone has looked. A file that changed since it was read is not overwritten.
 - The registry read is anonymous and a read only: `GET /v2/` to find out whether a bearer token is wanted, `GET` of the realm named by the `WWW-Authenticate` challenge with a pull scope, then `HEAD` of the manifest by tag. The `Accept` header names the index media types first, because without them a registry may answer with a per-architecture manifest whose digest is not what a pull of the tag resolves. The digest comes from `Docker-Content-Digest`, or from the (possibly weak) `ETag`, and must be a full `sha256:`; a success without one is `UNUSABLE`, never an empty match. Each request has its own `--timeout` (default 15 seconds), follows no redirect, and reads a bounded body (64 KiB for a token). A token realm must be `https` (`http` only on a loopback address) and carry no credential. Names are validated against the distribution grammar before any request. A token is never printed. A name without a host is Docker Hub, read from `registry-1.docker.io` under `library/`. A loopback registry is read over plain HTTP.
 - `published verify` re-reads the registry for each image of a record file and fails with `DRIFT` (both digests), `GONE` or `DENIED`, because a registry without immutable tags can replace what a tag serves without a word. A record that lists no image fails.
@@ -1522,7 +1533,7 @@ Every path is relative to the declaration's directory, at most 1 MiB, read witho
 
 `catalog portal` renders the dashboard services page: sections in catalog order, a tile per tiled service with a link built from its host label and the domain, and every value written as a YAML scalar by the YAML 1.1 scalar rules, which quote any text that would read back as another type (`yes`, `on`, `~`, `12`, a date). `catalog clients` renders the per-platform coverage table, the declared gaps, the planned services and every install route; where a service runs is read back out of `truenas_apps` and `standby_stacks`, and `+ standby` marks a service that also has a running stack on the standby machine. The catalog is refused when a platform that the audience holds has neither an app nor a gap, when a platform has both, when a gap does not open with the declared `acceptedMarker` or with `trackerMarker` and an issue number, when an install route is not one that the platform has (`play` is not one), when an app is deployed by neither file, and, with `portalCatalog`, when a live service is not published, a planned one is, or `reach` disagrees with the portal. `catalog interface` renders the domain, the resolvers of the DHCP scope and each declared endpoint with its URL and gate read from the portal catalog; a credential is a name (`sops_key` with `key` or `key_pattern`, `minted_token` with `mint`, or `ssh_key`), and anything that is not shaped like a name is refused.
 
-Without `--check` the command writes the file atomically and prints `wrote <path>` or `unchanged <path>`; it does not touch a file whose bytes already match. With `--check` it writes nothing, prints `OK <path> matches the declarations` and exits 0, or says that the file is stale or missing and exits 1. Output is UTF-8 with line feeds only and a final line feed on every platform, so a render is byte-identical wherever it runs. Exit code 1 reports an invalid declaration or input, an unreadable file, or drift.
+Without `--check` the command writes the file atomically and prints `wrote <path>` or `unchanged <path>`; it does not touch a file whose bytes already match. With `--check` it writes nothing, prints `OK <path> matches the declarations` and exits 0, or says that the file is stale or missing and exits 1. Output is UTF-8 with line feeds only and a final line feed on every platform, so a render is byte-identical wherever it runs. An invalid declaration or input and an unreadable file exit 2.
 
 ## Service placement
 
@@ -1556,7 +1567,7 @@ declared:
 
 The gates are applied top to bottom and the first that answers wins: a storage pin (`pin:...`), the radio pin (the appliance, but only when an add-on exists), the replication direction, recoverability (`essential`), the transcode pin (`ram:transcode`), sustained CPU work (`cpu`), an add-on that is automation-adjacent or secondary (`appliance`), a household-facing service (`ram:household`), and otherwise the general host (`default`). Only the transcode and household gates read the mode: with `constrained` they answer the general host, with `unconstrained` the storage host. The mode is data in the declaration; `--mode` overrides it for one run, even when the declared one is missing or misspelt. A fact that no gate reads, a value outside the vocabulary, a non-boolean flag, and facts that name different hosts at once (`cpu_heavy` beside `essential`, a pin or an appliance add-on; `household_facing` beside the radio pin or an appliance add-on; an add-on beside a storage pin) are refused for that row, because gate order alone would otherwise decide which fact goes unread. A row that is both `cpu_heavy` and `household_facing` is refused: split it in two.
 
-`check` reports one line per service in ordinal order: `ok`, `MOVE` (advice for a movable service, or a decided move that waits for its cutover), `HOLD` (only in `constrained`: a pending move or planned service whose unconstrained answer is still its decision waits for memory) or `FAIL` with the reason beneath. A `pending_move` is a failure once the declaration reaches the destination, on a planned service, and whenever its facts would not send the service there. Rows of facts that nothing declares are validated too, because a proposal must not carry contradictory facts; a row that is neither declared nor a `proposal` is stale. A facts name that YAML reads as a boolean, null or number (an unquoted `on`, `no`, `404`) fails its row: quote it. With `--json` the report is an indented array whose members have their keys in ordinal order. The exit code is 1 when any row fails, when the mode cannot be resolved, or when the declaration is invalid.
+`check` reports one line per service in ordinal order: `ok`, `MOVE` (advice for a movable service, or a decided move that waits for its cutover), `HOLD` (only in `constrained`: a pending move or planned service whose unconstrained answer is still its decision waits for memory) or `FAIL` with the reason beneath. A `pending_move` is a failure once the declaration reaches the destination, on a planned service, and whenever its facts would not send the service there. Rows of facts that nothing declares are validated too, because a proposal must not carry contradictory facts; a row that is neither declared nor a `proposal` is stale. A facts name that YAML reads as a boolean, null or number (an unquoted `on`, `no`, `404`) fails its row: quote it. With `--json` the report is an indented array whose members have their keys in ordinal order. The exit code is 1 when any row fails, and 2 when the mode cannot be resolved or the declaration is invalid.
 
 ## Firmware status
 
@@ -1582,7 +1593,7 @@ devices:
 
 A device has exactly five states, and the order is the design. `BEHIND` (a newer version is known) is the only call to action and prints first. `unknown` (nothing can say what it runs) comes next, because a device with no reader would otherwise disappear from the report and its absence look like health. `unchecked` is a version that was read with nothing to compare it against; knowing what runs is not knowing whether it is old. `stale` is a reading more than `staleAfterDays` before today. `ok` is a fresh reading that matches the newest known version. A device that is behind and also old is `BEHIND`. Rows are ordered by state, then device, then part, each ordinally; the reason of an `unknown` or `unchecked` device is printed beneath it, and a last line counts the states.
 
-The roster is validated completely before it is reported: `staleAfterDays` is required; every device needs `device`, `what`, `updatePath` and `reader`; `reader: none` needs `noReaderBecause`; a device without `running` needs `neverReadBecause`; a running version needs a date and `readBy` of `lane` or `human`. `--today` defaults to the system clock's date. The exit code is 0 when the report is written, even when devices are behind, unknown or stale, because the report is a sweep and not a gate; add `--fail-on-behind` to exit 1 when a device is known to be behind. An invalid roster or date exits 1.
+The roster is validated completely before it is reported: `staleAfterDays` is required; every device needs `device`, `what`, `updatePath` and `reader`; `reader: none` needs `noReaderBecause`; a device without `running` needs `neverReadBecause`; a running version needs a date and `readBy` of `lane` or `human`. `--today` defaults to the system clock's date. The exit code is 0 when the report is written, even when devices are behind, unknown or stale, because the report is a sweep and not a gate; add `--fail-on-behind` to exit 1 when a device is known to be behind. An invalid roster or date exits 2.
 
 ## Radicale restore verification
 
@@ -1658,7 +1669,7 @@ sso:
   slug: vaultwarden                  # the provider application whose discovery document is read
 ```
 
-Each check prints `OK` or `FAIL`, and a `FAIL` starts with `REJECTED` when the service answered about the thing checked or `UNPROVEN` when the check could not run. Nothing unproven is reported healthy, and every check runs even after another failed.
+Each check prints `OK`, `FAIL` when the service answered about the thing checked, or `UNPROVEN` when the check could not run. Nothing unproven is reported healthy, and every check runs even after another failed.
 
 - Alive: `GET /alive` must answer 200 itself. A redirect or an ingress error page is not a live vault.
 - Clickjacking guard: `GET /` must answer 200 with `X-Frame-Options: DENY`. The headers of an error page prove nothing, so a non-200 is `UNPROVEN`.
@@ -1670,7 +1681,7 @@ Each check prints `OK` or `FAIL`, and a `FAIL` starts with `REJECTED` when the s
 
 The one POST is `/identity/accounts/register/send-verification-email` with a fixed body for the unroutable address `smoke-probe@example.invalid`. It creates no account. Vaultwarden 1.37 answers 400 or 403 "Registration not allowed" when signups are off, and 2xx when they are on; any other answer is `UNPROVEN`. When signups are on and the server sends mail, that one request asks it to mail the unroutable address. Every other request is a GET.
 
-Vaultwarden 1.37 answers 404 on `/identity/accounts/register` whatever the setting says, so that path cannot tell open signups from closed; the probe above can. Exit code 0 means every check passed, 1 means anything failed or was unproven or the declaration is invalid.
+Vaultwarden 1.37 answers 404 on `/identity/accounts/register` whatever the setting says, so that path cannot tell open signups from closed; the probe above can.
 
 ## Recovery verification
 
@@ -1704,14 +1715,12 @@ vaultwarden:                     # optional section
 
 At least one section is required. The whole file is validated before a credential is read or a request is made. A variable that is unset or a placeholder is `UNPROVEN` by name and nothing is sent. No request leaves the declared origin: a redirect that points elsewhere is read but never requested.
 
-- Authentik sign-in: through the real flow executor, identification, password and the authenticator code; a stage that this check never answers (enrollment, consent) is `REJECTED`. The code is computed only after the next 30-second step has begun, because a code that an earlier run spent is refused as a replay, so a run can wait up to 30 seconds. The session must name the declared user. The session is ended through the default invalidation flow, and a session that survives is reported.
+- Authentik sign-in: through the real flow executor, identification, password and the authenticator code; a stage that this check never answers (enrollment, consent) is a `FAIL`. The code is computed only after the next 30-second step has begun, because a code that an earlier run spent is refused as a replay, so a run can wait up to 30 seconds. The session must name the declared user. The session is ended through the default invalidation flow, and a session that survives is reported.
 - Authentik exchange: discovery of the application (issuer and token endpoint on the declared origin), an authorization request that must end in a code on the exact registered callback with the original state, the token request with the client secret, the ID-token claims (nonce, expiry, audience, authorized party, issuer) and user info (same user and subject). The signature of the ID token is not verified, which OIDC Core 3.1.3.7 allows for a direct TLS token request.
 - Forward auth: with `forwardAuth`, the embedded outpost must answer 2xx for the protected origin and name the user in `X-Authentik-Username`.
 - Vaultwarden: the API key signs in (exactly one attempt, so a wrong key cannot lock the account), the profile is the declared email, the item exists, is the account's own and is not in the trash, its name and notes (and key, if any) are well-formed encrypted strings of type 2 (16-byte IV, whole blocks, 32-byte MAC), and the attachment is served with the recorded SHA-256 of its encrypted bytes (an attachment over 1 MiB is `UNPROVEN`). The master password is never used: the key derivation of a Vaultwarden account is Argon2id, which the platform cryptography does not provide, so nothing is decrypted.
 
 The POST requests are exactly these: the flow executor answers (`/api/v3/flows/executor/<flow>/`, identification, password, code), `/application/o/token/` (a form with the code and client secret), and `/identity/connect/token` of Vaultwarden (the API-key sign-in). Everything else is a GET. No output contains a password, secret, token, cookie, cipher text, identifier from the vault item or decrypted content.
-
-Exit codes: 0 when everything was proven, 1 when anything failed or was unproven or the declaration is invalid.
 
 ## Shared secrets in a Vaultwarden organization collection
 

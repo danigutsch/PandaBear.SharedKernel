@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -25,7 +26,7 @@ internal static class RecipientsOperation
             await EscapedOutput.Line(output, $"concern: {concern}", cancellationToken).ConfigureAwait(false);
         }
 
-        return SecretsExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     /// <summary>Checks the file of <paramref name="settings"/> against the first creation rule that matches it.</summary>
@@ -61,7 +62,7 @@ internal static class RecipientsOperation
         var verification = RecipientVerification.Compare(holders, rule);
         await Report(output, path.Value, verification, cancellationToken).ConfigureAwait(false);
         await EscapedOutput.Line(output, VerifyOperation.ProofNote, cancellationToken).ConfigureAwait(false);
-        var exit = verification.IsExact ? SecretsExitCodes.Success : SecretsExitCodes.Differences;
+        var exit = verification.IsExact ? ToolExitCodes.Success : ToolExitCodes.Failed;
         if (sops is null)
         {
             return exit;
@@ -75,7 +76,7 @@ internal static class RecipientsOperation
             var trial = await Trial(sops, absoluteFile, identity, cancellationToken).ConfigureAwait(false);
             var can = trial.Outcome == SopsTrialOutcome.Decrypted;
             holderDecrypted |= can;
-            exit = can ? exit : SecretsExitCodes.Differences;
+            exit = can ? exit : ToolExitCodes.Failed;
             await EscapedOutput.Line(output, $"{identity.Path}: {(can ? "can decrypt" : "cannot decrypt")}", cancellationToken).ConfigureAwait(false);
         }
 
@@ -89,7 +90,7 @@ internal static class RecipientsOperation
 
             var trial = await Trial(sops, absoluteFile, identity, cancellationToken).ConfigureAwait(false);
             var can = trial.Outcome == SopsTrialOutcome.Decrypted;
-            exit = can ? SecretsExitCodes.Differences : exit;
+            exit = can ? ToolExitCodes.Failed : exit;
             await EscapedOutput.Line(output, $"{identity.Path}: {(can ? "CAN decrypt but must not" : "cannot decrypt, as required")}", cancellationToken).ConfigureAwait(false);
         }
 

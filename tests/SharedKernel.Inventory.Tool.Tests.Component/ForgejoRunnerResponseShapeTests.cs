@@ -33,7 +33,7 @@ public sealed class ForgejoRunnerResponseShapeTests
 
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         f.Forge.Runners.Named("user:dave", "personal").ShouldBeEmpty();
     }
 
@@ -46,7 +46,7 @@ public sealed class ForgejoRunnerResponseShapeTests
 
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         f.Forge.Writes.ShouldBeEmpty();
     }
 
@@ -64,7 +64,7 @@ public sealed class ForgejoRunnerResponseShapeTests
 
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(ForgejoRunnerVerifyTests.OrganizationOnly));
 
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 
@@ -77,7 +77,7 @@ public sealed class ForgejoRunnerResponseShapeTests
 
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(ForgejoRunnerVerifyTests.OrganizationOnly));
 
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 

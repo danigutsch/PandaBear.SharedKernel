@@ -13,7 +13,7 @@ public sealed class VaultwardenValueLimitTests
         using var f = new VaultwardenFixture();
         f.StoredBytes["app.sops.yaml#vault.alpha"] = [0xC3, 0x28];
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("is not UTF-8 text", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -26,7 +26,7 @@ public sealed class VaultwardenValueLimitTests
         (await f.Run("plan")).ExitCode.ShouldBe(0);
         f.Stored["app.sops.yaml#vault.alpha"] = new string('a', Limit + 1);
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public sealed class VaultwardenValueLimitTests
         (await f.Run("plan")).ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = new string('p', Limit + 1);
         var result = await f.Run("plan");
-        result.ExitCode.ShouldBe(1, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("MASTER_REF is not set", StringComparison.Ordinal);
     }
 

@@ -37,10 +37,10 @@ public sealed class PaperlessGuestReadbackTests
             return new ProcessOutput(original == "missing" ? 1 : 0, original == "altered" ? new string('a', 64) : archive.Library.Readback.OriginalSha256);
         });
 
-        var result = await ServiceReadiness.Check(observer, site.Hosts[0], new ServiceMember(archive.Id, archive), "web-container", TestContext.Current.CancellationToken);
+        var result = await DeployedService.From(archive).Unready(observer, site.Hosts[0], archive.Id, "web-container", TestContext.Current.CancellationToken);
         result.ShouldBe(expected ? null : "restore protected document original for archive");
         nativeReads.ShouldBe(status is "401" or "403" ? 1 : 0);
-        var dependency = await ServiceReadiness.Check(observer, site.Hosts[0], new ServiceMember(archive.Id + "-db", archive), "database", TestContext.Current.CancellationToken);
+        var dependency = await DeployedService.From(archive).Unready(observer, site.Hosts[0], archive.Id + "-db", "database", TestContext.Current.CancellationToken);
         dependency.ShouldBeNull();
     }
 }

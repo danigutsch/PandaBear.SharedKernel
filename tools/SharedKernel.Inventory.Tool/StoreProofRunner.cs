@@ -24,43 +24,30 @@ internal static class StoreProofRunner
             var bearer = SmokeSecret.Read(readSecret, reference)?.Trim();
             if (bearer is null || bearer.Length == 0 || bearer.Any(static c => char.IsControl(c) || char.IsWhiteSpace(c)))
             {
-                await report.Add(SmokeVerdict.Fail($"UNPROVEN: the store proofs were never run: the variable {reference} is not set, is a placeholder or is not a usable bearer credential")).ConfigureAwait(false);
+                await report.Add(SmokeVerdict.Unproven($"the store proofs were never run: the variable {reference} is not set, is a placeholder or is not a usable bearer credential")).ConfigureAwait(false);
                 return;
             }
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
         }
 
+        var store = new MetricStoreReader(client, proofs.Store, deadline);
         string? unavailable = null;
         foreach (var proof in proofs.Proofs)
         {
             if (unavailable is not null)
             {
-                await report.Add(SmokeVerdict.Fail($"UNPROVEN: store proof '{proof.Name}' was not asked: {unavailable}")).ConfigureAwait(false);
+                await report.Add(SmokeVerdict.Unproven($"store proof '{proof.Name}' was not asked: {unavailable}")).ConfigureAwait(false);
                 continue;
             }
 
-            var read = await Read(client, proofs.Store, proof, deadline, ct).ConfigureAwait(false);
+            var read = await store.Read(MetricQuery.Instant(proof.Query), ct).ConfigureAwait(false);
             if (read.IsFailure && read.Status == ResultStatus.Unavailable)
             {
                 unavailable = read.ErrorDetails.Detail;
             }
 
-            await report.Add(read.IsFailure ? SmokeVerdict.Fail($"UNPROVEN: store proof '{proof.Name}': {read.ErrorDetails.Detail}") : Judge(proof, read.Value)).ConfigureAwait(false);
-        }
-    }
-
-    private static async Task<Result<JsonElement>> Read(HttpClient client, Uri store, StoreProof proof, TimeSpan deadline, CancellationToken ct)
-    {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(deadline);
-        try
-        {
-            return await MetricQuery.Instant(proof.Query).Read(client, store, limit.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            return Result.Unavailable<JsonElement>("The metrics query timed out.");
+            await report.Add(read.IsFailure ? SmokeVerdict.Unproven($"store proof '{proof.Name}': {read.ErrorDetails.Detail}") : Judge(proof, read.Value)).ConfigureAwait(false);
         }
     }
 
@@ -70,12 +57,12 @@ internal static class StoreProofRunner
         var label = $"store proof '{proof.Name}'";
         if (samples is null)
         {
-            return SmokeVerdict.Fail($"{label}: the store's answer is not an instant vector of numbers, so nothing is proven: {proof.Failure}");
+            return SmokeVerdict.Unproven($"{label}: the store's answer is not an instant vector of numbers, so nothing is proven: {proof.Failure}");
         }
 
         if (samples.Count == 0)
         {
-            return SmokeVerdict.Fail($"{label}: the query returned no series, so nothing is proven: {proof.Failure}");
+            return SmokeVerdict.Unproven($"{label}: the query returned no series, so nothing is proven: {proof.Failure}");
         }
 
         var failing = samples.Where(sample => !proof.Expect.Holds(sample)).ToArray();

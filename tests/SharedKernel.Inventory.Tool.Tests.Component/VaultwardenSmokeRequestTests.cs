@@ -31,7 +31,7 @@ public sealed class VaultwardenSmokeRequestTests
         f.Vault.RefusalBody = "anything";
         var result = await f.Run();
         result.Output.Contains("self-registration is open", StringComparison.Ordinal).ShouldBe(open);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(open ? 1 : 2);
     }
 
     [Theory]
@@ -46,17 +46,17 @@ public sealed class VaultwardenSmokeRequestTests
     }
 
     [Theory]
-    [InlineData(499, "REJECTED")]
+    [InlineData(499, "FAIL")]
     [InlineData(500, "UNPROVEN")]
     [InlineData(503, "UNPROVEN")]
-    [InlineData(404, "REJECTED")]
+    [InlineData(404, "FAIL")]
     public async Task A_single_sign_on_answer_is_unproven_from_five_hundred_and_rejected_below_it(int status, string verdict)
     {
         using var f = new VaultwardenSmokeFixture();
         f.Vault.SsoStatus = (HttpStatusCode)status;
         var result = await f.Run();
-        result.Output.ShouldContain($"FAIL {verdict}: https://vault.test/identity/sso/prevalidate", StringComparison.Ordinal);
-        if (verdict == "REJECTED")
+        result.Output.ShouldContain($"{verdict} https://vault.test/identity/sso/prevalidate", StringComparison.Ordinal);
+        if (verdict == "FAIL")
         {
             result.Output.ShouldContain("and no token: single sign-on is off or not configured (", StringComparison.Ordinal);
         }
@@ -75,7 +75,7 @@ public sealed class VaultwardenSmokeRequestTests
     {
         using var f = new VaultwardenSmokeFixture();
         f.Vault.Sso = false;
-        (await f.Run()).Output.ShouldContain("FAIL REJECTED: https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
+        (await f.Run()).Output.ShouldContain("FAIL https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class VaultwardenSmokeRequestTests
             ? VaultwardenSmokeFixture.Declaration[..VaultwardenSmokeFixture.Declaration.IndexOf("sso:", StringComparison.Ordinal)] + replacement
             : VaultwardenSmokeFixture.Declaration.Replace("webauthnRpId: vault.test", replacement, StringComparison.Ordinal);
         var result = await f.Run(declaration);
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }
@@ -131,7 +131,7 @@ public sealed class VaultwardenSmokeRequestTests
         using var output = new InvariantStringWriter();
         await root.Parse(["vaultwarden", "smoke", "--help"]).InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output }, TestContext.Current.CancellationToken);
         output.ToString().ShouldContain("Private versioned declaration of the vault origin, its single sign-on application and the optional security-key host.", StringComparison.Ordinal);
-        output.ToString().ShouldContain("Prove the vault is alive, framing headers, security-key host, single sign-on, closed registration and the issuer. Makes no change; exits 1 on any failure.", StringComparison.Ordinal);
+        output.ToString().ShouldContain("Prove the vault is alive, framing headers, security-key host, single sign-on, closed registration and the issuer. Makes no change; exits 1 when a check failed and 2 when one could not be proven.", StringComparison.Ordinal);
         using var top = new InvariantStringWriter();
         await root.Parse(["vaultwarden", "--help"]).InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = top }, TestContext.Current.CancellationToken);
         top.ToString().ShouldContain("Check a Vaultwarden deployment and keep its shared collection in step with a private versioned declaration.", StringComparison.Ordinal);

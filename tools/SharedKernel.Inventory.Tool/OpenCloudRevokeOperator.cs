@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -31,20 +32,20 @@ internal sealed class OpenCloudRevokeOperator(OpenCloudHost host)
         var site = await OpenCloudTokenCommand.Declaration(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var deadline = OpenCloudNames.Deadline(seconds);
         if (!OpenCloudNames.IsUser(user) || deadline is null)
         {
             await OpenCloudHost.Refuse(io, "Supply a valid account name and a positive, finite per-request timeout.", ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var session = await OpenCloudTokenCommand.Open(host, io, site, deadline.Value, ct).ConfigureAwait(false);
         if (session is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         using (session)
@@ -85,8 +86,8 @@ internal sealed class OpenCloudRevokeOperator(OpenCloudHost host)
         catch (Exception ex) when (OperationFailure.Is(ex, ct))
         {
             var message = ex is InvalidDataException ? ex.Message : "OpenCloud did not give an answer.";
-            await OpenCloudHost.Refuse(io, $"FAIL The sweep failed ({message}) and may be INCOMPLETE; run it again.", ct).ConfigureAwait(false);
-            return 1;
+            await OpenCloudHost.Refuse(io, $"UNPROVEN The sweep failed ({message}) and may be INCOMPLETE; run it again.", ct).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
         }
     }
 }

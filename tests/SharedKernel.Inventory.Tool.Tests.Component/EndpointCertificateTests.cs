@@ -127,7 +127,7 @@ public sealed class EndpointCertificateTests
         using var f = new EndpointsFixture();
         using var sockets = new EndpointSockets();
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(sockets.Closed(), trust: string.Empty));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("unreachable, no TLS handshake: SocketException", StringComparison.Ordinal);
         result.Output.ShouldContain("the certificate is unproven", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK", StringComparison.Ordinal);
@@ -139,7 +139,7 @@ public sealed class EndpointCertificateTests
         using var f = new EndpointsFixture();
         using var sockets = new EndpointSockets();
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(sockets.Open(), trust: string.Empty), "0.5");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no TLS handshake: no answer within the deadline", StringComparison.Ordinal);
     }
 
@@ -157,7 +157,7 @@ public sealed class EndpointCertificateTests
         }, TestContext.Current.CancellationToken);
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(port, trust: string.Empty));
         await serving;
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no TLS handshake", StringComparison.Ordinal);
     }
 }

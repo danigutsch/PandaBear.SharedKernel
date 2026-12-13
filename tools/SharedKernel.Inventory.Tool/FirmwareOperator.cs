@@ -1,11 +1,12 @@
 using System.CommandLine;
 using System.Globalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>
 /// Reports what firmware every device in a declared roster runs, and which ones nobody is watching. It is read-only and asks no device: the versions are written into the roster
-/// by whoever read them. Exit codes: 0 the report was written, 1 an invalid roster or date, or, with <c>--fail-on-behind</c>, a device that is known to be behind.
+/// by whoever read them. Exit codes: 0 the report was written, 1 with <c>--fail-on-behind</c> a device that is known to be behind, 2 an invalid roster or date.
 /// </summary>
 /// <param name="time">The clock that supplies today, or <see langword="null"/> for the system clock.</param>
 internal sealed class FirmwareOperator(TimeProvider? time = null)
@@ -28,7 +29,7 @@ internal sealed class FirmwareOperator(TimeProvider? time = null)
         else if (!DateOnly.TryParseExact(today, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
         {
             await io.Error.WriteLineAsync("--today is a date written yyyy-MM-dd.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         FirmwareRoster roster;
@@ -39,7 +40,7 @@ internal sealed class FirmwareOperator(TimeProvider? time = null)
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync(InputFailure.Message("firmware roster", ex).AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         var rows = FirmwareReport.Rows(roster, date);

@@ -66,7 +66,7 @@ public sealed class GeneratorCheckTests
 
         var run = await fixture.Run("catalog", "portal");
 
-        run.Exit.ShouldBe(1);
+        run.Exit.ShouldBe(2);
         fixture.Snapshot().Where(pair => pair.Key.StartsWith("compose", StringComparison.Ordinal)).ShouldBe(before.Where(pair => pair.Key.StartsWith("compose", StringComparison.Ordinal)));
     }
 }

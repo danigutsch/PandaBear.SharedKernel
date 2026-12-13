@@ -205,7 +205,7 @@ public sealed class ForgejoAuditTests
         using var f = new ForgejoFixture();
         f.Forge.AddMerge("acme/widgets", 80, "yesterday", "ac", FakeForgejo.Status(Context, "success", "2026-03-01T09:00:00Z"));
         var result = await f.Run("protection", "audit");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 
@@ -214,7 +214,7 @@ public sealed class ForgejoAuditTests
     {
         using var f = new ForgejoFixture();
         f.Forge.AddMerge("acme/widgets", 81, "2026-03-01T10:00:00Z", "ad", new System.Text.Json.Nodes.JsonObject { ["context"] = Context, ["status"] = "success" });
-        (await f.Run("protection", "audit")).ExitCode.ShouldBe(1);
+        (await f.Run("protection", "audit")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class ForgejoAuditTests
     {
         using var f = new ForgejoFixture();
         var wrong = await f.Run("protection", "audit", delegateToken: "wrong-token");
-        wrong.ExitCode.ShouldBe(1);
+        wrong.ExitCode.ShouldBe(2);
         wrong.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         var onlyAccess = ForgejoFixture.Declaration[..ForgejoFixture.Declaration.IndexOf("protection:", StringComparison.Ordinal)] + ForgejoFixture.Declaration[ForgejoFixture.Declaration.IndexOf("access:", StringComparison.Ordinal)..];
         (await f.Run("protection", "audit", onlyAccess)).Output.ShouldContain("no protection section", StringComparison.Ordinal);
@@ -246,7 +246,7 @@ public sealed class ForgejoAuditTests
         using var f = new ForgejoFixture();
         foreach (var verb in new[] { "audit", "plan" })
         {
-            (await f.Run("protection", verb, ForgejoDeclarations.WithKnownOverrides(entries))).ExitCode.ShouldBe(1);
+            (await f.Run("protection", verb, ForgejoDeclarations.WithKnownOverrides(entries))).ExitCode.ShouldBe(2);
         }
 
         f.SecretReads.ShouldBe(0);
@@ -278,7 +278,7 @@ public sealed class ForgejoAuditTests
         using var f = new ForgejoFixture();
         f.Forge.AddMerge("acme/widgets", 0, "2026-03-01T10:00:00Z", "ae", FakeForgejo.Status(Context, "success", "2026-03-01T11:00:00Z"));
         var result = await f.Run("protection", "audit");
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
 

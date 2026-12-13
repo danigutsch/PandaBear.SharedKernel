@@ -2,6 +2,7 @@ using System.CommandLine;
 using SharedKernel.CommandLine;
 using System.Net.WebSockets;
 using System.Text.Json;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -31,7 +32,7 @@ internal sealed class HomeAssistantOnboarding(Func<HttpMessageHandler>? openTran
         catch (Exception ex) when (InputFailure.Handles(ex))
         {
             await io.Error.WriteLineAsync("Invalid Home Assistant site declaration.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -53,7 +54,7 @@ internal sealed class HomeAssistantOnboarding(Func<HttpMessageHandler>? openTran
             or InvalidDataException or ArgumentException or OperationCanceledException)
         {
             await io.Error.WriteLineAsync("Home Assistant did not confirm the declared owner, onboarding or core configuration.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 }

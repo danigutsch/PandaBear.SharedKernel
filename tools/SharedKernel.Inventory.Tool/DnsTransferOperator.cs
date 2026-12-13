@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Processes;
@@ -28,7 +27,7 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
             || AuthoritativeDnsReadback.Open(pair.SecondaryAddress, 53, executables, processes) is not { } secondaryRead)
         {
             await io.Error.WriteLineAsync("Supply two distinct DNS authorities, independent administration credentials, a TSIG secret and a native dig installation.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         try
@@ -43,7 +42,7 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
                 await secondary.Login(pair.SecondaryUser, right, ct).ConfigureAwait(false);
                 try
                 {
-                    return await Execute(io.Output, apply, inventory.Value, pair, Convert.ToBase64String(Encoding.UTF8.GetBytes(key)),
+                    return await Execute(io.Output, apply, inventory.Value, pair, DnsTransferKeys.Encode(key),
                         new(primary, secondary, primaryRead, secondaryRead), ct).ConfigureAwait(false);
                 }
                 finally
@@ -59,13 +58,13 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
         catch (TechnitiumPrivilegeRefusal refusal)
         {
             await io.Error.WriteLineAsync(refusal.Message.AsMemory(), ct).ConfigureAwait(false);
-            return TechnitiumPrivilegeRefusal.ExitCode;
+            return ToolExitCodes.NoResult;
         }
 
         catch (Exception error) when (OperationFailure.Is(error, ct))
         {
             await io.Error.WriteLineAsync("DNS transfer could not complete. Check the two management sessions, native responses and authoritative listeners.".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            return ToolExitCodes.NoResult;
         }
     }
 

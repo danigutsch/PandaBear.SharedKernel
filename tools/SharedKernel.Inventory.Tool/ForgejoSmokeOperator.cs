@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool;
 
@@ -16,14 +17,14 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned declaration of the Forgejo origin, its OIDC sign-in and the optional break-glass account.");
         var timeout = SmokeOptions.Timeout();
-        var smoke = new Command("smoke", "Prove health, the sign-in page, the OIDC provider and client credential, and the break-glass login. Makes no change; exits 1 on any failure.") { site, timeout };
+        var smoke = new Command("smoke", "Prove health, the sign-in page, the OIDC provider and client credential, and the break-glass login. Makes no change; exits 1 when a check failed and 2 when one could not be proven.") { site, timeout };
         smoke.SetAction(async (parsed, ct) =>
         {
             var seconds = parsed.GetValue(timeout);
             if (!SmokeOptions.Valid(seconds))
             {
                 await parsed.InvocationConfiguration.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
-                return 1;
+                return ToolExitCodes.NoResult;
             }
 
             return await worker.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), seconds, ct).ConfigureAwait(false);
@@ -36,7 +37,7 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);
         if (site is null)
         {
-            return 1;
+            return ToolExitCodes.NoResult;
         }
 
         using var handler = (openTransport ?? OperatorHttp.Handler)();
@@ -64,7 +65,7 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
         {
             var password = SmokeSecret.Read(readSecret ?? SiteCustody.Read, account.PasswordReference);
             await report.Add(password is null
-                ? SmokeVerdict.Fail($"UNPROVEN: could not load the {account.User} password: the variable {account.PasswordReference} is not set or is a placeholder")
+                ? SmokeVerdict.Unproven($"could not load the {account.User} password: the variable {account.PasswordReference} is not set or is a placeholder")
                 : await probe.BreakGlass(account, password, ct).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
@@ -81,7 +82,7 @@ internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTranspo
         await report.Add(await SmokeDiscovery.Check(client, oidc.Provider, oidc.Slug, ct).ConfigureAwait(false)).ConfigureAwait(false);
         var secret = SmokeSecret.Read(readSecret ?? SiteCustody.Read, oidc.SecretReference);
         await report.Add(secret is null
-            ? SmokeVerdict.Fail($"UNPROVEN: the OIDC client secret was never tested: the variable {oidc.SecretReference} is not set or is a placeholder")
+            ? SmokeVerdict.Unproven($"the OIDC client secret was never tested: the variable {oidc.SecretReference} is not set or is a placeholder")
             : await new ForgejoOidcProbe(client, site.Server).Credential(oidc, secret, ct).ConfigureAwait(false)).ConfigureAwait(false);
     }
 

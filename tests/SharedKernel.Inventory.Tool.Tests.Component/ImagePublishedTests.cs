@@ -44,8 +44,8 @@ public sealed class ImagePublishedTests
         f.Registry.ManifestStatus = status;
         f.Write("record.yml", Record(Digest('a')));
         var result = await f.Run("published verify", Published("record.yml"));
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL DENIED {Shell}:2026.08.12-a9b3100: registry answered {status}", StringComparison.Ordinal);
+        result.ExitCode.ShouldBe(2);
+        result.Output.ShouldContain($"UNPROVEN DENIED {Shell}:2026.08.12-a9b3100: registry answered {status}", StringComparison.Ordinal);
         result.Output.ShouldNotContain("GONE", StringComparison.Ordinal);
     }
 
@@ -59,7 +59,7 @@ public sealed class ImagePublishedTests
         using var f = new ImagesFixture();
         f.Write("record.yml", record);
         var result = await f.Run("published verify", Published("record.yml"));
-        result.ExitCode.ShouldBe(1);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("record.yml: the record cannot be read.", StringComparison.Ordinal);
         f.Registry.Requests.ShouldBeEmpty();
     }
@@ -72,11 +72,11 @@ public sealed class ImagePublishedTests
         f.Registry.Serve(Shell, "2026.08.12-a9b3100", Digest('a'));
         f.Write("record.yml", Record(Digest('a')));
         f.Registry.DigestHeader = "none";
-        (await f.Run("published verify", Published("record.yml"))).Output.ShouldContain($"FAIL UNUSABLE {Shell}:2026.08.12-a9b3100: the registry answered without a usable digest", StringComparison.Ordinal);
+        (await f.Run("published verify", Published("record.yml"))).Output.ShouldContain($"UNPROVEN UNUSABLE {Shell}:2026.08.12-a9b3100: the registry answered without a usable digest", StringComparison.Ordinal);
         f.Registry.Silent = true;
-        (await f.Run("published verify", Published("record.yml"))).Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
+        (await f.Run("published verify", Published("record.yml"))).Output.ShouldContain("UNPROVEN UNREACHABLE", StringComparison.Ordinal);
         var missing = await f.Run("published verify", Published("absent.yml"));
-        missing.ExitCode.ShouldBe(1);
+        missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("absent.yml: the record cannot be read. The file does not exist.", StringComparison.Ordinal);
     }
 }
