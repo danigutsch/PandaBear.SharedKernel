@@ -50,6 +50,16 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Each action returns an `int` exit code. A command tree is either synchronous or asynchronous, never mixed.
 - Parse errors exit with code 1, write the errors to standard error, and write help to standard output. The
   README documents every other exit code.
+- The operator tools (inventory, secrets, service recovery and vault) share `ToolExitCodes` of SharedKernel.Processes:
+
+  | Code | Meaning |
+  | --- | --- |
+  | 0 | The command did what was asked, and everything it checked holds. |
+  | 1 | The answer is no: a difference, a failed check or a change that did not complete. Also a parse error, a canceled command and an unexpected error. |
+  | 2 | There is no answer: the request was refused (invalid input, a missing credential or program, an account with the wrong rights), or the result cannot be known. |
+
+  A run that judges several things exits with the highest code it reached, so 1 means that everything could be judged. A tool
+  may add a code from 3 upwards and documents it in its README.
 - Ctrl+C and SIGTERM cancel the `CancellationToken` of an asynchronous action. Actions pass it to child
   processes, kill the child process tree when it is canceled, and wait for the tree to exit. Cleanup that must
   still run uses its own bounded token.

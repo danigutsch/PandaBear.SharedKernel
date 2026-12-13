@@ -22,7 +22,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
     public void Dispose() => temporaryDirectory.Dispose();
 
     [Fact]
-    public async Task Merge_without_a_decisions_file_exits_2_and_asks_for_one()
+    public async Task Merge_without_a_decisions_file_exits_3_and_asks_for_one()
     {
         // Arrange
         string[] inputs = CliInputs.ConflictingLogins(DirectoryPath);
@@ -33,7 +33,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", .. inputs, "--output", output], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(3);
         run.Output.ShouldContain("Fields that need a decision: 1", StringComparison.Ordinal);
         run.Error.ShouldContain("1 field(s) and 0 finding(s) need a decision.", StringComparison.Ordinal);
         run.Error.ShouldContain("--decisions <file>", StringComparison.Ordinal);
@@ -63,7 +63,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var decidedRun = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
 
         // Assert
-        pendingRun.ExitCode.ShouldBe(2);
+        pendingRun.ExitCode.ShouldBe(3);
         pendingRun.Error.ShouldContain("Pending entries are in " + decisionsPath, StringComparison.Ordinal);
         writtenWhilePending.ShouldBeFalse();
         var choice = group.Choices.ShouldHaveSingleItem();
@@ -106,7 +106,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var decidedRun = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
 
         // Assert
-        pendingRun.ExitCode.ShouldBe(2);
+        pendingRun.ExitCode.ShouldBe(3);
         pendingRun.Error.ShouldContain("0 field(s) and 1 finding(s) need a decision.", StringComparison.Ordinal);
         writtenWhilePending.ShouldBeFalse();
         item.OriginKey.ShouldBe(CliInputs.GitHubKey);
@@ -140,7 +140,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", input, "--output", output, "--decisions", decisionsPath, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(3);
         var updated = DecisionsFile.Read(decisionsPath);
         updated.Overrides.Splits.ShouldBe([split]);
         updated.Findings.ShouldHaveSingleItem().Choices.ShouldBe([new FindingChoice(codesId, FindingDecision.Rejected), new FindingChoice(passwordId, FindingDecision.Pending)]);
@@ -211,7 +211,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain(decisionsPath, StringComparison.Ordinal);
         run.Error.ShouldContain("$.finding", StringComparison.Ordinal);
@@ -250,7 +250,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain(decisionsPath, StringComparison.Ordinal);
         run.Error.ShouldContain(" $.findings ", StringComparison.Ordinal);
@@ -275,7 +275,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(3);
         run.Error.ShouldContain("names keeper|keeper.json|rec-gone, which is not in the group, and is ignored.", StringComparison.Ordinal);
         run.Error.ShouldContain("Pending entries are in " + decisionsPath, StringComparison.Ordinal);
         var choice = DecisionsFile.Read(decisionsPath).Groups.ShouldHaveSingleItem().Choices.ShouldHaveSingleItem();
@@ -315,7 +315,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--policy", "ask"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(3);
         DecisionsFile.Read(decisionsPath).Groups.ShouldHaveSingleItem().Choices.ShouldHaveSingleItem().FieldPath.ShouldBe(FieldPaths.LoginPassword);
         File.Exists(output).ShouldBeFalse();
     }
@@ -332,7 +332,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--decisions", decisionsPath], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("only version 2 is supported", StringComparison.Ordinal);
         string after = await File.ReadAllTextAsync(decisionsPath, TestContext.Current.CancellationToken);
         after.ShouldBe("""{"version":99,"groups":[],"links":[],"splits":[]}""");
@@ -350,7 +350,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--report", report], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(3);
         string markdown = await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken);
         markdown.ShouldContain("The merged vault was not written because 1 field(s) need a decision.", StringComparison.Ordinal);
         markdown.ShouldContain("## Decisions needed", StringComparison.Ordinal);

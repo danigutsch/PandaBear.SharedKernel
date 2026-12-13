@@ -24,7 +24,7 @@ public sealed class ReviewCommandTests : IDisposable
     public void Dispose() => temporaryDirectory.Dispose();
 
     [Fact]
-    public async Task Review_without_a_terminal_exits_3_and_points_to_merge_with_a_decisions_file()
+    public async Task Review_without_a_terminal_exits_2_and_points_to_merge_with_a_decisions_file()
     {
         // Arrange
         string[] inputs = [CliInputs.ConflictingLogins(DirectoryPath)[0], CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword)];
@@ -34,7 +34,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["review", .. inputs], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("needs a terminal", StringComparison.Ordinal);
         run.Error.ShouldContain("merge", StringComparison.Ordinal);
@@ -43,7 +43,7 @@ public sealed class ReviewCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Review_with_redirected_output_exits_3_before_reading_any_input()
+    public async Task Review_with_redirected_output_exits_2_before_reading_any_input()
     {
         // Arrange
         var prompts = new TestPrompts(ExportPassword, FilePassword);
@@ -53,7 +53,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(prompts.Environment(), terminal, [CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword)], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("--decisions <file>", StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         terminal.Sessions.ShouldBeEmpty();
@@ -131,7 +131,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(prompts.Environment(), terminal, [input, "--output", input, "--force"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("may be the same file as an input file", StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         terminal.Sessions.ShouldBeEmpty();
@@ -151,7 +151,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(prompts.Environment(), terminal, [input, "--output", output], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("--force", StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         terminal.Sessions.ShouldBeEmpty();
@@ -168,7 +168,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(prompts.Environment(), terminal, [Path.Combine(DirectoryPath, "missing.json"), CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword)], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldStartWith("missing.json: ", StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         terminal.Sessions.ShouldBeEmpty();
@@ -193,7 +193,7 @@ public sealed class ReviewCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Wrong_input_password_exits_3_without_starting_the_UI()
+    public async Task Wrong_input_password_exits_2_without_starting_the_UI()
     {
         // Arrange
         var terminal = new FakeTerminal();
@@ -202,7 +202,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword, "fixture wrong password").Environment(), terminal, [CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword)], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("The password is wrong", StringComparison.Ordinal);
         run.Error.ShouldNotContain("fixture wrong password", StringComparison.Ordinal);
         terminal.Sessions.ShouldBeEmpty();

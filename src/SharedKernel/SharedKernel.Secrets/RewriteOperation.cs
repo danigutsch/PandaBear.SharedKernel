@@ -1,4 +1,5 @@
 using System.Text;
+using SharedKernel.Processes;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -19,14 +20,14 @@ internal static class RewriteOperation
         if (target.Verification.IsExact)
         {
             await EscapedOutput.Line(output, $"{target.Path}: labels already consistent with the rule; nothing to update.", cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
 
         await ReportChanges(output, target, cancellationToken).ConfigureAwait(false);
         if (!settings.Force)
         {
             await EscapedOutput.Line(output, "Preview: nothing was written. Run again with --force to update the recipients.", cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
 
         var identity = Identity(settings.IdentityPath);
@@ -38,7 +39,7 @@ internal static class RewriteOperation
             await EscapedOutput.Line(output, $"A removed key holder may already know the data key from an earlier version; run 'rotate {target.Path}' to replace it.", cancellationToken).ConfigureAwait(false);
         }
 
-        return SecretsExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     /// <summary>Encrypts the file with a new data key for exactly its rule's recipients.</summary>
@@ -57,14 +58,14 @@ internal static class RewriteOperation
         if (!settings.Force)
         {
             await EscapedOutput.Line(output, "Preview: nothing was written. Run again with --force to rotate.", cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
 
         var identity = Identity(settings.IdentityPath);
         var rotated = await programs.Sops().Rotate(target.Bytes, target.Format, identity, target.Rule.Recipients, cancellationToken).ConfigureAwait(false);
         await target.Replace(rotated.IsSuccess ? rotated.Value : throw Failed(rotated.ErrorDetails?.Detail), cancellationToken).ConfigureAwait(false);
         await EscapedOutput.Line(output, $"{target.Path}: rotated.", cancellationToken).ConfigureAwait(false);
-        return SecretsExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     /// <summary>Lets a person edit the decrypted document in a private memory-backed directory.</summary>
@@ -135,12 +136,12 @@ internal static class RewriteOperation
         if (Encoding.UTF8.GetBytes(document).AsSpan().SequenceEqual(target.Bytes))
         {
             await EscapedOutput.Line(output, $"{target.Path}: unchanged.", cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
 
         await target.Replace(document, cancellationToken).ConfigureAwait(false);
         await EscapedOutput.Line(output, $"{target.Path}: saved.", cancellationToken).ConfigureAwait(false);
-        return SecretsExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     private static AgeIdentityRef Identity(string? path)

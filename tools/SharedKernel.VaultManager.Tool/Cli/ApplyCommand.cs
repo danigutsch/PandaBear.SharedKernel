@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 using SharedKernel.Vault.Bitwarden;
 using SharedKernel.Vault.Catalog;
 using SharedKernel.Vault.Formats;
@@ -95,7 +96,7 @@ internal static class ApplyCommand
         (string Path, string Name)[] others = [(arguments.Catalog, CatalogFileName)];
         if (arguments.Output is { } checkedOutput && !OutputFiles.CanWrite(checkedOutput, OutputFile, inputs, others, arguments.Force, error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         // A dry run writes no export, so it asks no password for one.
@@ -105,7 +106,7 @@ internal static class ApplyCommand
                 ? InputChecks.PasswordsCanBeAsked(inputs, formats, prompts.IsInteractive, error)
                 : PasswordsCanBeAsked(arguments, formats, prompts.IsInteractive, error)))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         CatalogDocument catalog = CatalogFile.Read(arguments.Catalog);
@@ -117,7 +118,7 @@ internal static class ApplyCommand
                 ? $"The catalog was made from {catalog.Source.File}, not from {inputName}. Apply it to that file, or run catalog on {inputName}."
                 : $"{inputName} changed after the catalog was made. Run catalog on it again and redo the edits in the new catalog.";
             error.WriteLine(PrintableText.OneLine(message));
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         MergeDecisions decisions = arguments.Decisions is { } decisionsPath ? DecisionsFile.Read(decisionsPath) : MergeDecisions.None;
@@ -137,7 +138,7 @@ internal static class ApplyCommand
             }
 
             error.WriteLine("The vault was not written because the catalog changes what it may not.");
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         if (arguments.DryRun)
@@ -153,7 +154,7 @@ internal static class ApplyCommand
             }
 
             error.WriteLine("The vault was not written because the catalog removes what apply keeps unless --allow-removals is given. Check the changes with --dry-run.");
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         ct.ThrowIfCancellationRequested();
@@ -161,7 +162,7 @@ internal static class ApplyCommand
         VaultWriteResult written = pipeline.Write(edited, new PipelineOutput(outputFile, arguments.Plaintext, arguments.Force), [arguments.Input, arguments.Catalog], ct);
         if (!Reported(written, error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         // Named only once the vault is written, because they are uploaded after its import.
@@ -184,7 +185,7 @@ internal static class ApplyCommand
         output.WriteLine(arguments.Plaintext
             ? $"Wrote the vault to {outputPath} as unencrypted JSON. Delete it after the import."
             : $"Wrote the vault to {outputPath} as a password-protected export.");
-        return ExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     // Checks the edited vault as the real run writes it, in memory and unencrypted, and prints every change.
@@ -192,7 +193,7 @@ internal static class ApplyCommand
     {
         if (!Reported(BitwardenExportWriter.Instance.Write(edited), error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         if (applied.Changes.Count == 0)
@@ -222,7 +223,7 @@ internal static class ApplyCommand
         output.WriteLine(applied.Removals.Count == 0 ? "The dry run wrote nothing."
             : allowRemovals ? "The dry run wrote nothing. Apply with --allow-removals makes them."
             : "The dry run wrote nothing. Apply refuses these removals without --allow-removals.");
-        return ExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     // Prints the writer's warnings and errors. Returns false when Bitwarden would reject the import.

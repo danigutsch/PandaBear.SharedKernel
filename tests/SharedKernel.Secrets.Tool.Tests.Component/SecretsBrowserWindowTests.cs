@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 using SharedKernel.Terminal.Gui.Testing;
 using Terminal.Gui.App;
@@ -47,7 +48,7 @@ public sealed class SecretsBrowserWindowTests
 
         int status = await terminal.Run(MetadataRepository(directory.Path), cancel: false);
 
-        status.ShouldBe(SecretsExitCodes.Success);
+        status.ShouldBe(ToolExitCodes.Success);
         terminal.Selected.ShouldBe("No encrypted files found.");
     }
 

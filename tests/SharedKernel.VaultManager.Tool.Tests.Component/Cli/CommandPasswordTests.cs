@@ -29,7 +29,7 @@ public sealed class CommandPasswordTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", .. inputs, "--output", output, "--report", report], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("standard input is not a terminal", StringComparison.Ordinal);
         run.Error.ShouldContain("--plaintext", StringComparison.Ordinal);
@@ -69,7 +69,7 @@ public sealed class CommandPasswordTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), args, TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldStartWith("protected.json is password-protected, and standard input is not a terminal", StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBeEmpty();
@@ -96,7 +96,7 @@ public sealed class CommandPasswordTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), args, TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldStartWith("protected.json: " + message, StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         File.Exists(output).ShouldBeFalse();
@@ -140,7 +140,7 @@ public sealed class CommandPasswordTests : IDisposable
     }
 
     [Fact]
-    public async Task Wrong_input_password_exits_3()
+    public async Task Wrong_input_password_exits_2()
     {
         // Arrange
         string input = CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword);
@@ -150,14 +150,14 @@ public sealed class CommandPasswordTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword, "fixture wrong password").Environment(), ["merge", input, "--output", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("The password is wrong", StringComparison.Ordinal);
         run.Error.ShouldNotContain("fixture wrong password", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
     }
 
     [Fact]
-    public async Task Password_prompt_that_fails_exits_3_with_its_message()
+    public async Task Password_prompt_that_fails_exits_2_with_its_message()
     {
         // Arrange
         string input = CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword);
@@ -166,7 +166,7 @@ public sealed class CommandPasswordTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", input], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("The test inputs are not password-protected.", StringComparison.Ordinal);
     }
 

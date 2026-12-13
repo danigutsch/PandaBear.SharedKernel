@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using SharedKernel.Processes;
 using SharedKernel.Results;
 using SharedKernel.IO;
 
@@ -62,11 +63,11 @@ internal static class DecryptOperation
                 await standardOutput.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
 
         await WriteNewOwnerOnlyFile(destination!, secret, cancellationToken).ConfigureAwait(false);
-        return SecretsExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     /// <summary>Resolves <paramref name="output"/> under <paramref name="root"/>: relative, no <c>..</c>, no symbolic link in any segment, an existing directory, and no file there yet.</summary>

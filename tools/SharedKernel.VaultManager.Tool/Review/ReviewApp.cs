@@ -1,4 +1,4 @@
-using SharedKernel.VaultManager.Tool.Cli;
+using SharedKernel.Processes;
 using Terminal.Gui.App;
 
 namespace SharedKernel.VaultManager.Tool.Review;
@@ -12,7 +12,7 @@ internal static class ReviewApp
     /// </summary>
     /// <param name="workspace">Review state.</param>
     /// <param name="ct">Cancels the review.</param>
-    /// <returns><see cref="ExitCodes.Success"/>, or <see cref="ExitCodes.UnexpectedError"/> when the review was canceled.</returns>
+    /// <returns><see cref="ToolExitCodes.Success"/>, or <see cref="ToolExitCodes.Failed"/> when the review was canceled.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="workspace"/> is <see langword="null"/>.</exception>
     public static int Run(ReviewWorkspace workspace, CancellationToken ct)
     {
@@ -28,7 +28,7 @@ internal static class ReviewApp
     /// <param name="workspace">Review state.</param>
     /// <param name="dialogs">Questions and messages the window shows.</param>
     /// <param name="ct">Cancels the review.</param>
-    /// <returns><see cref="ExitCodes.Success"/>, or <see cref="ExitCodes.UnexpectedError"/> when the review was canceled.</returns>
+    /// <returns><see cref="ToolExitCodes.Success"/>, or <see cref="ToolExitCodes.Failed"/> when the review was canceled.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/>, <paramref name="workspace"/>, or <paramref name="dialogs"/> is <see langword="null"/>.</exception>
     internal static int Run(IApplication app, ReviewWorkspace workspace, IReviewDialogs dialogs, CancellationToken ct)
     {
@@ -43,6 +43,6 @@ internal static class ReviewApp
             app.Run(window, null);
         }
 
-        return ct.IsCancellationRequested ? ExitCodes.UnexpectedError : ExitCodes.Success;
+        return ct.IsCancellationRequested ? ToolExitCodes.Failed : ToolExitCodes.Success;
     }
 }

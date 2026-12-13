@@ -1,5 +1,5 @@
 using System.CommandLine;
-using SharedKernel.VaultManager.Tool.Cli;
+using SharedKernel.Processes;
 using SharedKernel.VaultManager.Tool.Tests.Component.Pipeline;
 
 namespace SharedKernel.VaultManager.Tool.Tests.Component.Cli;
@@ -30,7 +30,7 @@ public sealed class CommandActionTests
             cancellation.Cancel();
             stopWaitStarted.Wait(SafetyTimeout);
             Volatile.Write(ref ended, 1);
-            return ExitCodes.Success;
+            return ToolExitCodes.Success;
         });
 
         // Act
@@ -56,7 +56,7 @@ public sealed class CommandActionTests
         {
             cancellation.Cancel();
             release.Wait(SafetyTimeout);
-            return ExitCodes.Success;
+            return ToolExitCodes.Success;
         });
 
         Task<CommandLineRun> invocation = CommandLineRun.Invoke(command, [], cancellation.Token);

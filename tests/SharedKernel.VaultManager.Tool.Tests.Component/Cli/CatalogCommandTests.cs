@@ -77,7 +77,7 @@ public sealed class CatalogCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("changed after the catalog was made", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
     }
@@ -99,7 +99,7 @@ public sealed class CatalogCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("the decisions file does not", StringComparison.Ordinal);
         run.Error.ShouldNotContain(NotesText, StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
@@ -123,7 +123,7 @@ public sealed class CatalogCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("Bitwarden would reject the import", StringComparison.Ordinal);
         run.Error.ShouldNotContain("is not in the written vault", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();

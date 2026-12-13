@@ -26,7 +26,7 @@ Anything marked unverified could not be confirmed in those sources.
   first website address, with any user name and password in that address left out.
 - The tool reads passwords only from a terminal prompt that does not echo, never from arguments or environment
   variables. Wait for the prompt before you type a password: the terminal shows what you type earlier. Without a
-  terminal, a command that needs a password stops with exit code 3 before it does any work and names the input or
+  terminal, a command that needs a password stops with exit code 2 before it does any work and names the input or
   output that needs the password.
 - Every argument is a file name or an option. An argument that starts with `@`, such as `@bitwarden.json`, names a
   file called `@bitwarden.json`; the tool reads no response files, so it never splits an export into arguments.
@@ -185,7 +185,7 @@ and include the files; without `--zip`, the export lists no attachments at all
    Do not use `.csv`: only JSON exports include cards, identities, passkeys, and SSH keys. Do not use the
    **Account restricted** export type: such a file can only be imported into the account that created it, because
    the account's encryption key protects it ([Bitwarden](https://bitwarden.com/help/encrypted-export/)). The tool
-   cannot read it offline and stops with exit code 3.
+   cannot read it offline and stops with exit code 2.
 4. Select **Export** and confirm with your master password or an email verification code. If the web app says
    that "corrupted attachments were skipped during export"
    ([Bitwarden clients](https://github.com/bitwarden/clients/blob/main/apps/web/src/locales/en/messages.json)),
@@ -200,7 +200,7 @@ this merge. If you exported a zip, write `bitwarden.zip` wherever this guide wri
 ## Step 4: Inspect the exports
 
 1. Check each zip against the tool's limits. An input that breaks a limit stops `inspect` and `merge` with exit
-   code 3 and a message that names the limit:
+   code 2 and a message that names the limit:
    - An input file holds at most 256 MiB.
    - A zip holds at most 1000 entries, folders included, and at most 100 MiB (104,857,600 bytes) when expanded.
    - The tool also opens zip files that are attached to items. Their entries count toward both totals, each file
@@ -289,7 +289,7 @@ unzip -l bitwarden.zip
      one to `decisions.json` and writes no vault. Continue with the next step.
    - Exit code 0: the tool asks twice for a new password of at least 12 characters and writes `merged.json` as a
      Bitwarden password-protected export. You get three attempts: when the two entries differ or the password is
-     shorter, it asks again, and after the third failed attempt it stops with exit code 3 without writing. Use a
+     shorter, it asks again, and after the third failed attempt it stops with exit code 2 without writing. Use a
      password that protects this file only; you type it again for the import.
    - Exit code 3: an input or output problem, or a value too long for a Bitwarden import, as described below and
      in [Exit codes](#exit-codes). If the output also shows `Wrote the merged vault to merged.json`, the vault is
@@ -626,9 +626,9 @@ writes the vaults.
 
    An agent may only take one item's value for a field, which keeps the other values, and accept or reject the
    findings the brief allows. Where `decisions.json` decides the same field or finding, your decision wins. The merge
-   stops with exit code 3 and writes nothing when the agent file breaks a limit, when the brief belongs to other
+   stops with exit code 2 and writes nothing when the agent file breaks a limit, when the brief belongs to other
    exports, or when the agent's decisions do not fit the exports and your decisions as they are; write a new brief then.
-4. When the merge exits with code 2, decide the pending entries in `decisions.json`, as
+4. When the merge exits with code 3, decide the pending entries in `decisions.json`, as
    [The decisions file](#the-decisions-file) describes, and run the same command again. The review UI does not see the
    agent's decisions, so decide in the file. Before the import, read **Decided by agent** and **Rejected by agent** in
    `merge-report.md`.
@@ -697,11 +697,11 @@ secret values. Item names appear as typed in your vaults, except that control an
 JSON escapes, such as `\u202E` for a right-to-left override, so that they cannot reorder or hide text in your
 editor. When decisions are needed, merge creates or updates the file: it adds a pending entry for each field and
 each proposed finding that needs your choice, and keeps every other entry as it is. A pending entry counts as no
-decision. While a field or a proposed finding has no decision, merge exits with code 2 and writes no vault. The
+decision. While a field or a proposed finding has no decision, merge exits with code 3 and writes no vault. The
 **Decisions needed** section of the merge report lists the same entries.
 
 Merge reads only the property names that this section shows, each at most once in its object. A property with any
-other name, such as `finding` instead of `findings`, stops merge with exit code 3, and the error names the file and
+other name, such as `finding` instead of `findings`, stops merge with exit code 2, and the error names the file and
 the JSON path of that property, such as `$.finding`. A property given twice, such as a second `findings` list that
 you add above the one merge wrote, stops merge in the same way, so add your choices to the existing list. Correct
 the file and run merge again; until then, no choice in the file takes effect.
@@ -834,7 +834,7 @@ dotnet vault review keeper.zip bitwarden.json --decisions decisions.json --outpu
 ```
 
 Before the UI opens, the review checks the files as merge does and asks for the password of each password-protected
-input. It needs a terminal: when its input or output is redirected, it stops with exit code 3, and you edit the
+input. It needs a terminal: when its input or output is redirected, it stops with exit code 2, and you edit the
 decisions file as [The decisions file](#the-decisions-file) describes instead. The review resolves conflicts with the
 default `newest` policy. Its dialogs need a terminal of at least 60 columns by 15 rows; on a smaller one, the review
 shows their messages on its message line and stays open when you quit with unsaved decisions, so save with `Ctrl+S`

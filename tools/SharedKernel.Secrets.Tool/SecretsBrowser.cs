@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.App;
 
@@ -27,7 +28,7 @@ internal static class SecretsBrowser
             (var action, selected) = RunWindow(repository, files, selected, status, cancellationToken);
             if (action == BrowserAction.Close)
             {
-                return SecretsExitCodes.Success;
+                return ToolExitCodes.Success;
             }
 
             status = action switch
@@ -39,7 +40,7 @@ internal static class SecretsBrowser
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return SecretsExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 
     private static (BrowserAction Action, string? File) RunWindow(SecretsRepository repository, IReadOnlyList<string> files, string? selected, string status, CancellationToken cancellationToken)
@@ -65,7 +66,7 @@ internal static class SecretsBrowser
             await output.WriteLineAsync("No encrypted files found.".AsMemory(), cancellationToken).ConfigureAwait(false);
         }
 
-        int exitCode = SecretsExitCodes.Success;
+        int exitCode = ToolExitCodes.Success;
         foreach (string file in files)
         {
             await output.WriteLineAsync(TerminalText.OneLine(file).AsMemory(), cancellationToken).ConfigureAwait(false);
@@ -77,7 +78,7 @@ internal static class SecretsBrowser
 
             if (metadata.IsFailure)
             {
-                exitCode = SecretsExitCodes.Failure;
+                exitCode = ToolExitCodes.NoResult;
             }
         }
 

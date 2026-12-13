@@ -1,4 +1,5 @@
 using System.Text;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets.Tool.Tests.Component;
 
@@ -51,7 +52,7 @@ public sealed class TerminalRedirectionTests
         using var result = await new SystemToolRunner().Run(new ToolRequest("/usr/bin/script", ["-qec", command, "/dev/null"], environment), timeout.Token);
 
         // Assert
-        result.ExitCode.ShouldBe(privateEditor ? SecretsExitCodes.Failure : SecretsExitCodes.Success, result.StandardError);
+        result.ExitCode.ShouldBe(privateEditor ? ToolExitCodes.NoResult : ToolExitCodes.Success, result.StandardError);
         string preserved = await File.ReadAllTextAsync(buffer, TestContext.Current.CancellationToken);
         preserved.ShouldBe(example);
         string output = redirectInput ? Encoding.UTF8.GetString(result.StandardOutput.AsSpan()) : await File.ReadAllTextAsync(Path.Combine(root.Path, "output"), TestContext.Current.CancellationToken);

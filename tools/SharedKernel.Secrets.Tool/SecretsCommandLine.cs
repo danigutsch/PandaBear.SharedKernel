@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 using SharedKernel.Secrets.Age;
 using SharedKernel.Secrets.Sops;
 
@@ -85,7 +86,7 @@ internal static class SecretsCommandLine
         {
             var identity = await Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false);
             return identity is null
-                ? SecretsExitCodes.Failure
+                ? ToolExitCodes.NoResult
                 : await repository.Decrypt(
                     new DecryptSettings
                     {
@@ -155,7 +156,7 @@ internal static class SecretsCommandLine
             var force = parseResult.GetValue(forceOption);
             var identity = force ? await Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false) : OptionalIdentity(parseResult, identityOption, environment);
             return force && identity is null
-                ? SecretsExitCodes.Failure
+                ? ToolExitCodes.NoResult
                 : await repository.UpdateRecipients(
                     new UpdateRecipientsSettings { File = parseResult.GetValue(updateFile)!, IdentityPath = identity, Force = force },
                     parseResult.InvocationConfiguration.Output,
@@ -183,7 +184,7 @@ internal static class SecretsCommandLine
             var force = parseResult.GetValue(forceOption);
             var identity = force ? await Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false) : OptionalIdentity(parseResult, identityOption, environment);
             return force && identity is null
-                ? SecretsExitCodes.Failure
+                ? ToolExitCodes.NoResult
                 : await repository.Rotate(
                     new RotateSettings { File = parseResult.GetValue(rotateFile)!, IdentityPath = identity, Force = force },
                     parseResult.InvocationConfiguration.Output,
@@ -204,20 +205,20 @@ internal static class SecretsCommandLine
             if (!environment.IsTerminal())
             {
                 await error.WriteLineAsync("edit needs a terminal for the editor. Without one, decrypt the file and encrypt it again instead.".AsMemory(), cancellationToken).ConfigureAwait(false);
-                return SecretsExitCodes.Failure;
+                return ToolExitCodes.NoResult;
             }
 
             var editor = NonEmpty(environment.GetEnvironmentVariable("VISUAL")) ?? NonEmpty(environment.GetEnvironmentVariable("EDITOR"));
             if (editor is null)
             {
                 await error.WriteLineAsync("No editor: set VISUAL or EDITOR.".AsMemory(), cancellationToken).ConfigureAwait(false);
-                return SecretsExitCodes.Failure;
+                return ToolExitCodes.NoResult;
             }
 
             var identity = await Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false);
             if (identity is null)
             {
-                return SecretsExitCodes.Failure;
+                return ToolExitCodes.NoResult;
             }
 
             return await repository.Edit(
@@ -244,7 +245,7 @@ internal static class SecretsCommandLine
 
     /// <summary>
     /// Sets an action that runs with the repository at the existing <c>--root</c>, or prints that the root is not an
-    /// existing directory and returns <see cref="SecretsExitCodes.Failure"/>.
+    /// existing directory and returns <see cref="ToolExitCodes.NoResult"/>.
     /// </summary>
     internal static void SetRootAction(
         Command command,
@@ -261,7 +262,7 @@ internal static class SecretsCommandLine
             catch (DirectoryNotFoundException exception)
             {
                 await parseResult.InvocationConfiguration.Error.WriteLineAsync(exception.Message.AsMemory(), cancellationToken).ConfigureAwait(false);
-                return SecretsExitCodes.Failure;
+                return ToolExitCodes.NoResult;
             }
 
             return await action(parseResult, Repository(environment, root), cancellationToken).ConfigureAwait(false);

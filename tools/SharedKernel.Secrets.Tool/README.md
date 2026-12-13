@@ -173,6 +173,8 @@ properties are errors):
 
 ## Exit codes
 
+The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes).
+
 | Code | Meaning |
 | --- | --- |
 | 0 | Success (for a check: labels consistent, and any requested proof or base comparison passed), or a preview that changed nothing. |

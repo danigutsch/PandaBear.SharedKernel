@@ -88,7 +88,7 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         run.Output.ShouldEndWith("The dry run wrote nothing. Apply with --allow-removals makes them.\n", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
         prompts.NewPasswordPrompts.ShouldBeEmpty();
-        existing.ExitCode.ShouldBe(3);
+        existing.ExitCode.ShouldBe(2);
         existing.Error.ShouldContain("may be the same file as an input file", StringComparison.Ordinal);
     }
 
@@ -114,7 +114,7 @@ public sealed class ApplyPreviewCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Dry_run_of_a_catalog_with_a_problem_exits_3()
+    public async Task Dry_run_of_a_catalog_with_a_problem_exits_2()
     {
         // Arrange
         var environment = new TestPrompts(ExportPassword).Environment();
@@ -125,13 +125,13 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("the name is empty", StringComparison.Ordinal);
         run.Output.ShouldNotContain("The dry run wrote nothing", StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Dry_run_of_a_name_over_the_bitwarden_limit_exits_3()
+    public async Task Dry_run_of_a_name_over_the_bitwarden_limit_exits_2()
     {
         // Arrange
         var environment = new TestPrompts(ExportPassword).Environment();
@@ -142,7 +142,7 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("too long for Bitwarden import", StringComparison.Ordinal);
         run.Output.ShouldNotContain("The dry run wrote nothing", StringComparison.Ordinal);
     }
@@ -196,7 +196,7 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", output], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("Error: " + Item + "text field \"Plan\" removed", StringComparison.Ordinal);
         run.Error.ShouldContain("The vault was not written because the catalog removes what apply keeps unless --allow-removals is given. Check the changes with --dry-run.", StringComparison.Ordinal);
         run.Error.ShouldNotContain(FieldValue, StringComparison.Ordinal);

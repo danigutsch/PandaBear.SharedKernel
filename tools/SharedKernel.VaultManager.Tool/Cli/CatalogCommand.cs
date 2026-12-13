@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 using SharedKernel.Vault.Catalog;
 using SharedKernel.Vault.Merge;
 using SharedKernel.Vault.Pipeline;
@@ -65,13 +66,13 @@ internal static class CatalogCommand
 
         if (!canWrite)
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         VaultFileFormat?[] formats = InputChecks.Detect(inputs, error);
         if (formats[0] is null || !InputChecks.PasswordsCanBeAsked(inputs, formats, prompts.IsInteractive, error))
         {
-            return ExitCodes.InputOutputProblem;
+            return ToolExitCodes.NoResult;
         }
 
         MergeDecisions decisions = decisionsPath is not null ? DecisionsFile.Read(decisionsPath) : MergeDecisions.None;
@@ -106,6 +107,6 @@ internal static class CatalogCommand
                 : $"Set each pending notes entry in {PrintableText.OneLine(decisionsPath)} to Share, Private, or Hidden, then run catalog again to show the shared notes.");
         }
 
-        return ExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 }

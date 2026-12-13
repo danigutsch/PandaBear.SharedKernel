@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using SharedKernel.Processes;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -51,17 +52,17 @@ internal static class VerifyOperation
         if (tally.Covered == 0)
         {
             await EscapedOutput.Line(error, "No file matches a creation rule, so nothing was verified.", cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Failure;
+            return ToolExitCodes.NoResult;
         }
 
         if (tally.Unreadable > 0 || tally.Unjudgeable > 0)
         {
-            return SecretsExitCodes.Failure;
+            return ToolExitCodes.NoResult;
         }
 
         return tally.Different > 0 || (tally.Uncovered > 0 && !options.AllowUnverifiedFiles) || (tally.Changed > 0 && !options.AllowChangedRecipients)
-            ? SecretsExitCodes.Differences
-            : SecretsExitCodes.Success;
+            ? ToolExitCodes.Failed
+            : ToolExitCodes.Success;
     }
 
     private static async Task Examine(

@@ -1,4 +1,5 @@
 using System.Text;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets.Tool.Tests.Component;
 
@@ -30,7 +31,7 @@ public sealed class BufferEditorTests
         });
 
         // Assert
-        result.ShouldBe(SecretsExitCodes.Success);
+        result.ShouldBe(ToolExitCodes.Success);
         original.ShouldBe("initial text\n");
         File.ReadAllText(file).ShouldBe(save ? "new\n" : "initial text\n");
     }
@@ -74,7 +75,7 @@ public sealed class BufferEditorTests
             (_, reveal) => scenario == "oversize" ? new string('x', 16 * 1024 * 1024 + 1) : reveal());
 
         // Assert
-        result.ShouldBe(SecretsExitCodes.Failure);
+        result.ShouldBe(ToolExitCodes.NoResult);
         File.ReadAllBytes(file).ShouldBe(expected);
     }
 
@@ -105,7 +106,7 @@ public sealed class BufferEditorTests
         });
 
         // Assert
-        result.ShouldBe(SecretsExitCodes.Failure);
+        result.ShouldBe(ToolExitCodes.NoResult);
         new FileInfo(file).Length.ShouldBe(size);
     }
 }

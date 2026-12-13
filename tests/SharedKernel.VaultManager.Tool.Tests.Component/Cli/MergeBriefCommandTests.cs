@@ -30,7 +30,7 @@ public sealed class MergeBriefCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--brief", briefPath], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(3);
         run.Output.ShouldContain("Brief: " + briefPath + "\n", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
         var brief = BriefFile.Read(briefPath);
@@ -76,7 +76,7 @@ public sealed class MergeBriefCommandTests : IDisposable
         string output = Path.Combine(DirectoryPath, "merged.json");
         string briefPath = Path.Combine(DirectoryPath, "brief.json");
         string[] args = ["merge", .. inputs, "--output", output, "--brief", briefPath];
-        (await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(2);
+        (await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(3);
         string text = await File.ReadAllTextAsync(briefPath, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(briefPath, text, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true), TestContext.Current.CancellationToken);
 
@@ -84,7 +84,7 @@ public sealed class MergeBriefCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(3);
         run.Output.ShouldContain("Brief: " + briefPath, StringComparison.Ordinal);
     }
 
@@ -101,7 +101,7 @@ public sealed class MergeBriefCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", .. inputs, "--output", output, "--brief", briefPath], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("exists and is not a brief", StringComparison.Ordinal);
         string after = await File.ReadAllTextAsync(briefPath, TestContext.Current.CancellationToken);
         after.ShouldBe("fixture text that is not a brief");
@@ -132,7 +132,7 @@ public sealed class MergeBriefCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--report", report, "--brief", briefPath], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("may be the same file as", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
         File.Exists(decisionsPath).ShouldBeFalse();

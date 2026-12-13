@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 
 namespace SharedKernel.Secrets.Tool;
@@ -12,11 +13,11 @@ internal static class CreationRuleBrowserEditor
             text => reviewText("Edit creation rules • first match wins", text), cancellationToken).ConfigureAwait(false);
         if (result.IsSuccess)
         {
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
 
         string message = TerminalText.OneLine(result.ErrorDetails?.Detail ?? "The creation rules could not be edited.");
         await error.WriteLineAsync(message.AsMemory(), cancellationToken).ConfigureAwait(false);
-        return SecretsExitCodes.Failure;
+        return ToolExitCodes.NoResult;
     }
 }

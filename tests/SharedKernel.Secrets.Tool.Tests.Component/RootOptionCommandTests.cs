@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using static SharedKernel.Secrets.Tool.Tests.Component.SecretsToolHarness;
 
 namespace SharedKernel.Secrets.Tool.Tests.Component;
@@ -47,7 +48,7 @@ public sealed class RootOptionCommandTests
         var run = await Run(repository.Path, [.. command, "--root", "missing"]);
 
         // Assert
-        run.ExitCode.ShouldBe(SecretsExitCodes.Failure);
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
         run.Output.ShouldBe(string.Empty);
         run.Error.ShouldBe("--root is not an existing directory: " + missing + "\n");
     }

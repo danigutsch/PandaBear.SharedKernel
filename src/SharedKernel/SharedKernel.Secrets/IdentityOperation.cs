@@ -1,3 +1,5 @@
+using SharedKernel.Processes;
+
 namespace SharedKernel.Secrets;
 
 /// <summary>
@@ -27,7 +29,7 @@ internal static class IdentityOperation
         {
             await EscapedOutput.Line(output, $"Preview: would create the age identity file {full} with mode 0600.", cancellationToken).ConfigureAwait(false);
             await EscapedOutput.Line(output, "Nothing was written. Run again with --force to create it.", cancellationToken).ConfigureAwait(false);
-            return SecretsExitCodes.Success;
+            return ToolExitCodes.Success;
         }
 
         var recipient = await age.GenerateIdentity(identity.Value, cancellationToken).ConfigureAwait(false);
@@ -38,6 +40,6 @@ internal static class IdentityOperation
 
         await EscapedOutput.Line(output, $"Public recipient: {recipient.Value}", cancellationToken).ConfigureAwait(false);
         await EscapedOutput.Line(output, $"Identity file written to {full} (mode 0600). Keep it private and back it up; add the public recipient to a creation rule.", cancellationToken).ConfigureAwait(false);
-        return SecretsExitCodes.Success;
+        return ToolExitCodes.Success;
     }
 }

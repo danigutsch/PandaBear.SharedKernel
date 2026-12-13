@@ -57,7 +57,7 @@ public sealed class MergeCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, "--plaintext", "--report", decisions], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("exists and is not a vault report", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
         string after = await File.ReadAllTextAsync(decisions, TestContext.Current.CancellationToken);
@@ -161,7 +161,7 @@ public sealed class MergeCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", missing, "--output", output], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("already exists", StringComparison.Ordinal);
         run.Error.ShouldContain("--force", StringComparison.Ordinal);
         string kept = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
@@ -203,7 +203,7 @@ public sealed class MergeCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", inputs[1], "--plaintext", "--force"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("may be the same file as an input", StringComparison.Ordinal);
         string after = await File.ReadAllTextAsync(inputs[1], TestContext.Current.CancellationToken);
         after.ShouldBe(before);
@@ -224,9 +224,9 @@ public sealed class MergeCommandTests : IDisposable
         var overOutput = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, option, output], TestContext.Current.CancellationToken);
 
         // Assert
-        overInput.ExitCode.ShouldBe(3);
+        overInput.ExitCode.ShouldBe(2);
         overInput.Error.ShouldContain("may be the same file as an input", StringComparison.Ordinal);
-        overOutput.ExitCode.ShouldBe(3);
+        overOutput.ExitCode.ShouldBe(2);
         overOutput.Error.ShouldContain("may be the same file as the output", StringComparison.Ordinal);
         string after = await File.ReadAllTextAsync(inputs[0], TestContext.Current.CancellationToken);
         after.ShouldBe(before);
@@ -251,9 +251,9 @@ public sealed class MergeCommandTests : IDisposable
         var overOutput = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", output, option, Path.Combine(alias, "merged.json")], TestContext.Current.CancellationToken);
 
         // Assert
-        overInput.ExitCode.ShouldBe(3);
+        overInput.ExitCode.ShouldBe(2);
         overInput.Error.ShouldContain("may be the same file as an input", StringComparison.Ordinal);
-        overOutput.ExitCode.ShouldBe(3);
+        overOutput.ExitCode.ShouldBe(2);
         overOutput.Error.ShouldContain("may be the same file as the output", StringComparison.Ordinal);
         string after = await File.ReadAllTextAsync(inputs[0], TestContext.Current.CancellationToken);
         after.ShouldBe(before);
@@ -261,7 +261,7 @@ public sealed class MergeCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Merge_that_cannot_write_the_report_after_the_vault_says_the_vault_was_written_and_exits_3()
+    public async Task Merge_that_cannot_write_the_report_after_the_vault_says_the_vault_was_written_and_exits_1()
     {
         // Arrange
         string[] inputs = CliInputs.NewerBitwardenLogin(DirectoryPath);
@@ -276,7 +276,7 @@ public sealed class MergeCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", .. inputs, "--output", output, "--report", report], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(1);
         run.Output.ShouldContain("Wrote the merged vault to " + output + " as a password-protected export.\n", StringComparison.Ordinal);
         run.Output.ShouldNotContain("Report: ", StringComparison.Ordinal);
         run.Error.ShouldContain("The merged vault was written to " + output + ", but the report was not written: ", StringComparison.Ordinal);
@@ -296,7 +296,7 @@ public sealed class MergeCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", .. inputs, "--output", output], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("does not exist", StringComparison.Ordinal);
         prompts.NewPasswordPrompts.ShouldBeEmpty();
@@ -315,7 +315,7 @@ public sealed class MergeCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", input, "--output", output, "--report", report], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("name is too long", StringComparison.Ordinal);
         run.Error.ShouldContain("not written", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
@@ -340,7 +340,7 @@ public sealed class MergeCommandTests : IDisposable
         var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", other, input, "--output", output], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(3);
+        run.ExitCode.ShouldBe(2);
         run.Error.ShouldStartWith(name + ": ", StringComparison.Ordinal);
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBeEmpty();
