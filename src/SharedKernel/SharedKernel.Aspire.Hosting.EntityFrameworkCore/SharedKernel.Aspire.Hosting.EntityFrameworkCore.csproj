@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Aspire.Hosting.EntityFrameworkCore</PackageId>
+        <Description>Aspire hosting extension that applies Entity Framework Core migrations before a local run and publishes them as bundles and SQL scripts.</Description>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>aspire;entity-framework-core;migrations;database;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Aspire.Hosting" />
+        <PackageReference Include="Aspire.Hosting.EntityFrameworkCore" />
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+</Project>

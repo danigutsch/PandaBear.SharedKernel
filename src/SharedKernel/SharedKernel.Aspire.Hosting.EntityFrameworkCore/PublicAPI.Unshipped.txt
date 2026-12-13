@@ -1,0 +1,3 @@
+#nullable enable
+Aspire.Hosting.EFMigrationsResourceExtensions
+static Aspire.Hosting.EFMigrationsResourceExtensions.WithEFMigrations<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T!>! startupProject, string! name, string! migrationsProjectPath, string! contextTypeName, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.IResourceWithConnectionString!>! database) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T!>!
