@@ -6,7 +6,7 @@ namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 /// <summary>Stores one revision: lifecycle and provenance as columns, content and review evidence as a versioned payload.</summary>
 internal sealed class DocumentRevisionRow
 {
-    private const int CurrentPayloadVersion = 2;
+    private const int CurrentPayloadVersion = 1;
 
     private DocumentRevisionRow()
     {

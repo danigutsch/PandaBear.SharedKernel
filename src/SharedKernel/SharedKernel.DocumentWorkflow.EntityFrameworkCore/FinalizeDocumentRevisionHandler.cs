@@ -24,9 +24,10 @@ public sealed class FinalizeDocumentRevisionHandler<TContext, TSource>(
     where TContext : DbContext
     where TSource : notnull
 {
-    private static readonly IdempotencyScope Scope = IdempotencyScope.From("document-workflow.finalize.v2");
+    private static readonly IdempotencyScope Scope = IdempotencyScope.From("document-workflow.finalize");
     private readonly TContext dbContext = context ?? throw new ArgumentNullException(nameof(context));
     private readonly DocumentWorkflowStore<TContext> store = documents ?? throw new ArgumentNullException(nameof(documents));
+    private readonly DocumentWorkflowReader<TContext> reader = new(context);
     private readonly DocumentFinalizer<TSource> artifactFinalizer = finalizer ?? throw new ArgumentNullException(nameof(finalizer));
     private readonly IIdempotencyStore idempotencyStore = idempotency ?? throw new ArgumentNullException(nameof(idempotency));
     private readonly TimeProvider timeProvider = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -55,7 +56,7 @@ public sealed class FinalizeDocumentRevisionHandler<TContext, TSource>(
                 "Supply the revision, approval, operator, correlation, and idempotency key.");
         }
 
-        var loaded = await store.LoadByRevision(request.RevisionId, ct).ConfigureAwait(false);
+        var loaded = await reader.LoadByRevision(request.RevisionId, ct).ConfigureAwait(false);
         if (loaded.IsFailure)
         {
             return loaded.ConvertError<PersistedDocumentLineage, DocumentFinalizationReceipt>();
@@ -75,8 +76,7 @@ public sealed class FinalizeDocumentRevisionHandler<TContext, TSource>(
         var persisted = loaded.Value;
         if (persisted.Version != request.ExpectedVersion)
         {
-            return Result<DocumentFinalizationReceipt>.FromError(
-                new ResultError("The document lineage changed. Reload it and try again.", ResultErrorCodes.ConcurrencyConflict));
+            return DocumentWorkflowSave.Stale<DocumentFinalizationReceipt>();
         }
 
         var lineage = persisted.Lineage;
@@ -113,7 +113,7 @@ public sealed class FinalizeDocumentRevisionHandler<TContext, TSource>(
             return Result.Conflict<DocumentFinalizationReceipt>("The idempotency key belongs to another or unfinished request.");
         }
 
-        var loaded = await store.LoadByRevision(request.RevisionId, ct).ConfigureAwait(false);
+        var loaded = await reader.LoadByRevision(request.RevisionId, ct).ConfigureAwait(false);
         if (loaded.IsFailure)
         {
             return loaded.ConvertError<PersistedDocumentLineage, DocumentFinalizationReceipt>();

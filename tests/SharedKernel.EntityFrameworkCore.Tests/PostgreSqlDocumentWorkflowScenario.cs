@@ -94,6 +94,30 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         return await operation(scope.ServiceProvider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowTestContext>>());
     }
 
+    /// <summary>Invokes an operation with a fresh document reader.</summary>
+    public async ValueTask<T> Read<T>(Func<DocumentWorkflowReader<DocumentWorkflowTestContext>, ValueTask<T>> operation)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await operation(scope.ServiceProvider.GetRequiredService<DocumentWorkflowReader<DocumentWorkflowTestContext>>());
+    }
+
+    /// <summary>Stores a host row that belongs to the lineage and revision.</summary>
+    public async Task Shelve(DocumentShelfMark mark, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<DocumentWorkflowTestContext>();
+        context.Add(mark);
+        await context.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Reads the revisions that still have a host row.</summary>
+    public async Task<Guid[]> ReadShelvedRevisions(CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<DocumentWorkflowTestContext>().Set<DocumentShelfMark>().AsNoTracking()
+            .Select(static mark => mark.RevisionId).Order().ToArrayAsync(ct);
+    }
+
     /// <summary>Dispatches the command through the generated mediator and transaction behavior.</summary>
     public async ValueTask<Result<DocumentFinalizationReceipt>> Finalize(DocumentFinalizationRequest request, CancellationToken ct)
     {
@@ -197,7 +221,7 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         var context = scope.ServiceProvider.GetRequiredService<DocumentWorkflowTestContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
         await context.Database.ExecuteSqlAsync(change, ct);
-        return await scope.ServiceProvider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowTestContext>>().Load(lineageId, ct);
+        return await scope.ServiceProvider.GetRequiredService<DocumentWorkflowReader<DocumentWorkflowTestContext>>().Load(lineageId, ct);
     }
 
     /// <summary>Returns the lineage row to an earlier version, as a partial restore of the database does.</summary>

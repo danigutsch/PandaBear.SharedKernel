@@ -213,7 +213,7 @@ public sealed class DocumentLineageRejectionTests
 
         // Act
         ApproveAndSeal(sealing, sealingNext, "private/release-2", minutes: 2);
-        marking.RequireRegeneration(markingNext.Id, Context(minutes: 2)).ShouldBeSuccess();
+        marking.RequireRegeneration(markingNext.Id, Context(minutes: 2));
 
         // Assert
         sealingDraft.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
@@ -242,5 +242,19 @@ public sealed class DocumentLineageRejectionTests
         withdraw.ShouldThrow<ArgumentException>();
         revision.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         revision.VoidReason.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_regeneration_requirement_names_a_revision()
+    {
+        // Arrange
+        var lineage = await Generate(new ReleaseNoteConsumer(), TestContext.Current.CancellationToken);
+
+        // Act
+        Action mark = () => lineage.RequireRegeneration(Guid.Empty, Context(minutes: 1));
+
+        // Assert
+        mark.ShouldThrow<ArgumentException>();
+        lineage.RequiresRegeneration.ShouldBeFalse();
     }
 }

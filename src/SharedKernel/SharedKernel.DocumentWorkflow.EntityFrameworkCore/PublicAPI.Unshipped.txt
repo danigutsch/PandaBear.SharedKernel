@@ -16,6 +16,12 @@ override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationR
 override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest.Equals(object? obj) -> bool
 override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest.GetHashCode() -> int
 override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest.ToString() -> string!
+override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.Equals(object? obj) -> bool
+override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.GetHashCode() -> int
+override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.ToString() -> string!
+override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.Equals(object? obj) -> bool
+override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.GetHashCode() -> int
+override SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ToString() -> string!
 override SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage.Equals(object? obj) -> bool
 override SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage.GetHashCode() -> int
 override SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage.ToString() -> string!
@@ -61,13 +67,63 @@ SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest.Re
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest.RevisionId.get -> System.Guid
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest.RevisionId.init -> void
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageHoldScope
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.<Clone>$() -> SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord!
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.DocumentLineageRecord() -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.Equals(SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord? other) -> bool
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.HighestFinalizedRevision.get -> int
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.HighestFinalizedRevision.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.HighestRevision.get -> int
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.HighestRevision.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.Id.get -> System.Guid
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.Id.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.RegenerationRequiredRevisionId.get -> System.Guid?
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.RegenerationRequiredRevisionId.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.SourceId.get -> System.Guid
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.SourceId.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.Version.get -> long
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.Version.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.<Clone>$() -> SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord!
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ArtifactLength.get -> int?
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ArtifactLength.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ArtifactName.get -> string?
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ArtifactName.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ArtifactSha256.get -> string?
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ArtifactSha256.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.CreatedAt.get -> System.DateTimeOffset
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.CreatedAt.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.DocumentRevisionRecord() -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.Equals(SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord? other) -> bool
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.FinalizedAt.get -> System.DateTimeOffset?
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.FinalizedAt.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.Id.get -> System.Guid
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.Id.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.LineageId.get -> System.Guid
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.LineageId.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.Number.get -> int
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.Number.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ReplacesRevisionId.get -> System.Guid?
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.ReplacesRevisionId.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.RetentionExpiresAt.get -> System.DateTimeOffset?
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.RetentionExpiresAt.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.Status.get -> SharedKernel.DocumentWorkflow.DocumentLifecycleStatus
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.Status.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.UpdatedAt.get -> System.DateTimeOffset
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.UpdatedAt.init -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowEntityTypeBuilderExtensions
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowReader<TContext>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowReader<TContext>.DocumentWorkflowReader(TContext! context) -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowReader<TContext>.Lineages.get -> System.Linq.IQueryable<SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord!>!
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowReader<TContext>.Load(System.Guid lineageId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage!>>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowReader<TContext>.LoadByRevision(System.Guid revisionId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage!>>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowReader<TContext>.Revisions.get -> System.Linq.IQueryable<SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord!>!
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowSchema
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowServiceCollectionExtensions
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowStore<TContext>
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowStore<TContext>.Create(SharedKernel.DocumentWorkflow.DocumentLineage! lineage, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage!>>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowStore<TContext>.DiscardDrafts(System.Collections.Generic.IReadOnlyCollection<System.Guid>! revisionIds, string! reasonCode, SharedKernel.DocumentWorkflow.DocumentOperationContext! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<int>>
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowStore<TContext>.DocumentWorkflowStore(TContext! context, SharedKernel.EntityFrameworkCore.IConstraintViolationParser! violationParser, SharedKernel.AuditTrail.IAuditTrailSink<SharedKernel.DocumentWorkflow.DocumentLifecycleAuditEntry!>! auditTrail) -> void
-SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowStore<TContext>.Load(System.Guid lineageId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage!>>
-SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowStore<TContext>.LoadByRevision(System.Guid revisionId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage!>>
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowStore<TContext>.PurgeExpiredDrafts(System.DateTimeOffset now, int batchSize, SharedKernel.DispositionHold.IDispositionHoldGuard! holds, string! holdScopeKind, SharedKernel.DocumentWorkflow.DocumentOperationContext! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentDraftPurgeResult!>>
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowStore<TContext>.Save(SharedKernel.DocumentWorkflow.DocumentLineage! lineage, long expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage!>>
 SharedKernel.DocumentWorkflow.EntityFrameworkCore.FinalizeDocumentRevisionHandler<TContext, TSource>
@@ -89,7 +145,14 @@ static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRec
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest.operator !=(SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest? right) -> bool
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest.operator ==(SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentFinalizationRequest? right) -> bool
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageHoldScope.For(string! kind, System.Guid lineageId) -> SharedKernel.DispositionHold.DispositionScope
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.operator !=(SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord? right) -> bool
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord.operator ==(SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRecord? right) -> bool
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.operator !=(SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord? right) -> bool
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord.operator ==(SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord? right) -> bool
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowEntityTypeBuilderExtensions.BelongsToDocumentLineage<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! lineageId) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowEntityTypeBuilderExtensions.BelongsToDocumentRevision<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! revisionId) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowServiceCollectionExtensions.AddDocumentFinalizationCommand<TContext, TSource>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowServiceCollectionExtensions.AddDocumentWorkflowReader<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowServiceCollectionExtensions.AddDocumentWorkflowStorage<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage.operator !=(SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage? right) -> bool
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage.operator ==(SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage? right) -> bool

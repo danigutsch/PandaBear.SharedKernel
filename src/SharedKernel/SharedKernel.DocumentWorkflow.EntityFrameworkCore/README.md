@@ -20,10 +20,27 @@ JSON payload holds the content sections, staff overrides and review evidence.
 PostgreSQL host can pass them to `PostgreSqlArtifactIntegrityMapping` from
 `SharedKernel.Npgsql` together with its own artifact body table.
 
+Host tables that hold rows per lineage or revision reference the workflow tables
+with `BelongsToDocumentLineage` and `BelongsToDocumentRevision` on their
+`EntityTypeBuilder`. The foreign keys delete the host rows together with the
+lineage or revision:
+
+```csharp
+modelBuilder.Entity<ArtifactBody>().BelongsToDocumentRevision(body => body.RevisionId);
+```
+
+## Reader
+
+`DocumentWorkflowReader<TContext>` reads from any context that maps the tables.
+`AddDocumentWorkflowStorage` registers it; a context that only reads uses
+`AddDocumentWorkflowReader<TContext>()`. `Load` and `LoadByRevision` return a
+validated lineage with its concurrency token. `Lineages` and `Revisions` are
+queryable records of the lifecycle and provenance columns, for host queries that
+do not need the content. They never expose the payload or the artifact handle.
+
 ## Store
 
-`Create` inserts a lineage that holds only its first generated draft. `Load` and
-`LoadByRevision` return a validated lineage with its concurrency token. `Save`
+`Create` inserts a lineage that holds only its first generated draft. `Save`
 writes the lineage when the token still matches. A stale token, concurrent write,
 or second replacement of the same revision returns a conflict with the
 `ConcurrencyConflict` error code. A write that would remove a revision or change
@@ -38,9 +55,15 @@ Unreadable payloads and inconsistent stored state return an invalid result.
 expired. It runs in the caller's transaction and asks the
 `IDispositionHoldGuard` once for all affected lineages, using the
 `DocumentLineageHoldScope` of the host's scope kind; held lineages keep their
-revisions. It records a `PurgeDraft` audit entry per deleted revision, advances
+revisions and do not use up the batch, so a purge reports zero deletions only
+when every expired draft is held. It records a `PurgeDraft` audit entry per deleted revision, advances
 the token of lineages that keep revisions, and deletes lineages left empty.
 Finalized revisions are never purged.
+
+`DiscardDrafts` deletes the unfinalized revisions the host selected, such as the
+drafts of an erasure request, and records a `DiscardDraft` audit entry with the
+host's reason code. It leaves finalized and absent revisions alone. The host
+checks its disposition holds first.
 
 This package uses EF Core model binding and opts out of NativeAOT compatibility.
 
@@ -68,7 +91,7 @@ change. A completed key submitted with different parameters or another operator
 returns a conflict. Failed attempts roll back the idempotency claim.
 
 The handler hashes the caller's opaque idempotency key before storing it. Its
-idempotency scope is `document-workflow.finalize.v2` and its retention owner is
+idempotency scope is `document-workflow.finalize` and its retention owner is
 the lineage GUID in `N` format. Artifact storage happens before the relational
 commit; the immutable artifact store contract makes repeated writes of the same
 approved output converge on one handle.

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.DocumentWorkflow;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
@@ -23,6 +24,12 @@ internal sealed class DocumentWorkflowTestContext(
             entry.ToTable("lifecycle_audit", "document_workflow_test");
             entry.Property<long>("AuditId");
             entry.HasKey("AuditId");
+        });
+        modelBuilder.Entity<DocumentShelfMark>(mark =>
+        {
+            mark.ToTable("shelf_marks", "document_workflow_test");
+            mark.HasKey(row => row.RevisionId);
+            mark.BelongsToDocumentRevision(row => row.RevisionId).BelongsToDocumentLineage(row => row.LineageId);
         });
     }
 }

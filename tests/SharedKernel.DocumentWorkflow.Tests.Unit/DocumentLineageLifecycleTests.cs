@@ -127,7 +127,8 @@ public sealed class DocumentLineageLifecycleTests
         Approve(lineage, second, minutes: 3);
 
         // Act
-        var marked = lineage.RequireRegeneration(second.Id, Context(minutes: 4));
+        lineage.RequireRegeneration(second.Id, Context(minutes: 4));
+        var sealable = lineage.CheckSealable(second.Id);
         var blocked = lineage.Seal(second.Id, second.Review.Revision, Artifact("private/release-2", [2]), second.Origin, Context(minutes: 5));
         var third = lineage.Regenerate(second.Id, second.Origin, consumer.Create("19"), DraftRetention, Context(minutes: 6))
             .ShouldBeSuccess();
@@ -135,13 +136,71 @@ public sealed class DocumentLineageLifecycleTests
         ApproveAndSeal(lineage, third, "private/release-3", minutes: 7);
 
         // Assert
-        marked.ShouldBeSuccess();
+        sealable.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
         first.Status.ShouldBe(DocumentLifecycleStatus.Superseded);
         blocked.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
         thirdBlocked.ShouldBeFalse();
         lineage.RequiresRegeneration.ShouldBeFalse();
         lineage.HighestFinalizedRevision.ShouldBe(3);
-        lineage.RequireRegeneration(Guid.CreateVersion7(), Context(minutes: 8)).ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
+    }
+
+    [Fact]
+    public async Task A_lost_revision_the_lineage_does_not_hold_blocks_every_held_revision()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var consumer = new ReleaseNoteConsumer();
+        var lineage = await Generate(consumer, ct);
+        var first = ApproveAndSeal(lineage, lineage.Revisions[0], "private/release-1");
+        var second = lineage.Regenerate(first.Id, first.Origin, consumer.Create("19"), DraftRetention, Context(minutes: 2))
+            .ShouldBeSuccess();
+        Approve(lineage, second, minutes: 3);
+        lineage.ClearPendingAuditEntries();
+        var lost = Guid.CreateVersion7();
+
+        // Act
+        lineage.RequireRegeneration(lost, Context(minutes: 4));
+
+        // Assert
+        lineage.RegenerationRequiredRevisionId.ShouldBe(lost);
+        lineage.HighestFinalizedRevision.ShouldBe(2);
+        first.Status.ShouldBe(DocumentLifecycleStatus.Superseded);
+        lineage.RequiresRegenerationOf(second).ShouldBeTrue();
+        lineage.CheckSealable(second.Id).ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        lineage.PendingAuditEntries.Select(entry => (entry.Operation, entry.RevisionId, entry.RevisionNumber)).ShouldBe(
+        [
+            (DocumentLifecycleOperation.Supersede, first.Id, 1),
+            (DocumentLifecycleOperation.RequireRegeneration, lost, 0),
+        ]);
+        DocumentLineage.Restore(lineage.Snapshot()).ShouldBeSuccess().RegenerationRequiredRevisionId.ShouldBe(lost);
+    }
+
+    [Fact]
+    public async Task State_checks_tell_a_host_whether_to_read_the_sources_of_a_decision()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var lineage = await Generate(new ReleaseNoteConsumer(), ct);
+        var revision = lineage.Revisions[0];
+
+        // Act
+        var draft = (lineage.CheckApprovable(revision.Id), lineage.CheckSealable(revision.Id));
+        lineage.BeginReview(revision.Id, Context(minutes: 1)).ShouldBeSuccess();
+        var inReview = (lineage.CheckApprovable(revision.Id), lineage.CheckSealable(revision.Id));
+        lineage.Approve(
+            revision.Id, revision.Review.Revision, DocumentReviewLanes.Approval, "checked", revision.Origin, Context(minutes: 2)).ShouldBeSuccess();
+        var approved = (lineage.CheckApprovable(revision.Id), lineage.CheckSealable(revision.Id));
+        var absent = (lineage.CheckApprovable(Guid.CreateVersion7()), lineage.CheckSealable(Guid.CreateVersion7()));
+
+        // Assert
+        draft.Item1.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        draft.Item2.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        inReview.Item1.ShouldBeSuccess();
+        inReview.Item2.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        approved.Item1.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        approved.Item2.ShouldBeSuccess();
+        absent.Item1.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
+        absent.Item2.ShouldBeFailure(ResultStatus.NotFound, ResultErrorCodes.NotFound);
     }
 
     [Fact]
