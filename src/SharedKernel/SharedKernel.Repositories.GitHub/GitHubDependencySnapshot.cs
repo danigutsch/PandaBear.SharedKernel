@@ -153,7 +153,12 @@ public static class GitHubDependencySnapshot
 
                 foreach (var framework in frameworks.EnumerateObject())
                 {
-                    WriteFramework(writer, Path.GetRelativePath(root, lockPath).Replace('\\', '/'), framework, ref remainingEdgeVisits);
+                    WriteFramework(
+                        writer,
+                        Path.GetRelativePath(root, lockPath).Replace('\\', '/'),
+                        framework.Name,
+                        ReadNodes(frameworks, framework),
+                        ref remainingEdgeVisits);
                 }
             }
 
@@ -217,10 +222,34 @@ public static class GitHubDependencySnapshot
         return bytes;
     }
 
-    private static void WriteFramework(Utf8JsonWriter writer, string path, JsonProperty framework, ref int remainingEdgeVisits)
+    // A runtime section, such as net11.0/linux-x64, lists only the packages that the runtime adds or changes. The rest of
+    // its graph is in the section of the framework, so the two are read as one.
+    private static Dictionary<string, JsonElement> ReadNodes(JsonElement frameworks, JsonProperty framework)
     {
         RequireObject(framework.Value);
-        var nodes = framework.Value.EnumerateObject().ToDictionary(property => property.Name, property => property.Value, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, JsonElement> nodes = new(StringComparer.OrdinalIgnoreCase);
+        var runtimeSeparator = framework.Name.IndexOf('/', StringComparison.Ordinal);
+        if (runtimeSeparator >= 0)
+        {
+            var shared = frameworks.GetProperty(framework.Name[..runtimeSeparator]);
+            RequireObject(shared);
+            foreach (var property in shared.EnumerateObject())
+            {
+                nodes[property.Name] = property.Value;
+            }
+        }
+
+        foreach (var property in framework.Value.EnumerateObject())
+        {
+            nodes[property.Name] = property.Value;
+        }
+
+        return nodes;
+    }
+
+    private static void WriteFramework(
+        Utf8JsonWriter writer, string path, string framework, Dictionary<string, JsonElement> nodes, ref int remainingEdgeVisits)
+    {
         Dictionary<string, string> identifiers = new(StringComparer.OrdinalIgnoreCase);
         Span<byte> decodedHash = stackalloc byte[64];
         foreach (var (name, node) in nodes)
@@ -263,13 +292,13 @@ public static class GitHubDependencySnapshot
         var projectNames = nodes.Keys.Where(name => !identifiers.ContainsKey(name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         ValidateProjectCycles(edges, projectNames);
 
-        writer.WriteStartObject(path + "#" + framework.Name);
-        writer.WriteString("name", path + " (" + framework.Name + ")");
+        writer.WriteStartObject(path + "#" + framework);
+        writer.WriteString("name", path + " (" + framework + ")");
         writer.WriteStartObject("file");
         writer.WriteString("source_location", path);
         writer.WriteEndObject();
         writer.WriteStartObject("metadata");
-        writer.WriteString("target_framework", framework.Name);
+        writer.WriteString("target_framework", framework);
         writer.WriteEndObject();
         writer.WriteStartObject("resolved");
         ValidateOutputBudget(writer);
