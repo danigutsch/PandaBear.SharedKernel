@@ -34,6 +34,21 @@ For the `configureTestServices` callback:
 - `services.ClearHealthChecks()` removes every health check registration, including later ones, so the host does not probe
   dependencies the test never starts.
 
+## Expected startup failures
+
+`factory.StartupFailure()` starts a host that must refuse to start and returns the reason, for example the
+`OptionsValidationException` of a `ValidateOnStart` rule. It throws `InvalidOperationException` when the host starts.
+
+```csharp
+await using var factory = WebApplicationTestHost.Create<Program>(environment: "Production");
+
+var failure = factory.StartupFailure();
+```
+
+Use it instead of asserting on what `CreateClient` throws. When startup fails, the application disposes its host while
+`WebApplicationFactory` still asks that host for a service, so `CreateClient` sometimes throws `ObjectDisposedException` and hides
+the reason. The host always logs the reason before it is disposed, and that logged exception is the one returned.
+
 ## Fakes
 
 - `FakeFormFile`: in-memory `IFormFile`.

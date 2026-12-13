@@ -104,3 +104,4 @@ static SharedKernel.Testing.AspNetCore.PrerenderedComponentState.ServerStateSize
 static SharedKernel.Testing.AspNetCore.PrerenderedComponentState.ShouldKeepServerStateBelow(string! html) -> void
 static SharedKernel.Testing.AspNetCore.PrerenderedComponentState.ShouldKeepServerStateBelow(string! html, long limit) -> void
 static SharedKernel.Testing.AspNetCore.PrerenderedComponentState.WebAssemblyStateSize(string! html) -> int
+static SharedKernel.Testing.AspNetCore.WebApplicationTestHost.StartupFailure<TEntryPoint>(this Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<TEntryPoint!>! factory) -> System.Exception!
