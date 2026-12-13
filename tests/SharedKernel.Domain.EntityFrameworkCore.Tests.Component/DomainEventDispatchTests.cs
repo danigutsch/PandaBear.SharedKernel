@@ -48,6 +48,50 @@ public sealed class DomainEventDispatchTests
     }
 
     [Fact]
+    public async Task Save_changes_dispatches_the_events_of_an_aggregate_whose_own_row_is_unchanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var dispatcher = new RecordingDomainEventDispatcher();
+        await using var provider = OrderServices.BuildProvider(dispatcher);
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        var order = new Order { Id = 3 };
+        context.Orders.Add(order);
+        _ = await context.SaveChangesAsync(ct);
+        order.Place();
+
+        // Act
+        _ = await context.SaveChangesAsync(ct);
+
+        // Assert
+        dispatcher.Dispatched.ShouldBe([new OrderPlacedDomainEvent(3)]);
+        order.GetDomainEvents().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Save_changes_dispatches_the_events_that_a_handler_raises()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var first = new Order { Id = 4 };
+        var second = new Order { Id = 5 };
+        var dispatcher = new PlacingDomainEventDispatcher(second);
+        await using var provider = OrderServices.BuildProvider(dispatcher);
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        context.Orders.AddRange(first, second);
+        first.Place();
+
+        // Act
+        _ = await context.SaveChangesAsync(ct);
+
+        // Assert
+        dispatcher.Dispatched.ShouldBe([new OrderPlacedDomainEvent(4), new OrderPlacedDomainEvent(5)]);
+        second.GetDomainEvents().ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_retried_save_after_a_failed_save_does_not_dispatch_the_same_event_again()
     {
         // Arrange
