@@ -35,6 +35,49 @@ public sealed class KeyedLoopAnalyzerTests
         diagnostics.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("foreach (var (id, name) in _pairs)")]
+    [InlineData("foreach ((int id, string name) in _pairs)")]
+    public async Task A_loop_that_deconstructs_its_items_is_reported_without_a_key(string loop)
+    {
+        // Arrange
+        var source = KeyedLoopSources.Page("builder.OpenElement(0, \"tr\");", "builder.CloseElement();", loop);
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.ShouldHaveSingleItem().Id.ShouldBe(BlazorDiagnosticIds.MissingKey);
+    }
+
+    [Fact]
+    public async Task A_keyed_loop_that_deconstructs_its_items_is_not_reported()
+    {
+        // Arrange
+        var source = KeyedLoopSources.Page("builder.OpenElement(0, \"tr\");", "builder.SetKey(id);\n            builder.CloseElement();", "foreach (var (id, name) in _pairs)");
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_key_of_a_nested_deconstructing_loop_does_not_count_for_the_outer_loop()
+    {
+        // Arrange
+        var source = KeyedLoopSources.Page(
+            "builder.OpenElement(0, \"tr\");",
+            "foreach (var (id, name) in _pairs) { builder.OpenElement(1, \"li\"); builder.SetKey(id); builder.CloseElement(); }\n            builder.CloseElement();");
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        AnalyzerTestHarness.GetReportedLine(diagnostics.ShouldHaveSingleItem()).ShouldContain("\"tr\"", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Options_and_other_elements_are_not_reported()
     {
