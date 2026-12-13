@@ -2,7 +2,7 @@
 
 Persists document lineages in an EF Core context. Register
 `AddDocumentWorkflowStorage<TContext>()`, the database provider's
-`IUniqueViolationParser`, and an `IAuditTrailSink<DocumentLifecycleAuditEntry>` that
+`IConstraintViolationParser`, and an `IAuditTrailSink<DocumentLifecycleAuditEntry>` that
 stages entries in the same context. Apply the context's model configurations and
 generate a consumer migration for the `document_workflow.lineages` and
 `document_workflow.revisions` tables.

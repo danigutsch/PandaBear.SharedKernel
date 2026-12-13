@@ -11,7 +11,7 @@ public static class SaveOutcomes
     /// <param name="parser">The parser to use.</param>
     /// <param name="translateConflicts">Whether to save through the conflict-translating method instead.</param>
     /// <returns>The thrown exception.</returns>
-    public static async Task<UniqueConstraintViolationException> ExpectRule(DbContext context, IUniqueViolationParser parser, bool translateConflicts = false)
+    public static async Task<UniqueConstraintViolationException> ExpectRule(DbContext context, IConstraintViolationParser parser, bool translateConflicts = false)
     {
         try
         {
@@ -32,7 +32,7 @@ public static class SaveOutcomes
     /// <param name="parser">The parser to use.</param>
     /// <param name="translateConflicts">Whether to save through the conflict-translating method instead.</param>
     /// <returns>The thrown exception.</returns>
-    public static async Task<DbUpdateException> ExpectUnchanged(DbContext context, IUniqueViolationParser parser, bool translateConflicts = false)
+    public static async Task<DbUpdateException> ExpectUnchanged(DbContext context, IConstraintViolationParser parser, bool translateConflicts = false)
     {
         try
         {

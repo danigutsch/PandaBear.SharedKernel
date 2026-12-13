@@ -3,12 +3,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
-/// <summary>Tests how SQLite error text becomes a <see cref="UniqueViolation"/>.</summary>
+/// <summary>Tests how SQLite error text becomes a <see cref="ConstraintViolation"/>.</summary>
 [Trait("Scope", "Unit")]
 [Trait("Capability", "UniqueViolations")]
-public sealed class SqliteUniqueViolationParserTests
+public sealed class SqliteConstraintViolationParserTests
 {
-    private static readonly SqliteUniqueViolationParser Parser = new();
+    private static readonly SqliteConstraintViolationParser Parser = new();
 
     [Fact]
     public void A_single_column_violation_reports_table_and_column()
@@ -21,6 +21,8 @@ public sealed class SqliteUniqueViolationParserTests
 
         // Assert
         parsed.ShouldBeTrue();
+        violation.ShouldNotBeNull();
+        violation.Kind.ShouldBe(ConstraintViolationKind.Unique);
         violation.ConstraintName.ShouldBeNull();
         violation.Table.ShouldBe("Customers");
         violation.Columns.ShouldBe(["Email"]);
@@ -37,6 +39,8 @@ public sealed class SqliteUniqueViolationParserTests
 
         // Assert
         parsed.ShouldBeTrue();
+        violation.ShouldNotBeNull();
+        violation.Kind.ShouldBe(ConstraintViolationKind.Unique);
         violation.Table.ShouldBe("Accounts");
         violation.Columns.ShouldBe(["TenantId", "Code"]);
     }
@@ -52,6 +56,8 @@ public sealed class SqliteUniqueViolationParserTests
 
         // Assert
         parsed.ShouldBeTrue();
+        violation.ShouldNotBeNull();
+        violation.Kind.ShouldBe(ConstraintViolationKind.Unique);
         violation.ConstraintName.ShouldBe("IX_Customers_Lower");
         violation.Table.ShouldBeNull();
         violation.Columns.ShouldBeEmpty();
@@ -68,6 +74,8 @@ public sealed class SqliteUniqueViolationParserTests
 
         // Assert
         parsed.ShouldBeTrue();
+        violation.ShouldNotBeNull();
+        violation.Kind.ShouldBe(ConstraintViolationKind.Unique);
         violation.Columns.ShouldBe(["Id"]);
     }
 
@@ -83,6 +91,8 @@ public sealed class SqliteUniqueViolationParserTests
 
         // Assert
         parsed.ShouldBeTrue();
+        violation.ShouldNotBeNull();
+        violation.Kind.ShouldBe(ConstraintViolationKind.Unique);
         violation.Table.ShouldBe("Customers");
     }
 
@@ -101,7 +111,7 @@ public sealed class SqliteUniqueViolationParserTests
 
         // Assert
         parsed.ShouldBeFalse();
-        violation.Columns.ShouldBeEmpty();
+        violation.ShouldBeNull();
     }
 
     [Theory]

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,9 +6,10 @@ namespace SharedKernel.EntityFrameworkCore.Sqlite;
 
 /// <summary>
 /// Recognizes SQLite unique and primary-key violations. SQLite reports the violated columns as <c>Table.Column</c> (or an
-/// index name for expression indexes) in the error text, never a constraint name, so those are what it reports.
+/// index name for expression indexes) in the error text, never a constraint name, so those are what it reports. A foreign-key violation
+/// names neither the constraint nor the table, so it is not reported.
 /// </summary>
-public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
+public sealed class SqliteConstraintViolationParser : IConstraintViolationParser
 {
     private const int ConstraintError = 19;
     private const int UniqueExtendedError = 2067;
@@ -16,11 +18,11 @@ public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
     private const string IndexPrefix = "index '";
 
     /// <inheritdoc />
-    public bool TryParse(DbUpdateException exception, out UniqueViolation violation)
+    public bool TryParse(DbUpdateException exception, [NotNullWhen(true)] out ConstraintViolation? violation)
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        violation = new UniqueViolation(null, null, null, []);
+        violation = null;
         for (var current = exception.InnerException; current is not null; current = current.InnerException)
         {
             if (current is SqliteException { SqliteErrorCode: ConstraintError, SqliteExtendedErrorCode: UniqueExtendedError or PrimaryKeyExtendedError } sqlite
@@ -33,9 +35,9 @@ public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
         return false;
     }
 
-    private static bool TryRead(string message, out UniqueViolation violation)
+    private static bool TryRead(string message, [NotNullWhen(true)] out ConstraintViolation? violation)
     {
-        violation = new UniqueViolation(null, null, null, []);
+        violation = null;
         var start = message.IndexOf(Marker, StringComparison.Ordinal);
         if (start < 0)
         {
@@ -52,7 +54,7 @@ public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
                 return false;
             }
 
-            violation = new UniqueViolation(name[..end], null, null, []);
+            violation = new ConstraintViolation(ConstraintViolationKind.Unique, name[..end], null, null, []);
             return true;
         }
 
@@ -77,7 +79,7 @@ public sealed class SqliteUniqueViolationParser : IUniqueViolationParser
             return false;
         }
 
-        violation = new UniqueViolation(null, null, table, columns);
+        violation = new ConstraintViolation(ConstraintViolationKind.Unique, null, null, table, columns);
         return true;
     }
 }

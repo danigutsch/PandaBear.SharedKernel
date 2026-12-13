@@ -12,7 +12,7 @@ namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 /// <param name="parser">The configured database provider's conflict parser.</param>
 /// <param name="auditSink">The audit sink that stages entries in the same unit of work.</param>
 internal sealed class DocumentDraftPurge<TContext>(
-    TContext dbContext, IUniqueViolationParser parser, IAuditTrailSink<DocumentLifecycleAuditEntry> auditSink)
+    TContext dbContext, IConstraintViolationParser parser, IAuditTrailSink<DocumentLifecycleAuditEntry> auditSink)
     where TContext : DbContext
 {
     /// <summary>Deletes one batch of expired drafts outside held lineages and stages a purge audit entry for each.</summary>

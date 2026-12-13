@@ -5,18 +5,25 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 PostgreSQL support for the shared-kernel Entity Framework Core primitives. It currently provides the PostgreSQL
-`IUniqueViolationParser`, which lets `DbContext.SaveChangesTranslatingUniqueViolations` (and `SaveChangesTranslatingConflicts`) report a
-key or unique-index violation by application rule. The provider-neutral pieces (`HasUniqueRule`, `UniqueConstraintViolationException`) are
-documented with [SharedKernel.EntityFrameworkCore](../SharedKernel.EntityFrameworkCore/README.md).
+`IConstraintViolationParser`, which lets `DbContext.SaveChangesTranslatingUniqueViolations` (and `SaveChangesTranslatingConflicts`) report a
+key or unique-index violation by application rule, and `SaveChangesTranslatingConflicts` report a lost reference to a versioned record as a
+concurrency conflict. The provider-neutral pieces (`HasUniqueRule`, `IsRecordVersion` and the exceptions) are documented with
+[SharedKernel.EntityFrameworkCore](../SharedKernel.EntityFrameworkCore/README.md).
 
-The parser recognizes a `PostgresException` with SQLSTATE `23505` (`PostgresErrorCodes.UniqueViolation`) anywhere in the inner-exception
-chain of the `DbUpdateException`. PostgreSQL reports the violated constraint, which for a unique index is the index name, with its
-table and schema; the rule is found by these names. Key violations are recognized the same way. The columns are only
-in the error detail, which Npgsql hides unless `Include Error Detail` is set, so they are not read. Other errors, such as foreign-key,
-not-null or exclusion violations, are not unique violations.
+The parser recognizes a `PostgresException` anywhere in the inner-exception chain of the `DbUpdateException`:
+
+| SQLSTATE | `PostgresErrorCodes` | Kind |
+| --- | --- | --- |
+| `23505` | `UniqueViolation` | `ConstraintViolationKind.Unique`: a key or a unique index |
+| `23503` | `ForeignKeyViolation` | `ConstraintViolationKind.ForeignKey` |
+| `23001` | `RestrictViolation` | `ConstraintViolationKind.ForeignKey`, from `ON DELETE RESTRICT` |
+
+PostgreSQL reports the violated constraint, which for a unique index is the index name, with its table and schema; the rule or the
+referenced record is found by these names. The columns are only in the error detail, which Npgsql hides unless `Include Error Detail` is
+set, so they are not read. Other errors, such as not-null or exclusion violations, are not reported.
 
 ```csharp
-services.AddNpgsqlUniqueViolationParser();   // registers IUniqueViolationParser
+services.AddNpgsqlConstraintViolationParser();   // registers IConstraintViolationParser
 ```
 
 The package references `Npgsql` only, not the EF Core PostgreSQL provider, so it fits any provider version that uses that Npgsql.

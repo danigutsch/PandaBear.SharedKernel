@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -11,9 +10,9 @@ internal static class UniqueRuleResolver
     /// <param name="model">The model.</param>
     /// <param name="violation">The provider's report.</param>
     /// <returns>The rule name, or <see langword="null"/> when nothing tagged matches.</returns>
-    internal static string? Resolve(IModel model, UniqueViolation violation)
+    internal static string? Resolve(IModel model, ConstraintViolation violation)
     {
-        foreach (var table in FindTables(model, violation))
+        foreach (var table in ViolatedTables.Find(model, violation))
         {
             foreach (var constraint in table.UniqueConstraints)
             {
@@ -35,36 +34,18 @@ internal static class UniqueRuleResolver
         return null;
     }
 
-    /// <summary>
-    /// Two schemas can hold a table and a constraint of the same name. A table mapped to the reported schema wins; otherwise the table is
-    /// one that the model leaves in the default schema of the connection.
-    /// </summary>
-    private static IEnumerable<ITable> FindTables(IModel model, UniqueViolation violation)
+    private static bool Matches(ITable table, string name, IReadOnlyList<IColumn> columns, ConstraintViolation violation)
     {
-        var tables = model.GetRelationalModel().Tables.Where(table => violation.Table is null || AreSame(table.Name, violation.Table));
-        if (violation.Schema is null)
-        {
-            return tables;
-        }
-
-        var inSchema = tables.Where(table => AreSame(table.Schema, violation.Schema)).ToList();
-        return inSchema.Count > 0 ? inSchema : tables.Where(static table => table.Schema is null);
-    }
-
-    private static bool Matches(ITable table, string name, IReadOnlyList<IColumn> columns, UniqueViolation violation)
-    {
-        if (AreSame(name, violation.ConstraintName))
+        if (ViolatedTables.AreSame(name, violation.ConstraintName))
         {
             return true;
         }
 
-        return AreSame(table.Name, violation.Table)
+        return ViolatedTables.AreSame(table.Name, violation.Table)
             && columns.Count == violation.Columns.Count
             && columns.All(column => violation.Columns.Contains(column.Name, StringComparer.OrdinalIgnoreCase));
     }
 
     private static string? FindRule(IEnumerable<IReadOnlyAnnotatable> mapped) =>
         mapped.Select(static source => source.FindAnnotation(UniqueRuleBuilderExtensions.AnnotationName)?.Value).OfType<string>().FirstOrDefault();
-
-    private static bool AreSame(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }

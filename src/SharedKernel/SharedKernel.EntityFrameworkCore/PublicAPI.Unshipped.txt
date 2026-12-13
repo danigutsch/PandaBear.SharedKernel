@@ -10,25 +10,25 @@ SharedKernel.EntityFrameworkCore.IDbContextConfiguration<TContext>.ConfigureConv
 SharedKernel.EntityFrameworkCore.IDbContextConfiguration<TContext>.ConfigureModel(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 SharedKernel.EntityFrameworkCore.IDbContextConfiguration<TContext>.ConfigureOptions(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder) -> void
 SharedKernel.EntityFrameworkCore.IDbContextConfiguration<TContext>.ContextType.get -> System.Type!
-SharedKernel.EntityFrameworkCore.IUniqueViolationParser
-SharedKernel.EntityFrameworkCore.IUniqueViolationParser.TryParse(Microsoft.EntityFrameworkCore.DbUpdateException! exception, out SharedKernel.EntityFrameworkCore.UniqueViolation! violation) -> bool
+SharedKernel.EntityFrameworkCore.IConstraintViolationParser
+SharedKernel.EntityFrameworkCore.IConstraintViolationParser.TryParse(Microsoft.EntityFrameworkCore.DbUpdateException! exception, out SharedKernel.EntityFrameworkCore.ConstraintViolation? violation) -> bool
 SharedKernel.EntityFrameworkCore.DatabaseSchemas
 SharedKernel.EntityFrameworkCore.UniqueRuleBuilderExtensions
-SharedKernel.EntityFrameworkCore.UniqueViolation
-SharedKernel.EntityFrameworkCore.UniqueViolation.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.EntityFrameworkCore.UniqueViolation.Columns.init -> void
-SharedKernel.EntityFrameworkCore.UniqueViolation.ConstraintName.get -> string?
-SharedKernel.EntityFrameworkCore.UniqueViolation.ConstraintName.init -> void
-SharedKernel.EntityFrameworkCore.UniqueViolation.Schema.get -> string?
-SharedKernel.EntityFrameworkCore.UniqueViolation.Schema.init -> void
-SharedKernel.EntityFrameworkCore.UniqueViolation.Table.get -> string?
-SharedKernel.EntityFrameworkCore.UniqueViolation.Table.init -> void
-SharedKernel.EntityFrameworkCore.UniqueViolation.UniqueViolation(string? ConstraintName, string? Schema, string? Table, System.Collections.Generic.IReadOnlyList<string!>! Columns) -> void
+SharedKernel.EntityFrameworkCore.ConstraintViolation
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Columns.init -> void
+SharedKernel.EntityFrameworkCore.ConstraintViolation.ConstraintName.get -> string?
+SharedKernel.EntityFrameworkCore.ConstraintViolation.ConstraintName.init -> void
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Schema.get -> string?
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Schema.init -> void
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Table.get -> string?
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Table.init -> void
+SharedKernel.EntityFrameworkCore.ConstraintViolation.ConstraintViolation(SharedKernel.EntityFrameworkCore.ConstraintViolationKind Kind, string? ConstraintName, string? Schema, string? Table, System.Collections.Generic.IReadOnlyList<string!>! Columns) -> void
 static SharedKernel.EntityFrameworkCore.CurrentSaveChangesDbContext.Current.get -> Microsoft.EntityFrameworkCore.DbContext?
 static SharedKernel.EntityFrameworkCore.CurrentSaveChangesDbContext.Enter(Microsoft.EntityFrameworkCore.DbContext! dbContext) -> System.IDisposable!
 static SharedKernel.EntityFrameworkCore.DbContextConfigurationServiceCollectionExtensions.AddDbContextConfiguration<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.EntityFrameworkCore.IDbContextConfiguration<TContext!>! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.EntityFrameworkCore.DbContextConfigurationServiceCollectionExtensions.ApplyDbContextOptionConfigurations<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! options, bool enableDevelopmentDiagnostics) -> void
-static SharedKernel.EntityFrameworkCore.DbContextUniqueViolationExtensions.SaveChangesTranslatingUniqueViolations(this Microsoft.EntityFrameworkCore.DbContext! dbContext, SharedKernel.EntityFrameworkCore.IUniqueViolationParser! parser, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.EntityFrameworkCore.DbContextUniqueViolationExtensions.SaveChangesTranslatingUniqueViolations(this Microsoft.EntityFrameworkCore.DbContext! dbContext, SharedKernel.EntityFrameworkCore.IConstraintViolationParser! parser, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.EntityFrameworkCore.EfCoreCommandTransactionScope.Execute<TResponse>(Microsoft.EntityFrameworkCore.DbContext! dbContext, System.Func<System.Threading.Tasks.ValueTask<TResponse>>! next, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<TResponse>
 SharedKernel.EntityFrameworkCore.ReadDbContextConfiguration<TContext>
 SharedKernel.EntityFrameworkCore.ReadDbContextConfiguration<TContext>.ConfigureOptions(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder) -> void
@@ -41,18 +41,18 @@ static SharedKernel.EntityFrameworkCore.UniqueRuleBuilderExtensions.HasUniqueRul
 SharedKernel.EntityFrameworkCore.DatabaseMigrationExtensions
 static SharedKernel.EntityFrameworkCore.DatabaseMigrationExtensions.ApplyMigrations<TContext>(this System.IServiceProvider! services, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static SharedKernel.EntityFrameworkCore.DatabaseMigrationExtensions.EnsureMigrationsApplied<TContext>(this System.IServiceProvider! services, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static SharedKernel.EntityFrameworkCore.DbContextUniqueViolationExtensions.SaveChangesTranslatingConflicts(this Microsoft.EntityFrameworkCore.DbContext! dbContext, SharedKernel.EntityFrameworkCore.IUniqueViolationParser! parser, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
-SharedKernel.EntityFrameworkCore.UniqueViolation.<Clone>$() -> SharedKernel.EntityFrameworkCore.UniqueViolation!
-SharedKernel.EntityFrameworkCore.UniqueViolation.Deconstruct(out string? ConstraintName, out string? Schema, out string? Table, out System.Collections.Generic.IReadOnlyList<string!>! Columns) -> void
-SharedKernel.EntityFrameworkCore.UniqueViolation.Equals(SharedKernel.EntityFrameworkCore.UniqueViolation? other) -> bool
-override SharedKernel.EntityFrameworkCore.UniqueViolation.Equals(object? obj) -> bool
-override SharedKernel.EntityFrameworkCore.UniqueViolation.GetHashCode() -> int
-override SharedKernel.EntityFrameworkCore.UniqueViolation.ToString() -> string!
-static SharedKernel.EntityFrameworkCore.UniqueViolation.operator !=(SharedKernel.EntityFrameworkCore.UniqueViolation? left, SharedKernel.EntityFrameworkCore.UniqueViolation? right) -> bool
-static SharedKernel.EntityFrameworkCore.UniqueViolation.operator ==(SharedKernel.EntityFrameworkCore.UniqueViolation? left, SharedKernel.EntityFrameworkCore.UniqueViolation? right) -> bool
+static SharedKernel.EntityFrameworkCore.DbContextUniqueViolationExtensions.SaveChangesTranslatingConflicts(this Microsoft.EntityFrameworkCore.DbContext! dbContext, SharedKernel.EntityFrameworkCore.IConstraintViolationParser! parser, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+SharedKernel.EntityFrameworkCore.ConstraintViolation.<Clone>$() -> SharedKernel.EntityFrameworkCore.ConstraintViolation!
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Deconstruct(out SharedKernel.EntityFrameworkCore.ConstraintViolationKind Kind, out string? ConstraintName, out string? Schema, out string? Table, out System.Collections.Generic.IReadOnlyList<string!>! Columns) -> void
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Equals(SharedKernel.EntityFrameworkCore.ConstraintViolation? other) -> bool
+override SharedKernel.EntityFrameworkCore.ConstraintViolation.Equals(object? obj) -> bool
+override SharedKernel.EntityFrameworkCore.ConstraintViolation.GetHashCode() -> int
+override SharedKernel.EntityFrameworkCore.ConstraintViolation.ToString() -> string!
+static SharedKernel.EntityFrameworkCore.ConstraintViolation.operator !=(SharedKernel.EntityFrameworkCore.ConstraintViolation? left, SharedKernel.EntityFrameworkCore.ConstraintViolation? right) -> bool
+static SharedKernel.EntityFrameworkCore.ConstraintViolation.operator ==(SharedKernel.EntityFrameworkCore.ConstraintViolation? left, SharedKernel.EntityFrameworkCore.ConstraintViolation? right) -> bool
 const SharedKernel.EntityFrameworkCore.DbContextResultExtensions.ConcurrencyConflictMessage = "The data was changed or removed by someone else. Reload it and try again." -> string!
 SharedKernel.EntityFrameworkCore.DbContextResultExtensions
-static SharedKernel.EntityFrameworkCore.DbContextResultExtensions.SaveChangesAsResult(this Microsoft.EntityFrameworkCore.DbContext! dbContext, SharedKernel.EntityFrameworkCore.IUniqueViolationParser! parser, System.Func<string!, SharedKernel.Results.Result>! uniqueRuleResult, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+static SharedKernel.EntityFrameworkCore.DbContextResultExtensions.SaveChangesAsResult(this Microsoft.EntityFrameworkCore.DbContext! dbContext, SharedKernel.EntityFrameworkCore.IConstraintViolationParser! parser, System.Func<string!, SharedKernel.Results.Result>! uniqueRuleResult, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
 SharedKernel.EntityFrameworkCore.JsonColumnPropertyBuilderExtensions
 static SharedKernel.EntityFrameworkCore.JsonColumnPropertyBuilderExtensions.HasJsonConversion<T>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<System.Collections.Generic.IReadOnlyList<T>!>! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<System.Collections.Generic.IReadOnlyList<T>!>!
 SharedKernel.EntityFrameworkCore.RevisionDbContextExtensions
@@ -70,3 +70,16 @@ static SharedKernel.EntityFrameworkCore.SaveChangesAuditTrailSinkServiceCollecti
 SharedKernel.EntityFrameworkCore.ContextKeyedDefaultServiceCollectionExtensions
 static SharedKernel.EntityFrameworkCore.ContextKeyedDefaultServiceCollectionExtensions.AddContextKeyedDefault<TService, TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! chooseCall) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.EntityFrameworkCore.ContextKeyedDefaultServiceCollectionExtensions.ChooseContextKeyedDefault<TService, TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Kind.get -> SharedKernel.EntityFrameworkCore.ConstraintViolationKind
+SharedKernel.EntityFrameworkCore.ConstraintViolation.Kind.init -> void
+SharedKernel.EntityFrameworkCore.ConstraintViolationKind
+SharedKernel.EntityFrameworkCore.ConstraintViolationKind.ForeignKey = 1 -> SharedKernel.EntityFrameworkCore.ConstraintViolationKind
+SharedKernel.EntityFrameworkCore.ConstraintViolationKind.Unique = 0 -> SharedKernel.EntityFrameworkCore.ConstraintViolationKind
+SharedKernel.EntityFrameworkCore.RecordVersionBuilderExtensions
+SharedKernel.EntityFrameworkCore.RecordVersionEntryExtensions
+SharedKernel.EntityFrameworkCore.RecordVersionOptionsExtensions
+static SharedKernel.EntityFrameworkCore.RecordVersionBuilderExtensions.IsRecordVersion(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<long>! builder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<long>!
+static SharedKernel.EntityFrameworkCore.RecordVersionBuilderExtensions.RaisesRecordVersion<TBuilder>(this TBuilder! builder, bool raises = true) -> TBuilder!
+static SharedKernel.EntityFrameworkCore.RecordVersionEntryExtensions.MarkRecordChanged(this Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry! record) -> void
+static SharedKernel.EntityFrameworkCore.RecordVersionEntryExtensions.RequireUnchanged(this Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry! record) -> void
+static SharedKernel.EntityFrameworkCore.RecordVersionOptionsExtensions.UseRecordVersions<TBuilder>(this TBuilder! optionsBuilder) -> TBuilder!

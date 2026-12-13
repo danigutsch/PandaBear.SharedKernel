@@ -9,7 +9,7 @@ namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 internal static class DocumentWorkflowSave
 {
     /// <summary>Saves the context, or returns a concurrency conflict when another writer changed the lineage first.</summary>
-    public static async ValueTask<Result> Run<TContext>(TContext dbContext, IUniqueViolationParser parser, CancellationToken ct)
+    public static async ValueTask<Result> Run<TContext>(TContext dbContext, IConstraintViolationParser parser, CancellationToken ct)
         where TContext : DbContext
     {
         try

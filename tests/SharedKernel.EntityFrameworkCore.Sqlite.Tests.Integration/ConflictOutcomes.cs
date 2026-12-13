@@ -36,7 +36,7 @@ public static class ConflictOutcomes
     /// <param name="context">The context with pending changes.</param>
     /// <param name="parser">The parser to use.</param>
     /// <returns>The thrown exception.</returns>
-    public static async Task<ConcurrencyConflictException> ExpectConflict(DbContext context, IUniqueViolationParser parser)
+    public static async Task<ConcurrencyConflictException> ExpectConflict(DbContext context, IConstraintViolationParser parser)
     {
         ArgumentNullException.ThrowIfNull(context);
 

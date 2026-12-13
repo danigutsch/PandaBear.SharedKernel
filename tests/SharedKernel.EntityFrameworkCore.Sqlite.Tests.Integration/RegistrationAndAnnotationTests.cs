@@ -12,34 +12,34 @@ public sealed class RegistrationAndAnnotationTests
     public void The_sqlite_parser_is_registered_as_the_violation_parser()
     {
         // Arrange
-        var services = new ServiceCollection().AddSqliteUniqueViolationParser();
+        var services = new ServiceCollection().AddSqliteConstraintViolationParser();
 
         // Act
         using var provider = services.BuildServiceProvider();
 
         // Assert
-        provider.GetRequiredService<IUniqueViolationParser>().ShouldBeOfType<SqliteUniqueViolationParser>();
+        provider.GetRequiredService<IConstraintViolationParser>().ShouldBeOfType<SqliteConstraintViolationParser>();
     }
 
     [Fact]
     public void An_existing_parser_registration_is_kept()
     {
         // Arrange
-        var custom = new FixedUniqueViolationParser(new UniqueViolation(null, null, null, []));
-        var services = new ServiceCollection().AddSingleton<IUniqueViolationParser>(custom).AddSqliteUniqueViolationParser();
+        var custom = new FixedConstraintViolationParser(new ConstraintViolation(ConstraintViolationKind.Unique, null, null, null, []));
+        var services = new ServiceCollection().AddSingleton<IConstraintViolationParser>(custom).AddSqliteConstraintViolationParser();
 
         // Act
         using var provider = services.BuildServiceProvider();
 
         // Assert
-        provider.GetRequiredService<IUniqueViolationParser>().ShouldBeSameAs(custom);
+        provider.GetRequiredService<IConstraintViolationParser>().ShouldBeSameAs(custom);
     }
 
     [Fact]
     public void Registration_requires_a_service_collection()
     {
         // Arrange
-        Action act = () => SqliteServiceCollectionExtensions.AddSqliteUniqueViolationParser(null!);
+        Action act = () => SqliteServiceCollectionExtensions.AddSqliteConstraintViolationParser(null!);
 
         // Act & Assert
         act.ShouldThrow<ArgumentNullException>();

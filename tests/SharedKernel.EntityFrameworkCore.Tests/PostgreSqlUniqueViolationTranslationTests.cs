@@ -13,7 +13,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlUniqueViolationTranslationTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {
-    private static readonly NpgsqlUniqueViolationParser Parser = new();
+    private static readonly NpgsqlConstraintViolationParser Parser = new();
 
     private PostgreSqlTestDatabaseLease? database;
     private NpgsqlDataSource? dataSource;
