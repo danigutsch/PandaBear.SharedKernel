@@ -97,8 +97,9 @@ The condition covers the time since the caller read the record. Only the databas
 saving, so store the version as a concurrency token too: `IsRecordVersion()` of `PandaBear.SharedKernel.EntityFrameworkCore` declares it and
 raises it with every change of the record.
 
-An operation that creates or updates has no entity tag to ask for when the resource does not exist. Read the header only when the request
-has it, and answer `PreconditionProblems.Required()` when the resource turns out to exist.
+An operation that creates or updates has no entity tag to ask for when the resource does not exist. Read the header with
+`IfMatchCondition.TryReadOptional`, which leaves the condition `null` when the request has none and still answers 400 for an unusable one, and
+answer `PreconditionProblems.Required()` when the resource turns out to exist.
 
 Document the header and the problems with `WithIfMatchPrecondition()` and `WithEntityTagResponseHeader()` from
 `PandaBear.SharedKernel.OpenApi`, which already references the OpenAPI packages that this one does not; an operation that creates or
