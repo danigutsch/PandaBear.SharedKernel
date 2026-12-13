@@ -216,8 +216,7 @@ For an owned PostgreSQL inbox, add
 alongside `WithInbox`. Apply the context's migration before deploying a
 caller. The opt-in model adds a separate observation table in the inbox schema. Pass a distinct
 table name when multiple owners share a schema. The foreign key to the inbox entry applies the
-entry's retention decision to its observation, including any retained ownership hold. Entries
-written before the observation table exists have no observations and need no backfill.
+entry's retention decision to its observation, including any retained ownership hold.
 
 Resolve the scoped `IntegrationEventInboxDuplicateRecorder<TContext>` and call `Record` when
 handling was skipped because the inbox operation is complete. Supply the exact inbox scope,

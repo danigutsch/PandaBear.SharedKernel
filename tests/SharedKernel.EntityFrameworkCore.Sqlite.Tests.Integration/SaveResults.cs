@@ -31,7 +31,7 @@ public static class SaveResults
     /// <param name="context">The context with pending changes.</param>
     /// <param name="parser">The parser.</param>
     /// <returns>The thrown exception.</returns>
-    public static async Task<Exception> FailedSave(DbContext context, IUniqueViolationParser parser)
+    public static async Task<Exception> FailedSave(DbContext context, IConstraintViolationParser parser)
     {
         try
         {

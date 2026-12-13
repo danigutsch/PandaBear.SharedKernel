@@ -7,7 +7,7 @@ namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 [Trait("Capability", "UniqueViolations")]
 public sealed class SaveTranslationTests
 {
-    private static readonly SqliteUniqueViolationParser Parser = new();
+    private static readonly SqliteConstraintViolationParser Parser = new();
 
     [Fact]
     public async Task Saving_without_violations_returns_the_written_count()
@@ -166,7 +166,7 @@ public sealed class SaveTranslationTests
 
         await using var context = database.CreateContext();
         context.Accounts.Add(new Account { Email = "same@example.com", Code = "b" });
-        var unrelated = new FixedUniqueViolationParser(new UniqueViolation(null, null, "Other", ["Email"]));
+        var unrelated = new FixedConstraintViolationParser(new ConstraintViolation(ConstraintViolationKind.Unique, null, null, "Other", ["Email"]));
 
         // Act
         var thrown = await SaveOutcomes.ExpectUnchanged(context, unrelated);
@@ -190,7 +190,7 @@ public sealed class SaveTranslationTests
 
         await using var context = database.CreateContext();
         context.Accounts.Add(new Account { Email = "same@example.com", Code = "b" });
-        var parser = new FixedUniqueViolationParser(new UniqueViolation(null, null, table, [column]));
+        var parser = new FixedConstraintViolationParser(new ConstraintViolation(ConstraintViolationKind.Unique, null, null, table, [column]));
 
         // Act
         var thrown = await SaveOutcomes.ExpectRule(context, parser);
@@ -212,7 +212,7 @@ public sealed class SaveTranslationTests
 
         await using var context = database.CreateContext();
         context.Accounts.Add(new Account { Email = "same@example.com", Code = "b" });
-        var parser = new FixedUniqueViolationParser(new UniqueViolation("IX_Accounts_Email", null, null, []));
+        var parser = new FixedConstraintViolationParser(new ConstraintViolation(ConstraintViolationKind.Unique, "IX_Accounts_Email", null, null, []));
 
         // Act
         var thrown = await SaveOutcomes.ExpectRule(context, parser);
@@ -234,7 +234,7 @@ public sealed class SaveTranslationTests
 
         await using var context = database.CreateContext();
         context.Accounts.Add(new Account { TenantId = 3, Code = "x", Email = "two@example.com" });
-        var partial = new FixedUniqueViolationParser(new UniqueViolation(null, null, "Accounts", ["Code"]));
+        var partial = new FixedConstraintViolationParser(new ConstraintViolation(ConstraintViolationKind.Unique, null, null, "Accounts", ["Code"]));
 
         // Act
         var thrown = await SaveOutcomes.ExpectUnchanged(context, partial);

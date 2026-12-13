@@ -94,7 +94,8 @@ return result.ErrorDetails is { Code: ResultErrorCodes.ConcurrencyConflict }
 ```
 
 The condition covers the time since the caller read the record. Only the database sees a change between loading and
-saving, so store the version as a concurrency token too.
+saving, so store the version as a concurrency token too: `IsRecordVersion()` of `PandaBear.SharedKernel.EntityFrameworkCore` declares it and
+raises it with every change of the record.
 
 An operation that creates or updates has no entity tag to ask for when the resource does not exist. Read the header only when the request
 has it, and answer `PreconditionProblems.Required()` when the resource turns out to exist.

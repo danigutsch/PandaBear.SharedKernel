@@ -1,9 +1,9 @@
 #nullable enable
 SharedKernel.EntityFrameworkCore.Sqlite.SqliteServiceCollectionExtensions
-SharedKernel.EntityFrameworkCore.Sqlite.SqliteUniqueViolationParser
-SharedKernel.EntityFrameworkCore.Sqlite.SqliteUniqueViolationParser.SqliteUniqueViolationParser() -> void
-SharedKernel.EntityFrameworkCore.Sqlite.SqliteUniqueViolationParser.TryParse(Microsoft.EntityFrameworkCore.DbUpdateException! exception, out SharedKernel.EntityFrameworkCore.UniqueViolation! violation) -> bool
-static SharedKernel.EntityFrameworkCore.Sqlite.SqliteServiceCollectionExtensions.AddSqliteUniqueViolationParser(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.EntityFrameworkCore.Sqlite.SqliteConstraintViolationParser
+SharedKernel.EntityFrameworkCore.Sqlite.SqliteConstraintViolationParser.SqliteConstraintViolationParser() -> void
+SharedKernel.EntityFrameworkCore.Sqlite.SqliteConstraintViolationParser.TryParse(Microsoft.EntityFrameworkCore.DbUpdateException! exception, out SharedKernel.EntityFrameworkCore.ConstraintViolation? violation) -> bool
+static SharedKernel.EntityFrameworkCore.Sqlite.SqliteServiceCollectionExtensions.AddSqliteConstraintViolationParser(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 const SharedKernel.EntityFrameworkCore.Sqlite.SearchFold.FunctionName = "sharedkernel_search_fold" -> string!
 SharedKernel.EntityFrameworkCore.Sqlite.SearchFold
 SharedKernel.EntityFrameworkCore.Sqlite.SearchFoldDbContextOptionsBuilderExtensions

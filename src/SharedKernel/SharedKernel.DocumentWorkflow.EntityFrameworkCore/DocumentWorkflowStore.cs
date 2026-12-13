@@ -17,11 +17,11 @@ namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 /// entries in the same context commits them with the change. Dispose the unit of work after a failed save before retrying.
 /// </remarks>
 public sealed class DocumentWorkflowStore<TContext>(
-    TContext context, IUniqueViolationParser violationParser, IAuditTrailSink<DocumentLifecycleAuditEntry> auditTrail)
+    TContext context, IConstraintViolationParser violationParser, IAuditTrailSink<DocumentLifecycleAuditEntry> auditTrail)
     where TContext : DbContext
 {
     private readonly TContext dbContext = context ?? throw new ArgumentNullException(nameof(context));
-    private readonly IUniqueViolationParser parser = violationParser ?? throw new ArgumentNullException(nameof(violationParser));
+    private readonly IConstraintViolationParser parser = violationParser ?? throw new ArgumentNullException(nameof(violationParser));
     private readonly IAuditTrailSink<DocumentLifecycleAuditEntry> auditSink = auditTrail ?? throw new ArgumentNullException(nameof(auditTrail));
 
     /// <summary>Loads and validates a lineage with all of its revisions.</summary>

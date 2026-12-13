@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.BuildingBlocks;
 
@@ -17,7 +18,7 @@ public static class DbContextUniqueViolationExtensions
     /// <returns>The number of state entries written.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="dbContext"/> or <paramref name="parser"/> is <see langword="null"/>.</exception>
     /// <exception cref="UniqueConstraintViolationException">A tagged key or unique index was violated.</exception>
-    public static async Task<int> SaveChangesTranslatingUniqueViolations(this DbContext dbContext, IUniqueViolationParser parser, CancellationToken ct)
+    public static async Task<int> SaveChangesTranslatingUniqueViolations(this DbContext dbContext, IConstraintViolationParser parser, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(parser);
@@ -34,9 +35,10 @@ public static class DbContextUniqueViolationExtensions
 
     /// <summary>
     /// Saves all changes like <see cref="SaveChangesTranslatingUniqueViolations"/>, and additionally reports a row that changed or
-    /// disappeared since it was read: a <see cref="DbUpdateConcurrencyException"/> becomes a
-    /// <see cref="ConcurrencyConflictException"/> with the provider exception kept as the inner exception. Violations of tagged
-    /// keys and unique indexes become <see cref="UniqueConstraintViolationException"/>; every other failure propagates unchanged.
+    /// disappeared since it was read: a <see cref="DbUpdateConcurrencyException"/>, and a violation of a foreign key to a record that
+    /// <see cref="RecordVersionBuilderExtensions.IsRecordVersion"/> declares, become a <see cref="ConcurrencyConflictException"/> with the
+    /// provider exception kept as the inner exception. Violations of tagged keys and unique indexes become
+    /// <see cref="UniqueConstraintViolationException"/>; every other failure propagates unchanged.
     /// </summary>
     /// <param name="dbContext">The context.</param>
     /// <param name="parser">The provider's violation parser.</param>
@@ -45,10 +47,14 @@ public static class DbContextUniqueViolationExtensions
     /// <exception cref="ArgumentNullException"><paramref name="dbContext"/> or <paramref name="parser"/> is <see langword="null"/>.</exception>
     /// <exception cref="UniqueConstraintViolationException">A tagged key or unique index was violated.</exception>
     /// <exception cref="ConcurrencyConflictException">A row changed or disappeared since it was read.</exception>
-    public static async Task<int> SaveChangesTranslatingConflicts(this DbContext dbContext, IUniqueViolationParser parser, CancellationToken ct)
+    /// <exception cref="InvalidOperationException">
+    /// The model declares record versions and the context options lack <see cref="RecordVersionOptionsExtensions.UseRecordVersions"/>.
+    /// </exception>
+    public static async Task<int> SaveChangesTranslatingConflicts(this DbContext dbContext, IConstraintViolationParser parser, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(parser);
+        RecordVersionInterceptor.EnsureRegistered(dbContext);
 
         try
         {
@@ -62,23 +68,17 @@ public static class DbContextUniqueViolationExtensions
         {
             throw new UniqueConstraintViolationException(rule, exception);
         }
+        catch (DbUpdateException exception) when (parser.TryParse(exception, out var violation) && LostReference.IsToRecord(dbContext.Model, violation))
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
     }
 
-    private static bool TryGetRule(DbContext dbContext, IUniqueViolationParser parser, DbUpdateException exception, out string rule)
+    private static bool TryGetRule(DbContext dbContext, IConstraintViolationParser parser, DbUpdateException exception, [NotNullWhen(true)] out string? rule)
     {
-        rule = string.Empty;
-        if (!parser.TryParse(exception, out var violation))
-        {
-            return false;
-        }
-
-        var resolved = UniqueRuleResolver.Resolve(dbContext.Model, violation);
-        if (resolved is null)
-        {
-            return false;
-        }
-
-        rule = resolved;
-        return true;
+        rule = parser.TryParse(exception, out var violation) && violation.Kind is ConstraintViolationKind.Unique
+            ? UniqueRuleResolver.Resolve(dbContext.Model, violation)
+            : null;
+        return rule is not null;
     }
 }

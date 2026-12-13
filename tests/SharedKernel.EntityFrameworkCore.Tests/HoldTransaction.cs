@@ -67,7 +67,7 @@ internal sealed class HoldTransaction : IAsyncDisposable
 
     /// <summary>Saves staged changes as a host does, so a violated rule is reported by name.</summary>
     public async Task SaveTranslatingConflicts(CancellationToken ct) =>
-        await dbContext.SaveChangesTranslatingConflicts(new NpgsqlUniqueViolationParser(), ct);
+        await dbContext.SaveChangesTranslatingConflicts(new NpgsqlConstraintViolationParser(), ct);
 
     /// <summary>Saves staged changes and commits the open transaction.</summary>
     public async ValueTask Commit(CancellationToken ct)

@@ -7,7 +7,7 @@ namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 [Trait("Capability", "ConcurrencyConflicts")]
 public sealed class SaveConflictTranslationTests
 {
-    private static readonly SqliteUniqueViolationParser Parser = new();
+    private static readonly SqliteConstraintViolationParser Parser = new();
 
     [Fact]
     public async Task Saving_without_conflicts_returns_the_written_count()

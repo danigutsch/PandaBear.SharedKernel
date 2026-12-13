@@ -1,6 +1,6 @@
 #nullable enable
 SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlServiceCollectionExtensions
-SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlUniqueViolationParser
-SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlUniqueViolationParser.NpgsqlUniqueViolationParser() -> void
-SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlUniqueViolationParser.TryParse(Microsoft.EntityFrameworkCore.DbUpdateException! exception, out SharedKernel.EntityFrameworkCore.UniqueViolation! violation) -> bool
-static SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlServiceCollectionExtensions.AddNpgsqlUniqueViolationParser(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlConstraintViolationParser
+SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlConstraintViolationParser.NpgsqlConstraintViolationParser() -> void
+SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlConstraintViolationParser.TryParse(Microsoft.EntityFrameworkCore.DbUpdateException! exception, out SharedKernel.EntityFrameworkCore.ConstraintViolation? violation) -> bool
+static SharedKernel.EntityFrameworkCore.Npgsql.NpgsqlServiceCollectionExtensions.AddNpgsqlConstraintViolationParser(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

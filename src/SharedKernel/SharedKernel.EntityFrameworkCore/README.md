@@ -101,8 +101,8 @@ key of a base type covers its derived types. When one row violates several keys 
 PostgreSQL the oldest, normally the primary key, and SQLite a unique index before the key. Treat both rules as a possible repeat when
 the table has a unique index besides its key.
 
-The parser (`IUniqueViolationParser`) holds all provider knowledge and is registered by the provider package, for example
-`AddSqliteUniqueViolationParser()` from `SharedKernel.EntityFrameworkCore.Sqlite` or `AddNpgsqlUniqueViolationParser()` from
+The parser (`IConstraintViolationParser`) holds all provider knowledge and is registered by the provider package, for example
+`AddSqliteConstraintViolationParser()` from `SharedKernel.EntityFrameworkCore.Sqlite` or `AddNpgsqlConstraintViolationParser()` from
 `SharedKernel.EntityFrameworkCore.Npgsql`. A violation is matched to a key or index by constraint name (its database name) or by table
 and every column, ignoring case, and by schema when the provider reports one. Another database needs one parser class.
 
@@ -112,7 +112,8 @@ and every column, ignoring case, and by schema when the provider reports one. An
 translates `DbUpdateConcurrencyException` (an update or delete whose row changed or disappeared since it was read, or whose
 concurrency token no longer matches) into `SharedKernel.BuildingBlocks.ConcurrencyConflictException`. The provider exception is kept as
 the inner exception and the message never contains data values. Catch it in the application handler and report a conflict instead of
-an unexpected failure. `SaveChangesTranslatingUniqueViolations` is unchanged and does not translate conflicts.
+an unexpected failure. A foreign key to a versioned record is translated too; see [versioned records](#versioned-records).
+`SaveChangesTranslatingUniqueViolations` does not translate conflicts.
 
 ### Results instead of exceptions
 
@@ -135,6 +136,57 @@ public Task<Result> Save(CancellationToken ct) => db.SaveChangesAsResult(parser,
     _ => Result.Conflict("A value that must be unique is already in use."),
 }, ct);
 ```
+
+## Versioned records
+
+A record is often more than one row: an order and its lines, a document and its pages. Two people who edit different rows of it still
+overwrite each other's decisions. Give the root of the record one version and declare it in the model; every save that changes the root or
+one of its parts raises the version by one, and a save that is based on an older version fails.
+
+```csharp
+// Model
+builder.Entity<Order>().Property(order => order.Version).IsRecordVersion();      // long, also the concurrency token
+builder.Entity<OrderLine>().HasOne<Order>().WithMany(order => order.Lines);      // required foreign key: a part
+
+// Context options, after every other interceptor
+options.UseNpgsql(connectionString).UseRecordVersions();
+
+// Save: a lost race is a ConcurrencyConflictException
+await dbContext.SaveChangesTranslatingConflicts(parser, ct);
+```
+
+**Parts.** Owned types, and entities with a required foreign key to the root or to another part, at any depth. An entity with a record
+version of its own is a record, not a part of the one that it references. Where this default does not fit, end the relationship with
+`RaisesRecordVersion()` for an optional foreign key, or with `RaisesRecordVersion(false)` for an entity that requires the record and is
+not part of it:
+
+```csharp
+builder.Entity<Attachment>().HasOne<Order>().WithMany().HasForeignKey(attachment => attachment.OrderId).RaisesRecordVersion();
+builder.Entity<PrintJob>().HasOne<Order>().WithMany().HasForeignKey(job => job.OrderId).RaisesRecordVersion(false);
+```
+
+**The root must be tracked.** A save that changes a part whose root the context does not track throws an `InvalidOperationException` that
+names both entities, and stores nothing: without the root there is no version to compare. Load the root with its part.
+
+**One save, one step.** The version grows by one however many parts change, also when a failed save is repeated. A part that
+moves to another record raises the version of both. A new record keeps the version that it starts with, and deleting a record compares its
+version. The application never assigns the property.
+
+**What the change tracker does not see.** `dbContext.Entry(order).MarkRecordChanged()` counts as a change in the next save, for a part
+that the context does not track or a row that belongs to the record only in some cases. `ExecuteUpdate` and `ExecuteDelete` change no
+version either: run them in one transaction with a save that marks the record.
+
+**Decisions on a record that the save does not change.** `dbContext.Entry(customer).RequireUnchanged()` makes the save fail when the customer
+changed since it was read, and leaves its version as it is. Two saves that only require the same record do not conflict.
+
+**Lost references.** Another save can delete the record that this one references, or reference the record that this one deletes. The
+database then reports a foreign key, not a version. `SaveChangesTranslatingConflicts` reports both as `ConcurrencyConflictException` when the
+foreign key references a versioned record or a part of one; a foreign key to any other entity propagates unchanged. Check in the
+application whether a record is still referenced before you delete it, so that the conflict always means a lost race.
+
+`SaveChangesTranslatingConflicts` throws an `InvalidOperationException` when the model declares a record version and the context options lack
+`UseRecordVersions()`. Interceptors run in the order in which they are added, so add one that changes entities, such as the domain event
+dispatch, before it.
 
 ## Audit entries in the same save
 

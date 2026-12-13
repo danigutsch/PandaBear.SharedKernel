@@ -39,7 +39,7 @@ public static class DbContextResultExtensions
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public static async Task<Result> SaveChangesAsResult(
         this DbContext dbContext,
-        IUniqueViolationParser parser,
+        IConstraintViolationParser parser,
         Func<string, Result> uniqueRuleResult,
         CancellationToken ct)
     {

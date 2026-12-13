@@ -3,16 +3,17 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 SQLite support for the shared-kernel Entity Framework Core primitives: accent- and case-insensitive text search
-(`SearchFold`, below) and the SQLite `IUniqueViolationParser`, which lets `DbContext.SaveChangesTranslatingUniqueViolations` report a key or
+(`SearchFold`, below) and the SQLite `IConstraintViolationParser`, which lets `DbContext.SaveChangesTranslatingUniqueViolations` report a key or
 unique-index violation by application rule. The provider-neutral pieces (`HasUniqueRule`, `UniqueConstraintViolationException`) are
 documented with [SharedKernel.EntityFrameworkCore](../SharedKernel.EntityFrameworkCore/README.md).
 
 SQLite names the violated columns (`UNIQUE constraint failed: Customers.Email`), not a constraint, so the parser reports
 the table and columns, and an index name for expression indexes. Key violations are recognized the same way.
-SQLite checks a unique index before the key, so a row that repeats both is reported by the index.
+SQLite checks a unique index before the key, so a row that repeats both is reported by the index. A foreign-key violation names neither
+the table nor the constraint, so the parser does not report it and `SaveChangesTranslatingConflicts` leaves it unchanged.
 
 ```csharp
-services.AddSqliteUniqueViolationParser();   // registers IUniqueViolationParser
+services.AddSqliteConstraintViolationParser();   // registers IConstraintViolationParser
 ```
 
 ## Context configuration

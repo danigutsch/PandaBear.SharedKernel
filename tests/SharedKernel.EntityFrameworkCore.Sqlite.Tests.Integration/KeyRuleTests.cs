@@ -8,7 +8,7 @@ namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 [Trait("Capability", "UniqueViolations")]
 public sealed class KeyRuleTests : IAsyncLifetime
 {
-    private static readonly SqliteUniqueViolationParser Parser = new();
+    private static readonly SqliteConstraintViolationParser Parser = new();
 
     private readonly SqliteConnection connection = new("Data Source=:memory:");
 
