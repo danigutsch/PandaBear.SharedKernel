@@ -56,19 +56,44 @@ internal static class ResetBusyFlagInFinallyCodeFix
     private static BlockSyntax Wrap(BlockSyntax block, int setIndex, int resetIndex)
     {
         var statements = block.Statements;
-        var guarded = statements.Skip(setIndex + 1).Take(resetIndex - setIndex - 1);
-        var reset = statements[resetIndex].WithoutLeadingTrivia();
+        var firstGuarded = statements[setIndex + 1];
+        var guarded = statements.Skip(setIndex + 1).Take(resetIndex - setIndex - 1)
+            .Select(statement => statement == firstGuarded ? WithoutLeadingBlankLines(statement) : statement);
         var tryStatement = SyntaxFactory.TryStatement(
                 SyntaxFactory.Block(guarded),
                 default,
-                SyntaxFactory.FinallyClause(SyntaxFactory.Block(reset)))
-            .WithLeadingTrivia(statements[setIndex + 1].GetLeadingTrivia())
+                SyntaxFactory.FinallyClause(SyntaxFactory.Block(WithoutLeadingBlankLines(statements[resetIndex]))))
+            .WithLeadingTrivia(firstGuarded.GetLeadingTrivia().Take(BlankLinesLength(firstGuarded)))
             .WithAdditionalAnnotations(Formatter.Annotation);
 
         var rewritten = statements.Take(setIndex + 1)
             .Concat(new StatementSyntax[] { tryStatement })
             .Concat(statements.Skip(resetIndex + 1));
         return block.WithStatements(SyntaxFactory.List(rewritten));
+    }
+
+    private static StatementSyntax WithoutLeadingBlankLines(StatementSyntax statement) =>
+        statement.WithLeadingTrivia(statement.GetLeadingTrivia().Skip(BlankLinesLength(statement)));
+
+    // The blank lines before a statement separate it from the one before, so they stay outside the new block; its comments move with it.
+    private static int BlankLinesLength(StatementSyntax statement)
+    {
+        var length = 0;
+        var index = 0;
+        foreach (var trivia in statement.GetLeadingTrivia())
+        {
+            index++;
+            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                length = index;
+            }
+            else if (!trivia.IsKind(SyntaxKind.WhitespaceTrivia))
+            {
+                break;
+            }
+        }
+
+        return length;
     }
 
     private static bool DeclaredLocalsAreUsedAfter(BlockSyntax block, int firstGuarded, int resetIndex)
