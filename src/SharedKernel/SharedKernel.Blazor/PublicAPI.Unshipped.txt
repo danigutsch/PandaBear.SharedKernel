@@ -122,6 +122,8 @@ SharedKernel.Blazor.FormField<TValue>.InputId.get -> string!
 SharedKernel.Blazor.FormField<TValue>.InputId.set -> void
 SharedKernel.Blazor.FormField<TValue>.Label.get -> string!
 SharedKernel.Blazor.FormField<TValue>.Label.set -> void
+SharedKernel.Blazor.FormField<TValue>.Required.get -> bool
+SharedKernel.Blazor.FormField<TValue>.Required.set -> void
 SharedKernel.Blazor.ServerFormSubmission
 SharedKernel.Blazor.ServerFormSubmission.ConflictMessage.get -> string?
 SharedKernel.Blazor.ServerFormSubmission.ConflictMessage.init -> void

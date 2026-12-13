@@ -39,6 +39,13 @@ public sealed class FormField<TValue> : ComponentBase, IDisposable
     public Expression<Func<TValue>>? For { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the form needs a value here. The label then ends with a star, a <c>span class="required-mark"</c>
+    /// that assistive technology skips, and the control gets <c>aria-required="true"</c>. It validates nothing.
+    /// </summary>
+    [Parameter]
+    public bool Required { get; set; }
+
+    /// <summary>
     /// Gets or sets the ids of other elements that describe the control, such as a help text, separated by spaces. They come first in
     /// the control's <c>aria-describedby</c>, also while the field is valid. Pass them here instead of setting <c>aria-describedby</c> on the
     /// control, which would replace the attribute the field hands it.
@@ -91,7 +98,8 @@ public sealed class FormField<TValue> : ComponentBase, IDisposable
         ArgumentNullException.ThrowIfNull(builder);
 
         string[] messages = _subscribed is null ? [] : [.. _subscribed.GetValidationMessages(_field)];
-        FormFieldMarkup.Render(builder, InputId, Label, DescribedBy, null, false, ChildContent, messages);
+        new FormFieldMarkup { InputId = InputId, Label = Label, DescribedBy = DescribedBy, Required = Required, Control = ChildContent }
+            .Render(builder, messages);
     }
 
     /// <inheritdoc />
