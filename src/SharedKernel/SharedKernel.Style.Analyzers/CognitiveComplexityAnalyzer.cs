@@ -27,7 +27,7 @@ public sealed class CognitiveComplexityAnalyzer : DiagnosticAnalyzer
         }
 
         context.EnableConcurrentExecution();
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.RegisterSyntaxNodeAction(Analyze, SyntaxKind.MethodDeclaration, SyntaxKind.ConstructorDeclaration,
             SyntaxKind.DestructorDeclaration, SyntaxKind.OperatorDeclaration, SyntaxKind.ConversionOperatorDeclaration);
     }
@@ -43,7 +43,7 @@ public sealed class CognitiveComplexityAnalyzer : DiagnosticAnalyzer
         if (score > threshold)
         {
             var location = context.SemanticModel.GetDeclaredSymbol(routine, context.CancellationToken)?.Locations.FirstOrDefault();
-            context.ReportDiagnostic(Diagnostic.Create(Rule, location, points.Select(point => point.Location),
+            context.ReportWrittenCode(Diagnostic.Create(Rule, location, points.Select(point => point.Location),
                 properties: null, score, threshold));
         }
     }

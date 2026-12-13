@@ -32,7 +32,7 @@ internal static class DynamicTypeAnalysis
         if (name.Identifier.ValueText == DynamicKeyword
             && context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol is ITypeSymbol { TypeKind: TypeKind.Dynamic })
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, name.GetLocation()));
+            context.ReportWrittenCode(Diagnostic.Create(Rule, name.GetLocation()));
         }
     }
 }

@@ -34,7 +34,7 @@ internal static class GovernedLiteralAnalysis
         }
         catch (FormatException exception)
         {
-            context.RegisterCompilationEndAction(end => end.ReportDiagnostic(Diagnostic.Create(CatalogRule, Location.None, exception.Message)));
+            context.RegisterCompilationEndAction(end => end.ReportWrittenCode(Diagnostic.Create(CatalogRule, Location.None, exception.Message)));
             return;
         }
 
@@ -57,7 +57,7 @@ internal static class GovernedLiteralAnalysis
                 return;
             }
 
-            syntaxContext.ReportDiagnostic(Diagnostic.Create(LiteralRule, literal.GetLocation(), owner.Value, owner.Symbol));
+            syntaxContext.ReportWrittenCode(Diagnostic.Create(LiteralRule, literal.GetLocation(), owner.Value, owner.Symbol));
         }, SyntaxKind.StringLiteralExpression);
     }
 }

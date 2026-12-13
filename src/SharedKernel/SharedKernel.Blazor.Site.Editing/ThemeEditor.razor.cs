@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using SharedKernel.Blazor.Site.Theming;
@@ -53,7 +52,7 @@ public sealed partial class ThemeEditor : IDisposable
         DividerColorField,
     ];
 
-    private readonly Dictionary<string, NumberInput> _numbers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ThemeNumberInput> _numbers = new(StringComparer.Ordinal);
     private EditContext? _context;
     private ThemeEditorModel? _model;
 
@@ -191,10 +190,6 @@ public sealed partial class ThemeEditor : IDisposable
         null => string.Empty,
     };
 
-    private static string? Format(decimal? value) => value?.ToString(CultureInfo.InvariantCulture);
-
-    private static string Name(string label) => label.IndexOf(" (", StringComparison.Ordinal) is var open and > 0 ? label[..open] : label;
-
     private string Id(string field) => FieldIds.For(IdPrefix, field);
 
     private FieldIdentifier Field(string field) => _context!.Field(field);
@@ -207,27 +202,14 @@ public sealed partial class ThemeEditor : IDisposable
 
     private void Add(string path, Func<string> label, string example, bool mayBeNegative = false)
     {
-        _numbers[path] = new NumberInput(text => Parse(text, label, example), mayBeNegative ? null : "decimal");
+        _numbers[path] = new ThemeNumberInput(() => Texts, label, example, mayBeNegative);
     }
 
     private void Bind(string path, decimal? value) => _numbers[path].State.Bind(_context!, _context!.Field(path), value);
 
-    private (decimal? Value, string? Error) Parse(string text, Func<string> label, string example)
-    {
-        var trimmed = text.Trim();
-        if (trimmed.Length == 0)
-        {
-            return (null, null);
-        }
-
-        return decimal.TryParse(trimmed.Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
-            ? (number, null)
-            : (null, Texts.NotANumber(Name(label()), example));
-    }
-
     private async Task Changed() => await OnChange.InvokeAsync().ConfigureAwait(false);
 
-    private async Task ChangeNumber(NumberInput number, Action<decimal?> set, ChangeEventArgs change)
+    private async Task ChangeNumber(ThemeNumberInput number, Action<decimal?> set, ChangeEventArgs change)
     {
         if (!number.State.TrySetText(change.Value as string ?? string.Empty, out var value))
         {
@@ -253,17 +235,5 @@ public sealed partial class ThemeEditor : IDisposable
             _ => null,
         };
         await Changed().ConfigureAwait(false);
-    }
-
-    /// <summary>The text state and keyboard of one number field; the editor disposes its state.</summary>
-    /// <param name="parse">Parses the typed text.</param>
-    /// <param name="inputMode">The <c>inputmode</c> of the control; <see langword="null" /> for the full keyboard of a value that may be negative.</param>
-    private sealed class NumberInput(Func<string, (decimal? Value, string? Error)> parse, string? inputMode)
-    {
-        /// <summary>Gets the typed text and its parse error.</summary>
-        public ParsedTextInputState<decimal?> State { get; } = new(Format, parse);
-
-        /// <summary>Gets the <c>inputmode</c> of the control.</summary>
-        public string? InputMode { get; } = inputMode;
     }
 }

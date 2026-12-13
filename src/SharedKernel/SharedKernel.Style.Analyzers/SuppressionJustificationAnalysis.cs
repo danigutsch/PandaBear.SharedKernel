@@ -64,7 +64,7 @@ internal static class SuppressionJustificationAnalysis
             && context.SemanticModel.GetConstantValue(positional[1].Expression, context.CancellationToken) is { HasValue: true, Value: string id }
             ? id
             : "the diagnostic";
-        context.ReportDiagnostic(Diagnostic.Create(Rule, attribute.GetLocation(), checkId, rejection));
+        context.ReportWrittenCode(Diagnostic.Create(Rule, attribute.GetLocation(), checkId, rejection));
     }
 
     // Binding every attribute would be wasteful; a suppression is named directly or through a using alias in the same file.

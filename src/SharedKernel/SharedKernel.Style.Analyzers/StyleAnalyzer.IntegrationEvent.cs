@@ -35,6 +35,6 @@ public sealed partial class StyleAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(IntegrationEventSuffixRule, location, type.Name));
+        context.ReportWrittenCode(Diagnostic.Create(IntegrationEventSuffixRule, location, type.Name));
     }
 }

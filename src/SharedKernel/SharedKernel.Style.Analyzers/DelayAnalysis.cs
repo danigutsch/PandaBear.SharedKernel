@@ -68,7 +68,7 @@ internal static class DelayAnalysis
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), name));
+        context.ReportWrittenCode(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), name));
     }
 
     // A method group such as `delay ?? Task.Delay` waits on the system clock wherever the delegate is called.
@@ -82,7 +82,7 @@ internal static class DelayAnalysis
         var reference = (IMethodReferenceOperation)context.Operation;
         if (Name(reference.Method, task, thread, timeProvider) is { } name && !testCode.Value)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rule, reference.Syntax.GetLocation(), name));
+            context.ReportWrittenCode(Diagnostic.Create(Rule, reference.Syntax.GetLocation(), name));
         }
     }
 

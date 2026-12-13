@@ -39,7 +39,7 @@ public sealed partial class StyleAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
+        context.ReportWrittenCode(Diagnostic.Create(
             FileNameRule,
             topLevelTypes[0].GetLocation(),
             Path.GetFileName(context.Tree.FilePath),

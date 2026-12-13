@@ -9,7 +9,8 @@ Code-fix project for repository-wide SharedKernel style conventions.
 ## Purpose
 
 This Roslyn component provides focused, safe code fixes for the diagnostics in
-`SharedKernel.Style.Analyzers`.
+`SharedKernel.Style.Analyzers`. The fixes apply to C# files. The IDE cannot apply them inside `.razor` files, which the analyzers
+check as well.
 
 ## Current State
 

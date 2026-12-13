@@ -21,7 +21,7 @@ public sealed partial class StyleAnalyzer
         var guard = (IfStatementSyntax)context.Node;
         if (ResultProjectionMatch.Find(guard, context.SemanticModel, context.CancellationToken) is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(GuardedResultProjectionRule, guard.IfKeyword.GetLocation()));
+            context.ReportWrittenCode(Diagnostic.Create(GuardedResultProjectionRule, guard.IfKeyword.GetLocation()));
         }
     }
 }

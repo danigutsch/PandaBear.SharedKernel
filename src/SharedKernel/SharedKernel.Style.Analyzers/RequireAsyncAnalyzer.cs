@@ -35,7 +35,7 @@ public sealed class RequireAsyncAnalyzer : DiagnosticAnalyzer
         }
 
         context.EnableConcurrentExecution();
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.RegisterCompilationStartAction(static start =>
         {
             var types = new TaskTypes(start.Compilation);
@@ -60,7 +60,7 @@ public sealed class RequireAsyncAnalyzer : DiagnosticAnalyzer
             && !RuleExemptions.Exempts(Function(context), StyleDiagnosticIds.ElidedAwait))
         {
             var (location, name) = Describe(context.Node);
-            context.ReportDiagnostic(Diagnostic.Create(Rule, location, name));
+            context.ReportWrittenCode(Diagnostic.Create(Rule, location, name));
         }
     }
 

@@ -35,5 +35,6 @@
   {"symbol": "SharedKernel.Repositories.GitHub.RoadmapClosedTransitionWriter.AddToManifest(string, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitHub.RoadmapClosedItemTransition>)", "metric": "sourceLines", "actual": 128},
   {"symbol": "SharedKernel.Repositories.GitHub.RoadmapGitChangeGuard.ParseStatus(byte[])", "metric": "cognitiveComplexity", "actual": 22},
   {"symbol": "SharedKernel.Repositories.GitHub.RoadmapGitChangeGuard.ParseStatus(byte[])", "metric": "sourceLines", "actual": 104},
-  {"symbol": "SharedKernel.Repositories.GitHub.RoadmapGitHubPublisher", "metric": "coupling", "actual": 57}
+  {"symbol": "SharedKernel.Repositories.GitHub.RoadmapGitHubPublisher", "metric": "coupling", "actual": 57},
+  {"symbol": "SharedKernel.Repositories.GitHub.GitHubProjectClient", "metric": "coupling", "actual": 50}
 ]

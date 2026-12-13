@@ -55,7 +55,7 @@ internal static class InternalsVisibleToAnalysis
             var location = syntax is null || GeneratedSource.Is(syntax.SyntaxTree, context.CancellationToken)
                 ? Location.None
                 : Location.Create(syntax.SyntaxTree, syntax.Span);
-            context.ReportDiagnostic(Diagnostic.Create(Rule, location, context.Compilation.AssemblyName, target));
+            context.ReportWrittenCode(Diagnostic.Create(Rule, location, context.Compilation.AssemblyName, target));
         }
     }
 
