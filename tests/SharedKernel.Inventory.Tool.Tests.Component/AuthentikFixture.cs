@@ -51,6 +51,14 @@ internal sealed class AuthentikFixture : IDisposable
     internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
         string[]? extra = null, bool declared = true)
     {
+        var (exitCode, output, error) = await RunStreams(group, verb, declaration, token, extra, declared);
+        return (exitCode, output + error);
+    }
+
+    /// <summary>Runs one command and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
+    internal async Task<(int ExitCode, string Output, string Error)> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
+        string[]? extra = null, bool declared = true)
+    {
         var path = PathOf("private-authentik.yml");
         if (declared)
         {
@@ -68,7 +76,7 @@ internal sealed class AuthentikFixture : IDisposable
         transcript.ShouldNotContain("private-authentik", StringComparison.Ordinal);
         transcript.ShouldNotContain(FakeAuthentik.ClientSecret, StringComparison.Ordinal);
         transcript.ShouldNotContain(FakeAuthentik.Context, StringComparison.Ordinal);
-        return (result, transcript);
+        return (result, output.ToString(), error.ToString());
 
         string? Secret(string reference)
         {

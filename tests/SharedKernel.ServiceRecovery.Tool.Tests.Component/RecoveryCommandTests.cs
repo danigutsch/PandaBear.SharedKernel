@@ -34,6 +34,27 @@ public sealed class RecoveryCommandTests
     }
 
     [Theory]
+    [InlineData("backup --site missing.yaml --host host-a --service forge --project test --compose compose.yaml --archive capture.age", 0)]
+    [InlineData("backup --site missing.yaml --host host-a --service forge --project test --compose compose.yaml --archve capture.age", 1)]
+    public async Task Diagram_directive_reports_whether_a_command_line_parses_without_running(string commandLine, int expected)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(commandLine);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var parsed = RecoveryCommand.Create().Parse(["[diagram]", .. commandLine.Split(' ')]);
+
+        // Act
+        var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, TestContext.Current.CancellationToken);
+
+        // Assert
+        exit.ShouldBe(expected, "Consumer caller tests read the parse result from the exit code.");
+        output.ToString().ShouldContain("[ backup", StringComparison.Ordinal);
+        output.ToString().ShouldNotContain("Service recovery operation completed.", StringComparison.Ordinal);
+        error.ToString().ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData("backup")]
     [InlineData("fence")]
     [InlineData("verify")]

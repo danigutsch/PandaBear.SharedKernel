@@ -31,6 +31,6 @@ default ephemeral range, where SeaweedFS can fail to start.
 
 ## Package identity and availability
 
-Package ID: `PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs`. C# namespace: `SharedKernel.Aspire.Hosting.SeaweedFs`. Assembly/project identity: `SharedKernel.Aspire.Hosting.SeaweedFs`.
+Package ID: `PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs`. C# namespaces: `Aspire.Hosting` (extensions) and `Aspire.Hosting.ApplicationModel` (`SeaweedFsResource` and `SeaweedFsBucketResource`). Assembly/project identity: `SharedKernel.Aspire.Hosting.SeaweedFs`.
 
 Source is public; registry publication remains deferred. Consume a validated candidate from an explicitly configured local/private feed. This README does not imply availability on nuget.org.

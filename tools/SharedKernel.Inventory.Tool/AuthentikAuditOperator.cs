@@ -27,7 +27,7 @@ internal sealed class AuthentikAuditOperator(Func<HttpMessageHandler>? openTrans
             new("export", "Export kind, identity, owner and verdict of every audited object as JSON. Never exports an object."),
         ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("audit", static declared => declared.Audit is not null, AuthentikRole.Operator),
             (api, declared, token) => verb == "verify"
-                ? Verify(args.InvocationConfiguration.Output, api, declared.Audit!, token)
+                ? Verify(args.InvocationConfiguration, api, declared.Audit!, token)
                 : Export(args.InvocationConfiguration, api, declared.Audit!, args.GetValue(output), token), ct),
             (verb, command) =>
             {
@@ -38,7 +38,7 @@ internal sealed class AuthentikAuditOperator(Func<HttpMessageHandler>? openTrans
             });
     }
 
-    private static async Task<int> Verify(TextWriter output, AuthentikApi api, AuthentikAuditDeclaration audit, CancellationToken ct)
+    private static async Task<int> Verify(InvocationConfiguration io, AuthentikApi api, AuthentikAuditDeclaration audit, CancellationToken ct)
     {
         var rows = await AuthentikAuditClassifier.Classify(api, audit, ct).ConfigureAwait(false);
         foreach (var row in rows.Where(static row => row.Verdict != AuthentikVerdict.Declared))
@@ -49,13 +49,15 @@ internal sealed class AuthentikAuditOperator(Func<HttpMessageHandler>? openTrans
                 AuthentikVerdict.Managed => $"MANAGED {row.Kind} {row.Identity}: {row.Managed}",
                 _ => $"UNACCOUNTED {row.Kind} {row.Identity}"
             };
-            await output.WriteLineAsync(detail.AsMemory(), ct).ConfigureAwait(false);
+            await io.Output.WriteLineAsync(detail.AsMemory(), ct).ConfigureAwait(false);
         }
 
         int Count(AuthentikVerdict verdict) => rows.Count(row => row.Verdict == verdict);
         var remainder = Count(AuthentikVerdict.Unaccounted);
-        await output.WriteLineAsync($"{(remainder == 0 ? "OK" : "FAIL")} {Count(AuthentikVerdict.Declared)} declared, {Count(AuthentikVerdict.Managed)} managed by authentik, {Count(AuthentikVerdict.LiveOnly)} recorded live-only, {remainder} unaccounted".AsMemory(), ct).ConfigureAwait(false);
-        return remainder == 0 ? 0 : 1;
+        var counts = $"{Count(AuthentikVerdict.Declared)} declared, {Count(AuthentikVerdict.Managed)} managed by authentik, {Count(AuthentikVerdict.LiveOnly)} recorded live-only, {remainder} unaccounted";
+        var report = new SmokeReport(io, ct);
+        await report.Add(remainder == 0 ? SmokeVerdict.Pass(counts) : SmokeVerdict.Fail(counts)).ConfigureAwait(false);
+        return report.ExitCode;
     }
 
     private static async Task<int> Export(InvocationConfiguration io, AuthentikApi api, AuthentikAuditDeclaration audit, string? path, CancellationToken ct)

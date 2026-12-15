@@ -59,7 +59,7 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
         var site = new SiteOption(SiteDescription);
         var command = new Command("verify", "Require that each declared runner is registered once, offers exactly the declared labels and is visible to the repositories it serves. Only reads.") { site };
         command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null, static _ => ForgejoRole.SiteAdmin),
-            (api, declared, token) => ForgejoRunnerVerify.Run(args.InvocationConfiguration.Output, new(api), declared.Runners!, token), ct));
+            (api, declared, token) => ForgejoRunnerVerify.Run(args.InvocationConfiguration, new(api), declared.Runners!, token), ct));
         return command;
     }
 

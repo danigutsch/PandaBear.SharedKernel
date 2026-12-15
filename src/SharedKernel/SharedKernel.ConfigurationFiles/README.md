@@ -7,8 +7,8 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 Reads the strict JSON configuration files that a consuming repository gives command-line tools and their engines, such
 as `.config/sharedkernel-ci.json`, the way the
 [command-line tool guidance](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/docs/command-line-tools.md#consumer-configuration)
-requires. Targets .NET 10, references only `PandaBear.SharedKernel.IO`, and is trimming- and NativeAOT-compatible: the
-caller passes source-generated JSON metadata.
+requires. Targets the repository's .NET version, references only `PandaBear.SharedKernel.IO`, and is trimming- and
+NativeAOT-compatible: the caller passes source-generated JSON metadata.
 
 ```csharp
 using System.Text.Json.Serialization;

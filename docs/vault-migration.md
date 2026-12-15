@@ -285,15 +285,16 @@ unzip -l bitwarden.zip
      --output merged.json --decisions decisions.json --report merge-report.md
    ```
 
-   - Exit code 2: some fields or proposed findings need your decision. The tool adds a pending entry for each
+   - Exit code 3: some fields or proposed findings need your decision. The tool adds a pending entry for each
      one to `decisions.json` and writes no vault. Continue with the next step.
    - Exit code 0: the tool asks twice for a new password of at least 12 characters and writes `merged.json` as a
      Bitwarden password-protected export. You get three attempts: when the two entries differ or the password is
      shorter, it asks again, and after the third failed attempt it stops with exit code 2 without writing. Use a
      password that protects this file only; you type it again for the import.
-   - Exit code 3: an input or output problem, or a value too long for a Bitwarden import, as described below and
-     in [Exit codes](#exit-codes). If the output also shows `Wrote the merged vault to merged.json`, the vault is
-     complete and only the report could not be written; the error names the reason.
+   - Exit code 2: an input or output problem, or a value too long for a Bitwarden import, as described below and
+     in [Exit codes](#exit-codes).
+   - Exit code 1 after the output shows `Wrote the merged vault to merged.json`: the vault is complete and only the
+     report could not be written; the error names the reason.
 
 2. Read `merge-report.md`. It lists the groups whose members differ and how each field resolved: `equal`,
    `one-sided`, `union`, `newest`, `preferred source`, `decision`, or `unresolved`. It also lists the secret
@@ -313,7 +314,7 @@ item name and type are not: they come from the newest member, and each other nam
 Merge writes no vault while a value is too long for a Bitwarden import, because "Bitwarden does not process the
 import if there is one item invalid"
 ([Vaultwarden source](https://github.com/dani-garcia/vaultwarden/blob/main/src/api/core/ciphers.rs)). It exits
-with code 3 and names each item and field. Shorten the value in its source vault, for example by moving a long
+with code 2 and names each item and field. Shorten the value in its source vault, for example by moving a long
 note into a text file that you attach after the import. Export that vault again under the same file name and run
 merge again.
 
@@ -867,10 +868,10 @@ quit hold no secret values.
 - `0`: success.
 - `1`: an invalid command line, a cancellation, or an unexpected error. Ctrl+C or SIGTERM cancels a command, also
   while the review checks the files or asks for passwords before its UI opens. Inside the review UI, Ctrl+C is a key
-  and does not end the review.
-- `2`: merge needs decisions and writes no vault. With `--decisions <file>`, the file holds pending entries for
-  you to fill in. Without it, run merge again with `--decisions <file>`.
-- `3`: an input or output problem. An input is unreadable, unsupported, account-restricted, or over a size limit, or its
+  and does not end the review. Merge also exits with `1` when it writes `merged.json` and then cannot write the
+  report: it prints `Wrote the merged vault to merged.json` before it writes the report, and the error says that the
+  vault is written and the report is not.
+- `2`: an input or output problem. An input is unreadable, unsupported, account-restricted, or over a size limit, or its
   password is wrong. A Bitwarden JSON export is malformed, for example because it holds a null item or two folders with
   one ID; the message names the first malformed entry by its position. The decisions file is not valid, for example
   because a property name is misspelled or a property appears twice in one object. The output exists and `--force` is
@@ -880,8 +881,8 @@ quit hold no secret values.
   decisions, or the brief was made from other exports. `apply` refuses a catalog that removes something without
   `--allow-removals`. The report, the brief, or the decisions file cannot be written. A value would make Bitwarden
   reject the import; merge still adds pending entries for the decisions it needs. A password is needed and no terminal
-  is available, or three attempts at a new password fail. Merge writes no vault in these cases, except when it writes
-  `merged.json` and then cannot write the report: it prints `Wrote the merged vault to merged.json` before it writes the
-  report, and the error says that the vault is written and the report is not.
+  is available, or three attempts at a new password fail. Merge writes no vault in these cases.
+- `3`: merge needs decisions and writes no vault. With `--decisions <file>`, the file holds pending entries for
+  you to fill in. Without it, run merge again with `--decisions <file>`.
 - `130` or `143`: Ctrl+C or SIGTERM arrived while the tool was starting, or the canceled command did not end
   within two seconds.

@@ -30,21 +30,45 @@ internal static class PackageConsumption
         await ToolPackageCheck.Run(root, feed, version, packages, NuGetSource, processes, error, ct).ConfigureAwait(false);
         var central = XDocument.Load(Path.Combine(root, "Directory.Packages.props"));
         var scratch = Path.Combine(Path.GetTempPath(), "sharedkernel-package-check-" + Guid.NewGuid().ToString("N"));
-        foreach (var framework in options.Frameworks ?? RepositoryFrameworks.Read(root))
+        try
         {
-            await error.WriteLineAsync(("Consuming the samples as " + framework + ".").AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            try
+            foreach (var framework in options.Frameworks ?? RepositoryFrameworks.Read(root))
             {
-                await ConsumeSamples(
-                    processes, root, feed, version, aot, framework, Path.Combine(scratch, framework), packageIds, central, error, ct).ConfigureAwait(false);
+                await error.WriteLineAsync(("Consuming the samples as " + framework + ".").AsMemory(), CancellationToken.None).ConfigureAwait(false);
+                try
+                {
+                    await ConsumeSamples(
+                        processes, root, feed, version, aot, framework, Path.Combine(scratch, framework), packageIds, central, error, ct).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (!ct.IsCancellationRequested && exception is InvalidOperationException or IOException)
+                {
+                    throw new InvalidOperationException("Package consumption failed for " + framework + ": " + exception.Message, exception);
+                }
             }
-            catch (Exception exception) when (!ct.IsCancellationRequested && exception is InvalidOperationException or IOException)
-            {
-                throw new InvalidOperationException("Package consumption failed for " + framework + ": " + exception.Message, exception);
-            }
+        }
+        catch
+        {
+            // Only a passing run keeps its workspace as evidence; a failed or canceled one holds a package cache per sample.
+            await RemoveWorkspace(scratch, error).ConfigureAwait(false);
+            throw;
         }
 
         await output.WriteLineAsync(("Package consumption checks passed. Evidence workspace: " + scratch).AsMemory(), CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private static async Task RemoveWorkspace(string scratch, TextWriter error)
+    {
+        try
+        {
+            if (Directory.Exists(scratch))
+            {
+                Directory.Delete(scratch, recursive: true);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            await error.WriteLineAsync(("Could not remove the workspace " + scratch + ": " + exception.Message).AsMemory(), CancellationToken.None).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Adds the properties that every consumer project gets, including its <paramref name="framework" />.</summary>

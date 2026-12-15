@@ -12,7 +12,7 @@ internal static class SecretsHygieneCommandLine
     {
         var filesOperator = files ?? new();
         var filesSite = new SiteOption("Versioned declaration with a files section.");
-        var verifyFiles = new Command("verify", "Ask sops, with no key, whether every declared store is still encrypted. Exits 1 when any store is not proven encrypted, none is found or sops is missing.") { filesSite };
+        var verifyFiles = new Command("verify", "Ask sops, with no key, whether every declared store is still encrypted. Exits 1 when a store is plaintext, and 2 when a store cannot be judged, none is found or sops is missing.") { filesSite };
         verifyFiles.SetAction((parsed, ct) => filesOperator.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(filesSite), ct));
 
         var generate = DocCommand("generate", "Render the registry reference between the declared marker lines of the document, and change nothing else.", true);

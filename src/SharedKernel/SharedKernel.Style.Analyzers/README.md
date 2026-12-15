@@ -347,8 +347,9 @@ or use a normal diagnostic suppression. The code fix adds the attribute, adds th
 
 ## SKSTYLE016
 
-A file that declares exactly one top-level type must be named after it: `Result.cs` for `Result`, and `Result{T}.cs` for
-`Result<T>`, so a generic type and its non-generic sibling never share a path. Type-name suffixes that repeat arity are
+A file that declares exactly one top-level type must be named after it: `Result.cs` for `Result`. A generic type may add
+its type parameters in braces, so `Result<T>` passes as `Result.cs` or `Result{T}.cs`; use the braces form when a generic
+type and its non-generic sibling would otherwise share a path. Type-name suffixes that repeat arity are
 reported separately by `SKSTYLE005`. Partial types, files with several top-level types (`SKSTYLE004`), nested types, files without a
 path, and generated files are not checked. Types that share a name across namespaces and must share a folder may put the
 leading part of their namespace, without dots, before the type name: `ContosoSalesLimits.cs` for

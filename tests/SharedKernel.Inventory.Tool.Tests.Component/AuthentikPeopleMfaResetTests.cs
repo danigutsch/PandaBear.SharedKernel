@@ -105,4 +105,23 @@ public sealed class AuthentikPeopleMfaResetTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL bob: 1 device(s) remain after the reset", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_failed_read_back_goes_to_standard_error_and_the_deletions_stay_on_standard_output()
+    {
+        // Arrange
+        using var f = new AuthentikPeopleFixture();
+        f.SeedConverged();
+        f.Server.AddDevice("totp", "bob");
+        f.Server.IgnoreDeletes = true;
+
+        // Act
+        var result = await f.RunStreams("mfa-reset", extra: ["--person", "bob", "--ack"]);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldBe("FAIL bob: 1 device(s) remain after the reset\n");
+        result.Output.ShouldContain("OK bob: deleted", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("FAIL", StringComparison.Ordinal);
+    }
 }

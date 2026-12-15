@@ -1,3 +1,4 @@
+using System.CommandLine;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
@@ -11,31 +12,29 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ForgejoRunnerVerify
 {
     /// <summary>Checks every registration, then reports repositories with Actions that no registration declares.</summary>
-    internal static async Task<int> Run(TextWriter output, ForgejoRunnerApi api, ForgejoRunnersDeclaration declaration, CancellationToken ct)
+    internal static async Task<int> Run(InvocationConfiguration io, ForgejoRunnerApi api, ForgejoRunnersDeclaration declaration, CancellationToken ct)
     {
-        var failed = false;
+        var report = new SmokeReport(io, ct);
         foreach (var registration in declaration.Registrations)
         {
-            var problems = await Check(output, api, registration, ct).ConfigureAwait(false);
+            var problems = await Check(io.Output, report, api, registration, ct).ConfigureAwait(false);
             foreach (var problem in problems)
             {
-                await output.WriteLineAsync(ForgejoOutputText.Clean($"FAIL {registration.Display}: {problem}").AsMemory(), ct).ConfigureAwait(false);
+                await report.Add(SmokeVerdict.Fail(ForgejoOutputText.Clean($"{registration.Display}: {problem}"))).ConfigureAwait(false);
             }
-
-            failed |= problems.Count > 0;
         }
 
         var declared = declaration.Registrations.SelectMany(static entry => entry.Serves).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var undeclared = (await api.ActionsRepositories(ct).ConfigureAwait(false)).Where(name => !declared.Contains(name)).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         if (undeclared.Length > 0)
         {
-            await output.WriteLineAsync(ForgejoOutputText.Clean($"FAIL {string.Join(", ", undeclared)} has Actions enabled and is not under serves of any registration. Its jobs compete for the same runner slots and appear in no declared queue. Declare it, or turn its Actions off.").AsMemory(), ct).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Fail(ForgejoOutputText.Clean($"{string.Join(", ", undeclared)} has Actions enabled and is not under serves of any registration. Its jobs compete for the same runner slots and appear in no declared queue. Declare it, or turn its Actions off."))).ConfigureAwait(false);
         }
 
-        return failed || undeclared.Length > 0 ? 1 : 0;
+        return report.ExitCode;
     }
 
-    private static async Task<List<string>> Check(TextWriter output, ForgejoRunnerApi api, ForgejoRunnerRegistration registration, CancellationToken ct)
+    private static async Task<List<string>> Check(TextWriter output, SmokeReport report, ForgejoRunnerApi api, ForgejoRunnerRegistration registration, CancellationToken ct)
     {
         var problems = new List<string>();
         if (registration.Labels.Count == 0)
@@ -83,7 +82,7 @@ internal static class ForgejoRunnerVerify
 
         if (problems.Count == 0)
         {
-            await output.WriteLineAsync(ForgejoOutputText.Clean($"OK {registration.Display}: status {status}, labels [{string.Join(", ", labels.Order(StringComparer.Ordinal))}], version {(ForgejoApi.OptionalText(found[0], "version") is { Length: > 0 } version ? version : "unknown")}, visible to {registration.Serves.Count.ToString(CultureInfo.InvariantCulture)} declared repositories").AsMemory(), ct).ConfigureAwait(false);
+            await report.Add(SmokeVerdict.Pass(ForgejoOutputText.Clean($"{registration.Display}: status {status}, labels [{string.Join(", ", labels.Order(StringComparer.Ordinal))}], version {(ForgejoApi.OptionalText(found[0], "version") is { Length: > 0 } version ? version : "unknown")}, visible to {registration.Serves.Count.ToString(CultureInfo.InvariantCulture)} declared repositories"))).ConfigureAwait(false);
         }
 
         return problems;

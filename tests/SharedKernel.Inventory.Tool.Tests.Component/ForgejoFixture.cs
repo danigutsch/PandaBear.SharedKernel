@@ -52,6 +52,13 @@ internal sealed class ForgejoFixture : IDisposable
     /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
     internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
     {
+        var (exitCode, output, error) = await RunStreams(group, verb, declaration, token, bom, arguments, delegateToken);
+        return (exitCode, output + error);
+    }
+
+    /// <summary>Runs one command and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
+    internal async Task<(int ExitCode, string Output, string Error)> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
+    {
         var path = Path.Join(directory.Path, "private-forge.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? System.Text.Encoding.UTF8.Preamble.ToArray() : []), .. System.Text.Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);
         var root = new RootCommand
@@ -72,7 +79,7 @@ internal sealed class ForgejoFixture : IDisposable
         transcript.ShouldNotContain("private-forge", StringComparison.Ordinal);
         transcript.ShouldNotContain("registration-token-", StringComparison.Ordinal);
         transcript.ShouldNotContain("temporary-user-token-", StringComparison.Ordinal);
-        return (result, transcript);
+        return (result, output.ToString(), error.ToString());
 
         string? Secret(string reference)
         {

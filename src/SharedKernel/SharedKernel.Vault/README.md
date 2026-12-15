@@ -41,7 +41,9 @@ PipelineResult result = pipeline.Merge(VaultPipeline.Scan(pipeline.Load(inputPat
 
 ## Package identity and availability
 
-Package ID: `PandaBear.SharedKernel.Vault`. C# namespace: `SharedKernel.Vault`. Assembly/project identity: `SharedKernel.Vault`.
+Package ID: `PandaBear.SharedKernel.Vault`. C# namespaces: `Analysis`, `Attachments`, `Brief`, `Catalog`, `Csv`, `Formats`,
+`Matching`, `Merge`, `Model`, `Pipeline`, `Review` and `Secrets` under `SharedKernel.Vault`, which declares no type of its own.
+Assembly/project identity: `SharedKernel.Vault`.
 
 The project is not packable yet: shipping the vault manager and its engine is a separate decision. Source is public;
 registry publication remains deferred.

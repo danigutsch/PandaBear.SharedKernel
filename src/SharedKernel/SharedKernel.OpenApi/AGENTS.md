@@ -17,4 +17,5 @@ Instructions for `src/SharedKernel/SharedKernel.OpenApi/`.
 ## References
 
 - `AGENTS.md` (repository root)
-- `docs/CODING_GUIDELINES.md`
+- `docs/development.md`
+- `docs/package-development.md`
