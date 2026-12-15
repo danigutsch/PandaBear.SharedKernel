@@ -97,43 +97,13 @@ public static class ProjectSelector
         var owners = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var mapped = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         var mappedBuildOwners = new HashSet<string>(StringComparer.Ordinal);
+        var classification = new PathClassification(reasons, owners, mapped, mappedBuildOwners);
         foreach (var path in changes.Distinct(StringComparer.Ordinal))
         {
-            if (Match(configuration.Selection.FullValidation, path) is { } pattern)
+            if (Classify(configuration, graph, path, nonInertBuildFile, classification) is { } reason)
             {
-                return Full(configuration, graph, path + ": matches the full-validation pattern " + pattern + ".");
+                return Full(configuration, graph, reason);
             }
-
-            var documentation = Match(configuration.Selection.Documentation, path);
-            if (documentation is not null && nonInertBuildFile is null)
-            {
-                reasons.Add(path + ": matches the documentation pattern " + documentation + ".");
-                continue;
-            }
-
-            if (graph.Uncertainty is { } uncertainty)
-            {
-                return Full(configuration, graph, path + ": changed, and " + uncertainty);
-            }
-
-            var owning = graph.Owners(path);
-            if ((configuration.Selection.TestPaths ?? []).FirstOrDefault(rule => Match(rule.Paths, path) is not null) is { } testPath)
-            {
-                mapped[path] = testPath.Tests;
-                mappedBuildOwners.UnionWith(owning);
-                reasons.Add(path + ": selects " + string.Join(", ", testPath.Tests) + " through $.selection.testPaths.");
-                continue;
-            }
-
-            if (owning.Length == 0)
-            {
-                return Full(configuration, graph, documentation is null
-                    ? path + ": no solution project owns it."
-                    : path + ": documentation patterns apply only while every tracked build file is inert, and " + nonInertBuildFile);
-            }
-
-            owners[path] = owning;
-            reasons.Add(path + ": owned by " + string.Join(", ", owning) + ".");
         }
 
         if (owners.Count == 0 && mapped.Count == 0)
@@ -174,6 +144,56 @@ public static class ProjectSelector
         var affectedBuild = mappedBuildOwners.Count == 0 ? affected : graph.WithDependents(changed.Concat(mappedBuildOwners));
         string[] build = [.. affectedBuild.Where(project => !graph.Tests.Contains(project)).Order(StringComparer.Ordinal)];
         return Plan(configuration, false, false, [.. reasons], build, tests);
+    }
+
+    /// <summary>
+    /// Records why <paramref name="path"/> selects what it selects, or returns why it selects every test project.
+    /// </summary>
+    private static string? Classify(
+        CiConfiguration configuration, SolutionGraph graph, string path, string? nonInertBuildFile, PathClassification classification)
+    {
+        if (Match(configuration.Selection.FullValidation, path) is { } pattern)
+        {
+            return path + ": matches the full-validation pattern " + pattern + ".";
+        }
+
+        // A documentation path that a project includes is classified as any other path, so it selects its owners.
+        var documentation = Match(configuration.Selection.Documentation, path);
+        if (documentation is not null && nonInertBuildFile is null && !graph.Includes(path))
+        {
+            if (graph.Uncertainty is { } documentationUncertainty)
+            {
+                return path + ": matches the documentation pattern " + documentation + ", but " + documentationUncertainty;
+            }
+
+            classification.Reasons.Add(path + ": matches the documentation pattern " + documentation + ".");
+            return null;
+        }
+
+        if (graph.Uncertainty is { } uncertainty)
+        {
+            return path + ": changed, and " + uncertainty;
+        }
+
+        var owning = graph.Owners(path);
+        if ((configuration.Selection.TestPaths ?? []).FirstOrDefault(rule => Match(rule.Paths, path) is not null) is { } testPath)
+        {
+            classification.Mapped[path] = testPath.Tests;
+            classification.MappedBuildOwners.UnionWith(owning);
+            classification.Reasons.Add(path + ": selects " + string.Join(", ", testPath.Tests) + " through $.selection.testPaths.");
+            return null;
+        }
+
+        if (owning.Length == 0)
+        {
+            return documentation is null
+                ? path + ": no solution project owns it."
+                : path + ": documentation patterns apply only while every tracked build file is inert, and " + nonInertBuildFile;
+        }
+
+        classification.Owners[path] = owning;
+        classification.Reasons.Add(path + ": owned by " + string.Join(", ", owning) + ".");
+        return null;
     }
 
     /// <summary>Returns the first pattern that matches <paramref name="path"/> case-sensitively, or <see langword="null"/>.</summary>
@@ -237,4 +257,11 @@ public static class ProjectSelector
     }
 
     private static string Index(int index) => index.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>What the changed paths select so far.</summary>
+    private sealed record PathClassification(
+        List<string> Reasons,
+        Dictionary<string, string[]> Owners,
+        Dictionary<string, IReadOnlyList<string>> Mapped,
+        HashSet<string> MappedBuildOwners);
 }

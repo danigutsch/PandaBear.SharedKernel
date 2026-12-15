@@ -248,7 +248,9 @@ an object ID.
 Each changed path is classified in order:
 
 1. A path that matches a `fullValidation` pattern selects every test project.
-2. A path that matches a `documentation` pattern selects nothing while every tracked build file is inert. A build file
+2. A path that matches a `documentation` pattern selects nothing while every tracked build file is inert and no project
+   includes the path through an explicit item path; an included path is classified as any other path, and when a
+   project has an item that selection cannot resolve, the path selects every test project. A build file
    is a `*.csproj`, `*.props`, or `*.targets` file that `git ls-files` lists. An inert file has no `Exec`, `UsingTask`,
    or `ReadLinesFromFile` element and no `System.IO.File` property function, and imports only `Sdk.props` and
    `Sdk.targets` of `Microsoft.NET.Sdk`, or, in a `Directory.Build.props` or `Directory.Build.targets`, the file of the
