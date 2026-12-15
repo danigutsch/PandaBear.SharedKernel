@@ -4,13 +4,15 @@ using SharedKernel.Results;
 
 namespace SharedKernel.BuildingBlocks;
 
-/// <summary>An officially assigned ISO 3166-1 alpha-2 country code in upper case, for example <c>BR</c>; it names a country, not a person's legal status.</summary>
+/// <summary>An ISO 3166-1 alpha-2 country code in upper case, for example <c>BR</c>, or the user-assigned code <c>XK</c> for Kosovo; it names a country, not a person's legal status.</summary>
 public sealed class CountryCode : ValueObject
 {
-    /// <summary>The number of officially assigned ISO 3166-1 alpha-2 codes.</summary>
-    public const int AssignedCount = 249;
+    /// <summary>The number of accepted codes: the 249 officially assigned ISO 3166-1 alpha-2 codes and the user-assigned code <c>XK</c> for Kosovo.</summary>
+    public const int SupportedCount = 250;
 
-    // Officially assigned codes (ISO 3166-1 alpha-2; user-assigned and exceptionally reserved codes are not accepted).
+    // The officially assigned ISO 3166-1 alpha-2 codes plus XK. XK is user-assigned, not an ISO code, but the European Commission, the
+    // IMF, the World Bank and many national systems use it for Kosovo, so nationality and country selectors need it. Other
+    // user-assigned and exceptionally reserved codes are not accepted.
     private static readonly FrozenSet<string> Assigned = new[]
     {
         "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT",
@@ -33,7 +35,7 @@ public sealed class CountryCode : ValueObject
         "SN", "SO", "SR", "SS", "ST", "SV", "SX", "SY", "SZ", "TC", "TD", "TF",
         "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW",
         "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI",
-        "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW"
+        "VN", "VU", "WF", "WS", "XK", "YE", "YT", "ZA", "ZM", "ZW"
     }.ToFrozenSet(StringComparer.Ordinal);
 
     private CountryCode(string value) => Value = value;

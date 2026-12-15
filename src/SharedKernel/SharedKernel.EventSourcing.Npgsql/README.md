@@ -48,10 +48,11 @@ value. The application owns the correlation and may identify events from another
 
 ### Schema
 
-`PostgreSqlEventSourcingSchema.Initialize` creates the schema, the `event_streams`, `events` and
-`projection_checkpoints` tables, and their constraints when they do not exist; run it as the schema owner before
-the stores start. `PostgreSqlEventSourcingSchema.CreateSchemaSql(options)` returns the exact DDL that `Initialize`
-runs for the same options. To keep the tables under the host's migrations instead, freeze that text into an EF Core
-migration, for example `migrationBuilder.Sql(PostgreSqlEventSourcingSchema.CreateSchemaSql(options))`, or copy the
-returned text into the migration so a later package version cannot change an applied migration. Every statement
-uses `IF NOT EXISTS`, so `Initialize` after such a migration changes nothing.
+The provider never creates its tables at run time: the schema belongs to the host's EF Core migrations.
+`PostgreSqlEventSourcingSchema.CreateSchemaSql(options)` returns the DDL of the schema, the `event_streams`, `events`
+and `projection_checkpoints` tables and their constraints. Put it into a migration, for example
+`migrationBuilder.Sql(PostgreSqlEventSourcingSchema.CreateSchemaSql(options))`, or copy the returned text into the
+migration so a later package version cannot change an applied migration. Every statement uses `IF NOT EXISTS`, so
+running it twice changes nothing. `PostgreSqlEventSourcingSchema.DropSchemaSql(options)`
+returns the statements that reverse it, for the `Down` method of that migration; they fail while another object, such as a
+trigger or a view of the host, still depends on the schema, so drop those first.

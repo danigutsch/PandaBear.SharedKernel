@@ -26,6 +26,18 @@ paragraph separator (U+2029), so text pasted from a word processor splits the sa
 sanitized like `Sanitize` (its line breaks become single spaces), empty ones are dropped, and malformed text returns `false`. Joining the
 paragraphs with a blank line gives the same paragraphs again, so a stored list round-trips through an editor's text box.
 
+## Bounded identifiers
+
+`BoundedIdentifier.IsValid(value, maxLength)` and `Require(value, maxLength, parameterName)` check a stored identifier or
+short label that an application compares and logs but never normalizes, such as an actor, a subject or an evidence
+reference. A valid value is not empty, has at most `maxLength` UTF-16 code units, and has no leading or trailing white
+space, so two spellings of one value cannot be stored. It contains no control character, no format character (a
+bidirectional mark, embedding, override or isolate, a zero-width character, the soft hyphen, a tag character), no line or
+paragraph separator and no unpaired surrogate; inner spaces, letters, marks, digits, symbols and emoji are allowed. The
+limit is a parameter because a domain picks its own, commonly 128 for a reference and 256 for an actor from an identity
+provider. `Require` names the parameter and states the rule without repeating the value. The check does not replace a
+domain's own format rule, such as an allow-list of characters.
+
 ## Search keys
 
 `SearchKey.Of(text)` is the accent- and case-insensitive key of a text for comparing search input with stored text: `ESLOVÊNIA`

@@ -6,7 +6,7 @@ namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
 /// <summary>Records completed duplicate deliveries for registered consumer scopes of one PostgreSQL inbox.</summary>
 /// <typeparam name="TContext">The context that owns the inbox and its retention.</typeparam>
-public sealed class IntegrationEventInboxDuplicateRecorder<TContext>
+public sealed class IntegrationEventInboxDuplicateRecorder<TContext> : IIntegrationEventDuplicateRecorder
     where TContext : DbContext
 {
     private readonly TContext context;

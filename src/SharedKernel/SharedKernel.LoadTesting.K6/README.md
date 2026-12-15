@@ -25,7 +25,8 @@ var runner = new LoadTestRunner(new K6LoadGenerator(new SystemProcessRunner()), 
   `K6_NO_USAGE_REPORT=true`, and each set scenario variable, then the checked arguments and the script. Local k6 starts
   with an empty environment except `PATHEXT`, `SystemRoot`, and `WINDIR`.
 - A container run uses `run --rm --pull=never --name sharedkernel-k6-<id>`, adds
-  `--add-host host.docker.internal:host-gateway` for Docker, mounts the script directory read-only at `/k6` and the run
+  `--add-host host.docker.internal:host-gateway` for Docker, mounts the script directory read-only at `/k6`, the helper library read-only at `/k6lib` (the library that the Aspire
+  hosting package mounts at the same path, so a scenario runs unchanged under both) and the run
   directory at `/results`, and removes every forge token variable (`ProcessEnvironment.ForgeTokenVariableNames`) from the
   engine's environment.
   Cancellation force-removes the container. k6 exits 0 when it cannot write the summary, so a container run that exits 0 without

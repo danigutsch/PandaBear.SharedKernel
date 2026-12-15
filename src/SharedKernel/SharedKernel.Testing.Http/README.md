@@ -40,9 +40,15 @@ using var response = await send;
 ```
 
 `GatedHttpMessageHandler` records a request before holding it, and reports held requests in `PendingCount`. A held request
-whose token is cancelled throws `OperationCanceledException` without reaching the inner handler; disposing the gate fails
+whose token is cancelled throws `OperationCanceledException` without reaching the inner handler (`Cancelled` completes when that
+happens, so a test can wait for the cancellation to arrive); disposing the gate fails
 held requests with `ObjectDisposedException` and disposes the inner handler. An exception thrown by a response delegate
 reaches the caller, and the request stays recorded. Bodies are recorded as strings, so assert binary uploads elsewhere.
+
+Narrow what is held with `Match`, a predicate over the request: other requests pass straight to the inner handler and are
+not recorded. `OnlyFirstMatch` holds one request and lets later ones through. `Stage = GatedHttpStage.AfterResponse`
+lets the inner handler answer first and holds the response until `Release()`, which is how a test delays only the reply
+of a call that already took effect; a response held that way is disposed when the request is cancelled or fails.
 
 ## Package identity and availability
 
@@ -154,3 +160,12 @@ disposing the content.
 `LoopbackHttpBodyRequest` sends an HTTP/1.1 request with a declared length and a possibly
 incomplete body to a loopback server. Use `ReadStatusLine` to observe the response to a stalled
 body, or `Abort` to exercise a mid-body disconnect. Callers supply paths, headers, and form data.
+
+## Raw upload clients
+
+`RawChunkedHttpUpload` writes a chunked-transfer request by hand, one chunk at a time, and `RawHttpUpload` sends a
+multipart request whose declared length exceeds what it writes, so a test can stall a body, finish it, or `Abort` it with a
+TCP reset. `MultipartPayload.From` renders a `MultipartFormDataContent` to bytes with its content type, and `SlowUpload`
+sends such a payload through an `HttpClient` with `GatedChunkContent`, releasing it chunk by chunk. All of them accept only
+absolute HTTP loopback addresses and reject a line break in a header value. Pair them with `RequestLifetimeProbe` of
+`SharedKernel.Testing.AspNetCore` to wait for the bytes the server has read.

@@ -1,0 +1,28 @@
+#nullable enable
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.CancellationToken.get -> System.Threading.CancellationToken
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.CancellationToken.init -> void
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.Deconstruct(out int PageNumber, out TSort Sort, out bool Descending, out System.Threading.CancellationToken CancellationToken) -> void
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.Descending.get -> bool
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.Descending.init -> void
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.Equals(SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort> other) -> bool
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.PageNumber.get -> int
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.PageNumber.init -> void
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.PagedGridRequest() -> void
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.PagedGridRequest(int PageNumber, TSort Sort, bool Descending, System.Threading.CancellationToken CancellationToken) -> void
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.Sort.get -> TSort
+SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.Sort.init -> void
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.ErrorMessage.get -> string?
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.HasMultiplePages.get -> bool
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.ItemsProvider.get -> Microsoft.AspNetCore.Components.QuickGrid.GridItemsProvider<TItem>!
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.PageSize.get -> int
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.PagedGridSource(System.Func<SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>, System.Threading.Tasks.ValueTask<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Blazor.ListSlice<TItem>!>!>>! fetch, System.Func<string?, TSort>! sortFor, TSort defaultSort, int pageSize, SharedKernel.Blazor.HttpOutcomeMessages! failures, System.Func<System.Threading.Tasks.Task!>! changed) -> void
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.Pagination.get -> Microsoft.AspNetCore.Components.QuickGrid.PaginationState!
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.Prefetch(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.Total.get -> int?
+override SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.GetHashCode() -> int
+static SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.operator !=(SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort> left, SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort> right) -> bool
+static SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.operator ==(SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort> left, SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort> right) -> bool
+~override SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.Equals(object obj) -> bool
+~override SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>.ToString() -> string

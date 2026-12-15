@@ -125,3 +125,8 @@ static SharedKernel.Documentation.GrafanaQueryTarget.operator !=(SharedKernel.Do
 static SharedKernel.Documentation.GrafanaQueryTarget.operator ==(SharedKernel.Documentation.GrafanaQueryTarget? left, SharedKernel.Documentation.GrafanaQueryTarget? right) -> bool
 static SharedKernel.Documentation.GrafanaVerification.CheckPanels(System.Collections.Generic.IEnumerable<string!>! requiredDataTitles, System.Collections.Generic.IEnumerable<SharedKernel.Documentation.GrafanaPanelObservation!>! observations) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Documentation.GrafanaPanelResult!>!
 static SharedKernel.Documentation.GrafanaVerification.CheckProvisioning(bool provisioned, System.Collections.Generic.IEnumerable<SharedKernel.Documentation.GrafanaQueryTarget!>! expected, System.Collections.Generic.IEnumerable<SharedKernel.Documentation.GrafanaQueryTarget!>! observed) -> SharedKernel.Documentation.GrafanaProvisioningStatus
+SharedKernel.Documentation.GrafanaDashboardContract
+static SharedKernel.Documentation.GrafanaDashboardContract.BaseMetricName(string! metric) -> string!
+static SharedKernel.Documentation.GrafanaDashboardContract.Check(string! name, string! dashboardJson) -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.Documentation.GrafanaDashboardContract.MetricNames(string! expression) -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.Documentation.GrafanaDashboardContract.Targets(string! dashboardJson) -> System.Collections.Generic.IReadOnlyList<(string! Panel, string! DatasourceType, string! Expression)>!

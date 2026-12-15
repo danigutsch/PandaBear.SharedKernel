@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.AspNetCore.Authentication.Bff.Npgsql</PackageId>
+        <Description>PostgreSQL coordination for the BFF token handling: a transaction advisory lock per session and conditional token cache writes shared by every instance.</Description>
+        <RootNamespace>SharedKernel.AspNetCore.Authentication.Bff.Npgsql</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>aspnetcore;authentication;bff;npgsql;postgresql;advisory-lock;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.AspNetCore.Authentication.Bff\SharedKernel.AspNetCore.Authentication.Bff.csproj" />
+        <ProjectReference Include="..\SharedKernel.Npgsql\SharedKernel.Npgsql.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

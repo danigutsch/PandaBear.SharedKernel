@@ -177,6 +177,8 @@ already owns its kind; add a package only when a new kind needs a dependency tha
 | `SharedKernel.Testing.Domain` | Domain event dispatcher and dispatch handler fakes | `SharedKernel.Domain` |
 | `SharedKernel.Testing.Mediator` | Reference mediator test dispatcher | `SharedKernel.Mediator.Abstractions` |
 | `SharedKernel.Testing.Messaging` | Event envelope publisher and integration event handler fakes | `SharedKernel.Messaging`, `SharedKernel.Messaging.IntegrationEvents` |
+| `SharedKernel.Testing.EventSourcing` | In-memory event store with call recording and failure, cancellation and conflict injection | `SharedKernel.EventSourcing` |
+| `SharedKernel.Testing.Idempotency` | In-memory idempotency store with call recording and failure, cancellation and conflict injection | `SharedKernel.Idempotency.Abstractions` |
 | `SharedKernel.Testing.ObjectStorage` | In-memory object store with call recording and failure injection | `SharedKernel.ObjectStorage` |
 | `SharedKernel.Testing.Data` and `SharedKernel.Testing.Snapshots` | Deterministic data and snapshot text helpers | No SharedKernel package |
 | `SharedKernel.Testing.Roslyn` | Compilation, analyzer, generator, and code fix test harnesses | Roslyn, Roslyn Workspaces |

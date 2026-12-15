@@ -1,0 +1,48 @@
+#nullable enable
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.AdditionalValidation.get -> System.Func<SharedKernel.Branding.BrandingSettingsDto!, SharedKernel.Results.Result>!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.AdditionalValidation.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.AllowedFontFamilies.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.AllowedFontFamilies.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.BrandingEndpointOptions() -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.CorsAllowedOriginsSection.get -> string!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.CorsAllowedOriginsSection.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.CorsPolicyName.get -> string!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.CorsPolicyName.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.DefaultSettings.get -> SharedKernel.Branding.BrandingSettingsDto!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.DefaultSettings.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.Logo.get -> SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.Logo.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.LogoUploadTimeout.get -> System.TimeSpan
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.LogoUploadTimeout.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.MutationPermitLimit.get -> int
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.MutationPermitLimit.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.MutationRateLimitPolicy.get -> string!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.MutationRateLimitPolicy.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.PublicReadPermitLimit.get -> int
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.PublicReadPermitLimit.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.PublicReadRateLimitPolicy.get -> string!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.PublicReadRateLimitPolicy.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.ReadPolicy.get -> string!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.ReadPolicy.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.WritePolicy.get -> string!
+SharedKernel.Branding.AspNetCore.BrandingEndpointOptions.WritePolicy.set -> void
+SharedKernel.Branding.AspNetCore.BrandingEndpoints
+SharedKernel.Branding.AspNetCore.BrandingHttpServiceCollectionExtensions
+SharedKernel.Branding.AspNetCore.BrandingLogoIntake
+SharedKernel.Branding.AspNetCore.BrandingLogoIntake.BrandingLogoIntake(SharedKernel.MalwareScanning.IMalwareScanner! scanner, SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions! options, Microsoft.Extensions.Logging.ILogger<SharedKernel.Branding.AspNetCore.BrandingLogoIntake!>! logger) -> void
+SharedKernel.Branding.AspNetCore.BrandingLogoIntake.Process(System.IO.Stream! content, string? declaredContentType, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.Branding.BrandingLogo!>>
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.BrandingLogoIntakeOptions() -> void
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.MaxUploadBytes.get -> int
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.MaxUploadBytes.set -> void
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.MaxUploadEdgePixels.get -> int
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.MaxUploadEdgePixels.set -> void
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.MaxUploadPixelCount.get -> long
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.MaxUploadPixelCount.set -> void
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.SpoolMemoryThresholdBytes.get -> int
+SharedKernel.Branding.AspNetCore.BrandingLogoIntakeOptions.SpoolMemoryThresholdBytes.set -> void
+static SharedKernel.Branding.AspNetCore.BrandingEndpoints.MapBrandingEndpoints(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! app) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static SharedKernel.Branding.AspNetCore.BrandingHttpServiceCollectionExtensions.AddBrandingHttp(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration, SharedKernel.Branding.AspNetCore.BrandingEndpointOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.Branding.AspNetCore.BrandingTelemetryNames
+const SharedKernel.Branding.AspNetCore.BrandingTelemetryNames.Name = "SharedKernel.Branding.AspNetCore" -> string!

@@ -59,8 +59,11 @@ k6 then runs `k6 run --no-usage-report --summary-export <run>/k6-summary.json`, 
 script. Each run writes to `<resultsDirectory>/<scenario>-<UTC time>-<id>`, which the tool prints to standard error.
 k6 output reaches the terminal unchanged.
 
+A scenario that imports `/k6lib/...` therefore needs `--container`: a local k6 resolves that absolute path on the host.
+
 With `--container`, the engine runs `run --rm --pull=never --name sharedkernel-k6-<id>`, mounts the script directory
-read-only at `/k6` and the run directory at `/results`, and starts the configured image or the `--image` one. A
+read-only at `/k6`, the SharedKernel helper library read-only at `/k6lib` (`auth.js`, `summary.js`, `profiles.js`, the same
+library that the Aspire hosting package mounts) and the run directory at `/results`, and starts the configured image or the `--image` one. A
 loopback target becomes `host.docker.internal`; Docker maps it with `--add-host host.docker.internal:host-gateway`,
 and Podman provides it.
 

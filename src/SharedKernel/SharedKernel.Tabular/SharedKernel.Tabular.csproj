@@ -11,6 +11,11 @@
 
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
+        <ProjectReference Include="..\SharedKernel.Results.SourceGenerator\SharedKernel.Results.SourceGenerator.csproj"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+            PrivateAssets="all"
+            IsAspireProjectResource="false" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

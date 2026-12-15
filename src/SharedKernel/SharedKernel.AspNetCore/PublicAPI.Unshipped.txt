@@ -79,3 +79,24 @@ const SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions.AllowedHostsKey = "
 static SharedKernel.AspNetCore.ExplicitAllowedHostsExtensions.RequireExplicitAllowedHosts<TBuilder>(this TBuilder builder) -> TBuilder
 SharedKernel.AspNetCore.RemoteAddressPolicyRateLimiterOptionsExtensions
 static SharedKernel.AspNetCore.RemoteAddressPolicyRateLimiterOptionsExtensions.DeclareRemoteAddressPolicy(this Microsoft.AspNetCore.RateLimiting.RateLimiterOptions! options, string! policyName) -> Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!
+SharedKernel.AspNetCore.ApiRequestLimits
+SharedKernel.AspNetCore.ApiRequestLimitsOptions
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.ApiRequestLimitsOptions() -> void
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.KeepAliveTimeout.get -> System.TimeSpan
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.KeepAliveTimeout.set -> void
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.MaxRequestBodyBytes.get -> long
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.MaxRequestBodyBytes.set -> void
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.MinRequestBodyBytesPerSecond.get -> double
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.MinRequestBodyBytesPerSecond.set -> void
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.MinRequestBodyGracePeriod.get -> System.TimeSpan
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.MinRequestBodyGracePeriod.set -> void
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.RequestHeadersTimeout.get -> System.TimeSpan
+SharedKernel.AspNetCore.ApiRequestLimitsOptions.RequestHeadersTimeout.set -> void
+SharedKernel.AspNetCore.HttpMaintenanceConfiguration
+const SharedKernel.AspNetCore.ApiRequestLimits.MultipartUploadTimeoutPolicy = "multipart-upload" -> string!
+const SharedKernel.AspNetCore.HttpMaintenanceConfiguration.EnabledEnvironmentVariable = "Maintenance__Enabled" -> string!
+const SharedKernel.AspNetCore.HttpMaintenanceConfiguration.EnabledKey = "Maintenance:Enabled" -> string!
+static SharedKernel.AspNetCore.ApiRequestLimits.AddMultipartUploadTimeout(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.TimeSpan timeout) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.AspNetCore.ApiRequestLimits.ConfigureApiRequestLimits(this Microsoft.AspNetCore.Hosting.IWebHostBuilder! webHost, System.Action<SharedKernel.AspNetCore.ApiRequestLimitsOptions!>? configure = null) -> Microsoft.AspNetCore.Hosting.IWebHostBuilder!
+static SharedKernel.AspNetCore.ApiRequestLimits.UseApiRequestTimeouts(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static SharedKernel.AspNetCore.HttpMaintenanceConfiguration.IsEnabled(string? value) -> bool

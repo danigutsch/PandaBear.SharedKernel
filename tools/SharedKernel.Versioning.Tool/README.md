@@ -115,13 +115,23 @@ dotnet release has-breaking-change-marker origin/main..HEAD
 dotnet release check-api-compatibility --version 0.2.0-beta.1 --release-phase beta --breaking-marker --baseline-version 0.1.0
 ```
 
-`verify-lock-coverage` is the lock coverage drift guard. The dependency snapshot reads committed `packages.lock.json` files only,
-so a source project that keeps none (`lockExemptProjects` in `.config/sharedkernel-repo.json`) must resolve only package versions
-that some committed lock file resolves. The command reads the restored `obj/project.assets.json` of each such project and exits 2,
-naming `project: package@version` and the remedy, for a package version that no committed lock resolves. A lock-free project with
-no restored assets also exits 2 (run `dotnet restore SharedKernel.slnx --locked-mode` first), so it never passes vacuously. A
-repository whose source projects all keep a lock file passes with zero projects checked. It writes nothing and needs no package
-directory; the validation workflow runs it in `repository-quality`, which restores the whole solution.
+`verify-lock-coverage` verifies the lock file policy of the whole repository and runs in a consumer's CI too. It scans every project
+file under `--repo-root`, outside `bin`, `obj`, `.git`, `.worktrees`, `artifacts` and `node_modules`, against `lockExemptProjects`
+(and, optionally, `lockRetentionScope` and `lockRuntimeIdentifiers`) in `.config/sharedkernel-repo.json`, and exits 2, naming the
+project and the remedy, for each of these findings:
+
+- a `lockExemptProjects` entry that is not a project file, or an unsorted list;
+- an exempt project that keeps a `packages.lock.json` or does not set `RestorePackagesWithLockFile` to `false` unconditionally;
+- a project that is not exempt and has no lock file, or that opts out of locking;
+- a package version that the restored `obj/project.assets.json` (or `.build/obj/<project name>/project.assets.json`) of an
+  exempt project resolves and no committed lock file resolves, because the dependency snapshot reads lock files alone; an exempt
+  project with no restored assets also fails (run `dotnet restore <solution> --locked-mode` first), so it never passes vacuously;
+- a retained library, a project that is not an application, worker or test, whose lock file adds nothing because every other lock
+  file covers its packages; remove one such library at a time in sorted order, because dropping one can make the next one needed;
+- a project in the closure of a `lockRuntimeIdentifiers` project whose lock file has no target for a listed runtime identifier.
+
+It writes nothing and needs no package directory; the validation workflow runs it in `repository-quality`, which restores the whole
+solution. `release verify-consumer` still validates the exemptions of a consumer candidate itself.
 
 `has-breaking-change-marker` succeeds when a commit in the range has a `!` header or a `BREAKING CHANGE:` or
 `BREAKING-CHANGE:` footer, and exits 3 when no commit has one. Arguments that start with `@` name response

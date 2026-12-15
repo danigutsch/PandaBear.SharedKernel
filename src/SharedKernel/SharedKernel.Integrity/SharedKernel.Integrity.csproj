@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Integrity</PackageId>
+        <Description>Unambiguous framed hashing, canonical JSON fingerprints and HMAC-SHA-256 signing keys with a rotating key ring, on top of System.Security.Cryptography.</Description>
+        <PackageTags>hashing;fingerprint;hmac;signing;integrity;shared-kernel;dotnet</PackageTags>
+        <RootNamespace>SharedKernel.Integrity</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

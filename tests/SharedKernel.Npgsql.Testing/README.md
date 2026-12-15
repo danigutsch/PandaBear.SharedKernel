@@ -210,3 +210,13 @@ Three gotchas made rehearsals pass when they should have failed:
 - PostgreSQL 18 also records each NOT NULL constraint in `pg_constraint`, with `contype = 'n'`, which changes exact
   constraint counts between server versions. The snapshot leaves those rows out; each column's nullability already
   records them.
+
+## Pausing inserts and waiting for blocked sessions
+
+`TableInsertLock.Take(dataSource, ["schema.table", ...], ct)` locks the tables in `SHARE ROW EXCLUSIVE` mode in its own
+transaction. Reads and other work keep running while every insert, update and delete waits, so a test can hold a writer at a
+known point, run a competing operation, then `Commit` to release both. The names are quoted as identifiers on the server; an
+empty name or part throws. `WaitForWaiters(count, ct)` waits until that many sessions are blocked behind it, and
+`PostgreSqlBlockedSessions.WaitForCount` and `WaitForBlockedBy(processId)` do the same for any lock holder by reading
+`pg_stat_activity`. Waits poll every 25 ms and throw `TimeoutException` after 30 seconds unless the caller passes another
+budget, and `OperationCanceledException` when the caller cancels.

@@ -196,6 +196,12 @@
           "xunit.v3.assert": "[4.0.0, )"
         }
       },
+      "PandaBear.SharedKernel.Testing.Idempotency": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Idempotency.Abstractions": "[0.1.0-alpha.0, )"
+        }
+      },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "CentralTransitive",
         "requested": "[11.0.1, )",

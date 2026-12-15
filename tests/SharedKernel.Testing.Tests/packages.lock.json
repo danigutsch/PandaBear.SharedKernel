@@ -429,6 +429,18 @@
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.EventSourcing": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Scheduling": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Idempotency.Abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.IO": {
         "type": "Project"
       },
@@ -448,6 +460,9 @@
         "type": "Project"
       },
       "PandaBear.SharedKernel.Results": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.Scheduling": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Testing": {
@@ -481,10 +496,22 @@
       "PandaBear.SharedKernel.Testing.Data": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Testing.EventSourcing": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.EventSourcing": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.Testing.Http": {
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.Testing.Assertions": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Testing.Idempotency": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Idempotency.Abstractions": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Testing.Logging": {
@@ -535,6 +562,9 @@
         }
       },
       "sharedkernel.testing.aspnetcore.testapp": {
+        "type": "Project"
+      },
+      "sharedkernel.testing.packaging": {
         "type": "Project"
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {

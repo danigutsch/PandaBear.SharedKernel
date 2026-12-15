@@ -396,15 +396,20 @@ internal static class VersioningCommandLine
         var repoRoot = RepoRootOption();
         var command = new Command(
             "verify-lock-coverage",
-            "Fails when a source project without a packages.lock.json resolves, in its restored obj/project.assets.json, a package version that no committed lock file resolves. Run it after restoring the solution.")
+            "Verifies the lock file policy of every project under the repository root: exemptions in lockExemptProjects, a lock file for every other project, lock coverage of the packages that exempt projects resolve, retained libraries that add nothing, and lockRuntimeIdentifiers. Run it after restoring the solution.")
         {
             repoRoot,
         };
         SetAction(command, async (parseResult, output, _) =>
         {
-            var checkedProjects = PackageLockInventory.VerifyLockCoverage(parseResult.GetRequiredValue(repoRoot));
+            var report = LockFilePolicy.Verify(parseResult.GetRequiredValue(repoRoot));
+            if (report.Issues.Count > 0)
+            {
+                throw new ArgumentException("Lock file policy verification failed:" + Environment.NewLine + string.Join(Environment.NewLine, report.Issues.Select(static issue => "- " + issue)));
+            }
+
             await output.WriteLineAsync(
-                $"Lock coverage verified: {checkedProjects} lock-free project(s) resolve only packages that a committed lock file resolves.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
+                $"Lock file policy verified: {report.ProjectCount} project(s), {report.ExemptCount} lock-exempt, each lock-free project resolves only packages that a committed lock file resolves.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
         });
         return command;
     }

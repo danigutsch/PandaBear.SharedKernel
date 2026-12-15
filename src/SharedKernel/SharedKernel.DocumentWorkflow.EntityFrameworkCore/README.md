@@ -7,6 +7,34 @@ stages entries in the same context. Apply the context's model configurations and
 generate a consumer migration for the `document_workflow.lineages` and
 `document_workflow.revisions` tables.
 
+## Artifact bodies
+
+`AddDocumentWorkflowStorage<TContext>()` registers `DocumentArtifactStore<TContext>` as the
+`IDocumentArtifactStore` and `DocumentArtifactReader<TContext>`. The model has a table
+`document_workflow.artifact_bodies` (`RevisionId` as the key and foreign key to the revision,
+`Content` as `bytea`, a check that the content is not empty) that holds the sealed bytes of a
+revision apart from its metadata, and deletes them with the revision.
+
+`DocumentArtifactStore<TContext>.Write` stages the body in the context and returns the revision
+identity in N format as the private handle; the unit of work that seals the revision (the
+finalization handler's save) writes both, so a failed or stale save leaves no body. A second
+body for a revision is a conflict. `DocumentArtifactReader<TContext>.ReadFinalized` returns the
+bytes of a finalized revision only when their length and SHA-256 match the revision's recorded
+artifact; `Read` takes the eligible revisions of a caller that reads only some kinds of document.
+A body that was changed after sealing, or a revision that is not eligible, reads as `null`.
+Pass `DocumentWorkflowSchema`'s body names to `PostgreSqlArtifactIntegrityMapping` to scan the
+bodies for tampering.
+
+## One finalized revision per lineage
+
+The revisions table has a stored generated column `ActiveFinalized` that is true for a finalized
+revision and null otherwise. A unique constraint over the lineage and that column allows one
+finalized revision for each lineage. Sealing a successor supersedes its predecessor in the same save, so the
+constraint must be deferrable, which EF Core cannot declare. Call
+`migrationBuilder.AddSingleActiveFinalizedRevision()` in the migration that creates the workflow
+tables (after the table operations) and `DropSingleActiveFinalizedRevision()` in its `Down`
+method.
+
 ## Storage
 
 A lineage row holds the source, the highest revision, the highest finalized

@@ -74,6 +74,20 @@ public static class ConsumerConfigurationFile
     }
 
     /// <summary>
+    /// Parses and validates the bytes of a configuration file and returns its lock file policy.
+    /// </summary>
+    /// <param name="content">The file content.</param>
+    /// <returns>The lock-exempt projects and runtime identifier rules, each empty when the section is absent.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="content"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The content is not a valid configuration of version 1.</exception>
+    public static LockPolicyConfiguration ParseLockPolicy(byte[] content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var configuration = Parse(content);
+        return new LockPolicyConfiguration(configuration.LockExemptProjects ?? [], configuration.LockRuntimeIdentifiers ?? [], configuration.LockRetentionScope ?? []);
+    }
+
+    /// <summary>
     /// Parses and validates the bytes of a configuration file, for callers that read it from somewhere other than the
     /// working tree.
     /// </summary>
@@ -116,6 +130,16 @@ public static class ConsumerConfigurationFile
             ValidateLockExemptProjects(lockExemptProjects);
         }
 
+        if (configuration.LockRetentionScope is { } retentionScope)
+        {
+            ValidatePatterns(retentionScope, "$.lockRetentionScope");
+        }
+
+        if (configuration.LockRuntimeIdentifiers is { } runtimeIdentifiers)
+        {
+            ValidateLockRuntimeIdentifiers(runtimeIdentifiers);
+        }
+
         if (configuration.TargetFrameworks?.FindError() is { } targetFrameworksError)
         {
             throw Invalid(targetFrameworksError);
@@ -126,7 +150,36 @@ public static class ConsumerConfigurationFile
             throw Invalid(referencesError);
         }
 
+        if (configuration.AnalyzerPolicy?.FindError() is { } analyzerPolicyError)
+        {
+            throw Invalid(analyzerPolicyError);
+        }
+
         return configuration;
+    }
+
+    private static void ValidateLockRuntimeIdentifiers(IReadOnlyList<LockRuntimeIdentifierRule> rules)
+    {
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        for (var index = 0; index < rules.Count; index++)
+        {
+            var path = string.Create(CultureInfo.InvariantCulture, $"$.lockRuntimeIdentifiers[{index}]");
+            var (project, identifiers) = rules[index];
+            if (!RepositoryPath.IsValid(project) || !project.EndsWith("proj", StringComparison.Ordinal))
+            {
+                throw Invalid(path + ".project must be a repository-relative project file path with '/' separators and without empty, '.', or '..' segments.");
+            }
+
+            if (!seen.Add(project))
+            {
+                throw Invalid(path + ".project repeats a project.");
+            }
+
+            if (identifiers.Count == 0 || identifiers.Any(static identifier => identifier.Length == 0 || !identifier.All(static character => char.IsAsciiLetterOrDigit(character) || character is '-' or '.' or '_')))
+            {
+                throw Invalid(path + ".runtimeIdentifiers must name at least one runtime identifier of letters, digits, '-', '.' and '_', such as linux-x64.");
+            }
+        }
     }
 
     private static void ValidateLockExemptProjects(IReadOnlyList<string> projects)

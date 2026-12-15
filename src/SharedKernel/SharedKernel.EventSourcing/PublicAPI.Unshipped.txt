@@ -104,3 +104,49 @@ static SharedKernel.EventSourcing.StreamRevision.operator ==(SharedKernel.EventS
 ~override SharedKernel.EventSourcing.StreamId.Equals(object obj) -> bool
 ~override SharedKernel.EventSourcing.StreamRevision.Equals(object obj) -> bool
 ~override SharedKernel.EventSourcing.StreamRevision.ToString() -> string
+SharedKernel.EventSourcing.ProjectionHostedService
+SharedKernel.EventSourcing.ProjectionHostedService.ProjectionHostedService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, System.Diagnostics.Metrics.IMeterFactory! meterFactory, Microsoft.Extensions.Logging.ILogger<SharedKernel.EventSourcing.ProjectionHostedService!>! logger, SharedKernel.EventSourcing.ProjectionRunnerOptions! options) -> void
+SharedKernel.EventSourcing.ProjectionRunner
+SharedKernel.EventSourcing.ProjectionRunner.Project(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+SharedKernel.EventSourcing.ProjectionRunner.ProjectionRunner(SharedKernel.EventSourcing.IEventStore! eventStore, SharedKernel.EventSourcing.IProjectionCheckpointStore! checkpointStore, System.Collections.Generic.IEnumerable<SharedKernel.EventSourcing.IProjection!>! projections, SharedKernel.EventSourcing.ProjectionRunnerOptions! options) -> void
+SharedKernel.EventSourcing.ProjectionRunnerOptions
+SharedKernel.EventSourcing.ProjectionRunnerOptions.<Clone>$() -> SharedKernel.EventSourcing.ProjectionRunnerOptions!
+SharedKernel.EventSourcing.ProjectionRunnerOptions.BatchSize.get -> int
+SharedKernel.EventSourcing.ProjectionRunnerOptions.BatchSize.init -> void
+SharedKernel.EventSourcing.ProjectionRunnerOptions.Deconstruct(out SharedKernel.EventSourcing.ProjectionTelemetry! Telemetry, out string! ServiceName) -> void
+SharedKernel.EventSourcing.ProjectionRunnerOptions.Equals(SharedKernel.EventSourcing.ProjectionRunnerOptions? other) -> bool
+SharedKernel.EventSourcing.ProjectionRunnerOptions.PollInterval.get -> System.TimeSpan
+SharedKernel.EventSourcing.ProjectionRunnerOptions.PollInterval.init -> void
+SharedKernel.EventSourcing.ProjectionRunnerOptions.ProjectionRunnerOptions(SharedKernel.EventSourcing.ProjectionTelemetry! Telemetry, string! ServiceName) -> void
+SharedKernel.EventSourcing.ProjectionRunnerOptions.ServiceName.get -> string!
+SharedKernel.EventSourcing.ProjectionRunnerOptions.ServiceName.init -> void
+SharedKernel.EventSourcing.ProjectionRunnerOptions.Telemetry.get -> SharedKernel.EventSourcing.ProjectionTelemetry!
+SharedKernel.EventSourcing.ProjectionRunnerOptions.Telemetry.init -> void
+SharedKernel.EventSourcing.ProjectionServiceCollectionExtensions
+SharedKernel.EventSourcing.ProjectionTelemetry
+SharedKernel.EventSourcing.ProjectionTelemetry.ProjectionTelemetry(System.Diagnostics.ActivitySource! activitySource, System.Diagnostics.Metrics.Meter! meter, string! boundedContext) -> void
+SharedKernel.EventSourcing.RegisteredEventSerializer
+SharedKernel.EventSourcing.RegisteredEventSerializer.Deserialize(string! eventType, string! payloadJson) -> object!
+SharedKernel.EventSourcing.RegisteredEventSerializer.GetEventType(object! eventData) -> string!
+SharedKernel.EventSourcing.RegisteredEventSerializer.Serialize(object! eventData) -> string!
+SharedKernel.EventSourcing.RegisteredEventSerializerBuilder
+SharedKernel.EventSourcing.RegisteredEventSerializerBuilder.Add<TEvent>(string! eventType, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TEvent!>! typeInfo, System.Action<TEvent!>? validateOnRead = null) -> SharedKernel.EventSourcing.RegisteredEventSerializerBuilder!
+SharedKernel.EventSourcing.RegisteredEventSerializerBuilder.Build() -> SharedKernel.EventSourcing.RegisteredEventSerializer!
+const SharedKernel.EventSourcing.ProjectionTelemetry.OutcomeError = "error" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.OutcomeSkipped = "skipped" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.OutcomeSuccess = "success" -> string!
+override SharedKernel.EventSourcing.ProjectionRunnerOptions.Equals(object? obj) -> bool
+override SharedKernel.EventSourcing.ProjectionRunnerOptions.GetHashCode() -> int
+override SharedKernel.EventSourcing.ProjectionRunnerOptions.ToString() -> string!
+static SharedKernel.EventSourcing.ProjectionRunnerOptions.operator !=(SharedKernel.EventSourcing.ProjectionRunnerOptions? left, SharedKernel.EventSourcing.ProjectionRunnerOptions? right) -> bool
+static SharedKernel.EventSourcing.ProjectionRunnerOptions.operator ==(SharedKernel.EventSourcing.ProjectionRunnerOptions? left, SharedKernel.EventSourcing.ProjectionRunnerOptions? right) -> bool
+static SharedKernel.EventSourcing.ProjectionServiceCollectionExtensions.AddProjectionRunner(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.EventSourcing.ProjectionRunnerOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.EventSourcing.RegisteredEventSerializer.CreateBuilder() -> SharedKernel.EventSourcing.RegisteredEventSerializerBuilder!
+const SharedKernel.EventSourcing.ProjectionTelemetry.ActivityProjectionProcess = "sharedkernel.event_sourcing.projection.process" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.MetricProjectionBatch = "sharedkernel.event_sourcing.projection.batches" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.MetricProjectionEvent = "sharedkernel.event_sourcing.projection.events" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.TagBoundedContext = "sharedkernel.event_sourcing.bounded_context" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.TagCheckpointPosition = "sharedkernel.event_sourcing.checkpoint.position" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.TagEventCount = "sharedkernel.event_sourcing.event.count" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.TagOutcome = "sharedkernel.event_sourcing.outcome" -> string!
+const SharedKernel.EventSourcing.ProjectionTelemetry.TagProjectionName = "sharedkernel.event_sourcing.projection.name" -> string!

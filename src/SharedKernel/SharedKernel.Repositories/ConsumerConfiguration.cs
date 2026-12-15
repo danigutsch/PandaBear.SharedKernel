@@ -15,6 +15,9 @@ namespace SharedKernel.Repositories;
 /// </param>
 /// <param name="TargetFrameworks">The target framework policy that <c>verify-target-frameworks</c> checks the projects against, if any.</param>
 /// <param name="References">The tracked text files that <c>verify-references</c> scans for issue and pull request references, if any.</param>
+/// <param name="LockRuntimeIdentifiers">The projects whose closure must lock the given runtime identifiers, which <c>release verify-lock-coverage</c> checks, if any.</param>
+/// <param name="LockRetentionScope">Path patterns of the projects whose lock file must add a package that no other lock file covers; every library when absent.</param>
+/// <param name="AnalyzerPolicy">The analyzer rules that <c>verify-analyzer-policy</c> keeps enforced, if any.</param>
 internal sealed record ConsumerConfiguration(
     int Version,
     LicenseExceptionConfiguration? LicenseExceptions = null,
@@ -24,4 +27,7 @@ internal sealed record ConsumerConfiguration(
     BaselineConfiguration? Baseline = null,
     IReadOnlyList<string>? LockExemptProjects = null,
     TargetFrameworkConfiguration? TargetFrameworks = null,
-    ReferenceConfiguration? References = null);
+    ReferenceConfiguration? References = null,
+    AnalyzerPolicyConfiguration? AnalyzerPolicy = null,
+    IReadOnlyList<LockRuntimeIdentifierRule>? LockRuntimeIdentifiers = null,
+    string[]? LockRetentionScope = null);

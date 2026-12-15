@@ -42,6 +42,11 @@ var k6 = builder.AddK6Scenario("admin-smoke", scriptDirectory, "scenarios/admin-
 | `/k6lib/auth.js` | `getAccessToken()` | Call from `setup()`. Requests a client-credentials token and throws on a non-200 response. It never logs the token or the secret. |
 | `/k6lib/auth.js` | `bearerHeaders(token, extraHeaders)` | Builds the `Authorization` header. |
 | `/k6lib/summary.js` | `createSummaryHandler(name)` | Export it as `handleSummary` to write `/results/<name>-summary.json`. It drops `setup_data`, which holds the access token. |
+| `/k6lib/profiles.js` | `defineProfiles(definitions)` | Validates and freezes the named profiles of a scenario (`scenarioName`, `executor`, `vus`, `duration`, `thresholds`, optional `gracefulStop`). |
+| `/k6lib/profiles.js` | `selectProfile(profiles, variables)` | Picks the profile named by `SK_K6_PROFILE` (default `smoke`) and applies `SK_K6_VUS` and `SK_K6_DURATION`; pass `{ profile, vus, duration }` to read other variable names. An unknown profile or a `vus` that is not a positive whole number throws. |
+| `/k6lib/profiles.js` | `createProfileOptions(profile, tags)` | Builds the k6 `options`: the thresholds and one scenario tagged with `tags` and the profile name. |
+
+The same library is mounted by the `dotnet loadtest` tool in container mode, so a scenario runs the same way under both.
 
 ```javascript
 import http from 'k6/http';

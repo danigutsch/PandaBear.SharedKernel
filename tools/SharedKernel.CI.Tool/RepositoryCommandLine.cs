@@ -49,7 +49,110 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateWarningSummary(workingDirectory));
         root.Subcommands.Add(CreateWarningReport(workingDirectory));
         root.Subcommands.Add(CreateRunMutationTests(workingDirectory, machine));
+        root.Subcommands.Add(CreateResolveBase(workingDirectory, machine));
+        root.Subcommands.Add(CreateWriteRunManifest(workingDirectory));
         return root;
+    }
+
+    private static Command CreateResolveBase(string workingDirectory, CiMachine machine)
+    {
+        var eventOption = new Option<string>("--event") { Description = "Event name that started the run: pull_request, push or merge_group; any other event resolves to an empty revision.", HelpName = "name", Required = true };
+        var pushBeforeOption = new Option<string>("--push-before") { Description = "The before commit of the push event.", HelpName = "object-id" };
+        var mergeGroupBaseOption = new Option<string>("--merge-group-base") { Description = "The base commit of the merge group event.", HelpName = "object-id" };
+        var githubOutputOption = PathOption("--github-output", "GitHub Actions output file that receives base_sha. Relative to the root.", "path");
+        var rootOption = CreateRootOption(workingDirectory);
+        var command = new Command(
+            "resolve-base",
+            "Resolve the base revision of the change selection from the event: the first parent of the pull request merge commit, the commit before a push, or the merge group base. Writes it, empty when there is none, so select reads every project.")
+        {
+            eventOption,
+            pushBeforeOption,
+            mergeGroupBaseOption,
+            githubOutputOption,
+            rootOption,
+        };
+        command.SetAction((parseResult, ct) => Execute(
+            parseResult,
+            async (output, _) =>
+            {
+                var root = rootOption.GetExistingDirectory(parseResult);
+                var revision = await CiBaseRevision.Resolve(
+                    machine,
+                    root,
+                    parseResult.GetRequiredValue(eventOption),
+                    parseResult.GetValue(pushBeforeOption) ?? string.Empty,
+                    parseResult.GetValue(mergeGroupBaseOption) ?? string.Empty,
+                    ct).ConfigureAwait(false);
+                if (parseResult.GetValue(githubOutputOption) is { } githubOutput)
+                {
+                    await new GitHubActionsOutputs(Path.GetFullPath(githubOutput, root))
+                        .Write([new("base_sha", revision)], ct).ConfigureAwait(false);
+                }
+
+                await output.WriteLineAsync(revision.AsMemory(), ct).ConfigureAwait(false);
+            },
+            ct));
+        return command;
+    }
+
+    private static Command CreateWriteRunManifest(string workingDirectory)
+    {
+        var outputOption = PathOption("--output", "File that receives the manifest. Replaced if it exists.", "path");
+        outputOption.Required = true;
+        var workflowOption = new Option<string>("--workflow") { Description = "Workflow name, github.workflow.", HelpName = "name", Required = true };
+        var runIdOption = new Option<string>("--run-id") { Description = "Run identifier, github.run_id.", HelpName = "id", Required = true };
+        var attemptOption = new Option<int>("--run-attempt") { Description = "Run attempt, github.run_attempt.", HelpName = "number", Required = true };
+        var eventOption = new Option<string>("--event") { Description = "Event name, github.event_name.", HelpName = "name", Required = true };
+        var shaOption = new Option<string>("--sha") { Description = "Checked commit, github.sha.", HelpName = "object-id", Required = true };
+        var pullRequestHeadOption = new Option<string>("--pull-request-head") { Description = "Head commit of the pull request; empty for another event.", HelpName = "object-id" };
+        var buildRequiredOption = new Option<string>("--build-required") { Description = "The build_required output of the selection: true or false; anything else, or none, is recorded as unknown.", HelpName = "value" };
+        var jobOption = new Option<string[]>("--job")
+        {
+            Description = "A job and its result as <job>=<result>, such as test-slices=success or needs.test-slices.result. The result is success, failure, cancelled or skipped. Repeat for every job.",
+            HelpName = "job=result",
+            Required = true,
+            AllowMultipleArgumentsPerToken = false,
+        };
+        jobOption.Validators.Add(result =>
+        {
+            if (result.GetValue(jobOption)?.Any(static job => job.IndexOf('=', StringComparison.Ordinal) < 1) == true)
+            {
+                result.AddError("Option '--job' takes <job>=<result>.");
+            }
+        });
+        var command = new Command(
+            "write-run-manifest",
+            "Write the manifest of a CI run: workflow, run, attempt, event, checked commit, pull request head, and the result of each job the gate depends on.")
+        {
+            outputOption,
+            workflowOption,
+            runIdOption,
+            attemptOption,
+            eventOption,
+            shaOption,
+            pullRequestHeadOption,
+            buildRequiredOption,
+            jobOption,
+        };
+        command.SetAction((parseResult, ct) => Execute(
+            parseResult,
+            (_, _) => CiRunManifest.Write(
+                Path.GetFullPath(parseResult.GetRequiredValue(outputOption), workingDirectory),
+                parseResult.GetRequiredValue(workflowOption),
+                parseResult.GetRequiredValue(runIdOption),
+                parseResult.GetRequiredValue(attemptOption),
+                parseResult.GetRequiredValue(eventOption),
+                parseResult.GetRequiredValue(shaOption),
+                parseResult.GetValue(pullRequestHeadOption),
+                CiRunManifest.ParseBuildRequired(parseResult.GetValue(buildRequiredOption)),
+                [.. parseResult.GetRequiredValue(jobOption).Select(static job =>
+                {
+                    var separator = job.IndexOf('=', StringComparison.Ordinal);
+                    return new KeyValuePair<string, string>(job[..separator], job[(separator + 1)..]);
+                })],
+                ct),
+            ct));
+        return command;
     }
 
     private static Command CreateRunMutationTests(string workingDirectory, CiMachine machine)

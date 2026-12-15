@@ -13,6 +13,8 @@ internal static class K6StartInfo
 
     private const string ContainerResults = "/results";
 
+    private const string ContainerLibrary = "/k6lib";
+
     /// <summary>The variables that local k6 keeps from the environment, which Windows needs to start a process.</summary>
     private static readonly string[] PlatformVariables = ["PATHEXT", "SystemRoot", "WINDIR"];
 
@@ -35,7 +37,10 @@ internal static class K6StartInfo
         return startInfo;
     }
 
-    /// <summary>Starts k6 in the container named <paramref name="name"/>, with the scripts read-only and the run directory writable.</summary>
+    /// <summary>
+    /// Starts k6 in the container named <paramref name="name"/>, with the scripts and the helper library (<c>/k6lib</c>) read-only and
+    /// the run directory writable.
+    /// </summary>
     /// <exception cref="InvalidOperationException">A mounted path contains <c>,</c> or <c>"</c>.</exception>
     public static ProcessStartInfo Container(LoadGeneratorRun run, LoadTestContainer container, string name)
     {
@@ -57,6 +62,8 @@ internal static class K6StartInfo
         startInfo.ArgumentList.Add("type=bind,source=" + MountSource(run.ScriptDirectory) + ",target=" + ContainerScripts + ",readonly");
         startInfo.ArgumentList.Add("--mount");
         startInfo.ArgumentList.Add("type=bind,source=" + MountSource(run.RunDirectory) + ",target=" + ContainerResults);
+        startInfo.ArgumentList.Add("--mount");
+        startInfo.ArgumentList.Add("type=bind,source=" + MountSource(K6Library.Materialize()) + ",target=" + ContainerLibrary + ",readonly");
         startInfo.ArgumentList.Add("-w");
         startInfo.ArgumentList.Add(ContainerScripts);
         startInfo.ArgumentList.Add(container.Image);

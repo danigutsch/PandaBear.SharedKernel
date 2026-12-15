@@ -688,7 +688,10 @@
         "type": "Project"
       },
       "PandaBear.SharedKernel.EventSourcing": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Scheduling": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.EventSourcing.Npgsql": {
         "type": "Project",
@@ -738,6 +741,9 @@
         "type": "Project"
       },
       "PandaBear.SharedKernel.Results": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.Scheduling": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Testing": {

@@ -49,9 +49,21 @@ internal sealed class DocumentWorkflowDbContextConfiguration<TContext> : IDbCont
             revision.Property(row => row.ArtifactRendererVersion).HasMaxLength(TextLength);
             revision.Property(row => row.ArtifactRetentionPolicyId).HasMaxLength(DocumentArtifact.MaximumMediaTypeLength);
             revision.Property(row => row.VoidReason).HasMaxLength(DocumentArtifact.MaximumMediaTypeLength);
+            revision.Property<bool?>(ActiveFinalizedColumn).HasComputedColumnSql(
+                $"CASE WHEN \"Status\" = '{nameof(DocumentLifecycleStatus.Finalized)}' THEN TRUE ELSE NULL END", stored: true);
             revision.HasIndex(row => new { row.LineageId, row.Number }).HasUniqueRule(RevisionNumberRule);
             revision.HasIndex(row => row.ReplacesRevisionId).HasUniqueRule(ReplacementRule);
             revision.HasIndex(row => row.RetentionExpiresAt).HasFilter($"\"{FinalizedAtColumn}\" IS NULL");
+        });
+        modelBuilder.Entity<DocumentArtifactBodyRow>(body =>
+        {
+            body.ToTable(ArtifactBodiesTable, Schema, table => table.HasCheckConstraint(
+                "CK_artifact_bodies_ContentLength", $"octet_length(\"{ArtifactBodyContentColumn}\") > 0"));
+            body.HasKey(row => row.RevisionId);
+            body.Property(row => row.RevisionId).HasColumnName(ArtifactBodyRevisionIdColumn).ValueGeneratedNever();
+            body.Property(row => row.Content).HasColumnName(ArtifactBodyContentColumn).IsRequired();
+            body.HasOne<DocumentRevisionRow>().WithOne().HasForeignKey<DocumentArtifactBodyRow>(row => row.RevisionId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

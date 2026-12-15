@@ -21,6 +21,12 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="Dashboards\*.json" LogicalName="Dashboards/%(Filename)%(Extension)" />
+        <EmbeddedResource Include="Defaults\**\*" LogicalName="Defaults/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Aspire.Hosting.Tests.Component" />
     </ItemGroup>
 
 </Project>

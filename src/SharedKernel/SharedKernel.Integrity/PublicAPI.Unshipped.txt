@@ -1,0 +1,29 @@
+#nullable enable
+const SharedKernel.Integrity.HmacSigningKey.MaxKeyIdLength = 64 -> int
+const SharedKernel.Integrity.HmacSigningKey.MinKeyBytes = 32 -> int
+override SharedKernel.Integrity.HmacKeyRing.ToString() -> string!
+override SharedKernel.Integrity.HmacSigningKey.ToString() -> string!
+SharedKernel.Integrity.FramedHash
+SharedKernel.Integrity.FramedHash.Append(System.Guid? value) -> SharedKernel.Integrity.FramedHash!
+SharedKernel.Integrity.FramedHash.Append(int? value) -> SharedKernel.Integrity.FramedHash!
+SharedKernel.Integrity.FramedHash.Append(long? value) -> SharedKernel.Integrity.FramedHash!
+SharedKernel.Integrity.FramedHash.Append(string? value) -> SharedKernel.Integrity.FramedHash!
+SharedKernel.Integrity.FramedHash.Append(System.DateTimeOffset? value) -> SharedKernel.Integrity.FramedHash!
+SharedKernel.Integrity.FramedHash.Append(System.ReadOnlySpan<byte> value) -> SharedKernel.Integrity.FramedHash!
+SharedKernel.Integrity.FramedHash.AppendAbsent() -> SharedKernel.Integrity.FramedHash!
+SharedKernel.Integrity.FramedHash.AppendCanonicalJson<T>(T value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>! typeInfo) -> SharedKernel.Integrity.FramedHash!
+SharedKernel.Integrity.FramedHash.Dispose() -> void
+SharedKernel.Integrity.FramedHash.Finish() -> byte[]!
+SharedKernel.Integrity.FramedHash.FinishHex() -> string!
+SharedKernel.Integrity.FramedHash.Matches(System.ReadOnlySpan<byte> expected) -> bool
+SharedKernel.Integrity.FramedHash.MatchesHex(string? expectedHex) -> bool
+SharedKernel.Integrity.HmacKeyRing
+SharedKernel.Integrity.HmacKeyRing.Current.get -> SharedKernel.Integrity.HmacSigningKey!
+SharedKernel.Integrity.HmacKeyRing.Find(string? keyId) -> SharedKernel.Integrity.HmacSigningKey?
+SharedKernel.Integrity.HmacSigningKey
+SharedKernel.Integrity.HmacSigningKey.KeyId.get -> string!
+static SharedKernel.Integrity.FramedHash.HmacSha256(SharedKernel.Integrity.HmacSigningKey! key) -> SharedKernel.Integrity.FramedHash!
+static SharedKernel.Integrity.FramedHash.Sha256() -> SharedKernel.Integrity.FramedHash!
+static SharedKernel.Integrity.FramedHash.Sha256Hex(params System.ReadOnlySpan<string?> fields) -> string!
+static SharedKernel.Integrity.HmacKeyRing.TryCreate(SharedKernel.Integrity.HmacSigningKey! current, System.Collections.Generic.IEnumerable<SharedKernel.Integrity.HmacSigningKey!>! verificationOnly, out SharedKernel.Integrity.HmacKeyRing? ring) -> bool
+static SharedKernel.Integrity.HmacSigningKey.TryCreate(string? keyId, System.ReadOnlySpan<byte> material, out SharedKernel.Integrity.HmacSigningKey? key) -> bool

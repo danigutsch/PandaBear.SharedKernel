@@ -3,88 +3,121 @@ using Microsoft.AspNetCore.Http;
 namespace SharedKernel.HttpCaching.AspNetCore;
 
 /// <summary>
-/// Provides canonical culture values used by HTTP cache query-key normalization.
+/// The cultures an application serves different cached responses for, and the rewrite that gives each of them one cache key.
+/// The application states the cultures; this type has no built-in list.
 /// </summary>
-public static class HttpCacheCultures
+public sealed class HttpCacheCultures
 {
-    /// <summary>
-    /// Normalizes supported culture aliases to their canonical cache-key value.
-    /// </summary>
-    /// <param name="culture">The culture or language alias to normalize.</param>
-    /// <returns>The canonical culture value, or <see langword="null" /> when unsupported.</returns>
-    public static string? Normalize(string? culture)
+    private readonly Dictionary<string, string> canonicalByAlias;
+
+    /// <summary>Initializes the supported cultures.</summary>
+    /// <param name="supportedCultures">
+    /// The canonical culture names, such as <c>en-US</c> and <c>pt-BR</c>, in order of preference. A request may state a culture in any
+    /// case (<c>EN-us</c>) or by its language alone (<c>en</c>); a bare language means the first listed culture of that language.
+    /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="supportedCultures" /> is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentException">The list is empty, or a culture is blank or listed twice (ignoring case).</exception>
+    public HttpCacheCultures(IEnumerable<string> supportedCultures)
     {
-        return culture?.Trim().ToUpperInvariant() switch
+        ArgumentNullException.ThrowIfNull(supportedCultures);
+
+        canonicalByAlias = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var any = false;
+        foreach (var culture in supportedCultures)
         {
-            "EN-US" or "EN" => "en-US",
-            "PT-BR" or "PT" => "pt-BR",
-            _ => null
-        };
+            ArgumentException.ThrowIfNullOrWhiteSpace(culture);
+            var canonical = culture.Trim();
+            if (!canonicalByAlias.TryAdd(canonical, canonical))
+            {
+                throw new ArgumentException($"The culture '{canonical}' is listed twice.", nameof(supportedCultures));
+            }
+
+            var separator = canonical.IndexOf('-', StringComparison.Ordinal);
+            if (separator > 0)
+            {
+                canonicalByAlias.TryAdd(canonical[..separator], canonical);
+            }
+
+            any = true;
+        }
+
+        if (!any)
+        {
+            throw new ArgumentException("At least one culture is required.", nameof(supportedCultures));
+        }
     }
 
+    /// <summary>Normalizes a culture or language alias to its canonical cache-key value.</summary>
+    /// <param name="culture">The culture or language alias to normalize.</param>
+    /// <returns>The canonical culture value, or <see langword="null" /> when unsupported.</returns>
+    public string? Normalize(string? culture) =>
+        culture is not null && canonicalByAlias.TryGetValue(culture.Trim(), out var canonical) ? canonical : null;
+
     /// <summary>
-    /// Rewrites culture and language aliases to a canonical query key for cache-key stability.
+    /// Rewrites the culture of the request query to its canonical value, so each supported culture has one cache key and every
+    /// unsupported culture shares one.
     /// </summary>
+    /// <remarks>
+    /// The culture parameter decides whenever it has a value: an unsupported value is written as
+    /// <paramref name="invalidCultureValue" /> (or removed when that is <see langword="null" />) and is never replaced by the language
+    /// parameter, so a request cannot ask for one culture and be cached as another. The optional language parameter is an alias that
+    /// counts only when the culture parameter is absent or blank. It is always removed, so it creates no cache key of its own.
+    /// All other parameters keep their order and values.
+    /// </remarks>
     /// <param name="httpContext">The request context whose query string is normalized.</param>
     /// <param name="cultureQueryKey">The canonical culture query-string key.</param>
-    /// <param name="languageQueryKey">The alternate language query-string key.</param>
-    /// <param name="invalidCultureValue">The optional cache-key value used when an explicit culture is unsupported.</param>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="cultureQueryKey"/> or <paramref name="languageQueryKey"/> is empty or white-space.</exception>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpContext"/>, <paramref name="cultureQueryKey"/>, or <paramref name="languageQueryKey"/> is <see langword="null"/>.</exception>
-    public static void NormalizeQueryAliases(
+    /// <param name="languageQueryKey">The alternate language query-string key, or <see langword="null" /> when the application accepts only the culture key.</param>
+    /// <param name="invalidCultureValue">The cache-key value used when an explicit culture is unsupported, or <see langword="null" /> to drop it.</param>
+    /// <exception cref="ArgumentException"><paramref name="cultureQueryKey" /> or <paramref name="languageQueryKey" /> is empty or white-space.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="httpContext" /> or <paramref name="cultureQueryKey" /> is <see langword="null" />.</exception>
+    public void NormalizeQueryAliases(
         HttpContext httpContext,
         string cultureQueryKey,
-        string languageQueryKey,
+        string? languageQueryKey = null,
         string? invalidCultureValue = null)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
         ArgumentException.ThrowIfNullOrWhiteSpace(cultureQueryKey);
-        ArgumentException.ThrowIfNullOrWhiteSpace(languageQueryKey);
+        if (languageQueryKey is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(languageQueryKey);
+        }
 
-        var hasCultureInput = httpContext.Request.Query.ContainsKey(cultureQueryKey)
-            || httpContext.Request.Query.ContainsKey(languageQueryKey);
-        if (!hasCultureInput)
+        var query = httpContext.Request.Query;
+        var hasLanguageKey = languageQueryKey is not null && query.ContainsKey(languageQueryKey);
+        if (!query.ContainsKey(cultureQueryKey) && !hasLanguageKey)
         {
             return;
         }
 
-        var rawCulture = httpContext.Request.Query.TryGetValue(cultureQueryKey, out var cultureValue)
-            ? cultureValue.ToString()
-            : null;
-        var hasCultureValue = !string.IsNullOrWhiteSpace(rawCulture);
-        var canonicalCulture = Normalize(rawCulture);
+        var rawCulture = query.TryGetValue(cultureQueryKey, out var cultureValue) ? cultureValue.ToString() : null;
+        var rawLanguage = hasLanguageKey && query.TryGetValue(languageQueryKey!, out var languageValue) ? languageValue.ToString() : null;
+        var requested = string.IsNullOrWhiteSpace(rawCulture) ? rawLanguage : rawCulture;
 
-        var rawLanguage = httpContext.Request.Query.TryGetValue(languageQueryKey, out var language)
-            ? language.ToString()
-            : null;
-        var hasLanguageValue = !string.IsNullOrWhiteSpace(rawLanguage);
-
-        canonicalCulture ??= Normalize(rawLanguage);
-
-        var queryValues = new List<KeyValuePair<string, string?>>();
-        foreach (var (key, values) in httpContext.Request.Query)
+        var rewritten = new List<KeyValuePair<string, string?>>();
+        foreach (var (key, values) in query)
         {
-            if (key.Equals(languageQueryKey, StringComparison.OrdinalIgnoreCase)
-                || key.Equals(cultureQueryKey, StringComparison.OrdinalIgnoreCase))
+            if (key.Equals(cultureQueryKey, StringComparison.OrdinalIgnoreCase)
+                || (languageQueryKey is not null && key.Equals(languageQueryKey, StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
 
             foreach (var value in values)
             {
-                queryValues.Add(new KeyValuePair<string, string?>(key, value));
+                rewritten.Add(new KeyValuePair<string, string?>(key, value));
             }
         }
 
-        if (canonicalCulture is not null)
+        if (!string.IsNullOrWhiteSpace(requested))
         {
-            queryValues.Add(new KeyValuePair<string, string?>(cultureQueryKey, canonicalCulture));
-        }
-        else if (invalidCultureValue is not null && (hasCultureValue || hasLanguageValue))
-        {
-            queryValues.Add(new KeyValuePair<string, string?>(cultureQueryKey, invalidCultureValue));
+            var canonical = Normalize(requested) ?? invalidCultureValue;
+            if (canonical is not null)
+            {
+                rewritten.Add(new KeyValuePair<string, string?>(cultureQueryKey, canonical));
+            }
         }
 
-        httpContext.Request.QueryString = QueryString.Create(queryValues);
+        httpContext.Request.QueryString = QueryString.Create(rewritten);
     }
 }

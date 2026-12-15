@@ -62,3 +62,42 @@ override Aspire.Hosting.GrafanaLgtmStackResourceNames.GetHashCode() -> int
 override Aspire.Hosting.GrafanaLgtmStackResourceNames.ToString() -> string!
 static Aspire.Hosting.GrafanaLgtmStackResourceNames.operator !=(Aspire.Hosting.GrafanaLgtmStackResourceNames? left, Aspire.Hosting.GrafanaLgtmStackResourceNames? right) -> bool
 static Aspire.Hosting.GrafanaLgtmStackResourceNames.operator ==(Aspire.Hosting.GrafanaLgtmStackResourceNames? left, Aspire.Hosting.GrafanaLgtmStackResourceNames? right) -> bool
+Aspire.Hosting.GrafanaDashboardCatalog
+Aspire.Hosting.GrafanaDashboardDescriptor
+Aspire.Hosting.GrafanaDashboardDescriptor.GrafanaDashboardDescriptor(string! Uid, string! OwnerPackage) -> void
+Aspire.Hosting.GrafanaDashboardDescriptor.OwnerPackage.get -> string!
+Aspire.Hosting.GrafanaDashboardDescriptor.OwnerPackage.init -> void
+Aspire.Hosting.GrafanaDashboardDescriptor.Uid.get -> string!
+Aspire.Hosting.GrafanaDashboardDescriptor.Uid.init -> void
+static Aspire.Hosting.GrafanaDashboardCatalog.Dashboards.get -> System.Collections.Generic.IReadOnlyList<Aspire.Hosting.GrafanaDashboardDescriptor!>!
+static Aspire.Hosting.GrafanaDashboardCatalog.ReadJson(string! uid) -> string!
+Aspire.Hosting.GrafanaDashboardDescriptor.<Clone>$() -> Aspire.Hosting.GrafanaDashboardDescriptor!
+Aspire.Hosting.GrafanaDashboardDescriptor.Deconstruct(out string! Uid, out string! OwnerPackage) -> void
+Aspire.Hosting.GrafanaDashboardDescriptor.Equals(Aspire.Hosting.GrafanaDashboardDescriptor? other) -> bool
+override Aspire.Hosting.GrafanaDashboardDescriptor.Equals(object? obj) -> bool
+override Aspire.Hosting.GrafanaDashboardDescriptor.GetHashCode() -> int
+override Aspire.Hosting.GrafanaDashboardDescriptor.ToString() -> string!
+static Aspire.Hosting.GrafanaDashboardDescriptor.operator !=(Aspire.Hosting.GrafanaDashboardDescriptor? left, Aspire.Hosting.GrafanaDashboardDescriptor? right) -> bool
+static Aspire.Hosting.GrafanaDashboardDescriptor.operator ==(Aspire.Hosting.GrafanaDashboardDescriptor? left, Aspire.Hosting.GrafanaDashboardDescriptor? right) -> bool
+Aspire.Hosting.PostgreSqlServerMetricsExtensions
+Aspire.Hosting.PostgreSqlServerMetricsOptions
+Aspire.Hosting.PostgreSqlServerMetricsOptions.CollectorResourceName.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.CollectorResourceName.set -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.ConfigurationFile.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.ConfigurationFile.set -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.EnabledKey.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.EnabledKey.set -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.HostVariable.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.HostVariable.set -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.PasswordParameterName.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.PasswordParameterName.set -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.PasswordVariable.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.PasswordVariable.set -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.PostgreSqlServerMetricsOptions() -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.ServerResourceName.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.ServerResourceName.set -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.UsernameParameterName.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.UsernameParameterName.set -> void
+Aspire.Hosting.PostgreSqlServerMetricsOptions.UsernameVariable.get -> string!
+Aspire.Hosting.PostgreSqlServerMetricsOptions.UsernameVariable.set -> void
+static Aspire.Hosting.PostgreSqlServerMetricsExtensions.AddPostgreSqlServerMetrics(this Aspire.Hosting.IDistributedApplicationBuilder! builder, System.Action<Aspire.Hosting.PostgreSqlServerMetricsOptions!>! configure) -> bool

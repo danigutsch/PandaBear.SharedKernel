@@ -248,6 +248,14 @@
         "resolved": "6.0.0",
         "contentHash": "UcSjPsst+DfAdJGVDsu346FX0ci0ah+lw3WRtn18NUwEqRt70HaOQ7lI72vy3+1LxtqI3T5GWwV39rQSrCzAeg=="
       },
+      "Microsoft.CodeAnalysis.Common": {
+        "type": "Transitive",
+        "resolved": "5.12.0",
+        "contentHash": "0C7o9ys497xp0kZ64sL7C6nY/5WPQlxia28VlezdonBmjxbC6mIovAYs8mBoh/QooxBBZQCo/wMuZnV1kNk9GA==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0"
+        }
+      },
       "Microsoft.Extensions.AI.Abstractions": {
         "type": "Transitive",
         "resolved": "10.5.2",
@@ -605,6 +613,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting": "[17.0.1, )",
+          "Aspire.Hosting.Dotnet": "[17.0.1, )",
           "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.0, )"
         }
       },
@@ -633,6 +642,13 @@
         "dependencies": {
           "Aspire.Hosting": "[17.0.1, )",
           "CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector": "[17.0.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Aspire.Hosting.Keycloak": {
+        "type": "Project",
+        "dependencies": {
+          "Aspire.Hosting": "[17.0.1, )",
+          "PandaBear.SharedKernel.Aspire.Hosting": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs": {
@@ -664,6 +680,12 @@
       },
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
+      },
+      "PandaBear.SharedKernel.Documentation": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )"
+        }
       },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
@@ -789,6 +811,22 @@
         "dependencies": {
           "MessagePack.Annotations": "2.5.307",
           "Microsoft.NET.StringTools": "17.6.3"
+        }
+      },
+      "Microsoft.CodeAnalysis.Analyzers": {
+        "type": "CentralTransitive",
+        "requested": "[5.12.0, )",
+        "resolved": "5.12.0",
+        "contentHash": "9tqr42A8A0CdhIJylAW9/Ca6Bd+kZPXQbWVBxl5CaklvUIdjdN1jYKsmCNvW1GsvnJalug4kfvFPsW17wjhCGA=="
+      },
+      "Microsoft.CodeAnalysis.CSharp": {
+        "type": "CentralTransitive",
+        "requested": "[5.12.0, )",
+        "resolved": "5.12.0",
+        "contentHash": "6W6vBcpQFjlxog+KUGNM2fFy+XA2StC1PtnkEkechk68vFy3a28tGjEdnoA7NrxhMdr8a+zh/AmiUtBAmdkQPg==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
+          "Microsoft.CodeAnalysis.Common": "[5.12.0]"
         }
       },
       "Microsoft.Extensions.DependencyInjection": {

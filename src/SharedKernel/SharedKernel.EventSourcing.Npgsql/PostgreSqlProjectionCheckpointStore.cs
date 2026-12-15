@@ -71,12 +71,6 @@ public sealed class PostgreSqlProjectionCheckpointStore : IProjectionCheckpointS
         this.ownsDataSource = ownsDataSource;
     }
 
-    /// <summary>
-    /// Creates the provider schema and tables if they do not already exist.
-    /// </summary>
-    /// <param name="ct">The cancellation token.</param>
-    public async ValueTask Initialize(CancellationToken ct) => await PostgreSqlEventSourcingSchema.Initialize(dataSource, options, ct);
-
     /// <inheritdoc />
     public async ValueTask<ProjectionCheckpoint?> GetCheckpoint(string projectionName, CancellationToken ct)
     {

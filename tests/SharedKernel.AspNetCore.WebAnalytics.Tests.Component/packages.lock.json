@@ -134,22 +134,10 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
-      "PandaBear.SharedKernel.AspNetCore": {
-        "type": "Project",
-        "dependencies": {
-          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )"
-        }
-      },
       "PandaBear.SharedKernel.AspNetCore.WebAnalytics": {
-        "type": "Project",
-        "dependencies": {
-          "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.0, )"
-        }
-      },
-      "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
       },
-      "PandaBear.SharedKernel.InputNormalization": {
+      "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {

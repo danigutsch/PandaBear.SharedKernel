@@ -72,6 +72,7 @@ internal static class RepoConfigCommandLine
             CreateVerifyMsBuildOverridesCommand(root),
             CreateVerifyTestTaxonomyCommand(environment, root),
             CreateVerifyTargetFrameworksCommand(environment, root),
+            CreateVerifyAnalyzerPolicyCommand(root),
             CreateVerifyPodmanDnsCommand(environment),
             CreateRunIsolatedPodmanCommand(environment),
             ResourceBudgetCommandLine.Create(),
@@ -648,6 +649,14 @@ internal static class RepoConfigCommandLine
         SetGuardedAction(command, (parseResult, output, error, ct) => RepoConfigToolApplication.VerifyTestTaxonomy(
             root.GetExistingDirectory(parseResult), parseResult.GetValue(report), parseResult.GetValue(githubProject),
             environment.HttpClient, output, error, ct));
+        return command;
+    }
+
+    private static Command CreateVerifyAnalyzerPolicyCommand(RootOption root)
+    {
+        Command command = new("verify-analyzer-policy", "Verify that no tracked file hides the analyzer rules of the analyzerPolicy section in .config/sharedkernel-repo.json: no SuppressMessage, disabled analyzer run, excluded analyzer asset, missing catalog or generated-code disguise.") { root };
+        SetGuardedAction(command, (parseResult, output, error, ct) =>
+            RepoConfigToolApplication.VerifyAnalyzerPolicy(root.GetExistingDirectory(parseResult), output, error, ct));
         return command;
     }
 

@@ -6,6 +6,7 @@
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Analyzers/SharedKernel.AspNetCore.Analyzers.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Authentication/SharedKernel.AspNetCore.Authentication.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Authentication.Bff/SharedKernel.AspNetCore.Authentication.Bff.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Authentication.Bff.Npgsql/SharedKernel.AspNetCore.Authentication.Bff.Npgsql.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.CodeFixes/SharedKernel.AspNetCore.CodeFixes.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Localization/SharedKernel.AspNetCore.Localization.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AspNetCore.RateLimiting/SharedKernel.AspNetCore.RateLimiting.csproj" />
@@ -21,6 +22,7 @@
   <Project Path="src/SharedKernel/SharedKernel.Aspire.Hosting.Grafana/SharedKernel.Aspire.Hosting.Grafana.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Aspire.Hosting.K6/SharedKernel.Aspire.Hosting.K6.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/SharedKernel.Aspire.Hosting.Sqlite.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Aspire.Hosting.Keycloak/SharedKernel.Aspire.Hosting.Keycloak.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/SharedKernel.Aspire.Hosting.SeaweedFs.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Aspire.Hosting.Umami/SharedKernel.Aspire.Hosting.Umami.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AuditTrail/SharedKernel.AuditTrail.csproj" />
@@ -29,8 +31,11 @@
   <Project Path="src/SharedKernel/SharedKernel.Blazor.Analyzers/SharedKernel.Blazor.Analyzers.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Blazor.CodeFixes/SharedKernel.Blazor.CodeFixes.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Blazor.Site/SharedKernel.Blazor.Site.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Blazor.QuickGrid/SharedKernel.Blazor.QuickGrid.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Blazor.Site.Editing/SharedKernel.Blazor.Site.Editing.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Branding/SharedKernel.Branding.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Branding.AspNetCore/SharedKernel.Branding.AspNetCore.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Branding.EntityFrameworkCore/SharedKernel.Branding.EntityFrameworkCore.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.CodeAnalysis/SharedKernel.CodeAnalysis.csproj" />
@@ -57,6 +62,7 @@
   <Project Path="src/SharedKernel/SharedKernel.Idempotency.AspNetCore/SharedKernel.Idempotency.AspNetCore.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Idempotency.EntityFrameworkCore/SharedKernel.Idempotency.EntityFrameworkCore.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.ImageProcessing/SharedKernel.ImageProcessing.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.ImageIntake/SharedKernel.ImageIntake.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.InputNormalization/SharedKernel.InputNormalization.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.IntegrationTesting/SharedKernel.IntegrationTesting.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.MalwareScanning/SharedKernel.MalwareScanning.csproj" />
@@ -78,6 +84,7 @@
   <Project Path="src/SharedKernel/SharedKernel.ObjectStorage.FileSystem/SharedKernel.ObjectStorage.FileSystem.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.ObjectStorage.S3/SharedKernel.ObjectStorage.S3.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Observability/SharedKernel.Observability.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Observability.EntityFrameworkCore/SharedKernel.Observability.EntityFrameworkCore.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Observability.Npgsql/SharedKernel.Observability.Npgsql.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.OpenApi/SharedKernel.OpenApi.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.PostgreSql/SharedKernel.PostgreSql.csproj" />
@@ -87,6 +94,7 @@
   <Project Path="src/SharedKernel/SharedKernel.Results.AspNet/SharedKernel.Results.AspNet.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Results.SourceGenerator/SharedKernel.Results.SourceGenerator.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Review/SharedKernel.Review.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Scheduling.Npgsql/SharedKernel.Scheduling.Npgsql.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Scheduling/SharedKernel.Scheduling.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.ServiceDefaults/SharedKernel.ServiceDefaults.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj" />
@@ -104,6 +112,8 @@
   <Project Path="src/SharedKernel/SharedKernel.Testing.Domain/SharedKernel.Testing.Domain.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Testing.EntityFrameworkCore/SharedKernel.Testing.EntityFrameworkCore.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Testing.Http/SharedKernel.Testing.Http.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Testing.EventSourcing/SharedKernel.Testing.EventSourcing.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Testing.Idempotency/SharedKernel.Testing.Idempotency.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Testing.Logging/SharedKernel.Testing.Logging.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Testing.MalwareScanning/SharedKernel.Testing.MalwareScanning.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Testing.Mediator/SharedKernel.Testing.Mediator.csproj" />
@@ -145,7 +155,9 @@
   <Project Path="tests/SharedKernel.Blazor.Analyzers.Tests.Unit/SharedKernel.Blazor.Analyzers.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Blazor.CodeFixes.Tests.Unit/SharedKernel.Blazor.CodeFixes.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Blazor.Site.Tests/SharedKernel.Blazor.Site.Tests.csproj" />
+  <Project Path="tests/SharedKernel.Blazor.QuickGrid.Tests.Unit/SharedKernel.Blazor.QuickGrid.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Blazor.Site.Editing.Tests.Unit/SharedKernel.Blazor.Site.Editing.Tests.Unit.csproj" />
+  <Project Path="tests/SharedKernel.Branding.AspNetCore.Tests.Unit/SharedKernel.Branding.AspNetCore.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Branding.Tests.Unit/SharedKernel.Branding.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.BuildingBlocks.Tests.Unit/SharedKernel.BuildingBlocks.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Caching.Tests.Unit/SharedKernel.Caching.Tests.Unit.csproj" />
@@ -167,6 +179,7 @@
   <Project Path="tests/SharedKernel.Idempotency.Abstractions.Tests.Unit/SharedKernel.Idempotency.Abstractions.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Idempotency.AspNetCore.Tests.Unit/SharedKernel.Idempotency.AspNetCore.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.ImageProcessing.Tests.Component/SharedKernel.ImageProcessing.Tests.Component.csproj" />
+  <Project Path="tests/SharedKernel.ImageIntake.Tests.Component/SharedKernel.ImageIntake.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.InputNormalization.Tests.Unit/SharedKernel.InputNormalization.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.K6.Tool.Tests.Component/SharedKernel.K6.Tool.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.Sandbox.Tool.Tests.Component/SharedKernel.Sandbox.Tool.Tests.Component.csproj" />
@@ -178,6 +191,7 @@
   <Project Path="tests/SharedKernel.Secrets.Sops.Tests.Unit/SharedKernel.Secrets.Sops.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.MalwareScanning.ClamAv.Testing/SharedKernel.MalwareScanning.ClamAv.Testing.csproj" />
   <Project Path="tests/SharedKernel.MalwareScanning.ClamAv.Tests.Component/SharedKernel.MalwareScanning.ClamAv.Tests.Component.csproj" />
+  <Project Path="tests/SharedKernel.MalwareScanning.Tests.Unit/SharedKernel.MalwareScanning.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Mediator.Analyzers.Tests.Unit/SharedKernel.Mediator.Analyzers.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Mediator.CodeFixes.Tests.Unit/SharedKernel.Mediator.CodeFixes.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Mediator.EntityFrameworkCore.Tests.Component/SharedKernel.Mediator.EntityFrameworkCore.Tests.Component.csproj" />
@@ -302,6 +316,8 @@
   <Project Path="src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj" />
   <Project Path="tests/SharedKernel.Packages.Tests.Unit/SharedKernel.Packages.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Encodings/SharedKernel.Encodings.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Integrity/SharedKernel.Integrity.csproj" />
+  <Project Path="tests/SharedKernel.Integrity.Tests.Unit/SharedKernel.Integrity.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj" />
   <Project Path="tests/SharedKernel.Custody.Tests.Component/SharedKernel.Custody.Tests.Component.csproj" />

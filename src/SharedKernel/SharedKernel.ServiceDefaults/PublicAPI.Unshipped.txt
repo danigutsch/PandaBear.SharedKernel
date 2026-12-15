@@ -25,3 +25,6 @@ SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthCacheDuration.set -> v
 SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthHosts.get -> System.Collections.Generic.IList<string!>!
 SharedKernel.ServiceDefaults.ServiceDefaultsOptions.HealthPorts.get -> System.Collections.Generic.ISet<int>!
 SharedKernel.ServiceDefaults.ServiceDefaultsOptions.AllowedServiceSchemes.get -> System.Collections.Generic.IList<string!>!
+SharedKernel.ServiceDefaults.HttpMaintenanceExtensions
+static SharedKernel.ServiceDefaults.HttpMaintenanceExtensions.AddHttpMaintenanceReadiness(this Microsoft.AspNetCore.Builder.WebApplicationBuilder! builder) -> bool
+static SharedKernel.ServiceDefaults.HttpMaintenanceExtensions.UseHttpMaintenance(this Microsoft.AspNetCore.Builder.WebApplication! app, bool enabled, bool browser) -> void

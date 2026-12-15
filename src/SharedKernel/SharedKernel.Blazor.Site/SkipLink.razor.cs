@@ -6,6 +6,11 @@ namespace SharedKernel.Blazor.Site;
 /// A link that is the first focusable element of the page and moves keyboard focus past the header to the main content.
 /// The host renders the target, for example <c>&lt;main id="main-content" tabindex="-1"&gt;</c>.
 /// </summary>
+/// <remarks>
+/// The link carries the address of the current page and not a bare <c>#fragment</c>, because a bare fragment resolves against
+/// <c>&lt;base href&gt;</c>, which Blazor hosts set to the site root, and would leave the page. <c>target="_top"</c> keeps the browser
+/// from treating the link as a navigation that Blazor intercepts.
+/// </remarks>
 public sealed partial class SkipLink
 {
     /// <summary>Gets or sets the id of the element to skip to, without <c>#</c>.</summary>
@@ -16,6 +21,19 @@ public sealed partial class SkipLink
     [Parameter]
     [EditorRequired]
     public RenderFragment? ChildContent { get; set; }
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    private string Href
+    {
+        get
+        {
+            var pageAddress = Navigation.Uri;
+            var fragmentStart = pageAddress.IndexOf('#', StringComparison.Ordinal);
+            return (fragmentStart >= 0 ? pageAddress[..fragmentStart] : pageAddress) + "#" + Uri.EscapeDataString(TargetId);
+        }
+    }
 
     /// <inheritdoc />
     protected override void OnParametersSet() => ArgumentException.ThrowIfNullOrWhiteSpace(TargetId);

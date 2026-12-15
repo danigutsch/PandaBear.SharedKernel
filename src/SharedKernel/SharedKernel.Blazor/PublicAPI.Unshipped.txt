@@ -424,3 +424,273 @@ SharedKernel.Blazor.NumberTextInput<TValue>.ValueChanged.get -> Microsoft.AspNet
 SharedKernel.Blazor.NumberTextInput<TValue>.ValueChanged.set -> void
 SharedKernel.Blazor.NumberTextInput<TValue>.ValueExpression.get -> System.Linq.Expressions.Expression<System.Func<TValue>!>?
 SharedKernel.Blazor.NumberTextInput<TValue>.ValueExpression.set -> void
+SharedKernel.Blazor.ChangedRecordNotice
+SharedKernel.Blazor.ChangedRecordNotice.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.ChangedRecordNotice.AdditionalAttributes.set -> void
+SharedKernel.Blazor.ChangedRecordNotice.ChangedRecordNotice() -> void
+SharedKernel.Blazor.ChangedRecordNotice.RecordHref.get -> string!
+SharedKernel.Blazor.ChangedRecordNotice.RecordHref.set -> void
+SharedKernel.Blazor.ChangedRecordNotice.RecordName.get -> string!
+SharedKernel.Blazor.ChangedRecordNotice.RecordName.set -> void
+SharedKernel.Blazor.ChangedRecordNotice.Show.get -> bool
+SharedKernel.Blazor.ChangedRecordNotice.Show.set -> void
+SharedKernel.Blazor.ChangedRecordNotice.Texts.get -> SharedKernel.Blazor.ChangedRecordNoticeTexts?
+SharedKernel.Blazor.ChangedRecordNotice.Texts.set -> void
+SharedKernel.Blazor.ChangedRecordNoticeTexts
+SharedKernel.Blazor.ChangedRecordNoticeTexts.<Clone>$() -> SharedKernel.Blazor.ChangedRecordNoticeTexts!
+SharedKernel.Blazor.ChangedRecordNoticeTexts.AfterLinkFormat.get -> string!
+SharedKernel.Blazor.ChangedRecordNoticeTexts.AfterLinkFormat.init -> void
+SharedKernel.Blazor.ChangedRecordNoticeTexts.ChangedRecordNoticeTexts() -> void
+SharedKernel.Blazor.ChangedRecordNoticeTexts.Equals(SharedKernel.Blazor.ChangedRecordNoticeTexts? other) -> bool
+SharedKernel.Blazor.ChangedRecordNoticeTexts.LinkFormat.get -> string!
+SharedKernel.Blazor.ChangedRecordNoticeTexts.LinkFormat.init -> void
+SharedKernel.Blazor.ChangedRecordNoticeTexts.MessageFormat.get -> string!
+SharedKernel.Blazor.ChangedRecordNoticeTexts.MessageFormat.init -> void
+SharedKernel.Blazor.RepeatedCreateNotice
+SharedKernel.Blazor.RepeatedCreateNotice.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.RepeatedCreateNotice.AdditionalAttributes.set -> void
+SharedKernel.Blazor.RepeatedCreateNotice.CanSave.get -> bool
+SharedKernel.Blazor.RepeatedCreateNotice.CanSave.set -> void
+SharedKernel.Blazor.RepeatedCreateNotice.OpensNewTab.get -> bool
+SharedKernel.Blazor.RepeatedCreateNotice.OpensNewTab.set -> void
+SharedKernel.Blazor.RepeatedCreateNotice.RecordHref.get -> string!
+SharedKernel.Blazor.RepeatedCreateNotice.RecordHref.set -> void
+SharedKernel.Blazor.RepeatedCreateNotice.RecordName.get -> string!
+SharedKernel.Blazor.RepeatedCreateNotice.RecordName.set -> void
+SharedKernel.Blazor.RepeatedCreateNotice.RepeatedCreateNotice() -> void
+SharedKernel.Blazor.RepeatedCreateNotice.Status.get -> SharedKernel.HttpClients.RepeatedCreateStatus
+SharedKernel.Blazor.RepeatedCreateNotice.Status.set -> void
+SharedKernel.Blazor.RepeatedCreateNotice.Texts.get -> SharedKernel.Blazor.RepeatedCreateNoticeTexts?
+SharedKernel.Blazor.RepeatedCreateNotice.Texts.set -> void
+SharedKernel.Blazor.RepeatedCreateNoticeTexts
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.<Clone>$() -> SharedKernel.Blazor.RepeatedCreateNoticeTexts!
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.ChangedByOthersFormat.get -> string!
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.ChangedByOthersFormat.init -> void
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.EarlierVersionCanSaveFormat.get -> string!
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.EarlierVersionCanSaveFormat.init -> void
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.EarlierVersionFormat.get -> string!
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.EarlierVersionFormat.init -> void
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.Equals(SharedKernel.Blazor.RepeatedCreateNoticeTexts? other) -> bool
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.GoToFormat.get -> string!
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.GoToFormat.init -> void
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.OpenInNewTabFormat.get -> string!
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.OpenInNewTabFormat.init -> void
+SharedKernel.Blazor.RepeatedCreateNoticeTexts.RepeatedCreateNoticeTexts() -> void
+override SharedKernel.Blazor.ChangedRecordNoticeTexts.Equals(object? obj) -> bool
+override SharedKernel.Blazor.ChangedRecordNoticeTexts.GetHashCode() -> int
+override SharedKernel.Blazor.ChangedRecordNoticeTexts.ToString() -> string!
+override SharedKernel.Blazor.RepeatedCreateNoticeTexts.Equals(object? obj) -> bool
+override SharedKernel.Blazor.RepeatedCreateNoticeTexts.GetHashCode() -> int
+override SharedKernel.Blazor.RepeatedCreateNoticeTexts.ToString() -> string!
+static SharedKernel.Blazor.ChangedRecordNoticeTexts.operator !=(SharedKernel.Blazor.ChangedRecordNoticeTexts? left, SharedKernel.Blazor.ChangedRecordNoticeTexts? right) -> bool
+static SharedKernel.Blazor.ChangedRecordNoticeTexts.operator ==(SharedKernel.Blazor.ChangedRecordNoticeTexts? left, SharedKernel.Blazor.ChangedRecordNoticeTexts? right) -> bool
+static SharedKernel.Blazor.RepeatedCreateNoticeTexts.operator !=(SharedKernel.Blazor.RepeatedCreateNoticeTexts? left, SharedKernel.Blazor.RepeatedCreateNoticeTexts? right) -> bool
+static SharedKernel.Blazor.RepeatedCreateNoticeTexts.operator ==(SharedKernel.Blazor.RepeatedCreateNoticeTexts? left, SharedKernel.Blazor.RepeatedCreateNoticeTexts? right) -> bool
+SharedKernel.Blazor.ConfirmDialog
+SharedKernel.Blazor.ConfirmDialog.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.ConfirmDialog.AdditionalAttributes.set -> void
+SharedKernel.Blazor.ConfirmDialog.Ask(SharedKernel.Blazor.ConfirmDialogRequest! request) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Blazor.ConfirmDialog.ConfirmDialog() -> void
+SharedKernel.Blazor.ConfirmDialog.Dispose() -> void
+SharedKernel.Blazor.ConfirmDialog.IsOpen.get -> bool
+SharedKernel.Blazor.ConfirmDialog.Texts.get -> SharedKernel.Blazor.ConfirmDialogTexts?
+SharedKernel.Blazor.ConfirmDialog.Texts.set -> void
+SharedKernel.Blazor.ConfirmDialogRequest
+SharedKernel.Blazor.ConfirmDialogRequest.<Clone>$() -> SharedKernel.Blazor.ConfirmDialogRequest!
+SharedKernel.Blazor.ConfirmDialogRequest.CancelText.get -> string!
+SharedKernel.Blazor.ConfirmDialogRequest.CancelText.init -> void
+SharedKernel.Blazor.ConfirmDialogRequest.ConfirmDialogRequest() -> void
+SharedKernel.Blazor.ConfirmDialogRequest.ConfirmText.get -> string!
+SharedKernel.Blazor.ConfirmDialogRequest.ConfirmText.init -> void
+SharedKernel.Blazor.ConfirmDialogRequest.Destructive.get -> bool
+SharedKernel.Blazor.ConfirmDialogRequest.Destructive.init -> void
+SharedKernel.Blazor.ConfirmDialogRequest.Equals(SharedKernel.Blazor.ConfirmDialogRequest? other) -> bool
+SharedKernel.Blazor.ConfirmDialogRequest.Message.get -> string!
+SharedKernel.Blazor.ConfirmDialogRequest.Message.init -> void
+SharedKernel.Blazor.ConfirmDialogRequest.ReturnFocusTo.get -> Microsoft.AspNetCore.Components.ElementReference?
+SharedKernel.Blazor.ConfirmDialogRequest.ReturnFocusTo.init -> void
+SharedKernel.Blazor.ConfirmDialogRequest.Title.get -> string!
+SharedKernel.Blazor.ConfirmDialogRequest.Title.init -> void
+SharedKernel.Blazor.ConfirmDialogTexts
+SharedKernel.Blazor.ConfirmDialogTexts.<Clone>$() -> SharedKernel.Blazor.ConfirmDialogTexts!
+SharedKernel.Blazor.ConfirmDialogTexts.Close.get -> string!
+SharedKernel.Blazor.ConfirmDialogTexts.Close.init -> void
+SharedKernel.Blazor.ConfirmDialogTexts.ConfirmDialogTexts() -> void
+SharedKernel.Blazor.ConfirmDialogTexts.Equals(SharedKernel.Blazor.ConfirmDialogTexts? other) -> bool
+SharedKernel.Blazor.ToastKind
+SharedKernel.Blazor.ToastKind.Error = 1 -> SharedKernel.Blazor.ToastKind
+SharedKernel.Blazor.ToastKind.Info = 3 -> SharedKernel.Blazor.ToastKind
+SharedKernel.Blazor.ToastKind.Success = 0 -> SharedKernel.Blazor.ToastKind
+SharedKernel.Blazor.ToastKind.Warning = 2 -> SharedKernel.Blazor.ToastKind
+SharedKernel.Blazor.ToastNotification
+SharedKernel.Blazor.ToastNotification.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.ToastNotification.AdditionalAttributes.set -> void
+SharedKernel.Blazor.ToastNotification.Count.get -> int
+SharedKernel.Blazor.ToastNotification.Dispose() -> void
+SharedKernel.Blazor.ToastNotification.Duration.get -> System.TimeSpan
+SharedKernel.Blazor.ToastNotification.Duration.set -> void
+SharedKernel.Blazor.ToastNotification.ErrorDuration.get -> System.TimeSpan
+SharedKernel.Blazor.ToastNotification.ErrorDuration.set -> void
+SharedKernel.Blazor.ToastNotification.Show(SharedKernel.Blazor.ToastKind kind, string! message, System.TimeSpan duration) -> void
+SharedKernel.Blazor.ToastNotification.ShowError(string! message) -> void
+SharedKernel.Blazor.ToastNotification.ShowInfo(string! message) -> void
+SharedKernel.Blazor.ToastNotification.ShowSuccess(string! message) -> void
+SharedKernel.Blazor.ToastNotification.ShowWarning(string! message) -> void
+SharedKernel.Blazor.ToastNotification.Texts.get -> SharedKernel.Blazor.ToastNotificationTexts?
+SharedKernel.Blazor.ToastNotification.Texts.set -> void
+SharedKernel.Blazor.ToastNotification.ToastNotification() -> void
+SharedKernel.Blazor.ToastNotificationTexts
+SharedKernel.Blazor.ToastNotificationTexts.<Clone>$() -> SharedKernel.Blazor.ToastNotificationTexts!
+SharedKernel.Blazor.ToastNotificationTexts.Close.get -> string!
+SharedKernel.Blazor.ToastNotificationTexts.Close.init -> void
+SharedKernel.Blazor.ToastNotificationTexts.Equals(SharedKernel.Blazor.ToastNotificationTexts? other) -> bool
+SharedKernel.Blazor.ToastNotificationTexts.ErrorTitle.get -> string!
+SharedKernel.Blazor.ToastNotificationTexts.ErrorTitle.init -> void
+SharedKernel.Blazor.ToastNotificationTexts.InfoTitle.get -> string!
+SharedKernel.Blazor.ToastNotificationTexts.InfoTitle.init -> void
+SharedKernel.Blazor.ToastNotificationTexts.SuccessTitle.get -> string!
+SharedKernel.Blazor.ToastNotificationTexts.SuccessTitle.init -> void
+SharedKernel.Blazor.ToastNotificationTexts.ToastNotificationTexts() -> void
+SharedKernel.Blazor.ToastNotificationTexts.WarningTitle.get -> string!
+SharedKernel.Blazor.ToastNotificationTexts.WarningTitle.init -> void
+override SharedKernel.Blazor.ConfirmDialogRequest.Equals(object? obj) -> bool
+override SharedKernel.Blazor.ConfirmDialogRequest.GetHashCode() -> int
+override SharedKernel.Blazor.ConfirmDialogRequest.ToString() -> string!
+override SharedKernel.Blazor.ConfirmDialogTexts.Equals(object? obj) -> bool
+override SharedKernel.Blazor.ConfirmDialogTexts.GetHashCode() -> int
+override SharedKernel.Blazor.ConfirmDialogTexts.ToString() -> string!
+override SharedKernel.Blazor.ToastNotificationTexts.Equals(object? obj) -> bool
+override SharedKernel.Blazor.ToastNotificationTexts.GetHashCode() -> int
+override SharedKernel.Blazor.ToastNotificationTexts.ToString() -> string!
+static SharedKernel.Blazor.ConfirmDialogRequest.operator !=(SharedKernel.Blazor.ConfirmDialogRequest? left, SharedKernel.Blazor.ConfirmDialogRequest? right) -> bool
+static SharedKernel.Blazor.ConfirmDialogRequest.operator ==(SharedKernel.Blazor.ConfirmDialogRequest? left, SharedKernel.Blazor.ConfirmDialogRequest? right) -> bool
+static SharedKernel.Blazor.ConfirmDialogTexts.operator !=(SharedKernel.Blazor.ConfirmDialogTexts? left, SharedKernel.Blazor.ConfirmDialogTexts? right) -> bool
+static SharedKernel.Blazor.ConfirmDialogTexts.operator ==(SharedKernel.Blazor.ConfirmDialogTexts? left, SharedKernel.Blazor.ConfirmDialogTexts? right) -> bool
+static SharedKernel.Blazor.ToastNotificationTexts.operator !=(SharedKernel.Blazor.ToastNotificationTexts? left, SharedKernel.Blazor.ToastNotificationTexts? right) -> bool
+static SharedKernel.Blazor.ToastNotificationTexts.operator ==(SharedKernel.Blazor.ToastNotificationTexts? left, SharedKernel.Blazor.ToastNotificationTexts? right) -> bool
+SharedKernel.Blazor.CountrySelector
+SharedKernel.Blazor.CountrySelector.Countries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.BuildingBlocks.CountryCode!>?
+SharedKernel.Blazor.CountrySelector.Countries.set -> void
+SharedKernel.Blazor.CountrySelector.CountrySelector() -> void
+SharedKernel.Blazor.CountrySelector.Flag.get -> Microsoft.AspNetCore.Components.RenderFragment<SharedKernel.BuildingBlocks.CountryCode!>?
+SharedKernel.Blazor.CountrySelector.Flag.set -> void
+SharedKernel.Blazor.CountrySelector.Id.get -> string?
+SharedKernel.Blazor.CountrySelector.Id.set -> void
+SharedKernel.Blazor.CountrySelector.NameOf.get -> System.Func<SharedKernel.BuildingBlocks.CountryCode!, string!>?
+SharedKernel.Blazor.CountrySelector.NameOf.set -> void
+SharedKernel.Blazor.CountrySelector.Texts.get -> SharedKernel.Blazor.CountrySelectorTexts?
+SharedKernel.Blazor.CountrySelector.Texts.set -> void
+SharedKernel.Blazor.CountrySelectorTexts
+SharedKernel.Blazor.CountrySelectorTexts.<Clone>$() -> SharedKernel.Blazor.CountrySelectorTexts!
+SharedKernel.Blazor.CountrySelectorTexts.CountrySelectorTexts() -> void
+SharedKernel.Blazor.CountrySelectorTexts.Equals(SharedKernel.Blazor.CountrySelectorTexts? other) -> bool
+SharedKernel.Blazor.CountrySelectorTexts.NoResults.get -> string!
+SharedKernel.Blazor.CountrySelectorTexts.NoResults.init -> void
+SharedKernel.Blazor.CountrySelectorTexts.Placeholder.get -> string!
+SharedKernel.Blazor.CountrySelectorTexts.Placeholder.init -> void
+SharedKernel.Blazor.CountrySelectorTexts.SearchLabel.get -> string!
+SharedKernel.Blazor.CountrySelectorTexts.SearchLabel.init -> void
+SharedKernel.Blazor.CountrySelectorTexts.SearchPlaceholder.get -> string!
+SharedKernel.Blazor.CountrySelectorTexts.SearchPlaceholder.init -> void
+SharedKernel.Blazor.OptionLoadFailedException
+SharedKernel.Blazor.OptionLoadFailedException.OptionLoadFailedException() -> void
+SharedKernel.Blazor.OptionLoadFailedException.OptionLoadFailedException(string! message) -> void
+SharedKernel.Blazor.OptionLoadFailedException.OptionLoadFailedException(string! message, System.Exception! innerException) -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.ChoiceChanged.get -> Microsoft.AspNetCore.Components.EventCallback<TOption?>
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.ChoiceChanged.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Disabled.get -> bool
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Disabled.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.EmptyLabel.get -> string!
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.EmptyLabel.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.FieldId.get -> string!
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.FieldId.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.FieldLabel.get -> string!
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.FieldLabel.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Find.get -> System.Func<TKey, System.Threading.CancellationToken, System.Threading.Tasks.Task<TOption?>!>?
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Find.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.KeyOf.get -> System.Func<TOption!, TKey>?
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.KeyOf.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.LabelOf.get -> System.Func<TOption!, string!>?
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.LabelOf.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Limit.get -> int
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Limit.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Load.get -> System.Func<string!, int, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Blazor.ListSlice<TOption!>!>!>?
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Load.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.OperationName.get -> string!
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.OperationName.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.OptionPicker() -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Required.get -> bool
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Required.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.SearchId.get -> string!
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.SearchId.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.SearchLabel.get -> string!
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.SearchLabel.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.SelectedLabel.get -> string?
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.SelectedLabel.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Texts.get -> SharedKernel.Blazor.OptionPickerTexts?
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.Texts.set -> void
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.UnavailableMessage.get -> string?
+SharedKernel.Blazor.OptionPicker<TKey, TOption>.UnavailableMessage.set -> void
+SharedKernel.Blazor.OptionPickerTexts
+SharedKernel.Blazor.OptionPickerTexts.<Clone>$() -> SharedKernel.Blazor.OptionPickerTexts!
+SharedKernel.Blazor.OptionPickerTexts.Equals(SharedKernel.Blazor.OptionPickerTexts? other) -> bool
+SharedKernel.Blazor.OptionPickerTexts.InvalidSelection.get -> string!
+SharedKernel.Blazor.OptionPickerTexts.InvalidSelection.init -> void
+SharedKernel.Blazor.OptionPickerTexts.LoadFailed.get -> string!
+SharedKernel.Blazor.OptionPickerTexts.LoadFailed.init -> void
+SharedKernel.Blazor.OptionPickerTexts.NoMatchesFormat.get -> string!
+SharedKernel.Blazor.OptionPickerTexts.NoMatchesFormat.init -> void
+SharedKernel.Blazor.OptionPickerTexts.OptionPickerTexts() -> void
+SharedKernel.Blazor.OptionPickerTexts.Searching.get -> string!
+SharedKernel.Blazor.OptionPickerTexts.Searching.init -> void
+SharedKernel.Blazor.OptionPickerTexts.SelectedFallback.get -> string!
+SharedKernel.Blazor.OptionPickerTexts.SelectedFallback.init -> void
+SharedKernel.Blazor.OptionPickerTexts.ShownFormat.get -> string!
+SharedKernel.Blazor.OptionPickerTexts.ShownFormat.init -> void
+SharedKernel.Blazor.OptionPickerTexts.Truncated.get -> string!
+SharedKernel.Blazor.OptionPickerTexts.Truncated.init -> void
+override SharedKernel.Blazor.CountrySelectorTexts.Equals(object? obj) -> bool
+override SharedKernel.Blazor.CountrySelectorTexts.GetHashCode() -> int
+override SharedKernel.Blazor.CountrySelectorTexts.ToString() -> string!
+override SharedKernel.Blazor.OptionPickerTexts.Equals(object? obj) -> bool
+override SharedKernel.Blazor.OptionPickerTexts.GetHashCode() -> int
+override SharedKernel.Blazor.OptionPickerTexts.ToString() -> string!
+static SharedKernel.Blazor.CountrySelectorTexts.operator !=(SharedKernel.Blazor.CountrySelectorTexts? left, SharedKernel.Blazor.CountrySelectorTexts? right) -> bool
+static SharedKernel.Blazor.CountrySelectorTexts.operator ==(SharedKernel.Blazor.CountrySelectorTexts? left, SharedKernel.Blazor.CountrySelectorTexts? right) -> bool
+static SharedKernel.Blazor.OptionPickerTexts.operator !=(SharedKernel.Blazor.OptionPickerTexts? left, SharedKernel.Blazor.OptionPickerTexts? right) -> bool
+static SharedKernel.Blazor.OptionPickerTexts.operator ==(SharedKernel.Blazor.OptionPickerTexts? left, SharedKernel.Blazor.OptionPickerTexts? right) -> bool
+SharedKernel.Blazor.ServerFormSubmission.Submit(System.Func<System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome!>!>! save) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Blazor.ElapsedAge
+SharedKernel.Blazor.ElapsedAge.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.ElapsedAge.AdditionalAttributes.set -> void
+SharedKernel.Blazor.ElapsedAge.ElapsedAge() -> void
+SharedKernel.Blazor.ElapsedAge.ObservedAt.get -> System.DateTimeOffset?
+SharedKernel.Blazor.ElapsedAge.ObservedAt.set -> void
+SharedKernel.Blazor.ElapsedAge.Texts.get -> SharedKernel.Blazor.ElapsedAgeTexts?
+SharedKernel.Blazor.ElapsedAge.Texts.set -> void
+SharedKernel.Blazor.ElapsedAge.Timestamp.get -> System.DateTimeOffset?
+SharedKernel.Blazor.ElapsedAge.Timestamp.set -> void
+SharedKernel.Blazor.ElapsedAgeTexts
+SharedKernel.Blazor.ElapsedAgeTexts.<Clone>$() -> SharedKernel.Blazor.ElapsedAgeTexts!
+SharedKernel.Blazor.ElapsedAgeTexts.DaysFormat.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.DaysFormat.init -> void
+SharedKernel.Blazor.ElapsedAgeTexts.ElapsedAgeTexts() -> void
+SharedKernel.Blazor.ElapsedAgeTexts.Equals(SharedKernel.Blazor.ElapsedAgeTexts? other) -> bool
+SharedKernel.Blazor.ElapsedAgeTexts.HoursFormat.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.HoursFormat.init -> void
+SharedKernel.Blazor.ElapsedAgeTexts.Missing.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.Missing.init -> void
+SharedKernel.Blazor.PendingRedirect
+SharedKernel.Blazor.PendingRedirect.Cancel() -> System.Threading.Tasks.Task!
+SharedKernel.Blazor.PendingRedirect.DisposeAsync() -> System.Threading.Tasks.ValueTask
+SharedKernel.Blazor.PendingRedirect.IsCancelled.get -> bool
+SharedKernel.Blazor.PendingRedirect.IsPending.get -> bool
+SharedKernel.Blazor.PendingRedirect.PendingRedirect(System.TimeSpan delay) -> void
+SharedKernel.Blazor.PendingRedirect.Reset() -> void
+SharedKernel.Blazor.PendingRedirect.Wait(System.TimeProvider! clock) -> System.Threading.Tasks.Task<bool>!
+override SharedKernel.Blazor.ElapsedAgeTexts.Equals(object? obj) -> bool
+override SharedKernel.Blazor.ElapsedAgeTexts.GetHashCode() -> int
+override SharedKernel.Blazor.ElapsedAgeTexts.ToString() -> string!
+static SharedKernel.Blazor.ElapsedAgeTexts.operator !=(SharedKernel.Blazor.ElapsedAgeTexts? left, SharedKernel.Blazor.ElapsedAgeTexts? right) -> bool
+static SharedKernel.Blazor.ElapsedAgeTexts.operator ==(SharedKernel.Blazor.ElapsedAgeTexts? left, SharedKernel.Blazor.ElapsedAgeTexts? right) -> bool

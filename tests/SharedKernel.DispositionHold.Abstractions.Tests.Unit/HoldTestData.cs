@@ -38,4 +38,14 @@ internal static class HoldTestData
             reviewDueAt ?? placed.AddMonths(6),
             expiresAt);
     }
+
+    /// <summary>Releases a hold at a time and returns it.</summary>
+    /// <param name="hold">The hold to release.</param>
+    /// <param name="at">The release time.</param>
+    public static Hold Released(Hold hold, DateTimeOffset at)
+    {
+        hold.Release("actor-2", "claim-closed", at);
+
+        return hold;
+    }
 }

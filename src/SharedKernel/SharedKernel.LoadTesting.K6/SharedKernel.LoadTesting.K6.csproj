@@ -18,6 +18,9 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="Library\auth.js" LogicalName="k6lib/auth.js" />
+        <EmbeddedResource Include="Library\profiles.js" LogicalName="k6lib/profiles.js" />
+        <EmbeddedResource Include="Library\summary.js" LogicalName="k6lib/summary.js" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

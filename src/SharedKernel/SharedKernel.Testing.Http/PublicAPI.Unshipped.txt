@@ -108,3 +108,49 @@ SharedKernel.Testing.Http.LoopbackHttpBodyRequest.Send(System.Net.Http.HttpReque
 SharedKernel.Testing.Http.LoopbackHttpBodyRequest.ReadStatusLine(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 SharedKernel.Testing.Http.LoopbackHttpBodyRequest.Abort() -> void
 SharedKernel.Testing.Http.LoopbackHttpBodyRequest.Dispose() -> void
+SharedKernel.Testing.Http.GatedHttpMessageHandler.Cancelled.get -> System.Threading.Tasks.Task!
+SharedKernel.Testing.Http.GatedHttpMessageHandler.Match.get -> System.Func<System.Net.Http.HttpRequestMessage!, bool>?
+SharedKernel.Testing.Http.GatedHttpMessageHandler.Match.set -> void
+SharedKernel.Testing.Http.GatedHttpMessageHandler.OnlyFirstMatch.get -> bool
+SharedKernel.Testing.Http.GatedHttpMessageHandler.OnlyFirstMatch.init -> void
+SharedKernel.Testing.Http.GatedHttpMessageHandler.Stage.get -> SharedKernel.Testing.Http.GatedHttpStage
+SharedKernel.Testing.Http.GatedHttpMessageHandler.Stage.init -> void
+SharedKernel.Testing.Http.GatedHttpStage
+SharedKernel.Testing.Http.GatedHttpStage.AfterResponse = 1 -> SharedKernel.Testing.Http.GatedHttpStage
+SharedKernel.Testing.Http.GatedHttpStage.BeforeSend = 0 -> SharedKernel.Testing.Http.GatedHttpStage
+SharedKernel.Testing.Http.MultipartPayload
+SharedKernel.Testing.Http.MultipartPayload.<Clone>$() -> SharedKernel.Testing.Http.MultipartPayload!
+SharedKernel.Testing.Http.MultipartPayload.Body.get -> System.ReadOnlyMemory<byte>
+SharedKernel.Testing.Http.MultipartPayload.Body.init -> void
+SharedKernel.Testing.Http.MultipartPayload.ContentType.get -> string!
+SharedKernel.Testing.Http.MultipartPayload.ContentType.init -> void
+SharedKernel.Testing.Http.MultipartPayload.Deconstruct(out System.ReadOnlyMemory<byte> Body, out string! ContentType) -> void
+SharedKernel.Testing.Http.MultipartPayload.Equals(SharedKernel.Testing.Http.MultipartPayload? other) -> bool
+SharedKernel.Testing.Http.MultipartPayload.Gated(int chunkSize) -> SharedKernel.Testing.Http.GatedChunkContent!
+SharedKernel.Testing.Http.MultipartPayload.MultipartPayload(System.ReadOnlyMemory<byte> Body, string! ContentType) -> void
+SharedKernel.Testing.Http.RawChunkedHttpUpload
+SharedKernel.Testing.Http.RawChunkedHttpUpload.Dispose() -> void
+SharedKernel.Testing.Http.RawChunkedHttpUpload.RawChunkedHttpUpload() -> void
+SharedKernel.Testing.Http.RawChunkedHttpUpload.ReadStatusLine(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Testing.Http.RawChunkedHttpUpload.SendChunk(System.ReadOnlyMemory<byte> data, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Testing.Http.RawChunkedHttpUpload.SendRemainingChunks(System.ReadOnlyMemory<byte> data, int chunkSize, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Testing.Http.RawChunkedHttpUpload.Start(System.Uri! baseUri, System.Net.Http.HttpMethod! method, string! path, string! authorization, string! contentType, string? ifMatch, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Testing.Http.RawHttpUpload
+SharedKernel.Testing.Http.RawHttpUpload.Abort() -> void
+SharedKernel.Testing.Http.RawHttpUpload.Dispose() -> void
+SharedKernel.Testing.Http.RawHttpUpload.RawHttpUpload() -> void
+SharedKernel.Testing.Http.RawHttpUpload.ReadStatusLine(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Testing.Http.RawHttpUpload.Send(System.Uri! baseUri, System.Net.Http.HttpMethod! method, string! path, string! authorization, string! contentType, System.ReadOnlyMemory<byte> body, int bytesToSend, string? ifMatch, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Testing.Http.RawHttpUpload.Send(System.Uri! baseUri, string! path, string! authorization, SharedKernel.Testing.Http.MultipartPayload! payload, int bytesToSend, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Testing.Http.SlowUpload
+SharedKernel.Testing.Http.SlowUpload.Content.get -> SharedKernel.Testing.Http.GatedChunkContent!
+SharedKernel.Testing.Http.SlowUpload.Dispose() -> void
+SharedKernel.Testing.Http.SlowUpload.Response.get -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+SharedKernel.Testing.Http.SlowUpload.SlowUpload(System.Net.Http.HttpClient! client, System.Uri! route, SharedKernel.Testing.Http.MultipartPayload! payload, int chunkSize) -> void
+override SharedKernel.Testing.Http.MultipartPayload.Equals(object? obj) -> bool
+override SharedKernel.Testing.Http.MultipartPayload.GetHashCode() -> int
+override SharedKernel.Testing.Http.MultipartPayload.ToString() -> string!
+static SharedKernel.Testing.Http.MultipartPayload.FilePart(byte[]! bytes, string! contentType) -> System.Net.Http.ByteArrayContent!
+static SharedKernel.Testing.Http.MultipartPayload.From(System.Net.Http.MultipartFormDataContent! form, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Testing.Http.MultipartPayload!>!
+static SharedKernel.Testing.Http.MultipartPayload.operator !=(SharedKernel.Testing.Http.MultipartPayload? left, SharedKernel.Testing.Http.MultipartPayload? right) -> bool
+static SharedKernel.Testing.Http.MultipartPayload.operator ==(SharedKernel.Testing.Http.MultipartPayload? left, SharedKernel.Testing.Http.MultipartPayload? right) -> bool

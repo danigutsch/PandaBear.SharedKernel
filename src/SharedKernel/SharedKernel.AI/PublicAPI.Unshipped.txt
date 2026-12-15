@@ -81,3 +81,6 @@ static SharedKernel.AI.ImageTextGenerationResult.operator !=(SharedKernel.AI.Ima
 static SharedKernel.AI.ImageTextGenerationResult.operator ==(SharedKernel.AI.ImageTextGenerationResult? left, SharedKernel.AI.ImageTextGenerationResult? right) -> bool
 static SharedKernel.AI.LiteLlmImageTextGeneratorOptions.operator !=(SharedKernel.AI.LiteLlmImageTextGeneratorOptions? left, SharedKernel.AI.LiteLlmImageTextGeneratorOptions? right) -> bool
 static SharedKernel.AI.LiteLlmImageTextGeneratorOptions.operator ==(SharedKernel.AI.LiteLlmImageTextGeneratorOptions? left, SharedKernel.AI.LiteLlmImageTextGeneratorOptions? right) -> bool
+SharedKernel.AI.LiteLlmEndpoint
+static SharedKernel.AI.LiteLlmEndpoint.Parse(string! value, string! configurationKey, bool allowInsecureHttp) -> System.Uri!
+static SharedKernel.AI.LiteLlmEndpoint.ReadOptions(Microsoft.Extensions.Configuration.IConfiguration! configuration, bool allowInsecureHttp) -> SharedKernel.AI.LiteLlmImageTextGeneratorOptions!

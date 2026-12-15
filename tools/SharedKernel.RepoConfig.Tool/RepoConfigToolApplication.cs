@@ -502,6 +502,23 @@ internal static class RepoConfigToolApplication
     }
 
     /// <summary>
+    /// Verifies that no tracked file hides the analyzer rules of the <c>analyzerPolicy</c> section of the consumer configuration.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The consumer configuration is invalid or has no analyzerPolicy section.</exception>
+    public static async Task<int> VerifyAnalyzerPolicy(string rootPath, TextWriter output, TextWriter error, CancellationToken ct)
+    {
+        var issues = await AnalyzerPolicyVerifier.Verify(rootPath, ct).ConfigureAwait(false);
+        if (issues.Count == 0)
+        {
+            await output.WriteLineAsync("No tracked file hides a protected analyzer rule.".AsMemory(), ct).ConfigureAwait(false);
+            return 0;
+        }
+
+        WriteIssues(error, "Analyzer policy verification failed:", issues);
+        return 1;
+    }
+
+    /// <summary>
     /// Verifies the target frameworks of the tracked project files against the <c>targetFrameworks</c> section of the
     /// consumer configuration.
     /// </summary>

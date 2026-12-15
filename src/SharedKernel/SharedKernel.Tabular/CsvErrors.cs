@@ -5,7 +5,7 @@ namespace SharedKernel.Tabular;
 /// <summary>
 /// Defines common error results for CSV document processing, such as inconsistent column counts across rows.
 /// </summary>
-internal static class CsvErrors
+public static class CsvErrors
 {
     /// <summary>
     /// Result indicating that a required header is missing.

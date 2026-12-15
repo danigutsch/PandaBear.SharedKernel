@@ -24,9 +24,9 @@ var result = CsvDocument.Parse("Code,Label\nalpha,\"One, first\"\nALPHA,Two", ["
 if (result.IsSuccess)
 {
     var document = result.Value;
-    var duplicates = DuplicateRowScanner.FindDuplicateLineNumbers(document,
+    var duplicates = DuplicateRowScanner.FindDuplicates(document,
         row => row[document.Headers, "Code"].ToUpperInvariant());
-    // duplicates contains document line 3.
+    // duplicates holds one entry: LineNumber 3 (for a message) and RowIndex 1 (for document.Rows[1]).
 
     var csv = CsvWriter.Write(document.Headers, document.Rows);
     // "Code,Label\r\nalpha,\"One, first\"\r\nALPHA,Two\r\n"
@@ -96,6 +96,14 @@ forms), or whose first character is a control character such as a tab or carriag
 
 Round trip: with the guard off, `Parse(Write(headers, rows))` gives back exactly the same headers and rows, with either blank-line option;
 with the guard on, every guarded value comes back with its apostrophe and every other value unchanged. Property tests check both.
+
+## Parse errors
+
+`CsvDocument.Parse` fails with the errors that `CsvErrors` defines, and `CsvErrors` is public, so a host that returns a parse
+failure to its caller can name the same error in its own documentation instead of copying the text. The assembly carries a
+generated error catalog: `ResultErrorCatalog.Read([typeof(CsvDocument).Assembly])` lists the entries, and a host that already
+reads the catalogs of its own assemblies adds this assembly to that list. The identifiers are
+`sharedkernel-tabular-csverrors-<member>[-<parameter type>]` and a test pins the list, so a rename is a visible change.
 
 ## Duplicates
 

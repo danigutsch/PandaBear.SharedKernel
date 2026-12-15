@@ -60,7 +60,7 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
             var services = new ServiceCollection();
             services.AddNpgsqlConstraintViolationParser();
             services.AddSingleton<ReleaseDocumentAuditFailure>();
-            services.AddScoped<IAuditTrailSink<DocumentLifecycleAuditEntry>, ReleaseDocumentAuditSink>();
+            services.AddScoped<IAuditTrailSink<DocumentLifecycleAuditEntry>, ReleaseDocumentAuditSink<DocumentWorkflowTestContext>>();
             services.AddDocumentWorkflowStorage<DocumentWorkflowTestContext>();
             services.AddDispositionHolds<DocumentWorkflowTestContext>();
             services.AddIdempotencyStore<DocumentWorkflowTestContext>();

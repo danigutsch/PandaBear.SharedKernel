@@ -45,33 +45,6 @@ public static class PackageLockInventory
     }
 
     /// <summary>
-    /// Verifies the lock coverage drift guard without reading a package directory: the restored <c>obj/project.assets.json</c>
-    /// of every source project that keeps no <c>packages.lock.json</c> may resolve only package versions that some committed
-    /// lock file resolves, because the dependency snapshot reads lock files alone.
-    /// </summary>
-    /// <param name="repositoryRoot">The repository root.</param>
-    /// <returns>The number of lock-free source projects that were checked, which is zero when every source project keeps a lock file.</returns>
-    /// <exception cref="ArgumentException">
-    /// Thrown when <paramref name="repositoryRoot"/> is <see langword="null"/>, empty, or white-space; when a lock-free source
-    /// project has no restored assets, so the check never passes vacuously; or when the restored assets of a lock-free project
-    /// resolve a package version that no committed lock file resolves.
-    /// </exception>
-    public static int VerifyLockCoverage(string repositoryRoot)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(repositoryRoot);
-
-        var (_, unlockedProjects) = GetSources(repositoryRoot);
-        var assetsPackages = new List<(string Project, string Package)>();
-        foreach (var project in unlockedProjects)
-        {
-            AddAssetsPackages(repositoryRoot, project, packages: null, assetsPackages);
-        }
-
-        VerifyAssetsPackagesAreLocked(repositoryRoot, assetsPackages);
-        return unlockedProjects.Length;
-    }
-
-    /// <summary>
     /// Writes third-party attribution JSON with review-required license placeholders.
     /// </summary>
     /// <param name="packages">The resolved packages.</param>
@@ -184,7 +157,7 @@ public static class PackageLockInventory
     private static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj"];
 
     /// <summary>Enumerates the files below <paramref name="directory"/> that a name filter accepts, without entering generated or tool directories.</summary>
-    private static IEnumerable<string> EnumerateMaintainedFiles(string directory, Func<string, bool> accepts)
+    internal static IEnumerable<string> EnumerateMaintainedFiles(string directory, Func<string, bool> accepts)
     {
         foreach (var file in Directory.EnumerateFiles(directory))
         {
@@ -208,9 +181,11 @@ public static class PackageLockInventory
         }
     }
 
-    private static bool IsLockFileName(string name) => string.Equals(name, "packages.lock.json", StringComparison.Ordinal);
+    /// <summary>Indicates whether a file name is <c>packages.lock.json</c>.</summary>
+    internal static bool IsLockFileName(string name) => string.Equals(name, "packages.lock.json", StringComparison.Ordinal);
 
-    private static bool IsProjectFileName(string name) =>
+    /// <summary>Indicates whether a file name has a project file extension.</summary>
+    internal static bool IsProjectFileName(string name) =>
         ProjectExtensions.Any(extension => name.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
     private static string ToRelative(string repositoryRoot, string path) =>

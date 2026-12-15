@@ -14,8 +14,8 @@ public sealed class CountryCodeOrderTests
         var ordered = CountryCode.AllByEnglishName;
 
         // Assert
-        ordered.Count.ShouldBe(CountryCode.AssignedCount);
-        ordered.Select(country => country.Value).Distinct().Count().ShouldBe(CountryCode.AssignedCount);
+        ordered.Count.ShouldBe(CountryCode.SupportedCount);
+        ordered.Select(country => country.Value).Distinct().Count().ShouldBe(CountryCode.SupportedCount);
         ordered.ShouldBeSameAs(CountryCode.AllByEnglishName);
     }
 

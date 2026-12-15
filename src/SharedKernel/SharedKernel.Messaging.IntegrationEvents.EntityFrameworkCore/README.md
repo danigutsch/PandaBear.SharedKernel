@@ -233,6 +233,23 @@ scope, a missing or in-progress entry, or a different operation for an already o
 consumer and event produces no observation. The call participates in the current transaction.
 Only an explicit call to `Record` writes a duplicate observation.
 
+### Running a handler once per event
+
+`WithPostgreSqlInboxDuplicates` also registers the recorder as `IIntegrationEventDuplicateRecorder`.
+Register each handler of a consumer with
+`services.AddIdempotentIntegrationHandler<TEvent, THandler>(new IdempotentIntegrationEventOptions(inboxScopePrefix, telemetry))`.
+The decorator starts an inbox operation per event (scope `inboxScopePrefix` + event type + `.v` + version, key
+the event ID in N format) without holding it, so only a completed delivery blocks a later one. A completed
+event is skipped and recorded as a duplicate. A failed handler leaves its entry started and the next
+delivery runs again. A recording failure only increments `duplicate_observation_failed`; the event is still
+skipped. A started entry that a concurrent delivery holds makes the delivery fail, so the inbox retries it.
+
+`IntegrationEventHandlingTelemetry(activitySource, meter, boundedContext)` emits the activity
+`sharedkernel.integration_events.handle`, the counters `sharedkernel.integration_events.handled` and
+`sharedkernel.integration_events.idempotency.operations`, and the tags `sharedkernel.integration_events.type`, `.version`,
+`.outcome`, `.idempotency.outcome` and `.bounded_context`; failures also set `error.type`. The bounded context is a tag value, so
+contexts share the names.
+
 Use `ReadPage` and `ReadHealth` on an opted-in context with the exact consumer name. A page
 contains event IDs, counts and latest observation times, with an optional exact event filter
 and a maximum of 100 rows. The `ReadPage` overload with `observedSince` includes only rows

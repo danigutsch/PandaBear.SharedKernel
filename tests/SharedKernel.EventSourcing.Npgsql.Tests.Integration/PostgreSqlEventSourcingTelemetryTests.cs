@@ -47,7 +47,7 @@ public sealed class PostgreSqlEventSourcingTelemetryTests(PostgreSqlTestServerFi
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         using var meterListener = PostgreSqlEventStoreTestsHelpers.CreateMeterListener(measurements, options.Schema);
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var streamId = StreamId.From("catalog-tour-telemetry");
 
         // Act
@@ -88,7 +88,7 @@ public sealed class PostgreSqlEventSourcingTelemetryTests(PostgreSqlTestServerFi
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         using var meterListener = PostgreSqlEventStoreTestsHelpers.CreateMeterListener(measurements, options.Schema);
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var streamId = StreamId.From("catalog-tour-telemetry-conflict");
         await store.Append(
             streamId,
@@ -126,7 +126,7 @@ public sealed class PostgreSqlEventSourcingTelemetryTests(PostgreSqlTestServerFi
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         using var meterListener = PostgreSqlEventStoreTestsHelpers.CreateMeterListener(measurements, options.Schema);
         await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var checkpoint = new ProjectionCheckpoint("catalog-public-listing", 27);
 
         // Act
@@ -160,8 +160,8 @@ public sealed class PostgreSqlEventSourcingTelemetryTests(PostgreSqlTestServerFi
         using var meterListener = PostgreSqlEventStoreTestsHelpers.CreateMeterListener(measurements, options.Schema);
         await using var eventStore = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
         await using var checkpointStore = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await eventStore.Initialize(TestContext.Current.CancellationToken);
-        await checkpointStore.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 

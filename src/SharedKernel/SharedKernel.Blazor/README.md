@@ -517,3 +517,69 @@ Lookup lists the form chooses from (tours, customers) do not depend on the key, 
 lists are there before the form exists, and a route change between two records does not reload them. A page that has a second, independent form
 (for example a notes form) builds it after `Sync` returns, once `Context` is not `null`, and drops it in `onReset`; guard that code with the
 page's own state (the second context is `null`), because a `Sync` that was superseded by a newer key also returns.
+
+## Saving to an API that answers with an HttpOutcome
+
+`ServerFormSubmission.Submit` has two overloads: one for a save that returns a `Result` and one for a save that returns an `HttpOutcome`, such as
+a call through `HttpOutcomeMapper.Send`. Both share the rest: the saving flag, the client-side check, the field errors and the summary. For an
+`HttpOutcome`:
+
+- `ValidationProblem` places its errors on the fields named in the form's known fields and lists them in `Summary`; the fixed failure message is
+  added only when some error could not be placed on a field.
+- `Conflict` and `PreconditionFailed` show `ConflictMessage`, `NotFound` shows `NotFoundMessage`, and every other failure (forbidden, timed out,
+  transport failure, unexpected status, malformed body) shows the fixed failure message. Text of the server, `HttpOutcome.Message` included,
+  is never shown.
+- A save that throws resets the flag and the exception propagates.
+
+A page that bound `ServerValidationBinder` by hand therefore moves to `ServerFormSubmission` (or `EditSession`) and shows its `Summary` with
+`ErrorSummary`: `await _submission.Submit(() => Api.Save(request, ct))`, then navigate when it returns `true`.
+
+## Stored-record notices
+
+`RepeatedCreateNotice` and `ChangedRecordNotice` show the states of `RepeatedCreate<TRequest>` and `RecordEdit<TRequest>` in
+`PandaBear.SharedKernel.HttpClients`. Both render a `div role="alert"` that takes the `class` you pass, link to the record (a new tab carries
+`rel="noopener"`), and take their wording from `RepeatedCreateNoticeTexts` and `ChangedRecordNoticeTexts`, whose formats receive the record name:
+
+```razor
+<RepeatedCreateNotice Status="_create.Status" RecordName="tour" RecordHref="@($"/tours/{_tourId}")" CanSave="true" class="alert alert-danger" />
+<ChangedRecordNotice Show="_edit.ChangedByOthers" RecordName="tour" RecordHref="@($"/tours/{Id}")" class="alert alert-danger" />
+```
+
+## Toasts and a confirmation dialog
+
+`ToastNotification` shows short messages that leave by themselves. Capture it with `@ref` and call `ShowSuccess`, `ShowError`, `ShowWarning` or
+`ShowInfo`. The container is always rendered so that screen readers watch it before a toast arrives; an error toast has `role="alert"`, the
+others `role="status"`. Times (`Duration`, `ErrorDuration`) run on the injected `TimeProvider`, and the timers stop when the component is
+disposed. Copy comes from `ToastNotificationTexts`; markup classes are `toast-container`, `toast toast--{kind}`, `toast__header`, `toast__close`,
+`toast__body`.
+
+`ConfirmDialog` is a modal "are you sure" for a decision that is not tied to a row (a row uses `ConfirmationState`). `await dialog.Ask(request)`
+returns `true` when the user confirmed; Escape, the close button, the declining button, a second question and disposal all answer `false`. It
+renders `role="dialog" aria-modal="true"` named by its title and described by its message, starts focus on the declining button, traps Tab and
+Shift+Tab with two focusable guards (Blazor cannot cancel a key press from the server), and returns focus to `ConfirmDialogRequest.ReturnFocusTo`
+when it closes (capture the opening button with `@ref`). Classes: `confirm-dialog`, `confirm-dialog__backdrop`, `confirm-dialog__close`,
+`confirm-dialog__cancel`, `confirm-dialog__confirm` and, for a destructive question, `confirm-dialog__confirm--danger`. The page behind is not made
+inert; give `.confirm-dialog__backdrop` a full-screen style.
+
+## Searchable pickers
+
+`OptionPicker<TKey, TOption>` picks one option from a set too large to list, on top of `OptionSearch<TOption>`: a search box over a `select` that
+holds only the current results. Bind a nullable key with `@bind-Value`, give it the search (`Load`), how an option is keyed and labelled, the ids of
+its controls, and `OperationName` for failure reports. A saved choice that is not among the results stays selectable through `SelectedLabel` or
+`Find`. A failed load never fails the page: throw `OptionLoadFailedException` with fixed copy (for example `HttpOutcomeMessages.For`) to show it, and
+anything else is reported through `IUiFailureReporter` and shows `OptionPickerTexts.LoadFailed`. `UnavailableMessage` replaces the alert for a form that
+can still use its retained choice.
+
+`CountrySelector` is a button that opens a searchable list of countries and binds the ISO 3166-1 alpha-2 code (an empty string for none). The
+countries and their English names come from `CountryCode.AllByEnglishName`; pass `Countries` to offer fewer, `NameOf` to show names in another
+language, and `Flag` (a `RenderFragment<CountryCode>`) to draw a flag or any mark, so the control brings no icons or styles. Escape closes the list and
+returns focus to the button.
+
+## Redirect after a save and elapsed time
+
+`PendingRedirect` is the "you will be taken to the list in 3 seconds" wait of an edit page: `Wait(timeProvider)` returns `true` when the page may
+navigate and `false` when the user chose to stay (`Cancel`) or the page closed (`DisposeAsync`); `IsPending` and `IsCancelled` drive the announcement
+and `Reset` forgets the last one before a new save.
+
+`ElapsedAge` renders the age between `Timestamp` and the server's `ObservedAt` in a `time` element (`3d 4h 5m`, `2h 15m`), or `ElapsedAgeTexts.Missing`
+when either is missing or the timestamp is later; formats are in `ElapsedAgeTexts`.

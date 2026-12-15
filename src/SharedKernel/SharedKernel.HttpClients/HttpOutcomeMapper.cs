@@ -23,6 +23,7 @@ public static class HttpOutcomeMapper
     private const string TimedOutMessage = "HTTP request timed out.";
     private const string TransportFailureMessage = "HTTP transport failed.";
     private const string UnsupportedContentTypeMessage = "HTTP response content type was not JSON.";
+    private const string UnsupportedStreamContentTypeMessage = "HTTP response content type was not the expected one.";
     private const string ValidationEmptyBodyMessage = "Validation problem response body was empty.";
     private const string ValidationMalformedBodyMessage = "Validation problem response body was malformed.";
     private const string ValidationMissingErrorsMessage = "Validation problem response body did not contain errors.";
@@ -206,6 +207,121 @@ public static class HttpOutcomeMapper
     {
         ArgumentNullException.ThrowIfNull(validateValue);
         return await SendCore(httpClient, request, successStatusCode, valueJson, validationProblemJson, validateValue, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends an HTTP request and hands the success response, still unread, to the caller, for a download that is streamed rather than
+    /// buffered. A failure is mapped as <c>Send</c> maps it, so a 400 keeps its validation errors, a failed response keeps its problem code,
+    /// and a 404, 412 and 428 are outcomes of their own.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">
+    /// The client, request, <paramref name="validationProblemJson"/> or <paramref name="takeOwnership"/> is null.
+    /// </exception>
+    /// <exception cref="InvalidOperationException"><paramref name="takeOwnership"/> returned null.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="ct"/> is canceled while the request is in flight.</exception>
+    /// <remarks>
+    /// After argument validation, this method owns and disposes <paramref name="request"/>. On success it hands the response and its body
+    /// stream to <paramref name="takeOwnership"/>, which makes the caller, or the value it returns, the owner of both: dispose the value
+    /// to release the connection. Every other path disposes the response here, also when <paramref name="takeOwnership"/> throws. The client
+    /// timeout covers sending the request and opening the stream, and the same timeout and transport failures become outcomes as for
+    /// <c>Send</c>. Reading the stream later is not bound by that timeout, so give the read its own token.
+    /// </remarks>
+    /// <typeparam name="TValue">The owner of the response and its stream, such as a file that the caller streams on to its own client.</typeparam>
+    /// <param name="httpClient">The HTTP client.</param>
+    /// <param name="request">The request whose ownership is transferred to this method.</param>
+    /// <param name="successStatusCode">The status code that represents success for this operation.</param>
+    /// <param name="requiredMediaType">The media type that a success response must have, compared without case; <see langword="null"/> accepts any. Another type is an unsupported content type.</param>
+    /// <param name="validationProblemJson">The source-generated validation problem JSON metadata.</param>
+    /// <param name="takeOwnership">Builds the owner from the response and its body stream. It must not return null.</param>
+    /// <param name="ct">The token used while sending the request and opening the stream.</param>
+    /// <returns>The outcome. A success holds the value that <paramref name="takeOwnership"/> built.</returns>
+    public static async Task<HttpOutcome<TValue>> SendStream<TValue>(
+        HttpClient httpClient,
+        HttpRequestMessage request,
+        HttpStatusCode successStatusCode,
+        string? requiredMediaType,
+        JsonTypeInfo<ContractValidationProblemDto> validationProblemJson,
+        Func<HttpResponseMessage, Stream, TValue> takeOwnership,
+        CancellationToken ct)
+        where TValue : class
+    {
+        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(validationProblemJson);
+        ArgumentNullException.ThrowIfNull(takeOwnership);
+
+        using (request)
+        using (var activity = StartActivity(request.Method))
+        using (var timeoutSource = CreateResponseTimeoutSource(httpClient, ct))
+        {
+            var requestToken = timeoutSource?.Token ?? ct;
+            HttpOutcome<TValue> outcome;
+            HttpResponseMessage? response = null;
+            var handedOver = false;
+            try
+            {
+                response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, requestToken).ConfigureAwait(false);
+                if (response.StatusCode == successStatusCode)
+                {
+                    if (requiredMediaType is not null
+                        && !string.Equals(response.Content.Headers.ContentType?.MediaType, requiredMediaType, StringComparison.OrdinalIgnoreCase))
+                    {
+                        outcome = Status<TValue>(HttpOutcomeKind.UnsupportedContentType, response.StatusCode, UnsupportedStreamContentTypeMessage);
+                    }
+                    else
+                    {
+                        var stream = await response.Content.ReadAsStreamAsync(requestToken).ConfigureAwait(false);
+                        var value = takeOwnership(response, stream)
+                            ?? throw new InvalidOperationException("The response ownership factory returned null.");
+                        handedOver = true;
+                        outcome = Succeeded(response.StatusCode, value, response.Headers.Location) with
+                        {
+                            ETag = response.Headers.ETag?.ToString()
+                        };
+                    }
+                }
+                else
+                {
+                    var failed = await FromResponseCore(
+                        response,
+                        successStatusCode,
+                        validationProblemJson,
+                        GetResponseBodyLimit(httpClient),
+                        requestToken).ConfigureAwait(false);
+                    if (HasUnreadProblem(response.StatusCode, successStatusCode))
+                    {
+                        failed = failed with
+                        {
+                            ProblemCode = await HttpProblemCode.Read(response.Content, GetResponseBodyLimit(httpClient), ct, requestToken).ConfigureAwait(false)
+                        };
+                    }
+
+                    outcome = FromOutcome<TValue>(failed);
+                }
+            }
+            catch (OperationCanceledException exception) when (ct.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(exception.Message, exception, ct);
+            }
+            catch (Exception exception) when (IsTimeout(exception))
+            {
+                outcome = Failure<TValue>(HttpOutcomeKind.TimedOut, TimedOutMessage);
+            }
+            catch (Exception exception) when (IsTransportFailure(exception))
+            {
+                outcome = Failure<TValue>(HttpOutcomeKind.TransportFailure, TransportFailureMessage);
+            }
+            finally
+            {
+                if (!handedOver)
+                {
+                    response?.Dispose();
+                }
+            }
+
+            RecordOutcome(activity, outcome.Kind, outcome.StatusCode);
+            return outcome;
+        }
     }
 
     private static async Task<HttpOutcome<TValue>> SendCore<TValue>(

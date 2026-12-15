@@ -75,6 +75,9 @@ cancelled, nothing is deleted and the exception propagates. `Held` counts the ex
 in `heldRetentionOwners` plus the selected entries kept because the guard returned their owner. Unattributed entries are
 retained and counted as before and never reach the guard. The overload without a guard shares the same code path.
 
+`Remove` deletes the entry of one operation (scope and key) and returns `true` when a row existed, `false` when none did or a
+concurrent caller removed it first. It saves the context, works with any relational provider and ignores holds and owners.
+
 Choose `PurgeExpiredThrough` when the host's retention policy includes an entry touched at the cutoff. The provider
 uses an inclusive database comparison for both batch selection and retained counts. The same scope restriction,
 locking, transaction and optional guard behavior applies.

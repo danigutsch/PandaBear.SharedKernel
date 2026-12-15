@@ -86,6 +86,31 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
         return await Purge(cutoff, ownerTrackedScopePrefix, heldRetentionOwners, batchSize, guard, report, scopePrefix, inclusiveCutoff: true, ct).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async ValueTask<bool> Remove(IdempotencyOperation operation, CancellationToken ct)
+    {
+        var entry = await dbContext.Set<IdempotencyEntryEntity>()
+            .FindAsync([operation.Scope.Value, operation.Key.Value], ct).ConfigureAwait(false);
+        if (entry is null)
+        {
+            return false;
+        }
+
+        dbContext.Set<IdempotencyEntryEntity>().Remove(entry);
+        try
+        {
+            await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException exception) when (exception.Entries.Any(candidate => ReferenceEquals(candidate.Entity, entry)))
+        {
+            // A concurrent caller removed the row between the read and the delete; the entry is gone either way.
+            dbContext.Entry(entry).State = EntityState.Detached;
+            return false;
+        }
+
+        return true;
+    }
+
     private async ValueTask<IdempotencyRetentionPurgeResult> Purge(
         DateTimeOffset cutoff,
         string? ownerTrackedScopePrefix,

@@ -1,0 +1,60 @@
+name: Stage the pinned SharedKernel candidate
+description: >-
+  Stage the SharedKernel candidate that a consuming repository pins in .config/sharedkernel-candidate.json: build the pinned
+  CI tool from its revision in locked mode, check every package against the SHA-256 of the pin, and write the feed that the
+  repository restores from. Exports SHAREDKERNEL_SOURCE, the checkout of the pinned source. The .NET SDK must be installed.
+inputs:
+  pin-file:
+    description: Candidate pin of the consuming repository, relative to the workspace.
+    required: false
+    default: .config/sharedkernel-candidate.json
+  output:
+    description: Directory that receives the staged feed, relative to the workspace.
+    required: false
+    default: .local/sharedkernel-feed
+  library-root:
+    description: Optional clean checkout of the pinned SharedKernel revision, used instead of a clone.
+    required: false
+    default: ''
+  candidate-feed:
+    description: Optional directory of unchanged pinned candidate packages, staged instead of downloaded.
+    required: false
+    default: ''
+  repository:
+    description: GitHub repository that holds the candidate release and the library source.
+    required: false
+    default: danigutsch/PandaBear.SharedKernel
+  extra-tool:
+    description: Optional second tool project to build, such as SharedKernel.RepoConfig.Tool.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Keep the NuGet packages inside the workspace
+      shell: bash
+      run: echo "NUGET_PACKAGES=$GITHUB_WORKSPACE/.nuget/packages" >> "$GITHUB_ENV"
+    # Restored packages are untrusted: the staging step checks each one against the SHA-256 of the pin, downloads only what is
+    # missing and refuses a package that differs. The packages are public; nothing private is cached.
+    - name: Reuse the staged candidate
+      if: ${{ inputs.library-root == '' && inputs.candidate-feed == '' }}
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.output }}
+        key: sharedkernel-feed-${{ runner.os }}-${{ hashFiles(inputs.pin-file) }}
+    - name: Stage the candidate
+      shell: bash
+      env:
+        PIN_FILE: ${{ inputs.pin-file }}
+        OUTPUT: ${{ inputs.output }}
+        LIBRARY_ROOT: ${{ inputs.library-root }}
+        CANDIDATE_FEED: ${{ inputs.candidate-feed }}
+        REPOSITORY: ${{ inputs.repository }}
+        EXTRA_TOOL: ${{ inputs.extra-tool }}
+      run: |
+        set -euo pipefail
+        arguments=(--pin "$PIN_FILE" --output "$OUTPUT" --repository "$REPOSITORY" --source-dir "$GITHUB_WORKSPACE/.local/sharedkernel-source/SharedKernel.CI.Tool" --env-file "$GITHUB_ENV")
+        [[ -z "$LIBRARY_ROOT" ]] || arguments+=(--library-root "$LIBRARY_ROOT")
+        [[ -z "$CANDIDATE_FEED" ]] || arguments+=(--feed "$CANDIDATE_FEED")
+        [[ -z "$EXTRA_TOOL" ]] || arguments+=(--tool "$EXTRA_TOOL")
+        "$GITHUB_ACTION_PATH/../../../scripts/stage-candidate.sh" "${arguments[@]}"

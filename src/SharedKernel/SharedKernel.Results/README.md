@@ -102,12 +102,17 @@ A conflict can carry a code of the application, so a caller can tell it from any
 code of another status, such as `not_found`, is rejected:
 
 ```csharp
-Result.Conflict("The tour already exists.", "already_created");
+Result.Conflict("The tour already exists.", "slug_taken");
 ```
 
 `ResultErrorCodes.ConcurrencyConflict` (`concurrency_conflict`) marks a record that changed or disappeared since the caller read it: its
 status is `Conflict`, like `ResultErrorCodes.Conflict`, so status-based mappings (409, a form's conflict message) treat both alike, and a
 caller that must recognize a stale version compares `ErrorDetails.Code` instead of the message.
+
+`CreationResults.AlreadyCreated()` and `AlreadyCreated<T>()` are the error of a create whose identifier the caller chose: the identifier
+already names a record, so the request is a repeat. They return a `Conflict` with the code `ResultErrorCodes.AlreadyCreated`
+(`already_created`) and a fixed detail that names no record, so a client can tell a repeat from any other conflict and load the
+record instead. `SharedKernel.HttpClients` reads the code from the problem body.
 
 ## Reading error catalogs
 

@@ -28,7 +28,6 @@ static SharedKernel.Tabular.CsvWriteOptions.Default.get -> SharedKernel.Tabular.
 static SharedKernel.Tabular.CsvWriter.FormatField(string! value, SharedKernel.Tabular.CsvWriteOptions? options = null) -> string!
 static SharedKernel.Tabular.CsvWriter.Write(System.Collections.Generic.IReadOnlyList<string!>! headers, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<string!>!>! rows, SharedKernel.Tabular.CsvWriteOptions? options = null) -> string!
 static SharedKernel.Tabular.CsvWriter.Write(System.IO.TextWriter! writer, System.Collections.Generic.IReadOnlyList<string!>! headers, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<string!>!>! rows, SharedKernel.Tabular.CsvWriteOptions? options = null) -> void
-static SharedKernel.Tabular.DuplicateRowScanner.FindDuplicateLineNumbers(SharedKernel.Tabular.CsvDocument! document, System.Func<SharedKernel.Tabular.CsvRow!, string?>! keySelector, System.Collections.Generic.IEqualityComparer<string!>? comparer = null) -> System.Collections.Generic.IReadOnlyList<int>!
 SharedKernel.Tabular.CsvParseOptions.<Clone>$() -> SharedKernel.Tabular.CsvParseOptions!
 SharedKernel.Tabular.CsvParseOptions.CsvParseOptions() -> void
 SharedKernel.Tabular.CsvParseOptions.Equals(SharedKernel.Tabular.CsvParseOptions? other) -> bool
@@ -48,3 +47,29 @@ static SharedKernel.Tabular.CsvWriteOptions.operator ==(SharedKernel.Tabular.Csv
 SharedKernel.Tabular.CsvHeaderMapping
 static SharedKernel.Tabular.CsvHeaderMapping.Match(System.Collections.Generic.IReadOnlyList<string!>! sourceHeaders, System.Collections.Generic.IReadOnlyList<string!>! targetHeaders, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? overrides = null, System.Collections.Generic.IEqualityComparer<string!>? comparer = null) -> System.Collections.Generic.IReadOnlyList<(string! TargetHeader, string? SourceHeader)>!
 static SharedKernel.Tabular.CsvHeaderMapping.Remap(SharedKernel.Tabular.CsvDocument! document, System.Collections.Generic.IReadOnlyList<(string! TargetHeader, string? SourceHeader)>! matches, System.Func<string!, string!>? renameUnselectedTarget = null, System.Collections.Generic.IEqualityComparer<string!>? comparer = null) -> SharedKernel.Tabular.CsvDocument!
+SharedKernel.Tabular.DuplicateRow
+SharedKernel.Tabular.DuplicateRow.DuplicateRow() -> void
+SharedKernel.Tabular.DuplicateRow.DuplicateRow(int LineNumber, int RowIndex) -> void
+SharedKernel.Tabular.DuplicateRow.Deconstruct(out int LineNumber, out int RowIndex) -> void
+SharedKernel.Tabular.DuplicateRow.Equals(SharedKernel.Tabular.DuplicateRow other) -> bool
+SharedKernel.Tabular.DuplicateRow.LineNumber.get -> int
+SharedKernel.Tabular.DuplicateRow.LineNumber.init -> void
+SharedKernel.Tabular.DuplicateRow.RowIndex.get -> int
+SharedKernel.Tabular.DuplicateRow.RowIndex.init -> void
+override SharedKernel.Tabular.DuplicateRow.GetHashCode() -> int
+static SharedKernel.Tabular.DuplicateRowScanner.FindDuplicates(SharedKernel.Tabular.CsvDocument! document, System.Func<SharedKernel.Tabular.CsvRow!, string?>! keySelector, System.Collections.Generic.IEqualityComparer<string!>? comparer = null) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Tabular.DuplicateRow>!
+static SharedKernel.Tabular.DuplicateRow.operator !=(SharedKernel.Tabular.DuplicateRow left, SharedKernel.Tabular.DuplicateRow right) -> bool
+static SharedKernel.Tabular.DuplicateRow.operator ==(SharedKernel.Tabular.DuplicateRow left, SharedKernel.Tabular.DuplicateRow right) -> bool
+~override SharedKernel.Tabular.DuplicateRow.Equals(object obj) -> bool
+~override SharedKernel.Tabular.DuplicateRow.ToString() -> string
+SharedKernel.Results.GeneratedSharedKernelTabularResultErrorCatalogProvider
+SharedKernel.Results.GeneratedSharedKernelTabularResultErrorCatalogProvider.Entries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Results.ResultErrorCatalogEntry!>!
+SharedKernel.Results.GeneratedSharedKernelTabularResultErrorCatalogProvider.GeneratedSharedKernelTabularResultErrorCatalogProvider() -> void
+SharedKernel.Tabular.CsvErrors
+static SharedKernel.Tabular.CsvErrors.HeaderCountMustMatchRowColumnCount(int csvLineNumber) -> SharedKernel.Results.Result
+static SharedKernel.Tabular.CsvErrors.HeadersMustContainAtLeastOneColumn() -> SharedKernel.Results.Result
+static SharedKernel.Tabular.CsvErrors.RequiredHeaderMissing(string! headerName) -> SharedKernel.Results.Result
+static SharedKernel.Tabular.CsvErrors.RowsHaveInconsistentColumnCounts() -> SharedKernel.Results.Result
+static SharedKernel.Tabular.CsvErrors.RowsHaveInconsistentColumnCounts(int csvLineNumber) -> SharedKernel.Results.Result
+static SharedKernel.Tabular.CsvErrors.TextAfterQuotedField(int csvLineNumber) -> SharedKernel.Results.Result
+static SharedKernel.Tabular.CsvErrors.UnterminatedQuotedField(int csvLineNumber) -> SharedKernel.Results.Result

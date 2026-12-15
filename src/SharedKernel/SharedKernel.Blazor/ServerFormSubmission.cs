@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Forms;
+using SharedKernel.HttpClients;
 using SharedKernel.Results;
 
 namespace SharedKernel.Blazor;
@@ -10,7 +11,7 @@ namespace SharedKernel.Blazor;
 /// <remarks>
 /// Replaces the saving flag, the binder and the error bookkeeping each form would otherwise repeat. The saving flag is reset even when
 /// the save throws, so a failed call never leaves the form stuck. Dispose it with the form. Use it on the renderer's synchronization context.
-/// <see cref="Submit"/> must be called on the renderer's dispatcher, as a component event handler does; from other code use <c>InvokeAsync</c>.
+/// <see cref="Submit(Func{Task{Result}})"/> must be called on the renderer's dispatcher, as a component event handler does; from other code use <c>InvokeAsync</c>.
 /// </remarks>
 public sealed class ServerFormSubmission : IDisposable
 {
@@ -110,6 +111,47 @@ public sealed class ServerFormSubmission : IDisposable
     {
         ArgumentNullException.ThrowIfNull(save);
 
+        return await Run(
+            async () =>
+            {
+                var result = await save().ConfigureAwait(true);
+                return (result.IsSuccess, result.Status, result.ValidationErrors());
+            }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Validates the edit context and, when it has no messages, runs a save that answers with an <see cref="HttpOutcome"/> and records its
+    /// outcome, as <see cref="Submit(Func{Task{Result}})"/> does for a <see cref="Result"/>. A <see cref="HttpOutcomeKind.ValidationProblem"/>
+    /// places its errors on the fields; <see cref="HttpOutcomeKind.Conflict"/> and <see cref="HttpOutcomeKind.PreconditionFailed"/> show
+    /// <see cref="ConflictMessage"/>; <see cref="HttpOutcomeKind.NotFound"/> shows <see cref="NotFoundMessage"/>; every other failure, and a
+    /// validation problem whose errors cannot all be shown on a field, shows the fixed failure message. Text from the server is never shown.
+    /// </summary>
+    /// <param name="save">The save; a failed outcome is shown, an exception propagates.</param>
+    /// <returns><see langword="true"/> when the save ran and succeeded.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="save"/> is <see langword="null"/>.</exception>
+    public async Task<bool> Submit(Func<Task<HttpOutcome>> save)
+    {
+        ArgumentNullException.ThrowIfNull(save);
+
+        return await Run(
+            async () =>
+            {
+                var outcome = await save().ConfigureAwait(true);
+                return (outcome.Kind == HttpOutcomeKind.Succeeded, StatusOf(outcome.Kind), outcome.ValidationErrors);
+            }).ConfigureAwait(true);
+    }
+
+    private static ResultStatus StatusOf(HttpOutcomeKind kind) => kind switch
+    {
+        HttpOutcomeKind.Succeeded => ResultStatus.Ok,
+        HttpOutcomeKind.ValidationProblem => ResultStatus.Invalid,
+        HttpOutcomeKind.Conflict or HttpOutcomeKind.PreconditionFailed => ResultStatus.Conflict,
+        HttpOutcomeKind.NotFound => ResultStatus.NotFound,
+        _ => ResultStatus.Error,
+    };
+
+    private async Task<bool> Run(Func<Task<(bool IsSuccess, ResultStatus Status, IReadOnlyDictionary<string, string[]>? Errors)>> save)
+    {
         if (IsSaving)
         {
             return false;
@@ -129,25 +171,25 @@ public sealed class ServerFormSubmission : IDisposable
         }
 
         IsSaving = true;
-        Result result;
+        (bool IsSuccess, ResultStatus Status, IReadOnlyDictionary<string, string[]>? Errors) saved;
         try
         {
-            result = await save().ConfigureAwait(true);
+            saved = await save().ConfigureAwait(true);
         }
         finally
         {
             IsSaving = false;
         }
 
-        var placed = _binder.Apply(result.ValidationErrors());
+        var placed = _binder.Apply(saved.Errors);
         Summary = placed.ToSummaryItems(_fieldId);
-        Error = ErrorFor(result.Status, result.IsSuccess, placed.HasUnplacedErrors, Summary.Count);
-        return result.IsSuccess;
+        Error = ErrorFor(saved.Status, saved.IsSuccess, placed.HasUnplacedErrors, Summary.Count);
+        return saved.IsSuccess;
     }
 
     /// <summary>
     /// Hides the general <see cref="Error"/>, for example when the user acts in another part of the page and the old message no longer
-    /// applies. The field errors and <see cref="Summary"/> stay, because they still describe the fields; the next <see cref="Submit"/> clears
+    /// applies. The field errors and <see cref="Summary"/> stay, because they still describe the fields; the next submit clears
     /// everything anyway.
     /// </summary>
     public void ClearError() => Error = null;

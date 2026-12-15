@@ -36,6 +36,8 @@ public static class DocumentWorkflowServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.AddDocumentWorkflowReader<TContext>();
         services.TryAddScoped<DocumentWorkflowStore<TContext>>();
+        services.TryAddScoped<DocumentArtifactReader<TContext>>();
+        services.TryAddScoped<IDocumentArtifactStore, DocumentArtifactStore<TContext>>();
         return services;
     }
 

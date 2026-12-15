@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+
 namespace SharedKernel.Blazor.Site.Tests;
 
 /// <summary>Tests the skip link.</summary>
@@ -12,7 +14,7 @@ public sealed class SkipLinkTests : BunitContext
 
         // Assert
         var link = cut.Find("a");
-        link.GetAttribute("href").ShouldBe("#main-content");
+        link.GetAttribute("href").ShouldBe("http://localhost/#main-content");
         link.TextContent.ShouldBe("Skip to content");
         BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
     }
@@ -29,7 +31,7 @@ public sealed class SkipLinkTests : BunitContext
 
         // Assert
         var link = cut.Find("a");
-        link.GetAttribute("href").ShouldBe("#content");
+        link.GetAttribute("href").ShouldBe("http://localhost/#content");
         BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
         BunitElementAssertions.HasClass(link.ClassList, "extra");
         link.GetAttribute("data-test").ShouldBe("x");
@@ -46,8 +48,23 @@ public sealed class SkipLinkTests : BunitContext
 
         // Assert
         var link = cut.Find("a");
-        link.GetAttribute("href").ShouldBe("#main-content");
+        link.GetAttribute("href").ShouldBe("http://localhost/#main-content");
         BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
+    }
+
+    [Fact]
+    public void Link_keeps_the_page_address_so_a_base_href_cannot_send_it_to_the_site_root()
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/orders/new?draft=1#old");
+
+        // Act
+        var cut = Render<SkipLink>(parameters => parameters.AddChildContent("Skip"));
+
+        // Assert
+        var link = cut.Find("a");
+        link.GetAttribute("href").ShouldBe("http://localhost/orders/new?draft=1#main-content");
+        link.GetAttribute("target").ShouldBe("_top");
     }
 
     [Fact]

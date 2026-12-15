@@ -11,6 +11,11 @@ internal static class TestTraits
     public const string CoreBehaviorCategory = "core-behavior";
 
     /// <summary>
+    /// Capability value for tests of the Branding source and projection stores.
+    /// </summary>
+    public const string BrandingCapability = "BrandingStores";
+
+    /// <summary>
     /// Capability value for tests of the idempotency store.
     /// </summary>
     public const string IdempotencyCapability = "idempotency";
@@ -44,4 +49,9 @@ internal static class TestTraits
     /// Category value for tests that check provider guard behavior.
     /// </summary>
     public const string ProviderGuardCategory = "provider-guard";
+
+    /// <summary>
+    /// Capability value for tests of document workflow storage that run without a database server.
+    /// </summary>
+    public const string DocumentWorkflowCapability = "document-workflow";
 }

@@ -63,7 +63,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Act
         var losing = loser.Store.TryStart(operation, StartedAt.AddSeconds(1), LockDuration, ct).AsTask();
-        await PostgreSqlBlockedStatements.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
+        await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
         await winner.Commit(ct);
         var lost = await losing;
         await loser.Commit(ct);
@@ -94,7 +94,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Act
         var losing = loser.Store.TryStart(operation, StartedAt.AddSeconds(1), LockDuration, ct).AsTask();
-        await PostgreSqlBlockedStatements.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
+        await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
         await winner.Store.StageCompletion(operation, StartedAt.AddSeconds(2), "fingerprint", ct);
         await winner.Commit(ct);
         var lost = await losing;
@@ -121,7 +121,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Act
         var waiting = second.Store.TryStart(operation, StartedAt.AddSeconds(1), LockDuration, ct).AsTask();
-        await PostgreSqlBlockedStatements.WaitForBlockedBy(DataSource, first.ProcessId, ct);
+        await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, first.ProcessId, ct);
         await first.Rollback(ct);
         var started = await waiting;
         await second.Store.StageCompletion(operation, StartedAt.AddSeconds(2), "second", ct);
@@ -157,7 +157,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Act
         var losing = loser.Store.TryStart(operation, StartedAt.AddSeconds(1), LockDuration, ct).AsTask();
-        await PostgreSqlBlockedStatements.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
+        await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
         await winner.Store.StageCompletion(operation, StartedAt.AddSeconds(2), "fingerprint", ct);
         await winner.Commit(ct);
         var lost = await losing;
@@ -186,7 +186,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Act
         var losing = AmbientIdempotencyCaller.StartInTransactionScope(DataSource, operation, StartedAt.AddSeconds(1), LockDuration, recordId, ct);
-        await PostgreSqlBlockedStatements.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
+        await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
         await winner.Commit(ct);
         var lost = await losing;
 
@@ -239,7 +239,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Act
         var restart = caller.Store.TryStart(operation, StartedAt, LockDuration, ct).AsTask();
-        await PostgreSqlBlockedStatements.WaitForBlockedBy(DataSource, purge.ProcessId, ct);
+        await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, purge.ProcessId, ct);
         await purge.Commit(ct);
         Func<Task> lost = () => restart;
         var thrown = await lost.ShouldThrow<InvalidOperationException>();
@@ -260,7 +260,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Act
         var losing = loser.Store.TryStart(operation, StartedAt.AddSeconds(1), LockDuration, ct).AsTask();
-        await PostgreSqlBlockedStatements.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
+        await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
         await winner.Commit(ct);
         Func<Task> lost = () => losing;
         var thrown = await lost.ShouldThrow<DbUpdateException>();

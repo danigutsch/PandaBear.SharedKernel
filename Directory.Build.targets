@@ -7,21 +7,10 @@
         <LangVersion>latest</LangVersion>
     </PropertyGroup>
 
-    <!-- Export actual compiler inputs for the repository-wide governed-constant test. -->
-    <Target Name="RecordGovernedLiteralInputs" AfterTargets="CoreCompile"
-            Condition="'$(GovernedLiteralProject)' == 'true' or ($([System.String]::Copy('$(PackageId)').StartsWith('PandaBear.SharedKernel.')) and '$(IsPackable)' != 'false')">
-        <PropertyGroup>
-            <GovernedLiteralInputsRoot Condition="'$(GovernedLiteralInputsRoot)' == ''">$(MSBuildThisFileDirectory)TestResults/governed-literals</GovernedLiteralInputsRoot>
-            <GovernedLiteralInputsDirectory>$(GovernedLiteralInputsRoot)/$(Configuration)/$(MSBuildProjectName)</GovernedLiteralInputsDirectory>
-        </PropertyGroup>
-        <ItemGroup>
-            <GovernedLiteralInput Include="assembly|$(AssemblyName)" />
-            <GovernedLiteralInput Include="defines|$([System.String]::Copy('$(DefineConstants)').Replace(';', ','))" />
-            <GovernedLiteralInput Include="@(Compile->'source|%(FullPath)')" />
-            <GovernedLiteralInput Include="@(ReferencePath->'reference|%(FullPath)')" />
-        </ItemGroup>
-        <MakeDir Directories="$(GovernedLiteralInputsDirectory)" />
-        <WriteLinesToFile File="$(GovernedLiteralInputsDirectory)/$(TargetFramework).inputs"
-                          Lines="@(GovernedLiteralInput)" Overwrite="true" WriteOnlyWhenDifferent="true" />
-    </Target>
+    <!-- Export actual compiler inputs for the repository-wide governed-constant test; the target ships in SharedKernel.Testing.Roslyn. -->
+    <PropertyGroup>
+        <RecordGovernedLiteralInputs Condition="'$(RecordGovernedLiteralInputs)' == '' and ('$(GovernedLiteralProject)' == 'true' or ($([System.String]::Copy('$(PackageId)').StartsWith('PandaBear.SharedKernel.')) and '$(IsPackable)' != 'false'))">true</RecordGovernedLiteralInputs>
+        <GovernedLiteralInputsRoot Condition="'$(GovernedLiteralInputsRoot)' == ''">$(MSBuildThisFileDirectory)TestResults/governed-literals</GovernedLiteralInputsRoot>
+    </PropertyGroup>
+    <Import Project="$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.Testing.Roslyn/buildTransitive/PandaBear.SharedKernel.Testing.Roslyn.targets" />
 </Project>

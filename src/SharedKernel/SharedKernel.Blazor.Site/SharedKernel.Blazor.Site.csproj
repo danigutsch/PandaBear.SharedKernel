@@ -14,6 +14,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../SharedKernel.Branding/SharedKernel.Branding.csproj" />
         <ProjectReference Include="../SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
         <ProjectReference Include="../SharedKernel.ContentRights/SharedKernel.ContentRights.csproj" />
         <ProjectReference Include="../SharedKernel.Domain/SharedKernel.Domain.csproj" />

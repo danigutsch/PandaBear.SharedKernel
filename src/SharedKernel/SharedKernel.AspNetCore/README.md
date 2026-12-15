@@ -198,6 +198,15 @@ claims never reach the response, log or metric tags. See
 [ASP.NET Core error and security telemetry](../../../docs/aspnetcore-error-and-security-telemetry.md) for names, tags
 and alerting guidance.
 
+## API request limits
+
+`webHost.ConfigureApiRequestLimits()` sets Kestrel limits for an API host that accepts uploads: an 8 MiB request body, a minimum
+request rate of 1024 bytes per second after a 5-second grace, 30 seconds for the request headers and 130 seconds keep-alive. Pass a
+delegate to change any of them (`ApiRequestLimitsOptions`). `services.AddMultipartUploadTimeout(timeout)`
+adds the `ApiRequestLimits.MultipartUploadTimeoutPolicy` request-timeout policy for endpoints that take longer, and
+`app.UseApiRequestTimeouts()` adds the middleware that enforces it. `HttpMaintenanceConfiguration` names the planned-maintenance switch
+that `SharedKernel.ServiceDefaults` and an AppHost share.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.AspNetCore`. C# namespace: `SharedKernel.AspNetCore`. Assembly/project identity: `SharedKernel.AspNetCore`.

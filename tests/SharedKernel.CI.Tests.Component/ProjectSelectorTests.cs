@@ -505,22 +505,78 @@ public sealed class ProjectSelectorTests : IDisposable
     }
 
     [Fact]
-    public async Task Full_validation_and_documentation_patterns_win_over_test_paths()
+    public async Task Full_validation_patterns_win_over_test_paths()
     {
         // Arrange
         scope.AddTestProject(ConfigTests);
         scope.Configure(
             """[{ "name": "library", "projects": [] }]""",
-            testPaths: """[{ "paths": ["docs/*", ".github/*"], "tests": ["tests/Config.Tests/Config.Tests.csproj"] }]""");
+            testPaths: """[{ "paths": [".github/*"], "tests": ["tests/Config.Tests/Config.Tests.csproj"] }]""");
 
         // Act
-        var documentation = await scope.Select(["docs/guide.md"]);
         var full = await scope.Select([".github/workflows/ci.yml"]);
 
         // Assert
-        documentation.DocumentationOnly.ShouldBeTrue();
-        documentation.Slices[0].Tests.ShouldBeEmpty();
         full.FullValidation.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_documentation_file_that_a_test_path_names_selects_only_that_rules_tests()
+    {
+        // Arrange
+        scope.AddTestProject(ConfigTests);
+        scope.Configure(
+            """[{ "name": "library", "projects": [] }]""",
+            testPaths: """[{ "paths": ["docs/OBSERVABILITY_*.md"], "tests": ["tests/Config.Tests/Config.Tests.csproj"] }]""");
+
+        // Act
+        var selection = await scope.Select(["docs/OBSERVABILITY_CATALOG.md"]);
+
+        // Assert
+        selection.FullValidation.ShouldBeFalse();
+        selection.DocumentationOnly.ShouldBeFalse();
+        selection.BuildProjects.ShouldBeEmpty();
+        var test = selection.Slices[0].Tests.ShouldHaveSingleItem();
+        test.Project.ShouldBe(ConfigTests);
+        test.SelectedBy.ShouldBe(["docs/OBSERVABILITY_CATALOG.md"]);
+    }
+
+    [Fact]
+    public async Task A_documentation_file_that_no_test_path_names_stays_documentation_only()
+    {
+        // Arrange
+        scope.AddTestProject(ConfigTests);
+        scope.Configure(
+            """[{ "name": "library", "projects": [] }]""",
+            testPaths: """[{ "paths": ["docs/OBSERVABILITY_*.md"], "tests": ["tests/Config.Tests/Config.Tests.csproj"] }]""");
+
+        // Act
+        var selection = await scope.Select(["docs/payments.md"]);
+
+        // Assert
+        selection.DocumentationOnly.ShouldBeTrue();
+        selection.BuildRequired.ShouldBeFalse();
+        selection.Slices[0].Tests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_mixed_change_selects_the_named_tests_and_the_owners_but_not_the_other_documentation()
+    {
+        // Arrange
+        scope.AddTestProject(ConfigTests);
+        scope.Configure(
+            """[{ "name": "library", "projects": [] }]""",
+            testPaths: """[{ "paths": ["docs/OBSERVABILITY_*.md"], "tests": ["tests/Config.Tests/Config.Tests.csproj"] }]""");
+
+        // Act
+        var selection = await scope.Select(["docs/OBSERVABILITY_CATALOG.md", "docs/payments.md", "src/Core/Changed.cs"]);
+
+        // Assert
+        selection.FullValidation.ShouldBeFalse();
+        selection.DocumentationOnly.ShouldBeFalse();
+        selection.BuildProjects.ShouldBe(["src/Core/Core.csproj", "src/Dependent/Dependent.csproj"]);
+        SliceTests.Of(selection, "library").ShouldBe([ConfigTests, CoreTests]);
+        selection.Slices[0].Tests.Where(static test => test.Project == ConfigTests).ShouldHaveSingleItem().SelectedBy.ShouldBe(["docs/OBSERVABILITY_CATALOG.md"]);
     }
 
     [Fact]

@@ -12,6 +12,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Scheduling\SharedKernel.Scheduling.csproj" />
     </ItemGroup>
 
     <ItemGroup>

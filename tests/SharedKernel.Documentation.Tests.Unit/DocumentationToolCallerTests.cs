@@ -15,7 +15,9 @@ public sealed class DocumentationToolCallerTests
         "dotnet docs ",
         "generate --config <path>",
         "verify --config <path>",
-        "check --config <path>")]
+        "check --config <path>",
+        "grafana check --dashboards <folder>",
+        "grafana verify --url <address>")]
     [InlineData(
         "tools/SharedKernel.Documentation.Tool/README.md",
         "dotnet tool run docs -- ",
@@ -42,7 +44,8 @@ public sealed class DocumentationToolCallerTests
         {
             var parseResult = rootCommand.Parse(arguments);
             parseResult.Errors.ShouldBeEmpty();
-            parseResult.CommandResult.Command.Name.ShouldBe(arguments.Split(' ')[0]);
+            var words = arguments.Split(' ');
+            parseResult.CommandResult.Command.Name.ShouldBe(words[0] == "grafana" ? words[1] : words[0]);
         });
     }
 }

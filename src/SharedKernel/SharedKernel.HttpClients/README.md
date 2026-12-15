@@ -25,6 +25,10 @@ if (outcome is { Kind: HttpOutcomeKind.Conflict, ProblemCode: "already_created" 
 }
 ```
 
+`CreateRequests.Send(client, request, id, validationProblemJson, ct)` does this for a create: it sends the request, expects 201 and, when the
+answer is the 409 with the code `already_created`, sets `HttpOutcome.Location` to the request URI plus the caller-sent ID, so the caller can load
+the existing record without composing the path. Other conflicts have no location.
+
 The code is `null` when the response has none. The mapper reads it from responses with a status of 400 and above and a JSON content type,
 at most 64 KiB (for a 400, the limit of the validation problem) and no more than `HttpClient.MaxResponseContentBufferSize`, within the
 client timeout. It accepts 1 to 128 visible ASCII characters. A missing, malformed, oversized or unreadable body never changes the
@@ -90,6 +94,40 @@ public static class Example
 [JsonSerializable(typeof(ContractValidationProblemDto))]
 public partial class ClientJson : JsonSerializerContext;
 ```
+
+## Stored records: edit conflicts and repeated creates
+
+A form that edits an API record must not overwrite a change by someone else, and a form that creates a record with a caller-sent ID must
+survive a lost reply. `IStoredRecord<TRequest>`, `IUpdatableRecord<TRequest>` and `ICreatedRecord<TRequest>` are the per-entity adapter that
+your application writes (read the stored record as the form's values, compare two versions the way the API stores them, update with an
+entity tag, create); the protocol is in `RecordEdit<TRequest>` and `RepeatedCreate<TRequest>`.
+
+- `RecordEdit<TRequest>.Save` updates with the entity tag that the page loaded (`If-Match`). On a 412 it reads the record again: when the stored
+  record already equals the form, the save is a success; when it is a version this form sent earlier (the reply was lost), it updates once more with
+  the new tag; otherwise someone else changed it, nothing is stored, `ChangedByOthers` is `true` and the outcome is a conflict.
+- `RepeatedCreate<TRequest>.Submit` creates. A conflict with a location (`AlreadyExisted`) means the API already has the record: when every attempt
+  sent the same values it is a success, otherwise the stored record is read and `Status` says whether the latest values are stored
+  (`None`), not stored because only an earlier version exists (`ChangesNotSaved`), or not stored because someone else changed it (`ChangedByOthers`).
+  When the adapter is also an `IUpdatableRecord<TRequest>`, the next submit saves the changes through a `RecordEdit<TRequest>`.
+- Use one instance for each form (`RecordEdit`) or for each record identifier (`RepeatedCreate`).
+
+`CreateRequests.Send` is the create that finds the record again: a 409 whose problem code is `already_created` becomes a conflict whose
+`Location` is the request address plus the ID, which `AlreadyExisted` recognizes. `PandaBear.SharedKernel.Blazor` has the notices that
+show these states (`RepeatedCreateNotice`, `ChangedRecordNotice`).
+
+## Streamed downloads
+
+`HttpOutcomeMapper.SendStream` sends a request with `ResponseHeadersRead` and hands the success response, still unread, to a factory that
+builds the owner (a file to stream on, for example). Everything else is mapped as `Send` maps it: a 400 keeps its validation errors, a failed
+response its problem code, 404, 412 and 428 are outcomes of their own, a timeout or a transport failure is an outcome and caller cancellation is
+rethrown. An optional media type makes another type on success an `UnsupportedContentType`. The response is disposed on every path except the
+hand-over, including when the factory throws.
+
+## Upload read failures
+
+`HttpClient` reports an `IOException` from the request content as a transport failure, so a file that broke on the local disk looks like an
+unreachable server. Wrap the file stream in `UploadSourceStream` (beside `ProgressStreamContent`), and after the send fails catch the exception
+with `UploadSourceStream.TryGetReadFailure(exception, out var failure)` and rethrow `failure`.
 
 ## Package identity and availability
 

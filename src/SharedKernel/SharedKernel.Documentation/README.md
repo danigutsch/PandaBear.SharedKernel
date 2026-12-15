@@ -172,6 +172,15 @@ same generated marker, path ownership, atomic update, and check-only behavior
 as the configuration-file entry point. Keep the source metadata, its
 validation, table classifications, and displayed labels in the caller.
 
+The `data-ownership` block kind builds the same diagram from a JSON catalog, so a
+host needs no code. Its `sourcePath` names the catalog: `schemaVersion` 1, label
+maps `boundaries`, `lifecycle`, `dataClasses` and `tableRoles` keyed by
+identifier, the `services` (`id`, `label`, `boundary`, `audiences`, `state`) and
+the `stores` (`id`, `dbContext`, `database`, `owner`, `access`, `boundary`,
+`state`, `consumers`, `tables`). Every reference is checked, and an unknown
+boundary, state, role, data class or consumer fails the run. Mermaid
+identifiers are checked when the diagram renders.
+
 ## Grafana verification
 
 `GrafanaVerification` compares typed panel observations and target sequences. Callers
@@ -181,3 +190,10 @@ query errors, and empty panels that should contain data. Provisioning checks com
 ordered target identities and original query expressions. A `GrafanaQueryObservation`
 checks expected data after query execution. Hosts own browser observation, datasource
 requests, dashboard inputs, smoke traffic, and alert requirements.
+
+`GrafanaDashboardContract.Check` validates the static contract of one dashboard JSON file: the UID equals the file name,
+the first panel is a text panel with the Purpose, Audience and Decision headings, every data panel has a description, a
+query and a unit, panel IDs are unique, queries do not group by unbounded or personal dimensions, and a `verify` key is
+`data` or `idle-ok`. `MetricNames`, `BaseMetricName` and `Targets` let a caller compare the metrics a dashboard queries
+with its own metric catalog. The `docs grafana check` and `docs grafana verify` commands of the documentation tool run the
+contract and the datasource-proxy query verification.

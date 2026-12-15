@@ -3,14 +3,16 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Branding</PackageId>
-        <Description>Reusable branding settings contracts, validation, and HTTP client primitives.</Description>
+        <Description>Reusable branding settings contracts, validation, revisioned management and source contracts, integration events, projection rules and HTTP clients.</Description>
         <RootNamespace>SharedKernel.Branding</RootNamespace>
         <PackageTags>branding;settings;validation;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.HttpClients\SharedKernel.HttpClients.csproj" />
         <ProjectReference Include="..\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />
+        <ProjectReference Include="..\SharedKernel.Messaging.IntegrationEvents\SharedKernel.Messaging.IntegrationEvents.csproj" />
         <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
     </ItemGroup>
 

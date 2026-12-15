@@ -57,6 +57,7 @@ public sealed class K6LoadGeneratorTests
         exitCode.ShouldBe(0);
         var arguments = runner.Runs.ShouldHaveSingleItem().StartInfo.ArgumentList.ToArray();
         arguments[4].ShouldMatch(@"\Asharedkernel-k6-[0-9a-f]{32}\z");
+        var libraryMount = arguments.Where(static argument => argument.EndsWith(",target=/k6lib,readonly", StringComparison.Ordinal)).ShouldHaveSingleItem();
         arguments.ShouldBe(
         [
             "run",
@@ -69,6 +70,8 @@ public sealed class K6LoadGeneratorTests
             "type=bind,source=" + run.ScriptDirectory + ",target=/k6,readonly",
             "--mount",
             "type=bind,source=" + run.RunDirectory + ",target=/results",
+            "--mount",
+            libraryMount,
             "-w",
             "/k6",
             Image,
@@ -87,6 +90,27 @@ public sealed class K6LoadGeneratorTests
         runner.Runs[0].StartInfo.Environment.ContainsKey("GH_TOKEN").ShouldBeFalse();
         runner.Runs[0].StartInfo.Environment.ContainsKey("GITHUB_TOKEN").ShouldBeFalse();
         runner.Runs[0].StartInfo.Environment.ContainsKey("FORGEJO_TOKEN").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_container_run_mounts_the_helper_library_read_only()
+    {
+        // Arrange
+        using var workspace = new K6RunWorkspace();
+        var runner = ScriptedProcessRunner.AnswersInOrder(K6RunWorkspace.WritesSummary(0));
+        var run = workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman");
+
+        // Act
+        _ = await new K6LoadGenerator(runner).Run(run, TestContext.Current.CancellationToken);
+
+        // Assert
+        var mount = runner.Runs.ShouldHaveSingleItem().StartInfo.ArgumentList
+            .Where(static argument => argument.EndsWith(",target=/k6lib,readonly", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        var library = mount["type=bind,source=".Length..^",target=/k6lib,readonly".Length];
+        File.Exists(Path.Combine(library, "auth.js")).ShouldBeTrue();
+        File.Exists(Path.Combine(library, "summary.js")).ShouldBeTrue();
+        var profiles = await File.ReadAllTextAsync(Path.Combine(library, "profiles.js"), TestContext.Current.CancellationToken);
+        profiles.ShouldContain("export function selectProfile", StringComparison.Ordinal);
     }
 
     [Fact]

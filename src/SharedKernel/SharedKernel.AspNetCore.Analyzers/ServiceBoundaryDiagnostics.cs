@@ -27,7 +27,8 @@ internal static class ServiceBoundaryDiagnostics
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "Services listed in ServiceBoundaries.txt communicate through integration events, explicitly approved gRPC, or in-process modules instead of ordinary service-to-service HTTP. The rule reports nothing without a catalog.",
-        helpLinkUri: HelpLink + "#skaspnet002");
+        helpLinkUri: HelpLink + "#skaspnet002",
+        customTags: WellKnownDiagnosticTags.NotConfigurable);
 
     /// <summary>Reports a catalog row that cannot be used.</summary>
     public static readonly DiagnosticDescriptor CatalogRule = new(
@@ -38,5 +39,6 @@ internal static class ServiceBoundaryDiagnostics
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "Every row of ServiceBoundaries.txt must be well formed and unambiguous. The service-boundary rule reports nothing while the catalog is invalid.",
-        helpLinkUri: HelpLink + "#skaspnet003");
+        helpLinkUri: HelpLink + "#skaspnet003",
+        customTags: WellKnownDiagnosticTags.NotConfigurable);
 }

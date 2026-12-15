@@ -156,3 +156,18 @@ static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowService
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowServiceCollectionExtensions.AddDocumentWorkflowStorage<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage.operator !=(SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage? right) -> bool
 static SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage.operator ==(SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage? left, SharedKernel.DocumentWorkflow.EntityFrameworkCore.PersistedDocumentLineage? right) -> bool
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactReader<TContext>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactReader<TContext>.DocumentArtifactReader(TContext! context) -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactReader<TContext>.Read(System.Guid revisionId, System.Linq.IQueryable<SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRecord!>! eligibleRevisions, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<byte[]?>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactReader<TContext>.ReadFinalized(System.Guid revisionId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<byte[]?>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactStore<TContext>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactStore<TContext>.DocumentArtifactStore(TContext! context) -> void
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentArtifactStore<TContext>.Write(SharedKernel.DocumentWorkflow.DocumentArtifactWrite! artifact, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<string!>>
+SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowMigrationBuilderExtensions
+const SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowSchema.ActiveFinalizedColumn = "ActiveFinalized" -> string!
+const SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowSchema.ActiveFinalizedConstraint = "UQ_revisions_ActiveFinalizedLineage" -> string!
+const SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowSchema.ArtifactBodiesTable = "artifact_bodies" -> string!
+const SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowSchema.ArtifactBodyContentColumn = "Content" -> string!
+const SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowSchema.ArtifactBodyRevisionIdColumn = "RevisionId" -> string!
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowMigrationBuilderExtensions.AddSingleActiveFinalizedRevision(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder) -> Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder!
+static SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentWorkflowMigrationBuilderExtensions.DropSingleActiveFinalizedRevision(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder) -> Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder!

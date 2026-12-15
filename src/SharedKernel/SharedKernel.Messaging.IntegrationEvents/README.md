@@ -12,6 +12,15 @@ The core contracts do not reference CloudEvents or transport SDK types.
 
 Define typed `IIntegrationEvent` contracts and `IIntegrationEventHandler<TIntegrationEvent>` implementations. Register contracts/consumers with explicit event type names and `JsonTypeInfo<T>` using the service collection extensions. Enqueue through the outbox interfaces; provider persistence and host composition remain separate packages.
 
+## Payload limits
+
+`services.LimitIntegrationEventPayloads(new IntegrationEventPayloadLimits(65536).For<LargeEvent>(8192))` wraps the registered
+`IIntegrationEventSerializer` (register it first, for example through the generated registration) in a
+`LimitedIntegrationEventSerializer`. A payload whose UTF-8 size is over the limit of its contract (the default for
+contracts without their own) throws `InvalidOperationException` that names the event type and never the payload, so an
+oversized event fails where it is created and never reaches the outbox. A limit on one field of a contract, such as the
+bytes of an embedded image, stays with the contract's own validation.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Messaging.IntegrationEvents`. C# namespace: `SharedKernel.Messaging.IntegrationEvents`. Assembly/project identity: `SharedKernel.Messaging.IntegrationEvents`.

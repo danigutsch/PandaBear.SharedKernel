@@ -160,3 +160,12 @@ ASP.NET Core 11. Assert on the exception, not on a 500.
 It records `EvictionObserved`, the last `EvictionTag`, and `EvictionCancellationToken` before
 throwing an optional `EvictionException`. Reads always miss and writes do nothing; it does not
 simulate a functioning cache. Create a separate instance for each independently running scenario.
+
+## Observing a request's lifetime
+
+`RequestLifetimeProbe` watches the requests whose path ends with a suffix: it counts the body bytes the application read and
+the largest read it requested, and exposes `Started`, `Aborted` and `Finished` tasks, the response `StatusCode` and
+`DisconnectObserved`. `WaitForBytes(count)` completes once that many bytes arrived and fails with `InvalidOperationException`
+when the request finished first. `RequestProbeStartupFilter.Register(services, probe)` places the probe before the
+application's pipeline, so it sees what the endpoint's own middleware sees. Use it with the raw upload clients of
+`SharedKernel.Testing.Http` to assert that a body stops being read after a rejection or a disconnect.

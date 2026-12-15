@@ -46,3 +46,4 @@ override SharedKernel.AspNetCore.Authentication.ApiBearerScheme.GetHashCode() ->
 override SharedKernel.AspNetCore.Authentication.ApiBearerScheme.ToString() -> string!
 static SharedKernel.AspNetCore.Authentication.ApiBearerScheme.operator !=(SharedKernel.AspNetCore.Authentication.ApiBearerScheme? left, SharedKernel.AspNetCore.Authentication.ApiBearerScheme? right) -> bool
 static SharedKernel.AspNetCore.Authentication.ApiBearerScheme.operator ==(SharedKernel.AspNetCore.Authentication.ApiBearerScheme? left, SharedKernel.AspNetCore.Authentication.ApiBearerScheme? right) -> bool
+static SharedKernel.AspNetCore.Authentication.AuthorizationPolicyBuilderExtensions.AddPermissionPolicies(this Microsoft.AspNetCore.Authorization.AuthorizationBuilder! builder, System.Collections.Generic.IEnumerable<string!>! permissions, string? authenticationScheme = null) -> Microsoft.AspNetCore.Authorization.AuthorizationBuilder!

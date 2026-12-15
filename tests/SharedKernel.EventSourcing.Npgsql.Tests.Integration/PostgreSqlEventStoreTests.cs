@@ -11,7 +11,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var streamId = StreamId.From("catalog-tour-test-1");
         var events = new TestEvent[]
         {
@@ -52,7 +52,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var streamId = StreamId.From("catalog-tour-recorded-at");
 
         // Act
@@ -73,7 +73,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var streamId = StreamId.From("catalog-tour-test-2");
         await store.Append(
             streamId,
@@ -101,7 +101,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var streamId = StreamId.From("catalog-tour-concurrent");
 
         // Act
@@ -125,7 +125,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var streamId = StreamId.From("catalog-tour-any-concurrent");
 
         // Act
@@ -150,7 +150,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var streamId = StreamId.From("catalog-tour-empty-conflict");
 
         // Act
@@ -170,7 +170,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var firstStreamId = StreamId.From("catalog-tour-global-1");
         var secondStreamId = StreamId.From("catalog-tour-global-2");
         await store.Append(
@@ -204,7 +204,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
 
         // Act
         var appendTasks = Enumerable.Range(1, 10)

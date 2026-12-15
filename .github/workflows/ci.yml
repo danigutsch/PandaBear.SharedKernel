@@ -405,6 +405,9 @@ jobs:
       - name: Verify central package versions and explained warning suppressions
         if: needs.selection.outputs.build_required == 'true'
         run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-msbuild-overrides
+      - name: Verify protected analyzer rules stay enforced
+        if: needs.selection.outputs.build_required == 'true'
+        run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-analyzer-policy
       - name: Verify test taxonomy
         if: needs.selection.outputs.build_required == 'true'
         run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-test-taxonomy

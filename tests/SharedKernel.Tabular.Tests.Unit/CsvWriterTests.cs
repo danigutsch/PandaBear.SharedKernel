@@ -93,10 +93,10 @@ public sealed class CsvWriterTests
         var document = CsvDocument.Parse("Code,Note\nalpha,\"two\nlines\"\n\nalpha,x").ShouldBeSuccess();
 
         // Act
-        var duplicates = DuplicateRowScanner.FindDuplicateLineNumbers(document, row => row[0]);
+        var duplicates = DuplicateRowScanner.FindDuplicates(document, row => row[0]);
 
         // Assert
-        duplicates.ShouldBe([5]);
+        duplicates.ShouldBe([new DuplicateRow(5, 1)]);
     }
 
     [Fact]

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Blazor.QuickGrid</PackageId>
+        <Description>Server-side paging for the ASP.NET Core QuickGrid: one page per request, a prefetched first page, the total and the re-render, with fixed failure copy.</Description>
+        <RootNamespace>SharedKernel.Blazor.QuickGrid</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>blazor;quickgrid;paging;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.QuickGrid" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../SharedKernel.Blazor/SharedKernel.Blazor.csproj" />
+        <ProjectReference Include="../SharedKernel.HttpClients/SharedKernel.HttpClients.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+        <None Include="NOTICE.ViajantesTurismo.txt" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Blazor.QuickGrid.Tests.Unit" />
+    </ItemGroup>
+
+</Project>

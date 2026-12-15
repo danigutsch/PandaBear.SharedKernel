@@ -1,7 +1,7 @@
 # Content rights and attribution
 
 `PandaBear.SharedKernel.ContentRights` records the rights and credit supplied for a work such as a photo,
-an illustration, or an excerpt. It depends on BuildingBlocks and works independently of any browser
+an illustration, or an excerpt. It depends on BuildingBlocks, Results and InputNormalization and works independently of any browser
 framework, image format, storage provider or application policy.
 
 ## Record a sourced work
@@ -140,3 +140,19 @@ address when the family and version match, including a supported jurisdiction.
 `DeclaredTermsUrl` preserves the original evidence. Unknown and conflicting
 declarations retain their wording and address with an unresolved kind. The
 application reviews publication and the source evidence for the exact image.
+
+## Credit review workflow
+
+`ContentCredit` is the reviewed credit of one content item (`SubjectId`). `ContentCredit.Record` validates and trims the
+`ContentCreditFields`; the credit then moves `Recorded` to `Approved` to `Published` with `Approve` and `Publish`, and
+`Withdraw` ends it. `Revise` returns any credit to `Recorded`, so a changed credit is reviewed again. `GetPublicCredit`
+returns the `PublicContentCredit` only while the credit is published. Each failure is a `Result` with a stable code
+(`content_credit_not_awaiting_approval`, `content_credit_not_approved`, `content_credit_withdrawn`).
+
+`ContentCreditReviewService` runs the workflow over two application-owned ports: `IContentCreditStore` (credit,
+audit records, published lookup; the store owns the version, optimistic concurrency and the transaction that saves a credit
+with its audit record) and `IContentCreditSubjects` (does the content item exist). Every change creates a
+`ContentCreditAuditRecord` of the operation, the actor and the time; the actor is validated with
+`BoundedIdentifier` (1 to 256 characters, no surrounding white space, no control or format characters). Changing a recorded
+credit needs a predicate over the version the administrator read, so a stale edit is a conflict; withdrawal keeps the audit.
+One administrator can complete every step.

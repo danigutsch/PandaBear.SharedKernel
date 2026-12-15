@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Branding.AspNetCore</PackageId>
+        <Description>ASP.NET Core endpoints for revisioned branding settings: cached public reads, conditional management writes and content-addressed logo upload.</Description>
+        <RootNamespace>SharedKernel.Branding.AspNetCore</RootNamespace>
+        <PackageTags>branding;aspnetcore;minimal-api;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Microsoft.AspNetCore.Builder" />
+        <Using Include="Microsoft.AspNetCore.Http" />
+        <Using Include="Microsoft.AspNetCore.Routing" />
+        <Using Include="Microsoft.Extensions.Configuration" />
+        <Using Include="Microsoft.Extensions.DependencyInjection" />
+        <Using Include="Microsoft.Extensions.Logging" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.ApiVersioning.AspNetCore\SharedKernel.ApiVersioning.AspNetCore.csproj" />
+        <ProjectReference Include="..\SharedKernel.AspNetCore\SharedKernel.AspNetCore.csproj" />
+        <ProjectReference Include="..\SharedKernel.AspNetCore.RateLimiting\SharedKernel.AspNetCore.RateLimiting.csproj" />
+        <ProjectReference Include="..\SharedKernel.Branding\SharedKernel.Branding.csproj" />
+        <ProjectReference Include="..\SharedKernel.BuildingBlocks\SharedKernel.BuildingBlocks.csproj" />
+        <ProjectReference Include="..\SharedKernel.HttpCaching.AspNetCore\SharedKernel.HttpCaching.AspNetCore.csproj" />
+        <ProjectReference Include="..\SharedKernel.ImageIntake\SharedKernel.ImageIntake.csproj" />
+        <ProjectReference Include="..\SharedKernel.ImageProcessing\SharedKernel.ImageProcessing.csproj" />
+        <ProjectReference Include="..\SharedKernel.MalwareScanning\SharedKernel.MalwareScanning.csproj" />
+        <ProjectReference Include="..\SharedKernel.OpenApi\SharedKernel.OpenApi.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

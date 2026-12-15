@@ -11,7 +11,7 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var firstCheckpoint = new ProjectionCheckpoint("catalog-public-listing", 12);
         var secondCheckpoint = new ProjectionCheckpoint("catalog-public-listing", 27);
 
@@ -32,7 +32,7 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var currentCheckpoint = new ProjectionCheckpoint("catalog-public-listing", 27);
         var staleCheckpoint = new ProjectionCheckpoint("catalog-public-listing", 12);
 
@@ -54,7 +54,7 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var checkpoint = new ProjectionCheckpoint(projectionName, 12);
 
         // Act
@@ -72,7 +72,7 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
         // Arrange
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
         var checkpoint = new ProjectionCheckpoint("catalog-public-listing", -1);
 
         // Act

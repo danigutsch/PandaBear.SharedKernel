@@ -739,6 +739,27 @@
       "PandaBear.SharedKernel.AuditTrail": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Branding": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.HttpClients": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Branding.EntityFrameworkCore": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[11.0.1, )",
+          "PandaBear.SharedKernel.Branding": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.EntityFrameworkCore": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.EntityFrameworkCore.Npgsql": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Scheduling": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.BuildingBlocks": {
         "type": "Project",
         "dependencies": {
@@ -814,6 +835,13 @@
         "dependencies": {
           "Npgsql": "[11.0.0, )",
           "PandaBear.SharedKernel.EntityFrameworkCore": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.HttpClients": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "PandaBear.SharedKernel.Idempotency.Abstractions": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Idempotency.Abstractions": {

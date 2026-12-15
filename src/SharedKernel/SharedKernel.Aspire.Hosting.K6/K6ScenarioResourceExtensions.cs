@@ -1,4 +1,5 @@
 using Aspire.Hosting.ApplicationModel;
+using SharedKernel.LoadTesting.K6;
 
 namespace Aspire.Hosting;
 

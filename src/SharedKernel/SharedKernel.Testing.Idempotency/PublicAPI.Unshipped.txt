@@ -1,0 +1,58 @@
+#nullable enable
+SharedKernel.Testing.Idempotency.IdempotencyStoreOperation
+SharedKernel.Testing.Idempotency.IdempotencyStoreOperation.Complete = 1 -> SharedKernel.Testing.Idempotency.IdempotencyStoreOperation
+SharedKernel.Testing.Idempotency.IdempotencyStoreOperation.Get = 3 -> SharedKernel.Testing.Idempotency.IdempotencyStoreOperation
+SharedKernel.Testing.Idempotency.IdempotencyStoreOperation.PurgeExpired = 4 -> SharedKernel.Testing.Idempotency.IdempotencyStoreOperation
+SharedKernel.Testing.Idempotency.IdempotencyStoreOperation.Remove = 5 -> SharedKernel.Testing.Idempotency.IdempotencyStoreOperation
+SharedKernel.Testing.Idempotency.IdempotencyStoreOperation.StageCompletion = 2 -> SharedKernel.Testing.Idempotency.IdempotencyStoreOperation
+SharedKernel.Testing.Idempotency.IdempotencyStoreOperation.TryStart = 0 -> SharedKernel.Testing.Idempotency.IdempotencyStoreOperation
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.CallCount(SharedKernel.Testing.Idempotency.IdempotencyStoreOperation operation) -> int
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.Calls.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Testing.Idempotency.RecordedIdempotencyCall!>!
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.CancelAlways(SharedKernel.Testing.Idempotency.IdempotencyStoreOperation operation) -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.CancelNext(SharedKernel.Testing.Idempotency.IdempotencyStoreOperation operation) -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.ClearFailures() -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.Complete(SharedKernel.Idempotency.IdempotencyOperation operation, System.DateTimeOffset completedAt, string? resultFingerprint, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.CompletedCount.get -> int
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.ConflictNext(SharedKernel.Idempotency.IdempotencyEntryState existingState = SharedKernel.Idempotency.IdempotencyEntryState.Completed) -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.ConflictWith(SharedKernel.Idempotency.IdempotencyEntry! entry) -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.Entries.get -> System.Collections.Generic.IReadOnlyCollection<SharedKernel.Idempotency.IdempotencyEntry!>!
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.FailAlways(SharedKernel.Testing.Idempotency.IdempotencyStoreOperation operation, System.Exception! exception) -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.FailNext(SharedKernel.Testing.Idempotency.IdempotencyStoreOperation operation, System.Exception! exception) -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.Find(SharedKernel.Idempotency.IdempotencyOperation operation) -> SharedKernel.Idempotency.IdempotencyEntry?
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.Get(SharedKernel.Idempotency.IdempotencyOperation operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyEntry?>
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.InMemoryIdempotencyStore() -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.PurgeExpired(System.DateTimeOffset cutoff, string? ownerTrackedScopePrefix, System.Collections.Generic.IReadOnlyCollection<string!>! heldRetentionOwners, int batchSize, System.Func<System.Collections.Generic.IReadOnlyCollection<string!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlySet<string!>!>>! guard, System.Threading.CancellationToken ct, string? scopePrefix = null) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyRetentionPurgeResult!>
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.PurgeExpired(System.DateTimeOffset cutoff, string? ownerTrackedScopePrefix, System.Collections.Generic.IReadOnlyCollection<string!>! heldRetentionOwners, int batchSize, System.Threading.CancellationToken ct, string? scopePrefix = null) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyRetentionPurgeResult!>
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.PurgeExpiredReporting(System.DateTimeOffset cutoff, string? ownerTrackedScopePrefix, System.Collections.Generic.IReadOnlyCollection<string!>! heldRetentionOwners, int batchSize, System.Func<System.Collections.Generic.IReadOnlyList<SharedKernel.Idempotency.IdempotencyPurgedEntry!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! report, System.Threading.CancellationToken ct, string? scopePrefix = null, System.Func<System.Collections.Generic.IReadOnlyCollection<string!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlySet<string!>!>>? guard = null) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyRetentionPurgeResult!>
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.PurgeExpiredThrough(System.DateTimeOffset cutoff, string? ownerTrackedScopePrefix, System.Collections.Generic.IReadOnlyCollection<string!>! heldRetentionOwners, int batchSize, System.Threading.CancellationToken ct, string? scopePrefix = null, System.Func<System.Collections.Generic.IReadOnlyCollection<string!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlySet<string!>!>>? guard = null) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyRetentionPurgeResult!>
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.PurgeExpiredThroughReporting(System.DateTimeOffset cutoff, string? ownerTrackedScopePrefix, System.Collections.Generic.IReadOnlyCollection<string!>! heldRetentionOwners, int batchSize, System.Func<System.Collections.Generic.IReadOnlyList<SharedKernel.Idempotency.IdempotencyPurgedEntry!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! report, System.Threading.CancellationToken ct, string? scopePrefix = null, System.Func<System.Collections.Generic.IReadOnlyCollection<string!>!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlySet<string!>!>>? guard = null) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyRetentionPurgeResult!>
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.Remove(SharedKernel.Idempotency.IdempotencyOperation operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.Seed(SharedKernel.Idempotency.IdempotencyEntry! entry) -> void
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.StageCompletion(SharedKernel.Idempotency.IdempotencyOperation operation, System.DateTimeOffset completedAt, string? resultFingerprint, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.TryStart(SharedKernel.Idempotency.IdempotencyOperation operation, System.DateTimeOffset startedAt, System.TimeSpan? lockDuration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyStartResult!>
+SharedKernel.Testing.Idempotency.InMemoryIdempotencyStore.TryStart(SharedKernel.Idempotency.IdempotencyOperation operation, System.DateTimeOffset startedAt, System.TimeSpan? lockDuration, string? retentionOwner, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Idempotency.IdempotencyStartResult!>
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.<Clone>$() -> SharedKernel.Testing.Idempotency.RecordedIdempotencyCall!
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.At.get -> System.DateTimeOffset?
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.At.init -> void
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.CancellationToken.get -> System.Threading.CancellationToken
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.CancellationToken.init -> void
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.Deconstruct(out SharedKernel.Testing.Idempotency.IdempotencyStoreOperation Kind, out SharedKernel.Idempotency.IdempotencyOperation? Operation, out System.DateTimeOffset? At, out System.TimeSpan? LockDuration, out string? RetentionOwner, out string? ResultFingerprint, out System.Threading.CancellationToken CancellationToken) -> void
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.Equals(SharedKernel.Testing.Idempotency.RecordedIdempotencyCall? other) -> bool
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.Kind.get -> SharedKernel.Testing.Idempotency.IdempotencyStoreOperation
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.Kind.init -> void
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.LockDuration.get -> System.TimeSpan?
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.LockDuration.init -> void
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.Operation.get -> SharedKernel.Idempotency.IdempotencyOperation?
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.Operation.init -> void
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.RecordedIdempotencyCall(SharedKernel.Testing.Idempotency.IdempotencyStoreOperation Kind, SharedKernel.Idempotency.IdempotencyOperation? Operation, System.DateTimeOffset? At, System.TimeSpan? LockDuration, string? RetentionOwner, string? ResultFingerprint, System.Threading.CancellationToken CancellationToken) -> void
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.ResultFingerprint.get -> string?
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.ResultFingerprint.init -> void
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.RetentionOwner.get -> string?
+SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.RetentionOwner.init -> void
+override SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.Equals(object? obj) -> bool
+override SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.GetHashCode() -> int
+override SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.ToString() -> string!
+static SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.operator !=(SharedKernel.Testing.Idempotency.RecordedIdempotencyCall? left, SharedKernel.Testing.Idempotency.RecordedIdempotencyCall? right) -> bool
+static SharedKernel.Testing.Idempotency.RecordedIdempotencyCall.operator ==(SharedKernel.Testing.Idempotency.RecordedIdempotencyCall? left, SharedKernel.Testing.Idempotency.RecordedIdempotencyCall? right) -> bool
