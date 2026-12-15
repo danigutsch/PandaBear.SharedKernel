@@ -90,6 +90,7 @@ internal static class RecoveryCommand
         }
 
         new CustodyOptions().Attach(root, custodyTools ?? SiteStoreTools.System);
+        root.Directives.Add(new DiagramDirective());
         return root;
     }
 }
