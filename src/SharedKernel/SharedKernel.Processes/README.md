@@ -5,7 +5,7 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Child process execution and executable resolution for hosts that start other programs, such as command-line tools.
-Targets .NET 10, has no package dependencies, and is trimming- and NativeAOT-compatible.
+Targets the repository's .NET version, has no package dependencies, and is trimming- and NativeAOT-compatible.
 
 ```csharp
 using System.Diagnostics;

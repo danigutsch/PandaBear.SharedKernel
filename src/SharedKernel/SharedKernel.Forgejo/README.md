@@ -6,8 +6,8 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Forgejo API access for command-line tools and their engines, mirroring `PandaBear.SharedKernel.GitHub`: one place that
 knows where the token comes from, keeps it away from child processes, and sets the headers and base address of the
-REST API of a Forgejo instance. Targets .NET 10, references only `PandaBear.SharedKernel.Processes`, and is trimming-
-and NativeAOT-compatible.
+REST API of a Forgejo instance. Targets the repository's .NET version, references only
+`PandaBear.SharedKernel.Processes`, and is trimming- and NativeAOT-compatible.
 
 ```csharp
 using System.Net.Http.Headers;

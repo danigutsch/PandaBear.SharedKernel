@@ -6,7 +6,7 @@ Run the complete tests with `dotnet test --solution SharedKernel.slnx -c Release
 
 Run `dotnet format SharedKernel.slnx --verify-no-changes --no-restore`, then `dotnet run --project tools/SharedKernel.Documentation.Tool -c Release -- verify --config docs/architecture/generated-diagrams.json`, `dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release -- verify-links --root .`, which checks the local links, anchors, and issue references of the documentation files that the `links` section of `.config/sharedkernel-repo.json` selects, and `dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release -- verify-references --root .`, which fails when a tracked text file that the `references` section selects references an issue or pull request. Repository files state durable facts instead of citing issues or pull requests; an exclusion names the files and the reason, and only files whose content is the input or output of a feature that reads or writes issue references, or vendored files, qualify. Hosted quality checks validate formatting, generated diagram drift, documentation links, and issue references on clean checkouts, and lint Markdown with the pinned `DavidAnson/markdownlint-cli2-action` and `.markdownlint-cli2.jsonc`. Where Node is installed, `npx markdownlint-cli2@0.22.1` (the version that action bundles) with the globs of the workflow's Lint Markdown step runs the same lint locally. Repository validation selects complete test projects; nightly runs cover all projects. Package CI builds immutable artifacts on Linux and consumes those same hashed packages on Windows, including NativeAOT.
 
-Use file-scoped namespaces, nullable references, four spaces, one top-level type per new file, and XML documentation on public APIs. Do not append `Async` to methods. Declare extension members as classic static extension methods: a C# `extension(...)` block compiles to a nested type, which CA1034 reports in a public class, and CA1034 stays a warning. A block is for a member that a classic method cannot express, such as an extension property, in a class that is not public, as the call proxy generator emits. Declare a method that returns another call's task `async` and await it (`SKSTYLE021`); a method that returns the task directly is missing from stack traces, throws synchronously, and leaves its `using` and `try` scopes early. Grant `InternalsVisibleTo` only to test assemblies (`SKSTYLE030`); see [package development](package-development.md#internal-visibility) for how two projects share code instead. Preserve warnings-as-errors, vulnerability auditing, public API validation, authorization, validation, privacy, and meaningful regressions. Prove actionable behavior gaps with failing tests before production changes. Prefer existing .NET tools and platform APIs; review any new dependency, including transitives.
+Use file-scoped namespaces, nullable references, four spaces, one top-level type per new file, and XML documentation on public APIs. Do not append `Async` to methods. Declare extension members as classic static extension methods: a C# `extension(...)` block compiles to a nested type, which CA1034 reports in a public class, and CA1034 stays a warning. A block is for a member that a classic method cannot express, such as an extension property, in a class that is not public, as the call proxy generator emits. Declare a method that returns another call's task `async` and await it (`SKSTYLE021`); a method that returns the task directly is missing from stack traces, throws synchronously, and leaves its `using` and `try` scopes early. Grant `InternalsVisibleTo` only to test assemblies (`SKSTYLE030`); the repository `.editorconfig` also allows the shared test-service host and the recovery test support, which are test infrastructure that is never packed. See [package development](package-development.md#internal-visibility) for that exception and for how two projects share code instead. Preserve warnings-as-errors, vulnerability auditing, public API validation, authorization, validation, privacy, and meaningful regressions. Prove actionable behavior gaps with failing tests before production changes. Prefer existing .NET tools and platform APIs; review any new dependency, including transitives.
 
 The [production C# metrics policy](ci/code-metrics.md) describes the repository quality gate, baseline by project role, and advisory cohesion review.
 
@@ -43,7 +43,7 @@ The assemblies stay separate. Each fixture starts nothing until a test needs its
   it when its tests end. A test that needs no service starts no container, so a complete local run starts one instance per
   assembly that needs one, including an isolated database server for each standalone Umami or Forgejo fixture.
 
-CI shares one instance of each instead. `.config/sharedkernel-ci.json` lists the six projects in the `services` slice and
+CI shares one instance of each instead. `.config/sharedkernel-ci.json` lists the test projects of the `services` slice and
 gives it a `service`: the project `tests/SharedKernel.TestServices.Host`, which composes every service with its helper.
 `dotnet ci run --slice services` starts that host after the build. The tool looks up the selected projects in `service.projectVariables` and passes the union of their output names to the host.
 The host starts the required services. Umami creates the website `site` through `AddWebsite`. The Forgejo fixture captures a private Git repository and restores it into a second Forgejo instance. Its test process reads the blob through the protected API using the temporary credential passed by the host.
@@ -52,7 +52,7 @@ selected projects request, and the tool hands each value to the test run alone t
 tests the tool closes the host's standard input, which makes the host remove its containers. The host's output is in
 `service-services.stdout.log` and `service-services.stderr.log` beside the other logs of the slice's evidence, and no value
 is in a log. The [CI tool README](../tools/SharedKernel.CI.Tool/README.md#services) describes the protocol. Parallel test
-modules stay enabled, so the six assemblies can use the shared services concurrently.
+modules stay enabled, so the slice's assemblies can use the shared services concurrently.
 
 The PostgreSQL and Redis servers must start, or the host exits 1 without a ready file and the slice fails before its tests. Umami
 must not hold back the tests that need only PostgreSQL: when it does not start within five minutes, or its website cannot
@@ -71,7 +71,7 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run --slice servic
 builds the slice, runs the host, runs the selected test projects with the values, and stops the host. The evidence is in
 `TestResults/selection/execution-services`. A change under `tests/SharedKernel.TestServices.Host` selects every project in the services slice
 through `selection.testPaths`, because only `SharedKernel.Npgsql.Tests` references the host. So does a change to
-`ServiceHost.cs` or `ServiceConfiguration.cs` of the CI tool, which also selects the tests of the tool, because only a run
+`ServiceHost.cs` or `ServiceConfiguration.cs` in `src/SharedKernel/SharedKernel.CI`, which also selects the CI tests, because only a run
 through the real tool and host proves the start, the hand-over, and the stop of the services.
 
 A new shared service follows the same pattern: a helper with a borrow-or-start fixture that reads one variable, the
@@ -199,7 +199,8 @@ changing their modes can skip these three jobs when selection proves the compari
 source builds, and repository quality checks still run. Each candidate build uses a complete checkout. Repository quality runs
 the governed literal check (`--explicit only`) against every library. The test projects that borrow a shared service share the
 `services` slice, which runs one instance of every shared test service for all of them (see [Shared test services](#shared-test-services));
-the `library` slice runs every other selected test project. Linux and Windows consume the same candidate bytes
+the `browser` slice runs the test projects that need a Playwright browser, which it installs first; the `library` slice runs
+every other selected test project. Linux and Windows consume the same candidate bytes
 in parallel. Repository quality runs on every validation. A documentation-only PR skips candidates, tests,
 and full-solution bootstrap and formatting while every tracked build file is inert. Repository quality then builds only the
 documentation and repository tools, checks generated-document drift and documentation links, and lints Markdown. Package READMEs, scripts, and uncertain inputs select

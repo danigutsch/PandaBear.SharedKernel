@@ -64,11 +64,8 @@ member remains diagnostic.
 
 Image text generation enforces the finite `MaxImageBytes` budget before base64 encoding or HTTP
 submission. The default is 5 MiB; hosts can configure their own positive limit and retain ownership
-of the input stream. Successful branding-save responses are limited to the smaller of 1 MiB and
-`HttpClient.MaxResponseContentBufferSize`, counting actual streamed bytes before JSON parsing.
-Both boundaries preserve caller cancellation and existing body-timeout behavior. See the
-[AI contract](../src/SharedKernel/SharedKernel.AI/README.md) and
-[branding contract](../src/SharedKernel/SharedKernel.Branding/README.md).
+of the input stream. The boundary preserves caller cancellation and existing body-timeout behavior.
+See the [AI contract](../src/SharedKernel/SharedKernel.AI/README.md).
 
 ## Supply chain
 

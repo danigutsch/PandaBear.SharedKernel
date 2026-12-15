@@ -71,8 +71,8 @@ The sections are inside one `div` (with `lang` when `TextLanguage` is set). For 
     them alone, without an empty column. Each image is a `figure` whose `figcaption` holds its `ImageCaption`, then its `ImageCredit`,
     and is left out when it has neither.
 
-Only a section's images take a caption or a credit. The background, the person's photo and the decorative video poster go through
-`Image` alone and never show one.
+Only a section's images take a caption. The background, the person's photo and the decorative video poster show no caption, but
+each shows its `ImageCredit`: the `Band`'s image credit, the `Byline`'s photo credit and the `VideoLink`'s poster credit.
 
 A section with nothing left to show (every part empty or left out) renders nothing, not even its band.
 

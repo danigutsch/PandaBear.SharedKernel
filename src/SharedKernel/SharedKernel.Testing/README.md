@@ -72,9 +72,9 @@ Use `SerialTestJustificationAttribute` on xUnit collection definitions that disa
 
 ## Streams for cancellation and disposal tests
 
-Every stream below except `GatedCountingReadStream` and `DisposalTrackingStream` is non-seekable and read-only. Signals are tasks
-completed with `RunContinuationsAsynchronously`, so a test awaits them instead of sleeping; give each wait a bounded timeout only as a
-failure guard.
+Every stream below except `GatedCountingReadStream`, `DisposalTrackingStream` and a `TrackingReadStream` created with
+`seekable: true` is non-seekable and read-only. Signals are tasks completed with `RunContinuationsAsynchronously`, so a test awaits
+them instead of sleeping; give each wait a bounded timeout only as a failure guard.
 
 | Stream | Behaviour | Observe |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ failure guard.
 | `GatedChunkReadStream(content, chunkSize)` | Serves at most `chunkSize` bytes per read and holds every read until `ReleaseRead()` (one read) or `ReleaseAll()`. | `WaitForPendingRead(ct)`, `BytesRead`, `ReadCount`, `LargestRequestedRead`, `IsDisposed` |
 | `GatedCountingReadStream(content)` | Seekable; holds reads until a single `Release()`. | `ReadStarted`, `BytesRead` |
 | `ThrowingReadStream(prefix, exception)` | Serves `prefix`, then every read throws `exception` (asynchronous reads return a faulted task). | `ReadCount`, `BytesRead`, `IsDisposed` |
-| `TrackingReadStream(content, seekable)` | Serves `content`, at most `MaxBytesPerRead` bytes per read. | `ReadCount`, `BytesRead`, `IsDisposed` |
+| `TrackingReadStream(content, seekable)` | Serves `content`, at most `MaxBytesPerRead` bytes per read; non-seekable by default, seekable (length and position included) with `seekable: true`. | `ReadCount`, `BytesRead`, `IsDisposed` |
 | `ReadObservingStream(inner.ReadAsync, observeRead)` | Delegates asynchronous reads to a borrowed stream and leaves it open on disposal. | The requested and returned size of each successful read. |
 | `DisposalTrackingStream(inner)` | Delegates to `inner` and disposes it the same way (synchronously or asynchronously). | `IsDisposed`, `Disposed`, `DisposeCount`, `AsyncDisposeCount`, `InnerStream` |
 

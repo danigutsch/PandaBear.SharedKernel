@@ -162,7 +162,7 @@ already owns its kind; add a package only when a new kind needs a dependency tha
 
 | Package | Owns | May depend on |
 | --- | --- | --- |
-| `SharedKernel.Testing` | Traits, environment scopes, temporary directories, stream and executable doubles, file-system and platform probes | Test framework only |
+| `SharedKernel.Testing` | Traits, environment scopes, temporary directories, stream and executable doubles, file-system and platform probes | `SharedKernel.CodeAnalysis`, `SharedKernel.Processes`, its call proxy source generator; no test framework |
 | `SharedKernel.Testing.Assertions` | `Should*` assertions for xUnit, `Result` and entity identity | `SharedKernel.Results` |
 | `SharedKernel.Testing.Xunit` | Typed trait attributes (`TestScope`, `TestHost`, `TestFocus`, `TestPriority`, `TestArea`, `TestSurface`), named conditional test attributes (`LinuxFact`, `UnixFact`, ...), `TestOutputLoggerProvider` | `SharedKernel.Testing`, xUnit |
 | `SharedKernel.Testing.Http` | Assertions on HTTP responses and problem details, delegate handler, tracking content | `SharedKernel.Testing.Assertions` |
@@ -173,12 +173,13 @@ already owns its kind; add a package only when a new kind needs a dependency tha
 | `SharedKernel.Testing.MalwareScanning` | Clean, infected, throwing, blocking, and recording `IMalwareScanner` fakes | `SharedKernel.MalwareScanning` |
 | `SharedKernel.Testing.AspNetCore` | Web application factory helpers, form-file, browser-file and throwing-cache fakes | ASP.NET Core testing, `SharedKernel.Testing.Xunit` |
 | `SharedKernel.Testing.Web` | bUnit element assertions | bUnit |
-| `SharedKernel.Testing.Playwright` | Playwright assertions, `ChromiumFact` and `ChromiumTheory` | Playwright |
+| `SharedKernel.Testing.Playwright` | Playwright assertions, `ChromiumFact` and `ChromiumTheory` | Playwright, `SharedKernel.Testing.AspNetCore` |
 | `SharedKernel.Testing.Domain` | Domain event dispatcher and dispatch handler fakes | `SharedKernel.Domain` |
 | `SharedKernel.Testing.Mediator` | Reference mediator test dispatcher | `SharedKernel.Mediator.Abstractions` |
 | `SharedKernel.Testing.Messaging` | Event envelope publisher and integration event handler fakes | `SharedKernel.Messaging`, `SharedKernel.Messaging.IntegrationEvents` |
 | `SharedKernel.Testing.ObjectStorage` | In-memory object store with call recording and failure injection | `SharedKernel.ObjectStorage` |
-| `SharedKernel.Testing.Data` and `SharedKernel.Testing.Snapshots` | Deterministic data and snapshot text helpers | No SharedKernel package |
+| `SharedKernel.Testing.Data` | Deterministic data helpers | No SharedKernel package |
+| `SharedKernel.Testing.Snapshots` | Snapshot text helpers | `SharedKernel.IO` |
 | `SharedKernel.Testing.Roslyn` | Compilation, analyzer, generator, and code fix test harnesses | Roslyn, Roslyn Workspaces |
 | `SharedKernel.Testing.Analyzers` and `SharedKernel.Testing.CodeFixes` | Analyzers and code fixes for test conventions | Roslyn; code fixes depend on the analyzers |
 | `SharedKernel.IntegrationTesting` | Aspire and PostgreSQL integration-test helpers | Aspire testing, `SharedKernel.Testing.Xunit` |

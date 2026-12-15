@@ -1,6 +1,6 @@
 # PandaBear.SharedKernel.IO
 
-A dependency-free bounded seekable lease for multi-pass uploads and imports. Targets .NET 10.
+A dependency-free bounded seekable lease for multi-pass uploads and imports. Targets the repository's .NET version.
 
 ```csharp
 using SharedKernel.IO;

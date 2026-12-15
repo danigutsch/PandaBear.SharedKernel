@@ -16,5 +16,5 @@ Instructions for `tests/SharedKernel.OpenApi.Tests.Component/`.
 
 ## References
 
-- `tests/AGENTS.md`
+- `docs/TEST_GUIDELINES.md`
 - `src/SharedKernel/SharedKernel.OpenApi/AGENTS.md`

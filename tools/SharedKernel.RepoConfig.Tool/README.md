@@ -125,11 +125,12 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `dependency verify-license-exceptions` | Verifies the configured license exceptions; see [License exceptions](#license-exceptions). |
 | `verify-devcontainer` | Starts the dev container of the root, runs each `--exec` command in it, and removes it; see [Dev container validation](#dev-container-validation). |
 
-`github` commands, `baseline apply`, `automation publish-result`, and `dependency submit` preview their changes unless
+`github` commands other than the read-only `verify-environment-protection`, `baseline apply`,
+`automation publish-result`, and `dependency submit` preview their changes unless
 `--force` is given. Lines that describe previewed changes start with `preview:`. The `publish-result`
 preview names the repository, base SHA, branch, and changed paths; the `dependency submit` preview names
 the snapshot, its size, and the endpoint. Every command except `verify-podman-dns`, `run-isolated-podman`,
-`run-with-budget`, and `github link-subissue` takes `--root <path>`,
+`run-with-budget`, `github link-subissue`, and `github verify-environment-protection` takes `--root <path>`,
 which defaults to the current directory. A relative root resolves from the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`;
 only `init` and `new` accept a root that does not exist yet, which they create. Relative `--snapshot`, `--github-output`, `--log-directory`,
 `--devcontainer-cli`, and `verify-links` paths resolve against it. Run `dotnet repo <command> --help` for the
