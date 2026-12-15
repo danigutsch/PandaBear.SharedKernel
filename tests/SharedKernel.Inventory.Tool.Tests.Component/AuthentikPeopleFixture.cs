@@ -53,6 +53,13 @@ internal sealed class AuthentikPeopleFixture : IDisposable
     /// <summary>Runs one people command and returns its exit code and complete transcript, which is checked for secrets.</summary>
     internal async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
     {
+        var (exitCode, output, error) = await RunStreams(verb, declaration, extra, token, delegateToken);
+        return (exitCode, output + error);
+    }
+
+    /// <summary>Runs one people verb and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
+    internal async Task<(int ExitCode, string Output, string Error)> RunStreams(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
+    {
         var path = PathOf("private-authentik.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { AuthentikCommandLine.Create(openPeopleTransport: () => new DelegateHttpMessageHandler(Server.Handle), readPeopleSecret: Secret) };
@@ -66,7 +73,7 @@ internal sealed class AuthentikPeopleFixture : IDisposable
         transcript.ShouldNotContain("private-authentik", StringComparison.Ordinal);
         transcript.ShouldNotContain("SECRET-RECOVERY-TOKEN", StringComparison.Ordinal);
         transcript.ShouldNotContain(FakePeopleAuthentik.Code, StringComparison.Ordinal);
-        return (result, transcript);
+        return (result, output.ToString(), error.ToString());
 
         string? Secret(string reference)
         {

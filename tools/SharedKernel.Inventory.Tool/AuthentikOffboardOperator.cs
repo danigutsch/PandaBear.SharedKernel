@@ -23,12 +23,13 @@ internal static class AuthentikOffboardOperator
         var ack = new Option<bool>("--ack") { Description = "Disable the account and remove its groups. Without it nothing changes." };
         var command = new Command("offboard", "Report what belongs to one person and, with --ack, disable their Authentik account and remove its groups. Access only, never data; refuses while they are still declared.") { site, person, ack };
         command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Operator),
-            (api, declared, token) => Offboard(args.InvocationConfiguration.Output, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token), ct));
+            (api, declared, token) => Offboard(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token), ct));
         parent.Subcommands.Add(command);
     }
 
-    private static async Task<int> Offboard(TextWriter output, AuthentikApi api, AuthentikPeopleDeclaration declaration, string username, bool ack, CancellationToken ct)
+    private static async Task<int> Offboard(InvocationConfiguration io, AuthentikApi api, AuthentikPeopleDeclaration declaration, string username, bool ack, CancellationToken ct)
     {
+        var output = io.Output;
         var account = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).FirstOrDefault(user => user.Username == username);
         var plan = new AuthentikOffboardPlan(username, account, declaration.Members.Any(person => person.Username == username), account is not null && await OwnsToken(api, account.Pk, ct).ConfigureAwait(false));
         await AuthentikOffboardReport.Write(output, declaration, plan, ack, ct).ConfigureAwait(false);
@@ -50,11 +51,12 @@ internal static class AuthentikOffboardOperator
             return 0;
         }
 
-        return await Revoke(output, api, account, ct).ConfigureAwait(false);
+        return await Revoke(io, api, account, ct).ConfigureAwait(false);
     }
 
-    private static async Task<int> Revoke(TextWriter output, AuthentikApi api, AuthentikAccount account, CancellationToken ct)
+    private static async Task<int> Revoke(InvocationConfiguration io, AuthentikApi api, AuthentikAccount account, CancellationToken ct)
     {
+        var output = io.Output;
         if (account.IsActive)
         {
             await api.Send(HttpMethod.Patch, $"core/users/{account.Pk}/", new JsonObject { ["is_active"] = false }, ct).ConfigureAwait(false);
@@ -76,10 +78,11 @@ internal static class AuthentikOffboardOperator
 
         var after = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).FirstOrDefault(user => user.Username == account.Username);
         var done = after is { IsActive: false, Groups.Count: 0 };
-        await output.WriteLineAsync((done
-            ? $"OK {account.Username}: read back, disabled with no group.\nRevoked what this command owns. The operator steps above are still open: until they are done, {account.Username} may still hold access in other services."
-            : $"FAIL {account.Username}: read back, the account is still active or still holds groups").AsMemory(), ct).ConfigureAwait(false);
-        return done ? 0 : 1;
+        var report = new SmokeReport(io, ct);
+        await report.Add(done
+            ? SmokeVerdict.Pass($"{account.Username}: read back, disabled with no group.\nRevoked what this command owns. The operator steps above are still open: until they are done, {account.Username} may still hold access in other services.")
+            : SmokeVerdict.Fail($"{account.Username}: read back, the account is still active or still holds groups")).ConfigureAwait(false);
+        return report.ExitCode;
     }
 
     private static async Task<bool> OwnsToken(AuthentikApi api, long pk, CancellationToken ct)

@@ -23,7 +23,7 @@ internal static class AuthentikPeopleOperator
             new("apply", "Create and update the declared accounts, converge their groups, deliver set-password links, then read back and require a match. Never deletes an account."),
             new("verify", "Read the live users and groups and exit 1 on any difference."),
         ], (args, verb, site, ct) => session.Run(args.InvocationConfiguration, site, ("people", static declared => declared.People is not null, AuthentikRole.Operator),
-            (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), token), ct),
+            (api, declared, token) => Execute(args.InvocationConfiguration, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), token), ct),
             (verb, command) =>
             {
                 if (verb == "apply")
@@ -38,8 +38,9 @@ internal static class AuthentikPeopleOperator
             });
     }
 
-    private static async Task<int> Execute(TextWriter output, AuthentikApi api, AuthentikPeopleDeclaration declaration, string verb, string? linksFile, bool requireMfa, CancellationToken ct)
+    private static async Task<int> Execute(InvocationConfiguration io, AuthentikApi api, AuthentikPeopleDeclaration declaration, string verb, string? linksFile, bool requireMfa, CancellationToken ct)
     {
+        var output = io.Output;
         if (requireMfa && declaration.AdminGroup is null)
         {
             await output.WriteLineAsync("REFUSED --require-admin-mfa needs people.adminGroup in the declaration".AsMemory(), ct).ConfigureAwait(false);
@@ -65,11 +66,12 @@ internal static class AuthentikPeopleOperator
             return ToolExitCodes.NoResult;
         }
 
-        return await Apply(output, api, declaration, plan, groups, linksFile, ct).ConfigureAwait(false);
+        return await Apply(io, api, declaration, plan, groups, linksFile, ct).ConfigureAwait(false);
     }
 
-    private static async Task<int> Apply(TextWriter output, AuthentikApi api, AuthentikPeopleDeclaration declaration, AuthentikPeoplePlan plan, IReadOnlyDictionary<string, string> groups, string? linksFile, CancellationToken ct)
+    private static async Task<int> Apply(InvocationConfiguration io, AuthentikApi api, AuthentikPeopleDeclaration declaration, AuthentikPeoplePlan plan, IReadOnlyDictionary<string, string> groups, string? linksFile, CancellationToken ct)
     {
+        var output = io.Output;
         var keys = new Dictionary<string, long>(StringComparer.Ordinal);
         foreach (var person in plan.Create)
         {
@@ -98,7 +100,7 @@ internal static class AuthentikPeopleOperator
             }
         }
 
-        var delivered = await AuthentikPasswordLinks.Deliver(output, api, plan.NeedsPassword, keys, declaration, linksFile, ct).ConfigureAwait(false);
+        var delivered = await AuthentikPasswordLinks.Deliver(io, api, plan.NeedsPassword, keys, declaration, linksFile, ct).ConfigureAwait(false);
         await output.WriteLineAsync("--- re-verify ---".AsMemory(), ct).ConfigureAwait(false);
         var live = await AuthentikDirectory.Users(api, ct).ConfigureAwait(false);
         var final = AuthentikPeoplePlanner.Build(declaration, live);

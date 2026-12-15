@@ -19,12 +19,13 @@ internal static class AuthentikMfaResetOperator
         var ack = new Option<bool>("--ack") { Description = "Actually delete. Without it nothing changes." };
         var command = new Command("mfa-reset", "Delete one declared person's authenticator devices so that they enroll again at their next login. A dry run without --ack.") { site, person, ack };
         command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Delegate),
-            (api, declared, token) => Reset(args.InvocationConfiguration.Output, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token), ct));
+            (api, declared, token) => Reset(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token), ct));
         parent.Subcommands.Add(command);
     }
 
-    private static async Task<int> Reset(TextWriter output, AuthentikApi api, AuthentikPeopleDeclaration declaration, string username, bool ack, CancellationToken ct)
+    private static async Task<int> Reset(InvocationConfiguration io, AuthentikApi api, AuthentikPeopleDeclaration declaration, string username, bool ack, CancellationToken ct)
     {
+        var output = io.Output;
         var declared = declaration.Members.FirstOrDefault(person => person.Username == username);
         var account = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).FirstOrDefault(user => user.Username == username);
         if (declared is null || account is null)
@@ -58,8 +59,9 @@ internal static class AuthentikMfaResetOperator
         }
 
         var left = (await AuthentikDevices.Read(api, account.Pk, ct).ConfigureAwait(false)).Devices.Count;
-        await output.WriteLineAsync((left == 0 ? $"OK {username}: reset done, they enroll a new device at their next login" : $"FAIL {username}: {left} device(s) remain after the reset").AsMemory(), ct).ConfigureAwait(false);
-        return left == 0 ? 0 : 1;
+        var report = new SmokeReport(io, ct);
+        await report.Add(left == 0 ? SmokeVerdict.Pass($"{username}: reset done, they enroll a new device at their next login") : SmokeVerdict.Fail($"{username}: {left} device(s) remain after the reset")).ConfigureAwait(false);
+        return report.ExitCode;
     }
 
     private static async Task Describe(TextWriter output, AuthentikPeopleDeclaration declaration, AuthentikPerson person, IReadOnlyList<AuthentikDevice> devices, bool ack, CancellationToken ct)

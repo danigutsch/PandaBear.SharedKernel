@@ -23,41 +23,46 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
             new("apply", "Re-apply every declared instance, read each back, and exit 1 unless every one ended successful. Never touches an undeclared instance."),
             new("verify", "Read the blueprint instances and exit 1 unless every declared instance exists and ended successful."),
         ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("blueprints", static declared => declared.Blueprints is not null, AuthentikRole.Operator),
-            (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.Blueprints!, verb, token), ct));
+            (api, declared, token) => Execute(args.InvocationConfiguration, api, declared.Blueprints!, verb, token), ct));
     }
 
-    private static async Task<int> Execute(TextWriter output, AuthentikApi api, AuthentikBlueprintDeclaration declaration, string verb, CancellationToken ct)
+    private static async Task<int> Execute(InvocationConfiguration io, AuthentikApi api, AuthentikBlueprintDeclaration declaration, string verb, CancellationToken ct)
     {
         var live = (await api.List("managed/blueprints/", ct).ConfigureAwait(false)).Select(AuthentikBlueprint.From)
             .Where(blueprint => blueprint.Path.StartsWith(declaration.Prefix, StringComparison.Ordinal)).ToArray();
+        var report = new SmokeReport(io, ct);
         var failures = 0;
         foreach (var path in declaration.Instances)
         {
             var found = live.FirstOrDefault(blueprint => blueprint.Path == path);
-            failures += found is null ? await Report(output, $"FAIL {path}: no such blueprint instance", ct).ConfigureAwait(false)
-                : verb == "apply" ? await Apply(output, api, found, ct).ConfigureAwait(false)
-                : await Observe(output, found, verb, ct).ConfigureAwait(false);
+            if (found is not null && verb == "plan")
+            {
+                await io.Output.WriteLineAsync($"FOUND {found.Path}: {found.PrintableStatus}".AsMemory(), ct).ConfigureAwait(false);
+                continue;
+            }
+
+            var verdict = found is null ? SmokeVerdict.Fail($"{path}: no such blueprint instance")
+                : verb == "apply" ? await Apply(api, found, ct).ConfigureAwait(false)
+                : Judge(found);
+            failures += verdict.Passed ? 0 : 1;
+            await report.Add(verdict).ConfigureAwait(false);
         }
 
         foreach (var extra in live.Where(blueprint => !declaration.Instances.Contains(blueprint.Path)))
         {
-            await output.WriteLineAsync($"NOTE {extra.Path}: instance is not declared (left alone)".AsMemory(), ct).ConfigureAwait(false);
+            await io.Output.WriteLineAsync($"NOTE {extra.Path}: instance is not declared (left alone)".AsMemory(), ct).ConfigureAwait(false);
         }
 
-        var summary = failures == 0 ? $"OK {declaration.Instances.Count} blueprint(s) {verb switch { "apply" => "re-applied", "verify" => "verified", _ => "present" }}" : $"FAIL {failures} of {declaration.Instances.Count} declared blueprint(s) did not end successful";
-        await output.WriteLineAsync(summary.AsMemory(), ct).ConfigureAwait(false);
-        return failures == 0 ? 0 : 1;
+        await report.Add(failures == 0
+            ? SmokeVerdict.Pass($"{declaration.Instances.Count} blueprint(s) {verb switch { "apply" => "re-applied", "verify" => "verified", _ => "present" }}")
+            : SmokeVerdict.Fail($"{failures} of {declaration.Instances.Count} declared blueprint(s) did not end successful")).ConfigureAwait(false);
+        return report.ExitCode;
     }
 
-    private static async Task<int> Observe(TextWriter output, AuthentikBlueprint found, string verb, CancellationToken ct)
-    {
-        var healthy = found.IsSuccessful || verb == "plan";
-        var label = verb == "plan" ? "FOUND" : healthy ? "OK  " : "FAIL";
-        await output.WriteLineAsync($"{label} {found.Path}: {found.PrintableStatus}".AsMemory(), ct).ConfigureAwait(false);
-        return healthy ? 0 : 1;
-    }
+    private static SmokeVerdict Judge(AuthentikBlueprint found)
+        => found.IsSuccessful ? SmokeVerdict.Pass($"{found.Path}: {found.PrintableStatus}") : SmokeVerdict.Fail($"{found.Path}: {found.PrintableStatus}");
 
-    private static async Task<int> Apply(TextWriter output, AuthentikApi api, AuthentikBlueprint found, CancellationToken ct)
+    private static async Task<SmokeVerdict> Apply(AuthentikApi api, AuthentikBlueprint found, CancellationToken ct)
     {
         try
         {
@@ -65,17 +70,10 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
         }
         catch (HttpRequestException ex)
         {
-            return await Report(output, $"FAIL {found.Path}: apply refused{(ex.StatusCode is { } code ? $" (HTTP {(int)code})" : string.Empty)}", ct).ConfigureAwait(false);
+            return SmokeVerdict.Fail($"{found.Path}: apply refused{(ex.StatusCode is { } code ? $" (HTTP {(int)code})" : string.Empty)}");
         }
 
         // An accepted call says the task ran, not that the entries landed; a blueprint that fails to import leaves the old values in place.
-        var state = AuthentikBlueprint.From(await api.Get($"managed/blueprints/{found.Id}/", ct).ConfigureAwait(false));
-        return await Observe(output, state, "apply", ct).ConfigureAwait(false);
-    }
-
-    private static async Task<int> Report(TextWriter output, string line, CancellationToken ct)
-    {
-        await output.WriteLineAsync(line.AsMemory(), ct).ConfigureAwait(false);
-        return 1;
+        return Judge(AuthentikBlueprint.From(await api.Get($"managed/blueprints/{found.Id}/", ct).ConfigureAwait(false)));
     }
 }

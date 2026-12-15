@@ -62,4 +62,37 @@ public sealed class AuthentikPeopleLinksTests
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("missing-directory/links.txt")]);
         result.ExitCode.ShouldBe(1);
     }
+
+    [Fact]
+    public async Task A_link_that_cannot_be_minted_is_a_failure_on_standard_error()
+    {
+        // Arrange
+        using var f = new AuthentikPeopleFixture();
+        f.SeedConverged();
+        f.Server.MintStatus = HttpStatusCode.NotFound;
+
+        // Act
+        var result = await f.RunStreams("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldBe("FAIL alice: no set-password link, Authentik would not mint one (does the active brand have a recovery flow?)\n");
+        result.Output.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_links_file_that_cannot_be_written_is_a_failure_on_standard_error()
+    {
+        // Arrange
+        using var f = new AuthentikPeopleFixture();
+        f.SeedConverged();
+
+        // Act
+        var result = await f.RunStreams("links", extra: ["--person", "alice", "--links-file", f.PathOf("missing-directory/links.txt")]);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldBe("FAIL the links file could not be written; the minted links were discarded\n");
+        result.Output.ShouldBeEmpty();
+    }
 }

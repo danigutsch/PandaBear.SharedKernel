@@ -94,6 +94,40 @@ public sealed class ForgejoRunnerVerifyOutputTests
     }
 
     [Fact]
+    public async Task A_passing_registration_goes_to_standard_output_and_an_undeclared_repository_to_standard_error()
+    {
+        // Arrange
+        using var f = new ForgejoFixture();
+        ForgejoRunnerSteps.ServeDeclared(f);
+        f.Forge.Runners.Repositories["beta/x"] = true;
+
+        // Act
+        var result = await f.RunStreams("runners", "verify", ForgejoDeclarations.WithRunners(OrganizationOnly));
+
+        // Assert
+        result.ExitCode.ShouldBe(1, result.Error);
+        result.Output.ShouldBe("OK acme/ci: status idle, labels [docker], version v9.9.9, visible to 1 declared repositories\n");
+        result.Error.ShouldBe("FAIL beta/x" + Undeclared + "\n");
+    }
+
+    [Fact]
+    public async Task A_failing_registration_goes_to_standard_error_and_its_status_note_stays_on_standard_output()
+    {
+        // Arrange
+        using var f = new ForgejoFixture();
+        f.Forge.Runners.AddRunner("org:acme", "ci", "offline", "docker", "extra");
+
+        // Act
+        var result = await f.RunStreams("runners", "verify", ForgejoDeclarations.WithRunners(OrganizationOnly));
+
+        // Assert
+        result.ExitCode.ShouldBe(1, result.Error);
+        result.Output.ShouldStartWith("NOTE ci: the forge reports 'offline'.", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("FAIL", StringComparison.Ordinal);
+        result.Error.ShouldStartWith("FAIL acme/ci: offers labels [docker, extra]", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Two_failing_registrations_fail_the_run()
     {
         using var f = new ForgejoFixture();
