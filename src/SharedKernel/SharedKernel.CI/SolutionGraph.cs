@@ -180,6 +180,9 @@ public sealed class SolutionGraph
         return new SolutionGraph(solution, projects, tests, governedProjects, references, compileInputs, unread, uncertainty);
     }
 
+    /// <summary>Reports whether a project compiles <paramref name="path"/> or includes it as a data item by an explicit path.</summary>
+    internal bool Includes(string path) => compileInputs.ContainsKey(path);
+
     /// <summary>
     /// Returns the projects that own <paramref name="path"/>: the projects that compile or include it as a data item by an
     /// explicit path and every project whose directory contains it. SDK default item globs can reach nested paths.

@@ -8,13 +8,16 @@ internal sealed class ForgejoTopology
 {
     private readonly string _prefix = $"test-forgejo-{Guid.NewGuid():N}";
 
-    /// <summary>Gets the unique runtime name for source.</summary>
+    /// <summary>Gets the container name of the source Forgejo.</summary>
     internal string Source => _prefix + "-source";
-    /// <summary>Gets the unique runtime name for restored.</summary>
+
+    /// <summary>Gets the container name of the restored Forgejo.</summary>
     internal string Restored => _prefix + "-restored";
-    /// <summary>Gets the unique runtime name for pg.</summary>
+
+    /// <summary>Gets the container name of the PostgreSQL server.</summary>
     internal string Pg => _prefix + "-pg";
-    /// <summary>Gets the unique runtime name for backup.</summary>
+
+    /// <summary>Gets the volume name for the backup archive.</summary>
     internal string Backup => _prefix + "-backup";
 
     /// <summary>Composes the original and recovery servers on dedicated databases of the supplied PostgreSQL server.</summary>

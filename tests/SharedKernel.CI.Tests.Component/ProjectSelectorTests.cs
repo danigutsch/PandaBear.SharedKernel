@@ -55,6 +55,40 @@ public sealed class ProjectSelectorTests : IDisposable
         selection.Reasons.ShouldHaveSingleItem().ShouldContain("src/Core/Core.csproj uses Exec.", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Compile", "docs/Example.cs")]
+    [InlineData("EmbeddedResource", "docs/guide.md")]
+    [InlineData("None", "README.md")]
+    public async Task A_documentation_path_that_a_project_includes_selects_that_project(string itemType, string path)
+    {
+        // Arrange
+        scope.WriteFile("src/Core/Core.csproj", $"""<Project><{itemType} Include="../../{path}" /></Project>""");
+
+        // Act
+        var selection = await scope.Select([path]);
+
+        // Assert
+        selection.FullValidation.ShouldBeFalse();
+        selection.DocumentationOnly.ShouldBeFalse();
+        selection.BuildProjects.ShouldBe(["src/Core/Core.csproj", "src/Dependent/Dependent.csproj"]);
+        SliceTests.Of(selection, "library").ShouldBe([CoreTests]);
+    }
+
+    [Fact]
+    public async Task A_documentation_path_selects_every_test_project_when_a_project_might_include_it()
+    {
+        // Arrange
+        scope.WriteFile("src/Core/Core.csproj", """<Project><Compile Include="../../docs/*.cs" /></Project>""");
+
+        // Act
+        var selection = await scope.Select(["docs/Example.cs"]);
+
+        // Assert
+        selection.FullValidation.ShouldBeTrue();
+        selection.DocumentationOnly.ShouldBeFalse();
+        selection.Reasons.ShouldHaveSingleItem().ShouldContain("src/Core/Core.csproj", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_change_selects_its_owning_project_and_the_test_projects_of_its_reverse_transitive_dependents()
     {

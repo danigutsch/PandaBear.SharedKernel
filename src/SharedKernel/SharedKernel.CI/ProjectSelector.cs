@@ -105,8 +105,13 @@ public static class ProjectSelector
             }
 
             var documentation = Match(configuration.Selection.Documentation, path);
-            if (documentation is not null && nonInertBuildFile is null)
+            if (documentation is not null && nonInertBuildFile is null && !graph.Includes(path))
             {
+                if (graph.Uncertainty is { } documentationUncertainty)
+                {
+                    return Full(configuration, graph, path + ": matches the documentation pattern " + documentation + ", but " + documentationUncertainty);
+                }
+
                 reasons.Add(path + ": matches the documentation pattern " + documentation + ".");
                 continue;
             }
