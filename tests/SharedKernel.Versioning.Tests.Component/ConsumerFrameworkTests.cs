@@ -173,4 +173,24 @@ public static class ConsumerFrameworkTests
         recorded[platform + "PackageConsumption"]!.GetValue<string>().ShouldBe("failed");
         recorded.ContainsKey(platform + "PackageConsumptionFrameworks").ShouldBeFalse();
     }
+
+    [Fact]
+    public static async Task A_failed_consumption_removes_its_workspace()
+    {
+        // Arrange
+        using var temporary = new TemporaryReleasePrepDirectory();
+        var manifest = temporary.WriteCandidate();
+        await temporary.WriteConsumptionSamples("Consumed sample", TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await VersioningCommandLineRunner.Invoke(
+            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root, "--framework", "net99.0"],
+            TestContext.Current.CancellationToken);
+        using var evidence = new EvidenceWorkspaces(result);
+
+        // Assert
+        result.ExitCode.ShouldBe(2);
+        evidence.Paths.ShouldNotBeEmpty(result.Error);
+        evidence.Paths.Where(Directory.Exists).ShouldBeEmpty();
+    }
 }
