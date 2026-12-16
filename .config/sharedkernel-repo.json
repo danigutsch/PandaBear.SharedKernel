@@ -75,6 +75,7 @@
     "src/SharedKernel/SharedKernel.Forgejo/SharedKernel.Forgejo.csproj",
     "src/SharedKernel/SharedKernel.Galleries/SharedKernel.Galleries.csproj",
     "src/SharedKernel/SharedKernel.GitHub/SharedKernel.GitHub.csproj",
+    "src/SharedKernel/SharedKernel.GovernedLiterals.Build/SharedKernel.GovernedLiterals.Build.csproj",
     "src/SharedKernel/SharedKernel.HttpCaching.AspNetCore/SharedKernel.HttpCaching.AspNetCore.csproj",
     "src/SharedKernel/SharedKernel.HttpClients/SharedKernel.HttpClients.csproj",
     "src/SharedKernel/SharedKernel.IO.Analyzers/SharedKernel.IO.Analyzers.csproj",

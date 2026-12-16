@@ -207,6 +207,9 @@
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.GovernedLiterals.Build": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.HttpCaching.AspNetCore": {
         "type": "Project"
       },
@@ -244,7 +247,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Microsoft.CodeAnalysis.CSharp.Workspaces": "[5.12.0, )"
+          "Microsoft.CodeAnalysis.CSharp.Workspaces": "[5.12.0, )",
+          "PandaBear.SharedKernel.GovernedLiterals.Build": "[0.1.0-alpha.0, )"
         }
       },
       "Microsoft.CodeAnalysis.Analyzers": {

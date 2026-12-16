@@ -246,6 +246,9 @@
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.GovernedLiterals.Build": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"
       },
@@ -270,7 +273,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Microsoft.CodeAnalysis.CSharp.Workspaces": "[5.12.0, )"
+          "Microsoft.CodeAnalysis.CSharp.Workspaces": "[5.12.0, )",
+          "PandaBear.SharedKernel.GovernedLiterals.Build": "[0.1.0-alpha.0, )"
         }
       },
       "sharedkernel.testing.sourcegenerator": {

@@ -3,11 +3,11 @@ using SharedKernel.Testing.Packaging;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>
-/// Packs <c>PandaBear.SharedKernel.Testing.Roslyn</c> into a temporary local NuGet feed for package consumption tests.
+/// Packs <c>PandaBear.SharedKernel.GovernedLiterals.Build</c> into a temporary local NuGet feed for package consumption tests.
 /// </summary>
-public sealed class RoslynPackageFeedFixture : IAsyncLifetime
+public sealed class GovernedLiteralsPackageFeedFixture : IAsyncLifetime
 {
-    private const string PackageProject = "src/SharedKernel/SharedKernel.Testing.Roslyn/SharedKernel.Testing.Roslyn.csproj";
+    private const string PackageProject = "src/SharedKernel/SharedKernel.GovernedLiterals.Build/SharedKernel.GovernedLiterals.Build.csproj";
 
     private readonly TemporaryDirectory _directory = new();
     private string _repositoryRoot = null!;

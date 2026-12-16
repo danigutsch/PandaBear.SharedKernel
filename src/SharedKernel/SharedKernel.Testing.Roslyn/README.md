@@ -24,13 +24,11 @@ manifest per project and target framework with one `assembly|name` row, one `def
 and a `source|absolute-path` or `reference|absolute-path` row for each compiler input. The build configuration and
 list of projects to check belong to the consumer.
 
-The package also carries the build asset that writes these manifests, so a consumer does not copy MSBuild code. It is a
-`buildTransitive` target named `RecordGovernedLiteralInputs`, which runs after `CoreCompile` and does nothing until a project
-sets `<RecordGovernedLiteralInputs>true</RecordGovernedLiteralInputs>`, for example in `Directory.Build.props` for the
-production projects. It writes `<root>/<Configuration>/<project name>/<target framework>.inputs` with the rows above. The root
-is `GovernedLiteralInputsRoot`, which defaults to `governed-literals` under the intermediate output of each project; set it to
-one directory, such as `$(MSBuildThisFileDirectory)TestResults/governed-literals`, so a test can enumerate every manifest.
-Reference the package with `PrivateAssets="all"` so the asset does not flow to the consumers of a library.
+The build asset that writes these manifests is the `RecordGovernedLiteralInputs` target of
+[`PandaBear.SharedKernel.GovernedLiterals.Build`](../SharedKernel.GovernedLiterals.Build/README.md), a build-only package
+without a Roslyn dependency. This package depends on it, so a test project that references this package receives the target
+through `buildTransitive`; a production project references the build package alone, with `PrivateAssets="all"`, and so keeps
+Roslyn out of its lock file.
 
 ## Generator tests
 

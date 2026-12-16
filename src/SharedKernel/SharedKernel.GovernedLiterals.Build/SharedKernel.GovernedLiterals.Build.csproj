@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <IsAotCompatible>false</IsAotCompatible>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <PackageId>PandaBear.SharedKernel.GovernedLiterals.Build</PackageId>
+        <Description>MSBuild target that records the compiler inputs of a project for the governed-literal checks, without any Roslyn dependency.</Description>
+        <RootNamespace>SharedKernel.GovernedLiterals.Build</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>msbuild;governed-literals;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+        <None Include="_._" Pack="true" PackagePath="lib/netstandard2.0/" Visible="false" />
+        <None Include="buildTransitive/PandaBear.SharedKernel.GovernedLiterals.Build.targets" Pack="true" PackagePath="buildTransitive/" />
+    </ItemGroup>
+
+</Project>

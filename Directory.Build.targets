@@ -7,10 +7,10 @@
         <LangVersion>latest</LangVersion>
     </PropertyGroup>
 
-    <!-- Export actual compiler inputs for the repository-wide governed-constant test; the target ships in SharedKernel.Testing.Roslyn. -->
+    <!-- Export actual compiler inputs for the repository-wide governed-constant test; the target ships in SharedKernel.GovernedLiterals.Build. -->
     <PropertyGroup>
         <RecordGovernedLiteralInputs Condition="'$(RecordGovernedLiteralInputs)' == '' and ('$(GovernedLiteralProject)' == 'true' or ($([System.String]::Copy('$(PackageId)').StartsWith('PandaBear.SharedKernel.')) and '$(IsPackable)' != 'false'))">true</RecordGovernedLiteralInputs>
         <GovernedLiteralInputsRoot Condition="'$(GovernedLiteralInputsRoot)' == ''">$(MSBuildThisFileDirectory)TestResults/governed-literals</GovernedLiteralInputsRoot>
     </PropertyGroup>
-    <Import Project="$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.Testing.Roslyn/buildTransitive/PandaBear.SharedKernel.Testing.Roslyn.targets" />
+    <Import Project="$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.GovernedLiterals.Build/buildTransitive/PandaBear.SharedKernel.GovernedLiterals.Build.targets" />
 </Project>

@@ -435,6 +435,9 @@
           "PandaBear.SharedKernel.Scheduling": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.GovernedLiterals.Build": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Idempotency.Abstractions": {
         "type": "Project",
         "dependencies": {
@@ -542,7 +545,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Microsoft.CodeAnalysis.CSharp.Workspaces": "[5.12.0, )"
+          "Microsoft.CodeAnalysis.CSharp.Workspaces": "[5.12.0, )",
+          "PandaBear.SharedKernel.GovernedLiterals.Build": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Testing.Snapshots": {

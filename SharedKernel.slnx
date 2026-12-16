@@ -254,6 +254,7 @@
   <Project Path="src/SharedKernel/SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj" />
   <Project Path="tests/SharedKernel.ConfigurationFiles.Tests.Unit/SharedKernel.ConfigurationFiles.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.GitHub/SharedKernel.GitHub.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.GovernedLiterals.Build/SharedKernel.GovernedLiterals.Build.csproj" />
   <Project Path="tests/SharedKernel.GitHub.Tests.Unit/SharedKernel.GitHub.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.LoadTesting/SharedKernel.LoadTesting.csproj" />
   <Project Path="tests/SharedKernel.LoadTesting.Tests.Unit/SharedKernel.LoadTesting.Tests.Unit.csproj" />

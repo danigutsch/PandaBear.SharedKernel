@@ -14,12 +14,15 @@
         <Compile Include="../SharedKernel.Style.Analyzers/GovernedLiteral.cs" Link="GovernedLiteral.cs" />
         <Compile Include="../SharedKernel.Style.Analyzers/GovernedLiteralCatalog.cs" Link="GovernedLiteralCatalog.cs" />
         <None Include="README.md" Pack="true" PackagePath="\" />
-        <None Include="buildTransitive/PandaBear.SharedKernel.Testing.Roslyn.targets" Pack="true" PackagePath="buildTransitive/" />
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../SharedKernel.GovernedLiterals.Build/SharedKernel.GovernedLiterals.Build.csproj" />
     </ItemGroup>
 
 </Project>

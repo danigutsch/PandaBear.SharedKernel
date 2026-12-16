@@ -3,9 +3,9 @@ using SharedKernel.Testing.Packaging;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>
-/// Writes the project file that consumes the packed <c>PandaBear.SharedKernel.Testing.Roslyn</c> package.
+/// Writes the project file that consumes the packed <c>PandaBear.SharedKernel.GovernedLiterals.Build</c> package.
 /// </summary>
-internal static class RoslynConsumerProject
+internal static class GovernedLiteralsConsumerProject
 {
     /// <summary>
     /// Creates the project file for the framework of the running tests.
@@ -22,7 +22,7 @@ internal static class RoslynConsumerProject
             {{properties}}
           </PropertyGroup>
           <ItemGroup>
-            {{workspace.GetPackageReference("PandaBear.SharedKernel.Testing.Roslyn", "PrivateAssets=\"all\"")}}
+            {{workspace.GetPackageReference("PandaBear.SharedKernel.GovernedLiterals.Build", "PrivateAssets=\"all\"")}}
           </ItemGroup>
         </Project>
         """;
