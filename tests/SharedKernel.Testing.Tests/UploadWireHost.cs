@@ -59,6 +59,7 @@ internal sealed class UploadWireHost : IAsyncDisposable
             catch (Exception exception) when (exception is IOException or OperationCanceledException or BadHttpRequestException)
             {
                 host!._readFailed.TrySetResult();
+                await HoldUntilAborted(context.RequestAborted);
                 return Microsoft.AspNetCore.Http.Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
             }
 
@@ -68,6 +69,42 @@ internal sealed class UploadWireHost : IAsyncDisposable
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         host = new UploadWireHost(app, probe, new Uri(address));
         return host;
+    }
+
+    /// <summary>Waits until the request token fired and the body read failed, and says what the probe saw when it did not.</summary>
+    /// <param name="ct">Cancels the wait.</param>
+    /// <exception cref="InvalidOperationException">The server did not observe the vanished client within 30 seconds.</exception>
+    public async Task WaitForAbort(CancellationToken ct)
+    {
+        try
+        {
+            await Task.WhenAll(Probe.Aborted, ReadFailed).WaitAsync(TimeSpan.FromSeconds(30), ct);
+        }
+        catch (TimeoutException timeout)
+        {
+            throw new InvalidOperationException(
+                $"The server did not observe the vanished client: token fired={Probe.Aborted.IsCompleted}, "
+                + $"body read failed={ReadFailed.IsCompleted}, request finished={Probe.Finished.IsCompleted}, "
+                + $"status={Probe.StatusCode}, body bytes read={Probe.BytesRead}.",
+                timeout);
+        }
+    }
+
+    /// <summary>
+    /// Keeps the request in flight until Kestrel cancels its token. The body read can fail before Kestrel signals the
+    /// abort, and a request that has already finished never sees the token fire, so a handler that returned at once
+    /// would make the abort a race that the Windows loopback reset loses.
+    /// </summary>
+    private static async Task HoldUntilAborted(CancellationToken requestAborted)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(20), requestAborted);
+        }
+        catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+        {
+            // The abort the test waits for was signaled.
+        }
     }
 
     /// <inheritdoc />
