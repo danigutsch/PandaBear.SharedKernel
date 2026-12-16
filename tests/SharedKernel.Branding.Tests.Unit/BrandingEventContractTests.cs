@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using SharedKernel.Branding.IntegrationEvents;
 using SharedKernel.Testing;
 
@@ -7,6 +9,12 @@ namespace SharedKernel.Branding.Tests.Unit;
 [Trait(TestTraitNames.CapabilityName, TestTraits.EventContractCapability)]
 public sealed class BrandingEventContractTests
 {
+    private static readonly JsonSerializerOptions ConsumerOptions = new()
+    {
+        TypeInfoResolver = JsonTypeInfoResolver.Combine(
+            BrandingEventJson.TypeInfoResolver, new DefaultJsonTypeInfoResolver()),
+    };
+
     [Fact]
     public void Event_keeps_its_type_and_version()
     {
@@ -59,5 +67,27 @@ public sealed class BrandingEventContractTests
 
         // Assert
         act.ShouldThrow<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Consumer_resolver_chain_serializes_the_event_with_the_published_resolver()
+    {
+        // Arrange
+        var incoming = BrandingEventFactory.Event(2);
+        // Act
+        var json = JsonSerializer.Serialize(incoming, ConsumerOptions);
+
+        // Assert
+        json.ShouldBe(BrandingEventJson.Serialize(incoming));
+    }
+
+    [Fact]
+    public void Published_type_info_describes_the_type_info_of_the_event()
+    {
+        // Arrange & Act
+        var typeInfo = BrandingEventJson.TypeInfo;
+
+        // Assert
+        typeInfo.Type.ShouldBe(typeof(BrandingSettingsChangedIntegrationEvent));
     }
 }

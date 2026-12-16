@@ -20,7 +20,7 @@ projection of it. This package holds the parts that need no storage provider:
 | Management client with strong entity tags | `IBrandingManagementClient`, `BrandingManagementClient`, `BrandingManagementSettingsDto`, `BrandingManagementDocument`, `BrandingEntityTags` |
 | Source contracts | `IBrandingSettingsRevisionStore`, `IBrandingSourceRecovery`, `BrandingSettingsSnapshot`, `BrandingReseedPublication`, `BrandingRevisionConflictException` |
 | Content-addressed logo | `BrandingLogo` (WebP bytes addressed by their SHA-256), `BrandingLogoPath`, `BrandingLogoLimits`, `IBrandingLogoIntake` |
-| Event contract | `BrandingSettingsChangedIntegrationEvent` (`branding.settings.changed`, version 1) and `BrandingEventLimits`, in `SharedKernel.Branding.IntegrationEvents` |
+| Event contract | `BrandingSettingsChangedIntegrationEvent` (`branding.settings.changed`, version 1), `BrandingEventLimits` and `BrandingEventJson`, in `SharedKernel.Branding.IntegrationEvents`. `BrandingEventJson.TypeInfoResolver` and `BrandingEventJson.TypeInfo` publish the source-generated JSON metadata: chain the resolver into a consumer `JsonSerializerOptions` (or an AsyncAPI schema generator) with `JsonTypeInfoResolver.Combine` instead of copying the event |
 | Consumer projection rules | `BrandingProjectionRules`, `BrandingProjectionApplier`, `BrandingProjectionRecoveryService`, `IBrandingProjectionStore`, in `SharedKernel.Branding.Projection` |
 
 The applier orders revisions: a newer revision replaces the projection, an equal or older one is acknowledged, a deterministic rejection

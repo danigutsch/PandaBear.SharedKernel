@@ -407,6 +407,8 @@ static SharedKernel.Branding.BrandingSettingsSnapshot.operator !=(SharedKernel.B
 static SharedKernel.Branding.BrandingSettingsSnapshot.operator ==(SharedKernel.Branding.BrandingSettingsSnapshot? left, SharedKernel.Branding.BrandingSettingsSnapshot? right) -> bool
 static SharedKernel.Branding.IntegrationEvents.BrandingEventJson.Deserialize(string! payload) -> SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent?
 static SharedKernel.Branding.IntegrationEvents.BrandingEventJson.Serialize(SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent! integrationEvent) -> string!
+static SharedKernel.Branding.IntegrationEvents.BrandingEventJson.TypeInfo.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent!>!
+static SharedKernel.Branding.IntegrationEvents.BrandingEventJson.TypeInfoResolver.get -> System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver!
 static SharedKernel.Branding.IntegrationEvents.BrandingEventLimits.EnsurePayloadFits(string! payload) -> void
 static SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.EventType.get -> string!
 static SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.EventVersion.get -> int
