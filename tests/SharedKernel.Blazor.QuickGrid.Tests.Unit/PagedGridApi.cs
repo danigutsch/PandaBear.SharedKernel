@@ -31,22 +31,35 @@ internal sealed class PagedGridApi
 
     /// <summary>Creates a source over this API.</summary>
     /// <returns>The source.</returns>
-    public PagedGridSource<Row, RowSort> CreateSource() => new(
+    public PagedGridSource<Row, RowSort> CreateSource() => CreateSource(() =>
+    {
+        Changes++;
+        return Task.CompletedTask;
+    });
+
+    /// <summary>Creates a source over this API whose page is told to render again by <paramref name="changed"/>.</summary>
+    /// <param name="changed">Renders the page again.</param>
+    /// <returns>The source.</returns>
+    public PagedGridSource<Row, RowSort> CreateSource(Func<Task> changed) => new(
         Fetch,
         property => property == nameof(Row.City) ? RowSort.City : RowSort.Name,
         RowSort.Name,
         PageSize,
         new HttpOutcomeMessages("Could not load.").With(HttpOutcomeKind.Forbidden, "Not allowed."),
-        () =>
-        {
-            Changes++;
-            return Task.CompletedTask;
-        },
+        changed,
         Reported.Add);
 
-    private ValueTask<HttpOutcome<ListSlice<Row>>> Fetch(PagedGridRequest<RowSort> request)
+    /// <summary>Gets or sets whether a request completes asynchronously, as an HTTP call does, instead of in the call that started it.</summary>
+    public bool Asynchronous { get; set; }
+
+    private async ValueTask<HttpOutcome<ListSlice<Row>>> Fetch(PagedGridRequest<RowSort> request)
     {
         Requests.Add(request);
+        if (Asynchronous)
+        {
+            await Task.Yield();
+        }
+
         if (Throws is not null)
         {
             throw Throws;
@@ -54,7 +67,7 @@ internal sealed class PagedGridApi
 
         if (Failure != HttpOutcomeKind.Succeeded)
         {
-            return ValueTask.FromResult(HttpOutcomeMapper.Status<ListSlice<Row>>(Failure, HttpStatusCode.InternalServerError));
+            return HttpOutcomeMapper.Status<ListSlice<Row>>(Failure, HttpStatusCode.InternalServerError);
         }
 
         var first = (request.PageNumber - 1) * PageSize;
@@ -62,6 +75,6 @@ internal sealed class PagedGridApi
             .Select(index => new Row($"{request.Sort}{request.Descending}{index}", "c" + index))
             .ToList();
         Summary = Total * 10;
-        return ValueTask.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new ListSlice<Row>(rows, Total)));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new ListSlice<Row>(rows, Total));
     }
 }

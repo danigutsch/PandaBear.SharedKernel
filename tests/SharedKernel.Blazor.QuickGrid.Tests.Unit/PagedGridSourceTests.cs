@@ -1,4 +1,9 @@
 using Microsoft.AspNetCore.Components.QuickGrid;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 using SharedKernel.Testing;
 
 namespace SharedKernel.Blazor.QuickGrid.Tests.Unit;
@@ -11,6 +16,47 @@ public sealed class PagedGridSourceTests : BunitContext
 
     /// <summary>Lets the grid load its script module.</summary>
     public PagedGridSourceTests() => JSInterop.Mode = JSRuntimeMode.Loose;
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 2)]
+    public async Task A_server_rendered_page_that_renders_again_when_the_total_changes_reads_the_backend_once(int pageIndex, int pageNumber)
+    {
+        // Arrange
+        _api.Asynchronous = true;
+        await using var services = new ServiceCollection().AddLogging().AddSingleton<IJSRuntime, UnusedJsRuntime>().AddSingleton<NavigationManager, FixedNavigationManager>().BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+
+        // Act
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var output = await renderer.RenderComponentAsync<RerenderingGridHost>(ParameterView.FromDictionary(
+                new Dictionary<string, object?> { [nameof(RerenderingGridHost.Api)] = _api, [nameof(RerenderingGridHost.PageIndex)] = pageIndex }));
+            return output.ToHtmlString();
+        });
+
+        // Assert
+        _api.Requests.Count.ShouldBe(1);
+        _api.Requests[0].PageNumber.ShouldBe(pageNumber);
+        html.ShouldContain("NameFalse", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_later_request_after_the_rerender_reads_the_backend_again()
+    {
+        // Arrange
+        var cut = Render<RerenderingGridHost>(parameters => parameters.Add(host => host.Api, _api));
+        cut.WaitForState(() => cut.FindAll("tbody tr").Count > 0);
+        var grid = cut.FindComponent<QuickGrid<Row>>().Instance;
+
+        // Act
+        await cut.InvokeAsync(() => grid.RefreshDataAsync());
+        cut.WaitForState(() => _api.Requests.Count == 2);
+
+        // Assert
+        _api.Requests.Count.ShouldBe(2);
+        _api.Requests[1].PageNumber.ShouldBe(1);
+    }
 
     [Fact]
     public async Task Prefetch_learns_the_total_and_the_grid_shows_that_page_without_asking_again()
