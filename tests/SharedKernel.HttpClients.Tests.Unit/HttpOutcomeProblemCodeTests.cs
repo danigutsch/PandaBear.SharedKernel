@@ -287,9 +287,10 @@ public sealed class HttpOutcomeProblemCodeTests
         // Arrange
         var code = "code_" + Guid.NewGuid().ToString("N");
         var stopped = new ConcurrentQueue<Activity>();
+        var outcomeSource = HttpOutcomeMapper.OutcomeActivitySource;
         using var listener = new ActivityListener
         {
-            ShouldListenTo = static source => ReferenceEquals(source, HttpOutcomeMapper.OutcomeActivitySource),
+            ShouldListenTo = source => ReferenceEquals(source, outcomeSource),
             Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = stopped.Enqueue,
         };
