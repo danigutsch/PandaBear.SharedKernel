@@ -97,6 +97,38 @@ public sealed class GrafanaCommandLineTests
     }
 
     [Fact]
+    public void Verify_reports_a_grafana_that_cannot_be_reached_after_reading_the_checked_in_dashboards()
+    {
+        // Arrange
+        using var workspace = new TemporaryDocumentationWorkspace();
+        workspace.WriteFile("dashboards/venue-rooms.json", VenueDashboard.Json);
+
+        // Act
+        var run = DocumentationCommandLineRun.Invoke(
+            workspace.RootPath, ["grafana", "verify", "--url", "http://127.0.0.1:1", "--dashboards", "dashboards"]);
+
+        // Assert
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldContain("Dashboard verification failed:", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verify_reports_a_checked_in_dashboard_that_is_not_JSON_without_contacting_grafana()
+    {
+        // Arrange
+        using var workspace = new TemporaryDocumentationWorkspace();
+        workspace.WriteFile("dashboards/broken.json", "{");
+
+        // Act
+        var run = DocumentationCommandLineRun.Invoke(
+            workspace.RootPath, ["grafana", "verify", "--url", "http://127.0.0.1:1", "--dashboards", "dashboards"]);
+
+        // Assert
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldContain("Dashboard verification failed:", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Verifier_runs_each_target_through_the_datasource_proxy_and_judges_series()
     {
         // Arrange

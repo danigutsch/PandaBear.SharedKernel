@@ -11,7 +11,7 @@ internal sealed class InMemoryBrandingStore : IBrandingSettingsStore, IBrandingS
     /// <summary>Gets the current the tests observe.</summary>
     public BrandingSettingsSnapshot? Current { get; set; }
 
-    /// <summary>Gets the throw conflict on save the tests observe.</summary>
+    /// <summary>Gets or sets whether a save or a logo replacement loses the race to another writer.</summary>
     public bool ThrowConflictOnSave { get; set; }
 
     /// <summary>Get settings for the tests.</summary>
@@ -49,6 +49,11 @@ internal sealed class InMemoryBrandingStore : IBrandingSettingsStore, IBrandingS
         Func<BrandingSettingsSnapshot?, bool> precondition,
         CancellationToken ct)
     {
+        if (ThrowConflictOnSave)
+        {
+            throw new BrandingRevisionConflictException();
+        }
+
         if (!precondition(Current))
         {
             return Task.FromResult<BrandingSettingsSnapshot?>(null);

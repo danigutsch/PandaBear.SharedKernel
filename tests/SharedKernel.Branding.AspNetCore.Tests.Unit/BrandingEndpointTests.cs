@@ -255,6 +255,100 @@ public sealed class BrandingEndpointTests
         host.Store.Current!.SourceRevision.ShouldBe(2);
     }
 
+    [Fact]
+    public async Task Logo_upload_requires_a_precondition()
+    {
+        // Arrange
+        await using var host = await BrandingTestHost.Start();
+        using var content = new ByteArrayContent([9]);
+        using var request = BrandingTestHost.Put($"{Management}/logo", content, ifMatch: null);
+
+        // Act
+        using var response = await host.Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.PreconditionRequired);
+        host.Intake.Calls.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Logo_upload_that_lost_the_race_fails_the_precondition()
+    {
+        // Arrange
+        await using var host = await BrandingTestHost.Start();
+        host.Store.ThrowConflictOnSave = true;
+        using var content = new ByteArrayContent([9]);
+        using var request = BrandingTestHost.Put($"{Management}/logo", content, host.CurrentTag());
+
+        // Act
+        using var response = await host.Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+    }
+
+    [Fact]
+    public async Task Logo_upload_is_unavailable_before_revisions_start()
+    {
+        // Arrange
+        await using var host = await BrandingTestHost.Start(withRevision: false);
+        using var content = new ByteArrayContent([9]);
+        using var request = BrandingTestHost.Put($"{Management}/logo", content, BrandingEntityTags.Format(InMemoryBrandingStore.Epoch, 1));
+
+        // Act
+        using var response = await host.Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        host.Store.Current.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Logo_removal_requires_a_precondition()
+    {
+        // Arrange
+        await using var host = await BrandingTestHost.Start();
+        using var delete = new HttpRequestMessage(HttpMethod.Delete, new Uri($"{Management}/logo", UriKind.Relative));
+
+        // Act
+        using var response = await host.Client.SendAsync(delete, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.PreconditionRequired);
+        host.Store.Current!.SourceRevision.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Logo_removal_with_a_stale_tag_fails_the_precondition_and_writes_nothing()
+    {
+        // Arrange
+        await using var host = await BrandingTestHost.Start();
+        using var delete = new HttpRequestMessage(HttpMethod.Delete, new Uri($"{Management}/logo", UriKind.Relative));
+        delete.Headers.TryAddWithoutValidation("If-Match", BrandingEntityTags.Format(InMemoryBrandingStore.Epoch, 50));
+
+        // Act
+        using var response = await host.Client.SendAsync(delete, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+        host.Store.Current!.SourceRevision.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Logo_removal_is_unavailable_before_revisions_start()
+    {
+        // Arrange
+        await using var host = await BrandingTestHost.Start(withRevision: false);
+        using var delete = new HttpRequestMessage(HttpMethod.Delete, new Uri($"{Management}/logo", UriKind.Relative));
+        delete.Headers.TryAddWithoutValidation("If-Match", BrandingEntityTags.Format(InMemoryBrandingStore.Epoch, 1));
+
+        // Act
+        using var response = await host.Client.SendAsync(delete, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    }
+
     [Theory]
     [InlineData("not-a-hash")]
     [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")]

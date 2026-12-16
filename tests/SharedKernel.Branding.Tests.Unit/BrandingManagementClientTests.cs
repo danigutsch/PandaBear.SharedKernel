@@ -40,6 +40,24 @@ public sealed class BrandingManagementClientTests
         outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, HttpOutcomeKind.NotFound)]
+    [InlineData(HttpStatusCode.Unauthorized, HttpOutcomeKind.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden, HttpOutcomeKind.Forbidden)]
+    public async Task GetSettings_carries_a_failed_status_without_a_document(HttpStatusCode status, HttpOutcomeKind kind)
+    {
+        // Arrange
+        var (sut, _) = BrandingManagementClientFixtures.Create(new HttpResponseMessage(status));
+
+        // Act
+        var outcome = await sut.GetSettings(TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(kind);
+        outcome.StatusCode.ShouldBe(status);
+        outcome.Value.ShouldBeNull();
+    }
+
     [Fact]
     public async Task SaveSettings_sends_the_full_state_with_if_match()
     {
