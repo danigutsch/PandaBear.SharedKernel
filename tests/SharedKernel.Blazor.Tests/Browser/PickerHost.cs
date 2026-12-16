@@ -24,6 +24,7 @@ internal sealed class PickerHost : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddSingleton(new PickerLibrary(LibrarySize));
+        builder.Services.AddUiFailureReporting();
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
         var app = builder.Build();
         app.UseAntiforgery();

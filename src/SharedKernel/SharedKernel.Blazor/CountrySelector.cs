@@ -132,6 +132,7 @@ public sealed class CountrySelector : InputBase<string>
         builder.AddAttribute(26, "placeholder", texts.SearchPlaceholder);
         builder.AddAttribute(27, "value", _searchText);
         builder.AddAttribute(28, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, args => _searchText = args.Value as string ?? string.Empty));
+        builder.SetUpdatesAttributeName("value");
         builder.CloseElement();
         var matches = Matches();
         builder.OpenElement(29, "div");

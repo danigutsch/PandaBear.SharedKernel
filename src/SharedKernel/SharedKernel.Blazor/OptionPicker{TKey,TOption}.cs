@@ -215,6 +215,7 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
         builder.AddAttribute(8, "disabled", inert);
         builder.AddAttribute(9, "value", search.Query);
         builder.AddAttribute(10, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, SearchChanged));
+        builder.SetUpdatesAttributeName("value");
         builder.CloseElement();
     }
 
@@ -246,6 +247,7 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
 
         builder.AddAttribute(25, "value", CurrentValue is { } shown ? Format(shown) : string.Empty);
         builder.AddAttribute(26, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, SelectionChanged));
+        builder.SetUpdatesAttributeName("value");
         builder.OpenElement(27, "option");
         builder.AddAttribute(28, "value", string.Empty);
         builder.AddContent(29, EmptyLabel);

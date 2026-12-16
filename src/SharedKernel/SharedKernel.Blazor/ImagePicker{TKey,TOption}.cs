@@ -512,6 +512,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
         builder.AddAttribute(13, "value", search.Query);
         builder.AddAttribute(14, "aria-describedby", searchHelpId);
         builder.AddAttribute(15, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, SearchFor));
+        builder.SetUpdatesAttributeName("value");
         builder.CloseElement();
         if (search.IsQueryTooShort)
         {
