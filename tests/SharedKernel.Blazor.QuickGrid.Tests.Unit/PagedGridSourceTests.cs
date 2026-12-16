@@ -143,23 +143,97 @@ public sealed class PagedGridSourceTests : BunitContext
     }
 
     [Fact]
+    public async Task An_exception_of_the_fetch_is_reported_once_and_shown_as_a_failed_state()
+    {
+        // Arrange
+        var failure = new InvalidOperationException("boom");
+        _api.Throws = failure;
+        var source = _api.CreateSource();
+
+        // Act
+        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        _api.Reported.ShouldBe([failure]);
+        source.ErrorMessage.ShouldBe("Could not load.");
+        source.Total.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task An_exception_of_a_later_page_gives_the_grid_an_empty_page_and_asks_the_page_to_render_again()
+    {
+        // Arrange
+        var source = _api.CreateSource();
+        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
+        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
+        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        _api.Throws = new InvalidOperationException("boom");
+
+        // Act
+        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        cut.WaitForState(() => _api.Reported.Count > 0);
+
+        // Assert
+        source.ErrorMessage.ShouldBe("Could not load.");
+        source.Total.ShouldBe(0);
+        _api.Changes.ShouldBeInRange(1, 2);
+    }
+
+    [Fact]
+    public async Task A_canceled_fetch_is_not_reported_as_a_failure()
+    {
+        // Arrange
+        _api.Throws = new OperationCanceledException();
+        var source = _api.CreateSource();
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        // Act
+        var prefetch = async () => await source.Prefetch(cancellation.Token);
+
+        // Assert
+        await prefetch.ShouldThrowAssignableTo<OperationCanceledException>();
+        _api.Reported.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Data_that_a_later_fetch_stores_next_to_its_page_reaches_the_page_through_the_render_request()
+    {
+        // Arrange
+        var source = _api.CreateSource();
+        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
+        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
+        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+
+        // Act
+        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        cut.WaitForState(() => _api.Changes > 0);
+
+        // Assert
+        _api.Summary.ShouldBe(50);
+        _api.Changes.ShouldBe(1);
+    }
+
+    [Fact]
     public void The_source_refuses_missing_parts_and_an_empty_page_size()
     {
         // Arrange
         var messages = new HttpOutcomeMessages("x");
 
         // Act
-        Func<object?> noFetch = () => new PagedGridSource<Row, RowSort>(null!, static _ => RowSort.Name, RowSort.Name, 1, messages, static () => Task.CompletedTask);
-        Func<object?> noSort = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), null!, RowSort.Name, 1, messages, static () => Task.CompletedTask);
-        Func<object?> noMessages = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), static _ => RowSort.Name, RowSort.Name, 1, null!, static () => Task.CompletedTask);
-        Func<object?> noChange = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), static _ => RowSort.Name, RowSort.Name, 1, messages, null!);
-        Func<object?> noPage = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), static _ => RowSort.Name, RowSort.Name, 0, messages, static () => Task.CompletedTask);
+        Func<object?> noFetch = () => new PagedGridSource<Row, RowSort>(null!, static _ => RowSort.Name, RowSort.Name, 1, messages, static () => Task.CompletedTask, static _ => { });
+        Func<object?> noSort = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), null!, RowSort.Name, 1, messages, static () => Task.CompletedTask, static _ => { });
+        Func<object?> noMessages = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), static _ => RowSort.Name, RowSort.Name, 1, null!, static () => Task.CompletedTask, static _ => { });
+        Func<object?> noChange = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), static _ => RowSort.Name, RowSort.Name, 1, messages, null!, static _ => { });
+        Func<object?> noReport = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), static _ => RowSort.Name, RowSort.Name, 1, messages, static () => Task.CompletedTask, null!);
+        Func<object?> noPage = () => new PagedGridSource<Row, RowSort>(static _ => throw new InvalidOperationException(), static _ => RowSort.Name, RowSort.Name, 0, messages, static () => Task.CompletedTask, static _ => { });
 
         // Assert
         noFetch.ShouldThrow<ArgumentNullException>();
         noSort.ShouldThrow<ArgumentNullException>();
         noMessages.ShouldThrow<ArgumentNullException>();
         noChange.ShouldThrow<ArgumentNullException>();
+        noReport.ShouldThrow<ArgumentNullException>();
         noPage.ShouldThrow<ArgumentOutOfRangeException>();
     }
 }

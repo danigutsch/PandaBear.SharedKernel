@@ -17,7 +17,7 @@ SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.ErrorMessage.get -> 
 SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.HasMultiplePages.get -> bool
 SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.ItemsProvider.get -> Microsoft.AspNetCore.Components.QuickGrid.GridItemsProvider<TItem>!
 SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.PageSize.get -> int
-SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.PagedGridSource(System.Func<SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>, System.Threading.Tasks.ValueTask<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Blazor.ListSlice<TItem>!>!>>! fetch, System.Func<string?, TSort>! sortFor, TSort defaultSort, int pageSize, SharedKernel.Blazor.HttpOutcomeMessages! failures, System.Func<System.Threading.Tasks.Task!>! changed) -> void
+SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.PagedGridSource(System.Func<SharedKernel.Blazor.QuickGrid.PagedGridRequest<TSort>, System.Threading.Tasks.ValueTask<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Blazor.ListSlice<TItem>!>!>>! fetch, System.Func<string?, TSort>! sortFor, TSort defaultSort, int pageSize, SharedKernel.Blazor.HttpOutcomeMessages! failures, System.Func<System.Threading.Tasks.Task!>! changed, System.Action<System.Exception!>! exceptionReported) -> void
 SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.Pagination.get -> Microsoft.AspNetCore.Components.QuickGrid.PaginationState!
 SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.Prefetch(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Blazor.QuickGrid.PagedGridSource<TItem, TSort>.Total.get -> int?

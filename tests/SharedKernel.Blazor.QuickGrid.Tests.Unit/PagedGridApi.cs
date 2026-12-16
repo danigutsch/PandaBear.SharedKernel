@@ -17,6 +17,15 @@ internal sealed class PagedGridApi
     /// <summary>Gets or sets the kind that every request fails with, or the success kind for none.</summary>
     public HttpOutcomeKind Failure { get; set; } = HttpOutcomeKind.Succeeded;
 
+    /// <summary>Gets or sets the exception that every request throws, or <see langword="null"/> for none.</summary>
+    public Exception? Throws { get; set; }
+
+    /// <summary>Gets the exceptions that the source reported.</summary>
+    public List<Exception> Reported { get; } = [];
+
+    /// <summary>Gets the summary that the last successful fetch stored next to its page.</summary>
+    public int Summary { get; private set; }
+
     /// <summary>Gets how often the source asked the page to render again.</summary>
     public int Changes { get; private set; }
 
@@ -32,11 +41,17 @@ internal sealed class PagedGridApi
         {
             Changes++;
             return Task.CompletedTask;
-        });
+        },
+        Reported.Add);
 
     private ValueTask<HttpOutcome<ListSlice<Row>>> Fetch(PagedGridRequest<RowSort> request)
     {
         Requests.Add(request);
+        if (Throws is not null)
+        {
+            throw Throws;
+        }
+
         if (Failure != HttpOutcomeKind.Succeeded)
         {
             return ValueTask.FromResult(HttpOutcomeMapper.Status<ListSlice<Row>>(Failure, HttpStatusCode.InternalServerError));
@@ -46,6 +61,7 @@ internal sealed class PagedGridApi
         var rows = Enumerable.Range(first, Math.Min(PageSize, Math.Max(0, Total - first)))
             .Select(index => new Row($"{request.Sort}{request.Descending}{index}", "c" + index))
             .ToList();
+        Summary = Total * 10;
         return ValueTask.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new ListSlice<Row>(rows, Total)));
     }
 }

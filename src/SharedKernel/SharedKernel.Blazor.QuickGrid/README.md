@@ -34,7 +34,8 @@ protected override async Task OnInitializedAsync()
         defaultSort: TourPageSort.Name,
         pageSize: ContractConstants.TourListPageSize,
         new HttpOutcomeMessages("Tours could not be loaded. Try again later."),
-        changed: () => InvokeAsync(StateHasChanged));
+        changed: () => InvokeAsync(StateHasChanged),
+        exceptionReported: exception => Logger.LogError(exception, "The tour list could not be loaded."));
     await _source.Prefetch(CancellationToken.None);
 }
 ```
@@ -44,7 +45,11 @@ protected override async Task OnInitializedAsync()
 - The page number is `StartIndex / PageSize + 1`; the order is descending when a column is sorted and not ascending.
 - `Total`, `ErrorMessage` and `HasMultiplePages` drive the page. A failed fetch gives the grid an empty page and a total of zero, and
   `ErrorMessage` holds the copy of your `HttpOutcomeMessages` for the failure kind. Text of the server is never shown.
-- When a fetch changes the total or the error, which happens outside a render, the source calls the `changed` callback you gave.
+- After every fetch of the grid, which happens outside a render, the source calls the `changed` callback you gave.
+- An exception of the fetch (other than a cancellation) is handed once to `exceptionReported`, then shown like any failed fetch: the
+  empty page, a total of zero and the `HttpOutcomeMessages` copy for `HttpOutcomeKind.TransportFailure`. It is not rethrown to the grid.
+- Extra data that the page loads with its list, such as summary counts, stays in the page: the fetch delegate stores it when the response
+  arrives (for example `_summary = page.Summary` before it selects the `ListSlice`), and the `changed` callback that follows shows it.
 - A canceled fetch (the user clicked another column header) is passed on as `OperationCanceledException`, which the grid expects.
 
 `HttpOutcome<T>.Select` in `PandaBear.SharedKernel.HttpClients` converts an API's page contract to the `ListSlice<T>` that the source
