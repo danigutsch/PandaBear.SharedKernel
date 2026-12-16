@@ -26,10 +26,12 @@ owner's go-ahead for that step: approval of one prerelease does not cover the ne
    `<target>-alpha.<run>.<attempt>`. A push that only changes documentation skips packing and has no candidate.
 2. Download it: `gh run download <run> -n candidate-packages -D <dir>`. The files are in `<dir>/<version>/`.
    The artifact is kept for 14 days.
-3. Check `candidate.json`:
+3. Check `candidate.json` and `symbols.sha256`:
    - `libraryRevision` is the merge commit;
    - `libraryDirty` is `false`;
-   - every `.nupkg` matches its SHA-256 in `packageSha256`. Symbol packages (`.snupkg`) have no hash.
+   - every `.nupkg` matches its SHA-256 in `packageSha256`;
+   - every symbol package (`.snupkg`) matches its SHA-256 in `symbols.sha256`, which candidate creation writes:
+     run `sha256sum -c symbols.sha256` from `<dir>/<version>/`.
    Stop on any mismatch.
 
 ## 3. Publish the prerelease
@@ -53,7 +55,7 @@ Then, from `<dir>/<version>`, with the other files unchanged:
 
 ```bash
 gh release create v<version> --prerelease --target <libraryRevision> --title "<version>" \
-  --notes-file <notes.md> candidate.json candidate-packages.tar *.nupkg *.snupkg
+  --notes-file <notes.md> candidate.json symbols.sha256 candidate-packages.tar *.nupkg *.snupkg
 ```
 
 ## 4. Move a consumer to it

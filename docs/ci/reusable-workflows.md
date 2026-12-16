@@ -58,13 +58,13 @@ SharedKernel's own `.github/workflows/pr-metadata.yml` is this caller with a loc
 ## .NET toolchain setup
 
 `.github/actions/setup-dotnet-tool` is the one composite action that sets up the SDK and builds a repository-owned
-CLI. It runs `actions/setup-dotnet` with `global-json-file` and the NuGet cache keyed by the lock files, then
+CLI. It runs `actions/setup-dotnet` with `global-json-file` and the NuGet cache keyed by the lock files, then, when `project` is set,
 `dotnet restore <project> --locked-mode` and `dotnet build <project> -c Release --no-restore`. A stale lock file fails
 the restore; nothing relaxes it. Steps use `bash`, so the action runs on Linux, macOS, and Windows runners.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `project` | required | Tool project to restore and build, relative to `working-directory`. |
+| `project` | empty | Tool project to restore and build, relative to `working-directory`. When empty, the action only sets up the SDK. |
 | `global-json-file` | `global.json` | Path of the `global.json` that pins the SDK, relative to the workspace. |
 | `working-directory` | `.` | Directory, relative to the workspace, from which the project is restored and built. |
 | `cache-dependency-path` | `**/packages.lock.json` | Glob of the lock files that key the NuGet cache, relative to the workspace. |

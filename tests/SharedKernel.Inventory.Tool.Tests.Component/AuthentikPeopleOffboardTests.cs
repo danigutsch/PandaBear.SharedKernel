@@ -124,4 +124,22 @@ public sealed class AuthentikPeopleOffboardTests
         result.ExitCode.ShouldNotBe(0);
         f.Server.Requests.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task A_failed_read_back_goes_to_standard_error_and_the_steps_stay_on_standard_output()
+    {
+        // Arrange
+        using var f = new AuthentikPeopleFixture();
+        f.SeedConverged();
+        f.Server.IgnoreWrites = true;
+
+        // Act
+        var result = await f.RunStreams("offboard", Gone, ["--person", "bob", "--ack"]);
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldBe("FAIL bob: read back, the account is still active or still holds groups\n");
+        result.Output.ShouldContain("OK bob: account disabled (not deleted, for the audit trail)", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("FAIL", StringComparison.Ordinal);
+    }
 }

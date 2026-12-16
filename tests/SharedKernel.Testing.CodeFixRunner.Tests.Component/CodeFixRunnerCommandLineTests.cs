@@ -57,6 +57,34 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         result.Output.ShouldNotContain("Fixed", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(0, "sample.csproj", "--diagnostic", "SKTEST006")]
+    [InlineData(1, "sample.csproj", "--diagnostc", "SKTEST006")]
+    public async Task Diagram_directive_reports_whether_a_command_line_parses_without_running(int expected, params string[] args)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(args);
+        await File.WriteAllTextAsync(Path.Combine(projectDirectory.Path, "sample.csproj"), string.Empty, TestContext.Current.CancellationToken);
+        var runs = 0;
+
+        // Act
+        var result = await CodeFixRunnerInvocation.Invoke(
+            projectDirectory.Path,
+            ["[diagram]", .. args],
+            (_, _, _) =>
+            {
+                runs++;
+                return Task.FromResult<int?>(0);
+            },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(expected, "Consumer caller tests read the parse result from the exit code.");
+        runs.ShouldBe(0);
+        result.Output.ShouldContain("sample.csproj", StringComparison.Ordinal);
+        result.Error.ShouldBe(string.Empty);
+    }
+
     [Fact]
     public async Task Missing_target_file_is_rejected()
     {

@@ -327,4 +327,21 @@ public sealed class AuthentikAuditTests
         f.Transports.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task The_failing_count_line_goes_to_standard_error_and_the_listing_stays_on_standard_output()
+    {
+        // Arrange
+        using var f = new AuthentikFixture();
+        f.Server.Add("group", new JsonObject { ["pk"] = "g9", ["name"] = "hand-made" });
+
+        // Act
+        var result = await f.RunStreams("audit", "verify");
+
+        // Assert
+        result.ExitCode.ShouldBe(1);
+        result.Error.ShouldBe("FAIL 4 declared, 1 managed by authentik, 1 recorded live-only, 1 unaccounted\n");
+        result.Output.ShouldContain("UNACCOUNTED group hand-made", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("FAIL", StringComparison.Ordinal);
+    }
 }

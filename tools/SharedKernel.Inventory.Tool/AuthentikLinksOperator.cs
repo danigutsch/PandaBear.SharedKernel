@@ -15,12 +15,13 @@ internal static class AuthentikLinksOperator
         var file = new Option<string>("--links-file") { Required = true, Description = "Where the links are written, readable only by their owner." };
         var command = new Command("links", "Mint fresh set-password links for the named declared people. Links are single-use and short-lived: mint them at handoff time.") { site, people, file };
         command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Delegate),
-            (api, declared, token) => Mint(args.InvocationConfiguration.Output, api, declared.People!, args.GetRequiredValue(people), args.GetRequiredValue(file), token), ct));
+            (api, declared, token) => Mint(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(people), args.GetRequiredValue(file), token), ct));
         parent.Subcommands.Add(command);
     }
 
-    private static async Task<int> Mint(TextWriter output, AuthentikApi api, AuthentikPeopleDeclaration declaration, string[] named, string file, CancellationToken ct)
+    private static async Task<int> Mint(InvocationConfiguration io, AuthentikApi api, AuthentikPeopleDeclaration declaration, string[] named, string file, CancellationToken ct)
     {
+        var output = io.Output;
         var names = named.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         var unknown = names.Where(name => declaration.Members.All(person => person.Username != name)).ToArray();
         if (unknown.Length > 0)
@@ -42,13 +43,13 @@ internal static class AuthentikLinksOperator
         {
             if (await AuthentikRecovery.Mint(api, live[name], ct).ConfigureAwait(false) is not { } link)
             {
-                await output.WriteLineAsync($"FAIL {name}: no set-password link, Authentik would not mint one (does the active brand have a recovery flow?)".AsMemory(), ct).ConfigureAwait(false);
+                await io.Error.WriteLineAsync($"FAIL {name}: no set-password link, Authentik would not mint one (does the active brand have a recovery flow?)".AsMemory(), ct).ConfigureAwait(false);
                 return 1;
             }
 
             links[name] = link;
         }
 
-        return await AuthentikPasswordLinks.Write(output, file, links, declaration, ct).ConfigureAwait(false) ? 0 : 1;
+        return await AuthentikPasswordLinks.Write(io, file, links, declaration, ct).ConfigureAwait(false) ? 0 : 1;
     }
 }

@@ -13,7 +13,7 @@ This Roslyn component is reserved for focused fixes that pair with the diagnosti
 
 ## Current State
 
-- `SKTEST001` is diagnostics-only in the current rollout slice.
+- `SKTEST001` offers "Remove pragma warning directive", which deletes the `#pragma warning` directive that the diagnostic reports.
 - `SKTEST002` offers a conservative rename when an xUnit test method can be converted safely to the underscore naming convention.
 - `SKTEST003` adds configured required trait metadata to a test method.
 - `SKTEST018` adds a test scope attribute to the test class, one action per allowed scope, for a missing scope only.

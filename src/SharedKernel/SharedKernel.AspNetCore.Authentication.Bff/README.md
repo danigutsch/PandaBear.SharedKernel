@@ -7,8 +7,9 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 Backend-for-frontend (BFF) token handling for ASP.NET Core and Blazor Server apps that sign users in with OpenID Connect
 and call APIs on their behalf. The browser holds only a cookie; tickets and tokens stay on the server.
 
-It depends only on the ASP.NET Core shared framework and the first-party
-`Microsoft.AspNetCore.Authentication.OpenIdConnect` package. It does not use Duende.AccessTokenManagement or
+It depends on the ASP.NET Core shared framework, the first-party `Microsoft.AspNetCore.Authentication.OpenIdConnect`
+package and `PandaBear.SharedKernel.CodeAnalysis`, whose `RuleExemption` attribute it carries on two members; that
+reference is not private, so consumers receive it as well. It does not use Duende.AccessTokenManagement or
 IdentityModel. It works with any OpenID Connect provider whose discovery document names a token endpoint; Keycloak is the
 tested target for token exchange.
 

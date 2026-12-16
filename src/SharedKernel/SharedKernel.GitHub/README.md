@@ -5,8 +5,8 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 GitHub API access for command-line tools and their engines: one place that knows where the token comes from, keeps it
-away from child processes, and sets the headers the REST API expects. Targets .NET 10, references only
-`PandaBear.SharedKernel.Processes`, and is trimming- and NativeAOT-compatible.
+away from child processes, and sets the headers the REST API expects. Targets the repository's .NET version,
+references only `PandaBear.SharedKernel.Processes`, and is trimming- and NativeAOT-compatible.
 
 ```csharp
 using System.Net.Http.Headers;

@@ -15,7 +15,7 @@ internal static class HeartbeatCommandLine
         var service = new Option<string>("--service") { Required = true, Description = "Service that reports; it must be listed in the declaration." };
         var result = new Option<string?>("--result") { Description = "success or failure to report a result. Without it, the controller heartbeat is pushed." };
         result.AcceptOnlyFromAmong("success", "failure");
-        var heartbeat = new Command("heartbeat", "Push the recovery controller's heartbeat or result to a Gatus external endpoint. Exit 1 when delivery is not proven.") { site, service, result };
+        var heartbeat = new Command("heartbeat", "Push the recovery controller's heartbeat or result to a Gatus external endpoint. Exits 2 when delivery is not proven.") { site, service, result };
         heartbeat.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(service), args.GetValue(result), ct));
         return heartbeat;
     }

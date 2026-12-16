@@ -34,7 +34,9 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 ## Commands and parsing
 
 - Build the command tree with [System.CommandLine](https://learn.microsoft.com/dotnet/standard/commandline/). It
-  has no transitive packages on .NET 8 or later and supports trimming and AOT.
+  has no transitive packages on .NET 8 or later and supports trimming and AOT. The exception is
+  `SharedKernel.CodeMetrics.Tool`, which a CI step runs: it parses its positional arguments by hand and exits 2 on
+  bad usage, as its README describes.
 - Follow the [design guidance](https://learn.microsoft.com/dotnet/standard/commandline/design-guidance):
     - Names are lowercase kebab-case.
     - Leaf commands are verbs. A command with subcommands only groups them.
@@ -48,8 +50,8 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   assembly, such as `SharedKernel.Versioning.Tool`. An argument that starts with `@` names a
   [response file](https://learn.microsoft.com/dotnet/standard/commandline/syntax#response-files).
 - Each action returns an `int` exit code. A command tree is either synchronous or asynchronous, never mixed.
-- Parse errors exit with code 1, write the errors to standard error, and write help to standard output. The
-  README documents every other exit code.
+- Parse errors exit with code 1, write the errors to standard error, and write help to standard output, except in
+  `SharedKernel.CodeMetrics.Tool`. The README documents every other exit code.
 - The operator tools (inventory, secrets, service recovery and vault) share `ToolExitCodes` of SharedKernel.Processes:
 
   | Code | Meaning |
@@ -63,7 +65,8 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Ctrl+C and SIGTERM cancel the `CancellationToken` of an asynchronous action. Actions pass it to child
   processes, kill the child process tree when it is canceled, and wait for the tree to exit. Cleanup that must
   still run uses its own bounded token.
-- A canceled action exits 1. When cleanup outlives
+- A canceled action exits 1, except `dotnet repo security scan`, which exits 3 as the
+  [security baseline](security-baseline.md#failure-handling) describes. When cleanup outlives
   [`InvocationConfiguration.ProcessTerminationTimeout`](https://learn.microsoft.com/dotnet/standard/commandline/how-to-parse-and-invoke#process-termination-timeout),
   System.CommandLine exits 130 for SIGINT or 143 for SIGTERM. Raise the two-second default only when cleanup
   needs longer. A signal that System.CommandLine does not handle, such as one during start-up, ends the
@@ -109,9 +112,11 @@ non-interactive commands and to how they start a UI.
 - A tool that applies consumer policy reads `<root>/.config/<tool-command>.json`, such as
   `.config/sharedkernel-repo.json`, where `--root` defaults to the current directory. No option names another
   configuration file. The exceptions are `dotnet docs`, which reads the file that `--config` names;
-  `dotnet repo`, whose `security` commands read `.config/security-baseline.json` and whose roadmap commands
-  read `roadmap/config.json`; and `dotnet browsermcp`, which reads `PLAYWRIGHT_MCP_*` environment
-  variables.
+  `dotnet repo`, whose `security` commands read `.config/security-baseline.json`, whose roadmap commands
+  read `roadmap/config.json`, whose `verify-action-pins` reads the manifest that `--manifest` names
+  (`.github/action-pins.json` by default), and whose `verify-test-taxonomy` reads `.config/test-taxonomy.json`
+  and, with `--github-project`, `.config/test-taxonomy-project.json`; and `dotnet browsermcp`, which reads
+  `PLAYWRIGHT_MCP_*` environment variables.
 - The file is strict JSON of at most 1 MiB with `"version": 1`. Property names are camelCase and match exactly;
   comments, trailing commas, and unknown or repeated properties are errors. Read it with
   `SharedKernel.ConfigurationFiles.JsonConfigurationFile` and a source-generated `JsonSerializerContext` that sets

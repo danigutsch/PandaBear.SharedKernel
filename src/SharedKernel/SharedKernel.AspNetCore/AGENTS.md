@@ -9,7 +9,8 @@ Instructions for `src/SharedKernel/SharedKernel.AspNetCore/`.
 - The ASP.NET Core family is split by concern. This core stays light (shared framework and `SharedKernel.InputNormalization` only)
   and holds security headers, forwarded headers, CORS, the immutable file endpoint, permanent redirects, status-code pages with excluded prefixes, the unhandled-exception handler and the telemetry names. Add a new
   package for a concern that needs another dependency instead of widening the core:
-  `SharedKernel.AspNetCore.Authentication` (the only JwtBearer consumer), `SharedKernel.AspNetCore.RateLimiting`,
+  `SharedKernel.AspNetCore.Authentication` (the only ASP.NET Core family package that references JwtBearer;
+  the test package `SharedKernel.Testing.AspNetCore` references it too, for its test authentication), `SharedKernel.AspNetCore.RateLimiting`,
   `SharedKernel.AspNetCore.Localization`, `SharedKernel.AspNetCore.Seo`, `SharedKernel.AspNetCore.WebAnalytics` and
   `SharedKernel.Idempotency.AspNetCore`.
 - `InternalsVisibleTo` names only test assemblies (`SKSTYLE030`). The sibling packages do not see the core's internals: each one
@@ -27,4 +28,5 @@ Instructions for `src/SharedKernel/SharedKernel.AspNetCore/`.
 ## References
 
 - `AGENTS.md` (repository root)
-- `docs/CODING_GUIDELINES.md`
+- `docs/development.md`
+- `docs/package-development.md`

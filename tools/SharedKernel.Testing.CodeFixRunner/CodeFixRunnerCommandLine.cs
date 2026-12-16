@@ -69,6 +69,8 @@ internal static class CodeFixRunnerCommandLine
             return 0;
         });
 
+        // Consumer caller tests run "[diagram] <command line>" to parse a command line without running it.
+        rootCommand.Directives.Add(new DiagramDirective());
         return rootCommand;
     }
 

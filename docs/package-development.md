@@ -41,7 +41,7 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run --slice librar
 Commit changes before creating candidate evidence. Candidates receive unique ordered prerelease versions and are never overwritten.
 `SharedKernel.Versioning.Tool` validates APIs, packs once, records the library revision and SHA-256 package hashes, then audits the packages that
 every packed tool carries (its `*.deps.json`; `dotnet tool install` runs no NuGet Audit), installs every packed tool
-and runs each command that its package declares with `--help`, and checks isolated package restore, locked restore, build, run, generators, and optional NativeAOT once per `--framework <tfm>` (repeatable; default `net10.0`),
+and runs each command that its package declares with `--help`, and checks isolated package restore, locked restore, build, run, generators, and optional NativeAOT once per `--framework <tfm>` (repeatable; default: the `RepositoryTargetFramework` of the root `Directory.Build.props`),
 recording the consumed frameworks in the manifest.
 Candidate manifests mark unavailable consumer, baseline, and platform evidence as pending.
 
@@ -89,7 +89,8 @@ that no committed lock file resolves; the remedy is to remove the project from t
 file. Run it after a restore of the solution.
 
 The `repository-quality` job of the validation workflow enforces the same rule on every pull request that builds: after `setup-dev.sh`
-restores and builds the whole solution, `dotnet release verify-lock-coverage` reads the restored assets of every lock-free library and
+restores and builds the whole solution, or, on a pull request without full validation, after a locked restore of the whole solution and a
+build of the selected quality filter (`quality.build.slnf`), `dotnet release verify-lock-coverage` reads the restored assets of every lock-free library and
 fails, naming `project: package@version`, for a pair that no committed lock resolves, or when a lock-free library has no restored assets.
 
 ## Central package versions

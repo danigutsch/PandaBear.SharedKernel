@@ -85,8 +85,9 @@ See [Applying migrations](https://learn.microsoft.com/en-us/ef/core/managing-sch
 
 - A bundle is built for the runtime of the machine that publishes. With `RestorePackagesWithLockFile`, every project in the bundle
   needs that runtime in `RuntimeIdentifiers`, or a locked restore fails.
-- `Aspire.Hosting.EntityFrameworkCore` 17.0.1 gives the startup project and the migration tool the same environment callbacks, which
-  can leave the startup project without connection strings. `WithEFMigrations` gives the startup project its own.
+- `Aspire.Hosting.EntityFrameworkCore` `17.0.1-preview.1.26602.2`, the version this package builds against, gives the startup project
+  and the migration tool the same environment callbacks, which can leave the startup project without connection strings.
+  `WithEFMigrations` gives the startup project its own.
 
 ## Package identity and availability
 
