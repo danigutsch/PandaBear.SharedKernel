@@ -40,8 +40,10 @@ protected override async Task OnInitializedAsync()
 }
 ```
 
-- `Prefetch` fetches the first page in the default order. The page renders the grid only once `Total` is known; the grid then shows
-  that page without a second request, once. A different page or order is fetched.
+- `Prefetch` fetches the page that `Pagination` has selected (the first one unless the page selected another, such as a bookmarked
+  page) in the default order. The page renders the grid only once `Total` is known; the first grid request for that same page, order and
+  direction is answered from the prefetch, without a backend read and without calling `changed`, and the prefetch is then discarded.
+  Any other request, and any later one, reads fresh data. A failed prefetch is not kept.
 - The page number is `StartIndex / PageSize + 1`; the order is descending when a column is sorted and not ascending.
 - `Total`, `ErrorMessage` and `HasMultiplePages` drive the page. A failed fetch gives the grid an empty page and a total of zero, and
   `ErrorMessage` holds the copy of your `HttpOutcomeMessages` for the failure kind. Text of the server is never shown.
