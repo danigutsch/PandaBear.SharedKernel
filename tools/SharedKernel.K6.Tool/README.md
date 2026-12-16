@@ -93,7 +93,8 @@ repeated properties, comments, and trailing commas are errors that name the JSON
       "name": "admin-smoke",
       "script": "scenarios/admin-smoke.js",
       "baseUrlVariable": "API_BASE_URL",
-      "environment": ["K6_PROFILE", "K6_VUS"]
+      "environment": ["K6_PROFILE", "K6_VUS"],
+      "secretEnvironment": { "SK_K6_CLIENT_SECRET": "SK_K6_CLIENT_SECRET" }
     },
     {
       "name": "upload-scan",
@@ -123,6 +124,7 @@ repeated properties, comments, and trailing commas are errors that name the JSON
 | `scenarios[].script` | Script path relative to `scriptDirectory`. |
 | `scenarios[].baseUrlVariable` | k6 variable that receives the base URL; without a host, also the environment variable it is read from. |
 | `scenarios[].environment` | Optional environment variables passed to k6 as `-e NAME=value` when set. |
+| `scenarios[].secretEnvironment` | Optional map from a k6 variable name to the name of the host environment variable that holds the secret; see [Secrets](#secrets). |
 | `scenarios[].host.command` | Command name of the host, without a path. |
 | `scenarios[].host.arguments` | Host arguments; `{listenUrl}` becomes the bind address. |
 | `scenarios[].host.readyFileVariable` | Environment variable that names the file where the host writes its base URL. |
@@ -134,12 +136,39 @@ Paths use `/`, have no empty, `.`, or `..` segments, and resolve under the root 
 Variable names are letters, digits, and `_`; `GH_TOKEN`, `GITHUB_TOKEN`, `FORGEJO_TOKEN`, `GH_ENTERPRISE_TOKEN`,
 `GITHUB_ENTERPRISE_TOKEN`, and `K6_NO_USAGE_REPORT` are rejected in any case.
 
+## Secrets
+
+`secretEnvironment` gives a scenario a secret without a command line carrying it. Each key is the k6 variable that the
+script reads (`__ENV.NAME`), and each value is the **name** of the environment variable of the tool's own process
+that holds the secret, for example `{ "SK_K6_CLIENT_SECRET": "SK_K6_CLIENT_SECRET" }`. The tool reads the value at run
+time and fails with exit code `2` and `<NAME> is required: it holds the secret <KEY> of scenario <scenario>.` before it
+creates a run directory or starts the host when that variable is missing or white space; the message never contains a
+value.
+
+- Local k6 receives each secret as an environment variable of its process, with `--include-system-env-vars` so
+  `__ENV` carries it. That environment is otherwise only `PATHEXT`, `SystemRoot`, and `WINDIR`, so no other variable of
+  the caller reaches the script.
+- With `--container`, the tool writes the secrets to an env file in a directory of its own under the temporary
+  directory (mode `0600` in a `0700` directory on Linux and macOS), passes it as `--env-file <path>` to the engine
+  client, which reads it, never mounts it, and deletes it and its directory when the run ends, also after an error or
+  cancellation. k6 runs with `--include-system-env-vars`, so `__ENV` carries the file's variables. A value cannot
+  contain a line break or a null character; the error then names the variable and never the value.
+- The value never appears on a command line, in a diagnostic of the tool, in an error message (a message that the
+  load generator raises is redacted as `[redacted]`), or in a file that the tool writes: the tool writes no manifest
+  of the environment to a run directory.
+- A secret name follows the rules of `environment`: it cannot repeat another variable of the scenario, name a forge
+  token, or name a variable that the tool sets, and `-e` and `--env` cannot set it. The host variable that supplies it
+  cannot be a forge token variable either.
+- k6 output reaches the terminal unchanged, so a script that prints the secret, or `--http-debug`, can still expose it.
+  A script must not log it.
+
 ## Security
 
 - Local k6 starts with an empty environment except `PATHEXT`, `SystemRoot`, and `WINDIR`, so only the `-e` values
   reach the script. The container engine and the host inherit the environment without `GH_TOKEN`, `GITHUB_TOKEN`,
   `FORGEJO_TOKEN`, `GH_ENTERPRISE_TOKEN`, and `GITHUB_ENTERPRISE_TOKEN`.
-- `environment` values appear on the k6 command line; never name a secret there.
+- `environment` values appear on the k6 command line; never name a secret there. Use `secretEnvironment`, which never
+  puts a value on a command line.
 - The target must be an absolute `http://` or `https://` URL without user information, query, or fragment, on a
   loopback host (`localhost`, `127.0.0.0/8`, `[::1]`), unless `--allow-external-target` is passed. The host's
   reported URL follows the same rule. The health probe uses no proxy and follows no redirect.

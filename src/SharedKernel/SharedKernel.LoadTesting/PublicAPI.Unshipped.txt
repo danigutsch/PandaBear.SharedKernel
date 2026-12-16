@@ -26,6 +26,8 @@ SharedKernel.LoadTesting.LoadGeneratorRun.ScriptDirectory.get -> string!
 SharedKernel.LoadTesting.LoadGeneratorRun.ScriptDirectory.init -> void
 SharedKernel.LoadTesting.LoadGeneratorRun.ScriptPath.get -> string!
 SharedKernel.LoadTesting.LoadGeneratorRun.ScriptPath.init -> void
+SharedKernel.LoadTesting.LoadGeneratorRun.Secrets.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+SharedKernel.LoadTesting.LoadGeneratorRun.Secrets.init -> void
 SharedKernel.LoadTesting.LoadGeneratorRun.Variables.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
 SharedKernel.LoadTesting.LoadGeneratorRun.Variables.init -> void
 SharedKernel.LoadTesting.LoadTestContainer

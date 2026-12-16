@@ -31,7 +31,11 @@ var runner = new LoadTestRunner(new K6LoadGenerator(new SystemProcessRunner()), 
   engine's environment.
   Cancellation force-removes the container. k6 exits 0 when it cannot write the summary, so a container run that exits 0 without
   `k6-summary.json` throws `InvalidOperationException`.
-- The arguments cannot pass `--include-system-env-vars`, `--insecure-skip-tls-verify`, or `--summary-export`, or set a
+- `LoadGeneratorRun.Secrets` never reach a command line. Local k6 receives them as environment variables of its
+  process, and a container run passes them in a `0600` env file (`--env-file`, in a private temporary directory) that is
+  deleted when the run ends; both add `--include-system-env-vars` so the script reads them from `__ENV`. A secret value
+  with a line break fails a container run, naming the variable only.
+- The caller's arguments cannot pass `--include-system-env-vars`, `--insecure-skip-tls-verify`, or `--summary-export`, or set a
   controlled variable with `-e` or `--env`. `--http-debug` needs `AllowHttpDebug`; `--out`, `-o`, `--log-output`,
   `--console-output`, and `--traces-output` need `AllowRemoteOutput`. Short options stand alone, with any value as the
   next argument.

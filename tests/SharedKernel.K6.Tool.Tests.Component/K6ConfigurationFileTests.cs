@@ -78,6 +78,30 @@ public sealed class K6ConfigurationFileTests
     }
 
     [Theory]
+    [InlineData("\"APP_SECRET\": \"HOST_SECRET\"", "\"GH_TOKEN\": \"HOST_SECRET\"", "$.scenarios[0].secretEnvironment.GH_TOKEN names GH_TOKEN, which the tool never passes to a child process.")]
+    [InlineData("\"APP_SECRET\": \"HOST_SECRET\"", "\"K6_NO_USAGE_REPORT\": \"HOST_SECRET\"", "$.scenarios[0].secretEnvironment.K6_NO_USAGE_REPORT names K6_NO_USAGE_REPORT, which the tool sets.")]
+    [InlineData("\"APP_SECRET\": \"HOST_SECRET\"", "\"APP_PROFILE\": \"HOST_SECRET\"", "$.scenarios[0].secretEnvironment.APP_PROFILE repeats APP_PROFILE.")]
+    [InlineData("\"APP_SECRET\": \"HOST_SECRET\"", "\"APP_BASE_URL\": \"HOST_SECRET\"", "$.scenarios[0].secretEnvironment.APP_BASE_URL repeats APP_BASE_URL.")]
+    [InlineData("\"APP_SECRET\": \"HOST_SECRET\"", "\"1APP\": \"HOST_SECRET\"", "$.scenarios[0].secretEnvironment.1APP must be an environment variable name: letters, digits, and '_', not starting with a digit.")]
+    [InlineData("\"HOST_SECRET\"", "\"not a name\"", "$.scenarios[0].secretEnvironment.APP_SECRET must name a host environment variable: letters, digits, and '_', not starting with a digit.")]
+    [InlineData("\"HOST_SECRET\"", "\"GITHUB_TOKEN\"", "$.scenarios[0].secretEnvironment.APP_SECRET names GITHUB_TOKEN, which the tool never passes to a child process.")]
+    public async Task Invalid_secret_environment_fails_with_the_JSON_path_and_never_echoes_a_value(string original, string replacement, string message)
+    {
+        // Arrange
+        var configuration = K6TestRepository.DefaultConfiguration
+            .Replace("\"environment\": [\"APP_PROFILE\", \"APP_VUS\"]", "\"environment\": [\"APP_PROFILE\", \"APP_VUS\"], \"secretEnvironment\": { \"APP_SECRET\": \"HOST_SECRET\" }", StringComparison.Ordinal)
+            .Replace(original, replacement, StringComparison.Ordinal);
+        using var repository = new K6TestRepository(configuration);
+
+        // Act
+        var exitCode = await repository.Invoke(["run", "--scenario", "smoke"], TestContext.Current.CancellationToken);
+
+        // Assert
+        exitCode.ShouldBe(2);
+        repository.Error.ToString().ShouldBe(".config/sharedkernel-k6.json: " + message + "\n");
+    }
+
+    [Theory]
     [InlineData("\"app-host\"", "\"./app-host\"", "$.scenarios[0].host.command must be a command name: letters, digits, '.', '_', and '-', without a path.")]
     [InlineData("\"APP_READY_FILE\"", "\"GITHUB_TOKEN\"", "$.scenarios[0].host.readyFileVariable names GITHUB_TOKEN, which the tool never passes to a child process.")]
     [InlineData("\"APP_READY_FILE\"", "\"forgejo_token\"", "$.scenarios[0].host.readyFileVariable names forgejo_token, which the tool never passes to a child process.")]

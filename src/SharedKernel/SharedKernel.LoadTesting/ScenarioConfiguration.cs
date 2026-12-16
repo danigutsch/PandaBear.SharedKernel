@@ -8,10 +8,15 @@ namespace SharedKernel.LoadTesting;
 /// variable of the same name.
 /// </param>
 /// <param name="Environment">Environment variables that reach the script when they are set.</param>
+/// <param name="SecretEnvironment">
+/// Secret script variables: each key is the script variable and each value is the name of the host environment variable
+/// that holds the secret. The runner reads the value at run time and never puts it on a command line.
+/// </param>
 /// <param name="Host">The process that serves the target for the duration of the run.</param>
 internal sealed record ScenarioConfiguration(
     string Name,
     string Script,
     string BaseUrlVariable,
     string[]? Environment = null,
-    HostConfiguration? Host = null);
+    HostConfiguration? Host = null,
+    Dictionary<string, string>? SecretEnvironment = null);

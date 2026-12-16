@@ -28,6 +28,25 @@ internal sealed class K6TestRepository : IDisposable
         }
         """;
 
+    /// <summary>The default configuration with a <c>secretEnvironment</c> that reads <c>HOST_CLIENT_SECRET</c> into <c>APP_CLIENT_SECRET</c>.</summary>
+    public const string SecretConfiguration = $$"""
+        {
+          "version": 1,
+          "scriptDirectory": "perf/k6",
+          "resultsDirectory": "perf/results",
+          "container": { "engine": "podman", "image": "{{Image}}" },
+          "scenarios": [
+            {
+              "name": "smoke",
+              "script": "scenarios/smoke.js",
+              "baseUrlVariable": "APP_BASE_URL",
+              "environment": ["APP_PROFILE"],
+              "secretEnvironment": { "APP_CLIENT_SECRET": "HOST_CLIENT_SECRET" }
+            }
+          ]
+        }
+        """;
+
     private readonly TemporaryDirectory _directory = new();
     private readonly Dictionary<string, string?> _environment = new(StringComparer.Ordinal);
     private readonly ExecutableMap _executables = new();

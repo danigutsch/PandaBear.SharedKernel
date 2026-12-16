@@ -67,7 +67,8 @@ public sealed class K6LoadGenerator : ILoadGenerator
     private async Task<int> RunContainer(LoadGeneratorRun run, LoadTestContainer container, CancellationToken ct)
     {
         var name = "sharedkernel-k6-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
-        var startInfo = K6StartInfo.Container(run, container, name);
+        using var secretFile = K6SecretFile.Create(run.Secrets);
+        var startInfo = K6StartInfo.Container(run, container, name, secretFile?.Path);
         int exitCode;
         try
         {

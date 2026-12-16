@@ -59,6 +59,70 @@ public sealed class K6RunTests
             .ShouldBe([]);
     }
 
+    [UnixFact]
+    public async Task A_secret_reaches_local_k6_only_through_its_environment()
+    {
+        // Arrange
+        using var repository = new K6TestRepository(K6TestRepository.SecretConfiguration);
+        var k6 = repository.AddFake("k6");
+        repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");
+        repository.SetEnvironment("HOST_CLIENT_SECRET", "s3cr3t-value");
+
+        // Act
+        var exitCode = await repository.Invoke(["run", "--scenario", "smoke"], TestContext.Current.CancellationToken);
+
+        // Assert
+        exitCode.ShouldBe(0);
+        k6.Environment().ShouldContain("APP_CLIENT_SECRET=s3cr3t-value");
+        k6.Arguments().ShouldContain("--include-system-env-vars");
+        k6.Arguments().ShouldNotContain(static argument => argument.Contains("s3cr3t-value", StringComparison.Ordinal));
+        repository.Output.ToString().ShouldNotContain("s3cr3t-value", StringComparison.Ordinal);
+        repository.Error.ToString().ShouldNotContain("s3cr3t-value", StringComparison.Ordinal);
+        Directory.EnumerateFiles(repository.ResultsDirectory, "*", SearchOption.AllDirectories)
+            .Where(static file => File.ReadAllText(file).Contains("s3cr3t-value", StringComparison.Ordinal))
+            .ShouldBe([]);
+    }
+
+    [UnixFact]
+    public async Task A_secret_reaches_the_container_engine_only_through_a_deleted_env_file()
+    {
+        // Arrange
+        using var repository = new K6TestRepository(K6TestRepository.SecretConfiguration);
+        var engine = repository.AddFake("podman", body: K6TestRepository.WritesContainerSummary);
+        repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");
+        repository.SetEnvironment("HOST_CLIENT_SECRET", "s3cr3t-value");
+
+        // Act
+        var exitCode = await repository.Invoke(["run", "--scenario", "smoke", "--container"], TestContext.Current.CancellationToken);
+
+        // Assert
+        exitCode.ShouldBe(0);
+        var arguments = engine.Arguments();
+        var file = arguments[Array.IndexOf(arguments, "--env-file") + 1];
+        File.Exists(file).ShouldBeFalse();
+        arguments.ShouldNotContain(static argument => argument.Contains("s3cr3t-value", StringComparison.Ordinal));
+        engine.Environment().ShouldNotContain(static line => line.Contains("s3cr3t-value", StringComparison.Ordinal));
+        repository.Error.ToString().ShouldNotContain("s3cr3t-value", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    public async Task A_missing_secret_variable_fails_with_exit_code_2_without_starting_k6()
+    {
+        // Arrange
+        using var repository = new K6TestRepository(K6TestRepository.SecretConfiguration);
+        var k6 = repository.AddFake("k6");
+        repository.SetEnvironment("APP_BASE_URL", "http://localhost:5000");
+
+        // Act
+        var exitCode = await repository.Invoke(["run", "--scenario", "smoke"], TestContext.Current.CancellationToken);
+
+        // Assert
+        exitCode.ShouldBe(2);
+        repository.Error.ToString().ShouldBe("HOST_CLIENT_SECRET is required: it holds the secret APP_CLIENT_SECRET of scenario smoke.\n");
+        repository.RunDirectories().ShouldBe([]);
+        k6.Started.ShouldBeFalse();
+    }
+
     [UnixTheory]
     [InlineData("podman", new string[0])]
     [InlineData("docker", new[] { "--add-host", "host.docker.internal:host-gateway" })]
