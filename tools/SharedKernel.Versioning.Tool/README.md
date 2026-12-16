@@ -116,7 +116,7 @@ dotnet release check-api-compatibility --version 0.2.0-beta.1 --release-phase be
 ```
 
 `verify-lock-coverage` verifies the lock file policy of the whole repository and runs in a consumer's CI too. It scans every project
-file under `--repo-root`, outside `bin`, `obj`, `.git`, `.worktrees`, `artifacts` and `node_modules`, against `lockExemptProjects`
+file under `--repo-root`, outside `bin`, `obj`, `.git`, `.local`, `.worktrees`, `artifacts` and `node_modules`, against `lockExemptProjects`
 (and, optionally, `lockRetentionScope` and `lockRuntimeIdentifiers`) in `.config/sharedkernel-repo.json`, and exits 2, naming the
 project and the remedy, for each of these findings:
 
