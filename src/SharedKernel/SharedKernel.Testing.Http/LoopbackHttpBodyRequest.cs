@@ -58,10 +58,15 @@ public sealed class LoopbackHttpBodyRequest : IDisposable
     }
 
     /// <summary>Closes the connection with a TCP reset to exercise client disconnect behavior.</summary>
+    /// <remarks>
+    /// The socket is closed with a zero timeout, which is an abortive close. Closing the <see cref="TcpClient"/> would
+    /// first dispose its <see cref="NetworkStream"/>, and that shuts the socket down in both directions and sends a FIN
+    /// before the reset, so the server would see an orderly half-close that hosts handle differently.
+    /// </remarks>
     public void Abort()
     {
-        _connection.LingerState = new LingerOption(true, 0);
-        _connection.Close();
+        _connection.Client.Close(0);
+        _connection.Dispose();
     }
 
     /// <inheritdoc />

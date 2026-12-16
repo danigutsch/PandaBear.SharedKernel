@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Testing.Tests;
@@ -69,6 +70,35 @@ public sealed class UploadWireKitTests
         // Assert
         host.Probe.DisconnectObserved.ShouldBeTrue();
         host.Received.ShouldBe(20);
+    }
+
+    [Fact]
+    public async Task An_aborted_client_resets_the_connection_instead_of_closing_it_in_order()
+    {
+        // Arrange
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var upload = new RawHttpUpload();
+        var payload = new MultipartPayload(Body, "application/octet-stream");
+        await upload.Send(new Uri($"http://127.0.0.1:{port}/"), "/upload", "Bearer token", payload, bytesToSend: 20, ct);
+        using var accepted = await listener.AcceptTcpClientAsync(ct);
+        var stream = accepted.GetStream();
+        var buffer = new byte[4096];
+        _ = await stream.ReadAsync(buffer, ct);
+
+        // Act
+        upload.Abort();
+        Func<Task> readUntilEnd = async () =>
+        {
+            while (await stream.ReadAsync(buffer, ct) > 0)
+            {
+            }
+        };
+
+        // Assert
+        var failure = await readUntilEnd.ShouldThrow<IOException>();
+        failure.InnerException.ShouldBeOfType<SocketException>().SocketErrorCode.ShouldBe(SocketError.ConnectionReset);
     }
 
     [Fact]
