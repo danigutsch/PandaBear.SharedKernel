@@ -131,6 +131,20 @@ public sealed class ImagePickerSearchTests : BunitContext
     }
 
     [Fact]
+    public async Task A_search_box_event_without_a_value_searches_the_empty_query()
+    {
+        // Arrange
+        var cut = this.RenderPicker(_library, parameters => parameters.Add(picker => picker.Catalog, PickerLibrary.Catalog()).Add(picker => picker.Values, []));
+        await cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs()).Guarded();
+
+        // Act
+        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = null }).Guarded();
+
+        // Assert
+        cut.Find($"#{Id}-search").GetAttribute("value").ShouldBe(string.Empty);
+    }
+
+    [Fact]
     public async Task Closing_the_search_while_it_starts_announces_nothing()
     {
         // Arrange

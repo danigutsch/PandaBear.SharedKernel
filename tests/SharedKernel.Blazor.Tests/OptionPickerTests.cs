@@ -93,6 +93,20 @@ public sealed class OptionPickerTests : BunitContext
     }
 
     [Fact]
+    public async Task A_search_box_event_without_a_value_searches_the_empty_query()
+    {
+        // Arrange
+        var cut = this.RenderPicker();
+        cut.WaitForAssertion(() => cut.FindAll("#customer option").Count.ShouldBe(4));
+
+        // Act
+        await cut.Find("#customer-search").InputAsync(new ChangeEventArgs { Value = null });
+
+        // Assert
+        cut.Find("#customer-search").GetAttribute("value").ShouldBe(string.Empty);
+    }
+
+    [Fact]
     public async Task Choosing_the_empty_option_clears_the_value()
     {
         // Arrange
