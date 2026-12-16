@@ -372,7 +372,7 @@ Accessibility:
 - one polite, atomic status region (`{Id}-status`, `role="status"`, `aria-atomic="true"`), rendered from the start, that announces the
   search results (through `OptionSearch.Status`), a full list, a move ("Photo 3 moved to position 1 of 2.") and the range of a newly
   shown page; the range of the page shown is also visible in `{Id}-range`, outside the live region;
-- the find button (`{Id}-find`) has `aria-expanded` and `aria-controls` (`{Id}-panel`), and is named "{text}, {Label}";
+- the find button (`{Id}-find`) has `aria-expanded`, has `aria-controls` (`{Id}-panel`) while the panel is open, and is named "{text}, {Label}";
 - a result's button is named "Add {label}" ("Choose {label}" in single mode), or "{label}, chosen" with `aria-disabled` when it is chosen
   already; when `MaxCount` is reached every add button has `aria-disabled` and a click announces why;
 - every chosen image has a "Remove {label}" button and, when reorderable, "Move {label} earlier" and "Move {label} later" (with
