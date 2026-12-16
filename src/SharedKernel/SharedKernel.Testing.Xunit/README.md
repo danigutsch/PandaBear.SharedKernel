@@ -63,6 +63,7 @@ public void A_link_is_not_followed(string target) { }
 | `AccessDenialFact` | `FileSystemProbes.CanDenyAccess` | `access-denial` |
 | `SharedMemoryFact`, `SharedMemoryTheory` | `FileSystemProbes.IsSharedMemoryTmpfs` | `shared-memory` |
 | `UnixToolsFact`, `UnixToolsTheory` | `UnixTools.IsAvailable` | `unix-tools` |
+| `PowerShellFact`, `PowerShellTheory` | `PowerShell.IsAvailable` | `powershell` |
 
 A run sets `REQUIRE_HOST_CAPABILITIES` (`HostCapabilities.RequiredVariable`) to the comma-separated capabilities it provides,
 as a CI job does, so a host that lacks one fails the tests that need it instead of skipping them silently. The attributes do

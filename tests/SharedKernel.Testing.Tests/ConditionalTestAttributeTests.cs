@@ -25,6 +25,8 @@ public sealed class ConditionalTestAttributeTests
         { new SharedMemoryTheoryAttribute(), typeof(FileSystemProbes), nameof(FileSystemProbes.IsSharedMemoryTmpfs), FileSystemProbes.SharedMemoryUnavailableReason },
         { new UnixToolsFactAttribute(), typeof(UnixTools), nameof(UnixTools.IsAvailable), UnixTools.UnavailableReason },
         { new UnixToolsTheoryAttribute(), typeof(UnixTools), nameof(UnixTools.IsAvailable), UnixTools.UnavailableReason },
+        { new PowerShellFactAttribute(), typeof(PowerShell), nameof(PowerShell.IsAvailable), PowerShell.UnavailableReason },
+        { new PowerShellTheoryAttribute(), typeof(PowerShell), nameof(PowerShell.IsAvailable), PowerShell.UnavailableReason },
         { new ChromiumFactAttribute(), typeof(Chromium), nameof(Chromium.IsInstalled), Chromium.NotInstalledReason },
         { new ChromiumTheoryAttribute(), typeof(Chromium), nameof(Chromium.IsInstalled), Chromium.NotInstalledReason },
     };
