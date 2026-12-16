@@ -165,7 +165,7 @@ body, or `Abort` to exercise a mid-body disconnect. Callers supply paths, header
 
 `RawChunkedHttpUpload` writes a chunked-transfer request by hand, one chunk at a time, and `RawHttpUpload` sends a
 multipart request whose declared length exceeds what it writes, so a test can stall a body, finish it, or `Abort` it with a
-TCP reset. `MultipartPayload.From` renders a `MultipartFormDataContent` to bytes with its content type, and `SlowUpload`
+TCP reset. `RawHttpUpload.Send` also takes any `HttpRequestMessage` with an absolute loopback address, so a test chooses the method and headers such as `If-Match`. `MultipartPayload.From` renders a `MultipartFormDataContent` to bytes with its content type, and `SlowUpload`
 sends such a payload through an `HttpClient` with `GatedChunkContent`, releasing it chunk by chunk. All of them accept only
 absolute HTTP loopback addresses and reject a line break in a header value. Pair them with `RequestLifetimeProbe` of
 `SharedKernel.Testing.AspNetCore` to wait for the bytes the server has read.

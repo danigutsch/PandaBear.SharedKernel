@@ -530,7 +530,15 @@ override SharedKernel.CI.MutationShard.ToString() -> string!
 static SharedKernel.CI.MutationShard.operator !=(SharedKernel.CI.MutationShard? left, SharedKernel.CI.MutationShard? right) -> bool
 static SharedKernel.CI.MutationShard.operator ==(SharedKernel.CI.MutationShard? left, SharedKernel.CI.MutationShard? right) -> bool
 SharedKernel.CI.CiBaseRevision
+SharedKernel.CI.CiRunIdentity
+SharedKernel.CI.CiRunIdentity.CheckedCommit.get -> string!
+SharedKernel.CI.CiRunIdentity.CiRunIdentity(string! workflow, string! runId, int runAttempt, string! eventName, string! checkedCommit, string? pullRequestHead) -> void
+SharedKernel.CI.CiRunIdentity.EventName.get -> string!
+SharedKernel.CI.CiRunIdentity.PullRequestHead.get -> string?
+SharedKernel.CI.CiRunIdentity.RunAttempt.get -> int
+SharedKernel.CI.CiRunIdentity.RunId.get -> string!
+SharedKernel.CI.CiRunIdentity.Workflow.get -> string!
 SharedKernel.CI.CiRunManifest
 static SharedKernel.CI.CiRunManifest.ParseBuildRequired(string? value) -> bool?
-static SharedKernel.CI.CiRunManifest.Write(string! path, string! workflow, string! runId, int runAttempt, string! eventName, string! checkedCommit, string? pullRequestHead, bool? buildRequired, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>! jobResults, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.CI.CiRunManifest.Write(string! path, SharedKernel.CI.CiRunIdentity! run, bool? buildRequired, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>! jobResults, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.CiBaseRevision.Resolve(SharedKernel.CI.CiMachine! machine, string! root, string! eventName, string! pushBefore, string! mergeGroupBase, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!

@@ -12,22 +12,12 @@ public sealed partial class InMemoryIdempotencyStore : IIdempotencyStore, IIdemp
 {
     private readonly Dictionary<IdempotencyOperation, IdempotencyEntry> entries = [];
     private readonly HashSet<IdempotencyOperation> forcedConflicts = [];
-    private readonly List<RecordedIdempotencyCall> calls = [];
-    private readonly List<InjectedBehavior> behaviors = [];
+    private readonly CallJournal journal = new();
     private readonly Lock gate = new();
     private IdempotencyEntryState? nextConflictState;
 
     /// <summary>Gets the calls received so far, in call order, including calls that were then failed or cancelled.</summary>
-    public IReadOnlyList<RecordedIdempotencyCall> Calls
-    {
-        get
-        {
-            lock (gate)
-            {
-                return [.. calls];
-            }
-        }
-    }
+    public IReadOnlyList<RecordedIdempotencyCall> Calls => journal.Snapshot();
 
     /// <summary>Gets the stored entries in no particular order.</summary>
     public IReadOnlyCollection<IdempotencyEntry> Entries
@@ -56,13 +46,7 @@ public sealed partial class InMemoryIdempotencyStore : IIdempotencyStore, IIdemp
     /// <summary>Counts the recorded calls of one operation.</summary>
     /// <param name="operation">The store operation to count.</param>
     /// <returns>The number of calls, including failed and cancelled ones.</returns>
-    public int CallCount(IdempotencyStoreOperation operation)
-    {
-        lock (gate)
-        {
-            return calls.Count(call => call.Kind == operation);
-        }
-    }
+    public int CallCount(IdempotencyStoreOperation operation) => journal.Count(operation);
 
     /// <summary>Stores an entry as it is, replacing any entry of the same operation, without recording a call.</summary>
     /// <param name="entry">The entry to store.</param>
@@ -157,13 +141,7 @@ public sealed partial class InMemoryIdempotencyStore : IIdempotencyStore, IIdemp
         AddBehavior(operation, exception: null, once: false);
 
     /// <summary>Removes every registered failure and cancellation. Conflicts stay.</summary>
-    public void ClearFailures()
-    {
-        lock (gate)
-        {
-            behaviors.Clear();
-        }
-    }
+    public void ClearFailures() => journal.ClearBehaviors();
 
     /// <inheritdoc />
     public async ValueTask<IdempotencyStartResult> TryStart(
@@ -247,42 +225,8 @@ public sealed partial class InMemoryIdempotencyStore : IIdempotencyStore, IIdemp
         }
     }
 
-    private void Begin(RecordedIdempotencyCall call)
-    {
-        InjectedBehavior? behavior = null;
-        lock (gate)
-        {
-            calls.Add(call);
-            var index = behaviors.FindIndex(candidate => candidate.Operation == call.Kind);
-            if (index >= 0)
-            {
-                behavior = behaviors[index];
-                if (behavior.Once)
-                {
-                    behaviors.RemoveAt(index);
-                }
-            }
-        }
+    private void Begin(RecordedIdempotencyCall call) => journal.Begin(call);
 
-        call.CancellationToken.ThrowIfCancellationRequested();
-        if (behavior is not null)
-        {
-            throw behavior.Exception ?? new OperationCanceledException("The store cancelled the call.");
-        }
-    }
-
-    private void AddBehavior(IdempotencyStoreOperation operation, Exception? exception, bool once)
-    {
-        if (!Enum.IsDefined(operation))
-        {
-            throw new ArgumentOutOfRangeException(nameof(operation), operation, "The operation is not defined.");
-        }
-
-        lock (gate)
-        {
-            behaviors.Add(new InjectedBehavior(operation, exception, once));
-        }
-    }
-
-    private sealed record InjectedBehavior(IdempotencyStoreOperation Operation, Exception? Exception, bool Once);
+    private void AddBehavior(IdempotencyStoreOperation operation, Exception? exception, bool once) =>
+        journal.AddBehavior(operation, exception, once);
 }

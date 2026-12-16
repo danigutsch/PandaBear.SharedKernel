@@ -3,8 +3,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using Polly.CircuitBreaker;
-using Polly.Timeout;
 
 namespace SharedKernel.HttpClients;
 
@@ -20,10 +18,11 @@ public static class HttpOutcomeMapper
 
     private const string EmptyBodyMessage = "HTTP response body was empty.";
     private const string MalformedBodyMessage = "HTTP response body was malformed.";
-    private const string TimedOutMessage = "HTTP request timed out.";
-    private const string TransportFailureMessage = "HTTP transport failed.";
+    /// <summary>The diagnostic message of a request that timed out.</summary>
+    internal const string TimedOutMessage = "HTTP request timed out.";
+    /// <summary>The diagnostic message of a transport failure.</summary>
+    internal const string TransportFailureMessage = "HTTP transport failed.";
     private const string UnsupportedContentTypeMessage = "HTTP response content type was not JSON.";
-    private const string UnsupportedStreamContentTypeMessage = "HTTP response content type was not the expected one.";
     private const string ValidationEmptyBodyMessage = "Validation problem response body was empty.";
     private const string ValidationMalformedBodyMessage = "Validation problem response body was malformed.";
     private const string ValidationMissingErrorsMessage = "Validation problem response body did not contain errors.";
@@ -104,7 +103,7 @@ public static class HttpOutcomeMapper
 
         using (request)
         using (var activity = StartActivity(request.Method))
-        using (var timeoutSource = CreateResponseTimeoutSource(httpClient, ct))
+        using (var timeoutSource = HttpTransportFailures.CreateResponseTimeoutSource(httpClient, ct))
         {
             var requestToken = timeoutSource?.Token ?? ct;
             HttpOutcome outcome;
@@ -115,11 +114,11 @@ public static class HttpOutcomeMapper
                     response,
                     successStatusCode,
                     validationProblemJson,
-                    GetResponseBodyLimit(httpClient),
+                    HttpTransportFailures.GetResponseBodyLimit(httpClient),
                     requestToken).ConfigureAwait(false);
                 if (HasUnreadProblem(response.StatusCode, successStatusCode))
                 {
-                    var problemCode = await HttpProblemCode.Read(response.Content, GetResponseBodyLimit(httpClient), ct, requestToken).ConfigureAwait(false);
+                    var problemCode = await HttpProblemCode.Read(response.Content, HttpTransportFailures.GetResponseBodyLimit(httpClient), ct, requestToken).ConfigureAwait(false);
                     outcome = outcome with { ProblemCode = problemCode };
                 }
             }
@@ -127,11 +126,11 @@ public static class HttpOutcomeMapper
             {
                 throw new OperationCanceledException(exception.Message, exception, ct);
             }
-            catch (Exception exception) when (IsTimeout(exception))
+            catch (Exception exception) when (HttpTransportFailures.IsTimeout(exception))
             {
                 outcome = Failure(HttpOutcomeKind.TimedOut, TimedOutMessage);
             }
-            catch (Exception exception) when (IsTransportFailure(exception))
+            catch (Exception exception) when (HttpTransportFailures.IsTransportFailure(exception))
             {
                 outcome = Failure(HttpOutcomeKind.TransportFailure, TransportFailureMessage);
             }
@@ -250,78 +249,7 @@ public static class HttpOutcomeMapper
         ArgumentNullException.ThrowIfNull(validationProblemJson);
         ArgumentNullException.ThrowIfNull(takeOwnership);
 
-        using (request)
-        using (var activity = StartActivity(request.Method))
-        using (var timeoutSource = CreateResponseTimeoutSource(httpClient, ct))
-        {
-            var requestToken = timeoutSource?.Token ?? ct;
-            HttpOutcome<TValue> outcome;
-            HttpResponseMessage? response = null;
-            var handedOver = false;
-            try
-            {
-                response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, requestToken).ConfigureAwait(false);
-                if (response.StatusCode == successStatusCode)
-                {
-                    if (requiredMediaType is not null
-                        && !string.Equals(response.Content.Headers.ContentType?.MediaType, requiredMediaType, StringComparison.OrdinalIgnoreCase))
-                    {
-                        outcome = Status<TValue>(HttpOutcomeKind.UnsupportedContentType, response.StatusCode, UnsupportedStreamContentTypeMessage);
-                    }
-                    else
-                    {
-                        var stream = await response.Content.ReadAsStreamAsync(requestToken).ConfigureAwait(false);
-                        var value = takeOwnership(response, stream)
-                            ?? throw new InvalidOperationException("The response ownership factory returned null.");
-                        handedOver = true;
-                        outcome = Succeeded(response.StatusCode, value, response.Headers.Location) with
-                        {
-                            ETag = response.Headers.ETag?.ToString()
-                        };
-                    }
-                }
-                else
-                {
-                    var failed = await FromResponseCore(
-                        response,
-                        successStatusCode,
-                        validationProblemJson,
-                        GetResponseBodyLimit(httpClient),
-                        requestToken).ConfigureAwait(false);
-                    if (HasUnreadProblem(response.StatusCode, successStatusCode))
-                    {
-                        failed = failed with
-                        {
-                            ProblemCode = await HttpProblemCode.Read(response.Content, GetResponseBodyLimit(httpClient), ct, requestToken).ConfigureAwait(false)
-                        };
-                    }
-
-                    outcome = FromOutcome<TValue>(failed);
-                }
-            }
-            catch (OperationCanceledException exception) when (ct.IsCancellationRequested)
-            {
-                throw new OperationCanceledException(exception.Message, exception, ct);
-            }
-            catch (Exception exception) when (IsTimeout(exception))
-            {
-                outcome = Failure<TValue>(HttpOutcomeKind.TimedOut, TimedOutMessage);
-            }
-            catch (Exception exception) when (IsTransportFailure(exception))
-            {
-                outcome = Failure<TValue>(HttpOutcomeKind.TransportFailure, TransportFailureMessage);
-            }
-            finally
-            {
-                if (!handedOver)
-                {
-                    response?.Dispose();
-                }
-            }
-
-            RecordOutcome(activity, outcome.Kind, outcome.StatusCode);
-            return outcome;
-        }
+        return await StreamedOutcome.Send(httpClient, request, successStatusCode, requiredMediaType, validationProblemJson, takeOwnership, ct).ConfigureAwait(false);
     }
 
     private static async Task<HttpOutcome<TValue>> SendCore<TValue>(
@@ -340,7 +268,7 @@ public static class HttpOutcomeMapper
 
         using (request)
         using (var activity = StartActivity(request.Method))
-        using (var timeoutSource = CreateResponseTimeoutSource(httpClient, ct))
+        using (var timeoutSource = HttpTransportFailures.CreateResponseTimeoutSource(httpClient, ct))
         {
             var requestToken = timeoutSource?.Token ?? ct;
             HttpOutcome<TValue> outcome;
@@ -352,11 +280,11 @@ public static class HttpOutcomeMapper
                     successStatusCode,
                     valueJson,
                     validationProblemJson,
-                    GetResponseBodyLimit(httpClient),
+                    HttpTransportFailures.GetResponseBodyLimit(httpClient),
                     requestToken).ConfigureAwait(false);
                 if (HasUnreadProblem(response.StatusCode, successStatusCode))
                 {
-                    var problemCode = await HttpProblemCode.Read(response.Content, GetResponseBodyLimit(httpClient), ct, requestToken).ConfigureAwait(false);
+                    var problemCode = await HttpProblemCode.Read(response.Content, HttpTransportFailures.GetResponseBodyLimit(httpClient), ct, requestToken).ConfigureAwait(false);
                     outcome = outcome with { ProblemCode = problemCode };
                 }
             }
@@ -364,11 +292,11 @@ public static class HttpOutcomeMapper
             {
                 throw new OperationCanceledException(exception.Message, exception, ct);
             }
-            catch (Exception exception) when (IsTimeout(exception))
+            catch (Exception exception) when (HttpTransportFailures.IsTimeout(exception))
             {
                 outcome = Failure<TValue>(HttpOutcomeKind.TimedOut, TimedOutMessage);
             }
-            catch (Exception exception) when (IsTransportFailure(exception))
+            catch (Exception exception) when (HttpTransportFailures.IsTransportFailure(exception))
             {
                 outcome = Failure<TValue>(HttpOutcomeKind.TransportFailure, TransportFailureMessage);
             }
@@ -419,7 +347,8 @@ public static class HttpOutcomeMapper
         };
     }
 
-    private static async Task<HttpOutcome> FromResponseCore(
+    /// <summary>Maps a response without a value to an outcome, reading a validation problem of a 400 response.</summary>
+    internal static async Task<HttpOutcome> FromResponseCore(
         HttpResponseMessage response,
         HttpStatusCode successStatusCode,
         JsonTypeInfo<ContractValidationProblemDto> validationProblemJson,
@@ -588,7 +517,8 @@ public static class HttpOutcomeMapper
         };
     }
 
-    private static HttpOutcome<TValue> Failure<TValue>(HttpOutcomeKind kind, string message)
+    /// <summary>Creates the outcome of a request that produced no response.</summary>
+    internal static HttpOutcome<TValue> Failure<TValue>(HttpOutcomeKind kind, string message)
     {
         return new HttpOutcome<TValue>
         {
@@ -597,7 +527,8 @@ public static class HttpOutcomeMapper
         };
     }
 
-    private static HttpOutcome<TValue> FromOutcome<TValue>(HttpOutcome outcome)
+    /// <summary>Copies a valueless outcome into an outcome of <typeparamref name="TValue"/>.</summary>
+    internal static HttpOutcome<TValue> FromOutcome<TValue>(HttpOutcome outcome)
     {
         return new HttpOutcome<TValue>
         {
@@ -610,14 +541,16 @@ public static class HttpOutcomeMapper
         };
     }
 
-    private static Activity? StartActivity(HttpMethod method)
+    /// <summary>Starts the outcome activity for a request method.</summary>
+    internal static Activity? StartActivity(HttpMethod method)
     {
         var activity = OutcomeActivitySource.StartActivity("http_client.outcome", ActivityKind.Internal);
         activity?.SetTag(MethodTag, method.Method);
         return activity;
     }
 
-    private static void RecordOutcome(Activity? activity, HttpOutcomeKind kind, HttpStatusCode? statusCode)
+    /// <summary>Tags the outcome activity with the status code and outcome kind.</summary>
+    internal static void RecordOutcome(Activity? activity, HttpOutcomeKind kind, HttpStatusCode? statusCode)
     {
         if (statusCode is not null)
         {
@@ -648,35 +581,8 @@ public static class HttpOutcomeMapper
     }
 
     /// <summary>The validation outcome of a 400 response has already read its body, and a body of the success status is no problem.</summary>
-    private static bool HasUnreadProblem(HttpStatusCode statusCode, HttpStatusCode successStatusCode) =>
+    internal static bool HasUnreadProblem(HttpStatusCode statusCode, HttpStatusCode successStatusCode) =>
         statusCode > HttpStatusCode.BadRequest && statusCode != successStatusCode;
-
-    private static int GetResponseBodyLimit(HttpClient httpClient)
-    {
-        return (int)Math.Min(httpClient.MaxResponseContentBufferSize, HttpJsonBody.MaximumBytes);
-    }
-
-    private static CancellationTokenSource? CreateResponseTimeoutSource(HttpClient httpClient, CancellationToken ct)
-    {
-        if (httpClient.Timeout == Timeout.InfiniteTimeSpan)
-        {
-            return null;
-        }
-
-        var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeoutSource.CancelAfter(httpClient.Timeout);
-        return timeoutSource;
-    }
-
-    private static bool IsTimeout(Exception exception)
-    {
-        return exception is OperationCanceledException or TimeoutException or TimeoutRejectedException;
-    }
-
-    private static bool IsTransportFailure(Exception exception)
-    {
-        return exception is HttpRequestException or BrokenCircuitException;
-    }
 
     private static HttpOutcomeKind MapStatusCode(HttpStatusCode statusCode)
     {

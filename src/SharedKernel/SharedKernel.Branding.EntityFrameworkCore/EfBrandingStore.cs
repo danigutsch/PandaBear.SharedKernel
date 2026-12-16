@@ -1,26 +1,20 @@
 using Microsoft.EntityFrameworkCore;
-using SharedKernel.Branding.IntegrationEvents;
-using SharedKernel.BuildingBlocks;
-using SharedKernel.EntityFrameworkCore;
-using SharedKernel.EntityFrameworkCore.Npgsql;
-using SharedKernel.Messaging.IntegrationEvents;
 
 namespace SharedKernel.Branding.EntityFrameworkCore;
 
-/// <summary>EF Core store for Branding settings, revisions, and source recovery.</summary>
+/// <summary>EF Core store for Branding settings and revisions.</summary>
 /// <typeparam name="TContext">The context that holds the Branding model.</typeparam>
 /// <param name="dbContext">The Branding database context.</param>
-/// <param name="outbox">The outbox that receives Branding integration events.</param>
+/// <param name="revisions">The writer that commits a revision with its history entry and event.</param>
 /// <param name="timeProvider">The clock used for commit and audit timestamps.</param>
 /// <param name="options">The store options.</param>
 internal sealed class EfBrandingStore<TContext>(
     TContext dbContext,
-    IIntegrationEventOutbox outbox,
+    BrandingRevisionWriter revisions,
     TimeProvider timeProvider,
-    BrandingStoreOptions options) : IBrandingSettingsStore, IBrandingSettingsRevisionStore, IBrandingSourceRecovery
+    BrandingStoreOptions options) : IBrandingSettingsStore, IBrandingSettingsRevisionStore
     where TContext : DbContext
 {
-    private static readonly NpgsqlConstraintViolationParser ViolationParser = new();
     private readonly BrandingLogoSql logoSql = new(options);
 
     /// <inheritdoc />
@@ -84,7 +78,7 @@ internal sealed class EfBrandingStore<TContext>(
             existing.ApplyRevision(settings);
         }
 
-        await CommitRevision(existing, ct).ConfigureAwait(false);
+        await revisions.Commit(existing, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -127,7 +121,7 @@ internal sealed class EfBrandingStore<TContext>(
         if (logo is null)
         {
             existing.ApplyLogoRevision(settings, logoSha256: null);
-            await CommitRevision(existing, ct).ConfigureAwait(false);
+            await revisions.Commit(existing, ct).ConfigureAwait(false);
         }
         else
         {
@@ -149,7 +143,7 @@ internal sealed class EfBrandingStore<TContext>(
         {
             await logoSql.InsertOrReuse(dbContext, logo, timeProvider.GetUtcNow(), ct).ConfigureAwait(false);
             current.ApplyLogoRevision(settings, logo.Sha256);
-            await CommitRevision(current, ct).ConfigureAwait(false);
+            await revisions.Commit(current, ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
         catch
@@ -185,7 +179,7 @@ internal sealed class EfBrandingStore<TContext>(
 
         try
         {
-            await CommitRevision(created, ct).ConfigureAwait(false);
+            await revisions.Commit(created, ct).ConfigureAwait(false);
             return true;
         }
         catch (Exception exception) when (exception is DbUpdateException or BrandingRevisionConflictException)
@@ -200,52 +194,10 @@ internal sealed class EfBrandingStore<TContext>(
         }
     }
 
-    /// <inheritdoc />
-    public async Task<BrandingReseedPublication> RepublishCurrent(
-        string reason,
-        string incidentReference,
-        string actor,
-        CancellationToken ct)
-    {
-        var current = await LoadRevisioned(ct).ConfigureAwait(false);
-        var publication = new BrandingReseedPublication(Guid.CreateVersion7(), current.SourceEpoch, current.SourceRevision);
-        var recordedAt = timeProvider.GetUtcNow();
-        await Enqueue(current, publication.EventId, recordedAt, ct).ConfigureAwait(false);
-        dbContext.Add(BrandingRecoveryAuditRecord.Create(
-            "same-epoch-reseed", current.SourceEpoch, current.SourceRevision, publication, reason, incidentReference, actor, recordedAt));
-        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
-        return publication;
-    }
-
-    /// <inheritdoc />
-    public async Task<BrandingReseedPublication> RotateEpoch(
-        string reason,
-        string incidentReference,
-        string actor,
-        CancellationToken ct)
-    {
-        var current = await LoadRevisioned(ct).ConfigureAwait(false);
-        var (oldEpoch, oldRevision) = (current.SourceEpoch, current.SourceRevision);
-        current.RotateEpoch(Guid.CreateVersion7());
-        var publication = new BrandingReseedPublication(Guid.CreateVersion7(), current.SourceEpoch, current.SourceRevision);
-        var recordedAt = timeProvider.GetUtcNow();
-        dbContext.Set<BrandingSettingsRevisionRecord>().Add(BrandingSettingsRevisionRecord.Capture(current, recordedAt));
-        await Enqueue(current, publication.EventId, recordedAt, ct).ConfigureAwait(false);
-        dbContext.Add(BrandingRecoveryAuditRecord.Create(
-            "epoch-rotation", oldEpoch, oldRevision, publication, reason, incidentReference, actor, recordedAt));
-        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
-        return publication;
-    }
-
     private BrandingSettings DefaultSettings() =>
         BrandingSettings.Create(options.DefaultSettings, options.AllowedFontFamilies) is { IsSuccess: true } result
             ? result.Value
             : throw new InvalidOperationException("The default Branding settings are not valid.");
-
-    private async Task<BrandingSettingsRecord> LoadRevisioned(CancellationToken ct) =>
-        await Load(ct).ConfigureAwait(false) is { } current
-            ? current
-            : throw new InvalidOperationException("Branding revisions have not started; there is no snapshot to recover from.");
 
     private BrandingSettingsSnapshot? ToSnapshot(BrandingSettingsRecord? record) =>
         record is not null && record.ToSettings(options.AllowedFontFamilies) is { } settings
@@ -254,62 +206,4 @@ internal sealed class EfBrandingStore<TContext>(
 
     private async Task<BrandingSettingsRecord?> Load(CancellationToken ct) =>
         await dbContext.Set<BrandingSettingsRecord>().SingleOrDefaultAsync(settings => settings.Id == BrandingSettingsRecord.SettingsId, ct).ConfigureAwait(false);
-
-    /// <summary>
-    /// Two writers committing the same revision collide on the revision rule or on the concurrency token: both are a lost
-    /// race. Every other persistence failure propagates unchanged.
-    /// </summary>
-    private async Task CommitRevision(BrandingSettingsRecord current, CancellationToken ct)
-    {
-        var committedAt = timeProvider.GetUtcNow();
-        dbContext.Set<BrandingSettingsRevisionRecord>().Add(BrandingSettingsRevisionRecord.Capture(current, committedAt));
-        await Enqueue(current, Guid.CreateVersion7(), committedAt, ct).ConfigureAwait(false);
-
-        try
-        {
-            await dbContext.SaveChangesTranslatingUniqueViolations(ViolationParser, ct).ConfigureAwait(false);
-        }
-        catch (UniqueConstraintViolationException exception) when (exception.Rule == BrandingSettingsRevisionRecord.UniqueRule)
-        {
-            throw new BrandingRevisionConflictException("Branding settings changed by another writer.", exception);
-        }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            throw new BrandingRevisionConflictException("Branding settings changed by another writer.", exception);
-        }
-    }
-
-    private async ValueTask Enqueue(BrandingSettingsRecord current, Guid eventId, DateTimeOffset occurredAt, CancellationToken ct)
-    {
-        var logo = await LoadLogo(current, ct).ConfigureAwait(false);
-        await outbox.Enqueue(
-            new BrandingSettingsChangedIntegrationEvent(
-                eventId,
-                occurredAt,
-                current.SourceEpoch,
-                current.SourceRevision,
-                current.BrandName,
-                current.PrimaryColor,
-                current.AccentColor,
-                current.BackgroundColor,
-                current.TextColor,
-                current.HeadingFontFamily,
-                current.BodyFontFamily,
-                current.LogoUri is null ? null : new Uri(current.LogoUri, UriKind.RelativeOrAbsolute),
-                logo?.Sha256,
-                logo?.ContentType,
-                logo?.Content.AsMemory()),
-            ct).ConfigureAwait(false);
-    }
-
-    private async Task<BrandingLogoRecord?> LoadLogo(BrandingSettingsRecord current, CancellationToken ct)
-    {
-        if (current.LogoSha256 is null)
-        {
-            return null;
-        }
-
-        return await dbContext.Set<BrandingLogoRecord>().FindAsync([current.LogoSha256], ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("The stored Branding logo is missing.");
-    }
 }

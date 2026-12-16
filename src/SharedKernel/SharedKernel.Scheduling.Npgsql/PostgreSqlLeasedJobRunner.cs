@@ -19,11 +19,7 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
     private readonly TimeProvider timeProvider;
     private readonly IMeterFactory meterFactory;
     private readonly PostgreSqlLeasedJobOptions options;
-    private readonly Action<ILogger, string, Exception?> schedulerUnavailable;
-    private readonly Action<ILogger, Guid, Exception?> leaseLost;
-    private readonly Action<ILogger, string, Guid, string, Exception?> jobFailed;
-    private readonly Action<ILogger, Guid, Exception?> unknownJob;
-    private readonly ILogger logger;
+    private readonly LeasedJobLog log;
 
     /// <summary>Creates a runner.</summary>
     /// <param name="scheduler">The scheduler of the application-owned schema.</param>
@@ -54,17 +50,8 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
         this.scopeFactory = scopeFactory;
         this.timeProvider = timeProvider;
         this.meterFactory = meterFactory;
-        this.logger = logger;
         this.options = options;
-        var events = options.LogEvents!;
-        schedulerUnavailable = LoggerMessage.Define<string>(
-            LogLevel.Warning, events.SchedulerUnavailable, "Leased job runner could not reach its scheduler. Error type: {ErrorType}.");
-        leaseLost = LoggerMessage.Define<Guid>(
-            LogLevel.Warning, events.LeaseLost, "Leased job runner no longer owns execution {RunId}.");
-        jobFailed = LoggerMessage.Define<string, Guid, string>(
-            LogLevel.Error, events.JobFailed, "Leased job {JobName} failed execution {RunId}. Error type: {ErrorType}.");
-        unknownJob = LoggerMessage.Define<Guid>(
-            LogLevel.Error, events.UnknownJob, "Leased job runner refused unrecognized execution {RunId}.");
+        log = new LeasedJobLog(logger, options.LogEvents!);
     }
 
     /// <summary>Registers the jobs in the scheduler tables that the host's migrations create.</summary>
@@ -113,7 +100,7 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
                 }
                 catch (NpgsqlException exception) when (exception.IsTransient)
                 {
-                    schedulerUnavailable(logger, exception.GetType().Name, null);
+                    log.SchedulerUnavailable(exception.GetType().Name);
                 }
 
                 await Task.Delay(options.IdlePollDelay, timeProvider, ct).ConfigureAwait(false);
@@ -132,7 +119,7 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
     {
         if (!drains.TryGetValue(lease.JobName, out var drain))
         {
-            unknownJob(logger, lease.RunId, null);
+            log.UnknownJob(lease.RunId);
             await Complete(lease, PostgreSqlScheduleRunStatus.TerminalFailure, ct).ConfigureAwait(false);
             return;
         }
@@ -157,7 +144,7 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
         catch (Exception exception) when (FailureFilter.CanReport(exception))
         {
             outcome = PostgreSqlScheduleRunStatus.Failed;
-            jobFailed(logger, lease.JobName, lease.RunId, exception.GetType().FullName ?? exception.GetType().Name, null);
+            log.JobFailed(lease.JobName, lease.RunId, exception.GetType().FullName ?? exception.GetType().Name);
         }
         finally
         {
@@ -180,7 +167,7 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
             {
                 if (!await scheduler.Renew(lease, options.LeaseDuration, ct).ConfigureAwait(false))
                 {
-                    leaseLost(logger, lease.RunId, null);
+                    log.LeaseLost(lease.RunId);
                     await cancelDrain().ConfigureAwait(false);
                     return;
                 }
@@ -192,7 +179,7 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
         }
         catch (Exception exception) when (FailureFilter.CanReport(exception))
         {
-            schedulerUnavailable(logger, exception.GetType().Name, null);
+            log.SchedulerUnavailable(exception.GetType().Name);
             await cancelDrain().ConfigureAwait(false);
         }
     }
@@ -201,7 +188,7 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
     {
         if (!await scheduler.Complete(lease, outcome, nextDueAt: null, ct).ConfigureAwait(false))
         {
-            leaseLost(logger, lease.RunId, null);
+            log.LeaseLost(lease.RunId);
         }
     }
 }

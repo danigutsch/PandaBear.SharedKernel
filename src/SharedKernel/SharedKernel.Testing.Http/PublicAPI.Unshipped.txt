@@ -140,7 +140,7 @@ SharedKernel.Testing.Http.RawHttpUpload.Abort() -> void
 SharedKernel.Testing.Http.RawHttpUpload.Dispose() -> void
 SharedKernel.Testing.Http.RawHttpUpload.RawHttpUpload() -> void
 SharedKernel.Testing.Http.RawHttpUpload.ReadStatusLine(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
-SharedKernel.Testing.Http.RawHttpUpload.Send(System.Uri! baseUri, System.Net.Http.HttpMethod! method, string! path, string! authorization, string! contentType, System.ReadOnlyMemory<byte> body, int bytesToSend, string? ifMatch, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Testing.Http.RawHttpUpload.Send(System.Net.Http.HttpRequestMessage! request, System.ReadOnlyMemory<byte> body, int bytesToSend, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Testing.Http.RawHttpUpload.Send(System.Uri! baseUri, string! path, string! authorization, SharedKernel.Testing.Http.MultipartPayload! payload, int bytesToSend, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Testing.Http.SlowUpload
 SharedKernel.Testing.Http.SlowUpload.Content.get -> SharedKernel.Testing.Http.GatedChunkContent!

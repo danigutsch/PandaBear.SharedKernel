@@ -1,10 +1,7 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
-using SharedKernel.ImageProcessing;
 using SharedKernel.InputNormalization;
 using SharedKernel.IO;
 using SharedKernel.MalwareScanning;
-using SharedKernel.UploadSanitizing.Images;
 
 namespace SharedKernel.ImageIntake;
 
@@ -48,19 +45,12 @@ public static class ImageUploadIntake
             return new ImageIntakeResult(ImageIntakeStatus.UnsupportedDeclaredType);
         }
 
-        var started = Stopwatch.GetTimestamp();
-        SeekableContent lease;
-        try
+        var lease = await Spool(content, options, ct).ConfigureAwait(false);
+        if (lease is null)
         {
-            lease = await SeekableContent.Create(content, options.MaxBytes, options.SpoolMemoryThresholdBytes, ct).ConfigureAwait(false);
-        }
-        catch (InvalidDataException)
-        {
-            Report(options, ImageIntakeStage.Spool, started);
             return new ImageIntakeResult(ImageIntakeStatus.InvalidLength);
         }
 
-        Report(options, ImageIntakeStage.Spool, started);
         await using var ownedLease = lease.ConfigureAwait(false);
         var upload = lease.Content;
         if (upload.Length == 0)
@@ -68,7 +58,7 @@ public static class ImageUploadIntake
             return new ImageIntakeResult(ImageIntakeStatus.InvalidLength);
         }
 
-        started = Stopwatch.GetTimestamp();
+        var started = Stopwatch.GetTimestamp();
         var scan = await scanner.ScanUpload(upload, upload.Length, ct).ConfigureAwait(false);
         Report(options, ImageIntakeStage.Scan, started);
         if (scan.Failure is { } failure)
@@ -81,12 +71,41 @@ public static class ImageUploadIntake
             return new ImageIntakeResult(scan.Verdict is UploadScanVerdict.Rejected ? ImageIntakeStatus.ScanRejected : ImageIntakeStatus.ScannerUnavailable);
         }
 
-        started = Stopwatch.GetTimestamp();
-        var sanitized = await ImageSanitizer.Sanitize(upload, SanitizerOptions(options), ct).ConfigureAwait(false);
+        return await Admit(upload, declared, scan.Verdict, options, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Spools the upload within its size bound, or returns <see langword="null"/> when its length is invalid.</summary>
+    private static async ValueTask<SeekableContent?> Spool(Stream content, ImageIntakeOptions options, CancellationToken ct)
+    {
+        var started = Stopwatch.GetTimestamp();
+        SeekableContent? lease;
+        try
+        {
+            lease = await SeekableContent.Create(content, options.MaxBytes, options.SpoolMemoryThresholdBytes, ct).ConfigureAwait(false);
+        }
+        catch (InvalidDataException)
+        {
+            lease = null;
+        }
+
+        Report(options, ImageIntakeStage.Spool, started);
+        return lease;
+    }
+
+    /// <summary>Sanitizes the scanned bytes, checks the format against the declared type, and reads the size within the decode limits.</summary>
+    private static async ValueTask<ImageIntakeResult> Admit(
+        Stream upload,
+        RasterImageMediaType declared,
+        UploadScanVerdict verdict,
+        ImageIntakeOptions options,
+        CancellationToken ct)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var sanitized = await ImageIntakeDecoding.Sanitize(upload, options, ct).ConfigureAwait(false);
         Report(options, ImageIntakeStage.Sanitize, started);
         if (sanitized.IsFailure)
         {
-            return new ImageIntakeResult(StatusOf(sanitized.ErrorDetails?.ValidationErrors?.Values.SelectMany(static messages => messages).FirstOrDefault()));
+            return new ImageIntakeResult(ImageIntakeDecoding.StatusOf(sanitized.ErrorDetails?.ValidationErrors?.Values.SelectMany(static messages => messages).FirstOrDefault()));
         }
 
         var image = sanitized.Value;
@@ -96,26 +115,21 @@ public static class ImageUploadIntake
         }
 
         started = Stopwatch.GetTimestamp();
-        ImageProbeResult probed;
-        try
+        var probed = ImageIntakeDecoding.TryProbe(image, options);
+        Report(options, ImageIntakeStage.Probe, started);
+        if (probed is not { } size)
         {
-            probed = Probe(image, options);
-        }
-        catch (ImageProcessingException)
-        {
-            Report(options, ImageIntakeStage.Probe, started);
             return new ImageIntakeResult(ImageIntakeStatus.Undecodable);
         }
 
-        Report(options, ImageIntakeStage.Probe, started);
-        if (options.RejectAnimation && probed.IsAnimated)
+        if (options.RejectAnimation && size.IsAnimated)
         {
             return new ImageIntakeResult(ImageIntakeStatus.Animated);
         }
 
         return new ImageIntakeResult(
             ImageIntakeStatus.Accepted,
-            new AcceptedImage(image.Bytes, declared, probed.Width, probed.Height, image.MetadataRemoved, scan.Verdict));
+            new AcceptedImage(image.Bytes, declared, size.Width, size.Height, image.MetadataRemoved, verdict));
     }
 
     private static RasterImageMediaType? DeclaredType(string? declaredContentType, ImageIntakeOptions options)
@@ -134,32 +148,6 @@ public static class ImageUploadIntake
 
         var found = RasterImageMediaType.Find(mediaType);
         return found is null || (!options.AllowAvif && string.Equals(found.MediaType, "image/avif", StringComparison.Ordinal)) ? null : found;
-    }
-
-    private static ImageSanitizerOptions SanitizerOptions(ImageIntakeOptions options) => new()
-    {
-        MaxBytes = options.MaxBytes,
-        MaxDimension = Math.Max(options.DecodeLimits.MaxWidth, options.DecodeLimits.MaxHeight),
-        AllowAvif = options.AllowAvif,
-        RejectAnimation = options.RejectAnimation,
-    };
-
-    private static ImageIntakeStatus StatusOf(string? message) => message switch
-    {
-        ImageSanitizer.TooLargeMessage => ImageIntakeStatus.InvalidLength,
-        ImageSanitizer.NotAnImageMessage => ImageIntakeStatus.NotAnImage,
-        ImageSanitizer.AnimatedMessage => ImageIntakeStatus.Animated,
-        ImageSanitizer.DimensionsTooLargeMessage => ImageIntakeStatus.DimensionsTooLarge,
-        _ => ImageIntakeStatus.Malformed
-    };
-
-    private static ImageProbeResult Probe(SanitizedImage image, ImageIntakeOptions options)
-    {
-        // The probe needs a seekable stream; the sanitized bytes live in one array, so the stream reads them in place.
-        using var stream = MemoryMarshal.TryGetArray(image.Bytes, out var segment)
-            ? new MemoryStream(segment.Array!, segment.Offset, segment.Count, writable: false)
-            : new MemoryStream(image.Bytes.ToArray(), writable: false);
-        return MagickImageProcessor.Probe(stream, options.DecodeLimits);
     }
 
     private static void Report(ImageIntakeOptions options, ImageIntakeStage stage, long started) =>

@@ -6,34 +6,9 @@ internal sealed class BrandingSettingsRevisionRecord
     /// <summary>The unique rule of the source epoch and revision: one revision per number in a lineage.</summary>
     public const string UniqueRule = "branding.settings-revision";
 
-    private BrandingSettingsRevisionRecord(
-        Guid id,
-        Guid sourceEpoch,
-        long sourceRevision,
-        string brandName,
-        string primaryColor,
-        string accentColor,
-        string backgroundColor,
-        string textColor,
-        string headingFontFamily,
-        string bodyFontFamily,
-        string? logoUri,
-        string? logoSha256,
-        DateTimeOffset committedAt)
+    // Entity Framework materializes the row through its properties.
+    private BrandingSettingsRevisionRecord()
     {
-        Id = id;
-        SourceEpoch = sourceEpoch;
-        SourceRevision = sourceRevision;
-        BrandName = brandName;
-        PrimaryColor = primaryColor;
-        AccentColor = accentColor;
-        BackgroundColor = backgroundColor;
-        TextColor = textColor;
-        HeadingFontFamily = headingFontFamily;
-        BodyFontFamily = bodyFontFamily;
-        LogoUri = logoUri;
-        LogoSha256 = logoSha256;
-        CommittedAt = committedAt;
     }
 
     /// <summary>Unique identifier of the revision.</summary>
@@ -55,46 +30,25 @@ internal sealed class BrandingSettingsRevisionRecord
     }
 
     /// <summary>Display name of the brand at this revision.</summary>
-    public string BrandName
-    {
-        get; private init;
-    }
+    public string BrandName { get; private init; } = string.Empty;
 
     /// <summary>Primary brand color as a CSS color.</summary>
-    public string PrimaryColor
-    {
-        get; private init;
-    }
+    public string PrimaryColor { get; private init; } = string.Empty;
 
     /// <summary>Accent brand color as a CSS color.</summary>
-    public string AccentColor
-    {
-        get; private init;
-    }
+    public string AccentColor { get; private init; } = string.Empty;
 
     /// <summary>Background color as a CSS color.</summary>
-    public string BackgroundColor
-    {
-        get; private init;
-    }
+    public string BackgroundColor { get; private init; } = string.Empty;
 
     /// <summary>Text color as a CSS color.</summary>
-    public string TextColor
-    {
-        get; private init;
-    }
+    public string TextColor { get; private init; } = string.Empty;
 
     /// <summary>Font family used for headings.</summary>
-    public string HeadingFontFamily
-    {
-        get; private init;
-    }
+    public string HeadingFontFamily { get; private init; } = string.Empty;
 
     /// <summary>Font family used for body text.</summary>
-    public string BodyFontFamily
-    {
-        get; private init;
-    }
+    public string BodyFontFamily { get; private init; } = string.Empty;
 
     /// <summary>Logo URI, or null when no logo was set.</summary>
     public string? LogoUri
@@ -120,19 +74,21 @@ internal sealed class BrandingSettingsRevisionRecord
     {
         ArgumentNullException.ThrowIfNull(current);
 
-        return new BrandingSettingsRevisionRecord(
-            Guid.CreateVersion7(),
-            current.SourceEpoch,
-            current.SourceRevision,
-            current.BrandName,
-            current.PrimaryColor,
-            current.AccentColor,
-            current.BackgroundColor,
-            current.TextColor,
-            current.HeadingFontFamily,
-            current.BodyFontFamily,
-            current.LogoUri,
-            current.LogoSha256,
-            committedAt);
+        return new BrandingSettingsRevisionRecord
+        {
+            Id = Guid.CreateVersion7(),
+            SourceEpoch = current.SourceEpoch,
+            SourceRevision = current.SourceRevision,
+            BrandName = current.BrandName,
+            PrimaryColor = current.PrimaryColor,
+            AccentColor = current.AccentColor,
+            BackgroundColor = current.BackgroundColor,
+            TextColor = current.TextColor,
+            HeadingFontFamily = current.HeadingFontFamily,
+            BodyFontFamily = current.BodyFontFamily,
+            LogoUri = current.LogoUri,
+            LogoSha256 = current.LogoSha256,
+            CommittedAt = committedAt
+        };
     }
 }

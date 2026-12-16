@@ -31,14 +31,25 @@ public static class BrandingStoreServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IDbContextConfiguration<TContext>>(new BrandingModelConfiguration<TContext>(options));
         services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(TContext));
+        services.AddScoped(provider => new BrandingEventPublisher(
+            provider.GetRequiredService<TContext>(),
+            provider.GetRequiredKeyedService<IIntegrationEventOutbox>(typeof(TContext))));
+        services.AddScoped(provider => new BrandingRevisionWriter(
+            provider.GetRequiredService<TContext>(),
+            provider.GetRequiredService<BrandingEventPublisher>(),
+            provider.GetRequiredService<TimeProvider>()));
         services.AddScoped(provider => new EfBrandingStore<TContext>(
             provider.GetRequiredService<TContext>(),
-            provider.GetRequiredKeyedService<IIntegrationEventOutbox>(typeof(TContext)),
+            provider.GetRequiredService<BrandingRevisionWriter>(),
             provider.GetRequiredService<TimeProvider>(),
             options));
+        services.AddScoped(provider => new EfBrandingSourceRecovery<TContext>(
+            provider.GetRequiredService<TContext>(),
+            provider.GetRequiredService<BrandingEventPublisher>(),
+            provider.GetRequiredService<TimeProvider>()));
         services.AddScoped<IBrandingSettingsStore>(provider => provider.GetRequiredService<EfBrandingStore<TContext>>());
         services.AddScoped<IBrandingSettingsRevisionStore>(provider => provider.GetRequiredService<EfBrandingStore<TContext>>());
-        services.AddScoped<IBrandingSourceRecovery>(provider => provider.GetRequiredService<EfBrandingStore<TContext>>());
+        services.AddScoped<IBrandingSourceRecovery>(provider => provider.GetRequiredService<EfBrandingSourceRecovery<TContext>>());
         return services;
     }
 

@@ -78,6 +78,11 @@ public sealed class K6RunTests
         var run = repository.RunDirectories().ShouldHaveSingleItem();
         var arguments = fake.Arguments();
         arguments[4].ShouldMatch(@"\Asharedkernel-k6-[0-9a-f]{32}\z");
+
+        // The helper library is extracted to a per-user, content-addressed directory, so its path is checked by shape and content.
+        var library = arguments.Where(static argument => argument.EndsWith(",target=/k6lib,readonly", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        library.ShouldStartWith("type=bind,source=", StringComparison.Ordinal);
+        File.Exists(Path.Combine(library["type=bind,source=".Length..^",target=/k6lib,readonly".Length], "auth.js")).ShouldBeTrue();
         arguments.ShouldBe(
         [
             "run",
@@ -90,6 +95,8 @@ public sealed class K6RunTests
             "type=bind,source=" + Path.Combine(repository.Root, "perf", "k6") + ",target=/k6,readonly",
             "--mount",
             "type=bind,source=" + run + ",target=/results",
+            "--mount",
+            library,
             "-w",
             "/k6",
             K6TestRepository.Image,

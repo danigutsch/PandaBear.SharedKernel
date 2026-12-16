@@ -81,6 +81,17 @@ public sealed class CountrySelector : InputBase<string>
         builder.OpenElement(0, "div");
         builder.AddAttribute(1, "class", "country-selector");
         builder.AddAttribute(2, "onkeydown", EventCallback.Factory.Create<KeyboardEventArgs>(this, HandleKeyDown));
+        RenderToggle(builder, selected, describedBy, texts);
+        if (_isOpen)
+        {
+            RenderMenu(builder, texts);
+        }
+
+        builder.CloseElement();
+    }
+
+    private void RenderToggle(RenderTreeBuilder builder, CountryCode? selected, string describedBy, CountrySelectorTexts texts)
+    {
         builder.OpenElement(3, "button");
         builder.AddAttribute(4, "type", "button");
         builder.AddAttribute(5, "id", Id);
@@ -90,12 +101,12 @@ public sealed class CountrySelector : InputBase<string>
         builder.AddAttribute(9, "aria-describedby", describedBy.Length > 0 ? describedBy : null);
         builder.AddAttribute(10, "onclick", EventCallback.Factory.Create(this, Toggle));
         builder.AddElementReferenceCapture(11, element => _toggleButton = element);
-        if (selected is not null)
+        if (selected is { } country)
         {
-            RenderFlag(builder, 100, selected);
+            RenderFlag(builder, 100, country);
             builder.OpenElement(13, "span");
             builder.AddAttribute(14, "id", SelectionId);
-            builder.AddContent(15, Name(selected));
+            builder.AddContent(15, Name(country));
             builder.CloseElement();
         }
         else
@@ -107,50 +118,48 @@ public sealed class CountrySelector : InputBase<string>
         }
 
         builder.CloseElement();
+    }
 
-        if (_isOpen)
+    private void RenderMenu(RenderTreeBuilder builder, CountrySelectorTexts texts)
+    {
+        builder.OpenElement(19, "div");
+        builder.AddAttribute(20, "id", _listId);
+        builder.AddAttribute(21, "class", "country-selector__menu");
+        builder.OpenElement(22, "input");
+        builder.AddAttribute(23, "type", "text");
+        builder.AddAttribute(24, "class", "country-selector__search");
+        builder.AddAttribute(25, "aria-label", texts.SearchLabel);
+        builder.AddAttribute(26, "placeholder", texts.SearchPlaceholder);
+        builder.AddAttribute(27, "value", _searchText);
+        builder.AddAttribute(28, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, args => _searchText = args.Value as string ?? string.Empty));
+        builder.CloseElement();
+        var matches = Matches();
+        builder.OpenElement(29, "div");
+        builder.AddAttribute(30, "class", "country-selector__list");
+        foreach (var country in matches)
         {
-            builder.OpenElement(19, "div");
-            builder.AddAttribute(20, "id", _listId);
-            builder.AddAttribute(21, "class", "country-selector__menu");
-            builder.OpenElement(22, "input");
-            builder.AddAttribute(23, "type", "text");
-            builder.AddAttribute(24, "class", "country-selector__search");
-            builder.AddAttribute(25, "aria-label", texts.SearchLabel);
-            builder.AddAttribute(26, "placeholder", texts.SearchPlaceholder);
-            builder.AddAttribute(27, "value", _searchText);
-            builder.AddAttribute(28, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, args => _searchText = args.Value as string ?? string.Empty));
-            builder.CloseElement();
-            var matches = Matches();
-            builder.OpenElement(29, "div");
-            builder.AddAttribute(30, "class", "country-selector__list");
-            foreach (var country in matches)
-            {
-                builder.OpenElement(31, "button");
-                builder.SetKey(country.Value);
-                builder.AddAttribute(32, "type", "button");
-                builder.AddAttribute(33, "class", "country-selector__item");
-                builder.AddAttribute(34, "onclick", EventCallback.Factory.Create(this, () => Select(country)));
-                RenderFlag(builder, 110, country);
-                builder.OpenElement(36, "span");
-                builder.AddContent(37, Name(country));
-                builder.CloseElement();
-                builder.CloseElement();
-            }
-
-            builder.CloseElement();
-            builder.OpenElement(38, "div");
-            builder.AddAttribute(39, "role", "status");
-            builder.AddAttribute(40, "class", "country-selector__status");
-            if (matches.Count == 0)
-            {
-                builder.AddContent(41, texts.NoResults);
-            }
-
+            builder.OpenElement(31, "button");
+            builder.SetKey(country.Value);
+            builder.AddAttribute(32, "type", "button");
+            builder.AddAttribute(33, "class", "country-selector__item");
+            builder.AddAttribute(34, "onclick", EventCallback.Factory.Create(this, () => Select(country)));
+            RenderFlag(builder, 110, country);
+            builder.OpenElement(36, "span");
+            builder.AddContent(37, Name(country));
             builder.CloseElement();
             builder.CloseElement();
         }
 
+        builder.CloseElement();
+        builder.OpenElement(38, "div");
+        builder.AddAttribute(39, "role", "status");
+        builder.AddAttribute(40, "class", "country-selector__status");
+        if (matches.Count == 0)
+        {
+            builder.AddContent(41, texts.NoResults);
+        }
+
+        builder.CloseElement();
         builder.CloseElement();
     }
 

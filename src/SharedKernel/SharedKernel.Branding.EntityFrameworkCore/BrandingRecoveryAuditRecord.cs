@@ -67,9 +67,7 @@ internal sealed class BrandingRecoveryAuditRecord
         Guid oldEpoch,
         long oldRevision,
         BrandingReseedPublication publication,
-        string reason,
-        string incidentReference,
-        string actor,
+        BrandingRecoveryJustification justification,
         DateTimeOffset recordedAt) => new()
         {
             Id = Guid.CreateVersion7(),
@@ -79,9 +77,9 @@ internal sealed class BrandingRecoveryAuditRecord
             NewEpoch = publication.SourceEpoch,
             NewRevision = publication.SourceRevision,
             EventId = publication.EventId,
-            Reason = reason,
-            IncidentReference = incidentReference,
-            Actor = actor,
+            Reason = justification.Reason,
+            IncidentReference = justification.IncidentReference,
+            Actor = justification.Actor,
             RecordedAt = recordedAt
         };
 }

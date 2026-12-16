@@ -194,9 +194,15 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
         ArgumentNullException.ThrowIfNull(builder);
 
         var search = _search!;
-        var texts = CurrentTexts;
         var inert = IsInert;
 
+        RenderSearch(builder, search, inert);
+        RenderSelect(builder, search, inert);
+        RenderStatus(builder, search, CurrentTexts);
+    }
+
+    private void RenderSearch(RenderTreeBuilder builder, OptionSearch<TOption> search, bool inert)
+    {
         builder.OpenElement(0, "label");
         builder.AddAttribute(1, "for", SearchId);
         builder.AddContent(2, SearchLabel);
@@ -210,7 +216,10 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
         builder.AddAttribute(9, "value", search.Query);
         builder.AddAttribute(10, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, SearchChanged));
         builder.CloseElement();
+    }
 
+    private void RenderSelect(RenderTreeBuilder builder, OptionSearch<TOption> search, bool inert)
+    {
         builder.OpenElement(11, "label");
         builder.AddAttribute(12, "for", FieldId);
         builder.AddContent(13, FieldLabel);
@@ -259,7 +268,10 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
         }
 
         builder.CloseElement();
+    }
 
+    private void RenderStatus(RenderTreeBuilder builder, OptionSearch<TOption> search, OptionPickerTexts texts)
+    {
         builder.OpenElement(36, "div");
         builder.AddAttribute(37, "role", "status");
         builder.AddAttribute(38, "aria-atomic", "true");

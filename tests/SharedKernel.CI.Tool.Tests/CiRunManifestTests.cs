@@ -98,7 +98,7 @@ public sealed class CiRunManifestTests
         result.Output.Trim().ShouldBe(Commit);
         processes.Commands.ShouldHaveSingleItem().ShouldContain("HEAD^1", StringComparison.Ordinal);
         var written = await File.ReadAllTextAsync(Path.Combine(scope.Root, "output.txt"), ct);
-        written.ShouldBe($"base_sha={Commit}{Environment.NewLine}");
+        written.ShouldBe($"base_sha={Commit}\n");
     }
 
     [Theory]

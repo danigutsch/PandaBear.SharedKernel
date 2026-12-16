@@ -7,29 +7,9 @@ internal sealed class BrandingSettingsRecord
     /// <summary>Fixed identifier of the single Branding settings row.</summary>
     public static readonly Guid SettingsId = Guid.Parse("f14d4ca3-7327-47b2-a6a7-e126a5598f45");
 
-    /// <summary>Initializes a new instance of the <see cref="BrandingSettingsRecord"/> class.</summary>
-    internal BrandingSettingsRecord(
-        Guid id,
-        string brandName,
-        string primaryColor,
-        string accentColor,
-        string backgroundColor,
-        string textColor,
-        string headingFontFamily,
-        string bodyFontFamily,
-        string? logoUri,
-        string? logoSha256)
+    // Entity Framework materializes the row through its properties.
+    private BrandingSettingsRecord()
     {
-        Id = id;
-        BrandName = brandName;
-        PrimaryColor = primaryColor;
-        AccentColor = accentColor;
-        BackgroundColor = backgroundColor;
-        TextColor = textColor;
-        HeadingFontFamily = headingFontFamily;
-        BodyFontFamily = bodyFontFamily;
-        LogoUri = logoUri;
-        LogoSha256 = logoSha256;
     }
 
     /// <summary>Identifier of the settings row.</summary>
@@ -39,46 +19,25 @@ internal sealed class BrandingSettingsRecord
     }
 
     /// <summary>Display name of the brand.</summary>
-    public string BrandName
-    {
-        get; private set;
-    }
+    public string BrandName { get; private set; } = string.Empty;
 
     /// <summary>Primary brand color as a CSS color.</summary>
-    public string PrimaryColor
-    {
-        get; private set;
-    }
+    public string PrimaryColor { get; private set; } = string.Empty;
 
     /// <summary>Accent brand color as a CSS color.</summary>
-    public string AccentColor
-    {
-        get; private set;
-    }
+    public string AccentColor { get; private set; } = string.Empty;
 
     /// <summary>Background color as a CSS color.</summary>
-    public string BackgroundColor
-    {
-        get; private set;
-    }
+    public string BackgroundColor { get; private set; } = string.Empty;
 
     /// <summary>Text color as a CSS color.</summary>
-    public string TextColor
-    {
-        get; private set;
-    }
+    public string TextColor { get; private set; } = string.Empty;
 
     /// <summary>Font family used for headings.</summary>
-    public string HeadingFontFamily
-    {
-        get; private set;
-    }
+    public string HeadingFontFamily { get; private set; } = string.Empty;
 
     /// <summary>Font family used for body text.</summary>
-    public string BodyFontFamily
-    {
-        get; private set;
-    }
+    public string BodyFontFamily { get; private set; } = string.Empty;
 
     /// <summary>App-generated root-relative URL of the logo, or null when no logo is set.</summary>
     public string? LogoUri
@@ -110,18 +69,16 @@ internal sealed class BrandingSettingsRecord
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        return new BrandingSettingsRecord(
-            SettingsId,
-            settings.BrandName,
-            settings.PrimaryColor,
-            settings.AccentColor,
-            settings.BackgroundColor,
-            settings.TextColor,
-            settings.HeadingFontFamily,
-            settings.BodyFontFamily,
-            null,
-            null)
+        return new BrandingSettingsRecord
         {
+            Id = SettingsId,
+            BrandName = settings.BrandName,
+            PrimaryColor = settings.PrimaryColor,
+            AccentColor = settings.AccentColor,
+            BackgroundColor = settings.BackgroundColor,
+            TextColor = settings.TextColor,
+            HeadingFontFamily = settings.HeadingFontFamily,
+            BodyFontFamily = settings.BodyFontFamily,
             SourceEpoch = sourceEpoch,
             SourceRevision = 1
         };

@@ -24,37 +24,37 @@ public static partial class CiRunManifest
 
     /// <summary>Writes the manifest, replacing the file and creating its directory.</summary>
     /// <param name="path">The manifest file.</param>
-    /// <param name="workflow">The workflow name.</param>
-    /// <param name="runId">The run identifier.</param>
-    /// <param name="runAttempt">The attempt of the run, starting at 1.</param>
-    /// <param name="eventName">The event that started the run.</param>
-    /// <param name="checkedCommit">The commit the run checked out.</param>
-    /// <param name="pullRequestHead">The head commit of the pull request, or <see langword="null"/> or empty for another event.</param>
+    /// <param name="run">The identity of the run and the commit it checked.</param>
     /// <param name="buildRequired">Whether the selection required a build; <see langword="null"/> when it is unknown.</param>
     /// <param name="jobResults">The job name and result pairs, each result <c>success</c>, <c>failure</c>, <c>cancelled</c> or <c>skipped</c>.</param>
     /// <param name="ct">Cancels the write.</param>
     /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">The attempt is below 1, or a text argument is blank.</exception>
+    /// <exception cref="ArgumentException">The path is blank.</exception>
     /// <exception cref="InvalidDataException">A job name is unsafe, a result is unknown, or there is no job.</exception>
     public static async Task Write(
         string path,
-        string workflow,
-        string runId,
-        int runAttempt,
-        string eventName,
-        string checkedCommit,
-        string? pullRequestHead,
+        CiRunIdentity run,
         bool? buildRequired,
         IReadOnlyList<KeyValuePair<string, string>> jobResults,
         CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentException.ThrowIfNullOrWhiteSpace(workflow);
-        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(eventName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(checkedCommit);
+        ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(jobResults);
-        ArgumentOutOfRangeException.ThrowIfLessThan(runAttempt, 1);
+        ValidateJobs(jobResults);
+
+        var manifest = await Serialize(run, buildRequired, jobResults).ConfigureAwait(false);
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (directory is not null)
+        {
+            _ = Directory.CreateDirectory(directory);
+        }
+
+        await File.WriteAllBytesAsync(path, manifest, ct).ConfigureAwait(false);
+    }
+
+    private static void ValidateJobs(IReadOnlyList<KeyValuePair<string, string>> jobResults)
+    {
         if (jobResults.Count == 0)
         {
             throw new InvalidDataException("A manifest lists at least one job.");
@@ -77,27 +77,22 @@ public static partial class CiRunManifest
         {
             throw new InvalidDataException("A manifest lists each job once.");
         }
+    }
 
+    private static async Task<byte[]> Serialize(CiRunIdentity run, bool? buildRequired, IReadOnlyList<KeyValuePair<string, string>> jobResults)
+    {
         using var stream = new MemoryStream();
         var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
         await using (writer.ConfigureAwait(false))
         {
             writer.WriteStartObject();
             writer.WriteNumber("schemaVersion", 1);
-            writer.WriteString("workflow", workflow);
-            writer.WriteString("runId", runId);
-            writer.WriteNumber("runAttempt", runAttempt);
-            writer.WriteString("event", eventName);
-            writer.WriteString("checkedCommit", checkedCommit);
-            if (string.IsNullOrEmpty(pullRequestHead))
-            {
-                writer.WriteNull("pullRequestHead");
-            }
-            else
-            {
-                writer.WriteString("pullRequestHead", pullRequestHead);
-            }
-
+            writer.WriteString("workflow", run.Workflow);
+            writer.WriteString("runId", run.RunId);
+            writer.WriteNumber("runAttempt", run.RunAttempt);
+            writer.WriteString("event", run.EventName);
+            writer.WriteString("checkedCommit", run.CheckedCommit);
+            WriteOptional(writer, "pullRequestHead", string.IsNullOrEmpty(run.PullRequestHead) ? null : run.PullRequestHead);
             if (buildRequired is { } required)
             {
                 writer.WriteBoolean("buildRequired", required);
@@ -117,13 +112,19 @@ public static partial class CiRunManifest
             writer.WriteEndObject();
         }
 
-        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (directory is not null)
-        {
-            _ = Directory.CreateDirectory(directory);
-        }
+        return stream.ToArray();
+    }
 
-        await File.WriteAllBytesAsync(path, stream.ToArray(), ct).ConfigureAwait(false);
+    private static void WriteOptional(Utf8JsonWriter writer, string name, string? value)
+    {
+        if (value is null)
+        {
+            writer.WriteNull(name);
+        }
+        else
+        {
+            writer.WriteString(name, value);
+        }
     }
 
     [GeneratedRegex(@"\A[a-z0-9][a-z0-9-]*\z", RegexOptions.CultureInvariant)]

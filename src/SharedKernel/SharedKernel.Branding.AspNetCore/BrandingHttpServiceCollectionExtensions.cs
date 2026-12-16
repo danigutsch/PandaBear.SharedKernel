@@ -33,6 +33,7 @@ public static class BrandingHttpServiceCollectionExtensions
         services.AddSingleton(options);
         services.AddSingleton(options.Logo);
         services.AddSingleton<BrandingTelemetry>();
+        services.AddSingleton<BrandingPublicCache>();
         services.AddScoped<IBrandingLogoIntake, BrandingLogoIntake>();
         services.AddRequestTimeouts(timeouts => timeouts.AddPolicy(LogoUploadTimeoutPolicy, options.LogoUploadTimeout));
         services.AddCors(cors => cors.AddConfiguredOriginsPolicy(

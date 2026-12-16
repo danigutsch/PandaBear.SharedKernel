@@ -77,7 +77,11 @@ public sealed class UploadWireKitTests
         // Arrange
         await using var host = await UploadWireHost.Start(ct);
         using var upload = new RawHttpUpload();
-        await upload.Send(host.BaseAddress, HttpMethod.Post, "/missing", "Bearer token", "text/plain", Body, 8, ifMatch: "*", ct);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(host.BaseAddress, "/missing")) { Content = new ByteArrayContent([]) };
+        request.Headers.TryAddWithoutValidation("Authorization", "Bearer token");
+        request.Headers.TryAddWithoutValidation("If-Match", "*");
+        request.Content.Headers.TryAddWithoutValidation("Content-Type", "text/plain");
+        await upload.Send(request, Body, 8, ct);
 
         // Act
         var status = await upload.ReadStatusLine(ct);
@@ -92,12 +96,18 @@ public sealed class UploadWireKitTests
         // Arrange
         using var upload = new RawHttpUpload();
         var baseUri = new Uri("http://127.0.0.1:1/");
-        Func<Task> tooLong = () => upload.Send(baseUri, HttpMethod.Post, "/x", "t", "text/plain", Body, Body.Length + 1, null, ct);
+        Func<Task> tooLong = async () =>
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, "/x")) { Content = new ByteArrayContent([]) };
+            await upload.Send(request, Body, Body.Length + 1, ct);
+        };
         Func<Task> noPayload = () => upload.Send(baseUri, "/x", "t", null!, 1, ct);
+        Func<Task> noRequest = () => upload.Send(null!, Body, 1, ct);
 
         // Act & Assert
         await tooLong.ShouldThrow<ArgumentOutOfRangeException>();
         await noPayload.ShouldThrow<ArgumentNullException>();
+        await noRequest.ShouldThrow<ArgumentNullException>();
     }
 
     [Fact]
