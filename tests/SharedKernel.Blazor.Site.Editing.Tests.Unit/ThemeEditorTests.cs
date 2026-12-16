@@ -150,6 +150,19 @@ public sealed class ThemeEditorTests : BunitContext
         cut.Find(Selector("typography.body.lineHeight")).GetAttribute("value").ShouldBe("1.6");
     }
 
+    [Fact]
+    public async Task A_number_change_without_a_value_leaves_the_field_empty()
+    {
+        // Arrange
+        var cut = this.RenderEditor(new EditContext(new object()), DefaultModel());
+
+        // Act
+        await cut.Find(Selector(ThemeEditor.DividerWidthField)).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = null });
+
+        // Assert
+        cut.Find(Selector(ThemeEditor.DividerWidthField)).GetAttribute("value").ShouldBe(string.Empty);
+    }
+
     [Theory]
     [InlineData("1.2.5")]
     [InlineData("1,2.5")]

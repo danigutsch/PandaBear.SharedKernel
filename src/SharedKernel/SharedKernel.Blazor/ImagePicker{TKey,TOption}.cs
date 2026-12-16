@@ -50,6 +50,8 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
     private readonly CancellationTokenSource _disposal = new();
     private PickerCatalog<TKey, TOption>? _catalog;
     private OptionSearch<TOption>? _search;
+    // The text as typed. The search trims it, and rendering the trimmed query would remove a space as it is typed.
+    private string _typed = string.Empty;
     private ElementReference _toggle;
     private int _chosenPage = 1;
     private bool _open;
@@ -509,9 +511,10 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
         builder.OpenElement(10, "input");
         builder.AddAttribute(11, "id", Id + "-search");
         builder.AddAttribute(12, "type", "search");
-        builder.AddAttribute(13, "value", search.Query);
+        builder.AddAttribute(13, "value", _typed);
         builder.AddAttribute(14, "aria-describedby", searchHelpId);
         builder.AddAttribute(15, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, SearchFor));
+        builder.SetUpdatesAttributeName("value");
         builder.CloseElement();
         if (search.IsQueryTooShort)
         {
@@ -597,6 +600,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
             return;
         }
 
+        _typed = string.Empty;
         _search = new OptionSearch<TOption>(Search, SearchLimit)
         {
             Debounce = Debounce,
@@ -615,7 +619,8 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
         }
 
         var generation = ++_searchGeneration;
-        await search.Search(args.Value?.ToString(), _disposal.Token).ConfigureAwait(true);
+        _typed = args.Value?.ToString() ?? string.Empty;
+        await search.Search(_typed, _disposal.Token).ConfigureAwait(true);
         AnnounceSearch(search, generation);
     }
 
