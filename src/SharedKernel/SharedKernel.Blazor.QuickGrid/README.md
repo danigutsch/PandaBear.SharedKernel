@@ -49,7 +49,11 @@ protected override async Task OnInitializedAsync()
   `ErrorMessage` holds the copy of your `HttpOutcomeMessages` for the failure kind. Text of the server is never shown.
 - After a fetch of the grid, which happens outside a render, the source calls the `changed` callback you gave only when `Total`,
   `ErrorMessage` or the failed or loaded state differ from before the fetch. A fetch that leaves them equal does not call it, because
-  a render request after it makes the grid fetch the same page again and then return to the first page.
+  a render request after it makes the grid fetch the same page again and then return to the first page. When the fetch did change one
+  of them, the render that follows makes the grid ask for the same page once more before it records the result (this also happens when
+  the page is server-rendered, with or without `Prefetch`); that request is answered from the fetch that caused the render, without a
+  second backend read, and the stored result is discarded when `changed` returns. A first view or a bookmarked `?page=` therefore reads
+  the backend once.
 - An exception of the fetch (other than a cancellation) is handed once to `exceptionReported`, then shown like any failed fetch: the
   empty page, a total of zero and the `HttpOutcomeMessages` copy for `HttpOutcomeKind.TransportFailure`. It is not rethrown to the grid.
 - Extra data that the page loads with its list, such as summary counts, stays in the page: the fetch delegate stores it when the response
