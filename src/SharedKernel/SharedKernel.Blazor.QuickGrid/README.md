@@ -11,7 +11,7 @@ Server-side paging for the ASP.NET Core `QuickGrid`. It is a separate package so
 
 A list page that shows a table from an API repeats the same code: map the sorted column to the API's sort key, turn the grid's start
 index into a page number, ask for one page, keep the total so the page can show "loading", "empty" or the grid, show the first page that
-the page already fetched without fetching it twice, tell the page to render again when a fetch changed the total, and show a fixed
+the page already fetched without fetching it twice, tell the page to render again when a fetch changed what it shows, and show a fixed
 message when the fetch fails. `PagedGridSource<TItem, TSort>` does that once:
 
 ```razor
@@ -45,11 +45,13 @@ protected override async Task OnInitializedAsync()
 - The page number is `StartIndex / PageSize + 1`; the order is descending when a column is sorted and not ascending.
 - `Total`, `ErrorMessage` and `HasMultiplePages` drive the page. A failed fetch gives the grid an empty page and a total of zero, and
   `ErrorMessage` holds the copy of your `HttpOutcomeMessages` for the failure kind. Text of the server is never shown.
-- After every fetch of the grid, which happens outside a render, the source calls the `changed` callback you gave.
+- After a fetch of the grid, which happens outside a render, the source calls the `changed` callback you gave only when `Total`,
+  `ErrorMessage` or the failed or loaded state differ from before the fetch. A fetch that leaves them equal does not call it, because
+  a render request after it makes the grid fetch the same page again and then return to the first page.
 - An exception of the fetch (other than a cancellation) is handed once to `exceptionReported`, then shown like any failed fetch: the
   empty page, a total of zero and the `HttpOutcomeMessages` copy for `HttpOutcomeKind.TransportFailure`. It is not rethrown to the grid.
 - Extra data that the page loads with its list, such as summary counts, stays in the page: the fetch delegate stores it when the response
-  arrives (for example `_summary = page.Summary` before it selects the `ListSlice`), and the `changed` callback that follows shows it.
+  arrives (for example `_summary = page.Summary` before it selects the `ListSlice`), and the page shows it when the same fetch changed the total or the error (the callback is not called otherwise).
 - A canceled fetch (the user clicked another column header) is passed on as `OperationCanceledException`, which the grid expects.
 
 `HttpOutcome<T>.Select` in `PandaBear.SharedKernel.HttpClients` converts an API's page contract to the `ListSlice<T>` that the source
