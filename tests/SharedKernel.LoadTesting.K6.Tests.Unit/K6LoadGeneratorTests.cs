@@ -40,6 +40,83 @@ public sealed class K6LoadGeneratorTests
         startInfo.Environment.Keys.ShouldBe(["PATHEXT"]);
     }
 
+    [Fact]
+    public async Task Local_k6_receives_a_secret_through_its_environment_and_never_on_the_command_line()
+    {
+        // Arrange
+        using var workspace = new K6RunWorkspace();
+        var runner = ScriptedProcessRunner.AnswersInOrder(ProcessAnswers.Exit(0));
+        var run = workspace.Run(environment: new Dictionary<string, string>(StringComparer.Ordinal) { ["PATHEXT"] = ".EXE" }, secrets: [new("APP_CLIENT_SECRET", "s3cr3t-value")]);
+
+        // Act
+        await new K6LoadGenerator(runner).Run(run, TestContext.Current.CancellationToken);
+
+        // Assert
+        var startInfo = runner.Runs.ShouldHaveSingleItem().StartInfo;
+        startInfo.Environment["APP_CLIENT_SECRET"].ShouldBe("s3cr3t-value");
+        startInfo.Environment.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["APP_CLIENT_SECRET", "PATHEXT"]);
+        startInfo.ArgumentList.ShouldContain("--include-system-env-vars");
+        startInfo.ArgumentList.ShouldNotContain(static argument => argument.Contains("s3cr3t-value", StringComparison.Ordinal));
+        startInfo.Arguments.ShouldNotContain("s3cr3t-value", StringComparison.Ordinal);
+        run.Error.ToString().ShouldNotContain("s3cr3t-value", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Container_k6_receives_a_secret_through_a_private_env_file_that_is_deleted_afterwards()
+    {
+        // Arrange
+        using var workspace = new K6RunWorkspace();
+        string? content = null;
+        UnixFileMode? mode = null;
+        var runner = ScriptedProcessRunner.AnswersInOrder((startInfo, ct) =>
+        {
+            var file = startInfo.ArgumentList[startInfo.ArgumentList.ToList().IndexOf("--env-file") + 1];
+            content = File.ReadAllText(file);
+            mode = OperatingSystem.IsWindows() ? null : File.GetUnixFileMode(file);
+            return K6RunWorkspace.WritesSummary(0)(startInfo, ct);
+        });
+        var run = workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman", secrets: [new("APP_CLIENT_SECRET", "s3cr3t-value")]);
+
+        // Act
+        await new K6LoadGenerator(runner).Run(run, TestContext.Current.CancellationToken);
+
+        // Assert
+        var startInfo = runner.Runs.ShouldHaveSingleItem().StartInfo;
+        var arguments = startInfo.ArgumentList.ToArray();
+        var file = arguments[Array.IndexOf(arguments, "--env-file") + 1];
+        content.ShouldBe("APP_CLIENT_SECRET=s3cr3t-value\n");
+        if (mode is { } actualMode)
+        {
+            actualMode.ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
+        File.Exists(file).ShouldBeFalse();
+        Directory.Exists(Path.GetDirectoryName(file)).ShouldBeFalse();
+        arguments.ShouldNotContain(static argument => argument.Contains("s3cr3t-value", StringComparison.Ordinal));
+        startInfo.Environment.ContainsKey("APP_CLIENT_SECRET").ShouldBeFalse();
+        arguments.ShouldContain("--include-system-env-vars");
+        Array.LastIndexOf(arguments, "--include-system-env-vars").ShouldBeGreaterThan(Array.IndexOf(arguments, Image));
+        Array.IndexOf(arguments, "--env-file").ShouldBeLessThan(Array.IndexOf(arguments, Image));
+        run.Error.ToString().ShouldNotContain("s3cr3t-value", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_secret_with_a_line_break_fails_without_the_value_and_starts_nothing()
+    {
+        // Arrange
+        using var workspace = new K6RunWorkspace();
+        var runner = ScriptedProcessRunner.AnswersInOrder(K6RunWorkspace.WritesSummary(0));
+        var run = workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman", secrets: [new("APP_CLIENT_SECRET", "s3cr3t\nvalue")]);
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => new K6LoadGenerator(runner).Run(run, TestContext.Current.CancellationToken));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>().Message
+            .ShouldBe("The secret APP_CLIENT_SECRET contains a line break or a null character, which a container env file cannot carry.");
+        runner.Runs.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("podman", new string[0])]
     [InlineData("docker", new[] { "--add-host", "host.docker.internal:host-gateway" })]
@@ -57,6 +134,7 @@ public sealed class K6LoadGeneratorTests
         exitCode.ShouldBe(0);
         var arguments = runner.Runs.ShouldHaveSingleItem().StartInfo.ArgumentList.ToArray();
         arguments[4].ShouldMatch(@"\Asharedkernel-k6-[0-9a-f]{32}\z");
+        var libraryMount = arguments.Where(static argument => argument.EndsWith(",target=/k6lib,readonly", StringComparison.Ordinal)).ShouldHaveSingleItem();
         arguments.ShouldBe(
         [
             "run",
@@ -69,6 +147,8 @@ public sealed class K6LoadGeneratorTests
             "type=bind,source=" + run.ScriptDirectory + ",target=/k6,readonly",
             "--mount",
             "type=bind,source=" + run.RunDirectory + ",target=/results",
+            "--mount",
+            libraryMount,
             "-w",
             "/k6",
             Image,
@@ -87,6 +167,27 @@ public sealed class K6LoadGeneratorTests
         runner.Runs[0].StartInfo.Environment.ContainsKey("GH_TOKEN").ShouldBeFalse();
         runner.Runs[0].StartInfo.Environment.ContainsKey("GITHUB_TOKEN").ShouldBeFalse();
         runner.Runs[0].StartInfo.Environment.ContainsKey("FORGEJO_TOKEN").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_container_run_mounts_the_helper_library_read_only()
+    {
+        // Arrange
+        using var workspace = new K6RunWorkspace();
+        var runner = ScriptedProcessRunner.AnswersInOrder(K6RunWorkspace.WritesSummary(0));
+        var run = workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman");
+
+        // Act
+        _ = await new K6LoadGenerator(runner).Run(run, TestContext.Current.CancellationToken);
+
+        // Assert
+        var mount = runner.Runs.ShouldHaveSingleItem().StartInfo.ArgumentList
+            .Where(static argument => argument.EndsWith(",target=/k6lib,readonly", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        var library = mount["type=bind,source=".Length..^",target=/k6lib,readonly".Length];
+        File.Exists(Path.Combine(library, "auth.js")).ShouldBeTrue();
+        File.Exists(Path.Combine(library, "summary.js")).ShouldBeTrue();
+        var profiles = await File.ReadAllTextAsync(Path.Combine(library, "profiles.js"), TestContext.Current.CancellationToken);
+        profiles.ShouldContain("export function selectProfile", StringComparison.Ordinal);
     }
 
     [Fact]

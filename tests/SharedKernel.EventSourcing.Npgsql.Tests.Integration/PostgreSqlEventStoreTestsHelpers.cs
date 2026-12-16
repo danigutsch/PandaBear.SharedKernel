@@ -13,6 +13,14 @@ internal static class PostgreSqlEventStoreTestsHelpers
         Schema = $"es_{Guid.NewGuid():N}",
     };
 
+    /// <summary>Creates the provider schema the way a host migration does: it runs the DDL of <see cref="PostgreSqlEventSourcingSchema.CreateSchemaSql" />.</summary>
+    public static async Task CreateSchema(string connectionString, PostgreSqlEventSourcingOptions options, CancellationToken ct)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(connectionString);
+        await using var migration = dataSource.CreateCommand(PostgreSqlEventSourcingSchema.CreateSchemaSql(options));
+        _ = await migration.ExecuteNonQueryAsync(ct);
+    }
+
     /// <summary>Appends one event expecting a new stream and returns the revision conflict exception if it occurs, or null if the append succeeded.</summary>
     public static async Task<Exception?> CaptureAppendResult(
         PostgreSqlEventStore store,
@@ -48,7 +56,7 @@ internal static class PostgreSqlEventStoreTestsHelpers
         using var activityListener = CreateActivityListener(stoppedActivities, rootActivity);
         using var meterListener = CreateMeterListener(measurements, options.Schema);
         await using var store = new PostgreSqlEventStore(connectionString, new TestEventSerializer(), options);
-        await store.Initialize(TestContext.Current.CancellationToken);
+        await CreateSchema(connectionString, options, TestContext.Current.CancellationToken);
         var id = StreamId.From(streamId);
 
         await store.Append(

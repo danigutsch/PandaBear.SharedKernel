@@ -68,4 +68,29 @@ public sealed record HttpOutcome<TValue>
         ProblemCode = ProblemCode,
         Message = Message,
     };
+
+    /// <summary>
+    /// Converts the value of a successful outcome to another type and keeps everything else of the outcome, such as a page contract that a
+    /// grid reads as a slice. A failed outcome has no value to convert, so it keeps its kind, status, errors, problem code and message.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the converted value.</typeparam>
+    /// <param name="map">Converts the value; it must not return <see langword="null"/>.</param>
+    /// <returns>An outcome of the same kind with the converted value, its entity tag and location when this one succeeded with a value.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="map"/> is null, or it returned null.</exception>
+    public HttpOutcome<TResult> Select<TResult>(Func<TValue, TResult> map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+
+        return new HttpOutcome<TResult>
+        {
+            Kind = Kind,
+            StatusCode = StatusCode,
+            Value = Kind == HttpOutcomeKind.Succeeded && Value is { } value ? map(value) ?? throw new ArgumentNullException(nameof(map)) : default,
+            ETag = ETag,
+            Location = Location,
+            ValidationErrors = ValidationErrors,
+            ProblemCode = ProblemCode,
+            Message = Message,
+        };
+    }
 }

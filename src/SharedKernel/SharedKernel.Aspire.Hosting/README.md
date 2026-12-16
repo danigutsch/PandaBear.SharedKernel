@@ -52,6 +52,18 @@ do, so an AppHost finds them without a `using`. The pins live in `SharedKernel.A
 - **Pins.** `WithImageSHA256` replaces the tag in the image reference; `Tag` names the version the digest belongs to. Bump tag and
   digest together when you update.
 
+## AppHost helpers
+
+- `RunsInHttpMaintenance`, `WithHttpMaintenanceWhenConfigured` and `WaitForHttpDependency` let an AppHost start every project
+  in planned maintenance mode and wait only for a dependency to start, not to be healthy, while maintenance is on.
+- `WithReleasePublishing` makes a .NET project resource publish a tagged image to a registry and pass the deployment version and
+  source revision as environment variables. `ReleasePublishingOptions` names the configuration keys and variables.
+- `WithGeneratedProtectionMaterial` generates a development certificate and key-ring directory for a data-protection feature
+  under the AppHost's data folder, rotates an expired certificate (the old key directory is moved to a `.bak-*` folder), and
+  passes the paths to the project as `{Section}:Protection:*` settings. It is a development helper and never runs when publishing.
+
+The package references `Aspire.Hosting.Dotnet`.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Aspire.Hosting`. Assembly/project identity: `SharedKernel.Aspire.Hosting`.

@@ -164,3 +164,38 @@ static SharedKernel.ObjectStorage.ObjectStorageKeyValidator.IsValidRelativeKey(s
 SharedKernel.ObjectStorage.VerifiedObjectContent
 static SharedKernel.ObjectStorage.VerifiedObjectContent.CopyTo(SharedKernel.ObjectStorage.ObjectWriteRequest! request, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 static SharedKernel.ObjectStorage.VerifiedObjectContent.Validate(SharedKernel.ObjectStorage.ObjectWriteRequest! request) -> void
+SharedKernel.ObjectStorage.ObjectDeleteFailure
+SharedKernel.ObjectStorage.ObjectDeleteFailure.<Clone>$() -> SharedKernel.ObjectStorage.ObjectDeleteFailure!
+SharedKernel.ObjectStorage.ObjectDeleteFailure.Deconstruct(out string! ObjectKey, out string! FailureType) -> void
+SharedKernel.ObjectStorage.ObjectDeleteFailure.Equals(SharedKernel.ObjectStorage.ObjectDeleteFailure? other) -> bool
+SharedKernel.ObjectStorage.ObjectDeleteFailure.FailureType.get -> string!
+SharedKernel.ObjectStorage.ObjectDeleteFailure.FailureType.init -> void
+SharedKernel.ObjectStorage.ObjectDeleteFailure.ObjectDeleteFailure(string! ObjectKey, string! FailureType) -> void
+SharedKernel.ObjectStorage.ObjectDeleteFailure.ObjectKey.get -> string!
+SharedKernel.ObjectStorage.ObjectDeleteFailure.ObjectKey.init -> void
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.<Clone>$() -> SharedKernel.ObjectStorage.ObjectOrphanSweepResult!
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! MissingObjectKeys, out System.Collections.Generic.IReadOnlyList<string!>! OrphanObjectKeys, out System.Collections.Generic.IReadOnlyList<string!>! DeletedOrphanObjectKeys, out System.Collections.Generic.IReadOnlyList<SharedKernel.ObjectStorage.ObjectDeleteFailure!>! DeleteFailures) -> void
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.DeleteFailures.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.ObjectStorage.ObjectDeleteFailure!>!
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.DeleteFailures.init -> void
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.DeletedOrphanObjectKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.DeletedOrphanObjectKeys.init -> void
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.Equals(SharedKernel.ObjectStorage.ObjectOrphanSweepResult? other) -> bool
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.MissingObjectKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.MissingObjectKeys.init -> void
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.ObjectOrphanSweepResult(System.Collections.Generic.IReadOnlyList<string!>! MissingObjectKeys, System.Collections.Generic.IReadOnlyList<string!>! OrphanObjectKeys, System.Collections.Generic.IReadOnlyList<string!>! DeletedOrphanObjectKeys, System.Collections.Generic.IReadOnlyList<SharedKernel.ObjectStorage.ObjectDeleteFailure!>! DeleteFailures) -> void
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.OrphanObjectKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.ObjectStorage.ObjectOrphanSweepResult.OrphanObjectKeys.init -> void
+SharedKernel.ObjectStorage.ObjectOrphanSweeper
+SharedKernel.ObjectStorage.ObjectOrphanSweeper.ObjectOrphanSweeper(SharedKernel.ObjectStorage.IObjectStore! objectStore, System.TimeProvider! timeProvider) -> void
+SharedKernel.ObjectStorage.ObjectOrphanSweeper.Sweep(string! prefix, System.Collections.Generic.IEnumerable<string!>! referencedKeys, bool deleteOrphans, System.TimeSpan orphanGracePeriod, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.ObjectStorage.ObjectOrphanSweepResult!>
+override SharedKernel.ObjectStorage.ObjectDeleteFailure.Equals(object? obj) -> bool
+override SharedKernel.ObjectStorage.ObjectDeleteFailure.GetHashCode() -> int
+override SharedKernel.ObjectStorage.ObjectDeleteFailure.ToString() -> string!
+override SharedKernel.ObjectStorage.ObjectOrphanSweepResult.Equals(object? obj) -> bool
+override SharedKernel.ObjectStorage.ObjectOrphanSweepResult.GetHashCode() -> int
+override SharedKernel.ObjectStorage.ObjectOrphanSweepResult.ToString() -> string!
+static SharedKernel.ObjectStorage.ObjectDeleteFailure.operator !=(SharedKernel.ObjectStorage.ObjectDeleteFailure? left, SharedKernel.ObjectStorage.ObjectDeleteFailure? right) -> bool
+static SharedKernel.ObjectStorage.ObjectDeleteFailure.operator ==(SharedKernel.ObjectStorage.ObjectDeleteFailure? left, SharedKernel.ObjectStorage.ObjectDeleteFailure? right) -> bool
+static SharedKernel.ObjectStorage.ObjectOrphanSweepResult.operator !=(SharedKernel.ObjectStorage.ObjectOrphanSweepResult? left, SharedKernel.ObjectStorage.ObjectOrphanSweepResult? right) -> bool
+static SharedKernel.ObjectStorage.ObjectOrphanSweepResult.operator ==(SharedKernel.ObjectStorage.ObjectOrphanSweepResult? left, SharedKernel.ObjectStorage.ObjectOrphanSweepResult? right) -> bool

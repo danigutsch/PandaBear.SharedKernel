@@ -21,4 +21,8 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="../SharedKernel.GovernedLiterals.Build/SharedKernel.GovernedLiterals.Build.csproj" />
+    </ItemGroup>
+
 </Project>

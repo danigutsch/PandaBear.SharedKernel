@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Observability.EntityFrameworkCore</PackageId>
+        <Description>OpenTelemetry for a host with a database and gRPC clients: the host's own meters and activity sources, the native Npgsql meter reduced to approved tags, gRPC client and Entity Framework Core tracing, and OpenTelemetry as the only logging provider.</Description>
+        <RootNamespace>SharedKernel.Observability</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>observability;opentelemetry;entityframeworkcore;npgsql;grpc;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" />
+        <PackageReference Include="OpenTelemetry.Instrumentation.GrpcNetClient" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Observability\SharedKernel.Observability.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+</Project>

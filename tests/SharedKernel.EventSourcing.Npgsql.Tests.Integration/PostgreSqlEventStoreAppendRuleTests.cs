@@ -13,7 +13,7 @@ public sealed class PostgreSqlEventStoreAppendRuleTests(PostgreSqlTestServerFixt
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
         await using var store = new PostgreSqlEventStore(dataSource, new TestEventSerializer(), options);
-        await store.Initialize(ct);
+        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, ct);
         await using var rule = dataSource.CreateCommand(
             $"CREATE UNIQUE INDEX ux_host_payload ON \"{options.Schema}\".events (payload_json);");
         _ = await rule.ExecuteNonQueryAsync(ct);

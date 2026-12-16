@@ -9,7 +9,7 @@ public sealed class DocumentationCommandLineTests
     private const string ConformanceConfigPath = "docs/architecture/documentation-conformance.json";
 
     [Fact]
-    public void Root_command_exposes_generate_verify_and_check()
+    public void Root_command_exposes_generate_verify_check_and_grafana()
     {
         // Arrange
         using var workspace = new TemporaryDocumentationWorkspace();
@@ -21,7 +21,7 @@ public sealed class DocumentationCommandLineTests
             .ToArray();
 
         // Assert
-        commandNames.ShouldBe(["generate", "verify", "check"]);
+        commandNames.ShouldBe(["generate", "verify", "check", "grafana"]);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using SharedKernel.Testing.Idempotency;
 
 namespace SharedKernel.Idempotency.Abstractions.Tests.Unit;
 
@@ -49,7 +50,7 @@ public sealed class IdempotentCommandRunnerTests
         replay.Status.ShouldBe(ResultStatus.Ok);
         replay.Value.ShouldBe(CreatedId);
         command.Runs.ShouldBe(1);
-        store.CompleteCallCount.ShouldBe(1);
+        store.CallCount(IdempotencyStoreOperation.Complete).ShouldBe(1);
     }
 
     [Fact]
@@ -127,7 +128,7 @@ public sealed class IdempotentCommandRunnerTests
         duringClaim.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
         retried.Value.ShouldBe(CreatedId);
         command.Runs.ShouldBe(1);
-        store.CompleteCallCount.ShouldBe(1);
+        store.CallCount(IdempotencyStoreOperation.Complete).ShouldBe(1);
     }
 
     [Fact]

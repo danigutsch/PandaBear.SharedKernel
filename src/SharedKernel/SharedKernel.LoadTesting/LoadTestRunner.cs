@@ -57,9 +57,10 @@ public sealed class LoadTestRunner
             ?? throw new InvalidOperationException(
                 $"{configurationFile.RelativePath} defines no scenario {settings.Scenario}. Scenarios: {string.Join(", ", configuration.Scenarios.Select(static scenario => scenario.Name))}.");
         var environment = scenario.Environment ?? [];
+        var secrets = ScenarioSecrets.Resolve(scenario, settings.Environment);
         _generator.ValidateArguments(
             settings.GeneratorArguments,
-            [scenario.BaseUrlVariable, .. controlled.Select(static variable => variable.Key), .. environment],
+            [scenario.BaseUrlVariable, .. controlled.Select(static variable => variable.Key), .. environment, .. secrets.Select(static secret => secret.Key)],
             settings);
 
         LoadTestContainer? container = null;
@@ -139,20 +140,9 @@ public sealed class LoadTestRunner
                 await error.WriteLineAsync(("Host ready: " + LoadTestTarget.Format(target)).AsMemory(), CancellationToken.None).ConfigureAwait(false);
             }
 
-            var variables = new List<KeyValuePair<string, string>>
-            {
-                new(scenario.BaseUrlVariable, container is null ? LoadTestTarget.Format(target!) : LoadTestTarget.ForContainer(target!)),
-            };
-            variables.AddRange(controlled);
-            foreach (var name in environment)
-            {
-                if (settings.Environment.GetValueOrDefault(name) is { } value && !string.IsNullOrWhiteSpace(value))
-                {
-                    variables.Add(new(name, value));
-                }
-            }
+            var variables = ScriptVariables(scenario, container is null ? LoadTestTarget.Format(target!) : LoadTestTarget.ForContainer(target!), controlled, settings.Environment);
 
-            return await _generator.Run(
+            return await RunGenerator(
                 new LoadGeneratorRun
                 {
                     Executable = runner,
@@ -162,6 +152,7 @@ public sealed class LoadTestRunner
                     ScriptPath = script,
                     RunDirectory = runDirectory,
                     Variables = variables,
+                    Secrets = secrets,
                     Arguments = settings.GeneratorArguments,
                     Container = container,
                     Environment = settings.Environment,
@@ -175,6 +166,38 @@ public sealed class LoadTestRunner
             {
                 await host.DisposeAsync().ConfigureAwait(false);
             }
+        }
+    }
+
+    private static List<KeyValuePair<string, string>> ScriptVariables(
+        ScenarioConfiguration scenario,
+        string baseUrl,
+        IReadOnlyList<KeyValuePair<string, string>> controlled,
+        IReadOnlyDictionary<string, string> environment)
+    {
+        var variables = new List<KeyValuePair<string, string>> { new(scenario.BaseUrlVariable, baseUrl) };
+        variables.AddRange(controlled);
+        foreach (var name in scenario.Environment ?? [])
+        {
+            if (environment.GetValueOrDefault(name) is { } value && !string.IsNullOrWhiteSpace(value))
+            {
+                variables.Add(new(name, value));
+            }
+        }
+
+        return variables;
+    }
+
+    private async Task<int> RunGenerator(LoadGeneratorRun run, CancellationToken ct)
+    {
+        try
+        {
+            return await _generator.Run(run, ct).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException exception) when (run.Secrets.Count > 0)
+        {
+            // The generator's message can repeat what it was given, so it is redacted and the original is not chained.
+            throw new InvalidOperationException(ScenarioSecrets.Redact(exception.Message, run.Secrets));
         }
     }
 

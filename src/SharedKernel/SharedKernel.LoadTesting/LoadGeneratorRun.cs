@@ -28,6 +28,13 @@ public sealed class LoadGeneratorRun
     /// </summary>
     public required IReadOnlyList<KeyValuePair<string, string>> Variables { get; init; }
 
+    /// <summary>
+    /// Gets the secret variables, in order, that reach the script: each name is a script variable and each value comes
+    /// from the host environment variable that the scenario names. A generator passes them through the child process
+    /// environment or a protected file, never on a command line, and never writes a value to its output.
+    /// </summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Secrets { get; init; } = [];
+
     /// <summary>Gets the validated arguments that reach the generator before the script.</summary>
     public required IReadOnlyList<string> Arguments { get; init; }
 

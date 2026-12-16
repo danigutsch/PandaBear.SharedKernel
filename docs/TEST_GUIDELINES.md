@@ -177,10 +177,13 @@ already owns its kind; add a package only when a new kind needs a dependency tha
 | `SharedKernel.Testing.Domain` | Domain event dispatcher and dispatch handler fakes | `SharedKernel.Domain` |
 | `SharedKernel.Testing.Mediator` | Reference mediator test dispatcher | `SharedKernel.Mediator.Abstractions` |
 | `SharedKernel.Testing.Messaging` | Event envelope publisher and integration event handler fakes | `SharedKernel.Messaging`, `SharedKernel.Messaging.IntegrationEvents` |
+| `SharedKernel.Testing.EventSourcing` | In-memory event store with call recording and failure, cancellation and conflict injection | `SharedKernel.EventSourcing` |
+| `SharedKernel.Testing.Idempotency` | In-memory idempotency store with call recording and failure, cancellation and conflict injection | `SharedKernel.Idempotency.Abstractions` |
 | `SharedKernel.Testing.ObjectStorage` | In-memory object store with call recording and failure injection | `SharedKernel.ObjectStorage` |
 | `SharedKernel.Testing.Data` | Deterministic data helpers | No SharedKernel package |
 | `SharedKernel.Testing.Snapshots` | Snapshot text helpers | `SharedKernel.IO` |
-| `SharedKernel.Testing.Roslyn` | Compilation, analyzer, generator, and code fix test harnesses | Roslyn, Roslyn Workspaces |
+| `SharedKernel.Testing.Roslyn` | Compilation, analyzer, generator, and code fix test harnesses | Roslyn, Roslyn Workspaces, `SharedKernel.GovernedLiterals.Build` |
+| `SharedKernel.GovernedLiterals.Build` | Build-only target that records compiler inputs for the governed-constant check | No package |
 | `SharedKernel.Testing.Analyzers` and `SharedKernel.Testing.CodeFixes` | Analyzers and code fixes for test conventions | Roslyn; code fixes depend on the analyzers |
 | `SharedKernel.IntegrationTesting` | Aspire and PostgreSQL integration-test helpers | Aspire testing, `SharedKernel.Testing.Xunit` |
 | `SharedKernel.Npgsql.Testing` | PostgreSQL database leases and xUnit fixtures | `SharedKernel.IntegrationTesting` |

@@ -38,8 +38,12 @@ Use `SerialTestJustificationAttribute` on xUnit collection definitions that disa
 - Captured output: `InvariantStringWriter` is a `StringWriter` that ends lines with `"\n"` and formats with the invariant
   culture, so text captured from a command-line tool or console is the same on every operating system. `SKTEST022`
   reports a test `StringWriter` that keeps the platform line ending. See [captured output](../../../docs/TEST_GUIDELINES.md#captured-output).
-- Metrics: `MeterCollector` is an `IMeterFactory` that records the long measurements of its meters (pass a meter
-  name to restrict it); `ThrowingMeterFactory` fails every `Create` call.
+- Metrics: `MeterCollector` is an `IMeterFactory` that records the measurements of its meters as doubles whatever
+  their numeric type (pass a meter name to restrict it). `RecordObservableInstruments()` collects gauges and other
+  observable instruments on demand. `MeterCollector.Attach(factory)` records the meters that a host's own
+  `IMeterFactory` created, instead of requiring the host to use the collector, and `MeterCollector.Listen(name)` records a
+  named meter whoever created it. `Sum`, `Last`, `MeasurementsOf` and `TagNames` read the result.
+  `ThrowingMeterFactory` fails every `Create` call.
 - Processes and Git: `TestProcess.Run` runs a process and captures its output; `TestGit` runs Git without the user's
   configuration and commits a directory (`CommitAll`, `Commit`). It starts Git from an absolute `PATH` directory as
   `GitStartInfo` of `PandaBear.SharedKernel.Processes` describes it, without a prompt or the host's tokens and inherited

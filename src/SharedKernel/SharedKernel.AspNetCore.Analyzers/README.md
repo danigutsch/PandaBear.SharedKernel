@@ -111,13 +111,12 @@ unresolved, and nothing is reported. Types that only share a name with the frame
 telemetry endpoints, gRPC channels and message publishers are not HTTP client calls. Generated code is not
 analyzed. No code fix is offered, because the remedy is a design change.
 
-Suppress one reviewed call at its site and state the reason:
-
-```csharp
-#pragma warning disable SKASPNET002 // Justification: approved synchronous call, reviewed by the architecture owners.
-services.AddHttpClient(ResourceNames.BillingApi);
-#pragma warning restore SKASPNET002
-```
+`SKASPNET002` and `SKASPNET003` are not configurable: a `#pragma warning disable`, a `NoWarn`, a rule set, and an
+`.editorconfig` or global config severity do not hide them, and the build keeps reporting them as warnings. Fix the call
+or change the catalog, which is reviewed like any architecture change. The compiler still honours a `SuppressMessage`
+attribute for a rule that is not configurable, so a repository enforces the rule with `repo verify-analyzer-policy`, which
+rejects a `SuppressMessage`, a disabled analyzer run, an excluded analyzer package asset, a missing catalog and generated
+code that hides a call (see the RepoConfig tool README).
 
 ## SKASPNET003
 

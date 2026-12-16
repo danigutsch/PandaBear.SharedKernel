@@ -1,0 +1,54 @@
+#nullable enable
+SharedKernel.Testing.EventSourcing.EventStoreOperation
+SharedKernel.Testing.EventSourcing.EventStoreOperation.Append = 0 -> SharedKernel.Testing.EventSourcing.EventStoreOperation
+SharedKernel.Testing.EventSourcing.EventStoreOperation.Load = 1 -> SharedKernel.Testing.EventSourcing.EventStoreOperation
+SharedKernel.Testing.EventSourcing.EventStoreOperation.LoadAfter = 2 -> SharedKernel.Testing.EventSourcing.EventStoreOperation
+SharedKernel.Testing.EventSourcing.InMemoryEventStore
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.Append(SharedKernel.EventSourcing.StreamId streamId, SharedKernel.EventSourcing.ExpectedStreamRevision expectedRevision, System.Collections.Generic.IReadOnlyCollection<object!>! events, System.Guid causationEventId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<SharedKernel.EventSourcing.EventEnvelope!>!>
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.Append(SharedKernel.EventSourcing.StreamId streamId, SharedKernel.EventSourcing.ExpectedStreamRevision expectedRevision, System.Collections.Generic.IReadOnlyCollection<object!>! events, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<SharedKernel.EventSourcing.EventEnvelope!>!>
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.AppendRule.get -> System.Action<SharedKernel.EventSourcing.StreamId, System.Collections.Generic.IReadOnlyCollection<object!>!, System.Collections.Generic.IReadOnlyDictionary<SharedKernel.EventSourcing.StreamId, System.Collections.Generic.IReadOnlyList<SharedKernel.EventSourcing.EventEnvelope!>!>!>?
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.AppendRule.init -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.CallCount(SharedKernel.Testing.EventSourcing.EventStoreOperation operation) -> int
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.Calls.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Testing.EventSourcing.RecordedEventStoreCall!>!
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.CancelAlways(SharedKernel.Testing.EventSourcing.EventStoreOperation operation) -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.CancelNext(SharedKernel.Testing.EventSourcing.EventStoreOperation operation) -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.ClearFailures() -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.ConflictNext() -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.Envelopes.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.EventSourcing.EventEnvelope!>!
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.FailAlways(SharedKernel.Testing.EventSourcing.EventStoreOperation operation, System.Exception! exception) -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.FailNext(SharedKernel.Testing.EventSourcing.EventStoreOperation operation, System.Exception! exception) -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.InMemoryEventStore() -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.Load(SharedKernel.EventSourcing.StreamId streamId, SharedKernel.EventSourcing.StreamRevision? afterRevision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<SharedKernel.EventSourcing.EventEnvelope!>!>
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.LoadAfter(long position, int maxCount, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<SharedKernel.EventSourcing.EventEnvelope!>!>
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.OnAppended.get -> System.Action<System.Collections.Generic.IReadOnlyCollection<SharedKernel.EventSourcing.EventEnvelope!>!>?
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.OnAppended.init -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.Seed(SharedKernel.EventSourcing.EventEnvelope! envelope) -> void
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.Seed(SharedKernel.EventSourcing.StreamId streamId, params System.Collections.Generic.IReadOnlyCollection<object!>! events) -> System.Collections.Generic.IReadOnlyCollection<SharedKernel.EventSourcing.EventEnvelope!>!
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.TimeProvider.get -> System.TimeProvider!
+SharedKernel.Testing.EventSourcing.InMemoryEventStore.TimeProvider.init -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.<Clone>$() -> SharedKernel.Testing.EventSourcing.RecordedEventStoreCall!
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.AfterPosition.get -> long?
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.AfterPosition.init -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.AfterRevision.get -> SharedKernel.EventSourcing.StreamRevision?
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.AfterRevision.init -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.CancellationToken.get -> System.Threading.CancellationToken
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.CancellationToken.init -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.CausationEventId.get -> System.Guid?
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.CausationEventId.init -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.Deconstruct(out SharedKernel.Testing.EventSourcing.EventStoreOperation Kind, out SharedKernel.EventSourcing.StreamId? StreamId, out SharedKernel.EventSourcing.ExpectedStreamRevision? ExpectedRevision, out System.Collections.Generic.IReadOnlyList<object!>! Events, out System.Guid? CausationEventId, out SharedKernel.EventSourcing.StreamRevision? AfterRevision, out long? AfterPosition, out System.Threading.CancellationToken CancellationToken) -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.Equals(SharedKernel.Testing.EventSourcing.RecordedEventStoreCall? other) -> bool
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.Events.get -> System.Collections.Generic.IReadOnlyList<object!>!
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.Events.init -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.ExpectedRevision.get -> SharedKernel.EventSourcing.ExpectedStreamRevision?
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.ExpectedRevision.init -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.Kind.get -> SharedKernel.Testing.EventSourcing.EventStoreOperation
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.Kind.init -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.RecordedEventStoreCall(SharedKernel.Testing.EventSourcing.EventStoreOperation Kind, SharedKernel.EventSourcing.StreamId? StreamId, SharedKernel.EventSourcing.ExpectedStreamRevision? ExpectedRevision, System.Collections.Generic.IReadOnlyList<object!>! Events, System.Guid? CausationEventId, SharedKernel.EventSourcing.StreamRevision? AfterRevision, long? AfterPosition, System.Threading.CancellationToken CancellationToken) -> void
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.StreamId.get -> SharedKernel.EventSourcing.StreamId?
+SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.StreamId.init -> void
+override SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.Equals(object? obj) -> bool
+override SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.GetHashCode() -> int
+override SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.ToString() -> string!
+static SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.operator !=(SharedKernel.Testing.EventSourcing.RecordedEventStoreCall? left, SharedKernel.Testing.EventSourcing.RecordedEventStoreCall? right) -> bool
+static SharedKernel.Testing.EventSourcing.RecordedEventStoreCall.operator ==(SharedKernel.Testing.EventSourcing.RecordedEventStoreCall? left, SharedKernel.Testing.EventSourcing.RecordedEventStoreCall? right) -> bool

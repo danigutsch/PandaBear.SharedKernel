@@ -225,7 +225,7 @@ Source is public; registry publication remains deferred. Consume a validated can
 objects. Unlike the payment identifiers they sanitize free text first (trimmed, whitespace-normalized, control
 characters removed). They check shape only: an email is not proof of an existing mailbox, a phone number is not proof of
 service. `Currency` accepts only the active ISO 4217 alphabetic codes that denote money (see Currencies below), and
-`CountryCode` accepts the officially assigned ISO 3166-1 alpha-2 codes only. `Money` rounds away from zero to the currency's minor unit and
+`CountryCode` accepts the officially assigned ISO 3166-1 alpha-2 codes and the user-assigned `XK` (Kosovo), which the European Commission, the IMF and many national systems use; no other user-assigned code is accepted. `Money` rounds away from zero to the currency's minor unit and
 never converts between currencies. Personal-data types redact `ToString()`. Validation messages never echo the input and
 use camel-case field names such as `firstName` and `postalCode`.
 
@@ -331,8 +331,8 @@ page or a printed contract; `ToString()` stays redacted. A restored value that i
 
 ## Country names
 
-`CountryCode.EnglishName` comes from a static table embedded in the library, with one entry for each of the 249 assigned
-codes. It does not use ICU/NLS data, `RegionInfo`, resource files or the current culture, so the name is the same on every
+`CountryCode.EnglishName` comes from a static table embedded in the library, with one entry for each of the 250 accepted
+codes (the 249 assigned codes and `XK`). It does not use ICU/NLS data, `RegionInfo`, resource files or the current culture, so the name is the same on every
 host, also with `InvariantGlobalization=true`. The names are the Unicode CLDR English territory names (for example `Brazil`,
 `Türkiye`, `Côte d'Ivoire`, `Congo - Kinshasa`), cross-checked against the ISO 3166-1 English short names, with `&` written
 as `and`, "St." spelled `Saint` and a plain ASCII apostrophe; accents are kept. The table is the source of truth: update it when ISO assigns a code.

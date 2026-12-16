@@ -121,6 +121,7 @@ public static class DocumentationGenerator
         "apphost-resources" => AppHostMermaidDiagram.Build(Path.Combine(rootPath, block.SourcePath), block.Labels),
         "endpoint-routes" => EndpointRouteMarkdownTable.Build(Path.Combine(rootPath, block.SourcePath), block,
             OpenApiRouteAuthorization.Load(rootPath, block.OpenApiAuthorizationDocuments)),
+        "data-ownership" => DataOwnershipMermaidDiagram.Build(DataOwnershipCatalogDiagram.Load(rootPath, block.SourcePath)),
         "integration-events" => IntegrationEventMarkdownTable.Build(Path.Combine(rootPath, block.SourcePath)),
         "mediator-topology" => MediatorTopologyMermaidDiagram.Build(Path.Combine(rootPath, block.SourcePath)),
         "github-actions-jobs" => GitHubActionsMermaidDiagram.BuildJobs(Path.Combine(rootPath, block.SourcePath), block.TriggerLabel),

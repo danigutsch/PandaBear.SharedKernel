@@ -71,13 +71,13 @@ public sealed class RestoreTests
     public void Country_restore_returns_a_value_for_a_code_outside_the_assigned_set()
     {
         // Act
-        var restored = CountryCode.Restore("xk");
+        var restored = CountryCode.Restore("xa");
 
         // Assert
-        CountryCode.Create("XK").Status.ShouldBe(Results.ResultStatus.Invalid);
-        restored.Value.ShouldBe("XK");
-        restored.EnglishName.ShouldBe("XK");
-        restored.ToString().ShouldBe("XK");
+        CountryCode.Create("XA").Status.ShouldBe(Results.ResultStatus.Invalid);
+        restored.Value.ShouldBe("XA");
+        restored.EnglishName.ShouldBe("XA");
+        restored.ToString().ShouldBe("XA");
     }
 
     [Theory]

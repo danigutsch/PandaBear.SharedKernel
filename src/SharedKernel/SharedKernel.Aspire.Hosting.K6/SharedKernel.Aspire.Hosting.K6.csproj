@@ -17,7 +17,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="Scripts\*.js" LogicalName="k6lib/%(Filename)%(Extension)" />
+        <!-- The helper library and its extraction are shared with the K6 load generator as source and resource files, not through a package reference. The files are listed one by one so that change selection sees them. -->
+        <Compile Include="..\SharedKernel.LoadTesting.K6\K6Library.cs" Link="K6Library.cs" />
+        <EmbeddedResource Include="..\SharedKernel.LoadTesting.K6\Library\auth.js" LogicalName="k6lib/auth.js" Link="Library\auth.js" />
+        <EmbeddedResource Include="..\SharedKernel.LoadTesting.K6\Library\profiles.js" LogicalName="k6lib/profiles.js" Link="Library\profiles.js" />
+        <EmbeddedResource Include="..\SharedKernel.LoadTesting.K6\Library\summary.js" LogicalName="k6lib/summary.js" Link="Library\summary.js" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

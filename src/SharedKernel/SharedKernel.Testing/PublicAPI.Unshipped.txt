@@ -120,10 +120,8 @@ SharedKernel.Testing.Metrics.MeterCollector.ThrowOnMeasurement.set -> void
 SharedKernel.Testing.Metrics.RecordedMeasurement
 SharedKernel.Testing.Metrics.RecordedMeasurement.Instrument.get -> string!
 SharedKernel.Testing.Metrics.RecordedMeasurement.Instrument.init -> void
-SharedKernel.Testing.Metrics.RecordedMeasurement.RecordedMeasurement(string! Instrument, long Value, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Tags) -> void
 SharedKernel.Testing.Metrics.RecordedMeasurement.Tags.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
 SharedKernel.Testing.Metrics.RecordedMeasurement.Tags.init -> void
-SharedKernel.Testing.Metrics.RecordedMeasurement.Value.get -> long
 SharedKernel.Testing.Metrics.RecordedMeasurement.Value.init -> void
 SharedKernel.Testing.Metrics.ThrowingMeterFactory
 SharedKernel.Testing.Metrics.ThrowingMeterFactory.Create(System.Diagnostics.Metrics.MeterOptions! options) -> System.Diagnostics.Metrics.Meter!
@@ -358,7 +356,6 @@ static SharedKernel.Testing.CallProxy.Create<TService>(TService! inner, System.A
 static SharedKernel.Testing.CallProxy.Register<TService>(System.Func<SharedKernel.Testing.GeneratedCallHooks<TService!>!>! create) -> void
 static SharedKernel.Testing.CallProxyServiceCollectionExtensions.WrapWithCallProxy<TService>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Testing.CallHooks<TService!>!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 SharedKernel.Testing.Metrics.RecordedMeasurement.<Clone>$() -> SharedKernel.Testing.Metrics.RecordedMeasurement!
-SharedKernel.Testing.Metrics.RecordedMeasurement.Deconstruct(out string! Instrument, out long Value, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Tags) -> void
 SharedKernel.Testing.Metrics.RecordedMeasurement.Equals(SharedKernel.Testing.Metrics.RecordedMeasurement? other) -> bool
 SharedKernel.Testing.TestProcessResult.Deconstruct(out int ExitCode, out string! StandardOutput, out string! StandardError) -> void
 SharedKernel.Testing.TestProcessResult.Equals(SharedKernel.Testing.TestProcessResult other) -> bool
@@ -437,3 +434,15 @@ const SharedKernel.Testing.FileSystemProbes.SymbolicLinksCapability = "symbolic-
 const SharedKernel.Testing.FileSystemProbes.AccessDenialCapability = "access-denial" -> string!
 const SharedKernel.Testing.FileSystemProbes.SharedMemoryCapability = "shared-memory" -> string!
 const SharedKernel.Testing.UnixTools.Capability = "unix-tools" -> string!
+SharedKernel.Testing.Metrics.MeterCollector.Last(string! instrument) -> SharedKernel.Testing.Metrics.RecordedMeasurement!
+SharedKernel.Testing.Metrics.MeterCollector.MeasurementsOf(string! instrument) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Testing.Metrics.RecordedMeasurement!>!
+SharedKernel.Testing.Metrics.MeterCollector.RecordObservableInstruments() -> void
+SharedKernel.Testing.Metrics.MeterCollector.Sum(string! instrument, string? tagName = null, object? tagValue = null) -> double
+SharedKernel.Testing.Metrics.MeterCollector.TagNames(string! instrument) -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Testing.Metrics.RecordedMeasurement.Deconstruct(out string! Instrument, out double Value, out System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Tags) -> void
+SharedKernel.Testing.Metrics.RecordedMeasurement.MeterName.get -> string!
+SharedKernel.Testing.Metrics.RecordedMeasurement.MeterName.init -> void
+SharedKernel.Testing.Metrics.RecordedMeasurement.RecordedMeasurement(string! Instrument, double Value, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! Tags) -> void
+SharedKernel.Testing.Metrics.RecordedMeasurement.Value.get -> double
+static SharedKernel.Testing.Metrics.MeterCollector.Attach(System.Diagnostics.Metrics.IMeterFactory! meterFactory, string? meterName = null, System.Func<System.Diagnostics.Metrics.Instrument!, bool>? instrumentFilter = null) -> SharedKernel.Testing.Metrics.MeterCollector!
+static SharedKernel.Testing.Metrics.MeterCollector.Listen(string! meterName, System.Func<System.Diagnostics.Metrics.Instrument!, bool>? instrumentFilter = null) -> SharedKernel.Testing.Metrics.MeterCollector!

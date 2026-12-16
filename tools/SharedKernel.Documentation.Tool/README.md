@@ -41,6 +41,8 @@ dotnet run --project tools/SharedKernel.Documentation.Tool -c Release -- verify 
 dotnet docs generate --config <path>
 dotnet docs verify --config <path>
 dotnet docs check --config <path>
+dotnet docs grafana check --dashboards <folder>
+dotnet docs grafana verify --url <address>
 ```
 
 | Command | Behavior |
@@ -48,8 +50,10 @@ dotnet docs check --config <path>
 | `generate` | Writes the generated Markdown blocks declared by a generator configuration and lists the changed files. |
 | `verify` | Writes nothing. Lists stale files on standard error when any block differs from its generated content. |
 | `check` | Writes nothing. Validates marked documentation facts against the sources a conformance configuration names. |
+| `grafana check` | Writes nothing. Checks the static contract of the dashboard JSON files in each `--dashboards` folder (see `GrafanaDashboardContract`) and lists every violation on standard error. |
+| `grafana verify` | Reads a running Grafana. Runs every panel query of the file-provisioned dashboards (or one `--dashboard` UID) through the datasource proxy and fails when a `data` panel returns no series or a query errors; `idle-ok` panels only need a valid query. Each `--dashboards` folder names checked-in files whose targets the provisioned dashboards must equal. `GRAFANA_USER` and `GRAFANA_PASSWORD` supply Basic credentials, sent only over https or to a loopback address. |
 
-`--config` is required. Add `--help` to any command to describe its options. A command line that starts with
+`--config` is required for `generate`, `verify` and `check`. `grafana check` and `grafana verify` accept `--dashboards` more than once, and `grafana verify` also accepts `--dashboard <uid>`. Add `--help` to any command to describe its options. A command line that starts with
 `[diagram]` prints how it parses instead of running; an invalid command line exits 1.
 
 ## Limits and safety

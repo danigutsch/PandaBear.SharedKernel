@@ -82,3 +82,102 @@ static SharedKernel.ContentRights.ContentAttribution.FromImageCreditWithKnownTer
 static SharedKernel.ContentRights.ContentCreditParty.operator !=(SharedKernel.ContentRights.ContentCreditParty? left, SharedKernel.ContentRights.ContentCreditParty? right) -> bool
 static SharedKernel.ContentRights.ContentCreditParty.operator ==(SharedKernel.ContentRights.ContentCreditParty? left, SharedKernel.ContentRights.ContentCreditParty? right) -> bool
 static SharedKernel.ContentRights.ContentLicense.Create(SharedKernel.ContentRights.ContentLicenseKind kind, string? declaredTerms = null, string? termsUrl = null) -> SharedKernel.Results.Result<SharedKernel.ContentRights.ContentLicense!>
+SharedKernel.ContentRights.ContentCredit
+SharedKernel.ContentRights.ContentCredit.Approve() -> SharedKernel.Results.Result
+SharedKernel.ContentRights.ContentCredit.CreatorKind.get -> SharedKernel.ContentRights.ContentCreditEntityKind
+SharedKernel.ContentRights.ContentCredit.CreatorName.get -> string!
+SharedKernel.ContentRights.ContentCredit.Fields.get -> SharedKernel.ContentRights.ContentCreditFields!
+SharedKernel.ContentRights.ContentCredit.GetPublicCredit() -> SharedKernel.ContentRights.PublicContentCredit?
+SharedKernel.ContentRights.ContentCredit.IsPublished.get -> bool
+SharedKernel.ContentRights.ContentCredit.License.get -> SharedKernel.ContentRights.ContentLicenseKind
+SharedKernel.ContentRights.ContentCredit.LicenseTermsUrl.get -> SharedKernel.BuildingBlocks.WebUrl?
+SharedKernel.ContentRights.ContentCredit.Publish() -> SharedKernel.Results.Result
+SharedKernel.ContentRights.ContentCredit.Revise(SharedKernel.ContentRights.ContentCreditFields! fields) -> SharedKernel.Results.Result
+SharedKernel.ContentRights.ContentCredit.SourceUrl.get -> SharedKernel.BuildingBlocks.WebUrl?
+SharedKernel.ContentRights.ContentCredit.Status.get -> SharedKernel.ContentRights.ContentCreditStatus
+SharedKernel.ContentRights.ContentCredit.SubjectId.get -> System.Guid
+SharedKernel.ContentRights.ContentCredit.Version.get -> long
+SharedKernel.ContentRights.ContentCredit.Withdraw() -> SharedKernel.Results.Result
+SharedKernel.ContentRights.ContentCredit.WorkTitle.get -> string?
+SharedKernel.ContentRights.ContentCreditAuditRecord
+SharedKernel.ContentRights.ContentCreditAuditRecord.ActorId.get -> string!
+SharedKernel.ContentRights.ContentCreditAuditRecord.Id.get -> System.Guid
+SharedKernel.ContentRights.ContentCreditAuditRecord.OccurredAt.get -> System.DateTimeOffset
+SharedKernel.ContentRights.ContentCreditAuditRecord.Operation.get -> SharedKernel.ContentRights.ContentCreditOperation
+SharedKernel.ContentRights.ContentCreditAuditRecord.SubjectId.get -> System.Guid
+SharedKernel.ContentRights.ContentCreditErrors
+SharedKernel.ContentRights.ContentCreditFields
+SharedKernel.ContentRights.ContentCreditFields.<Clone>$() -> SharedKernel.ContentRights.ContentCreditFields!
+SharedKernel.ContentRights.ContentCreditFields.ContentCreditFields(string! CreatorName, SharedKernel.ContentRights.ContentCreditEntityKind CreatorKind, string? WorkTitle, SharedKernel.BuildingBlocks.WebUrl? SourceUrl, SharedKernel.ContentRights.ContentLicenseKind License, SharedKernel.BuildingBlocks.WebUrl? LicenseTermsUrl) -> void
+SharedKernel.ContentRights.ContentCreditFields.CreatorKind.get -> SharedKernel.ContentRights.ContentCreditEntityKind
+SharedKernel.ContentRights.ContentCreditFields.CreatorKind.init -> void
+SharedKernel.ContentRights.ContentCreditFields.CreatorName.get -> string!
+SharedKernel.ContentRights.ContentCreditFields.CreatorName.init -> void
+SharedKernel.ContentRights.ContentCreditFields.Deconstruct(out string! CreatorName, out SharedKernel.ContentRights.ContentCreditEntityKind CreatorKind, out string? WorkTitle, out SharedKernel.BuildingBlocks.WebUrl? SourceUrl, out SharedKernel.ContentRights.ContentLicenseKind License, out SharedKernel.BuildingBlocks.WebUrl? LicenseTermsUrl) -> void
+SharedKernel.ContentRights.ContentCreditFields.Equals(SharedKernel.ContentRights.ContentCreditFields? other) -> bool
+SharedKernel.ContentRights.ContentCreditFields.License.get -> SharedKernel.ContentRights.ContentLicenseKind
+SharedKernel.ContentRights.ContentCreditFields.License.init -> void
+SharedKernel.ContentRights.ContentCreditFields.LicenseTermsUrl.get -> SharedKernel.BuildingBlocks.WebUrl?
+SharedKernel.ContentRights.ContentCreditFields.LicenseTermsUrl.init -> void
+SharedKernel.ContentRights.ContentCreditFields.SourceUrl.get -> SharedKernel.BuildingBlocks.WebUrl?
+SharedKernel.ContentRights.ContentCreditFields.SourceUrl.init -> void
+SharedKernel.ContentRights.ContentCreditFields.WorkTitle.get -> string?
+SharedKernel.ContentRights.ContentCreditFields.WorkTitle.init -> void
+SharedKernel.ContentRights.ContentCreditOperation
+SharedKernel.ContentRights.ContentCreditOperation.Approve = 1 -> SharedKernel.ContentRights.ContentCreditOperation
+SharedKernel.ContentRights.ContentCreditOperation.Publish = 2 -> SharedKernel.ContentRights.ContentCreditOperation
+SharedKernel.ContentRights.ContentCreditOperation.Record = 0 -> SharedKernel.ContentRights.ContentCreditOperation
+SharedKernel.ContentRights.ContentCreditOperation.Withdraw = 3 -> SharedKernel.ContentRights.ContentCreditOperation
+SharedKernel.ContentRights.ContentCreditReview
+SharedKernel.ContentRights.ContentCreditReview.<Clone>$() -> SharedKernel.ContentRights.ContentCreditReview!
+SharedKernel.ContentRights.ContentCreditReview.Audit.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.ContentRights.ContentCreditAuditRecord!>!
+SharedKernel.ContentRights.ContentCreditReview.Audit.init -> void
+SharedKernel.ContentRights.ContentCreditReview.ContentCreditReview(SharedKernel.ContentRights.ContentCredit! Credit, System.Collections.Generic.IReadOnlyList<SharedKernel.ContentRights.ContentCreditAuditRecord!>! Audit) -> void
+SharedKernel.ContentRights.ContentCreditReview.Credit.get -> SharedKernel.ContentRights.ContentCredit!
+SharedKernel.ContentRights.ContentCreditReview.Credit.init -> void
+SharedKernel.ContentRights.ContentCreditReview.Deconstruct(out SharedKernel.ContentRights.ContentCredit! Credit, out System.Collections.Generic.IReadOnlyList<SharedKernel.ContentRights.ContentCreditAuditRecord!>! Audit) -> void
+SharedKernel.ContentRights.ContentCreditReview.Equals(SharedKernel.ContentRights.ContentCreditReview? other) -> bool
+SharedKernel.ContentRights.ContentCreditReviewService
+SharedKernel.ContentRights.ContentCreditReviewService.Approve(System.Guid subjectId, System.Func<long, bool>! isExpectedVersion, string! actorId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCreditReview!>>!
+SharedKernel.ContentRights.ContentCreditReviewService.ContentCreditReviewService(SharedKernel.ContentRights.IContentCreditStore! credits, SharedKernel.ContentRights.IContentCreditSubjects! subjects, System.TimeProvider! timeProvider) -> void
+SharedKernel.ContentRights.ContentCreditReviewService.Get(System.Guid subjectId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCreditReview!>>!
+SharedKernel.ContentRights.ContentCreditReviewService.Publish(System.Guid subjectId, System.Func<long, bool>! isExpectedVersion, string! actorId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCreditReview!>>!
+SharedKernel.ContentRights.ContentCreditReviewService.Record(System.Guid subjectId, SharedKernel.ContentRights.ContentCreditFields! fields, System.Func<long, bool>? isExpectedVersion, string! actorId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCreditReview!>>!
+SharedKernel.ContentRights.ContentCreditReviewService.Withdraw(System.Guid subjectId, System.Func<long, bool>! isExpectedVersion, string! actorId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCreditReview!>>!
+SharedKernel.ContentRights.ContentCreditStatus
+SharedKernel.ContentRights.ContentCreditStatus.Approved = 1 -> SharedKernel.ContentRights.ContentCreditStatus
+SharedKernel.ContentRights.ContentCreditStatus.Published = 2 -> SharedKernel.ContentRights.ContentCreditStatus
+SharedKernel.ContentRights.ContentCreditStatus.Recorded = 0 -> SharedKernel.ContentRights.ContentCreditStatus
+SharedKernel.ContentRights.ContentCreditStatus.Withdrawn = 3 -> SharedKernel.ContentRights.ContentCreditStatus
+SharedKernel.ContentRights.IContentCreditStore
+SharedKernel.ContentRights.IContentCreditStore.GetCredit(System.Guid subjectId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.ContentRights.ContentCredit?>
+SharedKernel.ContentRights.IContentCreditStore.ListAudit(System.Guid subjectId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<SharedKernel.ContentRights.ContentCreditAuditRecord!>!>
+SharedKernel.ContentRights.IContentCreditStore.ListPublished(System.Collections.Generic.IReadOnlyCollection<System.Guid>! subjectIds, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyDictionary<System.Guid, SharedKernel.ContentRights.ContentCredit!>!>
+SharedKernel.ContentRights.IContentCreditStore.Save(SharedKernel.ContentRights.ContentCredit! credit, SharedKernel.ContentRights.ContentCreditAuditRecord! auditRecord, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result>
+SharedKernel.ContentRights.IContentCreditSubjects
+SharedKernel.ContentRights.IContentCreditSubjects.Exists(System.Guid subjectId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+const SharedKernel.ContentRights.ContentCredit.MaxTextLength = 256 -> int
+const SharedKernel.ContentRights.ContentCredit.MaxUrlLength = 2048 -> int
+const SharedKernel.ContentRights.ContentCreditAuditRecord.MaxActorIdLength = 256 -> int
+override SharedKernel.ContentRights.ContentCreditFields.Equals(object? obj) -> bool
+override SharedKernel.ContentRights.ContentCreditFields.GetHashCode() -> int
+override SharedKernel.ContentRights.ContentCreditFields.ToString() -> string!
+override SharedKernel.ContentRights.ContentCreditReview.Equals(object? obj) -> bool
+override SharedKernel.ContentRights.ContentCreditReview.GetHashCode() -> int
+override SharedKernel.ContentRights.ContentCreditReview.ToString() -> string!
+static SharedKernel.ContentRights.ContentCredit.Record(System.Guid subjectId, SharedKernel.ContentRights.ContentCreditFields! fields) -> SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCredit!>
+static SharedKernel.ContentRights.ContentCreditAuditRecord.Create(System.Guid subjectId, SharedKernel.ContentRights.ContentCreditOperation operation, string! actorId, System.DateTimeOffset occurredAt) -> SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCreditAuditRecord!>
+static SharedKernel.ContentRights.ContentCreditErrors.AlreadyWithdrawn() -> SharedKernel.Results.Result
+static SharedKernel.ContentRights.ContentCreditErrors.ChangedSinceRead() -> SharedKernel.Results.Result
+static SharedKernel.ContentRights.ContentCreditErrors.Invalid(System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>! errors) -> SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCredit!>
+static SharedKernel.ContentRights.ContentCreditErrors.InvalidActor() -> SharedKernel.Results.Result<SharedKernel.ContentRights.ContentCreditAuditRecord!>
+static SharedKernel.ContentRights.ContentCreditErrors.NotApproved() -> SharedKernel.Results.Result
+static SharedKernel.ContentRights.ContentCreditErrors.NotAwaitingApproval() -> SharedKernel.Results.Result
+static SharedKernel.ContentRights.ContentCreditErrors.NotRecorded() -> SharedKernel.Results.Result
+static SharedKernel.ContentRights.ContentCreditErrors.RecordedMeanwhile() -> SharedKernel.Results.Result
+static SharedKernel.ContentRights.ContentCreditErrors.SubjectNotFound() -> SharedKernel.Results.Result
+static SharedKernel.ContentRights.ContentCreditErrors.VersionRequired() -> SharedKernel.Results.Result
+static SharedKernel.ContentRights.ContentCreditFields.operator !=(SharedKernel.ContentRights.ContentCreditFields? left, SharedKernel.ContentRights.ContentCreditFields? right) -> bool
+static SharedKernel.ContentRights.ContentCreditFields.operator ==(SharedKernel.ContentRights.ContentCreditFields? left, SharedKernel.ContentRights.ContentCreditFields? right) -> bool
+static SharedKernel.ContentRights.ContentCreditReview.operator !=(SharedKernel.ContentRights.ContentCreditReview? left, SharedKernel.ContentRights.ContentCreditReview? right) -> bool
+static SharedKernel.ContentRights.ContentCreditReview.operator ==(SharedKernel.ContentRights.ContentCreditReview? left, SharedKernel.ContentRights.ContentCreditReview? right) -> bool

@@ -1,0 +1,39 @@
+#nullable enable
+SharedKernel.Scheduling.Npgsql.ILeasedJobBatch
+SharedKernel.Scheduling.Npgsql.ILeasedJobBatch.Run(string! jobName, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.<Clone>$() -> SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents!
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.Deconstruct(out Microsoft.Extensions.Logging.EventId SchedulerUnavailable, out Microsoft.Extensions.Logging.EventId LeaseLost, out Microsoft.Extensions.Logging.EventId JobFailed, out Microsoft.Extensions.Logging.EventId UnknownJob) -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.Equals(SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents? other) -> bool
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.JobFailed.get -> Microsoft.Extensions.Logging.EventId
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.JobFailed.init -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.LeaseLost.get -> Microsoft.Extensions.Logging.EventId
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.LeaseLost.init -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.PostgreSqlLeasedJobLogEvents(Microsoft.Extensions.Logging.EventId SchedulerUnavailable, Microsoft.Extensions.Logging.EventId LeaseLost, Microsoft.Extensions.Logging.EventId JobFailed, Microsoft.Extensions.Logging.EventId UnknownJob) -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.SchedulerUnavailable.get -> Microsoft.Extensions.Logging.EventId
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.SchedulerUnavailable.init -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.UnknownJob.get -> Microsoft.Extensions.Logging.EventId
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.UnknownJob.init -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.IdlePollDelay.get -> System.TimeSpan
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.IdlePollDelay.set -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.Jobs.get -> System.Collections.Generic.IDictionary<string!, System.TimeSpan>!
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.LeaseDuration.get -> System.TimeSpan
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.LeaseDuration.set -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.LogEvents.get -> SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents?
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.LogEvents.set -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.PostgreSqlLeasedJobOptions() -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.RenewalInterval.get -> System.TimeSpan
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.RenewalInterval.set -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.Slots.get -> int
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions.Slots.set -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobRunner
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobRunner.PostgreSqlLeasedJobRunner(SharedKernel.Npgsql.PostgreSqlJobScheduler! scheduler, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, System.TimeProvider! timeProvider, System.Diagnostics.Metrics.IMeterFactory! meterFactory, Microsoft.Extensions.Logging.ILogger<SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobRunner!>! logger, SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions! options) -> void
+SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobServiceCollectionExtensions
+override SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.Equals(object? obj) -> bool
+override SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.GetHashCode() -> int
+override SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.ToString() -> string!
+override SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobRunner.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.operator !=(SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents? left, SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents? right) -> bool
+static SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents.operator ==(SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents? left, SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobLogEvents? right) -> bool
+static SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobServiceCollectionExtensions.AddPostgreSqlLeasedJobs<TBatch>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Scheduling.Npgsql.PostgreSqlLeasedJobOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

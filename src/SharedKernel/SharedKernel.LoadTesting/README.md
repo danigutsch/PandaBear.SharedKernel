@@ -43,6 +43,11 @@ var exitCode = await runner.Run(
 - `LoadTestSettings` holds the root, the configuration file path, the scenario, the container choice and image
   override, what the run allows, the generator arguments, and the environment. The runner reads variables only from
   `Environment`, never from the process.
+- A scenario can name secrets in `secretEnvironment`: k6 variable names mapped to the names of the `Environment`
+  variables that hold the values. `Run` reads them before it creates a run directory, throws
+  `InvalidOperationException` naming the variables (never a value) when one is missing or white space, hands them to the
+  generator in `LoadGeneratorRun.Secrets` apart from `Variables`, and redacts them from an
+  `InvalidOperationException` that the generator throws. A generator must keep them off every command line.
 - `ILoadGenerator` names the local command, the variables it always sets, checks its arguments, and runs a prepared
   `LoadGeneratorRun`. `LoadTestContainer` is the engine (`docker` or `podman`) and digest-pinned image of a container
   run, and the host alias through which a container reaches the machine.

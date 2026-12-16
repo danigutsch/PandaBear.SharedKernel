@@ -76,9 +76,9 @@ so no package leaves the dependency snapshot. Every other library under `src` is
 `.config/sharedkernel-repo.json`, sets `<RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>` in its project file (NuGet reports
 NU1005 for a lock file next to a project with the property false), and has no `packages.lock.json`. NuGet.Config and
 `Directory.Build.props` still enable locking for every other project. A new project is locked until you opt it out.
-`LockFilePolicyConventionTests` keeps the list, the project files, and the lock files consistent, and fails when a retained library is
-fully covered by the other locks (so the retained set is stable) or when the restored assets of an exempt library hold a pair that no
-committed lock resolves.
+`dotnet release verify-lock-coverage` keeps the list, the project files, and the lock files consistent, and fails when a retained library
+is fully covered by the other locks (so the retained set is stable) or when the restored assets of an exempt library hold a pair that no
+committed lock resolves; `LockFilePolicyConventionTests` adds that only libraries under `src` may be exempt.
 
 To change the policy after a dependency update, restore with locks for every project to see each library's pairs
 (`dotnet restore SharedKernel.slnx --force-evaluate -p:RestorePackagesWithLockFile=true`, then discard the locks of the exempt libraries),
@@ -116,6 +116,11 @@ only that shape, and the samples it consumes set no selector property, so they g
 `dotnet repo verify-msbuild-overrides` runs in the repository quality job and fails on a version on a
 `PackageReference`, or a `NoWarn` without an explaining comment directly above it; see the
 [repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#msbuild-overrides).
+
+`dotnet repo verify-analyzer-policy` runs in the same job and keeps the rules of the `analyzerPolicy` section enforced: no
+`SuppressMessage`, disabled analyzer run, excluded analyzer asset, missing catalog or generated-code disguise; see the
+[repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#analyzer-policy). Rules that must never be hidden are marked
+`NotConfigurable` in their analyzer, which already makes the compiler ignore `NoWarn`, severity settings and `#pragma warning`.
 
 ## Type placement
 

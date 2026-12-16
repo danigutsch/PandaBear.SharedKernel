@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Branding.EntityFrameworkCore</PackageId>
+        <Description>Entity Framework Core persistence for revisioned branding settings, content-addressed logos, the outbox source and the consumer projection.</Description>
+        <RootNamespace>SharedKernel.Branding.EntityFrameworkCore</RootNamespace>
+        <PackageTags>branding;entity-framework-core;postgresql;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <!-- EF Core model discovery and query execution require runtime metadata and dynamic code. -->
+        <IsAotCompatible>false</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Branding\SharedKernel.Branding.csproj" />
+        <ProjectReference Include="..\SharedKernel.EntityFrameworkCore\SharedKernel.EntityFrameworkCore.csproj" />
+        <ProjectReference Include="..\SharedKernel.EntityFrameworkCore.Npgsql\SharedKernel.EntityFrameworkCore.Npgsql.csproj" />
+        <ProjectReference Include="..\SharedKernel.Messaging.IntegrationEvents\SharedKernel.Messaging.IntegrationEvents.csproj" />
+        <ProjectReference Include="..\SharedKernel.PostgreSql\SharedKernel.PostgreSql.csproj" />
+        <ProjectReference Include="..\SharedKernel.Scheduling\SharedKernel.Scheduling.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

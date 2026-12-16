@@ -5,7 +5,7 @@ namespace SharedKernel.Results.Tests.Unit;
 [Trait(Testing.TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 public sealed class ResultConflictCodeTests
 {
-    private const string Code = "already_created";
+    private const string Code = "slug_taken";
     private const string Detail = "The tour already exists.";
 
     [Fact]

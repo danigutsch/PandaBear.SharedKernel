@@ -110,9 +110,14 @@ public static class GrafanaLgtmStackResourceExtensions
     /// </summary>
     /// <param name="builder">The <see cref="IDistributedApplicationBuilder"/>.</param>
     /// <param name="name">The name of the resource.</param>
-    /// <param name="configurationRoot">The path of the folder that contains the <c>provisioning</c> and <c>dashboards</c> folders.</param>
+    /// <param name="configurationRoot">The path of the application folder with optional <c>provisioning</c> and <c>dashboards</c> folders; it need not exist.</param>
     /// <returns>A reference to the <see cref="IResourceBuilder{T}"/>.</returns>
     /// <remarks>
+    /// <para>
+    /// Grafana provisions the dashboards of <see cref="GrafanaDashboardCatalog"/>, the Prometheus, Tempo and Loki datasources of the default stack,
+    /// and the files of <paramref name="configurationRoot"/>. A file of the application replaces the shipped file with the same relative path
+    /// below <c>provisioning</c>, and a dashboard of the application replaces the shipped dashboard with the same UID.
+    /// </para>
     /// <para>
     /// This resource includes built-in health checks. When this resource is referenced as a dependency
     /// using the <see cref="ResourceBuilderExtensions.WaitFor{T}(IResourceBuilder{T}, IResourceBuilder{IResource})"/>
@@ -130,7 +135,7 @@ public static class GrafanaLgtmStackResourceExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationRoot);
 
-        var grafanaRoot = Path.GetFullPath(configurationRoot);
+        var grafanaRoot = GrafanaConfigurationStaging.Stage("grafana", Path.GetFullPath(configurationRoot), includeDashboards: true);
 
         return builder.AddResource(new GrafanaResource(name))
             .WithImage(GrafanaLgtmContainerImageTags.GrafanaImage, GrafanaLgtmContainerImageTags.GrafanaTag)
@@ -448,7 +453,7 @@ public static class GrafanaLgtmStackResourceExtensions
     /// Adds Grafana, Loki, Tempo, Prometheus, and an OpenTelemetry Collector gateway to the application model.
     /// </summary>
     /// <param name="builder">The <see cref="IDistributedApplicationBuilder"/>.</param>
-    /// <param name="configurationRoot">The path of the folder that contains the <c>grafana</c>, <c>loki</c>, <c>otel-collector</c>, <c>prometheus</c>, and <c>tempo</c> configuration folders.</param>
+    /// <param name="configurationRoot">The path of the application folder with the required <c>otel-collector</c> folder (<c>privacy.yaml</c> and <c>config.yaml</c>) and the optional <c>grafana</c>, <c>loki</c>, <c>prometheus</c>, and <c>tempo</c> folders that replace the shipped defaults.</param>
     /// <returns>A reference to the <see cref="IResourceBuilder{T}"/> for the Grafana resource.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="configurationRoot"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is <see langword="null"/>.</exception>
@@ -470,7 +475,7 @@ public static class GrafanaLgtmStackResourceExtensions
     /// </summary>
     /// <param name="builder">The <see cref="IDistributedApplicationBuilder"/>.</param>
     /// <param name="resourceNames">The names of the resources.</param>
-    /// <param name="configurationRoot">The path of the folder that contains the <c>grafana</c>, <c>loki</c>, <c>otel-collector</c>, <c>prometheus</c>, and <c>tempo</c> configuration folders.</param>
+    /// <param name="configurationRoot">The path of the application folder with the required <c>otel-collector</c> folder (<c>privacy.yaml</c> and <c>config.yaml</c>) and the optional <c>grafana</c>, <c>loki</c>, <c>prometheus</c>, and <c>tempo</c> folders that replace the shipped defaults.</param>
     /// <returns>A reference to the <see cref="IResourceBuilder{T}"/> for the Grafana resource.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="configurationRoot"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="resourceNames"/> is <see langword="null"/>.</exception>
@@ -487,8 +492,8 @@ public static class GrafanaLgtmStackResourceExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationRoot);
 
         var fullConfigurationRoot = Path.GetFullPath(configurationRoot);
-        var tempo = builder.AddTempo(resourceNames.Tempo, Path.Combine(fullConfigurationRoot, "tempo", "tempo.yaml"));
-        var loki = builder.AddLoki(resourceNames.Loki, Path.Combine(fullConfigurationRoot, "loki", "loki.yaml"));
+        var tempo = builder.AddTempo(resourceNames.Tempo, StageFile("tempo", "tempo.yaml", fullConfigurationRoot));
+        var loki = builder.AddLoki(resourceNames.Loki, StageFile("loki", "loki.yaml", fullConfigurationRoot));
 
         var collector = builder.AddOpenTelemetryCollectorGateway(
                 resourceNames.OpenTelemetryCollector,
@@ -499,7 +504,7 @@ public static class GrafanaLgtmStackResourceExtensions
 
         var prometheus = builder.AddPrometheus(
             resourceNames.Prometheus,
-            Path.Combine(fullConfigurationRoot, "prometheus", "prometheus.yml"))
+            StageFile("prometheus", "prometheus.yml", fullConfigurationRoot))
             .WaitFor(collector);
 
         return builder.AddGrafana(resourceNames.Grafana, Path.Combine(fullConfigurationRoot, "grafana"))
@@ -507,4 +512,7 @@ public static class GrafanaLgtmStackResourceExtensions
             .WaitFor(tempo)
             .WaitFor(prometheus);
     }
+
+    private static string StageFile(string folder, string fileName, string configurationRoot) =>
+        Path.Combine(GrafanaConfigurationStaging.Stage(folder, Path.Combine(configurationRoot, folder), includeDashboards: false), fileName);
 }

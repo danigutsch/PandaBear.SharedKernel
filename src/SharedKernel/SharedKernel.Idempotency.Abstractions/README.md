@@ -38,6 +38,8 @@ The separate EntityFrameworkCore package supplies reusable persistence; applicat
       store calls it once per batch, after the delete and inside the purge transaction, with at most `batchSize` entries
       in selection order, and not at all when the batch deleted nothing. A host that writes restore-replay history in
       `report` commits it with the delete or loses it with a rollback; if `report` throws, the delete does not commit.
+    - `Remove(operation, ct)` deletes the entry of one operation whatever its age, state or owner and returns whether a row
+      existed, so a host that rolls an operation back lets the same key start again. It consults no holds.
 
 Inbox/outbox tables and projection checkpoints can use these primitives without depending on HTTP, messaging, or a
 specific database provider.

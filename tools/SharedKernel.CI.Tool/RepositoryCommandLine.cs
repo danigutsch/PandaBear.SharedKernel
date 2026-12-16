@@ -49,7 +49,50 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateWarningSummary(workingDirectory));
         root.Subcommands.Add(CreateWarningReport(workingDirectory));
         root.Subcommands.Add(CreateRunMutationTests(workingDirectory, machine));
+        root.Subcommands.Add(CreateResolveBase(workingDirectory, machine));
+        root.Subcommands.Add(RunManifestCommandLine.Create(workingDirectory));
         return root;
+    }
+
+    private static Command CreateResolveBase(string workingDirectory, CiMachine machine)
+    {
+        var eventOption = new Option<string>("--event") { Description = "Event name that started the run: pull_request, push or merge_group; any other event resolves to an empty revision.", HelpName = "name", Required = true };
+        var pushBeforeOption = new Option<string>("--push-before") { Description = "The before commit of the push event.", HelpName = "object-id" };
+        var mergeGroupBaseOption = new Option<string>("--merge-group-base") { Description = "The base commit of the merge group event.", HelpName = "object-id" };
+        var githubOutputOption = PathOption("--github-output", "GitHub Actions output file that receives base_sha. Relative to the root.", "path");
+        var rootOption = CreateRootOption(workingDirectory);
+        var command = new Command(
+            "resolve-base",
+            "Resolve the base revision of the change selection from the event: the first parent of the pull request merge commit, the commit before a push, or the merge group base. Writes it, empty when there is none, so select reads every project.")
+        {
+            eventOption,
+            pushBeforeOption,
+            mergeGroupBaseOption,
+            githubOutputOption,
+            rootOption,
+        };
+        command.SetAction((parseResult, ct) => Execute(
+            parseResult,
+            async (output, _) =>
+            {
+                var root = rootOption.GetExistingDirectory(parseResult);
+                var revision = await CiBaseRevision.Resolve(
+                    machine,
+                    root,
+                    parseResult.GetRequiredValue(eventOption),
+                    parseResult.GetValue(pushBeforeOption) ?? string.Empty,
+                    parseResult.GetValue(mergeGroupBaseOption) ?? string.Empty,
+                    ct).ConfigureAwait(false);
+                if (parseResult.GetValue(githubOutputOption) is { } githubOutput)
+                {
+                    await new GitHubActionsOutputs(Path.GetFullPath(githubOutput, root))
+                        .Write([new("base_sha", revision)], ct).ConfigureAwait(false);
+                }
+
+                await output.WriteLineAsync(revision.AsMemory(), ct).ConfigureAwait(false);
+            },
+            ct));
+        return command;
     }
 
     private static Command CreateRunMutationTests(string workingDirectory, CiMachine machine)

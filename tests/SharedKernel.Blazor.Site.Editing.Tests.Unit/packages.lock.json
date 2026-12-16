@@ -250,6 +250,7 @@
       "PandaBear.SharedKernel.Blazor.Site": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.Branding": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.ContentRights": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.0, )",
@@ -261,6 +262,15 @@
         "dependencies": {
           "PandaBear.SharedKernel.Blazor": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Blazor.Site": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Branding": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.HttpClients": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.BuildingBlocks": {
@@ -277,7 +287,8 @@
       "PandaBear.SharedKernel.ContentRights": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.Domain": {
@@ -298,6 +309,15 @@
       },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
+      },
+      "PandaBear.SharedKernel.Messaging": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.Messaging.IntegrationEvents": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Messaging": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"

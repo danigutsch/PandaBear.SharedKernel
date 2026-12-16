@@ -1,5 +1,5 @@
 #nullable enable
-const SharedKernel.BuildingBlocks.CountryCode.AssignedCount = 249 -> int
+const SharedKernel.BuildingBlocks.CountryCode.SupportedCount = 250 -> int
 const SharedKernel.BuildingBlocks.EmailAddress.MaxLength = 254 -> int
 const SharedKernel.BuildingBlocks.PersonName.MaxPartLength = 128 -> int
 const SharedKernel.BuildingBlocks.PhoneNumber.MaxDigits = 15 -> int

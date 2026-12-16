@@ -1,0 +1,103 @@
+name: Mutation tests (reusable)
+# Runs every Stryker.NET config of the calling repository's .config/sharedkernel-ci.json, in order, or the one named, with the CI
+# tool built from a pinned source. A config below its break threshold fails the job.
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      source-repository:
+        description: >-
+          Repository that holds the CI tool source, such as danigutsch/PandaBear.SharedKernel. Empty builds the tool from the calling
+          repository.
+        type: string
+        default: ''
+      source-ref:
+        description: >-
+          Full 40-character commit SHA of the tool source. Required when source-repository is set; empty uses the event revision of
+          the calling repository.
+        type: string
+        default: ''
+      config:
+        description: Run only this entry of mutation.configFiles, written as listed. Empty runs every entry.
+        type: string
+        default: ''
+      shard:
+        description: Run only this entry of mutation.shards. Empty runs the whole config file. Not together with config.
+        type: string
+        default: ''
+      timeout-minutes:
+        description: Time limit of the job.
+        type: number
+        default: 30
+permissions:
+  contents: read
+jobs:
+  mutation:
+    name: Mutation tests
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    steps:
+      - name: Require a pinned tool source
+        env:
+          SOURCE_REPOSITORY: ${{ inputs.source-repository }}
+          SOURCE_REF: ${{ inputs.source-ref }}
+        shell: bash
+        run: |
+          if [[ -n "$SOURCE_REPOSITORY" && ! "$SOURCE_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "source-ref must be a full 40-character lowercase commit SHA when source-repository is set." >&2
+            exit 1
+          fi
+      - name: Checkout the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Checkout the CI tool source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ inputs.source-repository || github.repository }}
+          ref: ${{ inputs.source-ref }}
+          path: tool-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            src
+            tools
+          sparse-checkout-cone-mode: true
+      - name: Set up the SDK and build the CI tool
+        uses: ./tool-source/.github/actions/setup-dotnet-tool
+        with:
+          project: tools/SharedKernel.CI.Tool
+          global-json-file: tool-source/global.json
+          working-directory: tool-source
+          cache-dependency-path: tool-source/**/packages.lock.json
+      - name: Run the mutation targets
+        env:
+          CONFIG: ${{ inputs.config }}
+          SHARD: ${{ inputs.shard }}
+        shell: bash
+        run: |
+          if [[ -n "$CONFIG" && -n "$SHARD" ]]; then
+            echo "Set config or shard, not both." >&2
+            exit 1
+          fi
+          if [[ -n "$SHARD" ]]; then
+            dotnet run --project tool-source/tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --root . --shard "$SHARD"
+          elif [[ -n "$CONFIG" ]]; then
+            dotnet run --project tool-source/tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --root . --config "$CONFIG"
+          else
+            dotnet run --project tool-source/tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --root .
+          fi
+      - name: Upload the mutation reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-reports
+          path: |
+            **/StrykerOutput/**/reports/**
+          if-no-files-found: ignore
+          retention-days: 14

@@ -98,9 +98,34 @@ internal sealed partial class LoadTestConfigurationFile(string relativePath, IRe
                 }
             }
 
+            ValidateSecrets(scenario.SecretEnvironment, path + ".secretEnvironment", variables);
             if (scenario.Host is { } host)
             {
                 ValidateHost(host, path + ".host");
+            }
+        }
+    }
+
+    private void ValidateSecrets(Dictionary<string, string>? secrets, string path, HashSet<string> variables)
+    {
+        foreach (var (variable, source) in secrets ?? [])
+        {
+            var secretPath = path + "." + variable;
+            ValidateVariable(variable, secretPath);
+            if (!variables.Add(variable))
+            {
+                throw Invalid(secretPath + " repeats " + variable + ".");
+            }
+
+            // The message names the path and the variable name, never the value: a value that is not a name may be the secret itself.
+            if (!VariableName().IsMatch(source))
+            {
+                throw Invalid(secretPath + " must name a host environment variable: letters, digits, and '_', not starting with a digit.");
+            }
+
+            if (ProcessEnvironment.IsForgeTokenVariable(source))
+            {
+                throw Invalid(secretPath + " names " + source + ", which the tool never passes to a child process.");
             }
         }
     }

@@ -19,3 +19,12 @@ atomic guard.
 For a scoped advisory read, compose `WhereRestrainingAt(at)` with the caller's hold query. The effective time is
 inclusive and expiry is exclusive. The extension leaves scope, projection, materialization and authorization to the
 caller. Use the transaction-scoped guard for a purge.
+
+## Hold search
+
+`HoldSearch(state, basis, releasedSince, now)` describes a hold query as of one instant and `Apply` turns an
+`IQueryable<Hold>` into the filtered, stably ordered query (oldest placement first, then identifier), so every
+query implementation selects the same holds. `HoldReviewState` has three disjoint states: `Active` (not
+released, review not yet due), `OverdueReview` (not released, review due before `now`) and `Released`.
+The optional `Scope` and `RestrainingOnly` filters compose with `WhereRestrainingAt`. A provider such as EF Core
+translates the expression, so the filter stays on the database.

@@ -1,0 +1,39 @@
+#nullable enable
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.AllowedFontFamilies.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.AllowedFontFamilies.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.BrandingStoreOptions() -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.DefaultSettings.get -> SharedKernel.Branding.BrandingSettingsDto!
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.DefaultSettings.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.LogosTable.get -> string!
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.LogosTable.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.OrphanGracePeriod.get -> System.TimeSpan
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.OrphanGracePeriod.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.ReclamationBatchSize.get -> int
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.ReclamationBatchSize.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.ReclamationInterval.get -> System.TimeSpan
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.ReclamationInterval.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.RecoveryAuditsTable.get -> string!
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.RecoveryAuditsTable.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.RevisionsTable.get -> string!
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.RevisionsTable.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.Schema.get -> string!
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.Schema.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.SettingsTable.get -> string!
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.SettingsTable.set -> void
+SharedKernel.Branding.EntityFrameworkCore.BrandingStoreServiceCollectionExtensions
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionServiceCollectionExtensions
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions.BrandingProjectionStorageOptions() -> void
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions.LostRaceRule.get -> string!
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions.LostRaceRule.set -> void
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions.SaveChanges.get -> System.Func<Microsoft.EntityFrameworkCore.DbContext!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>!
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions.SaveChanges.set -> void
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions.Schema.get -> string!
+SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions.Schema.set -> void
+const SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions.DefaultSchema = "branding" -> string!
+const SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions.DefaultSchema = "branding_projection" -> string!
+static SharedKernel.Branding.EntityFrameworkCore.BrandingStoreServiceCollectionExtensions.AddBrandingLogoReclamation<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.Branding.EntityFrameworkCore.BrandingStoreServiceCollectionExtensions.AddBrandingStore<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Branding.EntityFrameworkCore.BrandingStoreOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.Branding.EntityFrameworkCore.BrandingStoreServiceCollectionExtensions.BootstrapBrandingRevisions<TContext>(this System.IServiceProvider! services, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+static SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionServiceCollectionExtensions.AddBrandingProjectionStore<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Branding.EntityFrameworkCore.Projection.BrandingProjectionStorageOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

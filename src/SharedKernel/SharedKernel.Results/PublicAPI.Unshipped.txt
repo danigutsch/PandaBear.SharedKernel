@@ -245,3 +245,8 @@ static SharedKernel.Results.InvalidField.OutOfRange<T>(string! field, T minimum,
 static SharedKernel.Results.InvalidField.Required(string! field, string? label = null) -> SharedKernel.Results.Result
 static SharedKernel.Results.InvalidField.TooLong(string! field, int maxLength, string? label = null) -> SharedKernel.Results.Result
 static SharedKernel.Results.InvalidField.TooShort(string! field, int minLength, string? label = null) -> SharedKernel.Results.Result
+const SharedKernel.Results.ResultErrorCodes.AlreadyCreated = "already_created" -> string!
+const SharedKernel.Results.CreationResults.AlreadyCreatedMessage = "A record with this identifier already exists. Load it instead of creating it again." -> string!
+SharedKernel.Results.CreationResults
+static SharedKernel.Results.CreationResults.AlreadyCreated() -> SharedKernel.Results.Result
+static SharedKernel.Results.CreationResults.AlreadyCreated<T>() -> SharedKernel.Results.Result<T>

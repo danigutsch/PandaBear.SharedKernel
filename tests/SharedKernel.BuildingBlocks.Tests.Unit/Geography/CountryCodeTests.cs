@@ -27,7 +27,9 @@ public sealed class CountryCodeTests
     [InlineData("B")]
     [InlineData("BRA")]
     [InlineData("XX")]
-    [InlineData("XK")]
+    [InlineData("XA")]
+    [InlineData("EU")]
+    [InlineData("UK")]
     [InlineData("1A")]
     public void Country_code_rejects_unassigned_input(string? input)
     {
@@ -39,14 +41,27 @@ public sealed class CountryCodeTests
     }
 
     [Fact]
+    public void Kosovo_is_accepted_under_its_user_assigned_code_with_its_english_name()
+    {
+        // Act
+        var result = CountryCode.Create(" xk ");
+
+        // Assert
+        var code = result.ShouldBeSuccess();
+        code.Value.ShouldBe("XK");
+        code.EnglishName.ShouldBe("Kosovo");
+        CountryCode.All.ShouldContain(code);
+    }
+
+    [Fact]
     public void All_lists_every_assigned_code_once_and_each_one_is_creatable()
     {
         // Act
         var all = CountryCode.All;
 
         // Assert
-        all.Count.ShouldBe(CountryCode.AssignedCount);
-        all.Select(code => code.Value).Distinct().Count().ShouldBe(CountryCode.AssignedCount);
+        all.Count.ShouldBe(CountryCode.SupportedCount);
+        all.Select(code => code.Value).Distinct().Count().ShouldBe(CountryCode.SupportedCount);
         all.All(code => CountryCode.Create(code.Value).IsSuccess).ShouldBeTrue();
         all[0].ToString().ShouldBe("AD");
     }
@@ -114,7 +129,7 @@ public sealed class CountryCodeTests
         var names = CountryCode.All.Select(country => country.EnglishName).ToList();
 
         // Assert
-        names.Distinct(StringComparer.Ordinal).Count().ShouldBe(CountryCode.AssignedCount);
+        names.Distinct(StringComparer.Ordinal).Count().ShouldBe(CountryCode.SupportedCount);
         CountryCode.All.Count(country => country.EnglishName == country.Value).ShouldBe(0);
     }
 

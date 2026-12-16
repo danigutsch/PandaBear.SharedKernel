@@ -131,3 +131,50 @@ static SharedKernel.HttpClients.HttpOutcome<TValue>.operator ==(SharedKernel.Htt
 SharedKernel.HttpClients.HttpResponseBody
 static SharedKernel.HttpClients.HttpResponseBody.ReadOrNotFound<TBody>(System.Net.Http.HttpResponseMessage! response, System.Func<System.Net.Http.HttpResponseMessage!, System.IO.Stream!, string!, TBody!>! takeOwnership, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<TBody?>
 static SharedKernel.HttpClients.HttpOutcomeMapper.Send<TValue>(System.Net.Http.HttpClient! httpClient, System.Net.Http.HttpRequestMessage! request, System.Net.HttpStatusCode successStatusCode, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TValue>! valueJson, System.Text.Json.Serialization.Metadata.JsonTypeInfo<SharedKernel.HttpClients.ContractValidationProblemDto!>! validationProblemJson, System.Func<TValue, bool>! validateValue, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<TValue>!>!
+SharedKernel.HttpClients.ICreatedRecord<TRequest>
+SharedKernel.HttpClients.ICreatedRecord<TRequest>.Create(TRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome!>!
+SharedKernel.HttpClients.IStoredRecord<TRequest>
+SharedKernel.HttpClients.IStoredRecord<TRequest>.AreSame(TRequest! first, TRequest! second) -> bool
+SharedKernel.HttpClients.IStoredRecord<TRequest>.ReadStored(TRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<TRequest!>!>!
+SharedKernel.HttpClients.IUpdatableRecord<TRequest>
+SharedKernel.HttpClients.IUpdatableRecord<TRequest>.Update(TRequest! request, string! entityTag, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome!>!
+SharedKernel.HttpClients.RecordEdit<TRequest>
+SharedKernel.HttpClients.RecordEdit<TRequest>.ChangedByOthers.get -> bool
+SharedKernel.HttpClients.RecordEdit<TRequest>.IsOwn(TRequest! details, SharedKernel.HttpClients.IStoredRecord<TRequest!>! record) -> bool
+SharedKernel.HttpClients.RecordEdit<TRequest>.OwnVersions.get -> int
+SharedKernel.HttpClients.RecordEdit<TRequest>.RecordEdit() -> void
+SharedKernel.HttpClients.RecordEdit<TRequest>.RecordEdit(TRequest! loaded, string? entityTag) -> void
+SharedKernel.HttpClients.RecordEdit<TRequest>.Remember(TRequest! request, SharedKernel.HttpClients.IStoredRecord<TRequest!>! record) -> void
+SharedKernel.HttpClients.RecordEdit<TRequest>.Save(TRequest! request, SharedKernel.HttpClients.IUpdatableRecord<TRequest!>! record, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome!>!
+SharedKernel.HttpClients.RepeatedCreate<TRequest>
+SharedKernel.HttpClients.RepeatedCreate<TRequest>.HasEarlierVersion.get -> bool
+SharedKernel.HttpClients.RepeatedCreate<TRequest>.RepeatedCreate() -> void
+SharedKernel.HttpClients.RepeatedCreate<TRequest>.Status.get -> SharedKernel.HttpClients.RepeatedCreateStatus
+SharedKernel.HttpClients.RepeatedCreate<TRequest>.Submit(TRequest! request, SharedKernel.HttpClients.ICreatedRecord<TRequest!>! record, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome!>!
+SharedKernel.HttpClients.RepeatedCreateStatus
+SharedKernel.HttpClients.RepeatedCreateStatus.ChangedByOthers = 2 -> SharedKernel.HttpClients.RepeatedCreateStatus
+SharedKernel.HttpClients.RepeatedCreateStatus.ChangesNotSaved = 1 -> SharedKernel.HttpClients.RepeatedCreateStatus
+SharedKernel.HttpClients.RepeatedCreateStatus.None = 0 -> SharedKernel.HttpClients.RepeatedCreateStatus
+SharedKernel.HttpClients.StoredRecordOutcomes
+static SharedKernel.HttpClients.StoredRecordOutcomes.AlreadyExisted(this SharedKernel.HttpClients.HttpOutcome! outcome) -> bool
+static SharedKernel.HttpClients.StoredRecordOutcomes.Find<TStored, TRequest>(this SharedKernel.HttpClients.HttpOutcome<TStored>! outcome, System.Func<TStored, TRequest?>! find) -> SharedKernel.HttpClients.HttpOutcome<TRequest!>!
+SharedKernel.HttpClients.HttpOutcome<TValue>.Select<TResult>(System.Func<TValue, TResult>! map) -> SharedKernel.HttpClients.HttpOutcome<TResult>!
+SharedKernel.HttpClients.UploadSourceStream
+SharedKernel.HttpClients.UploadSourceStream.UploadSourceStream(System.IO.Stream! source) -> void
+override SharedKernel.HttpClients.UploadSourceStream.CanRead.get -> bool
+override SharedKernel.HttpClients.UploadSourceStream.CanSeek.get -> bool
+override SharedKernel.HttpClients.UploadSourceStream.CanWrite.get -> bool
+override SharedKernel.HttpClients.UploadSourceStream.Flush() -> void
+override SharedKernel.HttpClients.UploadSourceStream.Length.get -> long
+override SharedKernel.HttpClients.UploadSourceStream.Position.get -> long
+override SharedKernel.HttpClients.UploadSourceStream.Position.set -> void
+override SharedKernel.HttpClients.UploadSourceStream.Read(System.Span<byte> buffer) -> int
+override SharedKernel.HttpClients.UploadSourceStream.Read(byte[]! buffer, int offset, int count) -> int
+override SharedKernel.HttpClients.UploadSourceStream.ReadAsync(System.Memory<byte> buffer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+override SharedKernel.HttpClients.UploadSourceStream.Seek(long offset, System.IO.SeekOrigin origin) -> long
+override SharedKernel.HttpClients.UploadSourceStream.SetLength(long value) -> void
+override SharedKernel.HttpClients.UploadSourceStream.Write(byte[]! buffer, int offset, int count) -> void
+static SharedKernel.HttpClients.HttpOutcomeMapper.SendStream<TValue>(System.Net.Http.HttpClient! httpClient, System.Net.Http.HttpRequestMessage! request, System.Net.HttpStatusCode successStatusCode, string? requiredMediaType, System.Text.Json.Serialization.Metadata.JsonTypeInfo<SharedKernel.HttpClients.ContractValidationProblemDto!>! validationProblemJson, System.Func<System.Net.Http.HttpResponseMessage!, System.IO.Stream!, TValue!>! takeOwnership, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<TValue!>!>!
+static SharedKernel.HttpClients.UploadSourceStream.TryGetReadFailure(System.Exception! exception, out System.IO.IOException? failure) -> bool
+SharedKernel.HttpClients.CreateRequests
+static SharedKernel.HttpClients.CreateRequests.Send(System.Net.Http.HttpClient! httpClient, System.Net.Http.HttpRequestMessage! request, System.Guid id, System.Text.Json.Serialization.Metadata.JsonTypeInfo<SharedKernel.HttpClients.ContractValidationProblemDto!>! validationProblemJson, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome!>!

@@ -67,6 +67,12 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- verify-commit-mess
 dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run-mutation-tests
 ```
 
+`resolve-base` resolves the revision that `select --base` compares with, from the event name (`pull_request`, `push` or
+`merge_group`), the push before commit and the merge group base, and writes `base_sha` to `--github-output`. Any other event
+resolves to an empty revision, which selects every test project. `write-run-manifest` writes the JSON manifest of one run
+(workflow, run, attempt, event, commit, optional pull request head, the `build_required` selection output and each job with
+its result) to `--output`; repeat `--job <job>=<result>` for every job.
+
 Package ID: `PandaBear.SharedKernel.CI.Tool`. C# namespace: `SharedKernel.CI.Tool`. Assembly/project identity:
 `SharedKernel.CI.Tool`. Source is public; registry publication remains deferred, and nothing here implies
 availability on nuget.org.

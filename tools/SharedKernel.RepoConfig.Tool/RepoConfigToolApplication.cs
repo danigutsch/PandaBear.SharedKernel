@@ -470,35 +470,24 @@ internal static class RepoConfigToolApplication
 
     /// <summary>Checks the test taxonomy, with optional advisory reporting.</summary>
     public static async Task<int> VerifyTestTaxonomy(
-        string rootPath, bool report, bool githubProject, HttpClient? httpClient, TextWriter output, TextWriter error, CancellationToken ct)
+        string rootPath, bool report, bool githubProject, HttpClient? httpClient, TextWriter output, TextWriter error, CancellationToken ct) =>
+        await TestTaxonomyReport.Run(rootPath, report, githubProject, httpClient, output, error, ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Verifies that no tracked file hides the analyzer rules of the <c>analyzerPolicy</c> section of the consumer configuration.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The consumer configuration is invalid or has no analyzerPolicy section.</exception>
+    public static async Task<int> VerifyAnalyzerPolicy(string rootPath, TextWriter output, TextWriter error, CancellationToken ct)
     {
-        var issues = await TestTaxonomyVerifier.Verify(rootPath, ct).ConfigureAwait(false);
+        var issues = await AnalyzerPolicyVerifier.Verify(rootPath, ct).ConfigureAwait(false);
         if (issues.Count == 0)
         {
-            await output.WriteLineAsync("Test taxonomy is valid.".AsMemory(), ct).ConfigureAwait(false);
-        }
-        else
-        {
-            WriteIssues(error, "Test taxonomy findings:", issues);
+            await output.WriteLineAsync("No tracked file hides a protected analyzer rule.".AsMemory(), ct).ConfigureAwait(false);
+            return 0;
         }
 
-        if (!githubProject)
-        {
-            return report || issues.Count == 0 ? 0 : 1;
-        }
-
-        using var connection = GitHubConnections.FromEnvironment(httpClient, "Project taxonomy verification");
-        var projectIssues = await GitHubProjectTaxonomyVerifier.Verify(rootPath, connection, ct).ConfigureAwait(false);
-        if (projectIssues.Count == 0)
-        {
-            await output.WriteLineAsync("GitHub Project taxonomy is valid.".AsMemory(), ct).ConfigureAwait(false);
-        }
-        else
-        {
-            WriteIssues(error, "GitHub Project taxonomy findings:", projectIssues);
-        }
-
-        return report || (issues.Count == 0 && projectIssues.Count == 0) ? 0 : 1;
+        WriteIssues(error, "Analyzer policy verification failed:", issues);
+        return 1;
     }
 
     /// <summary>
@@ -701,7 +690,8 @@ internal static class RepoConfigToolApplication
         }
     }
 
-    private static void WriteIssues(TextWriter error, string heading, IReadOnlyCollection<VerificationIssue> issues)
+    /// <summary>Writes a heading and one line per issue to <paramref name="error"/>, with control characters escaped.</summary>
+    internal static void WriteIssues(TextWriter error, string heading, IReadOnlyCollection<VerificationIssue> issues)
     {
         error.WriteLine(heading);
         foreach (var issue in issues)

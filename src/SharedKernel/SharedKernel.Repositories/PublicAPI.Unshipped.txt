@@ -541,3 +541,36 @@ SharedKernel.Repositories.ReferenceVerification.<Clone>$() -> SharedKernel.Repos
 SharedKernel.Repositories.ReferenceVerification.Equals(SharedKernel.Repositories.ReferenceVerification? other) -> bool
 static SharedKernel.Repositories.ReferenceVerification.operator !=(SharedKernel.Repositories.ReferenceVerification? left, SharedKernel.Repositories.ReferenceVerification? right) -> bool
 static SharedKernel.Repositories.ReferenceVerification.operator ==(SharedKernel.Repositories.ReferenceVerification? left, SharedKernel.Repositories.ReferenceVerification? right) -> bool
+SharedKernel.Repositories.AnalyzerPolicyVerifier
+static SharedKernel.Repositories.AnalyzerPolicyVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+SharedKernel.Repositories.LockRuntimeIdentifierRule
+SharedKernel.Repositories.LockRuntimeIdentifierRule.<Clone>$() -> SharedKernel.Repositories.LockRuntimeIdentifierRule!
+SharedKernel.Repositories.LockRuntimeIdentifierRule.Deconstruct(out string! Project, out System.Collections.Generic.IReadOnlyList<string!>! RuntimeIdentifiers) -> void
+SharedKernel.Repositories.LockRuntimeIdentifierRule.Equals(SharedKernel.Repositories.LockRuntimeIdentifierRule? other) -> bool
+SharedKernel.Repositories.LockRuntimeIdentifierRule.LockRuntimeIdentifierRule(string! Project, System.Collections.Generic.IReadOnlyList<string!>! RuntimeIdentifiers) -> void
+SharedKernel.Repositories.LockRuntimeIdentifierRule.Project.get -> string!
+SharedKernel.Repositories.LockRuntimeIdentifierRule.Project.init -> void
+SharedKernel.Repositories.LockRuntimeIdentifierRule.RuntimeIdentifiers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.LockRuntimeIdentifierRule.RuntimeIdentifiers.init -> void
+override SharedKernel.Repositories.LockRuntimeIdentifierRule.Equals(object? obj) -> bool
+override SharedKernel.Repositories.LockRuntimeIdentifierRule.GetHashCode() -> int
+override SharedKernel.Repositories.LockRuntimeIdentifierRule.ToString() -> string!
+static SharedKernel.Repositories.LockRuntimeIdentifierRule.operator !=(SharedKernel.Repositories.LockRuntimeIdentifierRule? left, SharedKernel.Repositories.LockRuntimeIdentifierRule? right) -> bool
+static SharedKernel.Repositories.LockRuntimeIdentifierRule.operator ==(SharedKernel.Repositories.LockRuntimeIdentifierRule? left, SharedKernel.Repositories.LockRuntimeIdentifierRule? right) -> bool
+SharedKernel.Repositories.LockPolicyConfiguration
+SharedKernel.Repositories.LockPolicyConfiguration.<Clone>$() -> SharedKernel.Repositories.LockPolicyConfiguration!
+SharedKernel.Repositories.LockPolicyConfiguration.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! ExemptProjects, out System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.LockRuntimeIdentifierRule!>! RuntimeIdentifiers, out System.Collections.Generic.IReadOnlyList<string!>! RetentionScope) -> void
+SharedKernel.Repositories.LockPolicyConfiguration.Equals(SharedKernel.Repositories.LockPolicyConfiguration? other) -> bool
+SharedKernel.Repositories.LockPolicyConfiguration.ExemptProjects.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.LockPolicyConfiguration.ExemptProjects.init -> void
+SharedKernel.Repositories.LockPolicyConfiguration.LockPolicyConfiguration(System.Collections.Generic.IReadOnlyList<string!>! ExemptProjects, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.LockRuntimeIdentifierRule!>! RuntimeIdentifiers, System.Collections.Generic.IReadOnlyList<string!>! RetentionScope) -> void
+SharedKernel.Repositories.LockPolicyConfiguration.RetentionScope.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.LockPolicyConfiguration.RetentionScope.init -> void
+SharedKernel.Repositories.LockPolicyConfiguration.RuntimeIdentifiers.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.LockRuntimeIdentifierRule!>!
+SharedKernel.Repositories.LockPolicyConfiguration.RuntimeIdentifiers.init -> void
+override SharedKernel.Repositories.LockPolicyConfiguration.Equals(object? obj) -> bool
+override SharedKernel.Repositories.LockPolicyConfiguration.GetHashCode() -> int
+override SharedKernel.Repositories.LockPolicyConfiguration.ToString() -> string!
+static SharedKernel.Repositories.ConsumerConfigurationFile.ParseLockPolicy(byte[]! content) -> SharedKernel.Repositories.LockPolicyConfiguration!
+static SharedKernel.Repositories.LockPolicyConfiguration.operator !=(SharedKernel.Repositories.LockPolicyConfiguration? left, SharedKernel.Repositories.LockPolicyConfiguration? right) -> bool
+static SharedKernel.Repositories.LockPolicyConfiguration.operator ==(SharedKernel.Repositories.LockPolicyConfiguration? left, SharedKernel.Repositories.LockPolicyConfiguration? right) -> bool

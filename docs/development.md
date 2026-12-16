@@ -74,6 +74,10 @@ through `selection.testPaths`, because only `SharedKernel.Npgsql.Tests` referenc
 `ServiceHost.cs` or `ServiceConfiguration.cs` in `src/SharedKernel/SharedKernel.CI`, which also selects the CI tests, because only a run
 through the real tool and host proves the start, the hand-over, and the stop of the services.
 
+A path that matches both a `selection.documentation` pattern and a `selection.testPaths` rule stays documentation for the build and
+the slices, and selects the test projects the rule names, so a consumer can mark `docs/*` as documentation and still run one
+architecture project for `docs/OBSERVABILITY_*.md`.
+
 A new shared service follows the same pattern: a helper with a borrow-or-start fixture that reads one variable, the
 service composed in the host, and its variable and test projects added to the `services` slice. The conventions in
 `CiConfigurationConventionTests` keep that true: every variable that a slice service hands over is read by a helper, every
@@ -202,7 +206,8 @@ the governed literal check (`--explicit only`) against every library. The test p
 the `browser` slice runs the test projects that need a Playwright browser, which it installs first; the `library` slice runs
 every other selected test project. Linux and Windows consume the same candidate bytes
 in parallel. Repository quality runs on every validation. A documentation-only PR skips candidates, tests,
-and full-solution bootstrap and formatting while every tracked build file is inert. Repository quality then builds only the
+and full-solution bootstrap and formatting while every tracked build file is inert: no `Exec`, `UsingTask`, `ReadLinesFromFile` or `System.IO.File`, and no import except the SDK, the
+parent `Directory.Build.*` file, or a tracked `.props` or `.targets` file below its own directory. Repository quality then builds only the
 documentation and repository tools, checks generated-document drift and documentation links, and lints Markdown. Package READMEs, scripts, and uncertain inputs select
 validation. Pull requests compare against the first parent of the tested merge commit, so changes that are already on `main` do
 not count. Main pushes, nightly runs, and manual runs without `candidate_version` select full validation. An unavailable or

@@ -9,6 +9,8 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Aspire.Hosting" />
+        <!-- DotnetProjectResource, for the release image publishing of a .NET project. -->
+        <PackageReference Include="Aspire.Hosting.Dotnet" />
     </ItemGroup>
     <ItemGroup>
         <!-- The canonical ASPNETCORE_ENVIRONMENT name (governed literal SKSTYLE012); Aspire.Hosting already brings ASP.NET Core. -->

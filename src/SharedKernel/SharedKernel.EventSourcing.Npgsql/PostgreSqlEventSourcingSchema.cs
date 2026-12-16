@@ -1,33 +1,12 @@
-using Npgsql;
-
 namespace SharedKernel.EventSourcing.Npgsql;
 
 /// <summary>
-/// Creates PostgreSQL tables required by the event-sourcing provider.
+/// The DDL of the PostgreSQL event-sourcing provider. The provider never creates its tables at run time; the host runs this DDL in a migration.
 /// </summary>
 public static class PostgreSqlEventSourcingSchema
 {
     /// <summary>
-    /// Creates the provider schema and tables that do not exist yet.
-    /// </summary>
-    /// <param name="dataSource">The PostgreSQL data source.</param>
-    /// <param name="options">The provider options.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="dataSource"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">Thrown when the schema of <paramref name="options"/> is not a valid unquoted PostgreSQL identifier.</exception>
-    public static async ValueTask Initialize(
-        NpgsqlDataSource dataSource,
-        PostgreSqlEventSourcingOptions? options,
-        CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(dataSource);
-
-        await using var command = dataSource.CreateCommand(CreateSchemaSql(options));
-        _ = await command.ExecuteNonQueryAsync(ct);
-    }
-
-    /// <summary>
-    /// Returns the DDL that <see cref="Initialize"/> runs, for a host that freezes the schema into its own migration.
+    /// Returns the DDL that creates the provider schema and tables, for the host to put into its own EF Core migration.
     /// </summary>
     /// <param name="options">The provider options whose schema qualifies every object; the default schema when <see langword="null"/>.</param>
     /// <returns>The idempotent statements that create the schema, the event tables and their constraints.</returns>
@@ -62,6 +41,23 @@ public static class PostgreSqlEventSourcingSchema
                 position bigint NOT NULL,
                 updated_at_utc timestamp with time zone NOT NULL
             );
+            """;
+    }
+
+    /// <summary>
+    /// Returns the DDL that reverses <see cref="CreateSchemaSql"/>, for the <c>Down</c> method of the migration that froze the schema.
+    /// </summary>
+    /// <param name="options">The provider options whose schema qualifies every object; the default schema when <see langword="null"/>.</param>
+    /// <returns>The statements that drop the event tables and the schema. They fail while another object still depends on the schema.</returns>
+    /// <exception cref="ArgumentException">Thrown when the schema of <paramref name="options"/> is not a valid unquoted PostgreSQL identifier.</exception>
+    public static string DropSchemaSql(PostgreSqlEventSourcingOptions? options)
+    {
+        var schema = PostgreSqlNames.Schema(options);
+        return $"""
+            DROP TABLE {schema}.projection_checkpoints;
+            DROP TABLE {schema}.events;
+            DROP TABLE {schema}.event_streams;
+            DROP SCHEMA {schema};
             """;
     }
 }

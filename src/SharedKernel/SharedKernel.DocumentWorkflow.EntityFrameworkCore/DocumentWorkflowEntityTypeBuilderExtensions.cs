@@ -1,13 +1,14 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 
 /// <summary>Links host tables to the document workflow tables of the same context.</summary>
 /// <remarks>
-/// Register <see cref="DocumentWorkflowServiceCollectionExtensions.AddDocumentWorkflowStorage{TContext}"/> or
-/// <see cref="DocumentWorkflowServiceCollectionExtensions.AddDocumentWorkflowReader{TContext}"/> for the context and apply its model
+/// Register <see cref="DocumentWorkflowServiceCollectionExtensions.AddDocumentWorkflowStorage{TContext}(IServiceCollection)"/> or
+/// <see cref="DocumentWorkflowServiceCollectionExtensions.AddDocumentWorkflowReader{TContext}(IServiceCollection)"/> for the context and apply its model
 /// configurations, so the referenced tables are mapped.
 /// </remarks>
 public static class DocumentWorkflowEntityTypeBuilderExtensions

@@ -24,7 +24,7 @@ internal static class OverlappingSaves
         await using var transaction = await winner.Database.BeginTransactionAsync(ct);
         await winner.SaveChangesTranslatingConflicts(parser, ct);
         var losing = loser.SaveChangesTranslatingConflicts(parser, ct);
-        await PostgreSqlBlockedStatements.WaitForBlockedBy(dataSource, ((NpgsqlConnection)winner.Database.GetDbConnection()).ProcessID, ct);
+        await PostgreSqlBlockedSessions.WaitForBlockedBy(dataSource, ((NpgsqlConnection)winner.Database.GetDbConnection()).ProcessID, ct);
         await transaction.CommitAsync(ct);
 
         var save = async () => await losing;

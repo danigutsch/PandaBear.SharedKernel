@@ -125,3 +125,4 @@ SharedKernel.Idempotency.IdempotentCommandRunner.Execute<T>(SharedKernel.Idempot
 SharedKernel.Idempotency.IdempotentCommandRunner.IdempotentCommandRunner(SharedKernel.Idempotency.IIdempotencyStore! store, System.TimeProvider! timeProvider) -> void
 SharedKernel.Idempotency.IdempotentCommandRunner.ProcessingTimeout.get -> System.TimeSpan
 SharedKernel.Idempotency.IdempotentCommandRunner.ProcessingTimeout.init -> void
+SharedKernel.Idempotency.IIdempotencyRetentionStore.Remove(SharedKernel.Idempotency.IdempotencyOperation operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>

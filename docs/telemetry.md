@@ -197,6 +197,17 @@ carries `db.system.name` = `postgresql`.
 | `sharedkernel.index_health.assessments` | Counter | `{assessment}` | Aggregate, advisory PostgreSQL index-health assessments. | `sharedkernel.index_health.action`, `sharedkernel.index_health.reason` |
 | `sharedkernel.index_health.collections` | Counter | `{collection}` | PostgreSQL index-health collection outcomes. | `sharedkernel.index_health.outcome` (`collected`, `permission_denied`, `unsupported`, `unavailable`) |
 
+### SharedKernel.Branding.AspNetCore
+
+Meter `SharedKernel.Branding.AspNetCore` (`BrandingTelemetryNames.Name`). No activity source. Instruments carry an outcome or the source
+revision only, never a Branding value.
+
+| Instrument | Kind | Unit | Description | Attributes |
+| --- | --- | --- | --- | --- |
+| `sharedkernel.branding.cache.requests` | Counter | `{request}` | Public Branding requests by cache outcome. | `sharedkernel.branding.outcome` (`hit`, `miss`) |
+| `sharedkernel.branding.cache.invalidations` | Counter | `{invalidation}` | Public Branding cache invalidations by outcome. | `sharedkernel.branding.outcome` (`succeeded`, `failed`) |
+| `sharedkernel.branding.settings.source_revision` | Observable gauge | `{revision}` | Latest Branding source revision this instance committed or read. | none |
+
 ### SharedKernel.Scheduling
 
 Meter and activity source `SharedKernel.Scheduling` (`SchedulingTelemetry.Name`). A drain or polling service given the host's
@@ -246,6 +257,7 @@ below for every event.
 | `SharedKernel.AspNetCore.Authentication.Bff` | 4300-4399 |
 | `SharedKernel.AspNetCore.RateLimiting` | 4400-4499 |
 | `SharedKernel.AspNetCore.Authentication` | 4500-4599 |
+| `SharedKernel.Branding.AspNetCore` | 4600-4699 |
 | `SharedKernel.Blazor` | 7000-7099 |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9000-9099 |
 | `SharedKernel.Aspire.Hosting.Umami` | 9100-9199 |
@@ -289,6 +301,9 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.AspNetCore.RateLimiting` | 4403 | `SharedStoreRestored` | Information; once when the store answers again | `Policy` |
 | `SharedKernel.AspNetCore.RateLimiting` | 4404 | `RateLimitRejection` | Warning | `Policy`, `StatusCode`, `RouteTemplate`, `TraceId` |
 | `SharedKernel.AspNetCore.Authentication` | 4501 | `AuthenticationEvent` | Warning; Information for a `challenge` with `missing_token` | `SecurityEvent`, `Reason`, `Scheme`, `RouteTemplate`, `TraceId` |
+| `SharedKernel.Branding.AspNetCore` | 4601 | `PublicCacheAreaInvalidated` | Information | `CacheArea` |
+| `SharedKernel.Branding.AspNetCore` | 4602 | `PublicCacheAreaInvalidationFailed` | Warning | `CacheArea`, `FailureType` |
+| `SharedKernel.Branding.AspNetCore` | 4603 | `LogoScannerFailed` | Warning | `FailureType` |
 | `SharedKernel.Blazor` | 7001 | `HandledUiFailure` | Error | `Operation`, `ErrorType`, `TraceId` |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9001 | `EphemeralDirectoryNotDeleted` | Warning | `Directory`; the exception is attached |
 | `SharedKernel.Aspire.Hosting.Umami` | 9101 | `WebsiteSetupStarted` | Information | `Endpoint`, `Username` |
@@ -298,3 +313,20 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.Aspire.Hosting.Umami` | 9105 | `WebsiteSetupFailed` | Error | `Step`, `Reason` |
 | `SharedKernel.Aspire.Hosting.Umami` | 9106 | `AdminPasswordRefused` | Error | none |
 | `SharedKernel.Aspire.Hosting.Umami` | 9107 | `WebsiteSetupFailedUnexpectedly` | Error | `ErrorType` |
+
+## Dashboards
+
+The Grafana dashboards that read the instruments above ship with `PandaBear.SharedKernel.Aspire.Hosting.Grafana`
+(`GrafanaDashboardCatalog`), which is the only package that mounts them; the libraries that emit the telemetry stay host-agnostic.
+Each dashboard names the package whose telemetry it reads, and it changes in the same commit as the instruments it queries.
+
+1. A dashboard queries `sharedkernel_*` series that this document lists, plus platform series (`http_`, `dotnet_`, `db_client`,
+   `otelcol_` and similar). `GrafanaDashboardCatalogTests` fails when a dashboard queries a package metric that is not listed here.
+   `GrafanaDashboardTelemetryContractTests` goes further: it reads the meter, instrument, span and attribute names from the
+   telemetry constants of the libraries themselves and fails when a shipped dashboard queries a metric, a `by (...)` or selector
+   label, or a TraceQL `span.` attribute that no library emits. Only the platform labels it lists (`le`, `exported_job`,
+   `otel_scope_name` and similar) are exempt.
+2. A dashboard names no application, service or host. A filter by service is a dashboard variable (`$service`).
+3. An application adds dashboards next to the shipped ones. A dashboard with the UID of a shipped dashboard replaces it.
+4. `dotnet docs grafana check --dashboards <folder>` checks the static contract (`GrafanaDashboardContract`) of an application's
+   dashboards, and `dotnet docs grafana verify --url <address>` runs every provisioned panel query against a running stack.

@@ -41,6 +41,15 @@ public static class Example
 }
 ```
 
+## Provider endpoint
+
+`LiteLlmEndpoint.ReadOptions(configuration, allowInsecureHttp)` reads `LiteLlmImageTextGeneratorOptions` from the
+`AI:ImageText:LiteLlm` section. The provider key travels to the endpoint, so the endpoint must be an absolute
+HTTPS URI; pass `allowInsecureHttp: true` only for local development (for example `environment.IsDevelopment()`).
+A missing endpoint leaves `Endpoint` unset. An invalid value throws `InvalidOperationException` that names the
+configuration key and never the configured value. `LiteLlmEndpoint.Parse` validates one value. The host still
+registers the typed `HttpClient` and sets `BaseAddress` from `options.Endpoint`.
+
 ## Request failures
 
 An HTTP deadline set through `HttpClient.Timeout` raises `ImageTextGenerationException`. Canceling

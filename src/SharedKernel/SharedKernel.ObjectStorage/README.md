@@ -57,5 +57,11 @@ Source is public; registry publication remains deferred. Consume a validated can
 `ObjectInventoryReport.Compare` reports referenced keys missing from an observed inventory
 and unreferenced objects with their observed modification time. It compares exact ordinal keys,
 ignores blank references, and takes the first observation if the inventory repeats a key.
-Use matching inventory and reference scopes. Report generation reads the supplied snapshots. The application owns grace periods, current reference checks,
-and permissions for cleanup.
+Use matching inventory and reference scopes. Report generation reads the supplied snapshots. The application owns current reference checks and permissions for cleanup.
+
+`ObjectOrphanSweeper` runs the comparison against an `IObjectStore` and, when asked to delete,
+removes only the orphans last modified at or before `now - orphanGracePeriod`, so an object that was
+uploaded but is not yet referenced survives. `Sweep(prefix, referencedKeys, deleteOrphans, orphanGracePeriod, ct)`
+returns the missing keys, the orphans, the deleted keys and an `ObjectDeleteFailure` per object that
+could not be deleted (I/O, permission or invalid-operation errors); other exceptions propagate. The caller
+passes the referenced keys it read after listing, and owns scheduling.

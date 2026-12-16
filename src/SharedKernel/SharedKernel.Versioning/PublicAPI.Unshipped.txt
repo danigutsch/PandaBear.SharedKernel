@@ -168,7 +168,6 @@ static SharedKernel.Versioning.CommitMessageInput.ReadMessages(System.IO.TextRea
 static SharedKernel.Versioning.ConventionalCommitParser.Parse(string! message) -> SharedKernel.Versioning.ConventionalCommit!
 static SharedKernel.Versioning.ConventionalCommitParser.TryParse(string! message, out SharedKernel.Versioning.ConventionalCommit? commit) -> bool
 static SharedKernel.Versioning.PackageLockInventory.Read(string! repositoryRoot) -> SharedKernel.Versioning.ResolvedNuGetPackage![]!
-static SharedKernel.Versioning.PackageLockInventory.VerifyLockCoverage(string! repositoryRoot) -> int
 static SharedKernel.Versioning.PackageLockInventory.WriteAttributionJson(System.Collections.Generic.IReadOnlyCollection<SharedKernel.Versioning.ResolvedNuGetPackage!>! packages) -> string!
 static SharedKernel.Versioning.PackageLockInventory.WriteNoticesMarkdown(System.Collections.Generic.IReadOnlyCollection<SharedKernel.Versioning.ResolvedNuGetPackage!>! packages) -> string!
 static SharedKernel.Versioning.PackageLockInventory.WriteSpdxJson(SharedKernel.Versioning.ReleasePreparationOptions! options, System.Collections.Generic.IReadOnlyCollection<SharedKernel.Versioning.ResolvedNuGetPackage!>! packages) -> string!
@@ -431,3 +430,21 @@ static SharedKernel.Versioning.ConsumerFrameworks.IsValid(string? value) -> bool
 SharedKernel.Versioning.RepositoryFrameworks
 static SharedKernel.Versioning.RepositoryFrameworks.Read(string! repoRoot) -> System.Collections.Generic.IReadOnlyList<string!>!
 static SharedKernel.Versioning.ReleaseVersionCalculator.CreateOutputs(SharedKernel.Versioning.ReleaseVersionCalculationResult! result) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+SharedKernel.Versioning.LockFilePolicy
+SharedKernel.Versioning.LockFilePolicyReport
+SharedKernel.Versioning.LockFilePolicyReport.<Clone>$() -> SharedKernel.Versioning.LockFilePolicyReport!
+SharedKernel.Versioning.LockFilePolicyReport.Deconstruct(out int ProjectCount, out int ExemptCount, out System.Collections.Generic.IReadOnlyList<string!>! Issues) -> void
+SharedKernel.Versioning.LockFilePolicyReport.Equals(SharedKernel.Versioning.LockFilePolicyReport? other) -> bool
+SharedKernel.Versioning.LockFilePolicyReport.ExemptCount.get -> int
+SharedKernel.Versioning.LockFilePolicyReport.ExemptCount.init -> void
+SharedKernel.Versioning.LockFilePolicyReport.Issues.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Versioning.LockFilePolicyReport.Issues.init -> void
+SharedKernel.Versioning.LockFilePolicyReport.LockFilePolicyReport(int ProjectCount, int ExemptCount, System.Collections.Generic.IReadOnlyList<string!>! Issues) -> void
+SharedKernel.Versioning.LockFilePolicyReport.ProjectCount.get -> int
+SharedKernel.Versioning.LockFilePolicyReport.ProjectCount.init -> void
+override SharedKernel.Versioning.LockFilePolicyReport.Equals(object? obj) -> bool
+override SharedKernel.Versioning.LockFilePolicyReport.GetHashCode() -> int
+override SharedKernel.Versioning.LockFilePolicyReport.ToString() -> string!
+static SharedKernel.Versioning.LockFilePolicy.Verify(string! repositoryRoot) -> SharedKernel.Versioning.LockFilePolicyReport!
+static SharedKernel.Versioning.LockFilePolicyReport.operator !=(SharedKernel.Versioning.LockFilePolicyReport? left, SharedKernel.Versioning.LockFilePolicyReport? right) -> bool
+static SharedKernel.Versioning.LockFilePolicyReport.operator ==(SharedKernel.Versioning.LockFilePolicyReport? left, SharedKernel.Versioning.LockFilePolicyReport? right) -> bool

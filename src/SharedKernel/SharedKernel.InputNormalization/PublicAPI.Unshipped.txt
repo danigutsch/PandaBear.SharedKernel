@@ -33,3 +33,6 @@ static SharedKernel.InputNormalization.RasterImageMediaType.Find(string? mediaTy
 static SharedKernel.InputNormalization.StringSanitizer.TrySanitizeParagraphs(string? value, out System.Collections.Generic.IReadOnlyList<string!>! paragraphs) -> bool
 SharedKernel.InputNormalization.SearchKey
 static SharedKernel.InputNormalization.SearchKey.Of(string? text) -> string!
+SharedKernel.InputNormalization.BoundedIdentifier
+static SharedKernel.InputNormalization.BoundedIdentifier.IsValid(string? value, int maxLength) -> bool
+static SharedKernel.InputNormalization.BoundedIdentifier.Require(string? value, int maxLength, string! parameterName) -> void

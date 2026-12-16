@@ -13,6 +13,10 @@ public sealed class BuildFileInertnessTests : IDisposable
     [InlineData("src/Directory.Build.props", $"""<Project><Import Project="{ParentProps}" /></Project>""", null)]
     [InlineData("src/Directory.Build.props", """<Project><Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" Condition="true" /></Project>""", null)]
     [InlineData("src/Directory.Build.targets", """<Project><Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)..'))" /></Project>""", null)]
+    [InlineData("Directory.Build.targets", """<Project><Import Project="$(MSBuildThisFileDirectory)src/Lib/Lib.targets" /></Project>""", null)]
+    [InlineData("Directory.Build.targets", """<Project><Import Project="$(MSBuildThisFileDirectory)../Lib.targets" /></Project>""", "Directory.Build.targets imports a file other than the SDK or the Directory.Build.targets above it.")]
+    [InlineData("Directory.Build.targets", """<Project><Import Project="$(MSBuildThisFileDirectory)$(Other)/Lib.targets" /></Project>""", "Directory.Build.targets imports a file other than the SDK or the Directory.Build.targets above it.")]
+    [InlineData("Directory.Build.targets", """<Project><Import Project="$(MSBuildThisFileDirectory)docs/notes.md" /></Project>""", "Directory.Build.targets imports a file other than the SDK or the Directory.Build.targets above it.")]
     [InlineData("src/Custom.props", $"""<Project><Import Project="{ParentProps}" /></Project>""", "src/Custom.props imports a file other than the SDK or the Custom.props above it.")]
     [InlineData("src/Core/Core.csproj", """<Project><Import Project="custom.targets" Sdk="Microsoft.NET.Sdk" /></Project>""", "src/Core/Core.csproj imports a file other than the SDK or the Core.csproj above it.")]
     [InlineData("src/Core/Core.csproj", """<Project><Import Project="Sdk.targets" Sdk="Custom.Sdk" /></Project>""", "src/Core/Core.csproj imports a file other than the SDK or the Core.csproj above it.")]
@@ -22,7 +26,7 @@ public sealed class BuildFileInertnessTests : IDisposable
     [InlineData("src/Core/Core.csproj", """<Project><Target Name="T"><ReadLinesFromFile File="docs/x.md" /></Target></Project>""", "src/Core/Core.csproj uses ReadLinesFromFile.")]
     [InlineData("src/Core/Core.csproj", """<Project><PropertyGroup><Text>$([System.IO.File]::ReadAllText('docs/x.md'))</Text></PropertyGroup></Project>""", "src/Core/Core.csproj calls System.IO.File.")]
     [InlineData("src/Core/Core.csproj", "<Project>", "src/Core/Core.csproj cannot be read as MSBuild XML.")]
-    public async Task Only_sdk_and_parent_directory_imports_without_file_reads_are_inert(string path, string content, string? expected)
+    public async Task Only_sdk_parent_directory_and_tracked_build_file_imports_without_file_reads_are_inert(string path, string content, string? expected)
     {
         // Arrange
         scope.WriteFile(path, content);

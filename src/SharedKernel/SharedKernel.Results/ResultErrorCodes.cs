@@ -38,6 +38,13 @@ public static class ResultErrorCodes
     public const string ConcurrencyConflict = "concurrency_conflict";
 
     /// <summary>
+    /// The identifier that the caller chose for a new record already names a record, so the request is a repeat. A failure with
+    /// this code has <see cref="ResultStatus.Conflict"/>, like <see cref="Conflict"/>, so callers that only look at the status treat both
+    /// alike, while a caller that must tell a repeated create from any other conflict compares the code. See <see cref="CreationResults"/>.
+    /// </summary>
+    public const string AlreadyCreated = "already_created";
+
+    /// <summary>
     /// Generic processing failure.
     /// </summary>
     public const string Error = "error";

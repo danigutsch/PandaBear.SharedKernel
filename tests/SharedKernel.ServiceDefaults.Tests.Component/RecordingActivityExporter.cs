@@ -4,12 +4,24 @@ using OpenTelemetry;
 
 namespace SharedKernel.ServiceDefaults.Tests.Component;
 
-/// <summary>Keeps every exported span in memory.</summary>
+/// <summary>
+/// Keeps the exported spans in memory. The ASP.NET Core instrumentation listens process-wide, so a tracer provider also
+/// receives the spans of every other host that runs in parallel; give the exporter the server address of the test's own
+/// requests to keep only those.
+/// </summary>
 internal sealed class RecordingActivityExporter : BaseExporter<Activity>
 {
     private static readonly TimeSpan RouteTimeout = TimeSpan.FromSeconds(5);
     private readonly Lock _gate = new();
+    private readonly string? _serverAddress;
     private TaskCompletionSource _nextExport = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Initializes a new instance of the <see cref="RecordingActivityExporter"/> class.</summary>
+    /// <param name="serverAddress">The <c>server.address</c> of the spans to keep, or <see langword="null"/> to keep every span.</param>
+    internal RecordingActivityExporter(string? serverAddress = null)
+    {
+        _serverAddress = serverAddress;
+    }
 
     /// <summary>Gets the exported spans.</summary>
     internal ConcurrentQueue<Activity> Exported { get; } = new();
@@ -19,7 +31,10 @@ internal sealed class RecordingActivityExporter : BaseExporter<Activity>
     {
         foreach (var activity in batch)
         {
-            Exported.Enqueue(activity);
+            if (_serverAddress is null || Equals(activity.GetTagItem("server.address"), _serverAddress))
+            {
+                Exported.Enqueue(activity);
+            }
         }
 
         TaskCompletionSource exported;

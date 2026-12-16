@@ -47,6 +47,8 @@ internal static class PostgreSqlIntegrationEventServices<TContext>
         services.TryAddScoped(provider => new IntegrationEventInboxDuplicateRecorder<TContext>(
             provider.GetRequiredService<TContext>(),
             provider.GetRequiredService<IOptions<IntegrationEventInboxDuplicateOptions<TContext>>>().Value));
+        services.TryAddScoped<IIntegrationEventDuplicateRecorder>(
+            provider => provider.GetRequiredService<IntegrationEventInboxDuplicateRecorder<TContext>>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDbContextConfiguration<TContext>,
             IntegrationEventInboxDuplicateDbContextConfiguration<TContext>>());
     }

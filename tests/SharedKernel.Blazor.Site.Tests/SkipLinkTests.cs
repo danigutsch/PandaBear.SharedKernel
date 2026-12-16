@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+
 namespace SharedKernel.Blazor.Site.Tests;
 
 /// <summary>Tests the skip link.</summary>
@@ -12,7 +14,7 @@ public sealed class SkipLinkTests : BunitContext
 
         // Assert
         var link = cut.Find("a");
-        link.GetAttribute("href").ShouldBe("#main-content");
+        link.GetAttribute("href").ShouldBe("/#main-content");
         link.TextContent.ShouldBe("Skip to content");
         BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
     }
@@ -29,7 +31,7 @@ public sealed class SkipLinkTests : BunitContext
 
         // Assert
         var link = cut.Find("a");
-        link.GetAttribute("href").ShouldBe("#content");
+        link.GetAttribute("href").ShouldBe("/#content");
         BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
         BunitElementAssertions.HasClass(link.ClassList, "extra");
         link.GetAttribute("data-test").ShouldBe("x");
@@ -46,8 +48,52 @@ public sealed class SkipLinkTests : BunitContext
 
         // Assert
         var link = cut.Find("a");
-        link.GetAttribute("href").ShouldBe("#main-content");
+        link.GetAttribute("href").ShouldBe("/#main-content");
         BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
+    }
+
+    [Fact]
+    public void Link_keeps_the_page_address_so_a_base_href_cannot_send_it_to_the_site_root()
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/orders/new?draft=1#old");
+
+        // Act
+        var cut = Render<SkipLink>(parameters => parameters.AddChildContent("Skip"));
+
+        // Assert
+        var link = cut.Find("a");
+        link.GetAttribute("href").ShouldBe("/orders/new?draft=1#main-content");
+        link.GetAttribute("target").ShouldBe("_top");
+    }
+
+    [Fact]
+    public void Link_never_carries_the_scheme_or_host_of_the_request()
+    {
+        // Arrange
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("https://attacker.example/en/tours?x=1#old");
+
+        // Act
+        var cut = Render<SkipLink>(parameters => parameters.AddChildContent("Skip"));
+
+        // Assert
+        var href = cut.Find("a").GetAttribute("href");
+        href.ShouldBe("/en/tours?x=1#main-content");
+        href.ShouldNotContain("attacker", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Link_is_never_scheme_relative_when_the_request_path_starts_with_two_slashes()
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost//evil.example/x?y=1");
+
+        // Act
+        var cut = Render<SkipLink>(parameters => parameters.AddChildContent("Skip"));
+
+        // Assert
+        cut.Find("a").GetAttribute("href").ShouldBe("/evil.example/x?y=1#main-content");
     }
 
     [Fact]

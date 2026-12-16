@@ -14,10 +14,12 @@ public sealed class TelemetryDefaultsTests
     public async Task Health_and_alive_requests_are_not_traced_while_other_requests_are()
     {
         // Arrange
-        using var exporter = new RecordingActivityExporter();
+        var address = new Uri($"http://{Guid.NewGuid():N}.test");
+        using var exporter = new RecordingActivityExporter(address.Host);
         await using var app = await DefaultsApplication.Start("Production", arrange: builder => builder.Services.AddOpenTelemetry()
             .WithTracing(tracing => tracing.AddProcessor(new SimpleActivityExportProcessor(exporter))));
         using var client = app.GetTestClient();
+        client.BaseAddress = address;
 
         // Act
         _ = await client.GetStringAsync(new Uri("/health", UriKind.Relative), TestContext.Current.CancellationToken);
@@ -33,12 +35,14 @@ public sealed class TelemetryDefaultsTests
     public async Task Exported_spans_lose_the_baseline_and_the_host_named_sensitive_attributes()
     {
         // Arrange
-        using var exporter = new RecordingActivityExporter();
+        var address = new Uri($"http://{Guid.NewGuid():N}.test");
+        using var exporter = new RecordingActivityExporter(address.Host);
         await using var app = await DefaultsApplication.Start(
             "Production",
             options => options.SensitiveTelemetryAttributes.Add("APP.SECRET"),
             builder => builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddProcessor(new SimpleActivityExportProcessor(exporter))));
         using var client = app.GetTestClient();
+        client.BaseAddress = address;
 
         // Act
         _ = await client.GetStringAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken);

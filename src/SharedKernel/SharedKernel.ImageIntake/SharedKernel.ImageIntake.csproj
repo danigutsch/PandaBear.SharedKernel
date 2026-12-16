@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.ImageIntake</PackageId>
+        <Description>One safe intake for an uploaded raster image: bounded spooling, declared type check, malware scan of the raw bytes, metadata-stripping sanitizing and decode limits, with typed outcomes.</Description>
+        <PackageTags>image;upload;intake;malware-scanning;sanitizing;shared-kernel;dotnet</PackageTags>
+        <RootNamespace>SharedKernel.ImageIntake</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.ImageProcessing\SharedKernel.ImageProcessing.csproj" />
+        <ProjectReference Include="..\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />
+        <ProjectReference Include="..\SharedKernel.IO\SharedKernel.IO.csproj" />
+        <ProjectReference Include="..\SharedKernel.MalwareScanning\SharedKernel.MalwareScanning.csproj" />
+        <ProjectReference Include="..\SharedKernel.UploadSanitizing\SharedKernel.UploadSanitizing.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

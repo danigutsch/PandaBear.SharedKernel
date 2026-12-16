@@ -20,6 +20,8 @@ application owns those decisions and passes them in explicitly.
   unique. No scheme authenticates by default: every protected route's policy must name its scheme with
   `AddAuthenticationSchemes(name)`, and the fallback policy rejects a route that does not.
 - `ApiAuthenticationDefaults`: configuration keys and provider-neutral claim types.
+- `AddPermissionPolicies(permissions, authenticationScheme)`: one policy per permission, named like the permission, that requires the
+  permission claim and, when given, authenticates with that scheme. A repeated or blank permission is refused.
 - `AuthorizationPolicyBuilderExtensions.RequirePermission` and `ClaimsPrincipalExtensions.GetSubjectId`. The subject
   helper returns the opaque subject of a validated principal; missing or blank subjects return null, and name
   identifiers, email and display names are never fallback audit IDs.

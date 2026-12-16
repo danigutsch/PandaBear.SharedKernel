@@ -1376,3 +1376,8 @@ static SharedKernel.Blazor.Site.Theming.SiteShape.DividerColors.get -> System.Co
 static SharedKernel.Blazor.Site.Theming.ThemeFont.Weights.get -> System.Collections.Generic.IReadOnlyList<int>!
 static SharedKernel.Blazor.Site.Theming.TypographyStyle.Colors.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Blazor.Site.Theming.ThemeColorRole>!
 static SharedKernel.Blazor.Site.Theming.TypographyStyle.TakesColor(SharedKernel.Blazor.Site.Theming.TypographyRole role) -> bool
+SharedKernel.Blazor.Site.Theming.BrandingSiteTheme
+static SharedKernel.Blazor.Site.Theming.BrandingSiteTheme.Create(SharedKernel.Branding.BrandingSettingsDto! settings, System.Collections.Generic.IReadOnlyCollection<string!>! allowedFontFamilies) -> SharedKernel.Results.Result<SharedKernel.Blazor.Site.Theming.SiteTheme!>
+static SharedKernel.Blazor.Site.Theming.BrandingSiteTheme.CreateDraft(SharedKernel.Branding.BrandingSettingsDto! settings, System.Collections.Generic.IReadOnlyCollection<string!>! allowedFontFamilies) -> SharedKernel.Results.Result<SharedKernel.Blazor.Site.Theming.SiteTheme!>
+static SharedKernel.Blazor.Site.Theming.BrandingSiteTheme.FontFallback(string? fontFamily, System.Collections.Generic.IReadOnlyCollection<string!>! allowedFontFamilies) -> SharedKernel.Blazor.Site.Theming.GenericFontFamily?
+static SharedKernel.Blazor.Site.Theming.BrandingSiteTheme.Validate(SharedKernel.Branding.BrandingSettingsDto! settings, System.Collections.Generic.IReadOnlyCollection<string!>! allowedFontFamilies) -> SharedKernel.Results.Result

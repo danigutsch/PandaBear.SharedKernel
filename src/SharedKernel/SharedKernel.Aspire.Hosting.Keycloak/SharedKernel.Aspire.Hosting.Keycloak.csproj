@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Aspire.Hosting.Keycloak</PackageId>
+        <Description>Aspire hosting integration for a local Keycloak identity provider: a digest-pinned image, a read-only realm import, a generated bootstrap administrator password and a health check on the realm's discovery document.</Description>
+        <RootNamespace>SharedKernel.Aspire.Hosting.Keycloak</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>aspire;keycloak;oidc;identity;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Aspire.Hosting" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- The generated bootstrap administrator password. -->
+        <ProjectReference Include="..\SharedKernel.Aspire.Hosting\SharedKernel.Aspire.Hosting.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+</Project>

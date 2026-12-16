@@ -13,6 +13,9 @@ internal sealed class RecordingLoadGenerator(int exitCode = 0) : ILoadGenerator
     /// <summary>Gets the controlled variables that <see cref="ValidateArguments"/> received.</summary>
     public IReadOnlyCollection<string>? CheckedVariables { get; private set; }
 
+    /// <summary>Gets or sets the exception that <see cref="Run"/> throws.</summary>
+    public Exception? Failure { get; set; }
+
     /// <summary>Gets or sets the argument that <see cref="ValidateArguments"/> rejects.</summary>
     public string? RejectedArgument { get; set; }
 
@@ -36,6 +39,11 @@ internal sealed class RecordingLoadGenerator(int exitCode = 0) : ILoadGenerator
     public Task<int> Run(LoadGeneratorRun run, CancellationToken ct)
     {
         Received = run;
+        if (Failure is not null)
+        {
+            throw Failure;
+        }
+
         return Task.FromResult(exitCode);
     }
 }

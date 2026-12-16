@@ -159,6 +159,7 @@ public static class ProjectSelector
 
         // A documentation path that a project includes is classified as any other path, so it selects its owners.
         var documentation = Match(configuration.Selection.Documentation, path);
+        var testPath = (configuration.Selection.TestPaths ?? []).FirstOrDefault(rule => Match(rule.Paths, path) is not null);
         if (documentation is not null && nonInertBuildFile is null && !graph.Includes(path))
         {
             if (graph.Uncertainty is { } documentationUncertainty)
@@ -167,6 +168,13 @@ public static class ProjectSelector
             }
 
             classification.Reasons.Add(path + ": matches the documentation pattern " + documentation + ".");
+            if (testPath is not null)
+            {
+                // A documentation file builds nothing, but a test path still names the tests that read it.
+                classification.Mapped[path] = testPath.Tests;
+                classification.Reasons.Add(path + ": selects " + string.Join(", ", testPath.Tests) + " through $.selection.testPaths.");
+            }
+
             return null;
         }
 
@@ -176,7 +184,7 @@ public static class ProjectSelector
         }
 
         var owning = graph.Owners(path);
-        if ((configuration.Selection.TestPaths ?? []).FirstOrDefault(rule => Match(rule.Paths, path) is not null) is { } testPath)
+        if (testPath is not null)
         {
             classification.Mapped[path] = testPath.Tests;
             classification.MappedBuildOwners.UnionWith(owning);

@@ -54,6 +54,37 @@ as any other upload (`MapImmutableFiles` in `PandaBear.SharedKernel.AspNetCore` 
 the CSS and its version together. A single, exact `v` query value matching that version receives
 immutable caching. All other requests keep the host's cache headers and receive the current snapshot.
 
+## Conditional reads
+
+`ConditionalGet.IsNotModified(httpContext, entityTag)` writes the `ETag` of the current representation and returns `true` when the
+request's `If-None-Match` already names it, so the endpoint answers `304 Not Modified` with no body. It uses the weak comparison of
+RFC 9110 (a weak and a strong tag with the same value match, and `*` matches), answers only `GET` and `HEAD`, and treats a malformed
+header as no match. Set `Cache-Control` yourself before returning either answer: a 304 must carry the headers of the 200 it replaces.
+
+## Cache eviction
+
+`store.TryEvictByTag(tag)` evicts every output-cache entry that carries a tag and returns an `OutputCacheEvictionResult` with
+`Succeeded` and the `Failure` exception instead of throwing. Call it after a change is saved: a cache problem must not fail a request
+whose change is already stored, and the entries age out by their freshness. It takes no cancellation token, so a request that is
+cancelled after the save still clears the cache. The host logs the result and counts it; log only the exception type.
+
+## Cache-key cultures
+
+`HttpCacheCultures` is built from the cultures the application serves, in order of preference:
+`new HttpCacheCultures(["en-US", "pt-BR"])`. SharedKernel has no built-in list. `Normalize` maps a request value to the canonical
+name ignoring case; a bare language (`en`) means the first listed culture of that language, and anything else is unsupported
+(`null`).
+
+`NormalizeQueryAliases(httpContext, cultureQueryKey, languageQueryKey, invalidCultureValue)` rewrites the query so each supported
+culture has one output-cache key and every unsupported value shares one:
+
+- The culture parameter decides whenever it has a value. An unsupported value is written as `invalidCultureValue` (dropped when
+  that is `null`) and is never replaced by the language parameter, so a request cannot ask for one culture and be cached as another.
+- The optional language parameter is an alias that counts only when the culture parameter is absent or blank. It is always removed,
+  so it creates no cache key of its own. Pass `null` (the default) when the application accepts only the culture parameter; the
+  language parameter is then an ordinary parameter.
+- Every other parameter keeps its order and values; the canonical culture is appended last.
+
 ## If-Match preconditions
 
 `IfMatchCondition` is the RFC 9110 `If-Match` condition for a write guarded by an opaque entity tag: `*` or a list of entity tags,

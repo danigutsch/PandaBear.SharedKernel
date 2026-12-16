@@ -22,7 +22,7 @@ internal sealed class K6RunWorkspace : IDisposable
     };
 
     /// <summary>Creates a prepared run of the <c>smoke</c> script with a base URL, the usage report variable, and <c>--vus 2</c>.</summary>
-    public LoadGeneratorRun Run(LoadTestContainer? container = null, string executable = "/usr/bin/k6", IReadOnlyDictionary<string, string>? environment = null)
+    public LoadGeneratorRun Run(LoadTestContainer? container = null, string executable = "/usr/bin/k6", IReadOnlyDictionary<string, string>? environment = null, IReadOnlyList<KeyValuePair<string, string>>? secrets = null)
     {
         var scripts = Path.Combine(Root, "perf", "k6");
         var runDirectory = Path.Combine(Root, "perf", "results", "smoke-run");
@@ -37,6 +37,7 @@ internal sealed class K6RunWorkspace : IDisposable
             RunDirectory = runDirectory,
             Variables = [new("APP_BASE_URL", "http://localhost:5000"), new("K6_NO_USAGE_REPORT", "true")],
             Arguments = ["--vus", "2"],
+            Secrets = secrets ?? [],
             Container = container,
             Environment = environment ?? new Dictionary<string, string>(StringComparer.Ordinal),
             Error = Error,

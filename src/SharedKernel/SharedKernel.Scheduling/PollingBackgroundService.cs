@@ -145,9 +145,7 @@ public abstract partial class PollingBackgroundService : BackgroundService
 
     private static bool ShouldContinueAfterFailure(Exception exception)
     {
-        return exception is not OutOfMemoryException
-            and not StackOverflowException
-            and not ThreadAbortException;
+        return FailureFilter.CanReport(exception);
     }
 
     [LoggerMessage(3001, LogLevel.Error, "Polling service {ServiceName} failed while processing background work. Error type: {ErrorType}.", EventName = "PollingCycleFailed")]

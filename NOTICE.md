@@ -28,3 +28,10 @@ The ASP.NET Core implicit form binding deadline bridge, HTTP test body helpers, 
 artifact verification in `SharedKernel.IO` are adapted from ViajantesTurismo at revision
 `ff95d826ea`, Copyright (c) 2025 ViajantesTurismo contributors. The complete
 [original MIT notice](LICENSE.ViajantesTurismo.txt) accompanies the source and packages.
+
+The stored-record save protocol, the streamed download and the upload read-failure stream in
+`SharedKernel.HttpClients`, and the stored-record notices, toasts, confirmation dialog, option
+picker, country selector, redirect delay, elapsed-age text and paged grid source in
+`SharedKernel.Blazor` and `SharedKernel.Blazor.QuickGrid` are adapted from ViajantesTurismo at
+revision `999585084`, Copyright (c) 2025 ViajantesTurismo contributors. The same
+[original MIT notice](LICENSE.ViajantesTurismo.txt) accompanies the source and packages.

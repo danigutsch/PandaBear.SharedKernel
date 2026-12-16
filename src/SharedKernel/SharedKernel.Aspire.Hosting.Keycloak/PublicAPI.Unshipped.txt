@@ -1,0 +1,11 @@
+#nullable enable
+Aspire.Hosting.ApplicationModel.KeycloakResource
+Aspire.Hosting.ApplicationModel.KeycloakResource.AdminPasswordParameter.get -> Aspire.Hosting.ApplicationModel.ParameterResource!
+Aspire.Hosting.ApplicationModel.KeycloakResource.Authority.get -> Aspire.Hosting.ApplicationModel.ReferenceExpression!
+Aspire.Hosting.ApplicationModel.KeycloakResource.HttpEndpoint.get -> Aspire.Hosting.ApplicationModel.EndpointReference!
+Aspire.Hosting.ApplicationModel.KeycloakResource.KeycloakResource(string! name, string! realm, Aspire.Hosting.ApplicationModel.ParameterResource! adminPasswordParameter) -> void
+Aspire.Hosting.ApplicationModel.KeycloakResource.Realm.get -> string!
+Aspire.Hosting.KeycloakResourceExtensions
+const Aspire.Hosting.ApplicationModel.KeycloakResource.HttpEndpointName = "http" -> string!
+const Aspire.Hosting.KeycloakResourceExtensions.RealmImportDirectory = "/opt/keycloak/data/import" -> string!
+static Aspire.Hosting.KeycloakResourceExtensions.AddKeycloak(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name, string! realm, string! realmImportDirectory) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.KeycloakResource!>!

@@ -10,7 +10,8 @@ namespace SharedKernel.CI;
 /// cannot change a build. An inert file has no <c>Exec</c>, <c>UsingTask</c>, or <c>ReadLinesFromFile</c> element and
 /// no <c>System.IO.File</c> property function, and imports only <c>Sdk.props</c> and <c>Sdk.targets</c> of
 /// <c>Microsoft.NET.Sdk</c>, or, in a <c>Directory.Build.props</c> or <c>Directory.Build.targets</c>, the file of the
-/// same name above its directory through <c>GetPathOfFileAbove</c>.
+/// same name above its directory through <c>GetPathOfFileAbove</c>, or a tracked <c>.props</c> or <c>.targets</c> file below its own
+/// directory. Every tracked build file is checked, so an imported one is inert only while its own content is.
 /// </summary>
 internal static class BuildFileInertness
 {
@@ -69,8 +70,29 @@ internal static class BuildFileInertness
             return sdk == "Microsoft.NET.Sdk" && project is "Sdk.props" or "Sdk.targets";
         }
 
+        if (IsBuildFileBelow(project))
+        {
+            return true;
+        }
+
         return fileName is "Directory.Build.props" or "Directory.Build.targets"
             && (project == "$([MSBuild]::GetPathOfFileAbove('" + fileName + "', '$(MSBuildThisFileDirectory)..'))"
                 || project == "$([MSBuild]::GetPathOfFileAbove('" + fileName + "', '$(MSBuildThisFileDirectory)../'))");
+    }
+
+    private static bool IsBuildFileBelow(string? project)
+    {
+        const string Prefix = "$(MSBuildThisFileDirectory)";
+        if (project is null || !project.StartsWith(Prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var relative = project[Prefix.Length..];
+        return (relative.EndsWith(".props", StringComparison.Ordinal) || relative.EndsWith(".targets", StringComparison.Ordinal))
+            && !relative.Contains("$(", StringComparison.Ordinal)
+            && !relative.Contains("..", StringComparison.Ordinal)
+            && !relative.StartsWith('/', StringComparison.Ordinal)
+            && !relative.Contains('\\', StringComparison.Ordinal);
     }
 }

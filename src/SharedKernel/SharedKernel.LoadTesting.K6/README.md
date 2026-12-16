@@ -25,12 +25,17 @@ var runner = new LoadTestRunner(new K6LoadGenerator(new SystemProcessRunner()), 
   `K6_NO_USAGE_REPORT=true`, and each set scenario variable, then the checked arguments and the script. Local k6 starts
   with an empty environment except `PATHEXT`, `SystemRoot`, and `WINDIR`.
 - A container run uses `run --rm --pull=never --name sharedkernel-k6-<id>`, adds
-  `--add-host host.docker.internal:host-gateway` for Docker, mounts the script directory read-only at `/k6` and the run
+  `--add-host host.docker.internal:host-gateway` for Docker, mounts the script directory read-only at `/k6`, the helper library read-only at `/k6lib` (the library that the Aspire
+  hosting package mounts at the same path, so a scenario runs unchanged under both) and the run
   directory at `/results`, and removes every forge token variable (`ProcessEnvironment.ForgeTokenVariableNames`) from the
   engine's environment.
   Cancellation force-removes the container. k6 exits 0 when it cannot write the summary, so a container run that exits 0 without
   `k6-summary.json` throws `InvalidOperationException`.
-- The arguments cannot pass `--include-system-env-vars`, `--insecure-skip-tls-verify`, or `--summary-export`, or set a
+- `LoadGeneratorRun.Secrets` never reach a command line. Local k6 receives them as environment variables of its
+  process, and a container run passes them in a `0600` env file (`--env-file`, in a private temporary directory) that is
+  deleted when the run ends; both add `--include-system-env-vars` so the script reads them from `__ENV`. A secret value
+  with a line break fails a container run, naming the variable only.
+- The caller's arguments cannot pass `--include-system-env-vars`, `--insecure-skip-tls-verify`, or `--summary-export`, or set a
   controlled variable with `-e` or `--env`. `--http-debug` needs `AllowHttpDebug`; `--out`, `-o`, `--log-output`,
   `--console-output`, and `--traces-output` need `AllowRemoteOutput`. Short options stand alone, with any value as the
   next argument.

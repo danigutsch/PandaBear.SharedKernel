@@ -60,6 +60,7 @@ public sealed class K6ScenarioResourceExtensionsTests : IDisposable
         mounts["/k6lib"].IsReadOnly.ShouldBeTrue();
         File.Exists(Path.Combine(mounts["/k6lib"].Source!, "auth.js")).ShouldBeTrue();
         File.Exists(Path.Combine(mounts["/k6lib"].Source!, "summary.js")).ShouldBeTrue();
+        File.Exists(Path.Combine(mounts["/k6lib"].Source!, "profiles.js")).ShouldBeTrue();
         mounts["/results"].Source.ShouldBe(results);
         mounts["/results"].IsReadOnly.ShouldBeFalse();
         Directory.Exists(results).ShouldBeTrue();

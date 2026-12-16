@@ -60,3 +60,30 @@ static SharedKernel.DispositionHold.DispositionScope.operator ==(SharedKernel.Di
 ~override SharedKernel.DispositionHold.DispositionScope.Equals(object obj) -> bool
 SharedKernel.DispositionHold.HoldQueryableExtensions
 static SharedKernel.DispositionHold.HoldQueryableExtensions.WhereRestrainingAt(this System.Linq.IQueryable<SharedKernel.DispositionHold.Hold!>! holds, System.DateTimeOffset at) -> System.Linq.IQueryable<SharedKernel.DispositionHold.Hold!>!
+SharedKernel.DispositionHold.HoldReviewState
+SharedKernel.DispositionHold.HoldReviewState.Active = 0 -> SharedKernel.DispositionHold.HoldReviewState
+SharedKernel.DispositionHold.HoldReviewState.OverdueReview = 1 -> SharedKernel.DispositionHold.HoldReviewState
+SharedKernel.DispositionHold.HoldReviewState.Released = 2 -> SharedKernel.DispositionHold.HoldReviewState
+SharedKernel.DispositionHold.HoldSearch
+SharedKernel.DispositionHold.HoldSearch.<Clone>$() -> SharedKernel.DispositionHold.HoldSearch!
+SharedKernel.DispositionHold.HoldSearch.Apply(System.Linq.IQueryable<SharedKernel.DispositionHold.Hold!>! holds) -> System.Linq.IQueryable<SharedKernel.DispositionHold.Hold!>!
+SharedKernel.DispositionHold.HoldSearch.Basis.get -> SharedKernel.DispositionHold.HoldBasis?
+SharedKernel.DispositionHold.HoldSearch.Basis.init -> void
+SharedKernel.DispositionHold.HoldSearch.Deconstruct(out SharedKernel.DispositionHold.HoldReviewState? State, out SharedKernel.DispositionHold.HoldBasis? Basis, out System.DateTimeOffset? ReleasedSince, out System.DateTimeOffset Now) -> void
+SharedKernel.DispositionHold.HoldSearch.Equals(SharedKernel.DispositionHold.HoldSearch? other) -> bool
+SharedKernel.DispositionHold.HoldSearch.HoldSearch(SharedKernel.DispositionHold.HoldReviewState? State, SharedKernel.DispositionHold.HoldBasis? Basis, System.DateTimeOffset? ReleasedSince, System.DateTimeOffset Now) -> void
+SharedKernel.DispositionHold.HoldSearch.Now.get -> System.DateTimeOffset
+SharedKernel.DispositionHold.HoldSearch.Now.init -> void
+SharedKernel.DispositionHold.HoldSearch.ReleasedSince.get -> System.DateTimeOffset?
+SharedKernel.DispositionHold.HoldSearch.ReleasedSince.init -> void
+SharedKernel.DispositionHold.HoldSearch.RestrainingOnly.get -> bool
+SharedKernel.DispositionHold.HoldSearch.RestrainingOnly.init -> void
+SharedKernel.DispositionHold.HoldSearch.Scope.get -> SharedKernel.DispositionHold.DispositionScope?
+SharedKernel.DispositionHold.HoldSearch.Scope.init -> void
+SharedKernel.DispositionHold.HoldSearch.State.get -> SharedKernel.DispositionHold.HoldReviewState?
+SharedKernel.DispositionHold.HoldSearch.State.init -> void
+override SharedKernel.DispositionHold.HoldSearch.Equals(object? obj) -> bool
+override SharedKernel.DispositionHold.HoldSearch.GetHashCode() -> int
+override SharedKernel.DispositionHold.HoldSearch.ToString() -> string!
+static SharedKernel.DispositionHold.HoldSearch.operator !=(SharedKernel.DispositionHold.HoldSearch? left, SharedKernel.DispositionHold.HoldSearch? right) -> bool
+static SharedKernel.DispositionHold.HoldSearch.operator ==(SharedKernel.DispositionHold.HoldSearch? left, SharedKernel.DispositionHold.HoldSearch? right) -> bool

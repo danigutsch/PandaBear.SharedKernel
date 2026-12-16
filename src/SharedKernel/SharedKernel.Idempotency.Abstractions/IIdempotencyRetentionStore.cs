@@ -182,4 +182,16 @@ public interface IIdempotencyRetentionStore
         CancellationToken ct,
         string? scopePrefix = null,
         Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>>? guard = null);
+
+    /// <summary>Removes the entry of one operation, whatever its age, state or retention owner.</summary>
+    /// <remarks>
+    /// Use it when the host undoes the operation itself, for example when it rolls a replayed history back, so a later
+    /// request with the same key starts a new operation. It does not consult holds or owners; the host decides whether the
+    /// entry may go. The removal is committed by this call, like <see cref="IIdempotencyStore.Complete" />.
+    /// </remarks>
+    /// <param name="operation">The scope and key of the entry to remove.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns><see langword="true" /> when an entry existed and was removed; <see langword="false" /> when none existed, including when a concurrent caller removed it first.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="ct" /> was cancelled.</exception>
+    ValueTask<bool> Remove(IdempotencyOperation operation, CancellationToken ct);
 }

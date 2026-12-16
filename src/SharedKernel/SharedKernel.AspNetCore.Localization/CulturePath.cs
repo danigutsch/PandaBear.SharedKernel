@@ -88,7 +88,8 @@ public static class CulturePath
     }
 
     /// <summary>
-    /// Reads a first segment that names a supported culture only in another spelling (<c>/EN/tours</c>, <c>/%20en/tours</c>),
+    /// Reads a first segment that names a supported culture only in another form (<c>/EN/tours</c>, <c>/%20en/tours</c>, or a
+    /// regional name such as <c>/pt-BR/tours</c> when only <c>pt</c> is supported; see <see cref="SupportedCultures.Resolve(string?)" />),
     /// so the caller can redirect it to the canonical segment.
     /// </summary>
     /// <param name="path">The request path, relative to the path base.</param>
@@ -105,7 +106,7 @@ public static class CulturePath
         culture = null;
         remainder = default;
         if (!TrySplit(path, out var segment, out var rest)
-            || !supportedCultures.TryGet(segment, out var named)
+            || supportedCultures.Resolve(segment.Trim()) is not { } named
             || string.Equals(segment, named.Value, StringComparison.Ordinal))
         {
             return false;

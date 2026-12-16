@@ -1,0 +1,343 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "What this dashboard is for",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Purpose:** Trace search over sanitized spans (span events dropped, status descriptions cleared). Tempo here has no metrics generator, so views are searches, not rates.\n\n**Audience:** Developers investigating latency or failures.\n\n**Decision supported:** Which recent traces failed or were slow, so they can be opened for detail.\n"
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Recent error traces",
+      "description": "Traces containing a span with error status. Question: which requests failed?",
+      "datasource": {
+        "type": "tempo",
+        "uid": "Tempo"
+      },
+      "verify": "idle-ok",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "Tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ status = error }",
+          "limit": 20,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Slow traces",
+      "description": "Traces with a span longer than 2 seconds. Question: which requests were slow?",
+      "datasource": {
+        "type": "tempo",
+        "uid": "Tempo"
+      },
+      "verify": "idle-ok",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "Tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ duration > 2s }",
+          "limit": 20,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Event store spans",
+      "description": "Traces with PostgreSQL event-store append, load and checkpoint spans. Question: are event-store spans exported and correlated with requests?",
+      "datasource": {
+        "type": "tempo",
+        "uid": "Tempo"
+      },
+      "verify": "data",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "Tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ instrumentation:name = \"SharedKernel.EventSourcing.Npgsql\" && name =~ \"event_sourcing[.].*\" }",
+          "limit": 20,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Mediator spans",
+      "description": "Tempo mediator.send and command spans with duration in ns. Which commands dispatch slowly, throw, or cancel?",
+      "datasource": {
+        "type": "tempo",
+        "uid": "Tempo"
+      },
+      "verify": "data",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "time",
+                "name",
+                "duration",
+                "mediator.request.name",
+                "mediator.outcome"
+              ]
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "Tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ instrumentation:name = \"SharedKernel.Mediator\" && (name = \"mediator.send\" || span.sharedkernel.mediator.outcome != nil) } | select(name, span.sharedkernel.mediator.request.name, span.sharedkernel.mediator.outcome)",
+          "expr": "{ instrumentation:name = \"SharedKernel.Mediator\" && (name = \"mediator.send\" || span.sharedkernel.mediator.outcome != nil) } | select(name, span.sharedkernel.mediator.request.name, span.sharedkernel.mediator.outcome)",
+          "tableType": "spans",
+          "limit": 20,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Failed mediator results",
+      "description": "Tempo mediator.handle spans whose sharedkernel.mediator.result.status is a failed Result status (invalid, unauthorized, forbidden, not_found, conflict, error, critical_error or unavailable) with duration in ns. Which commands return a failed Result such as a not-found?",
+      "datasource": {
+        "type": "tempo",
+        "uid": "Tempo"
+      },
+      "verify": "data",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 50
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "time",
+                "name",
+                "duration"
+              ]
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "Tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ instrumentation:name = \"SharedKernel.Mediator\" && span.sharedkernel.mediator.result.status =~ \"invalid|unauthorized|forbidden|not_found|conflict|error|critical_error|unavailable\" } | select(name)",
+          "expr": "{ instrumentation:name = \"SharedKernel.Mediator\" && span.sharedkernel.mediator.result.status =~ \"invalid|unauthorized|forbidden|not_found|conflict|error|critical_error|unavailable\" } | select(name)",
+          "tableType": "spans",
+          "limit": 20,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Malware scan spans",
+      "description": "Find recent ClamAV scans by outcome and duration to distinguish a rejected upload from a scanner failure or delay.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "Tempo"
+      },
+      "verify": "idle-ok",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 59
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "time",
+                "name",
+                "duration",
+                "sharedkernel.malware_scan.outcome"
+              ]
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "Tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ instrumentation:name = \"SharedKernel.MalwareScanning.ClamAv\" } | select(name, span.sharedkernel.malware_scan.outcome)",
+          "expr": "{ instrumentation:name = \"SharedKernel.MalwareScanning.ClamAv\" } | select(name, span.sharedkernel.malware_scan.outcome)",
+          "tableType": "spans",
+          "limit": 20,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Object storage spans",
+      "description": "Find which S3-compatible object-store operations spent time in a trace by comparing fixed operation names and span durations.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "Tempo"
+      },
+      "verify": "idle-ok",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 59
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "time",
+                "name",
+                "duration"
+              ]
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "Tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ instrumentation:name = \"SharedKernel.ObjectStorage.S3\" } | select(name)",
+          "expr": "{ instrumentation:name = \"SharedKernel.ObjectStorage.S3\" } | select(name)",
+          "tableType": "spans",
+          "limit": 20,
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "tags": [
+    "traces",
+    "tempo"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Traces",
+  "uid": "traces",
+  "version": 1,
+  "weekStart": ""
+}

@@ -1,11 +1,8 @@
 #nullable enable
 SharedKernel.HttpCaching.AspNetCore.HttpCacheHeaders
-SharedKernel.HttpCaching.AspNetCore.HttpCacheCultures
 SharedKernel.HttpCaching.AspNetCore.RouteGroupBuilderHttpCacheExtensions
-static SharedKernel.HttpCaching.AspNetCore.HttpCacheCultures.NormalizeQueryAliases(Microsoft.AspNetCore.Http.HttpContext! httpContext, string! cultureQueryKey, string! languageQueryKey, string? invalidCultureValue = null) -> void
 static SharedKernel.HttpCaching.AspNetCore.HttpCacheHeaders.SetNoStore(Microsoft.AspNetCore.Http.HttpContext! httpContext) -> void
 static SharedKernel.HttpCaching.AspNetCore.HttpCacheHeaders.SetPublic(Microsoft.AspNetCore.Http.HttpContext! httpContext, System.TimeSpan maxAge, System.TimeSpan? staleWhileRevalidate = null) -> void
-static SharedKernel.HttpCaching.AspNetCore.HttpCacheCultures.Normalize(string? culture) -> string?
 static SharedKernel.HttpCaching.AspNetCore.RouteGroupBuilderHttpCacheExtensions.WithNoStoreResponses(this Microsoft.AspNetCore.Routing.RouteGroupBuilder! group) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
 SharedKernel.HttpCaching.AspNetCore.ApplicationBuilderHttpCacheExtensions
 static SharedKernel.HttpCaching.AspNetCore.ApplicationBuilderHttpCacheExtensions.UseDefaultPublicCaching(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, System.TimeSpan maxAge) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
@@ -36,3 +33,24 @@ SharedKernel.HttpCaching.AspNetCore.VersionedStylesheetExtensions
 static SharedKernel.HttpCaching.AspNetCore.VersionedStylesheetExtensions.MapVersionedStylesheet(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, System.Func<Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.ValueTask<(string! Css, string! Version)>>! snapshot) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 SharedKernel.HttpCaching.AspNetCore.VersionEntityTag
 static SharedKernel.HttpCaching.AspNetCore.VersionEntityTag.Format(long version) -> string!
+SharedKernel.HttpCaching.AspNetCore.HttpCacheCultures
+SharedKernel.HttpCaching.AspNetCore.HttpCacheCultures.HttpCacheCultures(System.Collections.Generic.IEnumerable<string!>! supportedCultures) -> void
+SharedKernel.HttpCaching.AspNetCore.HttpCacheCultures.Normalize(string? culture) -> string?
+SharedKernel.HttpCaching.AspNetCore.HttpCacheCultures.NormalizeQueryAliases(Microsoft.AspNetCore.Http.HttpContext! httpContext, string! cultureQueryKey, string? languageQueryKey = null, string? invalidCultureValue = null) -> void
+SharedKernel.HttpCaching.AspNetCore.ConditionalGet
+static SharedKernel.HttpCaching.AspNetCore.ConditionalGet.IsNotModified(Microsoft.AspNetCore.Http.HttpContext! httpContext, Microsoft.Net.Http.Headers.EntityTagHeaderValue! current) -> bool
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEviction
+static SharedKernel.HttpCaching.AspNetCore.OutputCacheEviction.TryEvictByTag(this Microsoft.AspNetCore.OutputCaching.IOutputCacheStore! store, string! tag) -> System.Threading.Tasks.ValueTask<SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult!>
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.Failure.get -> System.Exception?
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.OutputCacheEvictionResult(System.Exception? Failure) -> void
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.Succeeded.get -> bool
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.<Clone>$() -> SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult!
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.Deconstruct(out System.Exception? Failure) -> void
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.Equals(SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult? other) -> bool
+SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.Failure.init -> void
+override SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.Equals(object? obj) -> bool
+override SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.GetHashCode() -> int
+override SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.ToString() -> string!
+static SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.operator !=(SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult? left, SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult? right) -> bool
+static SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult.operator ==(SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult? left, SharedKernel.HttpCaching.AspNetCore.OutputCacheEvictionResult? right) -> bool

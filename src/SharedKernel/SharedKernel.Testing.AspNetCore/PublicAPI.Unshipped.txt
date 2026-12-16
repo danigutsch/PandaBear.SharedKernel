@@ -105,3 +105,18 @@ static SharedKernel.Testing.AspNetCore.PrerenderedComponentState.ShouldKeepServe
 static SharedKernel.Testing.AspNetCore.PrerenderedComponentState.ShouldKeepServerStateBelow(string! html, long limit) -> void
 static SharedKernel.Testing.AspNetCore.PrerenderedComponentState.WebAssemblyStateSize(string! html) -> int
 static SharedKernel.Testing.AspNetCore.WebApplicationTestHost.StartupFailure<TEntryPoint>(this Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<TEntryPoint!>! factory) -> System.Exception!
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.Aborted.get -> System.Threading.Tasks.Task!
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.BytesRead.get -> long
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.DisconnectObserved.get -> bool
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.Finished.get -> System.Threading.Tasks.Task!
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.LargestRequestedRead.get -> int
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.PathSuffix.get -> string!
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.RequestLifetimeProbe(string! pathSuffix) -> void
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.Started.get -> System.Threading.Tasks.Task!
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.StatusCode.get -> int
+SharedKernel.Testing.AspNetCore.RequestLifetimeProbe.WaitForBytes(long count) -> System.Threading.Tasks.Task!
+SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter
+SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.Configure(System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>! next) -> System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>!
+SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.RequestProbeStartupFilter(SharedKernel.Testing.AspNetCore.RequestLifetimeProbe! probe) -> void
+static SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Testing.AspNetCore.RequestLifetimeProbe! probe) -> void

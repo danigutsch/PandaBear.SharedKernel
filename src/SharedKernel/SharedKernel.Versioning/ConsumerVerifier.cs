@@ -302,19 +302,9 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
 
     private static void ValidateExemption(XDocument project, string name, string lockFile, string version)
     {
-        var declarations = project.Root?.Elements("PropertyGroup")
-            .SelectMany(static group => group.Elements("RestorePackagesWithLockFile")).ToArray();
-        if (declarations is not [var setting]
-            || setting.Parent?.Attribute("Condition") is not null
-            || setting.Attribute("Condition") is not null
-            || !string.Equals(setting.Value.Trim(), "false", StringComparison.OrdinalIgnoreCase))
+        if (LockFilePolicy.FindExemptionError(project, File.Exists(lockFile)) is { } error)
         {
-            throw new ArgumentException(name + " is listed in lockExemptProjects and must set RestorePackagesWithLockFile to false unconditionally in its project file.");
-        }
-
-        if (File.Exists(lockFile))
-        {
-            throw new ArgumentException(name + " is listed in lockExemptProjects and must not keep a packages.lock.json.");
+            throw new ArgumentException(name + " " + error);
         }
 
         ValidateExemptPackageDeclarations(project, name, version);

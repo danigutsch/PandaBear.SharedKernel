@@ -13,6 +13,8 @@ internal static class K6StartInfo
 
     private const string ContainerResults = "/results";
 
+    private const string ContainerLibrary = "/k6lib";
+
     /// <summary>The variables that local k6 keeps from the environment, which Windows needs to start a process.</summary>
     private static readonly string[] PlatformVariables = ["PATHEXT", "SystemRoot", "WINDIR"];
 
@@ -31,13 +33,27 @@ internal static class K6StartInfo
             }
         }
 
+        // The secrets reach k6 as the only variables of its environment, and k6 hands them to the script because of
+        // --include-system-env-vars (see AddK6Arguments). No secret value is ever an argument.
+        foreach (var secret in run.Secrets)
+        {
+            startInfo.Environment[secret.Key] = secret.Value;
+        }
+
         AddK6Arguments(startInfo, Path.Combine(run.RunDirectory, SummaryFile), run, run.ScriptPath);
         return startInfo;
     }
 
-    /// <summary>Starts k6 in the container named <paramref name="name"/>, with the scripts read-only and the run directory writable.</summary>
+    /// <summary>
+    /// Starts k6 in the container named <paramref name="name"/>, with the scripts and the helper library (<c>/k6lib</c>) read-only and
+    /// the run directory writable.
+    /// </summary>
+    /// <param name="run">The prepared run.</param>
+    /// <param name="container">The engine and image.</param>
+    /// <param name="name">The container name.</param>
+    /// <param name="secretFile">The env file that holds the run's secrets, or <see langword="null"/> when there are none.</param>
     /// <exception cref="InvalidOperationException">A mounted path contains <c>,</c> or <c>"</c>.</exception>
-    public static ProcessStartInfo Container(LoadGeneratorRun run, LoadTestContainer container, string name)
+    public static ProcessStartInfo Container(LoadGeneratorRun run, LoadTestContainer container, string name, string? secretFile = null)
     {
         var startInfo = new ProcessStartInfo(run.Executable) { UseShellExecute = false, WorkingDirectory = run.Root };
         ProcessEnvironment.RemoveForgeTokens(startInfo);
@@ -57,6 +73,16 @@ internal static class K6StartInfo
         startInfo.ArgumentList.Add("type=bind,source=" + MountSource(run.ScriptDirectory) + ",target=" + ContainerScripts + ",readonly");
         startInfo.ArgumentList.Add("--mount");
         startInfo.ArgumentList.Add("type=bind,source=" + MountSource(run.RunDirectory) + ",target=" + ContainerResults);
+        startInfo.ArgumentList.Add("--mount");
+        startInfo.ArgumentList.Add("type=bind,source=" + MountSource(K6Library.Materialize()) + ",target=" + ContainerLibrary + ",readonly");
+
+        // The engine client reads the env file, so the argument list names the file and never holds a secret.
+        if (secretFile is not null)
+        {
+            startInfo.ArgumentList.Add("--env-file");
+            startInfo.ArgumentList.Add(secretFile);
+        }
+
         startInfo.ArgumentList.Add("-w");
         startInfo.ArgumentList.Add(ContainerScripts);
         startInfo.ArgumentList.Add(container.Image);
@@ -89,6 +115,13 @@ internal static class K6StartInfo
         startInfo.ArgumentList.Add("--no-usage-report");
         startInfo.ArgumentList.Add("--summary-export");
         startInfo.ArgumentList.Add(summary);
+        if (run.Secrets.Count > 0)
+        {
+            // k6 reads the secrets from its process environment. Local k6 starts with only the platform variables and the
+            // secrets, and the container carries only its own variables and the secrets, so this exposes nothing else.
+            startInfo.ArgumentList.Add("--include-system-env-vars");
+        }
+
         foreach (var variable in run.Variables)
         {
             startInfo.ArgumentList.Add("-e");

@@ -15,3 +15,38 @@ SharedKernel.Aspire.Hosting.RedisContainerImageTags
 static Aspire.Hosting.AppHostHealthCheckExtensions.WithHttpHealthCheckInAppHostEnvironment<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder, string! path = "/health", bool onlyInDevelopment = false) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
 static Aspire.Hosting.GeneratedSecretExtensions.AddGeneratedSecret(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name, int minLength = 32) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>!
 static Aspire.Hosting.SelfOriginExtensions.WithSelfOrigin<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder, string! environmentVariable, string? endpointName = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+Aspire.Hosting.DotnetProjectReleasePublishingExtensions
+Aspire.Hosting.GeneratedProtectionMaterialExtensions
+Aspire.Hosting.GeneratedProtectionMaterialOptions
+Aspire.Hosting.GeneratedProtectionMaterialOptions.AdditionalSettings.get -> System.Collections.Generic.IDictionary<string!, string!>!
+Aspire.Hosting.GeneratedProtectionMaterialOptions.ApplicationDirectoryName.get -> string!
+Aspire.Hosting.GeneratedProtectionMaterialOptions.ApplicationDirectoryName.set -> void
+Aspire.Hosting.GeneratedProtectionMaterialOptions.CertificateSubject.get -> string!
+Aspire.Hosting.GeneratedProtectionMaterialOptions.CertificateSubject.set -> void
+Aspire.Hosting.GeneratedProtectionMaterialOptions.ConfigurationSection.get -> string!
+Aspire.Hosting.GeneratedProtectionMaterialOptions.ConfigurationSection.set -> void
+Aspire.Hosting.GeneratedProtectionMaterialOptions.DirectoryName.get -> string!
+Aspire.Hosting.GeneratedProtectionMaterialOptions.DirectoryName.set -> void
+Aspire.Hosting.GeneratedProtectionMaterialOptions.GeneratedProtectionMaterialOptions() -> void
+Aspire.Hosting.GeneratedProtectionMaterialOptions.ProtectionSection.get -> string!
+Aspire.Hosting.GeneratedProtectionMaterialOptions.ProtectionSection.set -> void
+Aspire.Hosting.HttpMaintenanceAppHostExtensions
+Aspire.Hosting.ReleasePublishingOptions
+Aspire.Hosting.ReleasePublishingOptions.DeploymentVersionKey.get -> string!
+Aspire.Hosting.ReleasePublishingOptions.DeploymentVersionKey.set -> void
+Aspire.Hosting.ReleasePublishingOptions.DeploymentVersionVariable.get -> string!
+Aspire.Hosting.ReleasePublishingOptions.DeploymentVersionVariable.set -> void
+Aspire.Hosting.ReleasePublishingOptions.ImageTagKey.get -> string!
+Aspire.Hosting.ReleasePublishingOptions.ImageTagKey.set -> void
+Aspire.Hosting.ReleasePublishingOptions.RegistryKey.get -> string!
+Aspire.Hosting.ReleasePublishingOptions.RegistryKey.set -> void
+Aspire.Hosting.ReleasePublishingOptions.ReleasePublishingOptions() -> void
+Aspire.Hosting.ReleasePublishingOptions.SourceRevisionKey.get -> string!
+Aspire.Hosting.ReleasePublishingOptions.SourceRevisionKey.set -> void
+Aspire.Hosting.ReleasePublishingOptions.SourceRevisionVariable.get -> string!
+Aspire.Hosting.ReleasePublishingOptions.SourceRevisionVariable.set -> void
+static Aspire.Hosting.DotnetProjectReleasePublishingExtensions.WithReleasePublishing(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! project, System.Action<Aspire.Hosting.ReleasePublishingOptions!>? configure = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Aspire.Hosting.GeneratedProtectionMaterialExtensions.WithGeneratedProtectionMaterial<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder, System.Action<Aspire.Hosting.GeneratedProtectionMaterialOptions!>! configure) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Aspire.Hosting.HttpMaintenanceAppHostExtensions.RunsInHttpMaintenance(this Aspire.Hosting.IDistributedApplicationBuilder! builder) -> bool
+static Aspire.Hosting.HttpMaintenanceAppHostExtensions.WaitForHttpDependency<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.IResource!>! dependency) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Aspire.Hosting.HttpMaintenanceAppHostExtensions.WithHttpMaintenanceWhenConfigured<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!

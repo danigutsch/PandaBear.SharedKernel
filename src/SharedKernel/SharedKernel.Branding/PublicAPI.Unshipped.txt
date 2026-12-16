@@ -44,3 +44,394 @@ SharedKernel.Branding.BrandingSettingsDto.BrandingSettingsDto() -> void
 SharedKernel.Branding.IBrandingApiClient.GetPublicSettings(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.BrandingSettingsDto!>!
 SharedKernel.Branding.IBrandingSettingsStore.GetSettings(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.BrandingSettings?>!
 SharedKernel.Branding.IBrandingSettingsStore.SaveSettings(SharedKernel.Branding.BrandingSettings! settings, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Branding.BrandingEntityTags
+SharedKernel.Branding.BrandingLogo
+SharedKernel.Branding.BrandingLogo.<Clone>$() -> SharedKernel.Branding.BrandingLogo!
+SharedKernel.Branding.BrandingLogo.Content.get -> System.ReadOnlyMemory<byte>
+SharedKernel.Branding.BrandingLogo.ContentType.get -> string!
+SharedKernel.Branding.BrandingLogo.Equals(SharedKernel.Branding.BrandingLogo? other) -> bool
+SharedKernel.Branding.BrandingLogo.Sha256.get -> string!
+SharedKernel.Branding.BrandingLogoLimits
+SharedKernel.Branding.BrandingLogoPath
+SharedKernel.Branding.BrandingManagementClient
+SharedKernel.Branding.BrandingManagementDocument
+const SharedKernel.Branding.BrandingLogo.EncodedContentType = "image/webp" -> string!
+const SharedKernel.Branding.BrandingLogoLimits.MaxEncodedBytes = 40960 -> int
+const SharedKernel.Branding.BrandingLogoPath.HashLength = 64 -> int
+const SharedKernel.Branding.BrandingLogoPath.HashParameter = "sha256" -> string!
+const SharedKernel.Branding.BrandingLogoPath.Segment = "logo" -> string!
+override SharedKernel.Branding.BrandingLogo.Equals(object? obj) -> bool
+override SharedKernel.Branding.BrandingLogo.GetHashCode() -> int
+override SharedKernel.Branding.BrandingLogo.ToString() -> string!
+static SharedKernel.Branding.BrandingLogoPath.For(string! sha256) -> string!
+static SharedKernel.Branding.BrandingLogoPath.IsContentAddress(string? value) -> bool
+static SharedKernel.Branding.BrandingLogoPath.ManagementTemplate.get -> string!
+static SharedKernel.Branding.BrandingLogoPath.Template.get -> string!
+SharedKernel.Branding.BrandingManagementClient.BrandingManagementClient(System.Net.Http.HttpClient! httpClient) -> void
+SharedKernel.Branding.BrandingManagementClient.GetSettings(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Branding.BrandingManagementDocument!>!>!
+SharedKernel.Branding.BrandingManagementClient.RemoveLogo(string! entityTag, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Branding.BrandingManagementSettingsDto!>!>!
+SharedKernel.Branding.BrandingManagementClient.SaveSettings(SharedKernel.Branding.BrandingSettingsDto! request, string! entityTag, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Branding.BrandingManagementSettingsDto!>!>!
+SharedKernel.Branding.BrandingManagementClient.UploadLogo(System.IO.Stream! content, string! contentType, string! entityTag, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Branding.BrandingManagementSettingsDto!>!>!
+SharedKernel.Branding.BrandingManagementDocument.<Clone>$() -> SharedKernel.Branding.BrandingManagementDocument!
+SharedKernel.Branding.BrandingManagementDocument.BrandingManagementDocument(SharedKernel.Branding.BrandingManagementSettingsDto! Settings, string! EntityTag) -> void
+SharedKernel.Branding.BrandingManagementDocument.Deconstruct(out SharedKernel.Branding.BrandingManagementSettingsDto! Settings, out string! EntityTag) -> void
+SharedKernel.Branding.BrandingManagementDocument.EntityTag.get -> string!
+SharedKernel.Branding.BrandingManagementDocument.EntityTag.init -> void
+SharedKernel.Branding.BrandingManagementDocument.Equals(SharedKernel.Branding.BrandingManagementDocument? other) -> bool
+SharedKernel.Branding.BrandingManagementDocument.Settings.get -> SharedKernel.Branding.BrandingManagementSettingsDto!
+SharedKernel.Branding.BrandingManagementDocument.Settings.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto
+SharedKernel.Branding.BrandingManagementSettingsDto.AccentColor.get -> string!
+SharedKernel.Branding.BrandingManagementSettingsDto.AccentColor.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.BackgroundColor.get -> string!
+SharedKernel.Branding.BrandingManagementSettingsDto.BackgroundColor.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.BodyFontFamily.get -> string!
+SharedKernel.Branding.BrandingManagementSettingsDto.BodyFontFamily.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.BrandName.get -> string!
+SharedKernel.Branding.BrandingManagementSettingsDto.BrandName.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.BrandingManagementSettingsDto() -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.HeadingFontFamily.get -> string!
+SharedKernel.Branding.BrandingManagementSettingsDto.HeadingFontFamily.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.LogoUri.get -> System.Uri?
+SharedKernel.Branding.BrandingManagementSettingsDto.LogoUri.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.PrimaryColor.get -> string!
+SharedKernel.Branding.BrandingManagementSettingsDto.PrimaryColor.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.SourceEpoch.get -> System.Guid
+SharedKernel.Branding.BrandingManagementSettingsDto.SourceEpoch.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.SourceRevision.get -> long
+SharedKernel.Branding.BrandingManagementSettingsDto.SourceRevision.init -> void
+SharedKernel.Branding.BrandingManagementSettingsDto.TextColor.get -> string!
+SharedKernel.Branding.BrandingManagementSettingsDto.TextColor.init -> void
+SharedKernel.Branding.BrandingReseedPublication
+SharedKernel.Branding.BrandingReseedPublication.<Clone>$() -> SharedKernel.Branding.BrandingReseedPublication!
+SharedKernel.Branding.BrandingReseedPublication.BrandingReseedPublication(System.Guid EventId, System.Guid SourceEpoch, long SourceRevision) -> void
+SharedKernel.Branding.BrandingReseedPublication.Deconstruct(out System.Guid EventId, out System.Guid SourceEpoch, out long SourceRevision) -> void
+SharedKernel.Branding.BrandingReseedPublication.Equals(SharedKernel.Branding.BrandingReseedPublication? other) -> bool
+SharedKernel.Branding.BrandingReseedPublication.EventId.get -> System.Guid
+SharedKernel.Branding.BrandingReseedPublication.EventId.init -> void
+SharedKernel.Branding.BrandingReseedPublication.SourceEpoch.get -> System.Guid
+SharedKernel.Branding.BrandingReseedPublication.SourceEpoch.init -> void
+SharedKernel.Branding.BrandingReseedPublication.SourceRevision.get -> long
+SharedKernel.Branding.BrandingReseedPublication.SourceRevision.init -> void
+SharedKernel.Branding.BrandingRevisionConflictException
+SharedKernel.Branding.BrandingRevisionConflictException.BrandingRevisionConflictException() -> void
+SharedKernel.Branding.BrandingRevisionConflictException.BrandingRevisionConflictException(string! message) -> void
+SharedKernel.Branding.BrandingRevisionConflictException.BrandingRevisionConflictException(string! message, System.Exception! innerException) -> void
+SharedKernel.Branding.BrandingSettingsSnapshot
+SharedKernel.Branding.BrandingSettingsSnapshot.<Clone>$() -> SharedKernel.Branding.BrandingSettingsSnapshot!
+SharedKernel.Branding.BrandingSettingsSnapshot.BrandingSettingsSnapshot(SharedKernel.Branding.BrandingSettings! Settings, System.Guid SourceEpoch, long SourceRevision) -> void
+SharedKernel.Branding.BrandingSettingsSnapshot.Deconstruct(out SharedKernel.Branding.BrandingSettings! Settings, out System.Guid SourceEpoch, out long SourceRevision) -> void
+SharedKernel.Branding.BrandingSettingsSnapshot.Equals(SharedKernel.Branding.BrandingSettingsSnapshot? other) -> bool
+SharedKernel.Branding.BrandingSettingsSnapshot.Settings.get -> SharedKernel.Branding.BrandingSettings!
+SharedKernel.Branding.BrandingSettingsSnapshot.Settings.init -> void
+SharedKernel.Branding.BrandingSettingsSnapshot.SourceEpoch.get -> System.Guid
+SharedKernel.Branding.BrandingSettingsSnapshot.SourceEpoch.init -> void
+SharedKernel.Branding.BrandingSettingsSnapshot.SourceRevision.get -> long
+SharedKernel.Branding.BrandingSettingsSnapshot.SourceRevision.init -> void
+SharedKernel.Branding.IBrandingLogoIntake
+SharedKernel.Branding.IBrandingLogoIntake.Process(System.IO.Stream! content, string? declaredContentType, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.Results.Result<SharedKernel.Branding.BrandingLogo!>>
+SharedKernel.Branding.IBrandingManagementClient
+SharedKernel.Branding.IBrandingManagementClient.GetSettings(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Branding.BrandingManagementDocument!>!>!
+SharedKernel.Branding.IBrandingManagementClient.RemoveLogo(string! entityTag, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Branding.BrandingManagementSettingsDto!>!>!
+SharedKernel.Branding.IBrandingManagementClient.SaveSettings(SharedKernel.Branding.BrandingSettingsDto! request, string! entityTag, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Branding.BrandingManagementSettingsDto!>!>!
+SharedKernel.Branding.IBrandingManagementClient.UploadLogo(System.IO.Stream! content, string! contentType, string! entityTag, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.HttpClients.HttpOutcome<SharedKernel.Branding.BrandingManagementSettingsDto!>!>!
+SharedKernel.Branding.IBrandingSettingsRevisionStore
+SharedKernel.Branding.IBrandingSettingsRevisionStore.GetCurrent(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.BrandingSettingsSnapshot?>!
+SharedKernel.Branding.IBrandingSettingsRevisionStore.GetLogo(string! sha256, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.BrandingLogo?>!
+SharedKernel.Branding.IBrandingSettingsRevisionStore.ReplaceLogoIfMatch(SharedKernel.Branding.BrandingLogo? logo, System.Func<SharedKernel.Branding.BrandingSettingsSnapshot?, bool>! precondition, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.BrandingSettingsSnapshot?>!
+SharedKernel.Branding.IBrandingSettingsRevisionStore.SaveIfMatch(SharedKernel.Branding.BrandingSettings! settings, System.Func<SharedKernel.Branding.BrandingSettingsSnapshot?, bool>! precondition, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.BrandingSettingsSnapshot?>!
+SharedKernel.Branding.IBrandingSourceRecovery
+SharedKernel.Branding.IBrandingSourceRecovery.RepublishCurrent(string! reason, string! incidentReference, string! actor, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.BrandingReseedPublication!>!
+SharedKernel.Branding.IBrandingSourceRecovery.RotateEpoch(string! reason, string! incidentReference, string! actor, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.BrandingReseedPublication!>!
+SharedKernel.Branding.IntegrationEvents.BrandingEventJson
+SharedKernel.Branding.IntegrationEvents.BrandingEventLimits
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.<Clone>$() -> SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent!
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.AccentColor.get -> string!
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.AccentColor.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.BackgroundColor.get -> string!
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.BackgroundColor.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.BodyFontFamily.get -> string!
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.BodyFontFamily.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.BrandName.get -> string!
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.BrandName.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.BrandingSettingsChangedIntegrationEvent(System.Guid EventId, System.DateTimeOffset OccurredAt, System.Guid SourceEpoch, long SourceRevision, string! BrandName, string! PrimaryColor, string! AccentColor, string! BackgroundColor, string! TextColor, string! HeadingFontFamily, string! BodyFontFamily, System.Uri? LogoUri, string? LogoSha256 = null, string? LogoContentType = null, System.ReadOnlyMemory<byte>? LogoContent = null) -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.Deconstruct(out System.Guid EventId, out System.DateTimeOffset OccurredAt, out System.Guid SourceEpoch, out long SourceRevision, out string! BrandName, out string! PrimaryColor, out string! AccentColor, out string! BackgroundColor, out string! TextColor, out string! HeadingFontFamily, out string! BodyFontFamily, out System.Uri? LogoUri, out string? LogoSha256, out string? LogoContentType, out System.ReadOnlyMemory<byte>? LogoContent) -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.Equals(SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent? other) -> bool
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.EventId.get -> System.Guid
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.EventId.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.HeadingFontFamily.get -> string!
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.HeadingFontFamily.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.LogoContent.get -> System.ReadOnlyMemory<byte>?
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.LogoContent.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.LogoContentType.get -> string?
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.LogoContentType.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.LogoSha256.get -> string?
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.LogoSha256.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.LogoUri.get -> System.Uri?
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.LogoUri.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.OccurredAt.get -> System.DateTimeOffset
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.OccurredAt.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.PrimaryColor.get -> string!
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.PrimaryColor.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.SourceEpoch.get -> System.Guid
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.SourceEpoch.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.SourceRevision.get -> long
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.SourceRevision.init -> void
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.TextColor.get -> string!
+SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.TextColor.init -> void
+SharedKernel.Branding.Projection.BrandingInboxEntry
+SharedKernel.Branding.Projection.BrandingInboxEntry.<Clone>$() -> SharedKernel.Branding.Projection.BrandingInboxEntry!
+SharedKernel.Branding.Projection.BrandingInboxEntry.BrandingInboxEntry(System.Guid EventId, System.Guid SourceEpoch, long SourceRevision, SharedKernel.Branding.Projection.BrandingInboxOutcome Outcome, string? ReasonCode, System.DateTimeOffset ProcessedAt) -> void
+SharedKernel.Branding.Projection.BrandingInboxEntry.Deconstruct(out System.Guid EventId, out System.Guid SourceEpoch, out long SourceRevision, out SharedKernel.Branding.Projection.BrandingInboxOutcome Outcome, out string? ReasonCode, out System.DateTimeOffset ProcessedAt) -> void
+SharedKernel.Branding.Projection.BrandingInboxEntry.Equals(SharedKernel.Branding.Projection.BrandingInboxEntry? other) -> bool
+SharedKernel.Branding.Projection.BrandingInboxEntry.EventId.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingInboxEntry.EventId.init -> void
+SharedKernel.Branding.Projection.BrandingInboxEntry.Outcome.get -> SharedKernel.Branding.Projection.BrandingInboxOutcome
+SharedKernel.Branding.Projection.BrandingInboxEntry.Outcome.init -> void
+SharedKernel.Branding.Projection.BrandingInboxEntry.ProcessedAt.get -> System.DateTimeOffset
+SharedKernel.Branding.Projection.BrandingInboxEntry.ProcessedAt.init -> void
+SharedKernel.Branding.Projection.BrandingInboxEntry.ReasonCode.get -> string?
+SharedKernel.Branding.Projection.BrandingInboxEntry.ReasonCode.init -> void
+SharedKernel.Branding.Projection.BrandingInboxEntry.SourceEpoch.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingInboxEntry.SourceEpoch.init -> void
+SharedKernel.Branding.Projection.BrandingInboxEntry.SourceRevision.get -> long
+SharedKernel.Branding.Projection.BrandingInboxEntry.SourceRevision.init -> void
+SharedKernel.Branding.Projection.BrandingInboxOutcome
+SharedKernel.Branding.Projection.BrandingInboxOutcome.Applied = 0 -> SharedKernel.Branding.Projection.BrandingInboxOutcome
+SharedKernel.Branding.Projection.BrandingInboxOutcome.Rejected = 2 -> SharedKernel.Branding.Projection.BrandingInboxOutcome
+SharedKernel.Branding.Projection.BrandingInboxOutcome.Stale = 1 -> SharedKernel.Branding.Projection.BrandingInboxOutcome
+SharedKernel.Branding.Projection.BrandingProjectionApplier
+SharedKernel.Branding.Projection.BrandingProjectionApplier.Apply(SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent! integrationEvent, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Branding.Projection.BrandingProjectionApplier.BrandingProjectionApplier(SharedKernel.Branding.Projection.IBrandingProjectionStore! store, System.TimeProvider! timeProvider) -> void
+SharedKernel.Branding.Projection.BrandingProjectionDecision
+SharedKernel.Branding.Projection.BrandingProjectionDecision.AlreadyApplied = 1 -> SharedKernel.Branding.Projection.BrandingProjectionDecision
+SharedKernel.Branding.Projection.BrandingProjectionDecision.Apply = 0 -> SharedKernel.Branding.Projection.BrandingProjectionDecision
+SharedKernel.Branding.Projection.BrandingProjectionDecision.EpochMismatch = 4 -> SharedKernel.Branding.Projection.BrandingProjectionDecision
+SharedKernel.Branding.Projection.BrandingProjectionDecision.InvalidEnvelope = 5 -> SharedKernel.Branding.Projection.BrandingProjectionDecision
+SharedKernel.Branding.Projection.BrandingProjectionDecision.InvalidLogo = 6 -> SharedKernel.Branding.Projection.BrandingProjectionDecision
+SharedKernel.Branding.Projection.BrandingProjectionDecision.RevisionConflict = 3 -> SharedKernel.Branding.Projection.BrandingProjectionDecision
+SharedKernel.Branding.Projection.BrandingProjectionDecision.Stale = 2 -> SharedKernel.Branding.Projection.BrandingProjectionDecision
+SharedKernel.Branding.Projection.BrandingProjectionDependencyInjection
+SharedKernel.Branding.Projection.BrandingProjectionLogo
+SharedKernel.Branding.Projection.BrandingProjectionLogo.<Clone>$() -> SharedKernel.Branding.Projection.BrandingProjectionLogo!
+SharedKernel.Branding.Projection.BrandingProjectionLogo.BrandingProjectionLogo(string! Sha256, string! ContentType, System.ReadOnlyMemory<byte> Content) -> void
+SharedKernel.Branding.Projection.BrandingProjectionLogo.Content.get -> System.ReadOnlyMemory<byte>
+SharedKernel.Branding.Projection.BrandingProjectionLogo.Content.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionLogo.ContentType.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionLogo.ContentType.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionLogo.Deconstruct(out string! Sha256, out string! ContentType, out System.ReadOnlyMemory<byte> Content) -> void
+SharedKernel.Branding.Projection.BrandingProjectionLogo.Equals(SharedKernel.Branding.Projection.BrandingProjectionLogo? other) -> bool
+SharedKernel.Branding.Projection.BrandingProjectionLogo.Sha256.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionLogo.Sha256.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecoveringException
+SharedKernel.Branding.Projection.BrandingProjectionRecoveringException.BrandingProjectionRecoveringException() -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecoveringException.BrandingProjectionRecoveringException(string! message) -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecoveringException.BrandingProjectionRecoveringException(string! message, System.Exception! innerException) -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecovery
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.<Clone>$() -> SharedKernel.Branding.Projection.BrandingProjectionRecovery!
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Authorization.get -> SharedKernel.Branding.Projection.BrandingReseedAuthorization?
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Authorization.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Authorize(SharedKernel.Branding.Projection.BrandingReseedAuthorization! authorization) -> SharedKernel.Branding.Projection.BrandingProjectionRecovery!
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.BrandingProjectionRecovery(SharedKernel.Branding.Projection.BrandingProjectionStatus Status, string? Reason, System.DateTimeOffset? Since, SharedKernel.Branding.Projection.BrandingReseedAuthorization? Authorization) -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Deconstruct(out SharedKernel.Branding.Projection.BrandingProjectionStatus Status, out string? Reason, out System.DateTimeOffset? Since, out SharedKernel.Branding.Projection.BrandingReseedAuthorization? Authorization) -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Equals(SharedKernel.Branding.Projection.BrandingProjectionRecovery? other) -> bool
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.IsReady.get -> bool
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Reason.get -> string?
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Reason.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Since.get -> System.DateTimeOffset?
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Since.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Status.get -> SharedKernel.Branding.Projection.BrandingProjectionStatus
+SharedKernel.Branding.Projection.BrandingProjectionRecovery.Status.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionRecoveryService
+SharedKernel.Branding.Projection.BrandingProjectionRecoveryService.AuthorizeReseed(SharedKernel.Branding.Projection.BrandingReseedRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Branding.Projection.BrandingProjectionRecoveryService.Begin(string! reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Branding.Projection.BrandingProjectionRecoveryService.BrandingProjectionRecoveryService(SharedKernel.Branding.Projection.IBrandingProjectionStore! store, System.TimeProvider! timeProvider) -> void
+SharedKernel.Branding.Projection.BrandingProjectionRules
+SharedKernel.Branding.Projection.BrandingProjectionState
+SharedKernel.Branding.Projection.BrandingProjectionState.<Clone>$() -> SharedKernel.Branding.Projection.BrandingProjectionState!
+SharedKernel.Branding.Projection.BrandingProjectionState.AccentColor.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionState.AccentColor.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.BackgroundColor.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionState.BackgroundColor.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.BodyFontFamily.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionState.BodyFontFamily.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.BrandName.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionState.BrandName.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.BrandingProjectionState(System.Guid SourceEpoch, long SourceRevision, string! BrandName, string! PrimaryColor, string! AccentColor, string! BackgroundColor, string! TextColor, string! HeadingFontFamily, string! BodyFontFamily, System.Uri? LogoUri, SharedKernel.Branding.Projection.BrandingProjectionLogo? Logo = null) -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.Deconstruct(out System.Guid SourceEpoch, out long SourceRevision, out string! BrandName, out string! PrimaryColor, out string! AccentColor, out string! BackgroundColor, out string! TextColor, out string! HeadingFontFamily, out string! BodyFontFamily, out System.Uri? LogoUri, out SharedKernel.Branding.Projection.BrandingProjectionLogo? Logo) -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.Equals(SharedKernel.Branding.Projection.BrandingProjectionState? other) -> bool
+SharedKernel.Branding.Projection.BrandingProjectionState.HeadingFontFamily.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionState.HeadingFontFamily.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.Logo.get -> SharedKernel.Branding.Projection.BrandingProjectionLogo?
+SharedKernel.Branding.Projection.BrandingProjectionState.Logo.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.LogoUri.get -> System.Uri?
+SharedKernel.Branding.Projection.BrandingProjectionState.LogoUri.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.PrimaryColor.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionState.PrimaryColor.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.SourceEpoch.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingProjectionState.SourceEpoch.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.SourceRevision.get -> long
+SharedKernel.Branding.Projection.BrandingProjectionState.SourceRevision.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionState.TextColor.get -> string!
+SharedKernel.Branding.Projection.BrandingProjectionState.TextColor.init -> void
+SharedKernel.Branding.Projection.BrandingProjectionStatus
+SharedKernel.Branding.Projection.BrandingProjectionStatus.Ready = 0 -> SharedKernel.Branding.Projection.BrandingProjectionStatus
+SharedKernel.Branding.Projection.BrandingProjectionStatus.Recovering = 1 -> SharedKernel.Branding.Projection.BrandingProjectionStatus
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.<Clone>$() -> SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry!
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Actor.get -> string!
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Actor.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.BrandingRecoveryAuditEntry(System.Guid Id, SharedKernel.Branding.Projection.BrandingRecoveryAuditKind Kind, System.Guid? OldEpoch, long? OldRevision, System.Guid NewEpoch, long NewRevision, System.Guid EventId, string! Reason, string! IncidentReference, string! Actor, System.DateTimeOffset RecordedAt) -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Deconstruct(out System.Guid Id, out SharedKernel.Branding.Projection.BrandingRecoveryAuditKind Kind, out System.Guid? OldEpoch, out long? OldRevision, out System.Guid NewEpoch, out long NewRevision, out System.Guid EventId, out string! Reason, out string! IncidentReference, out string! Actor, out System.DateTimeOffset RecordedAt) -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Equals(SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry? other) -> bool
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.EventId.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.EventId.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Id.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Id.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.IncidentReference.get -> string!
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.IncidentReference.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Kind.get -> SharedKernel.Branding.Projection.BrandingRecoveryAuditKind
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Kind.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.NewEpoch.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.NewEpoch.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.NewRevision.get -> long
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.NewRevision.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.OldEpoch.get -> System.Guid?
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.OldEpoch.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.OldRevision.get -> long?
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.OldRevision.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Reason.get -> string!
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Reason.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.RecordedAt.get -> System.DateTimeOffset
+SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.RecordedAt.init -> void
+SharedKernel.Branding.Projection.BrandingRecoveryAuditKind
+SharedKernel.Branding.Projection.BrandingRecoveryAuditKind.EpochTransition = 1 -> SharedKernel.Branding.Projection.BrandingRecoveryAuditKind
+SharedKernel.Branding.Projection.BrandingRecoveryAuditKind.SameEpochReseed = 0 -> SharedKernel.Branding.Projection.BrandingRecoveryAuditKind
+SharedKernel.Branding.Projection.BrandingReseedAuthorization
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.<Clone>$() -> SharedKernel.Branding.Projection.BrandingReseedAuthorization!
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.AuthorizedAt.get -> System.DateTimeOffset
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.AuthorizedAt.init -> void
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.AuthorizedBy.get -> string!
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.AuthorizedBy.init -> void
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.BrandingReseedAuthorization(System.Guid EventId, System.Guid TargetEpoch, long TargetRevision, string! Reason, string! IncidentReference, string! AuthorizedBy, System.DateTimeOffset AuthorizedAt) -> void
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.Deconstruct(out System.Guid EventId, out System.Guid TargetEpoch, out long TargetRevision, out string! Reason, out string! IncidentReference, out string! AuthorizedBy, out System.DateTimeOffset AuthorizedAt) -> void
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.Equals(SharedKernel.Branding.Projection.BrandingReseedAuthorization? other) -> bool
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.EventId.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.EventId.init -> void
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.IncidentReference.get -> string!
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.IncidentReference.init -> void
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.Matches(System.Guid eventId, System.Guid sourceEpoch, long sourceRevision) -> bool
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.Reason.get -> string!
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.Reason.init -> void
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.TargetEpoch.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.TargetEpoch.init -> void
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.TargetRevision.get -> long
+SharedKernel.Branding.Projection.BrandingReseedAuthorization.TargetRevision.init -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest
+SharedKernel.Branding.Projection.BrandingReseedRequest.<Clone>$() -> SharedKernel.Branding.Projection.BrandingReseedRequest!
+SharedKernel.Branding.Projection.BrandingReseedRequest.Actor.get -> string!
+SharedKernel.Branding.Projection.BrandingReseedRequest.Actor.init -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.BrandingReseedRequest(System.Guid? ExpectedEpoch, long? ExpectedRevision, System.Guid EventId, System.Guid TargetEpoch, long TargetRevision, string! Reason, string! IncidentReference, string! Actor) -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.Deconstruct(out System.Guid? ExpectedEpoch, out long? ExpectedRevision, out System.Guid EventId, out System.Guid TargetEpoch, out long TargetRevision, out string! Reason, out string! IncidentReference, out string! Actor) -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.Equals(SharedKernel.Branding.Projection.BrandingReseedRequest? other) -> bool
+SharedKernel.Branding.Projection.BrandingReseedRequest.EventId.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingReseedRequest.EventId.init -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.ExpectedEpoch.get -> System.Guid?
+SharedKernel.Branding.Projection.BrandingReseedRequest.ExpectedEpoch.init -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.ExpectedRevision.get -> long?
+SharedKernel.Branding.Projection.BrandingReseedRequest.ExpectedRevision.init -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.IncidentReference.get -> string!
+SharedKernel.Branding.Projection.BrandingReseedRequest.IncidentReference.init -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.Reason.get -> string!
+SharedKernel.Branding.Projection.BrandingReseedRequest.Reason.init -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.TargetEpoch.get -> System.Guid
+SharedKernel.Branding.Projection.BrandingReseedRequest.TargetEpoch.init -> void
+SharedKernel.Branding.Projection.BrandingReseedRequest.TargetRevision.get -> long
+SharedKernel.Branding.Projection.BrandingReseedRequest.TargetRevision.init -> void
+SharedKernel.Branding.Projection.IBrandingProjectionStore
+SharedKernel.Branding.Projection.IBrandingProjectionStore.AppendAudit(SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry! entry) -> void
+SharedKernel.Branding.Projection.IBrandingProjectionStore.GetCurrent(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.Projection.BrandingProjectionState?>!
+SharedKernel.Branding.Projection.IBrandingProjectionStore.GetRecovery(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Branding.Projection.BrandingProjectionRecovery!>!
+SharedKernel.Branding.Projection.IBrandingProjectionStore.IsRetiredEpoch(System.Guid sourceEpoch, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Branding.Projection.IBrandingProjectionStore.Record(SharedKernel.Branding.Projection.BrandingInboxEntry! entry) -> void
+SharedKernel.Branding.Projection.IBrandingProjectionStore.Replace(SharedKernel.Branding.Projection.BrandingProjectionState! state) -> void
+SharedKernel.Branding.Projection.IBrandingProjectionStore.Save(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Branding.Projection.IBrandingProjectionStore.SetRecovery(SharedKernel.Branding.Projection.BrandingProjectionRecovery! recovery) -> void
+SharedKernel.Branding.Projection.IBrandingProjectionStore.WasProcessed(System.Guid eventId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+const SharedKernel.Branding.IntegrationEvents.BrandingEventLimits.MaxLogoBytes = 40960 -> int
+const SharedKernel.Branding.IntegrationEvents.BrandingEventLimits.MaxPayloadBytes = 65536 -> int
+override SharedKernel.Branding.BrandingManagementDocument.Equals(object? obj) -> bool
+override SharedKernel.Branding.BrandingManagementDocument.GetHashCode() -> int
+override SharedKernel.Branding.BrandingManagementDocument.ToString() -> string!
+override SharedKernel.Branding.BrandingReseedPublication.Equals(object? obj) -> bool
+override SharedKernel.Branding.BrandingReseedPublication.GetHashCode() -> int
+override SharedKernel.Branding.BrandingReseedPublication.ToString() -> string!
+override SharedKernel.Branding.BrandingSettingsSnapshot.Equals(object? obj) -> bool
+override SharedKernel.Branding.BrandingSettingsSnapshot.GetHashCode() -> int
+override SharedKernel.Branding.BrandingSettingsSnapshot.ToString() -> string!
+override SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.Equals(object? obj) -> bool
+override SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.GetHashCode() -> int
+override SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.ToString() -> string!
+override SharedKernel.Branding.Projection.BrandingInboxEntry.Equals(object? obj) -> bool
+override SharedKernel.Branding.Projection.BrandingInboxEntry.GetHashCode() -> int
+override SharedKernel.Branding.Projection.BrandingInboxEntry.ToString() -> string!
+override SharedKernel.Branding.Projection.BrandingProjectionLogo.Equals(object? obj) -> bool
+override SharedKernel.Branding.Projection.BrandingProjectionLogo.GetHashCode() -> int
+override SharedKernel.Branding.Projection.BrandingProjectionLogo.ToString() -> string!
+override SharedKernel.Branding.Projection.BrandingProjectionRecovery.Equals(object? obj) -> bool
+override SharedKernel.Branding.Projection.BrandingProjectionRecovery.GetHashCode() -> int
+override SharedKernel.Branding.Projection.BrandingProjectionRecovery.ToString() -> string!
+override SharedKernel.Branding.Projection.BrandingProjectionState.Equals(object? obj) -> bool
+override SharedKernel.Branding.Projection.BrandingProjectionState.GetHashCode() -> int
+override SharedKernel.Branding.Projection.BrandingProjectionState.ToString() -> string!
+override SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.Equals(object? obj) -> bool
+override SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.GetHashCode() -> int
+override SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.ToString() -> string!
+override SharedKernel.Branding.Projection.BrandingReseedAuthorization.Equals(object? obj) -> bool
+override SharedKernel.Branding.Projection.BrandingReseedAuthorization.GetHashCode() -> int
+override SharedKernel.Branding.Projection.BrandingReseedAuthorization.ToString() -> string!
+override SharedKernel.Branding.Projection.BrandingReseedRequest.Equals(object? obj) -> bool
+override SharedKernel.Branding.Projection.BrandingReseedRequest.GetHashCode() -> int
+override SharedKernel.Branding.Projection.BrandingReseedRequest.ToString() -> string!
+static SharedKernel.Branding.BrandingEntityTags.Format(System.Guid sourceEpoch, long sourceRevision) -> string!
+static SharedKernel.Branding.BrandingLogo.FromEncodedBytes(System.ReadOnlyMemory<byte> content) -> SharedKernel.Branding.BrandingLogo!
+static SharedKernel.Branding.BrandingLogo.FromStoredBytes(string! sha256, string! contentType, System.ReadOnlyMemory<byte> content) -> SharedKernel.Branding.BrandingLogo?
+static SharedKernel.Branding.BrandingLogo.operator !=(SharedKernel.Branding.BrandingLogo? left, SharedKernel.Branding.BrandingLogo? right) -> bool
+static SharedKernel.Branding.BrandingLogo.operator ==(SharedKernel.Branding.BrandingLogo? left, SharedKernel.Branding.BrandingLogo? right) -> bool
+static SharedKernel.Branding.BrandingManagementDocument.operator !=(SharedKernel.Branding.BrandingManagementDocument? left, SharedKernel.Branding.BrandingManagementDocument? right) -> bool
+static SharedKernel.Branding.BrandingManagementDocument.operator ==(SharedKernel.Branding.BrandingManagementDocument? left, SharedKernel.Branding.BrandingManagementDocument? right) -> bool
+static SharedKernel.Branding.BrandingReseedPublication.operator !=(SharedKernel.Branding.BrandingReseedPublication? left, SharedKernel.Branding.BrandingReseedPublication? right) -> bool
+static SharedKernel.Branding.BrandingReseedPublication.operator ==(SharedKernel.Branding.BrandingReseedPublication? left, SharedKernel.Branding.BrandingReseedPublication? right) -> bool
+static SharedKernel.Branding.BrandingSettingsSnapshot.operator !=(SharedKernel.Branding.BrandingSettingsSnapshot? left, SharedKernel.Branding.BrandingSettingsSnapshot? right) -> bool
+static SharedKernel.Branding.BrandingSettingsSnapshot.operator ==(SharedKernel.Branding.BrandingSettingsSnapshot? left, SharedKernel.Branding.BrandingSettingsSnapshot? right) -> bool
+static SharedKernel.Branding.IntegrationEvents.BrandingEventJson.Deserialize(string! payload) -> SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent?
+static SharedKernel.Branding.IntegrationEvents.BrandingEventJson.Serialize(SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent! integrationEvent) -> string!
+static SharedKernel.Branding.IntegrationEvents.BrandingEventJson.TypeInfo.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent!>!
+static SharedKernel.Branding.IntegrationEvents.BrandingEventJson.TypeInfoResolver.get -> System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver!
+static SharedKernel.Branding.IntegrationEvents.BrandingEventLimits.EnsurePayloadFits(string! payload) -> void
+static SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.EventType.get -> string!
+static SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.EventVersion.get -> int
+static SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.operator !=(SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent? left, SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent? right) -> bool
+static SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent.operator ==(SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent? left, SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent? right) -> bool
+static SharedKernel.Branding.Projection.BrandingInboxEntry.operator !=(SharedKernel.Branding.Projection.BrandingInboxEntry? left, SharedKernel.Branding.Projection.BrandingInboxEntry? right) -> bool
+static SharedKernel.Branding.Projection.BrandingInboxEntry.operator ==(SharedKernel.Branding.Projection.BrandingInboxEntry? left, SharedKernel.Branding.Projection.BrandingInboxEntry? right) -> bool
+static SharedKernel.Branding.Projection.BrandingProjectionDependencyInjection.AddBrandingProjection(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.Branding.Projection.BrandingProjectionDependencyInjection.AddBrandingProjectionRecovery(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.Branding.Projection.BrandingProjectionLogo.operator !=(SharedKernel.Branding.Projection.BrandingProjectionLogo? left, SharedKernel.Branding.Projection.BrandingProjectionLogo? right) -> bool
+static SharedKernel.Branding.Projection.BrandingProjectionLogo.operator ==(SharedKernel.Branding.Projection.BrandingProjectionLogo? left, SharedKernel.Branding.Projection.BrandingProjectionLogo? right) -> bool
+static SharedKernel.Branding.Projection.BrandingProjectionRecovery.Ready.get -> SharedKernel.Branding.Projection.BrandingProjectionRecovery!
+static SharedKernel.Branding.Projection.BrandingProjectionRecovery.Start(string! reason, System.DateTimeOffset since) -> SharedKernel.Branding.Projection.BrandingProjectionRecovery!
+static SharedKernel.Branding.Projection.BrandingProjectionRecovery.operator !=(SharedKernel.Branding.Projection.BrandingProjectionRecovery? left, SharedKernel.Branding.Projection.BrandingProjectionRecovery? right) -> bool
+static SharedKernel.Branding.Projection.BrandingProjectionRecovery.operator ==(SharedKernel.Branding.Projection.BrandingProjectionRecovery? left, SharedKernel.Branding.Projection.BrandingProjectionRecovery? right) -> bool
+static SharedKernel.Branding.Projection.BrandingProjectionRules.Decide(SharedKernel.Branding.Projection.BrandingProjectionState? current, SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent! incoming) -> SharedKernel.Branding.Projection.BrandingProjectionDecision
+static SharedKernel.Branding.Projection.BrandingProjectionRules.HasValidLogo(SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent! incoming) -> bool
+static SharedKernel.Branding.Projection.BrandingProjectionState.From(SharedKernel.Branding.IntegrationEvents.BrandingSettingsChangedIntegrationEvent! incoming) -> SharedKernel.Branding.Projection.BrandingProjectionState!
+static SharedKernel.Branding.Projection.BrandingProjectionState.operator !=(SharedKernel.Branding.Projection.BrandingProjectionState? left, SharedKernel.Branding.Projection.BrandingProjectionState? right) -> bool
+static SharedKernel.Branding.Projection.BrandingProjectionState.operator ==(SharedKernel.Branding.Projection.BrandingProjectionState? left, SharedKernel.Branding.Projection.BrandingProjectionState? right) -> bool
+static SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.operator !=(SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry? left, SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry? right) -> bool
+static SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry.operator ==(SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry? left, SharedKernel.Branding.Projection.BrandingRecoveryAuditEntry? right) -> bool
+static SharedKernel.Branding.Projection.BrandingReseedAuthorization.operator !=(SharedKernel.Branding.Projection.BrandingReseedAuthorization? left, SharedKernel.Branding.Projection.BrandingReseedAuthorization? right) -> bool
+static SharedKernel.Branding.Projection.BrandingReseedAuthorization.operator ==(SharedKernel.Branding.Projection.BrandingReseedAuthorization? left, SharedKernel.Branding.Projection.BrandingReseedAuthorization? right) -> bool
+static SharedKernel.Branding.Projection.BrandingReseedRequest.operator !=(SharedKernel.Branding.Projection.BrandingReseedRequest? left, SharedKernel.Branding.Projection.BrandingReseedRequest? right) -> bool
+static SharedKernel.Branding.Projection.BrandingReseedRequest.operator ==(SharedKernel.Branding.Projection.BrandingReseedRequest? left, SharedKernel.Branding.Projection.BrandingReseedRequest? right) -> bool

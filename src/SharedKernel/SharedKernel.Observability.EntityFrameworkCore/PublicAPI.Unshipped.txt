@@ -1,0 +1,3 @@
+#nullable enable
+SharedKernel.Observability.InfrastructureTelemetryExtensions
+static SharedKernel.Observability.InfrastructureTelemetryExtensions.AddInfrastructureTelemetry<TBuilder>(this TBuilder builder, params string![]! sourceNamePatterns) -> TBuilder

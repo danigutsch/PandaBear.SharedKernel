@@ -34,6 +34,7 @@ public sealed class EditSession<TKey, TForm, TRecord> : IDisposable
     private readonly string _idPrefix;
     private readonly string _noun;
     private readonly string? _conflictMessage;
+    private readonly Action<Exception>? _exceptionReported;
     private TKey? _requested;
 
     /// <summary>Initializes a session for a form that edits one kind of record.</summary>
@@ -44,9 +45,13 @@ public sealed class EditSession<TKey, TForm, TRecord> : IDisposable
     /// The fixed text the submission shows when a save fails with <see cref="ResultStatus.Conflict"/>, for every key; it is never
     /// server text. <see langword="null"/> keeps the default of <see cref="ServerFormSubmission.ForRecord"/>.
     /// </param>
+    /// <param name="exceptionReported">
+    /// Receives an exception thrown by a save of the submission, for every key; see <see cref="ServerFormSubmission.ExceptionReported"/>.
+    /// <see langword="null"/> lets it propagate.
+    /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="knownFields"/> is null.</exception>
     /// <exception cref="ArgumentException">The prefix or the noun is blank, or a given conflict message is blank.</exception>
-    public EditSession(IEnumerable<string> knownFields, string idPrefix, string noun, string? conflictMessage = null)
+    public EditSession(IEnumerable<string> knownFields, string idPrefix, string noun, string? conflictMessage = null, Action<Exception>? exceptionReported = null)
     {
         ArgumentNullException.ThrowIfNull(knownFields);
         ArgumentException.ThrowIfNullOrWhiteSpace(idPrefix);
@@ -60,6 +65,7 @@ public sealed class EditSession<TKey, TForm, TRecord> : IDisposable
         _idPrefix = idPrefix;
         _noun = noun;
         _conflictMessage = conflictMessage;
+        _exceptionReported = exceptionReported;
     }
 
     /// <summary>Gets the form model; it is replaced by a new instance when the key changes.</summary>
@@ -133,7 +139,7 @@ public sealed class EditSession<TKey, TForm, TRecord> : IDisposable
         }
 
         Context = new EditContext(Form);
-        Submission = ServerFormSubmission.ForRecord(Context, _knownFields, _idPrefix, _noun, conflictMessage: _conflictMessage);
+        Submission = ServerFormSubmission.ForRecord(Context, _knownFields, _idPrefix, _noun, conflictMessage: _conflictMessage, exceptionReported: _exceptionReported);
     }
 
     private void Reset()

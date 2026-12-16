@@ -60,7 +60,7 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
             var services = new ServiceCollection();
             services.AddNpgsqlConstraintViolationParser();
             services.AddSingleton<ReleaseDocumentAuditFailure>();
-            services.AddScoped<IAuditTrailSink<DocumentLifecycleAuditEntry>, ReleaseDocumentAuditSink>();
+            services.AddScoped<IAuditTrailSink<DocumentLifecycleAuditEntry>, ReleaseDocumentAuditSink<DocumentWorkflowTestContext>>();
             services.AddDocumentWorkflowStorage<DocumentWorkflowTestContext>();
             services.AddDispositionHolds<DocumentWorkflowTestContext>();
             services.AddIdempotencyStore<DocumentWorkflowTestContext>();
@@ -99,6 +99,24 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
     {
         await using var scope = provider.CreateAsyncScope();
         return await operation(scope.ServiceProvider.GetRequiredService<DocumentWorkflowReader<DocumentWorkflowTestContext>>());
+    }
+
+    /// <summary>Stages the body of a revision with the store and saves the lineage in the same unit of work.</summary>
+    public async ValueTask<Result<PersistedDocumentLineage>> SaveWithBody(
+        DocumentLineage lineage, long version, Guid revisionId, byte[] content, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var handle = await scope.ServiceProvider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowTestContext>>()
+            .Write(revisionId, content, ct);
+        handle.ShouldBeSuccess();
+        return await scope.ServiceProvider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowTestContext>>().Save(lineage, version, ct);
+    }
+
+    /// <summary>Reads the verified bytes of a finalized revision from a fresh scope.</summary>
+    public async ValueTask<byte[]?> ReadFinalizedBody(Guid revisionId, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowTestContext>>().ReadFinalized(revisionId, ct);
     }
 
     /// <summary>Stores a host row that belongs to the lineage and revision.</summary>

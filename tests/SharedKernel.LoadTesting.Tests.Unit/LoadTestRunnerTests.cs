@@ -81,6 +81,87 @@ public sealed class LoadTestRunnerTests
         run.Variables[0].ShouldBe(new("APP_BASE_URL", "http://host.docker.internal:5000"));
     }
 
+    private const string SecretConfiguration = $$"""
+        {
+          "version": 1,
+          "scriptDirectory": "perf/scripts",
+          "resultsDirectory": "perf/results",
+          "scenarios": [
+            {
+              "name": "smoke",
+              "script": "scenarios/smoke.js",
+              "baseUrlVariable": "APP_BASE_URL",
+              "secretEnvironment": { "APP_CLIENT_SECRET": "HOST_CLIENT_SECRET" }
+            }
+          ]
+        }
+        """;
+
+    [Fact]
+    public async Task A_secret_is_read_from_the_named_host_variable_and_reaches_the_generator_apart_from_the_variables()
+    {
+        // Arrange
+        using var repository = new LoadTestRepository(SecretConfiguration);
+        repository.Executables.Set("gen", "/opt/gen");
+        using var handler = new ScriptedHttpHandler(HttpStatusCode.OK);
+        var generator = new RecordingLoadGenerator();
+        var settings = repository.Settings("smoke", ("APP_BASE_URL", "http://localhost:5000"), ("HOST_CLIENT_SECRET", "s3cr3t-value"));
+
+        // Act
+        await new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken);
+
+        // Assert
+        var run = generator.Received.ShouldNotBeNull();
+        run.Secrets.ShouldBe([new("APP_CLIENT_SECRET", "s3cr3t-value")]);
+        run.Variables.ShouldNotContain(static variable => variable.Value == "s3cr3t-value");
+        generator.CheckedVariables.ShouldNotBeNull().ShouldContain("APP_CLIENT_SECRET");
+        repository.Error.ToString().ShouldNotContain("s3cr3t-value", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task A_missing_secret_fails_before_a_run_directory_exists_and_names_the_variables_only(string? value)
+    {
+        // Arrange
+        using var repository = new LoadTestRepository(SecretConfiguration);
+        repository.Executables.Set("gen", "/opt/gen");
+        using var handler = new ScriptedHttpHandler(HttpStatusCode.OK);
+        var generator = new RecordingLoadGenerator();
+        var settings = value is null
+            ? repository.Settings("smoke", ("APP_BASE_URL", "http://localhost:5000"))
+            : repository.Settings("smoke", ("APP_BASE_URL", "http://localhost:5000"), ("HOST_CLIENT_SECRET", value));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>().Message
+            .ShouldBe("HOST_CLIENT_SECRET is required: it holds the secret APP_CLIENT_SECRET of scenario smoke.");
+        repository.RunDirectories().ShouldBe([]);
+        generator.Received.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_generator_error_that_repeats_a_secret_is_redacted()
+    {
+        // Arrange
+        using var repository = new LoadTestRepository(SecretConfiguration);
+        repository.Executables.Set("gen", "/opt/gen");
+        using var handler = new ScriptedHttpHandler(HttpStatusCode.OK);
+        var generator = new RecordingLoadGenerator { Failure = new InvalidOperationException("start failed with s3cr3t-value in it") };
+        var settings = repository.Settings("smoke", ("APP_BASE_URL", "http://localhost:5000"), ("HOST_CLIENT_SECRET", "s3cr3t-value"));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken));
+
+        // Assert
+        var failure = exception.ShouldBeOfType<InvalidOperationException>();
+        failure.Message.ShouldBe("start failed with [redacted] in it");
+        failure.InnerException.ShouldBeNull();
+    }
+
     [Fact]
     public async Task A_rejected_argument_fails_before_a_run_directory_exists()
     {

@@ -12,7 +12,7 @@ internal static class ResultErrorStatusMap
         ResultErrorCodes.NotFound => ResultStatus.NotFound,
         ResultErrorCodes.Unauthorized => ResultStatus.Unauthorized,
         ResultErrorCodes.Forbidden => ResultStatus.Forbidden,
-        ResultErrorCodes.Conflict or ResultErrorCodes.ConcurrencyConflict => ResultStatus.Conflict,
+        ResultErrorCodes.Conflict or ResultErrorCodes.ConcurrencyConflict or ResultErrorCodes.AlreadyCreated => ResultStatus.Conflict,
         ResultErrorCodes.Error => ResultStatus.Error,
         ResultErrorCodes.CriticalError => ResultStatus.CriticalError,
         ResultErrorCodes.Unavailable => ResultStatus.Unavailable,

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Scheduling.Npgsql</PackageId>
+        <Description>A hosted runner for durable PostgreSQL job leases: acquires, renews and completes job executions across hosts.</Description>
+        <RootNamespace>SharedKernel.Scheduling.Npgsql</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>scheduling;npgsql;postgresql;leases;background-services;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Npgsql\SharedKernel.Npgsql.csproj" />
+        <ProjectReference Include="..\SharedKernel.Scheduling\SharedKernel.Scheduling.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The failure filter is shared with the polling service as a source file, not through InternalsVisibleTo. -->
+        <Compile Include="..\SharedKernel.Scheduling\FailureFilter.cs" Link="FailureFilter.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

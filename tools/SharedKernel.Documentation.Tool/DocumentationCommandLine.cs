@@ -28,6 +28,7 @@ internal static class DocumentationCommandLine
         root.Subcommands.Add(CreateGenerateCommand(rootPath));
         root.Subcommands.Add(CreateVerifyCommand(rootPath));
         root.Subcommands.Add(CreateCheckCommand(rootPath));
+        root.Subcommands.Add(GrafanaCommandLine.Create(rootPath));
         return root;
     }
 

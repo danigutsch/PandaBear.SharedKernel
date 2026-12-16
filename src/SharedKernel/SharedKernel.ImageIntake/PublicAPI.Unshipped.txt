@@ -1,0 +1,90 @@
+SharedKernel.ImageIntake.AcceptedImage
+SharedKernel.ImageIntake.AcceptedImage.<Clone>$() -> SharedKernel.ImageIntake.AcceptedImage!
+SharedKernel.ImageIntake.AcceptedImage.AcceptedImage(System.ReadOnlyMemory<byte> Bytes, SharedKernel.InputNormalization.RasterImageMediaType! MediaType, int Width, int Height, bool MetadataRemoved, SharedKernel.MalwareScanning.UploadScanVerdict ScanVerdict) -> void
+SharedKernel.ImageIntake.AcceptedImage.Bytes.get -> System.ReadOnlyMemory<byte>
+SharedKernel.ImageIntake.AcceptedImage.Bytes.init -> void
+SharedKernel.ImageIntake.AcceptedImage.Deconstruct(out System.ReadOnlyMemory<byte> Bytes, out SharedKernel.InputNormalization.RasterImageMediaType! MediaType, out int Width, out int Height, out bool MetadataRemoved, out SharedKernel.MalwareScanning.UploadScanVerdict ScanVerdict) -> void
+SharedKernel.ImageIntake.AcceptedImage.Equals(SharedKernel.ImageIntake.AcceptedImage? other) -> bool
+SharedKernel.ImageIntake.AcceptedImage.Height.get -> int
+SharedKernel.ImageIntake.AcceptedImage.Height.init -> void
+SharedKernel.ImageIntake.AcceptedImage.MediaType.get -> SharedKernel.InputNormalization.RasterImageMediaType!
+SharedKernel.ImageIntake.AcceptedImage.MediaType.init -> void
+SharedKernel.ImageIntake.AcceptedImage.MetadataRemoved.get -> bool
+SharedKernel.ImageIntake.AcceptedImage.MetadataRemoved.init -> void
+SharedKernel.ImageIntake.AcceptedImage.ScanVerdict.get -> SharedKernel.MalwareScanning.UploadScanVerdict
+SharedKernel.ImageIntake.AcceptedImage.ScanVerdict.init -> void
+SharedKernel.ImageIntake.AcceptedImage.Width.get -> int
+SharedKernel.ImageIntake.AcceptedImage.Width.init -> void
+SharedKernel.ImageIntake.ImageIntakeHooks
+SharedKernel.ImageIntake.ImageIntakeHooks.<Clone>$() -> SharedKernel.ImageIntake.ImageIntakeHooks!
+SharedKernel.ImageIntake.ImageIntakeHooks.Equals(SharedKernel.ImageIntake.ImageIntakeHooks? other) -> bool
+SharedKernel.ImageIntake.ImageIntakeHooks.ImageIntakeHooks() -> void
+SharedKernel.ImageIntake.ImageIntakeHooks.ScannerFailed.get -> System.Action<System.Exception!>?
+SharedKernel.ImageIntake.ImageIntakeHooks.ScannerFailed.init -> void
+SharedKernel.ImageIntake.ImageIntakeHooks.StageCompleted.get -> System.Action<SharedKernel.ImageIntake.ImageIntakeStage, System.TimeSpan>?
+SharedKernel.ImageIntake.ImageIntakeHooks.StageCompleted.init -> void
+SharedKernel.ImageIntake.ImageIntakeOptions
+SharedKernel.ImageIntake.ImageIntakeOptions.<Clone>$() -> SharedKernel.ImageIntake.ImageIntakeOptions!
+SharedKernel.ImageIntake.ImageIntakeOptions.AllowAvif.get -> bool
+SharedKernel.ImageIntake.ImageIntakeOptions.AllowAvif.init -> void
+SharedKernel.ImageIntake.ImageIntakeOptions.DecodeLimits.get -> SharedKernel.ImageProcessing.ImageProcessingLimits!
+SharedKernel.ImageIntake.ImageIntakeOptions.DecodeLimits.init -> void
+SharedKernel.ImageIntake.ImageIntakeOptions.Equals(SharedKernel.ImageIntake.ImageIntakeOptions? other) -> bool
+SharedKernel.ImageIntake.ImageIntakeOptions.Hooks.get -> SharedKernel.ImageIntake.ImageIntakeHooks?
+SharedKernel.ImageIntake.ImageIntakeOptions.Hooks.init -> void
+SharedKernel.ImageIntake.ImageIntakeOptions.ImageIntakeOptions() -> void
+SharedKernel.ImageIntake.ImageIntakeOptions.MaxBytes.get -> long
+SharedKernel.ImageIntake.ImageIntakeOptions.MaxBytes.init -> void
+SharedKernel.ImageIntake.ImageIntakeOptions.RejectAnimation.get -> bool
+SharedKernel.ImageIntake.ImageIntakeOptions.RejectAnimation.init -> void
+SharedKernel.ImageIntake.ImageIntakeOptions.SpoolMemoryThresholdBytes.get -> int
+SharedKernel.ImageIntake.ImageIntakeOptions.SpoolMemoryThresholdBytes.init -> void
+SharedKernel.ImageIntake.ImageIntakeResult
+SharedKernel.ImageIntake.ImageIntakeResult.<Clone>$() -> SharedKernel.ImageIntake.ImageIntakeResult!
+SharedKernel.ImageIntake.ImageIntakeResult.Deconstruct(out SharedKernel.ImageIntake.ImageIntakeStatus Status, out SharedKernel.ImageIntake.AcceptedImage? Image) -> void
+SharedKernel.ImageIntake.ImageIntakeResult.Equals(SharedKernel.ImageIntake.ImageIntakeResult? other) -> bool
+SharedKernel.ImageIntake.ImageIntakeResult.Image.get -> SharedKernel.ImageIntake.AcceptedImage?
+SharedKernel.ImageIntake.ImageIntakeResult.Image.init -> void
+SharedKernel.ImageIntake.ImageIntakeResult.ImageIntakeResult(SharedKernel.ImageIntake.ImageIntakeStatus Status, SharedKernel.ImageIntake.AcceptedImage? Image = null) -> void
+SharedKernel.ImageIntake.ImageIntakeResult.IsAccepted.get -> bool
+SharedKernel.ImageIntake.ImageIntakeResult.Status.get -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeResult.Status.init -> void
+SharedKernel.ImageIntake.ImageIntakeStage
+SharedKernel.ImageIntake.ImageIntakeStage.Probe = 3 -> SharedKernel.ImageIntake.ImageIntakeStage
+SharedKernel.ImageIntake.ImageIntakeStage.Sanitize = 2 -> SharedKernel.ImageIntake.ImageIntakeStage
+SharedKernel.ImageIntake.ImageIntakeStage.Scan = 1 -> SharedKernel.ImageIntake.ImageIntakeStage
+SharedKernel.ImageIntake.ImageIntakeStage.Spool = 0 -> SharedKernel.ImageIntake.ImageIntakeStage
+SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.Accepted = 0 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.Animated = 7 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.DimensionsTooLarge = 8 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.InvalidLength = 1 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.Malformed = 6 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.NotAnImage = 5 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.ScanRejected = 3 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.ScannerUnavailable = 4 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.TypeMismatch = 9 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.Undecodable = 10 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageIntakeStatus.UnsupportedDeclaredType = 2 -> SharedKernel.ImageIntake.ImageIntakeStatus
+SharedKernel.ImageIntake.ImageUploadIntake
+override SharedKernel.ImageIntake.AcceptedImage.Equals(object? obj) -> bool
+override SharedKernel.ImageIntake.AcceptedImage.GetHashCode() -> int
+override SharedKernel.ImageIntake.AcceptedImage.ToString() -> string!
+override SharedKernel.ImageIntake.ImageIntakeHooks.Equals(object? obj) -> bool
+override SharedKernel.ImageIntake.ImageIntakeHooks.GetHashCode() -> int
+override SharedKernel.ImageIntake.ImageIntakeHooks.ToString() -> string!
+override SharedKernel.ImageIntake.ImageIntakeOptions.Equals(object? obj) -> bool
+override SharedKernel.ImageIntake.ImageIntakeOptions.GetHashCode() -> int
+override SharedKernel.ImageIntake.ImageIntakeOptions.ToString() -> string!
+override SharedKernel.ImageIntake.ImageIntakeResult.Equals(object? obj) -> bool
+override SharedKernel.ImageIntake.ImageIntakeResult.GetHashCode() -> int
+override SharedKernel.ImageIntake.ImageIntakeResult.ToString() -> string!
+static SharedKernel.ImageIntake.AcceptedImage.operator !=(SharedKernel.ImageIntake.AcceptedImage? left, SharedKernel.ImageIntake.AcceptedImage? right) -> bool
+static SharedKernel.ImageIntake.AcceptedImage.operator ==(SharedKernel.ImageIntake.AcceptedImage? left, SharedKernel.ImageIntake.AcceptedImage? right) -> bool
+static SharedKernel.ImageIntake.ImageIntakeHooks.operator !=(SharedKernel.ImageIntake.ImageIntakeHooks? left, SharedKernel.ImageIntake.ImageIntakeHooks? right) -> bool
+static SharedKernel.ImageIntake.ImageIntakeHooks.operator ==(SharedKernel.ImageIntake.ImageIntakeHooks? left, SharedKernel.ImageIntake.ImageIntakeHooks? right) -> bool
+static SharedKernel.ImageIntake.ImageIntakeOptions.operator !=(SharedKernel.ImageIntake.ImageIntakeOptions? left, SharedKernel.ImageIntake.ImageIntakeOptions? right) -> bool
+static SharedKernel.ImageIntake.ImageIntakeOptions.operator ==(SharedKernel.ImageIntake.ImageIntakeOptions? left, SharedKernel.ImageIntake.ImageIntakeOptions? right) -> bool
+static SharedKernel.ImageIntake.ImageIntakeResult.operator !=(SharedKernel.ImageIntake.ImageIntakeResult? left, SharedKernel.ImageIntake.ImageIntakeResult? right) -> bool
+static SharedKernel.ImageIntake.ImageIntakeResult.operator ==(SharedKernel.ImageIntake.ImageIntakeResult? left, SharedKernel.ImageIntake.ImageIntakeResult? right) -> bool
+static SharedKernel.ImageIntake.ImageUploadIntake.Process(System.IO.Stream! content, string? declaredContentType, SharedKernel.MalwareScanning.IMalwareScanner! scanner, SharedKernel.ImageIntake.ImageIntakeOptions! options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.ImageIntake.ImageIntakeResult!>

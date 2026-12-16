@@ -1544,7 +1544,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
     }
 
     [Fact]
-    public async Task Exact_site_pragma_with_the_diagnostic_ID_and_justification_suppresses_one_call()
+    public async Task Exact_site_pragma_with_the_diagnostic_ID_and_justification_does_not_suppress_the_call()
     {
         // Arrange
         const string source = """
@@ -1565,7 +1565,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]

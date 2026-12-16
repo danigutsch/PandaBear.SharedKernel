@@ -119,6 +119,20 @@ start with `/`, the same path for both endpoints, an empty health host, a health
 allowed service scheme that is not a scheme name throw `ArgumentException` from `AddApplicationDefaults`; a configuration value that cannot be read throws `InvalidOperationException`
 naming its key.
 
+## Planned maintenance
+
+`builder.AddHttpMaintenanceReadiness()` reads `Maintenance:Enabled` (`Maintenance__Enabled`; absent means off, a value other than
+`true` or `false` fails the start) and, when it is on, adds an unhealthy `planned-maintenance` readiness check. Pass the result to
+`app.UseHttpMaintenance(enabled, browser)`, which answers every request except the health endpoints with `503`, a small HTML page
+for a browser host and `application/problem+json` for an API host, both `no-store`. `HttpMaintenanceConfiguration`
+in `SharedKernel.AspNetCore` names the switch so an AppHost can set it (`SharedKernel.Aspire.Hosting`).
+
+## Infrastructure telemetry
+
+The host-level meters, activity sources, Npgsql, gRPC client and Entity Framework Core telemetry live in
+`SharedKernel.Observability.EntityFrameworkCore` (`AddInfrastructureTelemetry`), which a host with a database adds after
+`AddApplicationDefaults`.
+
 ## Options
 
 The settings a deployment owns are read from the `ServiceDefaults` configuration section (`ServiceDefaultsOptions.SectionName`)

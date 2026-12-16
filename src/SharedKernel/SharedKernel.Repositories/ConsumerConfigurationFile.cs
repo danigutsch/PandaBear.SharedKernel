@@ -74,6 +74,20 @@ public static class ConsumerConfigurationFile
     }
 
     /// <summary>
+    /// Parses and validates the bytes of a configuration file and returns its lock file policy.
+    /// </summary>
+    /// <param name="content">The file content.</param>
+    /// <returns>The lock-exempt projects and runtime identifier rules, each empty when the section is absent.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="content"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The content is not a valid configuration of version 1.</exception>
+    public static LockPolicyConfiguration ParseLockPolicy(byte[] content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var configuration = Parse(content);
+        return new LockPolicyConfiguration(configuration.LockExemptProjects ?? [], configuration.LockRuntimeIdentifiers ?? [], configuration.LockRetentionScope ?? []);
+    }
+
+    /// <summary>
     /// Parses and validates the bytes of a configuration file, for callers that read it from somewhere other than the
     /// working tree.
     /// </summary>
@@ -103,7 +117,7 @@ public static class ConsumerConfigurationFile
 
         if (configuration.Labels is { } labels)
         {
-            Validate(labels);
+            LockAndLabelValidation.Validate(labels);
         }
 
         if (configuration.Baseline?.FindError() is { } baselineError)
@@ -113,7 +127,17 @@ public static class ConsumerConfigurationFile
 
         if (configuration.LockExemptProjects is { } lockExemptProjects)
         {
-            ValidateLockExemptProjects(lockExemptProjects);
+            LockAndLabelValidation.ValidateLockExemptProjects(lockExemptProjects);
+        }
+
+        if (configuration.LockRetentionScope is { } retentionScope)
+        {
+            ValidatePatterns(retentionScope, "$.lockRetentionScope");
+        }
+
+        if (configuration.LockRuntimeIdentifiers is { } runtimeIdentifiers)
+        {
+            LockAndLabelValidation.ValidateLockRuntimeIdentifiers(runtimeIdentifiers);
         }
 
         if (configuration.TargetFrameworks?.FindError() is { } targetFrameworksError)
@@ -126,26 +150,12 @@ public static class ConsumerConfigurationFile
             throw Invalid(referencesError);
         }
 
-        return configuration;
-    }
-
-    private static void ValidateLockExemptProjects(IReadOnlyList<string> projects)
-    {
-        HashSet<string> seen = new(StringComparer.Ordinal);
-        for (var index = 0; index < projects.Count; index++)
+        if (configuration.AnalyzerPolicy?.FindError() is { } analyzerPolicyError)
         {
-            var path = string.Create(CultureInfo.InvariantCulture, $"$.lockExemptProjects[{index}]");
-            var project = projects[index];
-            if (!RepositoryPath.IsValid(project) || !project.EndsWith("proj", StringComparison.Ordinal))
-            {
-                throw Invalid(path + " must be a repository-relative project file path with '/' separators and without empty, '.', or '..' segments.");
-            }
-
-            if (!seen.Add(project))
-            {
-                throw Invalid(path + " repeats a project.");
-            }
+            throw Invalid(analyzerPolicyError);
         }
+
+        return configuration;
     }
 
     private static void Validate(LinkConfiguration links)
@@ -224,41 +234,6 @@ public static class ConsumerConfigurationFile
         }
     }
 
-    // GitHub limits label names to 50 and descriptions to 100 characters, and matches names ignoring case.
-    private static void Validate(IReadOnlyList<RepositoryLabel> labels)
-    {
-        if (labels.Count == 0)
-        {
-            throw Invalid("$.labels must name at least one label.");
-        }
-
-        HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
-        for (var index = 0; index < labels.Count; index++)
-        {
-            var (name, color, description) = labels[index];
-            var path = string.Create(CultureInfo.InvariantCulture, $"$.labels[{index}]");
-            if (name.Length is 0 or > 50 || name.Any(char.IsControl) || name.Trim().Length != name.Length)
-            {
-                throw Invalid(path + ".name must be 1 to 50 characters without control characters or surrounding white space.");
-            }
-
-            if (!names.Add(name))
-            {
-                throw Invalid(path + ".name repeats a label name that differs only in case.");
-            }
-
-            if (color.Length != 6 || !color.All(char.IsAsciiHexDigit))
-            {
-                throw Invalid(path + ".color must be six hexadecimal digits without '#'.");
-            }
-
-            if (description.Length > 100 || description.Any(char.IsControl))
-            {
-                throw Invalid(path + ".description must be at most 100 characters without control characters.");
-            }
-        }
-    }
-
     private static bool IsPackageId(string value) =>
         value.Length is > 0 and <= MaxPackageIdLength
         && value.All(static character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_');
@@ -271,5 +246,6 @@ public static class ConsumerConfigurationFile
 
     private static string Key(string name) => "['" + name.Replace("'", "\\'", StringComparison.Ordinal) + "']";
 
-    private static InvalidOperationException Invalid(string message) => new($"{RelativePath}: {message}");
+    /// <summary>Creates the exception for an invalid value, naming the configuration file.</summary>
+    internal static InvalidOperationException Invalid(string message) => new($"{RelativePath}: {message}");
 }

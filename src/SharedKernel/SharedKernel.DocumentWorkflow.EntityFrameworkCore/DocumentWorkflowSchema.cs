@@ -32,4 +32,19 @@ public static class DocumentWorkflowSchema
 
     /// <summary>The recorded artifact SHA-256 digest as lowercase hexadecimal.</summary>
     public const string ArtifactSha256Column = "ArtifactSha256";
+
+    /// <summary>The table that holds the sealed artifact bytes of finalized revisions.</summary>
+    public const string ArtifactBodiesTable = "artifact_bodies";
+
+    /// <summary>The column of the body table that names the revision; it is also the key of the table.</summary>
+    public const string ArtifactBodyRevisionIdColumn = "RevisionId";
+
+    /// <summary>The column of the body table that holds the sealed bytes.</summary>
+    public const string ArtifactBodyContentColumn = "Content";
+
+    /// <summary>The stored generated column of the revisions table that is true for a finalized revision and null otherwise.</summary>
+    public const string ActiveFinalizedColumn = "ActiveFinalized";
+
+    /// <summary>The name of the deferrable unique constraint that allows one finalized revision for each lineage.</summary>
+    public const string ActiveFinalizedConstraint = "UQ_revisions_ActiveFinalizedLineage";
 }

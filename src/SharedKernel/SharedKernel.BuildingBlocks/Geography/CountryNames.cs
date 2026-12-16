@@ -4,13 +4,13 @@ namespace SharedKernel.BuildingBlocks;
 
 // Source: Unicode CLDR 'en' territory display names (cldr-json cldr-localenames-full/main/en/territories.json, default
 // forms, no alt variants), https://github.com/unicode-org/cldr-json. These are the common English short names of the
-// officially assigned ISO 3166-1 alpha-2 codes, for example "Brazil", "Türkiye" and "Congo - Kinshasa". Cross-checked
+// officially assigned ISO 3166-1 alpha-2 codes and the user-assigned code XK, for example "Brazil", "Türkiye" and "Congo - Kinshasa". Cross-checked
 // against the ISO 3166-1 English short names in https://en.wikipedia.org/wiki/ISO_3166-1. Normalizations applied to the
 // CLDR text: " & " is written " and ", the typographic apostrophe is written as ASCII (') and "St." is spelled "Saint", so
 // the names are plain text that is easy to type and search. Accents are kept. The table is fixed in the library, so it never depends on
 // the host's ICU/NLS data, InvariantGlobalization or the current culture.
 
-/// <summary>The fixed English short name of every officially assigned ISO 3166-1 alpha-2 country code.</summary>
+/// <summary>The fixed English short name of every accepted country code: the officially assigned ISO 3166-1 alpha-2 codes and the user-assigned <c>XK</c>.</summary>
 internal static class CountryNames
 {
     /// <summary>Builds the culture-independent sort key of an English name: Latin accented letters of the table are folded to ASCII and ASCII letters are upper-cased, so ordinal comparison ignores case and diacritics on every host.</summary>
@@ -285,6 +285,7 @@ internal static class CountryNames
         ["VU"] = "Vanuatu",
         ["WF"] = "Wallis and Futuna",
         ["WS"] = "Samoa",
+        ["XK"] = "Kosovo",
         ["YE"] = "Yemen",
         ["YT"] = "Mayotte",
         ["ZA"] = "South Africa",

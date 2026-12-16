@@ -1,0 +1,135 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "What this dashboard is for",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Purpose:** Advisory PostgreSQL index-health evidence from the opt-in collector. It never changes schema.\n\n**Audience:** Developers reviewing database indexes.\n\n**Decision supported:** Whether collection works and whether any index deserves a human-reviewed migration.\n"
+      }
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "Collection health. Unavailable, permission_denied, and unsupported states are explicit. No series means the optional collector is disabled or has not run.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "id": 13,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "sum by (sharedkernel_index_health_outcome) (increase(sharedkernel_index_health_collections_total[$__rate_interval]))",
+          "legendFormat": "{{sharedkernel_index_health_outcome}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Index-health collection outcomes",
+      "type": "timeseries",
+      "verify": "idle-ok"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "description": "Advisory review candidates only. A candidate never changes schema; insufficient_evidence is expected when workload evidence is weak.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "sum by (sharedkernel_index_health_action, sharedkernel_index_health_reason) (increase(sharedkernel_index_health_assessments_total[$__rate_interval]))",
+          "legendFormat": "{{sharedkernel_index_health_action}}: {{sharedkernel_index_health_reason}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Index-health advisory evidence",
+      "type": "timeseries",
+      "verify": "idle-ok"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "tags": [
+    "postgresql",
+    "observability"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "PostgreSQL Observability",
+  "uid": "postgresql-observability",
+  "version": 1,
+  "weekStart": ""
+}
