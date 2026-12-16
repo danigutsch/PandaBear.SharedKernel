@@ -20,7 +20,7 @@ public sealed class DocumentWorkflowSchemaDdlTests
         var services = new ServiceCollection();
         services.AddNpgsqlConstraintViolationParser();
         services.AddDocumentWorkflowReader<DocumentWorkflowStorageTestContext>();
-        services.AddDbContext<DocumentWorkflowStorageTestContext>(options => options.UseNpgsql("Host=localhost;Database=offline"));
+        services.AddDbContext<DocumentWorkflowStorageTestContext>(options => options.UseNpgsql("Host=localhost;Database=offline").EnableServiceProviderCaching(false));
         await using var provider = services.BuildServiceProvider();
         await using var context = provider.GetRequiredService<DocumentWorkflowStorageTestContext>();
         var model = context.GetService<IDesignTimeModel>().Model;

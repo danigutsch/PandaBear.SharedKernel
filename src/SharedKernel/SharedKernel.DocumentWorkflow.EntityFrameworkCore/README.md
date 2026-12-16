@@ -25,6 +25,35 @@ A body that was changed after sealing, or a revision that is not eligible, reads
 Pass `DocumentWorkflowSchema`'s body names to `PostgreSqlArtifactIntegrityMapping` to scan the
 bodies for tampering.
 
+A host that seals its own revisions, without `DocumentFinalizer<TSource>`, stores the body with
+`DocumentArtifactStore<TContext>.Write(revisionId, content, ct)`. It rejects an empty revision
+identity or empty content as invalid, and a second body for the revision as a conflict. Seal the
+revision with a `DocumentArtifact` whose reference is the returned handle and whose length and
+lowercase SHA-256 describe the same bytes, then save the body and the lineage in one unit of work so
+the reader accepts the body. The body does not weaken the lineage rule: the revision's
+`ActiveFinalized` column and `AddSingleActiveFinalizedRevision()` still allow one finalized revision
+for each lineage.
+
+### Host-owned body table
+
+The body table is configurable. Pass options to `AddDocumentWorkflowStorage<TContext>`,
+`AddDocumentWorkflowReader<TContext>` or `AddDocumentFinalizationCommand<TContext, TSource>`:
+
+```csharp
+services.AddDocumentWorkflowStorage<AppContext>(options =>
+{
+    options.ArtifactBodiesSchema = "host_documents";
+    options.ArtifactBodiesTable = "document_bodies";
+});
+```
+
+The model then maps exactly that table, and its check constraint is named `CK_<table>_ContentLength`.
+A host that already owns a body table sets `options.MapArtifactBodies = false`: the model has no body
+table, and the storage registers neither `DocumentArtifactStore<TContext>`, `DocumentArtifactReader<TContext>`
+nor `IDocumentArtifactStore`, so the host registers its own `IDocumentArtifactStore` (and reads its own
+table) while still using the lineage and revision tables. The names must be non-blank and at most 63
+characters. The first registration for a context decides its model.
+
 ## One finalized revision per lineage
 
 The revisions table has a stored generated column `ActiveFinalized` that is true for a finalized

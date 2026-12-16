@@ -6,7 +6,8 @@ namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 
 /// <summary>Maps the lineage and revision tables in the owning context.</summary>
 /// <typeparam name="TContext">The context that owns the tables.</typeparam>
-internal sealed class DocumentWorkflowDbContextConfiguration<TContext> : IDbContextConfiguration<TContext>
+/// <param name="storage">The validated storage options.</param>
+internal sealed class DocumentWorkflowDbContextConfiguration<TContext>(DocumentWorkflowStorageOptions storage) : IDbContextConfiguration<TContext>
     where TContext : DbContext
 {
     /// <summary>The rule requiring a unique revision number in each lineage.</summary>
@@ -55,10 +56,18 @@ internal sealed class DocumentWorkflowDbContextConfiguration<TContext> : IDbCont
             revision.HasIndex(row => row.ReplacesRevisionId).HasUniqueRule(ReplacementRule);
             revision.HasIndex(row => row.RetentionExpiresAt).HasFilter($"\"{FinalizedAtColumn}\" IS NULL");
         });
+        if (storage.MapArtifactBodies)
+        {
+            ConfigureArtifactBodies(modelBuilder);
+        }
+    }
+
+    private void ConfigureArtifactBodies(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<DocumentArtifactBodyRow>(body =>
         {
-            body.ToTable(ArtifactBodiesTable, Schema, table => table.HasCheckConstraint(
-                "CK_artifact_bodies_ContentLength", $"octet_length(\"{ArtifactBodyContentColumn}\") > 0"));
+            body.ToTable(storage.ArtifactBodiesTable, storage.ArtifactBodiesSchema, table => table.HasCheckConstraint(
+                $"CK_{storage.ArtifactBodiesTable}_ContentLength", $"octet_length(\"{ArtifactBodyContentColumn}\") > 0"));
             body.HasKey(row => row.RevisionId);
             body.Property(row => row.RevisionId).HasColumnName(ArtifactBodyRevisionIdColumn).ValueGeneratedNever();
             body.Property(row => row.Content).HasColumnName(ArtifactBodyContentColumn).IsRequired();

@@ -51,6 +51,48 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
+    public async Task A_body_written_by_revision_ID_is_committed_with_the_revision_the_host_seals()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var content = "release ready"u8.ToArray();
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var revision = lineage.Revisions[0];
+        _ = Seal(lineage, revision, content);
+
+        // Act
+        var saved = await database.SaveWithBody(lineage, created.ShouldBeSuccess().Version, revision.Id, content, ct);
+        var read = await database.ReadFinalizedBody(revision.Id, ct);
+
+        // Assert
+        saved.ShouldBeSuccess();
+        read.ShouldNotBeNull().ShouldBe(content);
+    }
+
+    [Fact]
+    public async Task A_body_staged_for_a_stale_save_is_not_committed()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var content = "release ready"u8.ToArray();
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var revision = lineage.Revisions[0];
+        _ = Seal(lineage, revision, content);
+
+        // Act
+        var stale = await database.SaveWithBody(lineage, created.ShouldBeSuccess().Version + 7, revision.Id, content, ct);
+        var read = await database.ReadFinalizedBody(revision.Id, ct);
+
+        // Assert
+        stale.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
+        read.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Regeneration_keeps_the_finalized_revision_current_until_its_successor_is_finalized()
     {
         // Arrange

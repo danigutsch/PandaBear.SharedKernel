@@ -120,4 +120,88 @@ public sealed class DocumentArtifactStoreTests
         // Assert
         content.ShouldBeNull();
     }
+
+    [Fact]
+    public async Task A_body_written_for_a_revision_ID_is_read_back_once_the_host_seals_that_revision()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var content = "release ready"u8.ToArray();
+        await using var scenario = new InMemoryDocumentArtifactScenario();
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var revision = lineage.Revisions[0];
+        var created = await scenario.Run(provider => provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
+        var createdVersion = created.ShouldBeSuccess().Version;
+        _ = Seal(lineage, revision, content);
+
+        // Act
+        var saved = await scenario.Run(async provider =>
+        {
+            var handle = await provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>().Write(revision.Id, content, ct);
+            handle.ShouldBeSuccess().ShouldBe(revision.Id.ToString("N"));
+            return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Save(lineage, createdVersion, ct);
+        });
+        var read = await scenario.Run(async provider =>
+            await provider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowStorageTestContext>>().ReadFinalized(revision.Id, ct));
+
+        // Assert
+        saved.ShouldBeSuccess();
+        read.ShouldNotBeNull().ShouldBe(content);
+    }
+
+    [Fact]
+    public async Task A_second_body_written_for_the_same_revision_ID_is_a_conflict()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = new InMemoryDocumentArtifactScenario();
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var revision = lineage.Revisions[0];
+        var created = await scenario.Run(provider => provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
+        var createdVersion = created.ShouldBeSuccess().Version;
+        _ = Seal(lineage, revision, "release ready"u8.ToArray());
+        await scenario.Run(async provider =>
+        {
+            var store = provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>();
+            var written = await store.Write(revision.Id, "release ready"u8.ToArray(), ct);
+            written.ShouldBeSuccess();
+            return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Save(lineage, createdVersion, ct);
+        });
+
+        // Act
+        var staged = await scenario.Run(async provider =>
+        {
+            var store = provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>();
+            var first = await store.Write(revision.Id, "release ready"u8.ToArray(), ct);
+            var second = await store.Write(revision.Id, "release ready"u8.ToArray(), ct);
+            return (first, second);
+        });
+
+        // Assert
+        staged.first.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        staged.second.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+    }
+
+    [Fact]
+    public async Task A_body_for_an_empty_revision_ID_or_without_content_is_invalid_and_stages_nothing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = new InMemoryDocumentArtifactScenario();
+
+        // Act
+        var results = await scenario.Run(async provider =>
+        {
+            var store = provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>();
+            var noRevision = await store.Write(Guid.Empty, "release ready"u8.ToArray(), ct);
+            var noContent = await store.Write(Guid.CreateVersion7(), ReadOnlyMemory<byte>.Empty, ct);
+            var tracked = provider.GetRequiredService<DocumentWorkflowStorageTestContext>().ChangeTracker.Entries().Count();
+            return (noRevision, noContent, tracked);
+        });
+
+        // Assert
+        results.noRevision.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
+        results.noContent.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
+        results.tracked.ShouldBe(0);
+    }
 }

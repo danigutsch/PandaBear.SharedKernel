@@ -24,16 +24,40 @@ public sealed class DocumentArtifactStore<TContext>(TContext context) : IDocumen
     public async ValueTask<Result<string>> Write(DocumentArtifactWrite artifact, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(artifact);
+        return await Write(artifact.RevisionId, artifact.Content, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Stages the bytes of a revision that the host seals itself and returns the revision identity in N format as the private handle.
+    /// The bytes are written when the unit of work that seals the revision saves. Seal the revision with a
+    /// <see cref="DocumentArtifact"/> that records the length and lowercase SHA-256 of these bytes and that handle, so the reader accepts
+    /// them. The single finalized revision of a lineage stays enforced by the revision, not by the body.
+    /// </summary>
+    /// <param name="revisionId">The revision that the bytes belong to.</param>
+    /// <param name="content">The sealed bytes; the store keeps its own copy.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The handle, an invalid result for an empty revision identity or empty content, or a conflict when a body is already stored for the revision.</returns>
+    public async ValueTask<Result<string>> Write(Guid revisionId, ReadOnlyMemory<byte> content, CancellationToken ct)
+    {
         ct.ThrowIfCancellationRequested();
+        if (revisionId == Guid.Empty)
+        {
+            return Result.Invalid<string>("The revision identity is required.", nameof(revisionId), "Supply the identity of the sealed revision.");
+        }
+
+        if (content.IsEmpty)
+        {
+            return Result.Invalid<string>("The artifact body must not be empty.", nameof(content), "Supply the non-empty sealed bytes.");
+        }
 
         var bodies = dbContext.Set<DocumentArtifactBodyRow>();
-        if (bodies.Local.Any(body => body.RevisionId == artifact.RevisionId)
-            || await bodies.AsNoTracking().AnyAsync(body => body.RevisionId == artifact.RevisionId, ct).ConfigureAwait(false))
+        if (bodies.Local.Any(body => body.RevisionId == revisionId)
+            || await bodies.AsNoTracking().AnyAsync(body => body.RevisionId == revisionId, ct).ConfigureAwait(false))
         {
             return Result.Conflict<string>("An artifact is already stored for the revision.");
         }
 
-        _ = bodies.Add(new DocumentArtifactBodyRow(artifact.RevisionId, artifact.Content.Span));
-        return Result.Ok(artifact.RevisionId.ToString("N"));
+        _ = bodies.Add(new DocumentArtifactBodyRow(revisionId, content.Span));
+        return Result.Ok(revisionId.ToString("N"));
     }
 }
