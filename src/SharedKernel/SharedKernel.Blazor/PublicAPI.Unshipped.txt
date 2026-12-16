@@ -130,6 +130,8 @@ SharedKernel.Blazor.ServerFormSubmission.ConflictMessage.init -> void
 SharedKernel.Blazor.ServerFormSubmission.ClearError() -> void
 SharedKernel.Blazor.ServerFormSubmission.Dispose() -> void
 SharedKernel.Blazor.ServerFormSubmission.Error.get -> string?
+SharedKernel.Blazor.ServerFormSubmission.ExceptionReported.get -> System.Action<System.Exception!>?
+SharedKernel.Blazor.ServerFormSubmission.ExceptionReported.init -> void
 SharedKernel.Blazor.ServerFormSubmission.IsSaving.get -> bool
 SharedKernel.Blazor.ServerFormSubmission.NotFoundMessage.get -> string?
 SharedKernel.Blazor.ServerFormSubmission.NotFoundMessage.init -> void
@@ -169,11 +171,11 @@ SharedKernel.Blazor.ListDelete<TKey>.SafeControl.set -> void
 SharedKernel.Blazor.ListDelete<TKey>.Status.get -> string?
 SharedKernel.Blazor.ListDelete<TKey>.StatusRegion.get -> Microsoft.AspNetCore.Components.ElementReference
 SharedKernel.Blazor.ListDelete<TKey>.StatusRegion.set -> void
-static SharedKernel.Blazor.ServerFormSubmission.ForRecord(Microsoft.AspNetCore.Components.Forms.EditContext! editContext, System.Collections.Generic.IEnumerable<string!>! knownFields, string! idPrefix, string! noun, string? invalidMessage = null, string? failureMessage = null, string? conflictMessage = null, string? notFoundMessage = null) -> SharedKernel.Blazor.ServerFormSubmission!
+static SharedKernel.Blazor.ServerFormSubmission.ForRecord(Microsoft.AspNetCore.Components.Forms.EditContext! editContext, System.Collections.Generic.IEnumerable<string!>! knownFields, string! idPrefix, string! noun, string? invalidMessage = null, string? failureMessage = null, string? conflictMessage = null, string? notFoundMessage = null, System.Action<System.Exception!>? exceptionReported = null) -> SharedKernel.Blazor.ServerFormSubmission!
 SharedKernel.Blazor.EditSession<TKey, TForm, TRecord>
 SharedKernel.Blazor.EditSession<TKey, TForm, TRecord>.Context.get -> Microsoft.AspNetCore.Components.Forms.EditContext?
 SharedKernel.Blazor.EditSession<TKey, TForm, TRecord>.Dispose() -> void
-SharedKernel.Blazor.EditSession<TKey, TForm, TRecord>.EditSession(System.Collections.Generic.IEnumerable<string!>! knownFields, string! idPrefix, string! noun, string? conflictMessage = null) -> void
+SharedKernel.Blazor.EditSession<TKey, TForm, TRecord>.EditSession(System.Collections.Generic.IEnumerable<string!>! knownFields, string! idPrefix, string! noun, string? conflictMessage = null, System.Action<System.Exception!>? exceptionReported = null) -> void
 SharedKernel.Blazor.EditSession<TKey, TForm, TRecord>.Form.get -> TForm!
 SharedKernel.Blazor.EditSession<TKey, TForm, TRecord>.IsMissing.get -> bool
 SharedKernel.Blazor.EditSession<TKey, TForm, TRecord>.Record.get -> TRecord?

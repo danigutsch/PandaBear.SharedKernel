@@ -98,6 +98,20 @@ where retrying cannot help: set the optional init properties `ConflictMessage` a
 text; `null` falls back to `failureMessage`). A validation failure shows `Error` (the `failureMessage`) whenever the server errors left nothing to list in `Summary` or some could not
 be placed, so a failed save is never silent. Server error text is never copied into `Error`.
 
+An unexpected exception of the save normally propagates. Set the optional init property `ExceptionReported` (or the `exceptionReported`
+parameter of `ForRecord` and `EditSession`) to receive it once for your logging or telemetry: the save then counts as a failed one, the
+fixed `failureMessage` is shown as `Error`, and `Submit` returns `false`. A timeout that surfaces as a cancellation is reported too,
+because a submit has no token. A form with a repeated create passes `RepeatedCreate<TRequest>.Submit` as the save, so a create that is
+sent again after a lost reply, or that threw, saves once the API stores the values:
+
+```csharp
+_submission = ServerFormSubmission.ForRecord(_context, fields, "tour", "tour", exceptionReported: ex => Logger.LogError(ex, "Tour save failed."));
+var saved = await _submission.Submit(() => _repeatedCreate.Submit(_request, _record, ct));
+```
+
+`RepeatedCreate<TRequest>.Status` says whether the latest values are stored (`RepeatedCreateStatus`); show it with `RepeatedCreateNotice`.
+When the API holds other values the outcome is a conflict, so `ConflictMessage` is shown next to that notice.
+
 `Submit` is safe to wire to `EditForm` `OnSubmit`: a call made while a save is running returns `false` without running the save
 (a double click cannot save twice); every accepted call first clears the previous `Summary` and `Error`, so a throwing save leaves
 nothing stale; and it calls `EditContext.Validate()` first. If the context holds messages, such as the parse error an

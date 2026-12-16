@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Forms;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpClients;
 using SharedKernel.Results;
 
@@ -51,6 +52,7 @@ public sealed class ServerFormSubmission : IDisposable
     /// <param name="failureMessage">The general failure message; defaults to "We could not save the {noun}. Try again later."</param>
     /// <param name="conflictMessage">The conflict message; defaults to "The {noun} was changed or removed by someone else. Reload the page and try again."</param>
     /// <param name="notFoundMessage">The not found message; defaults to "That {noun} no longer exists."</param>
+    /// <param name="exceptionReported">Receives an exception thrown by a save; see <see cref="ExceptionReported"/>. <see langword="null"/> lets it propagate.</param>
     /// <returns>The submission; the caller disposes it.</returns>
     /// <exception cref="ArgumentNullException">A required value is null.</exception>
     /// <exception cref="ArgumentException">The prefix or the noun is blank, or a given message is blank.</exception>
@@ -62,7 +64,8 @@ public sealed class ServerFormSubmission : IDisposable
         string? invalidMessage = null,
         string? failureMessage = null,
         string? conflictMessage = null,
-        string? notFoundMessage = null)
+        string? notFoundMessage = null,
+        Action<Exception>? exceptionReported = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(idPrefix);
         ArgumentException.ThrowIfNullOrWhiteSpace(noun);
@@ -75,6 +78,7 @@ public sealed class ServerFormSubmission : IDisposable
         {
             ConflictMessage = conflictMessage ?? $"The {noun} was changed or removed by someone else. Reload the page and try again.",
             NotFoundMessage = notFoundMessage ?? $"That {noun} no longer exists.",
+            ExceptionReported = exceptionReported,
         };
     }
 
@@ -90,6 +94,14 @@ public sealed class ServerFormSubmission : IDisposable
     /// </summary>
     public string? NotFoundMessage { get; init; }
 
+    /// <summary>
+    /// Gets the callback that receives an exception thrown by a save, once, for your logging or telemetry. When it is set, the
+    /// exception does not propagate: the save counts as a failure, the fixed failure message is shown as <see cref="Error"/>, and
+    /// <see cref="Submit(Func{Task{Result}})"/> returns <see langword="false"/>. A timeout that surfaces as a cancellation is
+    /// reported too, because a submit has no token of its own. When it is <see langword="null"/>, an exception propagates.
+    /// </summary>
+    public Action<Exception>? ExceptionReported { get; init; }
+
     /// <summary>Gets whether a save is in progress; use it to disable the submit button.</summary>
     public bool IsSaving { get; private set; }
 
@@ -104,7 +116,7 @@ public sealed class ServerFormSubmission : IDisposable
     /// already running does nothing and returns <see langword="false"/>, so a double click cannot save twice. Messages already on
     /// the context for known fields (for example an input component's parse error) block the save and are listed in <see cref="Summary"/>.
     /// </summary>
-    /// <param name="save">The save; a failed result is shown, an exception propagates.</param>
+    /// <param name="save">The save; a failed result is shown, an exception is reported through <see cref="ExceptionReported"/> or propagates.</param>
     /// <returns><see langword="true"/> when the save ran and succeeded.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="save"/> is <see langword="null"/>.</exception>
     public async Task<bool> Submit(Func<Task<Result>> save)
@@ -126,7 +138,7 @@ public sealed class ServerFormSubmission : IDisposable
     /// <see cref="ConflictMessage"/>; <see cref="HttpOutcomeKind.NotFound"/> shows <see cref="NotFoundMessage"/>; every other failure, and a
     /// validation problem whose errors cannot all be shown on a field, shows the fixed failure message. Text from the server is never shown.
     /// </summary>
-    /// <param name="save">The save; a failed outcome is shown, an exception propagates.</param>
+    /// <param name="save">The save; a failed outcome is shown, an exception is reported through <see cref="ExceptionReported"/> or propagates.</param>
     /// <returns><see langword="true"/> when the save ran and succeeded.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="save"/> is <see langword="null"/>.</exception>
     public async Task<bool> Submit(Func<Task<HttpOutcome>> save)
@@ -175,6 +187,11 @@ public sealed class ServerFormSubmission : IDisposable
         try
         {
             saved = await save().ConfigureAwait(true);
+        }
+        catch (Exception exception) when (ExceptionReported is not null && exception.ShouldHandleAsFailure(CancellationToken.None))
+        {
+            ExceptionReported(exception);
+            saved = (false, ResultStatus.Error, null);
         }
         finally
         {
