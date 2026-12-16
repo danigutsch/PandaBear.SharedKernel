@@ -64,8 +64,7 @@ public sealed class UploadWireKitTests
         await upload.Send(host.BaseAddress, "/upload", "Bearer token", payload, bytesToSend: 20, ct);
         await host.Probe.WaitForBytes(20);
         upload.Abort();
-        await host.Probe.Aborted.WaitAsync(TimeSpan.FromSeconds(30), ct);
-        await host.ReadFailed.WaitAsync(TimeSpan.FromSeconds(30), ct);
+        await host.WaitForAbort(ct);
 
         // Assert
         host.Probe.DisconnectObserved.ShouldBeTrue();
