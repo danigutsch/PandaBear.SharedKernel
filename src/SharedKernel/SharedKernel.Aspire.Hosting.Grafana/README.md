@@ -50,7 +50,6 @@ the stack when the feature flag (`Aspire:Features:PostgreSqlServerMetrics` by de
 and password to it as `POSTGRES_SERVER_METRICS_*` variables. The Collector configuration file and the server resource name stay
 with the caller. It returns `false` and adds nothing when the flag is off.
 
-
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Aspire.Hosting.Grafana`. C# namespaces: `Aspire.Hosting` (extensions, `GrafanaLgtmStackDefaults` and `GrafanaLgtmStackResourceNames`) and `Aspire.Hosting.ApplicationModel` (`GrafanaResource`, `LokiResource`, `PrometheusResource` and `TempoResource`). Assembly/project identity: `SharedKernel.Aspire.Hosting.Grafana`.

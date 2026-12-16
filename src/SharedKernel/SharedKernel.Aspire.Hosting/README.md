@@ -64,7 +64,6 @@ do, so an AppHost finds them without a `using`. The pins live in `SharedKernel.A
 
 The package references `Aspire.Hosting.Dotnet`.
 
-
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Aspire.Hosting`. Assembly/project identity: `SharedKernel.Aspire.Hosting`.
