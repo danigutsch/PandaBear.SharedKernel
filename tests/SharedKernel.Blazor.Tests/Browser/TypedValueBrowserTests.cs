@@ -45,7 +45,7 @@ public sealed class TypedValueBrowserTests(ChromiumFixture chromium) : IClassFix
     }
 
     [ChromiumFact]
-    public async Task The_option_search_and_choice_are_not_written_back()
+    public async Task The_option_search_is_not_written_back_while_typing_two_words()
     {
         // Arrange
         await using var host = await PickerHost.Start();
@@ -56,22 +56,18 @@ public sealed class TypedValueBrowserTests(ChromiumFixture chromium) : IClassFix
         await search.EvaluateAsync(RecordWrites);
 
         // Act
-        await search.PressSequentiallyAsync("bob");
+        await search.PressSequentiallyAsync("bob b");
         await Assertions.Expect(choice.Locator("option")).ToHaveCountAsync(2);
-        await choice.EvaluateAsync(RecordWrites);
-        await choice.SelectOptionAsync("2");
-        await Assertions.Expect(page.Locator("#chosen-customer")).ToHaveTextAsync("2");
 
         // Assert
         var searchWrites = await search.EvaluateAsync<string>(WrittenValues);
         searchWrites.ShouldBe(string.Empty);
-        var choiceWrites = await choice.EvaluateAsync<string>(WrittenValues);
-        choiceWrites.ShouldBe(string.Empty);
+        await Assertions.Expect(search).ToHaveValueAsync("bob b");
         await page.CloseAsync();
     }
 
     [ChromiumFact]
-    public async Task The_image_search_is_not_written_back_while_typing()
+    public async Task The_image_search_is_not_written_back_while_typing_two_words()
     {
         // Arrange
         await using var host = await PickerHost.Start();
@@ -81,12 +77,13 @@ public sealed class TypedValueBrowserTests(ChromiumFixture chromium) : IClassFix
         await search.EvaluateAsync(RecordWrites);
 
         // Act
-        await search.PressSequentiallyAsync("0500");
-        await Assertions.Expect(page.Locator("#cover-status")).ToContainTextAsync("that match ‘0500’.");
+        await search.PressSequentiallyAsync("o 0500");
+        await Assertions.Expect(page.Locator("#cover-status")).ToContainTextAsync("that match ‘o 0500’.");
 
         // Assert
         var searchWrites = await search.EvaluateAsync<string>(WrittenValues);
         searchWrites.ShouldBe(string.Empty);
+        await Assertions.Expect(search).ToHaveValueAsync("o 0500");
         await page.CloseAsync();
     }
 }

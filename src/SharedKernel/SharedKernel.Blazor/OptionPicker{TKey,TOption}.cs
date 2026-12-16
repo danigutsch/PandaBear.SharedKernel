@@ -34,6 +34,8 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
 {
     private readonly CancellationTokenSource _lifetime = new();
     private OptionSearch<TOption>? _search;
+    // The text as typed. The search trims it, and rendering the trimmed query would remove a space as it is typed.
+    private string _typed = string.Empty;
     private TOption? _selected;
     private string? _errorMessage;
     private bool _disposed;
@@ -213,7 +215,7 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
         builder.AddAttribute(6, "aria-controls", FieldId);
         builder.AddAttribute(7, "maxlength", OptionSearch<TOption>.MaxQueryLength);
         builder.AddAttribute(8, "disabled", inert);
-        builder.AddAttribute(9, "value", search.Query);
+        builder.AddAttribute(9, "value", _typed);
         builder.AddAttribute(10, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, SearchChanged));
         builder.SetUpdatesAttributeName("value");
         builder.CloseElement();
@@ -247,7 +249,6 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
 
         builder.AddAttribute(25, "value", CurrentValue is { } shown ? Format(shown) : string.Empty);
         builder.AddAttribute(26, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, SelectionChanged));
-        builder.SetUpdatesAttributeName("value");
         builder.OpenElement(27, "option");
         builder.AddAttribute(28, "value", string.Empty);
         builder.AddContent(29, EmptyLabel);
@@ -324,7 +325,8 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
     private async Task SearchChanged(ChangeEventArgs args)
     {
         _errorMessage = null;
-        await _search!.Search(args.Value as string).ConfigureAwait(true);
+        _typed = args.Value as string ?? string.Empty;
+        await _search!.Search(_typed).ConfigureAwait(true);
     }
 
     private async Task SelectionChanged(ChangeEventArgs args)

@@ -209,9 +209,9 @@ public sealed partial class ThemeEditor : IDisposable
 
     private async Task Changed() => await OnChange.InvokeAsync().ConfigureAwait(false);
 
-    private async Task ChangeNumber(ThemeNumberInput number, Action<decimal?> set, ChangeEventArgs change)
+    private async Task ChangeNumber(ThemeNumberInput number, Action<decimal?> set, string? text)
     {
-        if (!number.State.TrySetText(change.Value as string ?? string.Empty, out var value))
+        if (!number.State.TrySetText(text ?? string.Empty, out var value))
         {
             return;
         }

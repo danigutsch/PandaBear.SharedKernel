@@ -171,8 +171,7 @@
     {
         var number = _numbers[path];
         return @<NamedFormField Field="Field(path)" Label="@label" InputId="@Id(path)" Help="@help">
-                    <input id="@Id(path)" inputmode="@number.InputMode" spellcheck="false" autocomplete="off" value="@number.State.Text"
-                           @onchange="change => ChangeNumber(number, set, change)" @attributes="context" />
+                    <input id="@Id(path)" inputmode="@number.InputMode" spellcheck="false" autocomplete="off" @bind:get="number.State.Text" @bind:set="text => ChangeNumber(number, set, text)" @attributes="context" />
                 </NamedFormField>;
     }
 }
