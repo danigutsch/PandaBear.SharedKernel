@@ -176,7 +176,7 @@
       "id": 7,
       "type": "table",
       "title": "Failed mediator results",
-      "description": "Tempo command spans tagged mediator.result=failed with duration in ns. Which commands return a failed Result such as a not-found?",
+      "description": "Tempo mediator.handle spans whose sharedkernel.mediator.result.status is a failed Result status (invalid, unauthorized, forbidden, not_found, conflict, error, critical_error or unavailable) with duration in ns. Which commands return a failed Result such as a not-found?",
       "datasource": {
         "type": "tempo",
         "uid": "Tempo"
@@ -213,8 +213,8 @@
             "uid": "Tempo"
           },
           "queryType": "traceql",
-          "query": "{ instrumentation:name = \"SharedKernel.Mediator\" && span.mediator.result = \"failed\" } | select(name)",
-          "expr": "{ instrumentation:name = \"SharedKernel.Mediator\" && span.mediator.result = \"failed\" } | select(name)",
+          "query": "{ instrumentation:name = \"SharedKernel.Mediator\" && span.sharedkernel.mediator.result.status =~ \"invalid|unauthorized|forbidden|not_found|conflict|error|critical_error|unavailable\" } | select(name)",
+          "expr": "{ instrumentation:name = \"SharedKernel.Mediator\" && span.sharedkernel.mediator.result.status =~ \"invalid|unauthorized|forbidden|not_found|conflict|error|critical_error|unavailable\" } | select(name)",
           "tableType": "spans",
           "limit": 20,
           "refId": "A"

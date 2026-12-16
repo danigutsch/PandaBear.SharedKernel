@@ -322,6 +322,10 @@ Each dashboard names the package whose telemetry it reads, and it changes in the
 
 1. A dashboard queries `sharedkernel_*` series that this document lists, plus platform series (`http_`, `dotnet_`, `db_client`,
    `otelcol_` and similar). `GrafanaDashboardCatalogTests` fails when a dashboard queries a package metric that is not listed here.
+   `GrafanaDashboardTelemetryContractTests` goes further: it reads the meter, instrument, span and attribute names from the
+   telemetry constants of the libraries themselves and fails when a shipped dashboard queries a metric, a `by (...)` or selector
+   label, or a TraceQL `span.` attribute that no library emits. Only the platform labels it lists (`le`, `exported_job`,
+   `otel_scope_name` and similar) are exempt.
 2. A dashboard names no application, service or host. A filter by service is a dashboard variable (`$service`).
 3. An application adds dashboards next to the shipped ones. A dashboard with the UID of a shipped dashboard replaces it.
 4. `dotnet docs grafana check --dashboards <folder>` checks the static contract (`GrafanaDashboardContract`) of an application's

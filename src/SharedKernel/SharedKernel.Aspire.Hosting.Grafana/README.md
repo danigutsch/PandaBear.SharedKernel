@@ -27,7 +27,8 @@ with the owning package: `event-store` (`PandaBear.SharedKernel.EventSourcing.Np
 (`PandaBear.SharedKernel.AspNetCore`), `runtime`, `logs` and `traces` (`PandaBear.SharedKernel.Observability`) and
 `collector-gateway` (this package). They carry no application names; `polling-liveness` and `http-platform` choose the
 service through a dashboard variable. A dashboard changes together with the instruments it queries, because both ship from the
-same repository version, and `docs/telemetry.md` is the metric catalog the package tests check them against.
+same repository version. The package tests check every metric, label and span attribute they query against the telemetry names
+that the libraries emit, and `docs/telemetry.md` is the metric catalog they are also checked against.
 
 `AddGrafana` stages the shipped dashboards, the default datasources and the dashboard provider, and the files of
 `<configurationRoot>/grafana` into one folder below the temporary directory and mounts that folder read-only.
