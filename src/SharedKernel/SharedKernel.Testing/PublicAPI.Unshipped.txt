@@ -446,3 +446,14 @@ SharedKernel.Testing.Metrics.RecordedMeasurement.RecordedMeasurement(string! Ins
 SharedKernel.Testing.Metrics.RecordedMeasurement.Value.get -> double
 static SharedKernel.Testing.Metrics.MeterCollector.Attach(System.Diagnostics.Metrics.IMeterFactory! meterFactory, string? meterName = null, System.Func<System.Diagnostics.Metrics.Instrument!, bool>? instrumentFilter = null) -> SharedKernel.Testing.Metrics.MeterCollector!
 static SharedKernel.Testing.Metrics.MeterCollector.Listen(string! meterName, System.Func<System.Diagnostics.Metrics.Instrument!, bool>? instrumentFilter = null) -> SharedKernel.Testing.Metrics.MeterCollector!
+SharedKernel.Testing.PowerShellPlatform
+SharedKernel.Testing.PowerShellPlatform.Windows = 0 -> SharedKernel.Testing.PowerShellPlatform
+SharedKernel.Testing.PowerShellPlatform.MacOS = 1 -> SharedKernel.Testing.PowerShellPlatform
+SharedKernel.Testing.PowerShellPlatform.Linux = 2 -> SharedKernel.Testing.PowerShellPlatform
+SharedKernel.Testing.PowerShell
+const SharedKernel.Testing.PowerShell.Executable = "pwsh" -> string!
+const SharedKernel.Testing.PowerShell.Capability = "powershell" -> string!
+const SharedKernel.Testing.PowerShell.UnavailableReason = "PowerShell 7.4 or later (pwsh) is not available." -> string!
+static SharedKernel.Testing.PowerShell.IsAvailable.get -> bool
+static SharedKernel.Testing.PowerShell.CreatePrelude(SharedKernel.Testing.PowerShellPlatform platform) -> string!
+static SharedKernel.Testing.PowerShell.CreateScriptArguments(SharedKernel.Testing.PowerShellPlatform platform, string! scriptPath, System.Collections.Generic.IEnumerable<string!>! arguments) -> System.Collections.Generic.IReadOnlyList<string!>!

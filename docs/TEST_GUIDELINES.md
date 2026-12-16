@@ -119,6 +119,7 @@ probe of a listed capability that does not hold throws with its skip reason inst
 | `symbolic-links` | `FileSystemProbes.CanCreateSymbolicLinks` |
 | `access-denial` | `FileSystemProbes.CanDenyAccess`, `PlatformProbes.IsUnprivilegedUnix` and project probes that need file permissions to bind the process |
 | `shared-memory` | `FileSystemProbes.IsSharedMemoryTmpfs` |
+| `powershell` | `PowerShell.IsAvailable` (PowerShell 7.4 or later, `pwsh`) |
 | a program's name, such as `age`, `age-keygen`, `sops` or `git` | project probes that find the program on `PATH` |
 
 A capability probe passes its answer through `HostCapabilities.Require(capability, available, reason)`; a new probe of a
@@ -132,6 +133,76 @@ into a static probe property instead, even one that has to try something, such a
 and caching the answer (`TemporaryGitRepository.SupportsSha256` in `SharedKernel.RepoConfig.Tool.Tests.Component`). xUnit checks the
 property before the test runs. Where a removed guard also told the platform analyzer (CA1416) that the host is not
 Windows, mark the test `[UnsupportedOSPlatform("windows")]` or `[SupportedOSPlatform("linux")]` beside its attribute.
+
+## Testing Windows behavior from Linux
+
+A Linux CI host cannot run Windows. Test Windows behavior in layers and say honestly which layer a test covers:
+
+1. Keep the operating-system dependent logic small, behind one platform decision (a runtime identifier, an archive suffix, a
+   path or program name), and test everything around that decision on any host.
+2. Emulate the decision itself, so the Windows branch runs on Linux.
+3. Run what is native to Windows on a Windows runner, and make a test that needs it say so.
+
+| The behavior | Do this | Skip reason or probe |
+| --- | --- | --- |
+| A script or tool picks a branch from the platform: runtime identifier, archive suffix, zip or tar handling, download URL | Emulate the platform decision and assert on the chosen branch. For a PowerShell script, run it with `PowerShell.CreateScriptArguments(PowerShellPlatform.Windows, ...)`; for .NET code, take the platform as a parameter or a small injected value instead of calling `OperatingSystem` inside the logic. | `[PowerShellFact]`, `PowerShell.UnavailableReason`, capability `powershell` |
+| Path separators and `Path.*` results, file locking and sharing, case insensitivity, file attributes, the registry, Win32 or COM, Windows PowerShell 5.1, console control, Windows-only cmdlets and programs | Run it on a real Windows runner. Do not fake it: `Path.DirectorySeparatorChar` and the other runtime facts follow the real host, and Wine only moves the gap. | `PlatformProbes.IsWindows` with `PlatformProbes.NotWindowsReason`, as a named attribute or an inline `SkipUnless` |
+| Behavior of a Unix feature a Windows host lacks | Skip on Windows with the reason. | `PlatformProbes.IsUnix`, `PlatformProbes.NotUnixReason` |
+
+Emulate the decision, never the platform. The emulation proves that the Windows branch is selected and its logic is correct
+given the facts it reads. It does not prove that the branch works on Windows: that needs the real runner. A test of the second row skips on Linux, so a CI job on Windows must run its project.
+`IsWindows` is an operating-system probe and keeps skipping where the host is another system (see above), so no capability name makes a Windows-only test fail on
+Linux; the Windows job is what runs it, and a test that skips there is a defect to fix, not a pass.
+
+Emulating the platform of a PowerShell script:
+
+```csharp
+[PowerShellFact]
+public static async Task Windows_branch_downloads_the_zip_archive()
+{
+    // Arrange
+    var ct = TestContext.Current.CancellationToken;
+    var script = Path.Combine(RepositoryRoot.Locate("MyRepository.slnx"), "scripts", "install.ps1");
+
+    // Act
+    var result = await TestProcess.Run(
+        PowerShell.Executable,
+        Environment.CurrentDirectory,
+        PowerShell.CreateScriptArguments(PowerShellPlatform.Windows, script, ["-Version", "1.2.3"]),
+        ct);
+
+    // Assert
+    result.ExitCode.ShouldBe(0, result.StandardError);
+    result.StandardOutput.ShouldContain("tool-1.2.3-win-x64.zip");
+}
+```
+
+`PowerShell.CreatePrelude` and `PowerShell.CreateScriptArguments` set `$IsWindows`, `$IsLinux` and `$IsMacOS` so exactly one is
+true. The script path and every argument travel as separate process arguments (`-CommandWithArgs`, PowerShell 7.4 or later),
+so no quoting is needed and untrusted text is never part of the command string. The script path must be fully qualified, and
+arguments bind as on a command line: a value that starts with `-` and a letter can bind as a parameter name, so pass such a
+value after its parameter name. A CI job that has `pwsh` lists `powershell` in `REQUIRE_HOST_CAPABILITIES`, so a missing `pwsh`
+fails instead of skipping. The GitHub-hosted Ubuntu and Windows images list PowerShell 7.6 in their installed software
+([Ubuntu 24.04 image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)), above the 7.4 floor;
+the failure message names the missing version, so an image that drops below it is found at once, not silently skipped.
+
+What the emulation does not change: `$PSVersionTable.Platform` and `.OS`, `$env:OS`, path separators and the results of
+`Join-Path` and `[System.IO.Path]`, file locking, permissions and case sensitivity, the registry, Win32, Windows PowerShell 5.1,
+console control, and the presence of Windows-only cmdlets and programs. A script that reads any of them in its Windows branch needs a Windows runner. The helper does not define fake cmdlets: a test
+that must fake a cmdlet such as `Invoke-WebRequest` writes its own wrapper script, which defines the fake and then runs the
+script under test.
+
+Facts behind the helper, verified with PowerShell 7.6 on Linux:
+
+- `$IsWindows`, `$IsLinux` and `$IsMacOS` are read-only and all-scope automatic variables
+  ([about_Automatic_Variables](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_automatic_variables)).
+- `$global:IsWindows = $true` fails with a read-only error; `Set-Variable -Name IsWindows -Value $true -Force -Scope Global`
+  overwrites the value and keeps both options, so a script run from the same session sees it
+  ([Set-Variable](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/set-variable)).
+- Setting only one variable leaves two true or none, so the helper sets all three.
+- `pwsh -CommandWithArgs` runs a command with the remaining arguments in `$args`, without joining them into the command text
+  ([about_Pwsh](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_pwsh)); `-Command` does not
+  populate `$args`.
 
 ## Captured output
 

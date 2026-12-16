@@ -56,3 +56,7 @@ SharedKernel.Testing.UnixToolsFactAttribute
 SharedKernel.Testing.UnixToolsFactAttribute.UnixToolsFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
 SharedKernel.Testing.UnixToolsTheoryAttribute
 SharedKernel.Testing.UnixToolsTheoryAttribute.UnixToolsTheoryAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.PowerShellFactAttribute
+SharedKernel.Testing.PowerShellFactAttribute.PowerShellFactAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
+SharedKernel.Testing.PowerShellTheoryAttribute
+SharedKernel.Testing.PowerShellTheoryAttribute.PowerShellTheoryAttribute(string? sourceFilePath = null, int sourceLineNumber = -1) -> void
