@@ -68,7 +68,7 @@ internal sealed class DocumentWorkflowDbContextConfiguration<TContext>(DocumentW
         {
             body.ToTable(storage.ArtifactBodiesTable, storage.ArtifactBodiesSchema, table => table.HasCheckConstraint(
                 $"CK_{storage.ArtifactBodiesTable}_ContentLength", $"octet_length(\"{ArtifactBodyContentColumn}\") > 0"));
-            body.HasKey(row => row.RevisionId);
+            body.HasKey(row => row.RevisionId).HasUniqueRule(ArtifactBodyRule);
             body.Property(row => row.RevisionId).HasColumnName(ArtifactBodyRevisionIdColumn).ValueGeneratedNever();
             body.Property(row => row.Content).HasColumnName(ArtifactBodyContentColumn).IsRequired();
             body.HasOne<DocumentRevisionRow>().WithOne().HasForeignKey<DocumentArtifactBodyRow>(row => row.RevisionId)

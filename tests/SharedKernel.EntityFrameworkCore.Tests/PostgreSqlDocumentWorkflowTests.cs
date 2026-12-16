@@ -93,6 +93,28 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
+    public async Task Two_writers_sealing_the_same_revision_body_at_once_lose_as_a_stale_lineage()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var content = "release ready"u8.ToArray();
+        await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
+        var lineage = await Generate(new ReleaseDocumentSource(), ct);
+        var created = await database.Run(store => store.Create(lineage, ct));
+        var revision = lineage.Revisions[0];
+        _ = Seal(lineage, revision, content);
+
+        // Act
+        var race = await database.RaceBodies(lineage, created.ShouldBeSuccess().Version, revision.Id, content, ct);
+        var read = await database.ReadFinalizedBody(revision.Id, ct);
+
+        // Assert
+        race.Won.ShouldBeSuccess();
+        race.Lost.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
+        read.ShouldNotBeNull().ShouldBe(content);
+    }
+
+    [Fact]
     public async Task Regeneration_keeps_the_finalized_revision_current_until_its_successor_is_finalized()
     {
         // Arrange

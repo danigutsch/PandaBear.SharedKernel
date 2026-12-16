@@ -112,6 +112,29 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         return await scope.ServiceProvider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowTestContext>>().Save(lineage, version, ct);
     }
 
+    /// <summary>
+    /// Holds the first writer after it staged the body of a revision while a second writer seals and commits the same body, so the first
+    /// writer finds no body when it stages and loses on the body key when it saves.
+    /// </summary>
+    public async ValueTask<(Result<PersistedDocumentLineage> Lost, Result<PersistedDocumentLineage> Won)> RaceBodies(
+        DocumentLineage lineage, long version, Guid revisionId, byte[] content, CancellationToken ct)
+    {
+        gate.Arm();
+        var waiting = SaveWithBody(lineage, version, revisionId, content, ct).AsTask();
+        Result<PersistedDocumentLineage> winner;
+        try
+        {
+            await gate.Entered.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            winner = await SaveWithBody(lineage, version, revisionId, content, ct);
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        return (await waiting, winner);
+    }
+
     /// <summary>Reads the verified bytes of a finalized revision from a fresh scope.</summary>
     public async ValueTask<byte[]?> ReadFinalizedBody(Guid revisionId, CancellationToken ct)
     {

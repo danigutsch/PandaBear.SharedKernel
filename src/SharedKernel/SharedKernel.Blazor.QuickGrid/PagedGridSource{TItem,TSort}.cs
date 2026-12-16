@@ -7,23 +7,23 @@ using SharedKernel.HttpClients;
 namespace SharedKernel.Blazor.QuickGrid;
 
 /// <summary>
-/// The server-side paging of a <c>QuickGrid</c> that shows a list from an API: it asks for one page at a time, shows the first page that
-/// the page already fetched without asking again, keeps the total, and tells the page to render again after each fetch of the grid,
-/// which happens outside a render.
+/// The server-side paging of a <c>QuickGrid</c> that shows a list from an API: it asks for one page at a time, shows the page that
+/// the page already fetched without asking again, keeps the total, and tells the page to render again after a fetch of the grid that changed
+/// what the page shows (the total, the error message or the failed or loaded state), which happens outside a render.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Pass <see cref="ItemsProvider"/> and <see cref="Pagination"/> to the grid, call <see cref="Prefetch"/> from
 /// <c>OnInitializedAsync</c> so the page decides between "loading", "empty" and the grid, and show <see cref="Paginator"/> only while
-/// <see cref="HasMultiplePages"/>. The grid is rendered only once <see cref="Total"/> is known, so the first page comes from the prefetch.
+/// <see cref="HasMultiplePages"/>. The grid is rendered only once <see cref="Total"/> is known, so that page comes from the prefetch.
 /// </para>
 /// <para>
 /// A failed page is shown as <see cref="ErrorMessage"/> from the fixed <see cref="HttpOutcomeMessages"/> that you give; text of the
 /// server is never shown. The grid then gets an empty page, and the total is zero, so the page shows the error instead of the grid.
 /// An exception of the fetch is handed once to <c>exceptionReported</c> and then shown the same way, as the failure copy of
 /// <see cref="HttpOutcomeKind.TransportFailure"/>. Data that the page loads next to a list page, such as summary counts, is kept by the
-/// page itself: the fetch delegate stores it when the response arrives, and the <c>changed</c> callback that follows every fetch of the
-/// grid lets the page show it. A cancelled fetch, such as a newer click on a column header, throws <see cref="OperationCanceledException"/> to the grid, as it expects.
+/// page itself: the fetch delegate stores it when the response arrives. The <c>changed</c> callback follows a fetch only when the total,
+/// the error message or the failed or loaded state changed, so data that changes with an unchanged total needs the page's own render request. A cancelled fetch, such as a newer click on a column header, throws <see cref="OperationCanceledException"/> to the grid, as it expects.
 /// Use it on the renderer's synchronization context.
 /// </para>
 /// </remarks>
@@ -38,7 +38,7 @@ public sealed class PagedGridSource<TItem, TSort>
     private readonly HttpOutcomeMessages _failures;
     private readonly Func<Task> _changed;
     private readonly Action<Exception> _exceptionReported;
-    private ListSlice<TItem>? _prefetched;
+    private (PagedGridRequestKey Key, ListSlice<TItem> Page)? _prefetched;
 
     /// <summary>Initializes the source.</summary>
     /// <param name="fetch">Fetches one page. It must pass the request's token on to the API.</param>
@@ -46,7 +46,11 @@ public sealed class PagedGridSource<TItem, TSort>
     /// <param name="defaultSort">The sort key of the first page, and of a grid that has no sorted column.</param>
     /// <param name="pageSize">The number of rows of a page; it is the page size that the API uses.</param>
     /// <param name="failures">The fixed copy for a failed fetch.</param>
-    /// <param name="changed">Renders the page again, for example <c>() =&gt; InvokeAsync(StateHasChanged)</c>.</param>
+    /// <param name="changed">
+    /// Renders the page again, for example <c>() =&gt; InvokeAsync(StateHasChanged)</c>. The source calls it after a fetch of the grid only
+    /// when <see cref="Total"/>, <see cref="ErrorMessage"/> or the failed or loaded state differ from before that fetch, because a render
+    /// request after an unchanged fetch makes the grid fetch the same page again.
+    /// </param>
     /// <param name="exceptionReported">
     /// Receives the exception that the fetch threw, once, for your logging or telemetry. The source then shows the failed state
     /// instead of rethrowing; a cancellation is not reported.
@@ -99,14 +103,19 @@ public sealed class PagedGridSource<TItem, TSort>
     public bool HasMultiplePages => Total > PageSize;
 
     /// <summary>
-    /// Fetches the first page in the default order, so the page knows the total before it renders the grid. The grid shows that page
-    /// without fetching it again, once; a different order or page is fetched.
+    /// Fetches the page that <see cref="Pagination"/> has selected, the first one unless the page selected another, in the default order,
+    /// so the page knows the total before it renders the grid. The first request of the grid for that same page, order and direction is
+    /// answered from this result without asking the backend again and without calling <c>changed</c>; the result is then discarded, so
+    /// any other request, and any later one, fetches fresh data. A failed prefetch is not kept.
     /// </summary>
     /// <param name="ct">Cancels the fetch.</param>
     /// <returns>A task that completes when the page is fetched or the fetch failed, which <see cref="ErrorMessage"/> then says.</returns>
     public async Task Prefetch(CancellationToken ct)
     {
-        _prefetched = await Fetch(new PagedGridRequest<TSort>(1, _defaultSort, Descending: false, ct)).ConfigureAwait(true);
+        _prefetched = null;
+        var key = new PagedGridRequestKey(Pagination.CurrentPageIndex + 1, _defaultSort, Descending: false);
+        var page = await Fetch(new PagedGridRequest<TSort>(key.PageNumber, key.Sort, key.Descending, ct)).ConfigureAwait(true);
+        _prefetched = page is null ? null : (key, page);
     }
 
     private async ValueTask<GridItemsProviderResult<TItem>> Provide(GridItemsProviderRequest<TItem> request)
@@ -114,15 +123,20 @@ public sealed class PagedGridSource<TItem, TSort>
         var sort = request.SortByColumn is null ? _defaultSort : _sortFor(request.GetSortByProperties().FirstOrDefault().PropertyName);
         var descending = request.SortByColumn is not null && !request.SortByAscending;
         var pageNumber = (request.StartIndex / PageSize) + 1;
+        var key = new PagedGridRequestKey(pageNumber, sort, descending);
         var prefetched = _prefetched;
         _prefetched = null;
-        if (prefetched is not null && pageNumber == 1 && EqualityComparer<TSort>.Default.Equals(sort, _defaultSort) && !descending)
+        if (prefetched is { } kept && kept.Key == key)
         {
-            return GridItemsProviderResult.From([.. prefetched.Items], prefetched.Total);
+            return GridItemsProviderResult.From([.. kept.Page.Items], kept.Page.Total);
         }
 
+        var before = (Total, ErrorMessage, Failed: ErrorMessage is not null);
         var page = await Fetch(new PagedGridRequest<TSort>(pageNumber, sort, descending, request.CancellationToken)).ConfigureAwait(true);
-        await _changed().ConfigureAwait(true);
+        if (before != (Total, ErrorMessage, Failed: ErrorMessage is not null))
+        {
+            await _changed().ConfigureAwait(true);
+        }
 
         return page is null
             ? GridItemsProviderResult.From<TItem>([], 0)
@@ -152,6 +166,8 @@ public sealed class PagedGridSource<TItem, TSort>
 
         return Fail(outcome.Kind);
     }
+
+    private readonly record struct PagedGridRequestKey(int PageNumber, TSort Sort, bool Descending);
 
     private ListSlice<TItem>? Fail(HttpOutcomeKind kind)
     {

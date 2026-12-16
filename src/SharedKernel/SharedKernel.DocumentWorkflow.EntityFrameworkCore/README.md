@@ -18,7 +18,10 @@ revision apart from its metadata, and deletes them with the revision.
 `DocumentArtifactStore<TContext>.Write` stages the body in the context and returns the revision
 identity in N format as the private handle; the unit of work that seals the revision (the
 finalization handler's save) writes both, so a failed or stale save leaves no body. A second
-body for a revision is a conflict. `DocumentArtifactReader<TContext>.ReadFinalized` returns the
+body for a revision is a conflict. Two writers that both stage a body before either saves are reported
+at save time: the one that loses on the body key gets the stale-lineage conflict (`ConcurrencyConflict`)
+from the store and the finalization handler, or the unique rule `DocumentWorkflowSchema.ArtifactBodyRule`
+when the host saves the context itself with `SaveChangesTranslatingConflicts`. `DocumentArtifactReader<TContext>.ReadFinalized` returns the
 bytes of a finalized revision only when their length and SHA-256 match the revision's recorded
 artifact; `Read` takes the eligible revisions of a caller that reads only some kinds of document.
 A body that was changed after sealing, or a revision that is not eligible, reads as `null`.

@@ -32,7 +32,7 @@ internal sealed class NuGetTrialRepository : IDisposable
         var ct = TestContext.Current.CancellationToken;
         await repository.Initialize(ct);
         repository.WriteText(".gitignore", ".local/\n**/obj/\n**/bin/\n");
-        repository.WriteText("global.json", """{"sdk":{"version":"11.0.100","rollForward":"disable"}}""");
+        repository.WriteText("global.json", NuGetTrialSdk.GlobalJson);
         var auditSources = audit is null ? string.Empty :
             $"<auditSources><clear/><add key=\"audit\" value=\"{audit.IndexUri.AbsoluteUri}\" allowInsecureConnections=\"true\" /></auditSources>";
         var alternate = minimum is null ? string.Empty : $"""<add key="unmapped" value="{audit!.UnmappedUri.AbsoluteUri}" allowInsecureConnections="true"/>""";

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 
 namespace SharedKernel.DocumentWorkflow.EntityFrameworkCore;
@@ -20,6 +21,13 @@ public sealed class DocumentArtifactStore<TContext>(TContext context) : IDocumen
     /// <param name="artifact">The sealed artifact to store.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The handle, or a conflict when a body is already stored for the revision.</returns>
+    /// <remarks>
+    /// The check for an existing body happens now and the insert when the unit of work saves, so two writers can both stage a body for
+    /// the same revision. The one that saves second loses on the body key: the workflow store and the finalization handler report it as
+    /// a stale lineage, a concurrency conflict. A host that saves the context itself sees a
+    /// <see cref="UniqueConstraintViolationException"/> with the rule
+    /// <see cref="DocumentWorkflowSchema.ArtifactBodyRule"/> when it saves with <c>SaveChangesTranslatingConflicts</c>.
+    /// </remarks>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="artifact"/> is <see langword="null"/>.</exception>
     public async ValueTask<Result<string>> Write(DocumentArtifactWrite artifact, CancellationToken ct)
     {
@@ -37,6 +45,11 @@ public sealed class DocumentArtifactStore<TContext>(TContext context) : IDocumen
     /// <param name="content">The sealed bytes; the store keeps its own copy.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The handle, an invalid result for an empty revision identity or empty content, or a conflict when a body is already stored for the revision.</returns>
+    /// <remarks>
+    /// Two writers can both stage a body for the same revision; the one that saves second loses on the body key and is reported as in
+    /// the other overload: a stale lineage from the workflow store, or the rule <see cref="DocumentWorkflowSchema.ArtifactBodyRule"/>
+    /// from <c>SaveChangesTranslatingConflicts</c>.
+    /// </remarks>
     public async ValueTask<Result<string>> Write(Guid revisionId, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
