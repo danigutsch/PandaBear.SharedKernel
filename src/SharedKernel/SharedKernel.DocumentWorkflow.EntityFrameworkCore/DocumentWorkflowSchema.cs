@@ -36,6 +36,13 @@ public static class DocumentWorkflowSchema
     /// <summary>The table that holds the sealed artifact bytes of finalized revisions.</summary>
     public const string ArtifactBodiesTable = "artifact_bodies";
 
+    /// <summary>
+    /// The unique rule of the key of the body table: a second body for a revision violates it. A save through the workflow store or
+    /// the finalization handler reports it as a concurrency conflict; a host that saves the context itself sees it as the rule of a
+    /// unique constraint violation.
+    /// </summary>
+    public const string ArtifactBodyRule = "document-workflow.artifact-body";
+
     /// <summary>The column of the body table that names the revision; it is also the key of the table.</summary>
     public const string ArtifactBodyRevisionIdColumn = "RevisionId";
 

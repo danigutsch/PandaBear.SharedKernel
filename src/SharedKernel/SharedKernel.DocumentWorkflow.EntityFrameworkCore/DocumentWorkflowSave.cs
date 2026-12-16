@@ -22,7 +22,8 @@ internal static class DocumentWorkflowSave
             return Stale<bool>().ConvertError();
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule is
-            DocumentWorkflowDbContextConfiguration<TContext>.RevisionNumberRule or DocumentWorkflowDbContextConfiguration<TContext>.ReplacementRule)
+            DocumentWorkflowDbContextConfiguration<TContext>.RevisionNumberRule or DocumentWorkflowDbContextConfiguration<TContext>.ReplacementRule
+            or DocumentWorkflowSchema.ArtifactBodyRule)
         {
             return Stale<bool>().ConvertError();
         }
