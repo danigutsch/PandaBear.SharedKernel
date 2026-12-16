@@ -16,7 +16,7 @@ internal static class NuGetTrialCallerCache
         var cache = Path.Combine(directory, "caller-cache");
         _ = NuGetPackageBuilder.WritePackage(feed, NuGetTrialRepository.Driver, "2.0.0");
         await File.WriteAllTextAsync(Path.Combine(directory, "global.json"),
-            """{"sdk":{"version":"11.0.100","rollForward":"disable"}}""", ct);
+            NuGetTrialSdk.GlobalJson, ct);
         await File.WriteAllTextAsync(Path.Combine(directory, "NuGet.Config"), """
             <configuration>
               <packageSources><clear/><add key="caller" value="feed"/></packageSources>
