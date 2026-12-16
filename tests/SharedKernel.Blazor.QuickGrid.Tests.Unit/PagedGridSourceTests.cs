@@ -97,6 +97,50 @@ public sealed class PagedGridSourceTests : BunitContext
     }
 
     [Fact]
+    public async Task A_refetch_that_leaves_the_total_and_the_error_as_they_were_does_not_ask_the_page_to_render_again()
+    {
+        // Arrange
+        var source = _api.CreateSource();
+        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
+        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
+        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+
+        // Act
+        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        cut.WaitForState(() => _api.Requests.Count == 2);
+        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(2));
+        cut.WaitForState(() => _api.Requests.Count == 3);
+
+        // Assert
+        source.Total.ShouldBe(5);
+        _api.Changes.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task An_error_that_appears_or_clears_asks_the_page_to_render_again()
+    {
+        // Arrange
+        var source = _api.CreateSource();
+        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
+        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
+        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        _api.Failure = HttpOutcomeKind.Forbidden;
+
+        // Act
+        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        cut.WaitForState(() => _api.Changes == 1);
+        var appeared = source.ErrorMessage;
+        _api.Failure = HttpOutcomeKind.Succeeded;
+        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(0));
+        cut.WaitForState(() => _api.Changes == 2);
+
+        // Assert
+        appeared.ShouldBe("Not allowed.");
+        source.ErrorMessage.ShouldBeNull();
+        source.Total.ShouldBe(5);
+    }
+
+    [Fact]
     public async Task A_failed_fetch_shows_the_fixed_copy_of_its_kind_and_an_empty_total()
     {
         // Arrange
@@ -204,13 +248,14 @@ public sealed class PagedGridSourceTests : BunitContext
         await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
         var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
         cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        _api.Total = 4;
 
         // Act
         await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
         cut.WaitForState(() => _api.Changes > 0);
 
         // Assert
-        _api.Summary.ShouldBe(50);
+        _api.Summary.ShouldBe(40);
         _api.Changes.ShouldBe(1);
     }
 
