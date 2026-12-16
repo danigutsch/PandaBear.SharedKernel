@@ -179,14 +179,15 @@ public sealed class CulturePathRedirectTests
 
     [Theory]
     [InlineData("GET", "/EN/tours", "/en/tours", "pt")]
-    [InlineData("GET", "/PT", "/pt", "en")]
+    [InlineData("GET", "/PT", "/pt/", "en")]
     [InlineData("GET", "/Pt/", "/pt/", "en")]
     [InlineData("GET", "/ en/tours/42", "/en/tours/42", "pt")]
     [InlineData("HEAD", "/EN/tours", "/en/tours", "pt")]
     [InlineData("GET", "/en-GB/tours", "/en/tours", "pt")]
     [InlineData("GET", "/EN-us/tours/42", "/en/tours/42", "pt")]
     [InlineData("GET", "/pt-BR/gallery", "/pt/gallery", "en")]
-    [InlineData("GET", "/pt-br", "/pt", "en")]
+    [InlineData("GET", "/pt-br", "/pt/", "en")]
+    [InlineData("GET", "/pt-br/tours/42", "/pt/tours/42", "en")]
     [InlineData("GET", "/pt-BR/", "/pt/", "en")]
     [InlineData("GET", "/ pt-BR/gallery", "/pt/gallery", "en")]
     public async Task Redirects_a_non_canonical_culture_segment_permanently_to_the_canonical_one(
@@ -214,6 +215,23 @@ public sealed class CulturePathRedirectTests
         context.Response.StatusCode.ShouldBe(StatusCodes.Status301MovedPermanently);
         context.Response.Headers.Location.ToString().ShouldBe(expected);
         context.Response.Headers.Vary.Count.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("/pt-br", "/pt/?x=1")]
+    [InlineData("/pt-br/", "/pt/?x=1")]
+    [InlineData("/pt-br/tours/42", "/pt/tours/42?x=1")]
+    public async Task Keeps_the_query_and_a_trailing_slash_on_the_canonical_home_of_a_regional_segment(string path, string expected)
+    {
+        // Arrange
+        await using var app = await CulturePathRedirectTestApp.Start(Supported);
+
+        // Act
+        var context = await CulturePathRedirectTestApp.Send(app, "GET", path, request => request.QueryString = new QueryString("?x=1"));
+
+        // Assert
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status301MovedPermanently);
+        context.Response.Headers.Location.ToString().ShouldBe(expected);
     }
 
     [Theory]

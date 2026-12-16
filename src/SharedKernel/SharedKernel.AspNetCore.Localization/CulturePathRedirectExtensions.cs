@@ -24,7 +24,7 @@ public static class CulturePathRedirectExtensions
     /// spelling (<c>/EN/tours</c>, <c>/%20en/tours</c>) or a regional or neutral name that
     /// <see cref="SupportedCultures.Resolve(string?)" /> maps to a supported culture (<c>/pt-BR/tours</c> when <c>pt</c> is supported),
     /// is redirected with a 301 to the canonical segment (<c>/pt/tours</c>), keeping the rest of the path and the query, so every
-    /// page has a single URL. A segment that names no supported culture or language (<c>/fr/tours</c>) is a path like any other. The target is always the path base, a supported culture,
+    /// page has a single URL; a path that is only the segment (<c>/pt-BR</c>) goes to <c>/pt/</c>, the canonical home. A segment that names no supported culture or language (<c>/fr/tours</c>) is a path like any other. The target is always the path base, a supported culture,
     /// and the original local path and query, so the redirect cannot leave the site. Paths under an excluded prefix pass
     /// through. A path whose last segment contains a <c>.</c> (<c>/robots.txt</c>, <c>/en/site.css</c>) is treated as a file and
     /// passes through without localization; a <see cref="Slug" /> never contains <c>.</c>, so slug-based content paths are
@@ -121,7 +121,8 @@ public static class CulturePathRedirectExtensions
         {
             // Same page, other spelling of the culture segment: one permanent, preference-independent redirect to the
             // canonical URL. The target is built like the one below, so it cannot leave the site either.
-            var canonical = request.PathBase + CulturePath.Prepend(remainder, named, supportedCultures) + request.QueryString;
+            // An empty remainder keeps the trailing slash, because the canonical home of a culture is /{culture}/.
+            var canonical = request.PathBase + CulturePath.Prepend(remainder.HasValue ? remainder : new PathString("/"), named, supportedCultures) + request.QueryString;
             context.Response.Redirect(canonical, permanent: true);
             return;
         }

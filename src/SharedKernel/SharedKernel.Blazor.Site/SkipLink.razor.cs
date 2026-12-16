@@ -7,8 +7,8 @@ namespace SharedKernel.Blazor.Site;
 /// The host renders the target, for example <c>&lt;main id="main-content" tabindex="-1"&gt;</c>.
 /// </summary>
 /// <remarks>
-/// The link carries the address of the current page and not a bare <c>#fragment</c>, because a bare fragment resolves against
-/// <c>&lt;base href&gt;</c>, which Blazor hosts set to the site root, and would leave the page. <c>target="_top"</c> keeps the browser
+/// The link carries the path and query of the current page, without scheme or host, and not a bare <c>#fragment</c>, because a
+/// bare fragment resolves against <c>&lt;base href&gt;</c>, which Blazor hosts set to the site root, and would leave the page. <c>target="_top"</c> keeps the browser
 /// from treating the link as a navigation that Blazor intercepts.
 /// </remarks>
 public sealed partial class SkipLink
@@ -29,9 +29,10 @@ public sealed partial class SkipLink
     {
         get
         {
-            var pageAddress = Navigation.Uri;
-            var fragmentStart = pageAddress.IndexOf('#', StringComparison.Ordinal);
-            return (fragmentStart >= 0 ? pageAddress[..fragmentStart] : pageAddress) + "#" + Uri.EscapeDataString(TargetId);
+            // Only the path and query of the page are used: the request's host is attacker-controlled when the host does not enforce
+            // allowed hosts, and a leading "//" would make the link scheme-relative.
+            var pathAndQuery = new Uri(Navigation.Uri, UriKind.Absolute).PathAndQuery;
+            return "/" + pathAndQuery.TrimStart('/') + "#" + Uri.EscapeDataString(TargetId);
         }
     }
 

@@ -26,7 +26,7 @@ mechanics. It builds on the `SupportedCultures` and `ContentCulture` value objec
   header by quality, then the default culture. The response carries `Vary: Accept-Language, Cookie`. A first segment that
   names a supported culture in another form, a spelling (`/EN/tours`, `/%20en/tours`) or a regional name that
   `SupportedCultures.Resolve` maps to it (`/pt-BR/tours` when `pt` is supported), gets a 301 to the canonical segment
-  (`/pt/tours`) with the rest of the path and the query kept, so each page has exactly one URL. The target is only ever
+  (`/pt/tours`) with the rest of the path and the query kept, so each page has exactly one URL; a bare segment (`/pt-BR`) goes to `/pt/`, the canonical home. The target is only ever
   the path base, a supported culture, and the original local path and query, so it cannot leave the site. Paths under an
   excluded prefix (for example `/api`) pass through. Register it after static files.
 - File paths: a path whose last segment contains a `.` (`/robots.txt`, `/css/site.css`, `/en/brochure.pdf`) is treated as a
