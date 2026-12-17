@@ -142,6 +142,7 @@ public sealed class ImagePickerSearchTests : BunitContext
 
         // Assert
         cut.Find($"#{Id}-search").GetAttribute("value").ShouldBe(string.Empty);
+        cut.Find($"#{Id}-find").GetAttribute("aria-controls").ShouldBe($"{Id}-panel");
     }
 
     [Fact]

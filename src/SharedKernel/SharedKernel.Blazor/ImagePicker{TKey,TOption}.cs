@@ -337,7 +337,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
         builder.AddAttribute(19, "type", "button");
         builder.AddAttribute(20, "id", Id + "-find");
         builder.AddAttribute(21, "aria-expanded", _open ? "true" : "false");
-        builder.AddAttribute(22, "aria-controls", Id + "-panel");
+        builder.AddAttribute(22, "aria-controls", _open ? Id + "-panel" : null);
         builder.AddAttribute(23, "aria-label", Format(Texts.ToggleFormat, ToggleText, Label));
         builder.AddAttribute(24, "disabled", !RendererInfo.IsInteractive);
         builder.AddAttribute(25, "onclick", EventCallback.Factory.Create(this, Toggle));

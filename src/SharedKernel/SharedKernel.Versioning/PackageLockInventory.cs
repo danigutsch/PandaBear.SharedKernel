@@ -151,7 +151,7 @@ public static class PackageLockInventory
 
     private static readonly HashSet<string> GeneratedDirectories = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".git", "bin", "obj", ".worktrees", "artifacts", "node_modules",
+        ".git", "bin", "obj", ".local", ".worktrees", "artifacts", "node_modules",
     };
 
     private static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj"];

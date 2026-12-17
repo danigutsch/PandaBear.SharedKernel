@@ -17,7 +17,7 @@ public static class LockFilePolicy
 
     /// <summary>
     /// Scans every project file under <paramref name="repositoryRoot"/>, outside <c>bin</c>, <c>obj</c>, <c>.git</c>,
-    /// <c>.worktrees</c>, <c>artifacts</c> and <c>node_modules</c>, against the policy of the repository configuration.
+    /// <c>.local</c>, <c>.worktrees</c>, <c>artifacts</c> and <c>node_modules</c>, against the policy of the repository configuration.
     /// </summary>
     /// <remarks>
     /// It reports, in this order: a <c>lockExemptProjects</c> entry that names no project file or breaks the ordinal order;

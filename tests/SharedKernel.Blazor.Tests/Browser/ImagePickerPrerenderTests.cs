@@ -29,7 +29,7 @@ public sealed class ImagePickerPrerenderTests
         thousand.ShouldContain("Photo 0024", StringComparison.Ordinal);
         thousand.ShouldNotContain("Photo 0025", StringComparison.Ordinal);
         thousand.ShouldContain("Showing 1 to 24 of 1000 chosen images.", StringComparison.Ordinal);
-        thousand.ShouldContain("id=\"photos-find\" aria-expanded=\"false\" aria-controls=\"photos-panel\" aria-label=\"Find an image, Photos\" disabled", StringComparison.Ordinal);
+        thousand.ShouldContain("id=\"photos-find\" aria-expanded=\"false\" aria-label=\"Find an image, Photos\" disabled", StringComparison.Ordinal);
         thousand.ShouldNotContain("id=\"photos-panel\"", StringComparison.Ordinal);
     }
 }

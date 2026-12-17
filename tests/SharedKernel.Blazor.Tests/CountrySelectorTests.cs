@@ -21,6 +21,7 @@ public sealed class CountrySelectorTests : BunitContext
         var button = cut.Find("button#country");
         button.GetAttribute("aria-expanded").ShouldBe("false");
         button.TextContent.ShouldBe("-- Select Country --");
+        button.HasAttribute("aria-controls").ShouldBeFalse();
         cut.FindAll(".country-selector__menu").ShouldBeEmpty();
     }
 

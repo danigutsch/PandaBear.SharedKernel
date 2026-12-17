@@ -97,7 +97,7 @@ public sealed class CountrySelector : InputBase<string>
         builder.AddAttribute(5, "id", Id);
         builder.AddAttribute(6, "class", CssClass);
         builder.AddAttribute(7, "aria-expanded", _isOpen ? "true" : "false");
-        builder.AddAttribute(8, "aria-controls", _listId);
+        builder.AddAttribute(8, "aria-controls", _isOpen ? _listId : null);
         builder.AddAttribute(9, "aria-describedby", describedBy.Length > 0 ? describedBy : null);
         builder.AddAttribute(10, "onclick", EventCallback.Factory.Create(this, Toggle));
         builder.AddElementReferenceCapture(11, element => _toggleButton = element);

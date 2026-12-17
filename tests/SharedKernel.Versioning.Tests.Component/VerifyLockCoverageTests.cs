@@ -24,6 +24,24 @@ public static class VerifyLockCoverageTests
     }
 
     [Fact]
+    public static async Task Ignores_projects_that_setup_downloads_into_the_local_tool_folder()
+    {
+        // Arrange
+        using var workspace = new TemporaryReleasePrepDirectory();
+        await InventoryFiles.WriteConfig(workspace.Root, []);
+        await InventoryFiles.WriteProject(workspace.Root, "tests/Locked.Tests", "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />");
+        await InventoryFiles.WriteLock(workspace.Root, "tests/Locked.Tests", "Shared.Package@1.0.0");
+        await InventoryFiles.WriteProject(workspace.Root, ".local/tool-source/src/Downloaded", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+
+        // Act
+        var result = await VersioningCommandLineRunner.Invoke(["verify-lock-coverage", "--repo-root", workspace.Root], TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        result.Output.ShouldContain("1 project(s), 0 lock-exempt", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public static async Task Fails_naming_the_project_package_and_remedy_when_a_pair_is_uncovered()
     {
         // Arrange

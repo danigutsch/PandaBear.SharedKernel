@@ -38,7 +38,7 @@ public sealed class ImagePickerTests : BunitContext
         var find = cut.Find($"#{Id}-find");
         find.HasAttribute("disabled").ShouldBeTrue();
         find.GetAttribute("aria-expanded").ShouldBe("false");
-        find.GetAttribute("aria-controls").ShouldBe($"{Id}-panel");
+        find.HasAttribute("aria-controls").ShouldBeFalse();
         find.GetAttribute("aria-label").ShouldBe("Find an image, Photos");
         cut.FindAll($"#{Id}-panel").ShouldBeEmpty();
         cut.Find($"#{Id}-status").TextContent.ShouldBeEmpty();
