@@ -17,9 +17,26 @@ internal sealed class UnhandledExceptionHandler(UnhandledExceptionReporter repor
 {
     private const string TraceIdExtension = "traceId";
 
-    /// <summary>A client that went away is not a server fault, so it is left to the framework.</summary>
+    /// <summary>
+    /// A client that went away is not a server fault, so it is left to the framework. A reset connection is recognised by
+    /// its exception, because Kestrel cancels the request token on another thread and a body read can fail first.
+    /// </summary>
     private static bool ClientWentAway(Exception exception, HttpContext httpContext) =>
-        exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested;
+        exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested
+        || ResetByClient(exception);
+
+    private static bool ResetByClient(Exception? exception)
+    {
+        for (; exception is not null; exception = exception.InnerException)
+        {
+            if (exception is Microsoft.AspNetCore.Connections.ConnectionResetException)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <inheritdoc />
     /// <remarks>

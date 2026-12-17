@@ -62,6 +62,9 @@ receives the same body as `application/problem+json`, after the host's `Customiz
 What it does not count:
 
 - A cancellation caused by the client aborting the request: the handler returns `false`.
+- A `ConnectionResetException`, alone or inside another exception, such as a request body read that fails because the client
+  reset the connection: the handler returns `false`. Kestrel cancels the request token on another thread, so the read can
+  fail before the token fires, and the exception itself is the sign that the client went away.
 - A `BadHttpRequestException` (Kestrel 400, 413, 431 and similar; its `StatusCode` defaults to 400): this is a
   client error. The handler answers with that exception's own status and a generic problem body, and does not log
   or count it as an unhandled server exception.

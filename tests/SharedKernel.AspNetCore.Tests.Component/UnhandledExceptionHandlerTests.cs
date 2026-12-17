@@ -218,6 +218,27 @@ public sealed class UnhandledExceptionHandlerTests
     }
 
     [Fact]
+    public async Task A_connection_reset_while_reading_the_body_is_left_to_the_framework_and_not_counted()
+    {
+        // Arrange
+        using var meters = new MeterCollector(AspNetCoreTelemetry.MeterName);
+        var logger = new RecordingLogger<UnhandledExceptionReporter>();
+        var handler = new UnhandledExceptionHandler(new UnhandledExceptionReporter(logger, meters));
+        var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        var reset = new Microsoft.AspNetCore.Connections.ConnectionResetException("The client closed the connection.");
+
+        // Act
+        var handled = await handler.TryHandleAsync(httpContext, reset, TestContext.Current.CancellationToken);
+        var wrapped = await handler.TryHandleAsync(httpContext, new IOException("The request body could not be read.", reset), TestContext.Current.CancellationToken);
+
+        // Assert
+        handled.ShouldBeFalse("a client that reset the connection is not a server fault, even before the request token fires");
+        wrapped.ShouldBeFalse("the reset is recognised inside an I/O exception");
+        meters.Measurements.ShouldBeEmpty("a reset connection is not an unhandled exception");
+        logger.Records.ShouldBeEmpty("a reset connection is not logged as an unhandled exception");
+    }
+
+    [Fact]
     public void Exception_after_the_response_started_can_be_reported_explicitly_as_not_handled()
     {
         // Arrange
