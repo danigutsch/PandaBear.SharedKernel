@@ -36,7 +36,21 @@ public sealed class RequestProbeStartupFilter(RequestLifetimeProbe probe) : ISta
                 probe.OnStarted();
                 await using var registration = context.RequestAborted.Register(probe.OnAborted).ConfigureAwait(false);
                 var originalBody = context.Request.Body;
-                using var observedBody = new ReadObservingStream(originalBody.ReadAsync, probe.OnRead);
+                using var observedBody = new ReadObservingStream(
+                    async (buffer, cancellationToken) =>
+                    {
+                        try
+                        {
+                            return await originalBody.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+                        }
+                        catch (Microsoft.AspNetCore.Connections.ConnectionResetException)
+                        {
+                            // Kestrel cancels the request token on another thread, so the reset can be seen first.
+                            probe.OnAborted();
+                            throw;
+                        }
+                    },
+                    probe.OnRead);
                 context.Request.Body = observedBody;
                 context.Response.OnCompleted(() =>
                 {
