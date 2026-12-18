@@ -115,4 +115,7 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for an <c>InternalsVisibleTo</c> grant to an assembly that is not a test assembly.</summary>
     public const string InternalsVisibleToNonTestAssembly = "SKSTYLE030";
+
+    /// <summary>Diagnostic emitted for a <c>//</c> or <c>/* */</c> comment inside a member body, accessor, initializer or top-level statement.</summary>
+    public const string InlineComment = "SKSTYLE031";
 }

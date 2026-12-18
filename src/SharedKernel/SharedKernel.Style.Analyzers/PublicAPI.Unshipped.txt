@@ -41,3 +41,4 @@ const SharedKernel.Style.Analyzers.StyleDiagnosticIds.DynamicType = "SKSTYLE027"
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.DelayWithoutTimeProvider = "SKSTYLE028" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.RuleExemptionReason = "SKSTYLE029" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InternalsVisibleToNonTestAssembly = "SKSTYLE030" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InlineComment = "SKSTYLE031" -> string!

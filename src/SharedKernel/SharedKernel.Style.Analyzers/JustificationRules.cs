@@ -6,7 +6,8 @@ namespace SharedKernel.Style.Analyzers;
 
 /// <summary>
 /// Groups the rules that make a deliberate exception explain itself (SKSTYLE023 to SKSTYLE026 and SKSTYLE029) and the rule
-/// against the <c>dynamic</c> type (SKSTYLE027), which the style analyzer registers together.
+/// against the <c>dynamic</c> type (SKSTYLE027) and the opt-in rule against comments inside bodies (SKSTYLE031), which the style
+/// analyzer registers together.
 /// </summary>
 internal static class JustificationRules
 {
@@ -19,6 +20,7 @@ internal static class JustificationRules
         PragmaWarningAnalysis.UnrestoredRule,
         DynamicTypeAnalysis.Rule,
         RuleExemptionAnalysis.Rule,
+        InlineCommentAnalysis.Rule,
     ];
 
     /// <summary>Registers the analysis of every grouped rule for the compilation.</summary>
@@ -30,5 +32,6 @@ internal static class JustificationRules
         PragmaWarningAnalysis.Initialize(context);
         DynamicTypeAnalysis.Initialize(context);
         RuleExemptionAnalysis.Initialize(context);
+        InlineCommentAnalysis.Initialize(context);
     }
 }

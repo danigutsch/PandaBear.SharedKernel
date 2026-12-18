@@ -32,3 +32,4 @@ SKSTYLE027 | Style | Warning | Avoid the dynamic type
 SKSTYLE028 | Style | Warning | Production code should drive Task.Delay and Thread.Sleep waits through TimeProvider
 SKSTYLE029 | Style | Warning | RuleExemption attributes should name the rule and state a real reason
 SKSTYLE030 | Design | Warning | InternalsVisibleTo should name only test assemblies
+SKSTYLE031 | Style | Disabled | Comments inside bodies restate code; name the code or document the member, and enable warning severity where bodies carry no comments
