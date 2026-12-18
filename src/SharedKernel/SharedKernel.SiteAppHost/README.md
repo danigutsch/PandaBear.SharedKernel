@@ -13,11 +13,11 @@ With Aspire CLI 17.0.1, set `site` to an absolute path to the inventory YAML. Th
 ```sh
 aspire publish --apphost my-site-host/Site.AppHost.csproj --output-path artifacts/alpha --non-interactive -- --site "$site" --site-host lab-beryl
 aspire run --apphost my-site-host/Site.AppHost.csproj --detach --non-interactive -- --site "$site" --site-host lab-beryl
-curl --fail http://localhost:6181/api/v1/version
+curl --fail https://localhost:6181/api/v1/version
 aspire stop --apphost my-site-host/Site.AppHost.csproj --non-interactive
 ```
 
-The default local run uses disposable container storage and local endpoints. For persistent local runs prepare each storage directory for its container's UID and pass `--disposable false`. Compose publication always uses the declared paths and binds the network addresses of the selected host.
+The default local run uses disposable container storage and local endpoints. Forgejo serves HTTPS with the trusted development certificate, which `aspire run` sets up, and HTTP on a machine without one. For persistent local runs prepare each storage directory for its container's UID and pass `--disposable false`. Compose publication always uses the declared paths and binds the network addresses of the selected host.
 
 | Service | Required site fields | Result |
 | --- | --- | --- |
