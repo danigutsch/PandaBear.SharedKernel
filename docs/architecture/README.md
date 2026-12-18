@@ -79,6 +79,7 @@ flowchart TB
     SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_ContentRights[SharedKernel.ContentRights] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
     SharedKernel_ContentRights[SharedKernel.ContentRights] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
+    SharedKernel_Convergence[SharedKernel.Convergence] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Custody[SharedKernel.Custody] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
     SharedKernel_Custody[SharedKernel.Custody] --> SharedKernel_InfrastructureInventory_Yaml[SharedKernel.InfrastructureInventory.Yaml]
     SharedKernel_Custody[SharedKernel.Custody] --> SharedKernel_Secrets_Sops[SharedKernel.Secrets.Sops]
