@@ -2,61 +2,84 @@ using static SharedKernel.RepoConfig.Tool.Tests.Component.NewTestOperations;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 
-/// <summary>Tests the opt-in Claude Code import of the shared repository instructions.</summary>
+/// <summary>Tests the vendor-neutral repository instructions that every coding agent shares.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
 [Collection(RepoConfigToolEnvironmentGroup.Name)]
 public sealed class AgentInstructionCommandTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Selected_instructions_create_one_shared_seed_and_one_portable_import(bool alsoSelectAgents)
+    [Fact]
+    public async Task Agent_instructions_create_one_shared_file_and_no_vendor_file()
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
-        string[] selection = alsoSelectAgents
-            ? ["--feature", "agents", "--feature", "claude-instructions"]
-            : ["--feature", "claude-instructions"];
 
         // Act
-        var preview = await Run(workspace, ["--feature", "readme", .. selection]);
-        bool previewWroteFiles = workspace.FileExists("AGENTS.md") || workspace.FileExists("CLAUDE.md");
-        var creation = await Run(workspace, ["--feature", "readme", .. selection, "--force"]);
-        var current = await SeedDrift(workspace, selection);
+        var preview = await Run(workspace, "--feature", "readme", "--feature", "agents");
+        bool previewWroteFiles = workspace.FileExists("AGENTS.md");
+        var creation = await Run(workspace, "--feature", "readme", "--feature", "agents", "--force");
+        var current = await SeedDrift(workspace, "--feature", "agents");
 
         // Assert
         preview.ExitCode.ShouldBe(0, preview.Error);
-        preview.Output.ShouldContain("preview: would create CLAUDE.md.", StringComparison.Ordinal);
+        preview.Output.ShouldContain("preview: would create AGENTS.md.", StringComparison.Ordinal);
         previewWroteFiles.ShouldBeFalse();
         creation.ExitCode.ShouldBe(0, creation.Error);
         workspace.ReadFile("AGENTS.md").ShouldContain("# Agent instructions", StringComparison.Ordinal);
-        workspace.ReadFile("CLAUDE.md").ShouldBe("@AGENTS.md\n");
-        new FileInfo(Path.Combine(workspace.RootPath, "CLAUDE.md")).LinkTarget.ShouldBeNull();
+        workspace.FileExists("CLAUDE.md").ShouldBeFalse();
         current.ExitCode.ShouldBe(0, current.Error);
-        current.Output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).ShouldBe(
-            ["current: AGENTS.md", "current: CLAUDE.md"]);
+        current.Output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).ShouldBe(["current: AGENTS.md"]);
     }
 
     [Fact]
-    public async Task Drift_for_the_import_reports_both_owner_files_and_preserves_them()
+    public async Task A_vendor_specific_instruction_feature_is_unknown()
+    {
+        // Arrange
+        using var workspace = new TemporaryRepoConfigWorkspace();
+
+        // Act
+        var creation = await Run(workspace, "--feature", "readme", "--feature", "claude-instructions", "--force");
+
+        // Assert
+        creation.ExitCode.ShouldBe(1);
+        creation.Error.ShouldContain("claude-instructions", StringComparison.Ordinal);
+        workspace.FileExists("README.md").ShouldBeFalse();
+        workspace.FileExists("CLAUDE.md").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task An_existing_vendor_file_is_left_alone()
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
         workspace.WriteFile("CLAUDE.md", "@other.md\n");
 
         // Act
-        var drift = await SeedDrift(workspace, "--feature", "claude-instructions");
+        var creation = await Run(workspace, "--feature", "readme", "--feature", "agents", "--force");
 
         // Assert
-        drift.ExitCode.ShouldBe(1);
-        drift.Output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).ShouldBe(
-            ["missing: AGENTS.md", "different: CLAUDE.md"]);
+        creation.ExitCode.ShouldBe(0, creation.Error);
         workspace.ReadFile("CLAUDE.md").ShouldBe("@other.md\n");
-        workspace.FileExists("AGENTS.md").ShouldBeFalse();
+        workspace.FileExists("AGENTS.md").ShouldBeTrue();
     }
 
     [Fact]
-    public async Task Drift_validates_the_implicit_agent_seed_repository_name()
+    public async Task Drift_reports_changed_instructions_and_preserves_them()
+    {
+        // Arrange
+        using var workspace = new TemporaryRepoConfigWorkspace();
+        workspace.WriteFile("AGENTS.md", "Owner instructions\n");
+
+        // Act
+        var drift = await SeedDrift(workspace, "--feature", "agents");
+
+        // Assert
+        drift.ExitCode.ShouldBe(1);
+        drift.Output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).ShouldBe(["different: AGENTS.md"]);
+        workspace.ReadFile("AGENTS.md").ShouldBe("Owner instructions\n");
+    }
+
+    [Fact]
+    public async Task Drift_validates_the_repository_name_of_the_instructions()
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
@@ -65,7 +88,7 @@ public sealed class AgentInstructionCommandTests
 
         // Act
         var code = await RepoConfigToolRunner.Run(
-            ["seed-drift", "--root", Path.Combine(workspace.RootPath, "invalid name"), "--feature", "claude-instructions"],
+            ["seed-drift", "--root", Path.Combine(workspace.RootPath, "invalid name"), "--feature", "agents"],
             output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
 
         // Assert
@@ -73,26 +96,23 @@ public sealed class AgentInstructionCommandTests
         error.ToString().ShouldContain("invalid --name", StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("AGENTS.md", "CLAUDE.md")]
-    [InlineData("CLAUDE.md", "AGENTS.md")]
-    public async Task Both_preview_and_apply_refuse_existing_instructions(string existing, string other)
+    [Fact]
+    public async Task Both_preview_and_apply_refuse_existing_instructions()
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(existing, "Owner instructions\n");
+        workspace.WriteFile("AGENTS.md", "Owner instructions\n");
 
         // Act
-        var preview = await Run(workspace, "--feature", "readme", "--feature", "claude-instructions");
-        var creation = await Run(workspace, "--feature", "readme", "--feature", "claude-instructions", "--force");
+        var preview = await Run(workspace, "--feature", "readme", "--feature", "agents");
+        var creation = await Run(workspace, "--feature", "readme", "--feature", "agents", "--force");
 
         // Assert
         preview.ExitCode.ShouldBe(1);
-        preview.Error.ShouldContain("conflict: " + existing, StringComparison.Ordinal);
+        preview.Error.ShouldContain("conflict: AGENTS.md", StringComparison.Ordinal);
         creation.ExitCode.ShouldBe(1);
-        creation.Error.ShouldContain("conflict: " + existing, StringComparison.Ordinal);
-        workspace.ReadFile(existing).ShouldBe("Owner instructions\n");
-        workspace.FileExists(other).ShouldBeFalse();
+        creation.Error.ShouldContain("conflict: AGENTS.md", StringComparison.Ordinal);
+        workspace.ReadFile("AGENTS.md").ShouldBe("Owner instructions\n");
         workspace.FileExists("README.md").ShouldBeFalse();
         workspace.FileExists(".config/sharedkernel-repo.json").ShouldBeFalse();
     }
