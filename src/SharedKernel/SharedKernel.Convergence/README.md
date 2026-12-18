@@ -32,7 +32,7 @@ var applied = await run.Run(
     authorizeElevation: (step, change) => step == "packages",
     cancellationToken: ct);
 
-return applied.IsComplete ? 0 : 1;
+return applied.IsComplete ? 0 : 2;
 ```
 
 - `IConvergenceStep` only observes. `StepObservation` is `Satisfied`, `Changes` (a non-empty list of `PlannedChange`) or
@@ -45,8 +45,17 @@ return applied.IsComplete ? 0 : 1;
   caller did not authorize, a blocked step, or a step still unsatisfied after its changes stops the run. Nothing is retried.
   Cancelling the token propagates before the next change.
 - `ConvergenceReport` lists each observed step with its first observation, the changes attempted and the observation
-  afterwards. `PendingCount` is the number of changes the first observations found, `IsBlocked` says a step could not be
-  observed, and `IsComplete` says every observed step ended in the desired state.
+  afterwards. `PlannedCount` is the number of changes the first observations planned and stays above zero after a
+  successful apply, so it does not say whether anything is left. `IsBlocked` says a step could not be observed, and
+  `IsComplete` says every observed step ended in the desired state; that is the value to test.
+
+Map the report to an exit code in the host. The repository's command-line tools use 0 for clean, 1 for changes pending and 2 for
+an error:
+
+```csharp
+if (report.IsComplete) return 0;
+return report.ApplyRequested ? 2 : 1;   // a preview with changes or a block is "pending"; an apply that stopped is an error
+```
 
 ## What it does not provide
 

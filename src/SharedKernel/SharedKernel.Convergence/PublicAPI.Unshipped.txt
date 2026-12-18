@@ -18,7 +18,7 @@ SharedKernel.Convergence.ConvergenceReport
 SharedKernel.Convergence.ConvergenceReport.ApplyRequested.get -> bool
 SharedKernel.Convergence.ConvergenceReport.IsBlocked.get -> bool
 SharedKernel.Convergence.ConvergenceReport.IsComplete.get -> bool
-SharedKernel.Convergence.ConvergenceReport.PendingCount.get -> int
+SharedKernel.Convergence.ConvergenceReport.PlannedCount.get -> int
 SharedKernel.Convergence.ConvergenceReport.Steps.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.StepReport!>!
 SharedKernel.Convergence.ConvergenceRun
 SharedKernel.Convergence.ConvergenceRun.ConvergenceRun(System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.IConvergenceStep!>! steps) -> void

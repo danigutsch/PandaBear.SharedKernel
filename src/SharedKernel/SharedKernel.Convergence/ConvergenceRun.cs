@@ -1,3 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
+using SharedKernel.Results;
+
 namespace SharedKernel.Convergence;
 
 /// <summary>Runs ordered steps in preview or apply mode.</summary>
@@ -38,14 +41,14 @@ public sealed class ConvergenceRun
         bool apply = false, Func<string, PlannedChange, bool>? authorizeElevation = null, CancellationToken cancellationToken = default)
     {
         List<StepReport> reports = [];
-        var pending = 0;
+        var planned = 0;
         var blocked = false;
         var stopped = false;
         foreach (var step in steps)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var observed = await step.Observe(cancellationToken).ConfigureAwait(false);
-            pending += observed.PlannedChanges.Count;
+            planned += observed.PlannedChanges.Count;
             if (observed.Kind == ObservationKind.Blocked)
             {
                 reports.Add(new StepReport(step.Name, observed, [], null));
@@ -78,8 +81,8 @@ public sealed class ConvergenceRun
             }
         }
 
-        var complete = !stopped && (apply || pending == 0);
-        return new ConvergenceReport(apply, reports, pending, blocked, complete);
+        var complete = !stopped && (apply || planned == 0);
+        return new ConvergenceReport(apply, reports, planned, blocked, complete);
     }
 
     private static async Task<IReadOnlyList<ChangeExecution>> Execute(
@@ -100,6 +103,7 @@ public sealed class ConvergenceRun
         return executions;
     }
 
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A change action is caller code; any exception it throws is recorded as that change's failure so the report keeps what was already applied. Only cancellation of the run token propagates.")]
     private static async Task<ChangeExecution> ExecuteOne(
         string stepName, PlannedChange change, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken cancellationToken)
     {
@@ -118,12 +122,32 @@ public sealed class ConvergenceRun
             var result = await change.Apply(cancellationToken).ConfigureAwait(false);
             return result.IsSuccess
                 ? new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.Applied, null)
-                : new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.Failed, result.ErrorDetails?.Detail);
+                : new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.Failed, Describe(result));
         }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
         {
             return new ChangeExecution(
                 stepName, change.Description, change.Privilege, ChangeOutcome.Failed, $"{exception.GetType().Name}: {exception.Message}");
         }
+    }
+
+    private static string Describe(Result result)
+    {
+        if (result.ErrorDetails is not { } error)
+        {
+            return "The change failed without reporting an error.";
+        }
+
+        if (error.ValidationErrors is not { Count: > 0 } validation)
+        {
+            return error.ToString();
+        }
+
+        var messages = validation.Select(static pair => $"{pair.Key}: {string.Join(", ", pair.Value)}");
+        return $"{error} ({string.Join("; ", messages)})";
     }
 }

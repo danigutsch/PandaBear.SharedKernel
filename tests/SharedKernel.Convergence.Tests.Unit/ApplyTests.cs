@@ -18,7 +18,7 @@ public sealed class ApplyTests
         // Assert
         log.ShouldBe(["write a", "write b"]);
         report.ApplyRequested.ShouldBeTrue();
-        report.PendingCount.ShouldBe(2);
+        report.PlannedCount.ShouldBe(2);
         report.Steps[0].Executions.Select(static execution => execution.Outcome).ToArray()
             .ShouldBe([ChangeOutcome.Applied, ChangeOutcome.Applied]);
         report.Steps[0].Remaining!.Kind.ShouldBe(ObservationKind.Satisfied);
@@ -71,7 +71,7 @@ public sealed class ApplyTests
         laterObserved.ShouldBe(0);
         var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
         execution.Outcome.ShouldBe(ChangeOutcome.Failed);
-        execution.Detail.ShouldBe("the disk is full");
+        execution.Detail!.Contains("the disk is full", StringComparison.Ordinal).ShouldBeTrue();
         report.Steps[0].Remaining.ShouldBeNull();
         report.IsComplete.ShouldBeFalse();
     }
@@ -257,5 +257,101 @@ public sealed class ApplyTests
         // Assert
         thrown.CancellationToken.ShouldBe(source.Token);
         secondApplied.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_failed_result_keeps_its_error_code_and_validation_messages()
+    {
+        // Arrange
+        var step = ConvergenceSamples.StepAlwaysPlanning(
+            "files",
+            ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () => Result.Invalid("The path is invalid.", "path", "must be absolute")));
+
+        // Act
+        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var detail = report.Steps[0].Executions.ShouldHaveSingleItem().Detail!;
+        detail.Contains("The path is invalid.", StringComparison.Ordinal).ShouldBeTrue();
+        detail.Contains("path", StringComparison.Ordinal).ShouldBeTrue();
+        detail.Contains("must be absolute", StringComparison.Ordinal).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_failed_result_without_error_details_still_gets_a_detail()
+    {
+        // Arrange
+        var step = ConvergenceSamples.StepAlwaysPlanning(
+            "files",
+            ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () => default));
+
+        // Act
+        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
+        execution.Outcome.ShouldBe(ChangeOutcome.Failed);
+        string.IsNullOrWhiteSpace(execution.Detail).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task An_exception_thrown_while_the_run_is_being_cancelled_is_still_recorded_as_a_failure()
+    {
+        // Arrange
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var step = ConvergenceSamples.StepAlwaysPlanning(
+            "files",
+            ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () =>
+            {
+                source.Cancel();
+                throw new IOException("the child process was killed");
+            }));
+
+        // Act
+        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: source.Token);
+
+        // Assert
+        var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
+        execution.Outcome.ShouldBe(ChangeOutcome.Failed);
+        execution.Detail.ShouldBe("IOException: the child process was killed");
+    }
+
+    [Fact]
+    public async Task A_cancellation_exception_from_the_run_token_propagates_from_a_change()
+    {
+        // Arrange
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var step = ConvergenceSamples.StepAlwaysPlanning(
+            "files",
+            ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () =>
+            {
+                source.Cancel();
+                throw new OperationCanceledException(source.Token);
+            }));
+        var run = new ConvergenceRun([step]);
+
+        // Act
+        var thrown = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () =>
+            await run.Run(apply: true, cancellationToken: source.Token)));
+
+        // Assert
+        thrown.CancellationToken.ShouldBe(source.Token);
+    }
+
+    [Fact]
+    public async Task A_cancellation_exception_that_the_run_token_did_not_cause_is_recorded_as_a_failure()
+    {
+        // Arrange
+        var step = ConvergenceSamples.StepAlwaysPlanning(
+            "files",
+            ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () => throw new OperationCanceledException("the inner timeout elapsed")));
+
+        // Act
+        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
+        execution.Outcome.ShouldBe(ChangeOutcome.Failed);
+        execution.Detail.ShouldBe("OperationCanceledException: the inner timeout elapsed");
     }
 }

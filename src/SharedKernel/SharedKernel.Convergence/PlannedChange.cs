@@ -11,10 +11,16 @@ public sealed class PlannedChange
     /// <param name="apply">Performs the change. It rechecks current state and treats an already satisfied change as success.</param>
     /// <exception cref="ArgumentException"><paramref name="description"/> is null or blank.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="apply"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="privilege"/> is not a defined <see cref="ChangePrivilege"/> value.</exception>
     public PlannedChange(string description, ChangePrivilege privilege, Func<CancellationToken, Task<Result>> apply)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
         ArgumentNullException.ThrowIfNull(apply);
+        if (!Enum.IsDefined(privilege))
+        {
+            throw new ArgumentOutOfRangeException(nameof(privilege), privilege, "The privilege is not a defined value.");
+        }
+
         Description = description;
         Privilege = privilege;
         Apply = apply;

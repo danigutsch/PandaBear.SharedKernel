@@ -22,7 +22,7 @@ public sealed class PreviewTests
         // Assert
         applied.ShouldBe(0);
         report.ApplyRequested.ShouldBeFalse();
-        report.PendingCount.ShouldBe(2);
+        report.PlannedCount.ShouldBe(2);
         report.IsComplete.ShouldBeFalse();
         report.Steps[0].Executions.Count.ShouldBe(0);
         report.Steps[0].Remaining.ShouldBeNull();
@@ -44,7 +44,7 @@ public sealed class PreviewTests
         report.Steps.Select(static step => step.Name).ToArray().ShouldBe(["first", "second"]);
         report.Steps[0].Observed.Kind.ShouldBe(ObservationKind.Satisfied);
         report.Steps[1].Observed.Kind.ShouldBe(ObservationKind.Changes);
-        report.PendingCount.ShouldBe(1);
+        report.PlannedCount.ShouldBe(1);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class PreviewTests
         var report = await new ConvergenceRun([step]).Run(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        report.PendingCount.ShouldBe(0);
+        report.PlannedCount.ShouldBe(0);
         report.IsBlocked.ShouldBeFalse();
         report.IsComplete.ShouldBeTrue();
     }
@@ -96,7 +96,7 @@ public sealed class PreviewTests
 
         // Assert
         report.Steps.Count.ShouldBe(0);
-        report.PendingCount.ShouldBe(0);
+        report.PlannedCount.ShouldBe(0);
         report.IsComplete.ShouldBeTrue();
     }
 
@@ -124,6 +124,16 @@ public sealed class PreviewTests
         // Act and Assert
         blank.ShouldThrow<ArgumentException>();
         missing.ShouldThrow<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void A_planned_change_rejects_a_privilege_that_is_not_defined()
+    {
+        // Arrange
+        var undefined = () => new PlannedChange("write", (ChangePrivilege)99, _ => Task.FromResult(Result.Ok()));
+
+        // Act and Assert
+        undefined.ShouldThrow<ArgumentOutOfRangeException>();
     }
 
     [Fact]
