@@ -98,29 +98,11 @@ jobs:
             -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low 2>&1 | tee "$REPORT_DIRECTORY/restore.log"
           timeout --kill-after=10s 5m dotnet build "$project" -c Release --no-restore --disable-build-servers \
             -m:1 -nr:false -p:UseSharedCompilation=false 2>&1 | tee "$REPORT_DIRECTORY/build.log"
-      - name: Find the runtime of the reviewed baseline
-        id: baseline-runtime
-        if: env.MODE == 'check'
-        run: |
-          # The check runs on the exact runtime that the reviewed baseline records, with roll-forward disabled, so the runner image
-          # cannot change what is measured. The SDK of the same release ships that runtime: runtime x.y.z comes with SDK x.y.(100+z).
-          runtime=$(jq -er '.Runtime | strings | select(startswith(".NET ")) | ltrimstr(".NET ") | select(length > 0)' \
-            "$BENCHMARK_DIRECTORY/analyzer-baseline.json")
-          if [[ ! "$runtime" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error file=$BENCHMARK_DIRECTORY/analyzer-baseline.json::Runtime is '$runtime', not a release such as 11.0.0."
-            exit 1
-          fi
-          echo "sdk=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((100 + BASH_REMATCH[3]))" >> "$GITHUB_OUTPUT"
-      - name: Install the runtime of the reviewed baseline
-        if: env.MODE == 'check'
-        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
-        with:
-          dotnet-version: ${{ steps.baseline-runtime.outputs.sdk }}
       - name: Measure the analyzers
         env:
           DOTNET_PROCESSOR_COUNT: '1'
           DOTNET_TieredCompilation: '1'
-          DOTNET_ROLL_FORWARD: Disable
+          DOTNET_ROLL_FORWARD: LatestPatch
         run: |
           project="$BENCHMARK_DIRECTORY/SharedKernel.Mediator.Benchmarks.csproj"
           assembly=$(dotnet msbuild "$project" -nologo -p:Configuration=Release -getProperty:TargetPath | tail -n 1)
@@ -135,11 +117,14 @@ jobs:
             target="$REPORT_DIRECTORY/analyzer-baseline.json"
           else
             target="$BENCHMARK_DIRECTORY/analyzer-baseline.json"
-            runtime_version=$(jq -er '.Runtime | strings | select(startswith(".NET ")) |
-              ltrimstr(".NET ") | select(length > 0)' "$target")
-            jq -e --arg version "$runtime_version" '(.runtimeOptions.frameworks | sort_by(.name)) == [
-              {"name": "Microsoft.AspNetCore.App", "version": $version},
-              {"name": "Microsoft.NETCore.App", "version": $version}
+            # The release (major and minor version) of the baseline must be the release that the benchmark was built for. The patch
+            # may differ, because the job rolls forward to the newest installed patch, which carries the security fixes.
+            runtime_release=$(jq -er '.Runtime | strings | select(startswith(".NET ")) | ltrimstr(".NET ") |
+              split(".")[0:2] | join(".") | select(length > 0)' "$target")
+            jq -e --arg release "$runtime_release" '(.runtimeOptions.frameworks | sort_by(.name)
+              | map({name, release: (.version | split(".")[0:2] | join("."))})) == [
+              {"name": "Microsoft.AspNetCore.App", "release": $release},
+              {"name": "Microsoft.NETCore.App", "release": $release}
             ]' "$runtime_config" > /dev/null
           fi
           status=0

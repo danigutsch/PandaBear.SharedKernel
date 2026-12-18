@@ -158,4 +158,28 @@ public sealed class AnalyzerRegressionGateTests
         // Assert
         comparable.ShouldBeFalse(setting);
     }
+
+    [Theory]
+    [InlineData(".NET 11.0.0", ".NET 11.0.1", true)]
+    [InlineData(".NET 11.0.1", ".NET 11.0.0", true)]
+    [InlineData(".NET 11.0.0", ".NET 11.0.0", true)]
+    [InlineData(".NET 11.0.0", ".NET 11.1.0", false)]
+    [InlineData(".NET 11.0.0", ".NET 12.0.0", false)]
+    [InlineData(".NET 11.0.0", ".NET 10.0.11", false)]
+    [InlineData(".NET 11.0.0", ".NET 11.0.0-rc.2.26504.105", false)]
+    [InlineData(".NET 11.0.0-rc.2", ".NET 11.0.0-rc.2", true)]
+    [InlineData(".NET 11.0.0-rc.2", ".NET 11.0.0", false)]
+    [InlineData("Mono 11.0.0", ".NET 11.0.0", false)]
+    public void A_servicing_patch_of_the_same_runtime_release_is_comparable(string recorded, string current, bool expected)
+    {
+        // Arrange
+        var baseline = Baselines.Collection(Baselines.Measurement()) with { Runtime = recorded };
+        var settings = Baselines.Collection() with { Runtime = current };
+
+        // Act
+        var comparable = AnalyzerRegressionGate.IsComparable(baseline, settings);
+
+        // Assert
+        comparable.ShouldBe(expected);
+    }
 }

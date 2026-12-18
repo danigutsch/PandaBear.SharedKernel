@@ -1,9 +1,10 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace SharedKernel.Mediator.Benchmarks;
 
 /// <summary>The pure decisions of the analyzer regression gate.</summary>
-internal static class AnalyzerRegressionGate
+internal static partial class AnalyzerRegressionGate
 {
     /// <summary>The paired ratio that the timing gate compares. Changing it needs a new collection of the baseline.</summary>
     public const AnalyzerTimingMetric TimingMetric = AnalyzerTimingMetric.PairedCpuRatio;
@@ -14,12 +15,12 @@ internal static class AnalyzerRegressionGate
     /// <summary>Largest allowed ratio of measured allocations to baseline allocations.</summary>
     public const double MaximumAllocationRatio = 1.2;
 
-    /// <summary>Tests whether two baselines were measured with the same runtime, platform, workload settings, gate metric and limits.</summary>
+    /// <summary>Tests whether two baselines were measured with the same runtime release, platform, workload settings, gate metric and limits.</summary>
     /// <param name="baseline">The recorded baseline.</param>
     /// <param name="settings">The settings of this process, or of another baseline.</param>
     public static bool IsComparable(AnalyzerRegressionBaseline baseline, AnalyzerRegressionBaseline settings) =>
         baseline.SchemaVersion == settings.SchemaVersion
-        && baseline.Runtime == settings.Runtime
+        && SameRuntimeRelease(baseline.Runtime, settings.Runtime)
         && baseline.OperatingSystem == settings.OperatingSystem
         && baseline.Architecture == settings.Architecture
         && baseline.DotnetTieredCompilation == settings.DotnetTieredCompilation
@@ -28,6 +29,21 @@ internal static class AnalyzerRegressionGate
         && settings.SourceCounts is not null
         && baseline.SourceCounts.SequenceEqual(settings.SourceCounts)
         && HasSameMeasurementSettings(baseline, settings);
+
+    /// <summary>
+    /// Tests whether two runtime descriptions name the same release, so that servicing patches of one major and minor version compare.
+    /// A description that does not name a release, such as <c>.NET 11.0.1</c>, compares by its full text.
+    /// </summary>
+    /// <param name="baseline">The runtime description of the baseline.</param>
+    /// <param name="current">The runtime description of this process, or of another baseline.</param>
+    internal static bool SameRuntimeRelease(string baseline, string current) =>
+        RuntimeRelease().Match(baseline) is { Success: true } release
+            ? RuntimeRelease().Match(current) is { Success: true } other
+                && release.Groups["release"].Value == other.Groups["release"].Value
+            : baseline == current;
+
+    [GeneratedRegex(@"^\.NET (?<release>\d+\.\d+)\.\d+$", RegexOptions.CultureInvariant)]
+    private static partial Regex RuntimeRelease();
 
     /// <summary>Compares one measurement of a suite with the baseline entry of that suite.</summary>
     /// <param name="baseline">The baseline, for its gate metric and limits.</param>

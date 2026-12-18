@@ -30,7 +30,7 @@ internal static class Baselines
     public static AnalyzerRegressionBaseline WithChangedSetting(AnalyzerRegressionBaseline baseline, string setting) => setting switch
     {
         "schema" => baseline with { SchemaVersion = 4 },
-        "runtime" => baseline with { Runtime = ".NET 11.0.1" },
+        "runtime" => baseline with { Runtime = ".NET 11.1.0" },
         "operating system" => baseline with { OperatingSystem = "Windows" },
         "architecture" => baseline with { Architecture = "Arm64" },
         "tiering" => baseline with { DotnetTieredCompilation = "0" },

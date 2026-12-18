@@ -237,7 +237,7 @@ Dispatch the `Analyzer performance` workflow with `mode` set to `collect` on
 the branch that holds the change. Five jobs, each on a fresh hosted runner,
 build the benchmark with the same steps and environment as the pull-request
 check (`DOTNET_PROCESSOR_COUNT=1`, `DOTNET_TieredCompilation=1`,
-`DOTNET_ROLL_FORWARD=Disable`) and run `collect`. Each uploads its baseline,
+`DOTNET_ROLL_FORWARD=LatestPatch`) and run `collect`. Each uploads its baseline,
 its measurements and the runner and .NET logs. A final job downloads the five
 samples, runs `combine` and uploads the artifact `analyzer-baseline-<attempt>`
 with the combined `analyzer-baseline.json` and the five inputs. In this mode
@@ -247,12 +247,13 @@ file over [the committed baseline](analyzer-baseline.json), review the
 difference and commit it with the run link. Pull requests and the weekly
 schedule always run `check`.
 
-`check` runs on the exact runtime that the committed baseline records, with
-roll-forward disabled. The job installs that runtime from the SDK of the same
-release (runtime `x.y.z` ships with SDK `x.y.(100+z)`), so the runtimes that
-the hosted image happens to carry do not decide what is measured. A collected
-baseline records the runtime of the runner, and refreshing it moves the check
-to that runtime.
+`check` rolls forward to the newest installed patch of the baseline's runtime
+release (`DOTNET_ROLL_FORWARD=LatestPatch`), so the measurement runs on a
+runtime with its security fixes. The gate compares the major and minor version
+of the runtime and ignores the patch: the metric is a ratio measured within one
+run, and the limits leave room for a servicing patch. The full runtime of every
+run stays in the measurements and in `dotnet.log`. A new major or minor
+runtime, or a pre-release, needs a refreshed baseline.
 
 The baseline covers 42 suites. It is the median of five samples collected on
 December 10, 2026 with SDK `11.0.101` and .NET `11.0.0` on GitHub Actions
