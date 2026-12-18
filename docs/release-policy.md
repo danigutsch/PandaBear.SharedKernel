@@ -4,6 +4,18 @@ All packages remain preview (prerelease) until stable artifacts are separately a
 
 Consuming repositories take a candidate from its GitHub prerelease, `v<packageVersion>`, which holds the candidate's packages and manifest, `candidate.json`, unchanged. Each such publication is separately authorized. A consumer pins that manifest and stages the packages with `dotnet ci stage-candidate --repository`. The [prerelease agent skill](../.agents/skills/prerelease/SKILL.md) gives the steps in order, from merging to recording consumption evidence.
 
+## Trying a preview candidate
+
+Packages are not published to NuGet.org yet; use a validated preview candidate from a [successful build](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml).
+
+Download the unchanged `.nupkg` files and `candidate.json` from a candidate's GitHub prerelease, `v<packageVersion>`, or from the `candidate-packages` artifact of a successful CI run on `main`, into a local feed directory. NuGet registry publication and stable promotion remain deferred. Verify the clean source checkout matches the manifest revision and every package SHA-256 matches the trusted candidate manifest before consumption. Replace the placeholders below with that candidate's version and directory:
+
+```text
+dotnet add package PandaBear.SharedKernel.Results --version <preview-version> --source <candidate-feed>
+```
+
+Package IDs start with `PandaBear.SharedKernel.`; C# namespaces, like assemblies and projects, start with `SharedKernel.`.
+
 ## Prerelease retention
 
 Only the newest prereleases and the protected consumer pins are kept. The manually dispatched `Prune prereleases` workflow runs `dotnet ci prune-prereleases`, which keeps the newest `keep` prereleases (default 3) by creation date plus every version named in `protect`, the package versions that consumers pin, and deletes the other GitHub prereleases. It previews unless `apply` is set. Stable releases and drafts are never touched, and tags always stay, so a deleted version keeps its `v<version>` tag and is never reused. Deleting a release deletes its packages and `candidate.json` permanently: a consumer pinned to a deleted version can no longer stage it with `stage-candidate --repository` and must move to a kept candidate, or keep its own copy of the packages and stage them with `--feed`. Before applying, list every consumer pin in `protect`. The [CI tool guide](../tools/SharedKernel.CI.Tool/README.md#prune-prereleases) describes the command.
@@ -50,6 +62,6 @@ The repository owner owns support for every released version. [Security support]
 
 C# namespaces follow their project and assembly names, `SharedKernel.*`; command names and `PandaBear.SharedKernel.*` package IDs retain their documented identities. The [namespace decision](adr/20261124-sharedkernel-namespaces.md) records why namespaces and package IDs differ. Preserve API compatibility and breaking-change gates and mark deliberate breaks in Conventional Commit history. Keep previous candidates and evidence for rollback, as the [prerelease retention](#prerelease-retention) allows.
 
-Release tooling is documented in the root README and [versioning tool guide](../tools/SharedKernel.Versioning.Tool/README.md). Release preparation itself does not authorize registry publication.
+Release tooling is documented in [trying a preview candidate](#trying-a-preview-candidate) and the [versioning tool guide](../tools/SharedKernel.Versioning.Tool/README.md). Release preparation itself does not authorize registry publication.
 
 References: [library versioning](https://learn.microsoft.com/en-us/dotnet/standard/library-guidance/versioning), [NuGet versions](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning), and [package authoring](https://learn.microsoft.com/en-us/nuget/create-packages/package-authoring-best-practices).

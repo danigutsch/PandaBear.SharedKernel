@@ -1,5 +1,6 @@
 # Documentation
 
+- [Package catalog](package-catalog.md)
 - [Development and quality](development.md)
 - [Security baseline](security-baseline.md)
 - [Test assertion conventions](TEST_GUIDELINES.md)

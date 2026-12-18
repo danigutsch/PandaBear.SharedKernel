@@ -10,6 +10,26 @@ Use file-scoped namespaces, nullable references, four spaces, one top-level type
 
 The [production C# metrics policy](ci/code-metrics.md) describes the repository quality gate, baseline by project role, and advisory cohesion review.
 
+## Clone, build, and test
+
+Install the .NET SDK pinned in [global.json](../global.json), then clone and build:
+
+```sh
+git clone https://github.com/danigutsch/PandaBear.SharedKernel.git
+cd PandaBear.SharedKernel
+bash setup-dev.sh
+```
+
+On Windows, run `pwsh -File setup-dev.ps1` instead. Run the tests with:
+
+```sh
+dotnet test --solution SharedKernel.slnx -c Release --no-build --no-restore
+```
+
+Provider integration tests need Docker or a compatible Podman runtime. NativeAOT checks also need the platform's native build tools; see the prerequisites above.
+
+The libraries favor typed APIs and existing source generators over runtime reflection where practical. AOT and trimming support depend on the package and its providers; check the package README for its supported boundary.
+
 ## Shared test services
 
 Every service that tests need runs once per test run, and every test assembly that needs it borrows that one instance;
