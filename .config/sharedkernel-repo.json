@@ -49,6 +49,7 @@
     "src/SharedKernel/SharedKernel.CommandLine/SharedKernel.CommandLine.csproj",
     "src/SharedKernel/SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj",
     "src/SharedKernel/SharedKernel.ContentRights/SharedKernel.ContentRights.csproj",
+    "src/SharedKernel/SharedKernel.Convergence/SharedKernel.Convergence.csproj",
     "src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj",
     "src/SharedKernel/SharedKernel.Custody/SharedKernel.Custody.csproj",
     "src/SharedKernel/SharedKernel.DevContainers/SharedKernel.DevContainers.csproj",

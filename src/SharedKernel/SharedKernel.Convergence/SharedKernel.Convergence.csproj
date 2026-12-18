@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Convergence</PackageId>
+        <Description>Ordered convergence steps with preview and apply runs: planned changes with a privilege decision, stop on the first problem, and a fresh observation after applying.</Description>
+        <RootNamespace>SharedKernel.Convergence</RootNamespace>
+        <PackageTags>convergence;preview;apply;idempotent;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

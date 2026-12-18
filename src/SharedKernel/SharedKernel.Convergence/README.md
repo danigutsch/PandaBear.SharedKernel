@@ -1,0 +1,3 @@
+# PandaBear.SharedKernel.Convergence
+
+Draft.

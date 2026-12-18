@@ -56,6 +56,7 @@
     {"path":"src/SharedKernel/SharedKernel.CommandLine/SharedKernel.CommandLine.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.ContentRights/SharedKernel.ContentRights.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Convergence/SharedKernel.Convergence.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.DevContainers/SharedKernel.DevContainers.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.DispositionHold.Abstractions/SharedKernel.DispositionHold.Abstractions.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.DispositionHold.EntityFrameworkCore/SharedKernel.DispositionHold.EntityFrameworkCore.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
@@ -480,6 +481,13 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj","type":"Unit","dependency":"in-process","capabilities":["JsonConfigurationFile"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Convergence.Tests.Unit/SharedKernel.Convergence.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Convergence/SharedKernel.Convergence.csproj","type":"Unit","dependency":"in-process","capabilities":["ConvergencePreview"],"lane":"library"}
       ]
     },
     {
