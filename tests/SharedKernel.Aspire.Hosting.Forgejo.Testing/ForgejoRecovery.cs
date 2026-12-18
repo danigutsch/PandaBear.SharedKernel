@@ -72,9 +72,9 @@ internal sealed class ForgejoRecovery : IAsyncDisposable
     {
         var connection = new DbConnectionStringBuilder { ConnectionString = handover };
         var endpoint = new Uri((string)connection["Endpoint"], UriKind.Absolute);
-        if (!endpoint.IsLoopback || endpoint.Scheme != Uri.UriSchemeHttp)
+        if (!endpoint.IsLoopback || (endpoint.Scheme != Uri.UriSchemeHttp && endpoint.Scheme != Uri.UriSchemeHttps))
         {
-            throw new InvalidOperationException("The recovery fixture must use a local HTTP endpoint.");
+            throw new InvalidOperationException("The recovery fixture must use a local HTTP or HTTPS endpoint.");
         }
 
         using var client = new HttpClient { BaseAddress = endpoint };
