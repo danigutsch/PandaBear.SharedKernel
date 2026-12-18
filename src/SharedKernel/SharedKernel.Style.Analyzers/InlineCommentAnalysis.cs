@@ -48,8 +48,7 @@ internal static class InlineCommentAnalysis
         var text = context.Tree.GetText(context.CancellationToken);
         var allowed = AllowedTexts(context.Options.AnalyzerConfigOptionsProvider, context.Tree);
         var prefixes = JustifyingPrefixes(context.Options.AnalyzerConfigOptionsProvider, context.Tree);
-        int? previousLine = null;
-        var previousJustified = false;
+        var block = new CommentBlock();
         foreach (var trivia in root.DescendantTrivia())
         {
             if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) && !trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
@@ -59,37 +58,11 @@ internal static class InlineCommentAnalysis
 
             if (!IsInsideBody(trivia))
             {
-                previousLine = null;
-                previousJustified = false;
+                block.Reset();
                 continue;
             }
 
-            var firstLine = text.Lines.GetLineFromPosition(trivia.SpanStart).LineNumber;
-            var continuesBlock = previousLine == firstLine - 1 && OccupiesItsLine(trivia, text);
-            var lastLine = text.Lines.GetLineFromPosition(trivia.Span.End).LineNumber;
-            if (JustificationPolicy.CommentText(trivia) is { Length: 0 })
-            {
-                previousLine = continuesBlock ? lastLine : null;
-                previousJustified = previousJustified && continuesBlock;
-                continue;
-            }
-
-            if (IsJustified(trivia, prefixes) || (continuesBlock && previousJustified))
-            {
-                previousLine = lastLine;
-                previousJustified = true;
-                continue;
-            }
-
-            previousJustified = false;
-            if (IsExempt(trivia, allowed))
-            {
-                previousLine = null;
-                continue;
-            }
-
-            previousLine = lastLine;
-            if (!continuesBlock)
+            if (block.StartsReportedComment(trivia, text, allowed, prefixes))
             {
                 context.ReportWrittenCode(Diagnostic.Create(Rule, trivia.GetLocation()));
             }
@@ -170,5 +143,49 @@ internal static class InlineCommentAnalysis
             .Select(static entry => entry.Trim())
             .Where(static entry => entry.Length > 0)
             .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Follows the consecutive comment lines of a body, so that a block is reported once and a justified block stays allowed.</summary>
+    private sealed class CommentBlock
+    {
+        private int? previousLine;
+        private bool previousJustified;
+
+        internal void Reset()
+        {
+            previousLine = null;
+            previousJustified = false;
+        }
+
+        internal bool StartsReportedComment(
+            SyntaxTrivia trivia, SourceText text, ImmutableHashSet<string> allowed, ImmutableArray<string> prefixes)
+        {
+            var firstLine = text.Lines.GetLineFromPosition(trivia.SpanStart).LineNumber;
+            var continuesBlock = previousLine == firstLine - 1 && OccupiesItsLine(trivia, text);
+            var lastLine = text.Lines.GetLineFromPosition(trivia.Span.End).LineNumber;
+            if (JustificationPolicy.CommentText(trivia) is { Length: 0 })
+            {
+                previousLine = continuesBlock ? lastLine : null;
+                previousJustified = previousJustified && continuesBlock;
+                return false;
+            }
+
+            if (IsJustified(trivia, prefixes) || (continuesBlock && previousJustified))
+            {
+                previousLine = lastLine;
+                previousJustified = true;
+                return false;
+            }
+
+            previousJustified = false;
+            if (IsExempt(trivia, allowed))
+            {
+                previousLine = null;
+                return false;
+            }
+
+            previousLine = lastLine;
+            return !continuesBlock;
+        }
     }
 }
