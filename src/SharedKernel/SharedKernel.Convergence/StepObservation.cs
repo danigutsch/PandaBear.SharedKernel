@@ -39,7 +39,7 @@ public sealed class StepObservation
             throw new ArgumentException("A step with changes needs at least one planned change, and none may be null.", nameof(changes));
         }
 
-        return new StepObservation(ObservationKind.Changes, changes.ToArray(), null);
+        return new StepObservation(ObservationKind.Changes, Array.AsReadOnly(changes.ToArray()), null);
     }
 
     /// <summary>Returns the observation of a step that cannot be observed until an earlier step has been applied.</summary>

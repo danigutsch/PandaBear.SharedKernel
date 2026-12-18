@@ -62,7 +62,9 @@ return report.ApplyRequested ? 2 : 1;   // a preview with changes or a block is 
 The package starts no process, touches no file and escalates no privilege. The host supplies those through the apply
 actions and the elevation callback, and maps the report to an exit code. A change description appears in reports and logs,
 so it must not contain a secret; pass secrets to child processes on standard input or in their environment, never in the
-description or the arguments.
+description or the arguments. A failure's detail repeats the error text or the exception message verbatim, so keep secrets out of
+those messages too. Exceptions thrown by a step's `Observe` or by the elevation callback are not recorded as failed changes; they
+propagate from `Run`.
 
 ## Package identity and availability
 

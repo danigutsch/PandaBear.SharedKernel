@@ -487,7 +487,7 @@
       "path": "tests/SharedKernel.Convergence.Tests.Unit/SharedKernel.Convergence.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Convergence/SharedKernel.Convergence.csproj","type":"Unit","dependency":"in-process","capabilities":["ConvergencePreview"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Convergence/SharedKernel.Convergence.csproj","type":"Unit","dependency":"in-process","capabilities":["ConvergencePreview","ConvergenceApply","ConvergenceValidation"],"lane":"library"}
       ]
     },
     {

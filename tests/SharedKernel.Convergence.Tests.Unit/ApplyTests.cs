@@ -354,4 +354,126 @@ public sealed class ApplyTests
         execution.Outcome.ShouldBe(ChangeOutcome.Failed);
         execution.Detail.ShouldBe("OperationCanceledException: the inner timeout elapsed");
     }
+
+    [Fact]
+    public async Task An_unsupported_change_stops_later_steps()
+    {
+        // Arrange
+        var laterObserved = 0;
+        var step = ConvergenceSamples.StepAlwaysPlanning("files", ConvergenceSamples.Planned("write a", ChangePrivilege.Unsupported, () => Result.Ok()));
+        var later = ConvergenceStep.From("later", _ =>
+        {
+            laterObserved++;
+            return Task.FromResult(StepObservation.Satisfied());
+        });
+
+        // Act
+        var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        laterObserved.ShouldBe(0);
+        report.Steps.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_denied_elevation_stops_later_steps_and_later_changes()
+    {
+        // Arrange
+        var laterObserved = 0;
+        var secondApplied = false;
+        var step = ConvergenceSamples.StepAlwaysPlanning(
+            "packages",
+            ConvergenceSamples.Planned("install tool", ChangePrivilege.Elevated, () => Result.Ok()),
+            ConvergenceSamples.Planned("write config", ChangePrivilege.Unprivileged, () =>
+            {
+                secondApplied = true;
+                return Result.Ok();
+            }));
+        var later = ConvergenceStep.From("later", _ =>
+        {
+            laterObserved++;
+            return Task.FromResult(StepObservation.Satisfied());
+        });
+
+        // Act
+        var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        secondApplied.ShouldBeFalse();
+        laterObserved.ShouldBe(0);
+        report.Steps[0].Executions.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_step_that_becomes_blocked_after_its_changes_is_reported_blocked_and_stops_the_run()
+    {
+        // Arrange
+        var observations = 0;
+        var laterObserved = 0;
+        var step = ConvergenceStep.From("tools", _ => Task.FromResult(++observations == 1
+            ? StepObservation.Changes([ConvergenceSamples.Change("install tool", () => { })])
+            : StepObservation.Blocked("the tool needs a restart")));
+        var later = ConvergenceStep.From("later", _ =>
+        {
+            laterObserved++;
+            return Task.FromResult(StepObservation.Satisfied());
+        });
+
+        // Act
+        var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        laterObserved.ShouldBe(0);
+        report.IsBlocked.ShouldBeTrue();
+        report.IsComplete.ShouldBeFalse();
+        report.Steps[0].Remaining!.Reason.ShouldBe("the tool needs a restart");
+    }
+
+    [Fact]
+    public async Task A_preview_never_asks_the_elevation_authorizer()
+    {
+        // Arrange
+        var asked = 0;
+        var step = ConvergenceSamples.StepAlwaysPlanning("packages", ConvergenceSamples.Planned("install tool", ChangePrivilege.Elevated, () => Result.Ok()));
+
+        // Act
+        await new ConvergenceRun([step]).Run(
+            authorizeElevation: (_, _) =>
+            {
+                asked++;
+                return true;
+            },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        asked.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task An_apply_observes_a_step_with_changes_exactly_twice_and_a_satisfied_step_once()
+    {
+        // Arrange
+        var changed = 0;
+        var satisfied = 0;
+        var applied = false;
+        var withChanges = ConvergenceStep.From("files", _ =>
+        {
+            changed++;
+            return Task.FromResult(applied
+                ? StepObservation.Satisfied()
+                : StepObservation.Changes([ConvergenceSamples.Change("write a", () => applied = true)]));
+        });
+        var alreadyDone = ConvergenceStep.From("config", _ =>
+        {
+            satisfied++;
+            return Task.FromResult(StepObservation.Satisfied());
+        });
+
+        // Act
+        await new ConvergenceRun([withChanges, alreadyDone]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        changed.ShouldBe(2);
+        satisfied.ShouldBe(1);
+    }
 }
