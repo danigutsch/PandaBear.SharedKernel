@@ -19,8 +19,11 @@ internal sealed class AppHostRun : IAsyncDisposable
     /// <summary>Builds the service provider and publishes the before-start event.</summary>
     /// <param name="builder">The application builder whose subscribers receive the event.</param>
     /// <returns>The started run.</returns>
+    /// <remarks>Aspire names containers during the event and requires the paths of its orchestrator for that; nothing at these paths is started.</remarks>
     public static async Task<AppHostRun> Start(IDistributedApplicationBuilder builder)
     {
+        builder.Configuration["DcpPublisher:CliPath"] ??= "not-started";
+        builder.Configuration["DcpPublisher:DashboardPath"] ??= "not-started";
         var provider = builder.Services.BuildServiceProvider();
         var model = new DistributedApplicationModel(builder.Resources);
         await builder.Eventing.PublishAsync(new BeforeStartEvent(provider, model), TestContext.Current.CancellationToken);

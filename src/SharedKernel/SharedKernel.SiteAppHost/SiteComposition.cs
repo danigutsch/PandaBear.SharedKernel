@@ -37,12 +37,9 @@ internal static class SiteComposition
         var publishedEndpoint = PublishedEndpoint(addresses, service.HttpNetwork, service.HttpPort);
         var rootUrl = service.ExternalUrl is { } externalUrl
             ? externalUrl.AbsoluteUri.TrimEnd('/') + "/"
-            : builder.ExecutionContext.IsRunMode
-                ? string.Create(CultureInfo.InvariantCulture, $"http://localhost:{service.HttpPort}/")
-                : $"http://{publishedEndpoint}/";
+            : builder.ExecutionContext.IsRunMode ? null : $"http://{publishedEndpoint}/";
         var server = builder.AddForgejo(service.Id, database)
             .WithEndpoint("http", endpoint => endpoint.Port = service.HttpPort)
-            .WithEnvironment("FORGEJO__server__ROOT_URL", rootUrl)
             .PublishAsDockerComposeService((_, container) =>
             {
                 container.Restart = "unless-stopped";
@@ -65,6 +62,11 @@ internal static class SiteComposition
                     StartPeriod = "20s"
                 };
             });
+        if (rootUrl is not null)
+        {
+            server.WithEnvironment("FORGEJO__server__ROOT_URL", rootUrl);
+        }
+
         if (service.Ssh is { } sshEndpoint)
         {
             server.WithSshEndpoint(sshEndpoint.Host, sshEndpoint.Port);

@@ -1,3 +1,4 @@
+#pragma warning disable ASPIRECERTIFICATES001 // Aspire marks its certificate API as experimental.
 using System.Globalization;
 using Aspire.Hosting.ApplicationModel;
 
@@ -6,13 +7,23 @@ namespace Aspire.Hosting;
 /// <summary>Composes a Forgejo service, its database connection and optional storage and SSH exposure.</summary>
 public static class ForgejoResourceExtensions
 {
-    /// <summary>Adds a rootless Forgejo service with HTTP readiness and waits for the supplied database.</summary>
+    private const string Protocol = "FORGEJO__server__PROTOCOL";
+
+    /// <summary>Adds a rootless Forgejo service with a readiness check and waits for the supplied database.</summary>
     /// <param name="builder">The application builder.</param>
     /// <param name="name">Resource name.</param>
     /// <param name="database">PostgreSQL database to use. The caller configures its storage and image.</param>
     /// <returns>The Forgejo resource builder.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="database"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="name"/> is blank.</exception>
+    /// <remarks>
+    /// <para>
+    /// A local run serves HTTPS on the <c>http</c> endpoint when the resource has a certificate: the trusted development certificate by
+    /// default, or the one given with <c>WithHttpsCertificate</c>. Without one, or after <c>WithoutHttpsCertificate</c>, it serves HTTP.
+    /// The server cannot open a key that is protected by a password. Clone URLs use the address of the endpoint on this machine.
+    /// </para>
+    /// <para>A publish serves HTTP, for a proxy that terminates TLS, and leaves <c>FORGEJO__server__ROOT_URL</c> to the caller.</para>
+    /// </remarks>
     public static IResourceBuilder<ForgejoResource> AddForgejo(
         this IDistributedApplicationBuilder builder,
         [ResourceName] string name,
@@ -23,7 +34,7 @@ public static class ForgejoResourceExtensions
         ArgumentNullException.ThrowIfNull(database);
 
         var server = database.Resource.Parent;
-        return builder.AddResource(new ForgejoResource(name, database.Resource))
+        var forgejo = builder.AddResource(new ForgejoResource(name, database.Resource))
             .WithImage("forgejo/forgejo", "17.0.1-rootless")
             .WithImageRegistry("codeberg.org")
             .WithImageSHA256("5ef02fbcf22beef56b8c844952ffad58cfe177b6f98e46e6abb5df90b88dc8d3")
@@ -42,6 +53,7 @@ public static class ForgejoResourceExtensions
             })
             .WithHttpHealthCheck("/api/healthz", endpointName: "http")
             .WaitFor(database);
+        return builder.ExecutionContext.IsRunMode ? forgejo.WithLocalAddress() : forgejo;
     }
 
     /// <summary>Persists repositories and other local data, plus the instance configuration containing its signing secrets.</summary>
@@ -88,5 +100,29 @@ public static class ForgejoResourceExtensions
             .WithEnvironment("FORGEJO__server__SSH_DOMAIN", host)
             .WithEnvironment("FORGEJO__server__SSH_PORT", port.ToString(CultureInfo.InvariantCulture))
             .WithEnvironment("FORGEJO__server__SSH_LISTEN_PORT", "2222");
+    }
+
+    private static IResourceBuilder<ForgejoResource> WithLocalAddress(this IResourceBuilder<ForgejoResource> builder)
+    {
+        var resource = builder.Resource;
+
+        // The server writes its settings to the configuration volume, so a run without a certificate must say HTTP explicitly.
+        return builder
+            .WithEnvironment(Protocol, "http")
+            .WithEnvironment(context => context.EnvironmentVariables["FORGEJO__server__ROOT_URL"] =
+                new EndpointReference(resource, "http", KnownNetworkIdentifiers.LocalhostNetwork))
+            .WithHttpsCertificateConfiguration(context =>
+            {
+                if (context.Password is not null)
+                {
+                    throw new InvalidOperationException($"Forgejo resource '{resource.Name}' cannot use a certificate key that is protected by a password.");
+                }
+
+                context.EnvironmentVariables[Protocol] = "https";
+                context.EnvironmentVariables["FORGEJO__server__CERT_FILE"] = context.CertificatePath;
+                context.EnvironmentVariables["FORGEJO__server__KEY_FILE"] = context.KeyPath;
+                return Task.CompletedTask;
+            })
+            .SubscribeHttpsEndpointsUpdate(_ => builder.WithEndpoint("http", static endpoint => endpoint.UriScheme = "https"));
     }
 }
