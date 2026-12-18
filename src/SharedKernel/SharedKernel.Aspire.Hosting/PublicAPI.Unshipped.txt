@@ -50,3 +50,8 @@ static Aspire.Hosting.GeneratedProtectionMaterialExtensions.WithGeneratedProtect
 static Aspire.Hosting.HttpMaintenanceAppHostExtensions.RunsInHttpMaintenance(this Aspire.Hosting.IDistributedApplicationBuilder! builder) -> bool
 static Aspire.Hosting.HttpMaintenanceAppHostExtensions.WaitForHttpDependency<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.IResource!>! dependency) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
 static Aspire.Hosting.HttpMaintenanceAppHostExtensions.WithHttpMaintenanceWhenConfigured<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+Aspire.Hosting.AppHostStorageExtensions
+const Aspire.Hosting.AppHostStorageExtensions.PersistenceKey = "AppHost:Persistence" -> string!
+static Aspire.Hosting.AppHostStorageExtensions.KeepsState(this Aspire.Hosting.IDistributedApplicationBuilder! builder) -> bool
+static Aspire.Hosting.AppHostStorageExtensions.WithPersistentState<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder, System.Action<Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!>! configure) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Aspire.Hosting.AppHostStorageExtensions.WithCacheVolume<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T!>! builder, string! name, string! target, bool isReadOnly = false) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T!>!
