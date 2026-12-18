@@ -247,6 +247,13 @@ file over [the committed baseline](analyzer-baseline.json), review the
 difference and commit it with the run link. Pull requests and the weekly
 schedule always run `check`.
 
+`check` runs on the exact runtime that the committed baseline records, with
+roll-forward disabled. The job installs that runtime from the SDK of the same
+release (runtime `x.y.z` ships with SDK `x.y.(100+z)`), so the runtimes that
+the hosted image happens to carry do not decide what is measured. A collected
+baseline records the runtime of the runner, and refreshing it moves the check
+to that runtime.
+
 The baseline covers 42 suites. It is the median of five samples collected on
 December 10, 2026 with SDK `11.0.101` and .NET `11.0.0` on GitHub Actions
 Ubuntu `26.04.1 LTS` x64. The runners had three CPU models: two AMD EPYC
