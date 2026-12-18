@@ -146,6 +146,31 @@ public sealed class GrafanaCommandLineTests
         output.ToString().ShouldContain("FAIL venue-rooms/Open rooms", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("sum(increase(venue_rooms_open[$__range]))", "[1h]")]
+    [InlineData("sum(rate(venue_rooms_open[$__rate_interval]))", "[5m]")]
+    [InlineData("sum(rate(venue_rooms_open[$__interval]))", "[1m]")]
+    public async Task Verifier_resolves_the_grafana_time_variables_before_it_queries_prometheus(string expression, string expectedRange)
+    {
+        // Arrange
+        using var grafana = new FakeGrafana(provisioned: true, series: 1, expression: expression);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var verifier = new GrafanaQueryVerifier(grafana.Client, FakeGrafana.Address, 1_000_000, output, error);
+
+        // Act
+        await verifier.Verify(null, new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
+
+        // Assert
+        var queries = grafana.Requests
+            .Where(request => request.Contains("/api/v1/query?query=", StringComparison.Ordinal))
+            .Select(Uri.UnescapeDataString)
+            .ToArray();
+        var query = queries.ShouldHaveSingleItem();
+        query.ShouldContain(expectedRange, StringComparison.Ordinal);
+        query.ShouldNotContain("$__", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Verifier_accepts_idle_panels_without_series_and_passes_with_series()
     {

@@ -132,7 +132,8 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
             case "prometheus":
                 var promQuery = target.Query.Replace("$service", ".*", StringComparison.Ordinal)
                     .Replace("$__rate_interval", "5m", StringComparison.Ordinal)
-                    .Replace("$__interval", "1m", StringComparison.Ordinal);
+                    .Replace("$__interval", "1m", StringComparison.Ordinal)
+                    .Replace("$__range", "1h", StringComparison.Ordinal);
                 using (var response = await Get($"{proxy}/api/v1/query?query={Uri.EscapeDataString(promQuery)}", cancellationToken).ConfigureAwait(false))
                 {
                     return new GrafanaQueryObservation(
