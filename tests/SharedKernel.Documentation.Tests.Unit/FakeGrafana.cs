@@ -13,15 +13,17 @@ internal sealed class FakeGrafana : HttpMessageHandler
     private readonly string _mode;
     private readonly string _datasourceType;
     private readonly bool _failQueries;
+    private readonly string? _expression;
 
     /// <summary>Creates the fake with the state it answers with.</summary>
-    public FakeGrafana(bool provisioned, int series, string mode = "data", string datasourceType = "prometheus", bool failQueries = false)
+    public FakeGrafana(bool provisioned, int series, string mode = "data", string datasourceType = "prometheus", bool failQueries = false, string? expression = null)
     {
         _provisioned = provisioned;
         _series = series;
         _mode = mode;
         _datasourceType = datasourceType;
         _failQueries = failQueries;
+        _expression = expression;
         Client = new HttpClient(this);
     }
 
@@ -44,7 +46,8 @@ internal sealed class FakeGrafana : HttpMessageHandler
         {
             var dashboard = VenueDashboard.Json
                 .Replace("idle-ok", _mode, StringComparison.Ordinal)
-                .Replace("\"prometheus\"", $"\"{_datasourceType}\"", StringComparison.Ordinal);
+                .Replace("\"prometheus\"", $"\"{_datasourceType}\"", StringComparison.Ordinal)
+                .Replace("sum by (venue) (venue_rooms_open{room=~\\\"a|b\\\"})", _expression ?? "sum by (venue) (venue_rooms_open{room=~\\\"a|b\\\"})", StringComparison.Ordinal);
             return await Json("{\"dashboard\":" + dashboard + ",\"meta\":{\"provisioned\":" + (_provisioned ? "true" : "false") + "}}");
         }
 
