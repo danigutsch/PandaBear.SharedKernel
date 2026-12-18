@@ -24,36 +24,106 @@ public sealed class ConvergenceRun
     }
 
     /// <summary>Observes the steps in order and, when asked, applies what they plan.</summary>
-    /// <param name="apply">Applies the planned changes; a preview never calls an apply action.</param>
-    /// <param name="authorizeElevation">Approves elevation for a step name and change.</param>
+    /// <remarks>
+    /// A preview never calls an apply action. An apply observes a step, applies its changes in order, observes it again and moves on only
+    /// when it is satisfied; a failed, unsupported or unauthorized change, a blocked step or a step that is still unsatisfied after its
+    /// changes stops the run. Nothing is retried.
+    /// </remarks>
+    /// <param name="apply">Applies the planned changes.</param>
+    /// <param name="authorizeElevation">Approves elevation for a step name and change; without it every elevated change is denied.</param>
     /// <param name="cancellationToken">Cancels the run before the next observation or change.</param>
     /// <returns>What the run saw and did.</returns>
-    /// <exception cref="NotSupportedException"><paramref name="apply"/> is <see langword="true"/>; applying is not implemented yet.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     public async Task<ConvergenceReport> Run(
         bool apply = false, Func<string, PlannedChange, bool>? authorizeElevation = null, CancellationToken cancellationToken = default)
     {
-        if (apply)
-        {
-            throw new NotSupportedException("Applying is not implemented yet.");
-        }
-
         List<StepReport> reports = [];
         var pending = 0;
         var blocked = false;
+        var stopped = false;
         foreach (var step in steps)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var observed = await step.Observe(cancellationToken).ConfigureAwait(false);
-            reports.Add(new StepReport(step.Name, observed, [], null));
+            pending += observed.PlannedChanges.Count;
             if (observed.Kind == ObservationKind.Blocked)
             {
+                reports.Add(new StepReport(step.Name, observed, [], null));
                 blocked = true;
+                stopped = true;
                 break;
             }
 
-            pending += observed.PlannedChanges.Count;
+            if (!apply || observed.Kind == ObservationKind.Satisfied)
+            {
+                reports.Add(new StepReport(step.Name, observed, [], null));
+                continue;
+            }
+
+            var executions = await Execute(step.Name, observed, authorizeElevation, cancellationToken).ConfigureAwait(false);
+            if (executions.Any(static execution => execution.Outcome != ChangeOutcome.Applied))
+            {
+                reports.Add(new StepReport(step.Name, observed, executions, null));
+                stopped = true;
+                break;
+            }
+
+            var remaining = await step.Observe(cancellationToken).ConfigureAwait(false);
+            reports.Add(new StepReport(step.Name, observed, executions, remaining));
+            if (remaining.Kind != ObservationKind.Satisfied)
+            {
+                blocked = remaining.Kind == ObservationKind.Blocked;
+                stopped = true;
+                break;
+            }
         }
 
-        return new ConvergenceReport(false, reports, pending, blocked, !blocked && pending == 0);
+        var complete = !stopped && (apply || pending == 0);
+        return new ConvergenceReport(apply, reports, pending, blocked, complete);
+    }
+
+    private static async Task<IReadOnlyList<ChangeExecution>> Execute(
+        string stepName, StepObservation observed, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken cancellationToken)
+    {
+        List<ChangeExecution> executions = [];
+        foreach (var change in observed.PlannedChanges)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var execution = await ExecuteOne(stepName, change, authorizeElevation, cancellationToken).ConfigureAwait(false);
+            executions.Add(execution);
+            if (execution.Outcome != ChangeOutcome.Applied)
+            {
+                break;
+            }
+        }
+
+        return executions;
+    }
+
+    private static async Task<ChangeExecution> ExecuteOne(
+        string stepName, PlannedChange change, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken cancellationToken)
+    {
+        if (change.Privilege == ChangePrivilege.Unsupported)
+        {
+            return new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.Unsupported, "The step cannot perform this change.");
+        }
+
+        if (change.Privilege == ChangePrivilege.Elevated && authorizeElevation?.Invoke(stepName, change) != true)
+        {
+            return new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.ElevationDenied, "Elevation was not authorized for this change.");
+        }
+
+        try
+        {
+            var result = await change.Apply(cancellationToken).ConfigureAwait(false);
+            return result.IsSuccess
+                ? new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.Applied, null)
+                : new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.Failed, result.ErrorDetails?.Detail);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new ChangeExecution(
+                stepName, change.Description, change.Privilege, ChangeOutcome.Failed, $"{exception.GetType().Name}: {exception.Message}");
+        }
     }
 }
