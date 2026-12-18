@@ -16,6 +16,11 @@ internal static class InlineCommentAnalysis
     /// <summary>The <c>.editorconfig</c> key that replaces the list of allowed comment texts; entries are separated by commas.</summary>
     internal const string AllowedTextsKey = "sharedkernel_style_inline_comment_allowed";
 
+    /// <summary>The <c>.editorconfig</c> key that replaces the list of prefixes that justify a comment; entries are separated by commas.</summary>
+    internal const string JustifyingPrefixesKey = "sharedkernel_style_inline_comment_prefixes";
+
+    private static readonly ImmutableArray<string> DefaultJustifyingPrefixes = ["WHY", "WORKAROUND"];
+
     private static readonly ImmutableHashSet<string> DefaultAllowedTexts =
         ImmutableHashSet.Create(StringComparer.OrdinalIgnoreCase, "Arrange", "Act", "Assert");
 
@@ -24,12 +29,12 @@ internal static class InlineCommentAnalysis
     /// <summary>The SKSTYLE031 descriptor.</summary>
     internal static readonly DiagnosticDescriptor Rule = new(
         StyleDiagnosticIds.InlineComment,
-        title: "Do not comment inside a body",
-        messageFormat: "Remove this comment, name the code so that it needs none, or move the reason to the member's XML documentation",
+        title: "Do not comment inside a body without a justifying prefix",
+        messageFormat: "Remove this comment, name the code so that it needs none, or start it with 'WHY:' or 'WORKAROUND:' and the reason that code cannot carry",
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
-        description: "A comment inside a body tends to restate the code or to rot when the code changes. Express the intent in names, and put a reason that code cannot carry (a workaround, a decision) in the remarks of the member's XML documentation. A block of consecutive comment lines is reported once. Not reported: documentation comments, comments outside bodies, the Arrange, Act and Assert markers of a test, a comment that explains an empty catch block (SKSTYLE023), language hints such as 'lang=regex', and generated code.",
+        description: "A comment inside a body tends to restate the code or to rot when the code changes. Express the intent in names, and put a reason that code cannot carry (a workaround, a decision) in the remarks of the member's XML documentation. A comment that starts with a justifying prefix such as 'WHY:' or 'WORKAROUND:' followed by the reason is allowed, and so are the consecutive comment lines that continue it. A block of consecutive comment lines is reported once. Not reported: documentation comments, comments outside bodies, the Arrange, Act and Assert markers of a test, a comment that explains an empty catch block (SKSTYLE023), language hints such as 'lang=regex', and generated code.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle031");
 
     /// <summary>Registers the analysis for the compilation.</summary>
@@ -42,7 +47,9 @@ internal static class InlineCommentAnalysis
         var root = context.Tree.GetRoot(context.CancellationToken);
         var text = context.Tree.GetText(context.CancellationToken);
         var allowed = AllowedTexts(context.Options.AnalyzerConfigOptionsProvider, context.Tree);
+        var prefixes = JustifyingPrefixes(context.Options.AnalyzerConfigOptionsProvider, context.Tree);
         int? previousLine = null;
+        var previousJustified = false;
         foreach (var trivia in root.DescendantTrivia())
         {
             if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) && !trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
@@ -53,6 +60,7 @@ internal static class InlineCommentAnalysis
             if (!IsInsideBody(trivia))
             {
                 previousLine = null;
+                previousJustified = false;
                 continue;
             }
 
@@ -62,9 +70,18 @@ internal static class InlineCommentAnalysis
             if (JustificationPolicy.CommentText(trivia) is { Length: 0 })
             {
                 previousLine = continuesBlock ? lastLine : null;
+                previousJustified = previousJustified && continuesBlock;
                 continue;
             }
 
+            if (IsJustified(trivia, prefixes) || (continuesBlock && previousJustified))
+            {
+                previousLine = lastLine;
+                previousJustified = true;
+                continue;
+            }
+
+            previousJustified = false;
             if (IsExempt(trivia, allowed))
             {
                 previousLine = null;
@@ -101,6 +118,23 @@ internal static class InlineCommentAnalysis
             || ExplainsEmptyCatch(trivia);
     }
 
+    private static bool IsJustified(SyntaxTrivia trivia, ImmutableArray<string> prefixes)
+    {
+        var comment = JustificationPolicy.CommentText(trivia) ?? string.Empty;
+        foreach (var prefix in prefixes)
+        {
+            if (comment.Length > prefix.Length + 1
+                && comment.StartsWith(prefix, StringComparison.Ordinal)
+                && comment[prefix.Length] == ':'
+                && comment.Substring(prefix.Length + 1).Trim().Length > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool ExplainsEmptyCatch(SyntaxTrivia trivia) =>
         trivia.Token.Parent is BlockSyntax { Parent: CatchClauseSyntax, Statements.Count: 0 } block
         && (trivia.Token == block.OpenBraceToken || trivia.Token == block.CloseBraceToken);
@@ -109,6 +143,19 @@ internal static class InlineCommentAnalysis
     {
         var line = text.Lines.GetLineFromPosition(trivia.SpanStart);
         return text.ToString(TextSpan.FromBounds(line.Start, trivia.SpanStart)).All(char.IsWhiteSpace);
+    }
+
+    private static ImmutableArray<string> JustifyingPrefixes(AnalyzerConfigOptionsProvider provider, SyntaxTree tree)
+    {
+        if (!provider.GetOptions(tree).TryGetValue(JustifyingPrefixesKey, out var configured)
+            && !provider.GlobalOptions.TryGetValue(JustifyingPrefixesKey, out configured))
+        {
+            return DefaultJustifyingPrefixes;
+        }
+
+        return [.. configured.Split([','], StringSplitOptions.RemoveEmptyEntries)
+            .Select(static entry => entry.Trim().TrimEnd(':'))
+            .Where(static entry => entry.Length > 0)];
     }
 
     private static ImmutableHashSet<string> AllowedTexts(AnalyzerConfigOptionsProvider provider, SyntaxTree tree)

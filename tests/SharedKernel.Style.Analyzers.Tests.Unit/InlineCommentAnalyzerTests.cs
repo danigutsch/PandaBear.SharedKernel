@@ -156,6 +156,82 @@ public sealed class InlineCommentAnalyzerTests
         JustificationRuleScenario.Text(diagnostics.ShouldHaveSingleItem()).ShouldBe("// Arrange");
     }
 
+    [Theory]
+    [InlineData("// WHY: The provider reports the end of the stay as exclusive.")]
+    [InlineData("// WORKAROUND: The client drops the time zone; remove when it is fixed upstream.")]
+    [InlineData("//WHY:The reason without spaces.")]
+    [InlineData("/* WHY: A block comment with a reason. */")]
+    public async Task A_comment_with_a_justifying_prefix_and_a_reason_is_not_reported(string comment)
+    {
+        // Arrange
+        var source = InlineCommentScenario.Source($"int Count(int[] items)\n    {{\n        {comment}\n        return items.Length;\n    }}");
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source);
+
+        // Assert
+        diagnostics.Select(JustificationRuleScenario.Text).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("// WHY:")]
+    [InlineData("// WHY:   ")]
+    [InlineData("// why: lower case is not the prefix.")]
+    [InlineData("// WHY The colon is missing.")]
+    [InlineData("// WHYNOT: Only the exact prefix counts.")]
+    [InlineData("// NOTE: Another prefix is not configured.")]
+    public async Task A_comment_without_a_complete_justifying_prefix_is_reported(string comment)
+    {
+        // Arrange
+        var source = InlineCommentScenario.Source($"int Count(int[] items)\n    {{\n        {comment}\n        return items.Length;\n    }}");
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source);
+
+        // Assert
+        diagnostics.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task The_lines_that_continue_a_justified_comment_are_not_reported()
+    {
+        // Arrange
+        var source = InlineCommentScenario.Source("int Count(int[] items)\n    {\n        // WHY: The provider reports the end exclusive,\n        // so a one-night stay has equal dates,\n        //\n        // and the next line is the same reason.\n        return items.Length;\n    }");
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source);
+
+        // Assert
+        diagnostics.Select(JustificationRuleScenario.Text).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_comment_after_a_justified_comment_and_code_is_reported_again()
+    {
+        // Arrange
+        var source = InlineCommentScenario.Source("int Count(int[] items)\n    {\n        // WHY: The reason.\n        var length = items.Length;\n        // Then count.\n        return length;\n    }");
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source);
+
+        // Assert
+        JustificationRuleScenario.Text(diagnostics.ShouldHaveSingleItem()).ShouldBe("// Then count.");
+    }
+
+    [Fact]
+    public async Task The_justifying_prefixes_are_configurable_and_replace_the_defaults()
+    {
+        // Arrange
+        var source = InlineCommentScenario.Source("int Count(int[] items)\n    {\n        // NOTE: Allowed here.\n        var length = items.Length;\n        // WHY: No longer allowed.\n        return length;\n    }");
+        var options = ImmutableDictionary<string, string>.Empty.Add("sharedkernel_style_inline_comment_prefixes", "NOTE:, SAFETY");
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source, options);
+
+        // Assert
+        JustificationRuleScenario.Text(diagnostics.ShouldHaveSingleItem()).ShouldBe("// WHY: No longer allowed.");
+    }
+
     [Fact]
     public async Task Generated_code_is_not_reported()
     {
