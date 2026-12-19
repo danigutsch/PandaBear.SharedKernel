@@ -67,6 +67,8 @@ internal static class SdkBootstrapTestOperations
                     *) shift ;;
                 esac
             done
+            mkdir -p "$destination/sdk/10.0.100"
+            touch "$destination/sdk/10.0.100/dotnet.dll"
             cp fixture-extracted-host "$destination/dotnet"
             chmod u+x "$destination/dotnet"
             """);
