@@ -105,4 +105,25 @@ public sealed class ForgejoIssueStoreTests
         // Assert
         (await comment.ShouldThrow<InvalidOperationException>()).Message.ShouldBe("Forgejo issues failed with HTTP 403.");
     }
+
+    [Fact]
+    public async Task A_list_that_is_too_long_fails_instead_of_leaving_entries_out()
+    {
+        // Arrange
+        using var handler = new TestHttpMessageHandler();
+        for (var page = 1; page <= 101; page++)
+        {
+            handler.Enqueue(LinkedPages.Counted($"[{ForgeAnswers.Issue(page)}]", 1_000));
+        }
+
+        using var connection = new ForgejoConnection(handler, Server, "owner/name", UserAgent, "secret");
+        var store = new ForgejoIssueStore(connection);
+
+        // Act
+        Func<Task> read = () => store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
+
+        // Assert
+        await read.ShouldThrow<InvalidOperationException>();
+        handler.Requests.Count.ShouldBeLessThan(102);
+    }
 }
