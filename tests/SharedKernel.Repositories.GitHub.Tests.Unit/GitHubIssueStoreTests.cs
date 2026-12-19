@@ -252,4 +252,44 @@ public sealed class GitHubIssueStoreTests
         // Assert
         issues.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task A_list_that_is_too_long_fails_instead_of_leaving_issues_out()
+    {
+        // Arrange
+        using var handler = new TestHttpMessageHandler();
+        for (var page = 0; page < 100; page++)
+        {
+            handler.Enqueue(ForgeAnswers.TaggedPage("page", Enumerable.Range(1, 50)));
+        }
+
+        using var client = new HttpClient(handler);
+        using var connection = new GitHubConnection(client);
+        var store = new GitHubIssueStore("owner/name", connection);
+
+        // Act
+        Func<Task> list = () => store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
+
+        // Assert
+        (await list.ShouldThrow<InvalidOperationException>()).Message.ShouldBe("GitHub issues of owner/name with the label agent: ready span more than 100 pages.");
+    }
+
+    [Fact]
+    public async Task A_caller_that_stops_gets_its_own_cancellation()
+    {
+        // Arrange
+        using var caller = new CancellationTokenSource();
+        await caller.CancelAsync();
+        using var handler = new TestHttpMessageHandler();
+        handler.EnqueueJson(HttpStatusCode.OK, "[]");
+        using var client = new HttpClient(handler);
+        using var connection = new GitHubConnection(client);
+        var store = new GitHubIssueStore("owner/name", connection);
+
+        // Act
+        Func<Task> list = () => store.ListOpen("agent: ready", caller.Token);
+
+        // Assert
+        (await list.ShouldThrow<OperationCanceledException>()).CancellationToken.ShouldBe(caller.Token);
+    }
 }

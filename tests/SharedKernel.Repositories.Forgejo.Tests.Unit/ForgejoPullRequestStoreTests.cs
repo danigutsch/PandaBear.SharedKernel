@@ -121,4 +121,25 @@ public sealed class ForgejoPullRequestStoreTests
         handler.Requests.Count.ShouldBe(2);
         handler.Requests[1].PathAndQuery.ShouldEndWith("/repos/owner/name/pulls/7", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_list_that_is_too_long_fails_instead_of_leaving_entries_out()
+    {
+        // Arrange
+        using var handler = new TestHttpMessageHandler();
+        for (var page = 1; page <= 101; page++)
+        {
+            handler.Enqueue(LinkedPages.Counted($"[{ForgeAnswers.PullRequest(page, "other")}]", 1_000));
+        }
+
+        using var connection = new ForgejoConnection(handler, Server, "owner/name", UserAgent, "secret");
+        var store = new ForgejoPullRequestStore(connection);
+
+        // Act
+        Func<Task> read = () => store.FindOpen("agent/1", TestContext.Current.CancellationToken);
+
+        // Assert
+        await read.ShouldThrow<InvalidOperationException>();
+        handler.Requests.Count.ShouldBeLessThan(102);
+    }
 }
