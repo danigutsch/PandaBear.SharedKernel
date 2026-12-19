@@ -1,0 +1,161 @@
+namespace SharedKernel.Sandbox.Containers.Tests.Unit;
+
+/// <summary>Checks which Podman options a command leads to and which commands are refused.</summary>
+public sealed class PodmanArgumentsTests
+{
+    [Fact]
+    public void An_isolated_command_has_no_network_and_cannot_change_its_home()
+    {
+        // Act
+        var arguments = PodmanArguments.Run(TestCommands.Valid, "box", "/tmp/hosts");
+
+        // Assert
+        arguments.ShouldContain("--network=none");
+        arguments.ShouldContain("--volume=/data/home:/home/agent:O");
+        arguments.ShouldContain("--volume=/data/work:/workspace:rw");
+    }
+
+    [Fact]
+    public void A_setup_command_has_its_own_network_and_keeps_its_home()
+    {
+        // Act
+        var arguments = PodmanArguments.Run(TestCommands.Valid with { Access = SandboxAccess.Setup }, "box", "/tmp/hosts");
+
+        // Assert
+        arguments.ShouldContain("--network=pasta:--no-map-gw");
+        arguments.ShouldContain("--volume=/data/home:/home/agent:rw");
+    }
+
+    [Theory]
+    [InlineData(SandboxAccess.Isolated)]
+    [InlineData(SandboxAccess.Setup)]
+    public void Every_command_runs_without_privileges_and_within_limits(SandboxAccess access)
+    {
+        // Arrange
+        var limits = new SandboxLimits { Time = TimeSpan.FromSeconds(1.5), Memory = 1000, Processes = 7 };
+
+        // Act
+        var arguments = PodmanArguments.Run(TestCommands.Valid with { Access = access, Limits = limits }, "box", "/tmp/hosts");
+
+        // Assert
+        string[] expected =
+        [
+            "--remote=false", "--init", "--name=box", "--pull=never", "--log-driver=none", "--read-only", "--read-only-tmpfs=false", "--cap-drop=all",
+            "--security-opt=no-new-privileges", "--userns=keep-id:uid=1000,gid=1000", "--user=1000:1000", "--http-proxy=false", "--image-volume=ignore",
+            "--no-hosts", "--volume=/tmp/hosts:/etc/hosts:ro", "--hostname=sandbox",
+            "--memory=1000", "--memory-swap=1000", "--pids-limit=7", "--timeout=32",
+        ];
+        expected.Except(arguments).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_program_and_its_arguments_come_last_and_unchanged()
+    {
+        // Act
+        var arguments = PodmanArguments.Run(TestCommands.Valid, "box", "/tmp/hosts");
+
+        // Assert
+        arguments.TakeLast(5).ShouldBe(["--entrypoint=", TestCommands.Image, "tool", "--flag", "two words"]);
+    }
+
+    [Fact]
+    public void Variables_are_set()
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Variables = new Dictionary<string, string> { ["BUILD_MODE"] = "a=b c" } };
+
+        // Act
+        var arguments = PodmanArguments.Run(command, "box", "/tmp/hosts");
+
+        // Assert
+        arguments.ShouldContain("--env=BUILD_MODE=a=b c");
+        arguments.ShouldContain("--env=HOME=/home/agent");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("A=B")]
+    [InlineData("1A")]
+    [InlineData("A B")]
+    [InlineData("A*")]
+    [InlineData("HOME")]
+    public void A_variable_with_another_meaning_for_podman_is_refused(string name)
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Variables = new Dictionary<string, string> { [name] = "value" } };
+
+        // Act
+        var run = () => PodmanArguments.Run(command, "box", "/tmp/hosts");
+
+        // Assert
+        run.ShouldThrow<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData("example.com/tools:latest")]
+    [InlineData("--privileged")]
+    [InlineData("")]
+    public void An_image_without_a_digest_is_refused(string image)
+    {
+        // Act
+        var run = () => PodmanArguments.Run(TestCommands.Valid with { Image = image }, "box", "/tmp/hosts");
+
+        // Assert
+        run.ShouldThrow<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData("work")]
+    [InlineData("/")]
+    [InlineData("/data/../")]
+    [InlineData("/data/a:rw")]
+    [InlineData("/data/a\\b")]
+    [InlineData("/data/a\nb")]
+    public void A_directory_that_podman_could_read_differently_is_refused(string path)
+    {
+        // Act
+        var workspace = () => PodmanArguments.Run(TestCommands.Valid with { Workspace = path }, "box", "/tmp/hosts");
+        var home = () => PodmanArguments.Run(TestCommands.Valid with { Home = path }, "box", "/tmp/hosts");
+
+        // Assert
+        workspace.ShouldThrow<ArgumentException>();
+        home.ShouldThrow<ArgumentException>();
+    }
+
+    [Fact]
+    public void A_command_without_a_program_is_refused()
+    {
+        // Act
+        var none = () => PodmanArguments.Run(TestCommands.Valid with { Arguments = [] }, "box", "/tmp/hosts");
+        var blank = () => PodmanArguments.Run(TestCommands.Valid with { Arguments = [" "] }, "box", "/tmp/hosts");
+        var withNull = () => PodmanArguments.Run(TestCommands.Valid with { Arguments = ["tool", "a\0b"] }, "box", "/tmp/hosts");
+
+        // Assert
+        none.ShouldThrow<ArgumentException>();
+        blank.ShouldThrow<ArgumentException>();
+        withNull.ShouldThrow<ArgumentException>();
+    }
+
+    [Fact]
+    public void Limits_that_bound_nothing_are_refused()
+    {
+        // Arrange
+        SandboxLimits[] unlimited = [new() { Time = TimeSpan.Zero }, new() { Memory = 0 }, new() { Processes = -1 }, new() { Output = 0 }, new() { Time = TimeSpan.MaxValue }, new() { Output = int.MaxValue }];
+
+        // Act
+        var runs = unlimited.Select(static limits => (Action)(() => PodmanArguments.Run(TestCommands.Valid with { Limits = limits }, "box", "/tmp/hosts")));
+
+        // Assert
+        runs.ShouldAllSatisfy(static run => run.ShouldThrow<ArgumentException>());
+    }
+
+    [Fact]
+    public void An_unknown_access_is_refused()
+    {
+        // Act
+        var run = () => PodmanArguments.Run(TestCommands.Valid with { Access = (SandboxAccess)9 }, "box", "/tmp/hosts");
+
+        // Assert
+        run.ShouldThrow<ArgumentException>();
+    }
+}

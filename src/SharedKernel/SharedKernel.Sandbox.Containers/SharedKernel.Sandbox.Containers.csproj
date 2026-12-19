@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Sandbox.Containers</PackageId>
+        <Description>Runs untrusted commands in disposable rootless Podman containers without network, privileges or lasting changes outside their workspace.</Description>
+        <PackageTags>sandbox;containers;podman;agents;security;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Sandbox.Containers.Tests.Integration" />
+        <InternalsVisibleTo Include="SharedKernel.Sandbox.Containers.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.DevContainers\SharedKernel.DevContainers.csproj" />
+        <ProjectReference Include="..\SharedKernel.Processes\SharedKernel.Processes.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

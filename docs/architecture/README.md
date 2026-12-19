@@ -215,6 +215,8 @@ flowchart TB
     SharedKernel_Sandbox[SharedKernel.Sandbox] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
     SharedKernel_Sandbox_ClaudeCode[SharedKernel.Sandbox.ClaudeCode] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Sandbox_ClaudeCode[SharedKernel.Sandbox.ClaudeCode] --> SharedKernel_Sandbox[SharedKernel.Sandbox]
+    SharedKernel_Sandbox_Containers[SharedKernel.Sandbox.Containers] --> SharedKernel_DevContainers[SharedKernel.DevContainers]
+    SharedKernel_Sandbox_Containers[SharedKernel.Sandbox.Containers] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Scheduling_Npgsql[SharedKernel.Scheduling.Npgsql] --> SharedKernel_Npgsql[SharedKernel.Npgsql]
     SharedKernel_Scheduling_Npgsql[SharedKernel.Scheduling.Npgsql] --> SharedKernel_Scheduling[SharedKernel.Scheduling]
     SharedKernel_SecretScanning[SharedKernel.SecretScanning] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]

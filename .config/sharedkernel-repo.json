@@ -135,6 +135,7 @@
     "src/SharedKernel/SharedKernel.Results/SharedKernel.Results.csproj",
     "src/SharedKernel/SharedKernel.Review/SharedKernel.Review.csproj",
     "src/SharedKernel/SharedKernel.Sandbox.ClaudeCode/SharedKernel.Sandbox.ClaudeCode.csproj",
+    "src/SharedKernel/SharedKernel.Sandbox.Containers/SharedKernel.Sandbox.Containers.csproj",
     "src/SharedKernel/SharedKernel.Sandbox/SharedKernel.Sandbox.csproj",
     "src/SharedKernel/SharedKernel.Scheduling.Npgsql/SharedKernel.Scheduling.Npgsql.csproj",
     "src/SharedKernel/SharedKernel.Scheduling/SharedKernel.Scheduling.csproj",
