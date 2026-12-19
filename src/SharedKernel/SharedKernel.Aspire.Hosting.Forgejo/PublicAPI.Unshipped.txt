@@ -1,10 +1,39 @@
 #nullable enable
+Aspire.Hosting.ApplicationModel.ForgejoRepositoryResource
+Aspire.Hosting.ApplicationModel.ForgejoRepositoryResource.ConnectionStringExpression.get -> Aspire.Hosting.ApplicationModel.ReferenceExpression!
+Aspire.Hosting.ApplicationModel.ForgejoRepositoryResource.Forgejo.get -> Aspire.Hosting.ApplicationModel.ForgejoResource!
+Aspire.Hosting.ApplicationModel.ForgejoRepositoryResource.Owner.get -> string!
+Aspire.Hosting.ApplicationModel.ForgejoRepositoryResource.SourceFolder.get -> string!
 Aspire.Hosting.ApplicationModel.ForgejoResource
+Aspire.Hosting.ApplicationModel.ForgejoResource.AdministratorName.get -> string?
+Aspire.Hosting.ApplicationModel.ForgejoResource.AdministratorPassword.get -> Aspire.Hosting.ApplicationModel.ParameterResource?
 Aspire.Hosting.ApplicationModel.ForgejoResource.ConnectionStringExpression.get -> Aspire.Hosting.ApplicationModel.ReferenceExpression!
 Aspire.Hosting.ApplicationModel.ForgejoResource.Database.get -> Aspire.Hosting.ApplicationModel.PostgresDatabaseResource!
 Aspire.Hosting.ApplicationModel.ForgejoResource.ForgejoResource(string! name, Aspire.Hosting.ApplicationModel.PostgresDatabaseResource! database) -> void
 Aspire.Hosting.ApplicationModel.ForgejoResource.HttpEndpoint.get -> Aspire.Hosting.ApplicationModel.EndpointReference!
 Aspire.Hosting.ForgejoResourceExtensions
+Aspire.Hosting.ForgejoSeedIssue
+Aspire.Hosting.ForgejoSeedIssue.<Clone>$() -> Aspire.Hosting.ForgejoSeedIssue!
+Aspire.Hosting.ForgejoSeedIssue.Author.get -> string?
+Aspire.Hosting.ForgejoSeedIssue.Author.init -> void
+Aspire.Hosting.ForgejoSeedIssue.Body.get -> string!
+Aspire.Hosting.ForgejoSeedIssue.Body.init -> void
+Aspire.Hosting.ForgejoSeedIssue.Deconstruct(out string! Title, out string! Body) -> void
+Aspire.Hosting.ForgejoSeedIssue.Equals(Aspire.Hosting.ForgejoSeedIssue? other) -> bool
+Aspire.Hosting.ForgejoSeedIssue.ForgejoSeedIssue(string! Title, string! Body) -> void
+Aspire.Hosting.ForgejoSeedIssue.Labels.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Aspire.Hosting.ForgejoSeedIssue.Labels.init -> void
+Aspire.Hosting.ForgejoSeedIssue.Title.get -> string!
+Aspire.Hosting.ForgejoSeedIssue.Title.init -> void
+Aspire.Hosting.ForgejoSeedingExtensions
+override Aspire.Hosting.ForgejoSeedIssue.Equals(object? obj) -> bool
+override Aspire.Hosting.ForgejoSeedIssue.GetHashCode() -> int
+override Aspire.Hosting.ForgejoSeedIssue.ToString() -> string!
 static Aspire.Hosting.ForgejoResourceExtensions.AddForgejo(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.PostgresDatabaseResource!>! database) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>!
 static Aspire.Hosting.ForgejoResourceExtensions.WithDataVolumes(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>! builder, string! dataVolume, string! configVolume) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>!
 static Aspire.Hosting.ForgejoResourceExtensions.WithSshEndpoint(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>! builder, string! host, int port) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>!
+static Aspire.Hosting.ForgejoSeedIssue.operator !=(Aspire.Hosting.ForgejoSeedIssue? left, Aspire.Hosting.ForgejoSeedIssue? right) -> bool
+static Aspire.Hosting.ForgejoSeedIssue.operator ==(Aspire.Hosting.ForgejoSeedIssue? left, Aspire.Hosting.ForgejoSeedIssue? right) -> bool
+static Aspire.Hosting.ForgejoSeedingExtensions.AddRepository(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>! builder, string! name, string! sourceFolder) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoRepositoryResource!>!
+static Aspire.Hosting.ForgejoSeedingExtensions.WithAdministrator(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>! builder, string! username, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>? password = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoResource!>!
+static Aspire.Hosting.ForgejoSeedingExtensions.WithIssue(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoRepositoryResource!>! builder, Aspire.Hosting.ForgejoSeedIssue! issue) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ForgejoRepositoryResource!>!
