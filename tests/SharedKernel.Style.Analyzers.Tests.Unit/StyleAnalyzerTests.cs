@@ -44,6 +44,7 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.DelayWithoutTimeProvider,
             StyleDiagnosticIds.RuleExemptionReason,
             StyleDiagnosticIds.InternalsVisibleToNonTestAssembly,
+            StyleDiagnosticIds.InlineComment,
         ];
 
         // Act

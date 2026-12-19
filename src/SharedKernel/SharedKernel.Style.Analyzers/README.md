@@ -50,6 +50,7 @@ for the files it matches.
 | `SKSTYLE028` | Warning | Drive a `Task.Delay` or `Thread.Sleep` in production code through a `TimeProvider`. |
 | `SKSTYLE029` | Warning | Name a rule that reads exemptions and give a reason in a `[RuleExemption]`. |
 | `SKSTYLE030` | Warning | Grant `InternalsVisibleTo` only to test assemblies. |
+| `SKSTYLE031` | Disabled; opt-in warning | Do not write a `//` or `/* */` comment inside a body unless it starts with `WHY:` or `WORKAROUND:` and gives the reason. |
 
 ## Configuration
 
@@ -75,11 +76,14 @@ dotnet_diagnostic.SKSTYLE027.severity = warning
 dotnet_diagnostic.SKSTYLE028.severity = warning
 dotnet_diagnostic.SKSTYLE029.severity = warning
 dotnet_diagnostic.SKSTYLE030.severity = warning
+dotnet_diagnostic.SKSTYLE031.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
 sharedkernel_style_justification_placeholders = <Pending>, Pending, TODO, TBD, FIXME, HACK, N/A, NA, None, Justification, Ignore, Ignored, ...
 sharedkernel_style_empty_catch_comment_min_length = 10
+sharedkernel_style_inline_comment_allowed = Arrange, Act, Assert
+sharedkernel_style_inline_comment_prefixes = WHY, WORKAROUND
 sharedkernel_style_internals_visible_to_test_assemblies = *Tests, *.Tests.*, DynamicProxyGenAssembly2
 ```
 
@@ -730,3 +734,43 @@ the call creates an object), the rewritten document compiles, and each call bind
 could have chosen. When a call has several candidate overloads, the static type must also be the value's run-time type: a
 non-nullable value type, or a sealed type whose assigned values are new objects or non-null literals. Parameters, fields,
 properties, and return types are part of a contract and get no fix.
+
+## SKSTYLE031
+
+A `//` or `/* */` comment inside a body is reported. A body is a method, constructor, accessor, local function or lambda
+block, an expression body (`=>`), a field, property or local initializer (`= ...`), or a top-level statement. Such a
+comment usually restates the code beside it or goes stale when the code changes:
+
+```csharp
+// A role outside the contract becomes None, which the change rejects as a validation failure.   // reported
+var role = Enum.IsDefined(input.Role) ? Map(input.Role) : default;
+```
+
+Say it in code instead: a well-named local, method or type. A reason that code cannot carry stays as a comment that
+starts with a justifying prefix, a colon and the reason, so a reader and a search can tell it from narration:
+
+```csharp
+// WHY: The provider reports the end of the stay as exclusive, so a one-night stay has equal dates.   // allowed
+// WORKAROUND: The client library drops the time zone, so convert here until it is fixed upstream.     // allowed
+```
+
+`WHY:` explains intent or a rule that the code cannot show. `WORKAROUND:` marks code that exists because of a defect
+or limit elsewhere, and should name the condition under which it can go. The prefix is matched exactly (upper case,
+followed by a colon) and needs text after it; the consecutive comment lines that continue it are allowed too. A reason
+that applies to the whole member belongs in the `<remarks>` of its XML documentation instead. A block of consecutive
+comment lines is reported once, at its first line, and the diagnostic points at the comment.
+
+Not reported: a comment with a justifying prefix and its reason; documentation comments (`///`); comments outside bodies, such as a file header or one between members;
+the test markers `Arrange`, `Act` and `Assert`; a comment that explains an empty `catch` block, which `SKSTYLE023`
+requires; language hints such as `// lang=regex`; the comment that ends a `#pragma warning disable` line, which `SKSTYLE025`
+requires; an empty `//` line; and generated code.
+
+The rule is disabled by default because a codebase that already has comments needs a cleanup first. Enable it once the
+bodies are clean. Replace the allowed marker texts or the justifying prefixes when a repository uses others (comma
+separated; the texts are matched in full and without regard to case, the prefixes exactly):
+
+```ini
+dotnet_diagnostic.SKSTYLE031.severity = warning
+sharedkernel_style_inline_comment_allowed = Arrange, Act, Assert
+sharedkernel_style_inline_comment_prefixes = WHY, WORKAROUND
+```
