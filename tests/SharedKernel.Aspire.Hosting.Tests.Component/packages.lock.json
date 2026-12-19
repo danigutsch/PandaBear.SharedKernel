@@ -851,6 +851,12 @@
           "PandaBear.SharedKernel.Aspire.Hosting": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Aspire.Hosting.LiteLlm": {
+        "type": "Project",
+        "dependencies": {
+          "Aspire.Hosting": "[17.0.1, )"
+        }
+      },
       "PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs": {
         "type": "Project",
         "dependencies": {
