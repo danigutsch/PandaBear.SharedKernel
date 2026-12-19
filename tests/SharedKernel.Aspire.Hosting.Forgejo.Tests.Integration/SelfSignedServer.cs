@@ -34,12 +34,14 @@ internal sealed class SelfSignedServer : IDisposable
     internal string WorkingDirectory => _directory.FullName;
 
     /// <summary>Creates a client that validates the server against the issued certificate.</summary>
-    internal HttpClient CreateClient(Uri address)
+    internal HttpClient CreateClient(Uri address) => new(CreateHandler(), disposeHandler: true) { BaseAddress = address };
+
+    /// <summary>Creates a handler that validates the server against the issued certificate.</summary>
+    internal HttpMessageHandler CreateHandler()
     {
         var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust, RevocationMode = X509RevocationMode.NoCheck };
         policy.CustomTrustStore.Add(Certificate);
-        var handler = new SocketsHttpHandler { SslOptions = new SslClientAuthenticationOptions { CertificateChainPolicy = policy } };
-        return new HttpClient(handler, disposeHandler: true) { BaseAddress = address };
+        return new SocketsHttpHandler { SslOptions = new SslClientAuthenticationOptions { CertificateChainPolicy = policy } };
     }
 
     /// <inheritdoc />
