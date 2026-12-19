@@ -9,6 +9,12 @@ public sealed class ForgejoResource([ResourceName] string name, PostgresDatabase
     /// <summary>Gets the database used by this Forgejo server.</summary>
     public PostgresDatabaseResource Database { get; } = database;
 
+    /// <summary>Gets the administrator account that a local run creates, or <see langword="null"/>.</summary>
+    public string? AdministratorName { get; internal set; }
+
+    /// <summary>Gets the password of the administrator account, or <see langword="null"/>.</summary>
+    public ParameterResource? AdministratorPassword { get; internal set; }
+
     private EndpointReference? _httpEndpoint;
 
     /// <summary>Gets the HTTP endpoint serving the UI, Git and the Forgejo API.</summary>
