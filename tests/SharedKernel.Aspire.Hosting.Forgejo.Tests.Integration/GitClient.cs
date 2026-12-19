@@ -30,4 +30,16 @@ internal sealed class GitClient(string authorityPath, string user, string token)
             ? result.StandardOutput
             : throw new InvalidOperationException($"git {arguments[0]} failed with exit code {result.ExitCode}: {result.StandardError.Replace(token, "***", StringComparison.Ordinal)}");
     }
+
+    /// <summary>Clones a repository below a directory and pushes a new branch with one new file.</summary>
+    internal async Task PushNewBranch(string directory, Uri clone, string branch, CancellationToken ct)
+    {
+        await Run(directory, ct, "clone", clone.AbsoluteUri, "pushed");
+        var checkout = Path.Combine(directory, "pushed");
+        await Run(checkout, ct, "switch", "-c", branch);
+        await File.WriteAllTextAsync(Path.Combine(checkout, "added.md"), "added", ct);
+        await Run(checkout, ct, "add", "added.md");
+        await Run(checkout, ct, "commit", "-m", "Add a file");
+        await Run(checkout, ct, "push", "origin", branch);
+    }
 }
