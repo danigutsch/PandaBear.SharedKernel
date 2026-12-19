@@ -8,7 +8,8 @@ namespace SharedKernel.CodeMetrics.Tool;
 
 /// <summary>
 /// The compilation of a built project. Generated source takes part so that every symbol resolves, but only written source is measured:
-/// the project's own files, and generated Razor code that maps to a <c>.razor</c> file.
+/// the project's own files, unless <c>.editorconfig</c> sets <c>generated_code = true</c> for them, and generated Razor code that maps to a
+/// <c>.razor</c> file.
 /// </summary>
 internal sealed class MeasuredSource
 {
@@ -22,10 +23,12 @@ internal sealed class MeasuredSource
         _projectDirectory = build.ProjectDirectory;
         var arguments = CSharpCommandLineParser.Default.Parse(build.CompilerArguments, _projectDirectory, sdkDirectory: null);
         var written = arguments.SourceFiles.DistinctBy(static file => file.Path).Select(file => Parse(file.Path, arguments)).ToArray();
-        _generated = [.. build.GeneratedFiles.Select(path => Parse(path, arguments))];
+        var output = build.GeneratedFiles.Select(path => Parse(path, arguments)).ToArray();
+        var setting = new GeneratedCodeSetting(arguments.AnalyzerConfigPaths);
+        _generated = [.. output, .. written.Where(tree => setting.Marks(tree.FilePath))];
         Compilation = CSharpCompilation.Create(
             arguments.CompilationName,
-            written.Concat(_generated),
+            written.Concat(output),
             arguments.MetadataReferences.Select(reference =>
                 MetadataReference.CreateFromFile(Path.Combine(_projectDirectory, reference.Reference), reference.Properties)),
             arguments.CompilationOptions.WithStrongNameProvider(new DesktopStrongNameProvider(arguments.KeyFileSearchPaths)));
@@ -57,7 +60,7 @@ internal sealed class MeasuredSource
 
     /// <summary>Returns true when the node is written source.</summary>
     /// <param name="node">The node to check.</param>
-    /// <returns>True for the project's own files and for code that maps to a <c>.razor</c> file.</returns>
+    /// <returns>True for the project's own files that are not marked as generated, and for code that maps to a <c>.razor</c> file.</returns>
     public bool IsWritten(SyntaxNode node) => IsWritten(node.GetLocation());
 
     /// <summary>Gets the place of a declaration in the file it was written in.</summary>
