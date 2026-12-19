@@ -37,6 +37,9 @@ or skills would write the rules for the next one.
 | `run_command` | Runs a command in the sandbox |
 | `load_skill`, `read_skill_resource`, `run_skill_script` | Use skills. Scripts run in the sandbox, from the trusted copy |
 
+A script needs no permission to execute. The program in its first line (`#!`) runs it, or without one `sh`, `python3` or `node` for
+`.sh`, `.py` and `.js`. The image must have that program.
+
 The file tools follow no links, never leave the workspace, and refuse the data of Git. They handle UTF-8 text up to 1 MiB. Tools of
 your own are `AIFunction`s: throw an `AgentToolException` to explain a mistake to the model. An `ArgumentException` and a `JsonException`
 are explained to it as well, because wrong arguments cause them. Any other exception ends the session. A tool that waits for an approval

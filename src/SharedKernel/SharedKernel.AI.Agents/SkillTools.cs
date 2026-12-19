@@ -29,6 +29,6 @@ internal static class SkillTools
             _ => throw new AgentToolException("The arguments must be a list of texts."),
         };
         var path = Path.GetRelativePath(skills.Directory, script).Replace('\\', '/');
-        return await CommandRunner.Run(skills.Sandbox, skills.Command with { Arguments = [$"{SandboxCommand.AssetsPath}/{path}", .. list], Assets = skills.Directory }, ct).ConfigureAwait(false);
+        return await CommandRunner.Run(skills.Sandbox, skills.Command with { Arguments = [.. ScriptProgram.Find(script), $"{SandboxCommand.AssetsPath}/{path}", .. list], Assets = skills.Directory }, ct).ConfigureAwait(false);
     }
 }

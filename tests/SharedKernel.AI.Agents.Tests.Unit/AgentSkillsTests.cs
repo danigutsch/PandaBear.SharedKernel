@@ -47,11 +47,36 @@ public sealed class AgentSkillsTests
 
         // Assert
         var command = sandbox.Commands.ShouldHaveSingleItem();
-        command.Arguments.ShouldBe(["/assets/release-notes/scripts/list.sh", "a b", "$(id)"]);
+        command.Arguments.ShouldBe(["/bin/sh", "/assets/release-notes/scripts/list.sh", "a b", "$(id)"]);
         command.Assets.ShouldBe(files.Root);
         command.Access.ShouldBe(SandboxAccess.Isolated);
         command.Workspace.ShouldBe(FakeSandbox.Shell.Workspace);
         session.Model.LastResults.ShouldBe(["Exit code 0.\nOutput:\ndone"]);
+    }
+
+    [Theory(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
+    [InlineData("list.sh", "#!/bin/sh -e\necho hi\n", "/bin/sh", "-e")]
+    [InlineData("list.sh", "#! /usr/bin/env bash\r\necho hi\r\n", "/usr/bin/env", "bash")]
+    [InlineData("list.py", "#!/usr/bin/env -S uv run\nprint()\n", "/usr/bin/env", "-S uv run")]
+    [InlineData("list.sh", "echo hi\n", "sh")]
+    [InlineData("list.sh", "", "sh")]
+    [InlineData("list.sh", "#!\necho hi\n", "sh")]
+    [InlineData("list.py", "print()\n", "python3")]
+    [InlineData("list.js", "console.log(1)\n", "node")]
+    public async Task A_script_needs_no_permission_to_execute(string name, string text, params string[] program)
+    {
+        // Arrange
+        using var files = SkillFiles.Create(name, text);
+        var sandbox = new FakeSandbox();
+        var session = new TestSession();
+        session.Assignment = session.Assignment with { Skills = new AgentSkills(files.Root, sandbox, FakeSandbox.Shell) };
+        session.Model.Answers(SkillFiles.CallOf(name, "a b")).Answers(new TextContent("Done."));
+
+        // Act
+        await session.Run();
+
+        // Assert
+        sandbox.Commands.ShouldHaveSingleItem().Arguments.ShouldBe([.. program, $"/assets/release-notes/scripts/{name}", "a b"]);
     }
 
     [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
