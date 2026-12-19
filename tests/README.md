@@ -33,6 +33,8 @@ database dump and filesystem archive. In CI the services slice owns both Forgejo
 recovery fence, the event contract, the management client and the conditional endpoints in process; the stores run against PostgreSQL in
 `SharedKernel.EntityFrameworkCore.Tests`.
 
+`SharedKernel.AI.Models.Tests.Unit` checks requests, answers, provider lists, rules and routing against recorded answers. It contacts no provider.
+
 `SharedKernel.ContentRights.Tests.Unit` verifies licence declarations, attribution validation and conversion of
 reviewed image credits in process. The SEO and Blazor Site suites exercise their metadata and UI projections.
 
