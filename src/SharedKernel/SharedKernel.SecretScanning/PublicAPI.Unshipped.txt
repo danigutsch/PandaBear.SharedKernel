@@ -222,3 +222,5 @@ static SharedKernel.SecretScanning.SshKeyPair.operator ==(SharedKernel.SecretSca
 SharedKernel.SecretScanning.TotpUri
 static SharedKernel.SecretScanning.TotpUri.DecodeMigration(string! value) -> System.Collections.Generic.IReadOnlyList<SharedKernel.SecretScanning.MigratedOtp!>!
 static SharedKernel.SecretScanning.TotpUri.TryNormalize(string! value, string? defaultIssuer, string? defaultAccount, out string? normalized) -> bool
+SharedKernel.SecretScanning.SecretRedaction
+static SharedKernel.SecretScanning.SecretRedaction.Remove(string! text) -> string!
