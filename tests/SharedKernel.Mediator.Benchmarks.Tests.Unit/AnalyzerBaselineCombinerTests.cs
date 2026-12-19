@@ -69,7 +69,7 @@ public sealed class AnalyzerBaselineCombinerTests
     {
         // Arrange
         var single = Baselines.Collection(Baselines.Measurement());
-        AnalyzerRegressionBaseline[] inputs = [single, single, single with { Runtime = ".NET 11.0.1" }];
+        AnalyzerRegressionBaseline[] inputs = [single, single, single with { Runtime = ".NET 12.0.0" }];
 
         // Act
         var combination = AnalyzerBaselineCombiner.Combine(inputs);
