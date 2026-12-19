@@ -704,10 +704,10 @@ The features are `readme`, `gitignore`, `gitattributes`, `editorconfig`, `hooks`
 and, with `--language dotnet`, `global-json`, `nuget-config`, and `build-props`. These files either lack a comment
 syntax for the marker or are meant for the owner to edit. An existing write-once file is a conflict.
 
-Add `--with claude-instructions` to generate a plain `CLAUDE.md` containing the relative import `@AGENTS.md`.
-It also creates the shared `AGENTS.md` seed. For example, `--feature readme --feature claude-instructions` creates
-both instruction files. An existing instruction file makes the whole scaffold report a conflict. The plain import
-works on Windows checkouts with symlinks disabled. Compare both files with `dotnet repo seed-drift --feature claude-instructions`. [Claude Code project instructions](https://code.claude.com/docs/en/memory#share-one-file-with-other-coding-tools)
+`AGENTS.md` is an [open format](https://agents.md/) that coding agents share, so the scaffold writes no file for a
+single vendor and leaves an existing one alone. Claude Code 2.1.277 and later reads `AGENTS.md` when no `CLAUDE.md`
+exists in the working directory or above it; an earlier version needs a `CLAUDE.md` that contains `@AGENTS.md`.
+[Claude Code project instructions](https://code.claude.com/docs/en/memory)
 
 `nuget-config` defaults to nuget.org as the package source, with source mapping, and uses it as the only
 [audit source](https://learn.microsoft.com/nuget/concepts/auditing-packages#audit-sources), so the audit stays on
@@ -770,7 +770,7 @@ under their own permissions policy. [GitHub workflow syntax](https://docs.github
 dotnet repo seed-drift --root ./example --feature agents --feature global-json --sdk-version 10.0.100
 ```
 
-Repeat `--feature` to choose from `agents`, `claude-instructions`, `global-json`, `nuget-config`, `build-props`, `central-packages`, `tool-manifest`, `check-runner`,
+Repeat `--feature` to choose from `agents`, `global-json`, `nuget-config`, `build-props`, `central-packages`, `tool-manifest`, `check-runner`,
 `publication-guard`, and `signature-verifier`. Pass the expected `--sdk-version` for `global-json` and
 `build-props`. Use `--name` when the name for `AGENTS.md` differs from the
 directory name. The check compares UTF-8 files up to 1 MiB, ignoring CRLF versus LF and a leading UTF-8 byte order mark.

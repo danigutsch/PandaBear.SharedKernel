@@ -106,10 +106,18 @@ internal static class NewRepositorySeeds
         }
         """;
 
+    private const string CentralPackages = """
+        <Project>
+          <PropertyGroup>
+            <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+          </PropertyGroup>
+        </Project>
+        """;
+
     /// <summary>Gets the write-once features in catalog order.</summary>
     internal static IReadOnlyList<RepositoryFeature> Features { get; } =
-        [RepositoryFeature.Agents, RepositoryFeature.ClaudeInstructions, RepositoryFeature.GlobalJson, RepositoryFeature.NugetConfig,
-            RepositoryFeature.BuildProps, RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier,
+        [RepositoryFeature.Agents, RepositoryFeature.GlobalJson, RepositoryFeature.NugetConfig, RepositoryFeature.BuildProps,
+            RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier,
             RepositoryFeature.CentralPackages, RepositoryFeature.ToolManifest];
 
     /// <summary>Renders catalog seeds and validates the caller's tool manifest and local feed before any files are written or compared.</summary>
@@ -134,75 +142,54 @@ internal static class NewRepositorySeeds
         return [.. files, (ScaffoldToolManifest.Path, manifest)];
     }
 
-    /// <summary>Returns whether the selected seeds include the shared AGENTS.md file.</summary>
-    internal static bool IncludesAgentInstructions(IReadOnlyCollection<RepositoryFeature> features) =>
-        features.Contains(RepositoryFeature.Agents) || features.Contains(RepositoryFeature.ClaudeInstructions);
-
     /// <summary>Renders the files of the selected seed features in catalog order, each with LF line endings and a final newline.</summary>
     /// <param name="repositoryName">The validated repository name.</param>
     /// <param name="features">The selected features; features that are not seeds are ignored.</param>
     /// <param name="sdk">The SDK version; required when a selected feature needs it.</param>
     /// <param name="nugetConfig">The NuGet configuration rendered with the caller's selected feed policy.</param>
-    private static IReadOnlyList<(string Path, string Content)> Render(string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, string nugetConfig)
+    private static IReadOnlyList<(string Path, string Content)> Render(string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, string nugetConfig) =>
+        [.. Features.Where(features.Contains)
+            .SelectMany(feature => RenderFeature(feature, repositoryName, sdk, nugetConfig))
+            .Select(static f => (f.Path, f.Content.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n') + "\n"))];
+
+    private static IReadOnlyList<(string Path, string Content)> RenderFeature(RepositoryFeature feature, string repositoryName, SdkVersion? sdk, string nugetConfig)
     {
-        var files = RenderAgentInstructions(repositoryName, features);
-        foreach (var feature in Features.Where(features.Contains))
+        if (feature == RepositoryFeature.Agents)
         {
-            if (feature == RepositoryFeature.GlobalJson)
-            {
-                files.Add(("global.json", RenderGlobalJson(Required(sdk))));
-            }
-            else if (feature == RepositoryFeature.NugetConfig)
-            {
-                files.Add(("NuGet.Config", nugetConfig));
-            }
-            else if (feature == RepositoryFeature.BuildProps)
-            {
-                files.Add(("Directory.Build.props", BuildProps.Replace("@@major@@", Required(sdk).Major.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)));
-            }
-            else if (feature == RepositoryFeature.CheckRunner)
-            {
-                files.Add((TrackedCheckRunner.ConfigurationPath, Checks));
-            }
-            else if (feature == RepositoryFeature.PublicationGuard)
-            {
-                files.Add((PublicationGuard.PolicyPath, PublicationGuardSeed));
-                files.Add((".config/.gitignore", "/publication-guard.local.patterns"));
-            }
-            else if (feature == RepositoryFeature.SignatureVerifier)
-            {
-                files.Add((CommitSignatureVerifier.SignerPath, AllowedSigners));
-            }
+            return [("AGENTS.md", Agents.Replace("@@name@@", repositoryName, StringComparison.Ordinal))];
         }
 
-        if (features.Contains(RepositoryFeature.CentralPackages))
+        if (feature == RepositoryFeature.GlobalJson)
         {
-            files.Add(("Directory.Packages.props", """
-                <Project>
-                  <PropertyGroup>
-                    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-                  </PropertyGroup>
-                </Project>
-                """));
+            return [("global.json", RenderGlobalJson(Required(sdk)))];
         }
 
-        return [.. files.Select(static f => (f.Item1, f.Item2.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n') + "\n"))];
-    }
-
-    private static List<(string, string)> RenderAgentInstructions(string repositoryName, IReadOnlyCollection<RepositoryFeature> features)
-    {
-        List<(string, string)> files = [];
-        if (IncludesAgentInstructions(features))
+        if (feature == RepositoryFeature.NugetConfig)
         {
-            files.Add(("AGENTS.md", Agents.Replace("@@name@@", repositoryName, StringComparison.Ordinal)));
+            return [("NuGet.Config", nugetConfig)];
         }
 
-        if (features.Contains(RepositoryFeature.ClaudeInstructions))
+        if (feature == RepositoryFeature.BuildProps)
         {
-            files.Add(("CLAUDE.md", "@AGENTS.md"));
+            return [("Directory.Build.props", BuildProps.Replace("@@major@@", Required(sdk).Major.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))];
         }
 
-        return files;
+        if (feature == RepositoryFeature.CheckRunner)
+        {
+            return [(TrackedCheckRunner.ConfigurationPath, Checks)];
+        }
+
+        if (feature == RepositoryFeature.PublicationGuard)
+        {
+            return [(PublicationGuard.PolicyPath, PublicationGuardSeed), (".config/.gitignore", "/publication-guard.local.patterns")];
+        }
+
+        if (feature == RepositoryFeature.SignatureVerifier)
+        {
+            return [(CommitSignatureVerifier.SignerPath, AllowedSigners)];
+        }
+
+        return feature == RepositoryFeature.CentralPackages ? [("Directory.Packages.props", CentralPackages)] : [];
     }
 
     private static string RenderGlobalJson(SdkVersion version) => GlobalJson
