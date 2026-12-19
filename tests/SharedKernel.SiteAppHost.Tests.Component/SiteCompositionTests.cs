@@ -31,6 +31,26 @@ public sealed class SiteCompositionTests
         builder.Resources.OfType<ParameterResource>().ShouldHaveSingleItem().Name.ShouldBe("bravo-db-password");
     }
 
+    [Fact]
+    public async Task A_local_forge_without_a_public_address_advertises_its_own_endpoint()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Sites", "bravo.yaml");
+        var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+        var builder = DistributedApplication.CreateBuilder([]);
+
+        SiteComposition.Add(builder, result.ShouldBeSuccess(), "lab-jasper", disposable: true);
+
+        var forgejo = builder.Resources.OfType<ForgejoResource>().ShouldHaveSingleItem();
+        var variables = new Dictionary<string, object>();
+        var context = new EnvironmentCallbackContext(builder.ExecutionContext, forgejo, variables, TestContext.Current.CancellationToken);
+        foreach (var annotation in forgejo.Annotations.OfType<EnvironmentCallbackAnnotation>())
+        {
+            await annotation.Callback(context);
+        }
+
+        variables["FORGEJO__server__ROOT_URL"].ShouldBeOfType<EndpointReference>().EndpointName.ShouldBe("http");
+    }
+
     [Theory]
     [InlineData("alpha", "lab-beryl", "/srv/alpha", "192.0.2.61", 6181)]
     [InlineData("bravo", "lab-jasper", "/var/lib/bravo", "198.51.100.72", 7282)]

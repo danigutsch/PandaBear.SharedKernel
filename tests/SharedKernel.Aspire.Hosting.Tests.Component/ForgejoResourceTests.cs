@@ -1,5 +1,7 @@
+#pragma warning disable ASPIRECERTIFICATES001 // Aspire marks its certificate API as experimental.
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace SharedKernel.Aspire.Hosting.Tests.Component;
 
@@ -59,5 +61,94 @@ public sealed class ForgejoResourceTests
         invalidHost.ShouldThrow<ArgumentException>().ParamName.ShouldBe("host");
         lowPort.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("port");
         highPort.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("port");
+    }
+
+    [Theory]
+    [InlineData(true, "https")]
+    [InlineData(false, "http")]
+    public async Task A_local_run_serves_https_when_the_machine_has_a_trusted_certificate(bool trusted, string scheme)
+    {
+        // Arrange
+        var builder = DistributedApplication.CreateBuilder([]);
+        builder.Services.AddSingleton<IDeveloperCertificateService>(new FakeDeveloperCertificates(trusted));
+        var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
+
+        // Act
+        await using var run = await AppHostRun.Start(builder);
+
+        // Assert
+        var endpoint = forgejo.Resource.Annotations.OfType<EndpointAnnotation>().ShouldHaveSingleItem();
+        endpoint.Name.ShouldBe("http");
+        endpoint.UriScheme.ShouldBe(scheme);
+        endpoint.TargetPort.ShouldBe(3000);
+    }
+
+    [Fact]
+    public async Task The_server_reads_the_certificate_and_key_that_aspire_places_in_the_container()
+    {
+        // Arrange
+        var builder = DistributedApplication.CreateBuilder([]);
+        var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
+
+        // Act
+        var variables = await ResourceVariables.WithCertificate(forgejo.Resource, password: null);
+
+        // Assert
+        variables["FORGEJO__server__PROTOCOL"].ShouldBe("https");
+        variables["FORGEJO__server__CERT_FILE"].ShouldBeOfType<ReferenceExpression>().Format.ShouldBe("/certs/example.crt");
+        variables["FORGEJO__server__KEY_FILE"].ShouldBeOfType<ReferenceExpression>().Format.ShouldBe("/certs/example.key");
+    }
+
+    [Fact]
+    public async Task A_key_with_a_password_is_refused_because_the_server_cannot_open_it()
+    {
+        // Arrange
+        var builder = DistributedApplication.CreateBuilder([]);
+        var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
+        var password = builder.AddParameter("key-password", "example", secret: true);
+
+        // Act
+        Func<Task> configure = () => ResourceVariables.WithCertificate(forgejo.Resource, password.Resource);
+
+        // Assert
+        var error = await configure.ShouldThrow<InvalidOperationException>();
+        error.Message.ShouldContain("git", StringComparison.Ordinal);
+        error.Message.ShouldContain("password", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_local_run_advertises_the_address_that_clients_on_this_machine_use()
+    {
+        // Arrange
+        var builder = DistributedApplication.CreateBuilder([]);
+        var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
+        AllocatedEndpoints.Allocate(forgejo.Resource, "http", 4300);
+
+        // Act
+        var variables = await ResourceVariables.Of(builder.ExecutionContext, forgejo.Resource);
+
+        // Assert
+        variables["FORGEJO__server__PROTOCOL"].ShouldBe("http");
+        var advertised = variables["FORGEJO__server__ROOT_URL"].ShouldBeOfType<EndpointReference>();
+        advertised.Url.ShouldBe("http://localhost:4300");
+        advertised.ContextNetworkID.ShouldBe(KnownNetworkIdentifiers.LocalhostNetwork);
+    }
+
+    [Fact]
+    public async Task A_publish_leaves_the_protocol_and_public_address_to_the_caller()
+    {
+        // Arrange
+        var builder = DistributedApplication.CreateBuilder(["--operation", "publish"]);
+        builder.Services.AddSingleton<IDeveloperCertificateService>(new FakeDeveloperCertificates(useForHttps: true));
+        var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
+
+        // Act
+        await using var run = await AppHostRun.Start(builder);
+        var variables = await ResourceVariables.Of(builder.ExecutionContext, forgejo.Resource);
+
+        // Assert
+        variables.ContainsKey("FORGEJO__server__PROTOCOL").ShouldBeFalse();
+        variables.ContainsKey("FORGEJO__server__ROOT_URL").ShouldBeFalse();
+        forgejo.Resource.Annotations.OfType<EndpointAnnotation>().ShouldHaveSingleItem().UriScheme.ShouldBe("http");
     }
 }
