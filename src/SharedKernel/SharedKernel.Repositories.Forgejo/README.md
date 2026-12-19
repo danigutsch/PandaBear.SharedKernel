@@ -39,6 +39,30 @@ API description of Forgejo 17 (`swagger.v1.json`, [reference](https://code.forge
 - Each request times out after 30 seconds and reads at most 1 MiB. Errors report the status code and never echo a
   response body or transport message. Labels are never deleted.
 
+## Issues and pull requests
+
+```csharp
+using var connection = new ForgejoConnection(handler, new Uri("https://codeberg.org"), "owner/name", userAgent, token);
+IRepositoryIssueStore issues = new ForgejoIssueStore(connection);
+IRepositoryPullRequestStore pullRequests = new ForgejoPullRequestStore(connection);
+```
+
+Tried on 2026-12-19 with Forgejo 17.0.1:
+
+- Forgejo ignores a label that the repository does not have: the list then holds every open issue, and adding the label
+  reports success. `ListOpen` leaves out issues without the label, and `AddLabel` reads the issue again and fails.
+- Removing a label that the issue does not have answers 204, and one that the repository does not have 422. Both count as
+  removed.
+- A pull request is a draft when its title starts with `WIP:`, which `CreateDraft` adds. An instance can be configured with
+  other prefixes; `CreateDraft` then closes the pull request and fails. If closing fails too, the message names the pull
+  request that is still open.
+- The `head` filter of the pull request list takes a branch name without an owner, so it also matches forks. `FindOpen`
+  leaves those out.
+- A page of at most 50 issues may hold 16 MiB. Above that, or with an invalid entry, `ListOpen` fails instead of leaving an
+  issue out.
+
+## Access
+
 Reading the labels of a public repository works without a token. Writing needs a token; the
 [token scope](https://forgejo.org/docs/latest/user/token-scope/) documentation lists label routes under the `issue`
 category.
