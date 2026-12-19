@@ -53,4 +53,8 @@
         <ProjectReference Include="..\..\tools\SharedKernel.Inventory.Tool\SharedKernel.Inventory.Tool.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
 </Project>

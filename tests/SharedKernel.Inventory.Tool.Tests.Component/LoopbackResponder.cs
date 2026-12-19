@@ -1,47 +1,27 @@
-using System.Net;
-
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Answers exactly one request on a loopback port with a fixed status, and stops cleanly whether or not a request arrives.</summary>
+/// <summary>Answers every request on a loopback port with a fixed status.</summary>
 internal sealed class LoopbackResponder : IAsyncDisposable
 {
-    private readonly HttpListener listener;
-    private readonly CancellationTokenSource stop = new();
-    private readonly Task served;
+    private readonly LoopbackServer server;
 
-    /// <summary>Starts the listener.</summary>
+    /// <summary>Starts the server.</summary>
     /// <param name="status">The status of the answer.</param>
     /// <param name="location">The redirect location, or <see langword="null"/>.</param>
-    internal LoopbackResponder(int status, string? location = null)
+    internal LoopbackResponder(int status, string? location = null) => server = LoopbackServer.Start(context =>
     {
-        (listener, Port) = LoopbackHttpListener.Start();
-        served = Serve(status, location);
-    }
+        context.Response.StatusCode = status;
+        if (location is not null)
+        {
+            context.Response.Headers.Location = location;
+        }
+
+        return Task.CompletedTask;
+    });
 
     /// <summary>Gets the loopback port.</summary>
-    internal int Port { get; }
+    internal int Port => server.Port;
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync()
-    {
-        await stop.CancelAsync();
-        listener.Close();
-        await served;
-        stop.Dispose();
-    }
-
-    private async Task Serve(int status, string? location)
-    {
-        try
-        {
-            var context = await listener.GetContextAsync().WaitAsync(stop.Token);
-            context.Response.StatusCode = status;
-            context.Response.RedirectLocation = location;
-            context.Response.Close();
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or HttpListenerException or ObjectDisposedException or ArgumentException { ParamName: "handle" })
-        {
-            // The test ended before a request arrived.
-        }
-    }
+    public async ValueTask DisposeAsync() => await server.DisposeAsync();
 }

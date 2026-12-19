@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.WebSockets;
 using System.Text.Json.Nodes;
 
@@ -13,13 +12,12 @@ internal static class HomeAssistantOwnerPeer
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         var ct = deadline.Token;
-        var (started, port) = LoopbackHttpListener.Start();
-        using var listener = started;
-        var location = new JsonObject { ["latitude"] = 42.34567m, ["longitude"] = -98.45678m, ["elevation"] = 35, ["country"] = "US", ["time_zone"] = "America/Chicago" };
-        var site = new HomeAssistantSite(new Uri($"http://127.0.0.1:{port}/"), "emergency", "Declared site owner", "en", "OWNER_CREDENTIAL", location);
         var messages = new List<JsonObject>();
+        await using var server = LoopbackServer.StartSession(socket => Serve(socket, messages, [greeting, user, change], ct), out var served);
+        var location = new JsonObject { ["latitude"] = 42.34567m, ["longitude"] = -98.45678m, ["elevation"] = 35, ["country"] = "US", ["time_zone"] = "America/Chicago" };
+        var site = new HomeAssistantSite(server.Origin, "emergency", "Declared site owner", "en", "OWNER_CREDENTIAL", location);
         var client = Confirm(site, update, ct);
-        await Task.WhenAll(client, Serve(listener, messages, [greeting, user, change], ct));
+        await Task.WhenAll(client, served.WaitAsync(ct));
         return (await client, messages);
     }
 
@@ -36,10 +34,8 @@ internal static class HomeAssistantOwnerPeer
         }
     }
 
-    private static async Task Serve(HttpListener listener, List<JsonObject> messages, string?[] script, CancellationToken ct)
+    private static async Task Serve(WebSocket socket, List<JsonObject> messages, string?[] script, CancellationToken ct)
     {
-        var request = await listener.GetContextAsync().WaitAsync(ct);
-        using var socket = (await request.AcceptWebSocketAsync(null)).WebSocket;
         var peer = new ApplianceJsonSocket(socket);
         try
         {

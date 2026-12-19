@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -14,8 +13,6 @@ internal static class ApplianceSessionFixture
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         var ct = deadline.Token;
-        var (started, port) = LoopbackHttpListener.Start();
-        using var listener = started;
         using var input = new MemoryStream();
         using var output = new MemoryStream();
         foreach (var command in commands)
@@ -24,9 +21,10 @@ internal static class ApplianceSessionFixture
         }
 
         input.Position = 0;
+        await using var server = LoopbackServer.StartSession(socket => Serve(socket, respond, ct), out var served);
         await Task.WhenAll(
-            ApplianceSessionHost.Run(protocol, new Uri($"ws://127.0.0.1:{port}/api/websocket"), TimeSpan.FromSeconds(5), null, input, output, ct),
-            Serve(listener, respond, ct));
+            ApplianceSessionHost.Run(protocol, new Uri($"ws://127.0.0.1:{server.Port}/api/websocket"), TimeSpan.FromSeconds(5), null, input, output, ct),
+            served.WaitAsync(ct));
         output.Position = 0;
         var responses = new List<JsonObject>();
         while (await ApplianceControllerPipe.Read(output, ct) is { } reply)
@@ -37,10 +35,8 @@ internal static class ApplianceSessionFixture
         return responses;
     }
 
-    private static async Task Serve(HttpListener listener, Func<WebSocket, CancellationToken, Task> respond, CancellationToken ct)
+    private static async Task Serve(WebSocket server, Func<WebSocket, CancellationToken, Task> respond, CancellationToken ct)
     {
-        var request = await listener.GetContextAsync().WaitAsync(ct);
-        using var server = (await request.AcceptWebSocketAsync(null)).WebSocket;
         await respond(server, ct);
         try
         {

@@ -1,7 +1,7 @@
-using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Web;
+using Microsoft.AspNetCore.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
@@ -21,24 +21,21 @@ internal sealed class FakeHomeAssistant : IDisposable
     /// <summary>The ordinary reader's password.</summary>
     internal const string ReaderPassword = "reader-fixture-secret";
     private const string FlowPath = "/api/config/config_entries/flow/";
-    private readonly HttpListener listener;
-    private readonly CancellationTokenSource stop = new();
-    private readonly Task serving;
+    private readonly LoopbackServer server;
     private readonly Lock gate = new();
     private int counter;
 
     /// <summary>Starts the appliance on an ephemeral loopback port with only its owner.</summary>
     internal FakeHomeAssistant()
     {
-        (listener, Port) = LoopbackHttpListener.Start();
         Add(OwnerLogin, OwnerPassword, owner: true).Name = "Declared site owner";
         Add(AdministratorLogin, AdministratorPassword).Name = "Declared administrator";
         Add(ReaderLogin, ReaderPassword, admin: false).Name = "Declared reader";
-        serving = Task.Run(Accept);
+        server = LoopbackServer.Start(Handle);
     }
 
     /// <summary>Gets the TCP port of the appliance.</summary>
-    internal int Port { get; }
+    internal int Port => server.Port;
 
     /// <summary>Gets the accounts of the appliance.</summary>
     internal List<FakeHomeAssistantUser> Users { get; } = [];
@@ -138,56 +135,31 @@ internal sealed class FakeHomeAssistant : IDisposable
         }
     }
 
-    /// <summary>Stops the listener and waits for the accept loop.</summary>
-    public void Dispose()
-    {
-        stop.Cancel();
-        listener.Close();
-        try
-        {
-            serving.GetAwaiter().GetResult();
-        }
-        catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or OperationCanceledException or ArgumentException { ParamName: "handle" })
-        {
-            // Closing the listener ends the accept loop.
-        }
+    /// <summary>Stops the appliance.</summary>
+    public void Dispose() => server.Dispose();
 
-        stop.Dispose();
-    }
-
-    private async Task Accept()
+    private async Task Handle(HttpContext context)
     {
-        while (!stop.IsCancellationRequested)
+        if (context.WebSockets.IsWebSocketRequest)
         {
-            // A close that races the start of an accept can leave that accept pending forever, so the wait also ends on the stop signal.
-            var context = await listener.GetContextAsync().WaitAsync(stop.Token).ConfigureAwait(false);
-            _ = Task.Run(() => Handle(context));
-        }
-    }
-
-    private async Task Handle(HttpListenerContext context)
-    {
-        if (context.Request.IsWebSocketRequest)
-        {
-            await FakeHomeAssistantSocket.Serve(context, this, stop.Token).ConfigureAwait(false);
+            await FakeHomeAssistantSocket.Serve(context, this, context.RequestAborted).ConfigureAwait(false);
             return;
         }
 
-        using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-        var body = await reader.ReadToEndAsync().ConfigureAwait(false);
-        var bearer = context.Request.Headers["Authorization"]?.Replace("Bearer ", string.Empty, StringComparison.Ordinal);
+        using var reader = new StreamReader(context.Request.Body, Encoding.UTF8);
+        var body = await reader.ReadToEndAsync(context.RequestAborted).ConfigureAwait(false);
+        var bearer = context.Request.Headers.Authorization.ToString().Replace("Bearer ", string.Empty, StringComparison.Ordinal);
+        var path = context.Request.Path.ToUriComponent();
         (int status, string json) answer;
         lock (gate)
         {
-            Requests.Add(context.Request.HttpMethod + " " + context.Request.Url!.AbsolutePath);
-            answer = Route(context.Request.HttpMethod, context.Request.Url.AbsolutePath, context.Request.Url.Query, body, bearer);
+            Requests.Add(context.Request.Method + " " + path);
+            answer = Route(context.Request.Method, path, context.Request.QueryString.Value ?? string.Empty, body, bearer.Length == 0 ? null : bearer);
         }
 
         context.Response.StatusCode = answer.status;
-        var bytes = Encoding.UTF8.GetBytes(answer.json);
         context.Response.ContentType = "application/json";
-        await context.Response.OutputStream.WriteAsync(bytes).ConfigureAwait(false);
-        context.Response.Close();
+        await context.Response.Body.WriteAsync(Encoding.UTF8.GetBytes(answer.json), context.RequestAborted).ConfigureAwait(false);
     }
 
     private (int Status, string Json) Route(string method, string path, string query, string body, string? bearer)
