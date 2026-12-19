@@ -36,6 +36,8 @@ The image must be pinned by a digest. `Prepare` downloads it when it is missing;
 Use `Setup` only for trusted commands on trusted code, such as restoring the packages of the default branch before an agent
 starts. Everything an agent starts or influences runs `Isolated`.
 
+Set `Assets` to show a command a directory that it can read and run programs from, but not change, at `/assets`.
+
 Every command runs without capabilities and cannot gain privileges. It sees only the variables it was given and a hosts file with
 `localhost`, never the variables or host names of the machine. The `containers.conf` settings of the machine do not apply.
 `SandboxLimits` bounds its time, memory, processes and kept output.
