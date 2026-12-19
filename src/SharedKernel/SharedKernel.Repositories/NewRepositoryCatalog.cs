@@ -3,6 +3,12 @@ namespace SharedKernel.Repositories;
 /// <summary>Maps a language and features to the baseline configuration that <c>new</c> writes.</summary>
 internal static class NewRepositoryCatalog
 {
+    private static readonly BaselineFileConfiguration[] SdkBootstrapFiles =
+    [
+        new("scripts/bootstrap-dotnet.sh", Profile: "sdk-bootstrap"),
+        new("scripts/bootstrap-dotnet.ps1", Profile: "sdk-bootstrap-powershell"),
+    ];
+
     /// <summary>Builds the baseline for the selected <paramref name="features"/>, in catalog order whatever order they were chosen in.</summary>
     public static BaselineConfiguration Build(
         string repositoryName,
@@ -71,7 +77,7 @@ internal static class NewRepositoryCatalog
             }
             else if (feature == RepositoryFeature.SdkBootstrap)
             {
-                files.Add(new BaselineFileConfiguration("scripts/bootstrap-dotnet.sh", Profile: "sdk-bootstrap"));
+                files.AddRange(SdkBootstrapFiles);
             }
         }
 

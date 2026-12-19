@@ -645,7 +645,9 @@ and explicit merge resolution for `packages.lock.json` and `packages.*.lock.json
 `editorconfig` (UTF-8, LF, final newline, indentation), `gitignore` (environment files, logs, temporary files, OS
 and IDE folders), `readme` (skeleton using the two variables), `pull-request-template`, `issue-form-bug`,
 `issue-form-feature` (YAML issue forms that GitHub and Forgejo read), `pre-commit-diff-check` (staged whitespace),
-`pre-push-diff-check` (pushed tip whitespace), and `commit-msg-conventional` (Conventional Commits).
+`pre-push-diff-check` (pushed tip whitespace), `commit-msg-conventional` (Conventional Commits), and the
+.NET SDK bootstrap scripts `sdk-bootstrap` (shell) and `sdk-bootstrap-powershell` (PowerShell; see
+[Verifying the pinned .NET SDK](#verifying-the-pinned-net-sdk)).
 
 `gitConfig` is an array of `{key, value, overwriteExisting}` repository-local Git settings, set with
 `git config --local` and never by editing `.git/config`. Only these keys are accepted: `init.defaultBranch`,
@@ -891,20 +893,49 @@ history need a separate history inspection.
 
 ### Verifying the pinned .NET SDK
 
-With `--language dotnet`, select `--with sdk-bootstrap` to write `scripts/bootstrap-dotnet.sh`.
-It reads the SDK version from `global.json` and checks for the exact installed SDK by default.
-An exact feature selection needs an existing `global.json` or the `global-json` feature.
-The launcher's prerequisites are a POSIX shell and `jq`.
+With `--language dotnet`, select `--with sdk-bootstrap` to write `scripts/bootstrap-dotnet.sh` and
+`scripts/bootstrap-dotnet.ps1`. Both read the SDK version from `global.json` and check for the exact installed
+SDK by default. An exact feature selection needs an existing `global.json` or the `global-json` feature.
+The shell script is POSIX `sh`, also runnable with `bash`, and needs `jq`. The PowerShell script needs PowerShell 7
+and runs on Windows, macOS and Linux. Both accept the same options:
+
+| Shell | PowerShell | Meaning |
+| --- | --- | --- |
+| `--install` | `-Install` | Download, verify and install a missing SDK. Without it nothing is downloaded. |
+| `--global-json PATH` | `-GlobalJson PATH` | Read the pinned version from `PATH` instead of the repository `global.json`. |
+| `--install-dir PATH` | `-InstallDir PATH` | Merge the SDK into the dotnet root `PATH` without replacing any existing file. |
+| `--help`, `-h` | `-Help` | Print the usage and exit without checking anything. |
 
 ```sh
 sh scripts/bootstrap-dotnet.sh
 sh scripts/bootstrap-dotnet.sh --install
+sh scripts/bootstrap-dotnet.sh --install --global-json global.json --install-dir "$HOME/.dotnet"
+pwsh -NoProfile -File scripts/bootstrap-dotnet.ps1 -Install -InstallDir "$HOME/.dotnet"
 ```
 
-Explicit installation uses Microsoft's release metadata to select the SDK and platform, checks
-the exact HTTPS URL and verifies the published SHA-512 before extraction. It uses `curl`,
-`sha512sum` or `shasum`, and `tar` or `unzip`. The verified host is installed side by side
-under `bin/sharedkernel-dotnet/<version>/<rid>`. Use the printed host path to select that SDK.
+The pinned SDK counts as installed when a `dotnet` on the path lists it, when `--install-dir` is given and holds
+`sdk/<version>/dotnet.dll`, or, without `--install-dir`, when the side-by-side host under the repository lists it.
+
+Explicit installation uses Microsoft's release metadata to select the SDK and platform. The metadata must contain
+exactly one archive for the runtime identifier, and its URL must equal
+`https://builds.dotnet.microsoft.com/dotnet/Sdk/<version>/dotnet-sdk-<version>-<rid>.<tar.gz|zip>`. Both
+downloads use HTTPS only, follow no redirect and have a time limit (60 seconds for the metadata, 20 minutes for
+the archive). The shell script also caps the transfer size while it runs (16 MiB and 2 GiB); the PowerShell script
+checks the size once the transfer ends and discards a larger file. The published SHA-512 is verified before
+extraction, and nothing in the archive runs before that. The extracted host must list the pinned version before
+anything is installed. `curl`, `sha512sum` or `shasum`, and `tar` or `unzip` are used by the shell script.
+Existing SDKs stay in place:
+
+- Without `--install-dir`, the SDK is moved into a new `bin/sharedkernel-dotnet/<version>/<rid>` directory under the
+  repository, behind a lock. An existing directory there is never changed. Use the printed host path to select it.
+- With `--install-dir`, the verified payload is merged into that dotnet root and a file that exists there, such as
+  the `dotnet` host, is kept. Another SDK version can therefore live next to the new one.
+
+The generated scripts are baseline profiles. A .NET application repository can keep its own copies current without
+writing them by hand: list `sdk-bootstrap` (shell) and `sdk-bootstrap-powershell` (PowerShell) as `profile` values of
+the paths it wants, such as `scripts/ensure-dotnet-sdk.sh`, in its `baseline.files`. `baseline verify` then reports a
+missing, outdated or edited copy. The profiles are not enabled in any other generated baseline, and the scripts
+locate the repository root from their own location, so they must stay in a directory directly below the root.
 [Microsoft .NET release metadata](https://github.com/dotnet/core/blob/main/release-notes/releases-index.json)
 
 ### Shell, Nix and Dev Containers
