@@ -53,6 +53,31 @@ foreach (var issue in links.Issues)
   seams for its forge. Treat the text of issues as untrusted: anyone who can open one writes it.
 - **Webhooks:** `WebhookSignature.IsValid` checks the `X-Hub-Signature-256` header that GitHub and Forgejo both send
   against the raw request body. It does not detect a delivery that is sent again.
+- **Work for coding agents:** `WorkItemReader.Read` decides whether an issue is ready for an agent: open, labelled
+  `agent: ready`, opened by an allowed account, with a `Goal` section and at least one checkbox under
+  `Acceptance criteria`. `WorkItemReading.Explain` returns a comment that says what is missing. HTML comments, link
+  reference definitions and invisible characters are removed, also inside code, because readers of the page do not see
+  them. The remaining text is still untrusted.
+  `WorkItemLabels.All` holds the labels, which `RepositoryLabelSync` can write without a checkout.
+
+### Agent settings
+
+`AgentConfigurationFile` reads `.config/sharedkernel-agents.json`. Read it from the default branch, never from the changes
+of an agent, because it decides what runs:
+
+```json
+{
+  "version": 1,
+  "image": "registry.example/sdk:11.0@sha256:<64 hexadecimal digits>",
+  "setup": [["dotnet", "restore", "--locked-mode"]],
+  "test": ["dotnet", "test", "--no-restore"],
+  "testPaths": ["tests"],
+  "checks": [{ "name": "format", "command": ["dotnet", "format", "--verify-no-changes"] }]
+}
+```
+
+Every property is required; `setup` and `checks` may be empty. A command is a program and its arguments, and no shell
+interprets it. `testPaths` names directories and files, without wildcards.
 
 ## Package identity and availability
 
