@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.DevContainers;
 
 namespace SharedKernel.Repositories;
 
@@ -114,11 +115,22 @@ internal static class NewRepositorySeeds
         </Project>
         """;
 
+    private const string AgentWork = """
+        {
+          "version": 1,
+          "image": "@@image@@",
+          "setup": [["dotnet", "restore", "--locked-mode"]],
+          "test": ["dotnet", "test", "--no-restore"],
+          "testPaths": ["tests"],
+          "checks": [{ "name": "format", "command": ["dotnet", "format", "--verify-no-changes", "--no-restore"] }]
+        }
+        """;
+
     /// <summary>Gets the write-once features in catalog order.</summary>
     internal static IReadOnlyList<RepositoryFeature> Features { get; } =
         [RepositoryFeature.Agents, RepositoryFeature.GlobalJson, RepositoryFeature.NugetConfig, RepositoryFeature.BuildProps,
             RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier,
-            RepositoryFeature.CentralPackages, RepositoryFeature.ToolManifest];
+            RepositoryFeature.CentralPackages, RepositoryFeature.ToolManifest, RepositoryFeature.AgentWork];
 
     /// <summary>Renders catalog seeds and validates the caller's tool manifest and local feed before any files are written or compared.</summary>
     /// <exception cref="InvalidOperationException">A selected source or its policy is invalid or missing.</exception>
@@ -126,7 +138,7 @@ internal static class NewRepositorySeeds
         string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, RepositoryPolicySources? sources, CancellationToken cancellationToken)
     {
         var nugetConfig = ScaffoldNuGetFeed.Render(NugetConfig, features.Contains(RepositoryFeature.NugetConfig), sources);
-        var files = Render(repositoryName, features, sdk, nugetConfig);
+        IReadOnlyList<(string Path, string Content)> files = [.. Render(repositoryName, features, sdk, nugetConfig), .. RenderAgentWork(features, sources?.AgentImage)];
         var toolManifestSource = sources?.ToolManifestSource;
         if (!features.Contains(RepositoryFeature.ToolManifest))
         {
@@ -190,6 +202,19 @@ internal static class NewRepositorySeeds
         }
 
         return feature == RepositoryFeature.CentralPackages ? [("Directory.Packages.props", CentralPackages)] : [];
+    }
+
+    /// <exception cref="InvalidOperationException">The image is missing, is not pinned, or is given without the feature.</exception>
+    private static IReadOnlyList<(string Path, string Content)> RenderAgentWork(IReadOnlyCollection<RepositoryFeature> features, string? image)
+    {
+        if (!features.Contains(RepositoryFeature.AgentWork))
+        {
+            return image is null ? [] : throw new InvalidOperationException("--agent-image requires the agent-work feature.");
+        }
+
+        return DevcontainerImageConfiguration.IsDigestPinned(image)
+            ? [(AgentConfigurationFile.RelativePath, AgentWork.Replace("@@image@@", image, StringComparison.Ordinal) + "\n")]
+            : throw new InvalidOperationException("The agent-work feature requires --agent-image with an image pinned by digest: @sha256: and 64 lowercase hexadecimal digits.");
     }
 
     private static string RenderGlobalJson(SdkVersion version) => GlobalJson

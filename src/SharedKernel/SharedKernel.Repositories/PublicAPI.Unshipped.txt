@@ -820,3 +820,6 @@ static SharedKernel.Repositories.GitCommitResult.operator !=(SharedKernel.Reposi
 static SharedKernel.Repositories.GitCommitResult.operator ==(SharedKernel.Repositories.GitCommitResult? left, SharedKernel.Repositories.GitCommitResult? right) -> bool
 static SharedKernel.Repositories.GitDiff.operator !=(SharedKernel.Repositories.GitDiff? left, SharedKernel.Repositories.GitDiff? right) -> bool
 static SharedKernel.Repositories.GitDiff.operator ==(SharedKernel.Repositories.GitDiff? left, SharedKernel.Repositories.GitDiff? right) -> bool
+SharedKernel.Repositories.RepositoryPolicySources.AgentImage.get -> string?
+SharedKernel.Repositories.RepositoryPolicySources.AgentImage.init -> void
+static readonly SharedKernel.Repositories.RepositoryFeature.AgentWork -> SharedKernel.Repositories.RepositoryFeature!

@@ -145,6 +145,36 @@ internal static class BaselineProfiles
               label: Proposal
         """;
 
+    private const string IssueFormAgentTask = """
+        name: Task for a coding agent
+        description: Describe work that a coding agent can do without asking back
+        body:
+          - type: markdown
+            attributes:
+              value: |
+                An agent starts when the issue has the label `agent: ready`. Add it once the text is complete.
+          - type: textarea
+            id: goal
+            attributes:
+              label: Goal
+              description: What should be different afterwards, and why?
+            validations:
+              required: true
+          - type: textarea
+            id: acceptance-criteria
+            attributes:
+              label: Acceptance criteria
+              description: One checkbox for each result that a test can check.
+              value: "- [ ] "
+            validations:
+              required: true
+          - type: textarea
+            id: context
+            attributes:
+              label: Context
+              description: Files, examples, or limits that help.
+        """;
+
     private const string HookPreCommitDiffCheck = """
         #!/bin/sh
         # Rejects staged whitespace errors.
@@ -184,6 +214,8 @@ internal static class BaselineProfiles
         ["pull-request-template"] = PullRequestTemplate,
         ["issue-form-bug"] = IssueFormBug,
         ["issue-form-feature"] = IssueFormFeature,
+        ["issue-form-agent-task"] = IssueFormAgentTask,
+        ["issue-form-agent-task-forgejo"] = IssueFormAgentTask.Replace("\ndescription:", "\nabout:", StringComparison.Ordinal),
         ["issue-form-bug-forgejo"] = IssueFormBug.Replace("\ndescription:", "\nabout:", StringComparison.Ordinal),
         ["issue-form-feature-forgejo"] = IssueFormFeature.Replace("\ndescription:", "\nabout:", StringComparison.Ordinal),
         ["pre-commit-diff-check"] = HookPreCommitDiffCheck,

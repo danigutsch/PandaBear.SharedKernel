@@ -71,6 +71,11 @@ public sealed record RepositoryFeature
     /// <summary>A write-once Dev Container configuration for a caller-selected digest-pinned image.</summary>
     public static readonly RepositoryFeature Devcontainer = new("devcontainer", selectedByDefault: false);
 
+    /// <summary>
+    /// The settings, the labels and, with a forge, the issue form that coding agents need to work on issues. Needs <c>--agent-image</c>.
+    /// </summary>
+    public static readonly RepositoryFeature AgentWork = new("agent-work", selectedByDefault: false, RepositoryLanguage.Dotnet);
+
     private RepositoryFeature(string id, bool selectedByDefault, RepositoryLanguage? requiredLanguage = null)
     {
         Id = id;
@@ -81,7 +86,7 @@ public sealed record RepositoryFeature
     /// <summary>Gets every feature, in the order that files and settings are written and messages list them.</summary>
     public static IReadOnlyList<RepositoryFeature> All { get; } =
         [Readme, Gitignore, Gitattributes, Editorconfig, Hooks, GitConfig, SignedCommits, Agents, GlobalJson, NugetConfig, BuildProps,
-            PrePushHook, CommitMessageHook, CheckRunner, PublicationGuard, SdkBootstrap, Devcontainer, SignatureVerifier, CentralPackages, ToolManifest];
+            PrePushHook, CommitMessageHook, CheckRunner, PublicationGuard, SdkBootstrap, Devcontainer, SignatureVerifier, CentralPackages, ToolManifest, AgentWork];
 
     /// <summary>Gets the ID that the <c>--feature</c> option takes.</summary>
     public string Id { get; }
