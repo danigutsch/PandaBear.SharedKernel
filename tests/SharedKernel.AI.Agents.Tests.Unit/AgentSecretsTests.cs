@@ -88,7 +88,7 @@ public sealed class AgentSecretsTests
     [Theory]
     [InlineData("var password = ReadPassword(prompt);")]
     [InlineData("public string Token { get; init; } = string.Empty;")]
-    [InlineData("if (text.StartsWith(\"-----BEGIN PRIVATE KEY-----\")) { return Parse(text); }")]
+    [InlineData("if (text.StartsWith(\"-----BEGIN " + "PRIVATE KEY-----\")) { return Parse(text); }")]
     [InlineData("commit 9fceb02d0ae598e95dc970b74767f19372d61af8")]
     [InlineData("Version=\"11.0.101\" id: 7f3c1d1e-6f0b-4f0e-9a51-2c8a0d1b7e11")]
     public async Task Ordinary_code_is_kept_as_it_is(string code)
