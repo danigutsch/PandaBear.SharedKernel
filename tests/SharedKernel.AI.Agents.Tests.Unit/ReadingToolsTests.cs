@@ -12,18 +12,21 @@ public sealed class ReadingToolsTests
     public async Task Files_are_listed_in_order_without_the_hidden_directories()
     {
         // Arrange
-        using var files = new TestFiles().Add("src/B.cs", "").Add("src/A.cs", "").Add("README.md", "").Add("src/bin/Out.cs", "").Add(".git/config", "");
+        using var files = new TestFiles().Add("src/B.cs", "").Add("src/A.cs", "").Add("README.md", "").Add("C.cs", "")
+            .Add("src/bin/Out.cs", "").Add("obj/Out.cs", "").Add("node_modules/a/index.js", "").Add(".git/config", "");
 
         // Act
         var all = await files.Call("list_files", []);
         var some = await files.Call("list_files", new() { ["path"] = "./src/", ["name"] = "A*" });
         var glob = await files.Call("list_files", new() { ["name"] = "**/*.cs" });
-        var none = await files.Call("list_files", new() { ["name"] = "*.py" });
+        var below = await files.Call("list_files", new() { ["name"] = "src/*.cs" });
+        var none = await files.Call("list_files", new() { ["name"] = "*.CS" });
 
         // Assert
-        all.ShouldBe("README.md\nsrc/A.cs\nsrc/B.cs");
+        all.ShouldBe("C.cs\nREADME.md\nsrc/A.cs\nsrc/B.cs");
         some.ShouldBe("src/A.cs");
-        glob.ShouldBe("src/A.cs\nsrc/B.cs");
+        glob.ShouldBe("C.cs\nsrc/A.cs\nsrc/B.cs");
+        below.ShouldBe("src/A.cs\nsrc/B.cs");
         none.ShouldBe("No files match.");
     }
 
@@ -176,6 +179,7 @@ public sealed class ReadingToolsTests
     [InlineData("src/../../secret.txt")]
     [InlineData("/etc/passwd")]
     [InlineData("/workspace/../secret.txt")]
+    [InlineData("/workspace-2/secret.txt")]
     [InlineData("")]
     public async Task Paths_outside_of_the_workspace_are_refused(string path)
     {
@@ -387,5 +391,53 @@ public sealed class ReadingToolsTests
         // Assert
         all.ShouldThrow<AgentToolException>().Message.ShouldBe("There are more than 3 files and directories. Narrow the path.");
         some.Files.Count.ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("./")]
+    [InlineData("/workspace")]
+    [InlineData("/workspace/")]
+    public async Task The_root_has_several_names(string path)
+    {
+        // Arrange
+        using var files = new TestFiles().Add("a.txt", "");
+
+        // Act
+        var list = await files.Call("list_files", new() { ["path"] = path });
+
+        // Assert
+        list.ShouldBe("a.txt");
+    }
+
+    [Fact]
+    public async Task A_missing_directory_is_explained()
+    {
+        // Arrange
+        using var files = new TestFiles().Add("a.txt", "");
+
+        // Act
+        var missing = await files.Refusal("list_files", new() { ["path"] = "src" });
+        var file = await files.Refusal("search_files", new() { ["path"] = "a.txt", ["pattern"] = "x" });
+
+        // Assert
+        missing.ShouldBe("There is no directory 'src'.");
+        file.ShouldBe("There is no directory 'a.txt'.");
+    }
+
+    [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_file_without_permission_is_explained_without_the_path_on_this_machine()
+    {
+        // Arrange
+        using var files = new TestFiles().Add("a.txt", "x");
+        File.SetUnixFileMode(files.At("a.txt"), UnixFileMode.None);
+
+        // Act
+        var refusal = await files.Refusal("read_file", new() { ["path"] = "a.txt" });
+
+        // Assert
+        refusal.ShouldBe("'a.txt' is not an ordinary file that can be read.");
     }
 }

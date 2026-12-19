@@ -204,4 +204,52 @@ public sealed class ChatCompletionsTests
         exception.Problem.ShouldBe(ModelProblem.Unavailable);
         exception.Message.ShouldNotContain("secret details", StringComparison.Ordinal);
     }
+
+    /// <summary>Every effort and the other limits use the names of the format.</summary>
+    [Theory]
+    [InlineData(ReasoningEffort.None, "none")]
+    [InlineData(ReasoningEffort.Medium, "medium")]
+    [InlineData(ReasoningEffort.High, "high")]
+    public async Task Every_effort_has_a_name(ReasoningEffort effort, string expected)
+    {
+        using var handler = TestProviders.Answer(RecordedAnswers.ChatText);
+        var options = new ChatOptions { TopP = 0.5f, Reasoning = new ReasoningOptions { Effort = effort } };
+
+        await TestProviders.Custom(handler, ModelFormat.ChatCompletions).Ask(
+            TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], options, TestContext.Current.CancellationToken);
+
+        handler.LastRequest.Property("reasoning_effort").ShouldBeJson($"\"{expected}\"");
+        handler.LastRequest.Property("top_p").ShouldBeJson("0.5");
+    }
+
+    /// <summary>Providers use two names for the reasoning. Some send both with the same text.</summary>
+    [Theory]
+    [InlineData("""{"content":"Hello","reasoning":"Think."}""")]
+    [InlineData("""{"content":"Hello","reasoning_content":"Think."}""")]
+    [InlineData("""{"content":"Hello","reasoning_content":"Think.","reasoning":"Other."}""")]
+    public async Task Reasoning_is_read_under_both_names(string message)
+    {
+        using var handler = TestProviders.Answer($$"""{"choices":[{"finish_reason":"stop","message":{{message}}}]}""");
+
+        var answer = await TestProviders.Custom(handler, ModelFormat.ChatCompletions).Ask(
+            TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
+
+        answer.Messages.ShouldHaveSingleItem().Contents[0].ShouldBeOfType<TextReasoningContent>().Text.ShouldBe("Think.");
+        answer.Text.ShouldBe("Hello");
+    }
+
+    /// <summary>A refusal is not mistaken for an answer, and the model sees it in the next request.</summary>
+    [Fact]
+    public async Task A_refusal_is_an_error_in_the_answer()
+    {
+        using var handler = TestProviders.Answer("""{"choices":[{"finish_reason":"stop","message":{"content":null,"refusal":"I cannot do that."}}]}""");
+        var provider = TestProviders.Custom(handler, ModelFormat.ChatCompletions);
+
+        var answer = await provider.Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
+        await provider.Ask(TestProviders.Model, TestProviders.Anything, answer.Messages, null, TestContext.Current.CancellationToken);
+
+        answer.FinishReason.ShouldBe(ChatFinishReason.ContentFilter);
+        answer.Messages.ShouldHaveSingleItem().Contents.ShouldHaveSingleItem().ShouldBeOfType<ErrorContent>().Message.ShouldBe("I cannot do that.");
+        handler.LastRequest.Property("messages").ShouldBeJson("""[{"role":"assistant","content":"I cannot do that."}]""");
+    }
 }

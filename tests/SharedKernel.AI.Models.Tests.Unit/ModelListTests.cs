@@ -10,7 +10,8 @@ public sealed class ModelListTests
         using var handler = new RoutingHttpMessageHandler();
         handler.Map(HttpMethod.Get, "/api/tags", _ => HttpResponseFactory.Json("""
             {"models":[{"name":"qwen3:8b","model":"qwen3:8b"},{"name":"gemma4:cloud","model":"gemma4:cloud","remote_model":"gemma4","remote_host":"https://ollama.com"},
-                       {"name":"renamed:latest","model":"renamed:latest","remote_host":"https://ollama.com"},{"name":"other:31b-cloud","model":"other:31b-cloud"}]}
+                       {"name":"renamed:latest","model":"renamed:latest","remote_host":"https://ollama.com"},{"name":"other:31b-cloud","model":"other:31b-cloud"},
+                       {"name":"alias:latest","model":"alias:latest","remote_model":"gemma4"}]}
             """));
         handler.Map(HttpMethod.Post, "/api/show", _ => HttpResponseFactory.Json(
             """{"capabilities":["completion","tools"],"model_info":{"general.architecture":"qwen3","qwen3.context_length":40960}}"""));
@@ -35,7 +36,7 @@ public sealed class ModelListTests
         using var handler = new RoutingHttpMessageHandler();
         handler.Map(HttpMethod.Get, "/api/v1/models", _ => HttpResponseFactory.Json("""
             {"data":[
-              {"id":"a/free:free","context_length":100000,"pricing":{"prompt":"0","completion":"0"},"supported_parameters":["tools"]},
+              {"id":"a/free:free","context_length":100000,"pricing":{"prompt":"0","completion":"0"},"supported_parameters":["tools","temperature"]},
               {"id":"a/paid","context_length":200000,"pricing":{"prompt":"0.0000001","completion":"0.0000004"},"supported_parameters":["temperature"]},
               {"id":"a/fee","context_length":1000,"pricing":{"prompt":"0","completion":"0","request":"0.001"}},
               {"id":"a/varies","context_length":1000,"pricing":{"prompt":"-1","completion":"-1"}},
@@ -124,6 +125,7 @@ public sealed class ModelListTests
         models.ShouldAllSatisfy(model =>
         {
             model.IsFree.ShouldBeTrue();
+            model.CallsTools.ShouldBeTrue();
             model.Data.ShouldBe(DataProtection.NoTraining);
             model.Assurance.ShouldBe(DataAssurance.StatedByProvider);
         });
@@ -141,10 +143,11 @@ public sealed class ModelListTests
 
         var models = await TestProviders.Create(settings, handler).ListModels(TestContext.Current.CancellationToken);
 
-        models.ShouldNotBeEmpty();
+        models.Select(model => model.Id).ShouldBe(["@cf/openai/gpt-oss-120b", "@cf/zai-org/glm-4.7-flash", "@cf/openai/gpt-oss-20b"]);
         models.ShouldAllSatisfy(model =>
         {
             model.IsFree.ShouldBe(isFreePlan);
+            model.CallsTools.ShouldBeTrue();
             model.Data.ShouldBe(DataProtection.ZeroRetention);
             model.Assurance.ShouldBe(DataAssurance.StatedByProvider);
         });

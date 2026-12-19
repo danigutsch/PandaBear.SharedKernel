@@ -59,4 +59,47 @@ public sealed class KeptOutputTests
         // Assert
         output.ToText().ShouldBe(new SandboxText("bc", true));
     }
+
+    [Fact]
+    public void Output_stays_marked_as_shortened()
+    {
+        // Arrange
+        using var output = new KeptOutput(3);
+
+        // Act
+        output.Write("abcd"u8);
+        output.Write("e"u8);
+
+        // Assert
+        output.ToText().ShouldBe(new SandboxText("cde", true));
+    }
+
+    [Fact]
+    public void Whole_output_keeps_bytes_that_are_no_text()
+    {
+        // Arrange
+        using var output = new KeptOutput(5);
+
+        // Act
+        output.Write([0x80, (byte)'a']);
+
+        // Assert
+        output.ToText().ShouldBe(new SandboxText("\uFFFDa", false));
+    }
+
+    [Fact]
+    public async Task Output_is_taken_until_it_is_canceled()
+    {
+        // Arrange
+        using var output = new KeptOutput(5);
+        Func<Task> late = async () => await output.WriteAsync("d"u8.ToArray(), new CancellationToken(canceled: true));
+
+        // Act
+        await output.WriteAsync("abc"u8.ToArray(), TestContext.Current.CancellationToken);
+        await late.ShouldThrow<OperationCanceledException>();
+
+        // Assert
+        output.ToText().ShouldBe(new SandboxText("abc", false));
+        (output.CanRead, output.CanSeek, output.CanWrite).ShouldBe((false, false, true));
+    }
 }
