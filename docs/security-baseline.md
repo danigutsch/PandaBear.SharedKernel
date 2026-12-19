@@ -67,6 +67,10 @@ submission. The default is 5 MiB; hosts can configure their own positive limit a
 of the input stream. The boundary preserves caller cancellation and existing body-timeout behavior.
 See the [AI contract](../src/SharedKernel/SharedKernel.AI/README.md).
 
+Chat models are asked through one router that checks the rules for cost and data before it sends anything. Requests go to
+fixed or HTTPS addresses, follow no redirects, and failures never repeat what a provider wrote. See the
+[AI models contract](../src/SharedKernel/SharedKernel.AI.Models/README.md).
+
 ## Supply chain
 
 Gitleaks `8.30.1` replaces the application's older `8.9.0` scanner. This executable upgrade is a

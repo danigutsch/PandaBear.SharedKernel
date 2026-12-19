@@ -1,0 +1,92 @@
+namespace SharedKernel.AI.Models.Tests.Unit;
+
+/// <summary>Checks what makes settings usable.</summary>
+public sealed class ModelProviderSettingsTests
+{
+    /// <summary>Every provider can be set up.</summary>
+    [Theory]
+    [InlineData(ModelProviderKind.Custom)]
+    [InlineData(ModelProviderKind.Ollama)]
+    [InlineData(ModelProviderKind.OpenRouter)]
+    [InlineData(ModelProviderKind.Kilo)]
+    [InlineData(ModelProviderKind.ZAi)]
+    [InlineData(ModelProviderKind.Cloudflare)]
+    public void Complete_settings_have_no_problem(ModelProviderKind kind)
+    {
+        TestProviders.Settings(kind).Problems().ShouldBeEmpty();
+        ModelProviderPreset.For(kind).Kind.ShouldBe(kind);
+    }
+
+    /// <summary>Prompts and keys travel over HTTPS. Only Ollama on this machine has no HTTPS.</summary>
+    [Theory]
+    [InlineData(ModelProviderKind.Custom, "https://models.example/v1", null)]
+    [InlineData(ModelProviderKind.Custom, "http://models.example/v1", ModelProviderProblem.AddressNotSecure)]
+    [InlineData(ModelProviderKind.Custom, "http://localhost:4000/v1", ModelProviderProblem.AddressNotSecure)]
+    [InlineData(ModelProviderKind.Ollama, "http://127.0.0.1:11434/v1", null)]
+    [InlineData(ModelProviderKind.Ollama, "http://[::1]:11434/v1", null)]
+    [InlineData(ModelProviderKind.Ollama, "http://192.168.1.5:11434/v1", ModelProviderProblem.AddressNotLocal)]
+    [InlineData(ModelProviderKind.Ollama, "http://localhost.example:11434/v1", ModelProviderProblem.AddressNotLocal)]
+    [InlineData(ModelProviderKind.Ollama, "https://localhost:11434/v1", null)]
+    [InlineData(ModelProviderKind.Ollama, "https://ollama.com/v1", ModelProviderProblem.AddressNotLocal)]
+    [InlineData(ModelProviderKind.Custom, "ftp://models.example/v1", ModelProviderProblem.AddressNotSecure)]
+    [InlineData(ModelProviderKind.Custom, "https://user:pass@models.example/v1", ModelProviderProblem.AddressInvalid)]
+    [InlineData(ModelProviderKind.Custom, "https://models.example/v1?key=1", ModelProviderProblem.AddressInvalid)]
+    [InlineData(ModelProviderKind.Custom, "https://models.example/v1#x", ModelProviderProblem.AddressInvalid)]
+    [InlineData(ModelProviderKind.Custom, "/v1", ModelProviderProblem.AddressInvalid)]
+    public void An_address_has_to_be_safe(ModelProviderKind kind, string address, ModelProviderProblem? expected)
+    {
+        var settings = new ModelProviderSettings("one", kind) { Address = new Uri(address, UriKind.RelativeOrAbsolute), Models = [TestProviders.Model] };
+
+        var problems = settings.Problems();
+
+        if (expected is null)
+        {
+            problems.ShouldBeEmpty();
+        }
+        else
+        {
+            problems.ShouldHaveSingleItem().ShouldBe(expected.Value);
+        }
+    }
+
+    /// <summary>What is missing is named.</summary>
+    [Fact]
+    public void Missing_settings_are_named()
+    {
+        var custom = new ModelProviderSettings("one", ModelProviderKind.Custom).Problems();
+        var openRouter = new ModelProviderSettings("one", ModelProviderKind.OpenRouter).Problems();
+        var cloudflare = new ModelProviderSettings("one", ModelProviderKind.Cloudflare) { Key = "k", Account = "../other" }.Problems();
+        var brokenKey = new ModelProviderSettings("one", ModelProviderKind.OpenRouter) { Key = "a\nb" }.Problems();
+
+        custom.ShouldBe([ModelProviderProblem.AddressMissing, ModelProviderProblem.ModelsMissing]);
+        openRouter.ShouldHaveSingleItem().ShouldBe(ModelProviderProblem.KeyMissing);
+        cloudflare.ShouldHaveSingleItem().ShouldBe(ModelProviderProblem.AccountInvalid);
+        brokenKey.ShouldHaveSingleItem().ShouldBe(ModelProviderProblem.KeyInvalid);
+    }
+
+    /// <summary>A time limit that no timer can measure would fail with every request.</summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(-5, false)]
+    [InlineData(1, true)]
+    [InlineData(24 * 60 * 60, true)]
+    [InlineData((24 * 60 * 60) + 1, false)]
+    public void A_time_limit_has_to_be_usable(int seconds, bool isUsable)
+    {
+        var settings = new ModelProviderSettings("one", ModelProviderKind.Kilo) { Timeout = TimeSpan.FromSeconds(seconds) };
+
+        settings.Problems().ShouldBe(isUsable ? [] : [ModelProviderProblem.TimeoutInvalid]);
+    }
+
+    /// <summary>Broken settings cannot be used, and the message does not show the key.</summary>
+    [Fact]
+    public void A_provider_refuses_broken_settings()
+    {
+        using var handler = new RecordingHttpMessageHandler();
+        var settings = new ModelProviderSettings("one", ModelProviderKind.Custom) { Key = TestProviders.Key };
+
+        Action act = () => TestProviders.Create(settings, handler);
+
+        act.ShouldThrow<ArgumentException>().Message.ShouldNotContain(TestProviders.Key, StringComparison.Ordinal);
+    }
+}

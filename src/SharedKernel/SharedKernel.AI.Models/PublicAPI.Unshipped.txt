@@ -1,0 +1,218 @@
+#nullable enable
+SharedKernel.AI.Models.DataAssurance
+SharedKernel.AI.Models.DataAssurance.Declared = 1 -> SharedKernel.AI.Models.DataAssurance
+SharedKernel.AI.Models.DataAssurance.None = 0 -> SharedKernel.AI.Models.DataAssurance
+SharedKernel.AI.Models.DataAssurance.SentWithRequest = 3 -> SharedKernel.AI.Models.DataAssurance
+SharedKernel.AI.Models.DataAssurance.StatedByProvider = 2 -> SharedKernel.AI.Models.DataAssurance
+SharedKernel.AI.Models.DataAssurance.StaysLocal = 4 -> SharedKernel.AI.Models.DataAssurance
+SharedKernel.AI.Models.DataProtection
+SharedKernel.AI.Models.DataProtection.NoTraining = 1 -> SharedKernel.AI.Models.DataProtection
+SharedKernel.AI.Models.DataProtection.None = 0 -> SharedKernel.AI.Models.DataProtection
+SharedKernel.AI.Models.DataProtection.ZeroRetention = 2 -> SharedKernel.AI.Models.DataProtection
+SharedKernel.AI.Models.IModelSource
+SharedKernel.AI.Models.IModelSource.Read(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<SharedKernel.AI.Models.ModelSetup!>
+SharedKernel.AI.Models.IModelSource.Report(SharedKernel.AI.Models.ModelRejection! rejection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+SharedKernel.AI.Models.ModelCandidate
+SharedKernel.AI.Models.ModelCandidate.<Clone>$() -> SharedKernel.AI.Models.ModelCandidate!
+SharedKernel.AI.Models.ModelCandidate.Deconstruct(out SharedKernel.AI.Models.ModelProvider! Provider, out SharedKernel.AI.Models.ModelOffer! Model) -> void
+SharedKernel.AI.Models.ModelCandidate.Equals(SharedKernel.AI.Models.ModelCandidate? other) -> bool
+SharedKernel.AI.Models.ModelCandidate.Model.get -> SharedKernel.AI.Models.ModelOffer!
+SharedKernel.AI.Models.ModelCandidate.Model.init -> void
+SharedKernel.AI.Models.ModelCandidate.ModelCandidate(SharedKernel.AI.Models.ModelProvider! Provider, SharedKernel.AI.Models.ModelOffer! Model) -> void
+SharedKernel.AI.Models.ModelCandidate.Provider.get -> SharedKernel.AI.Models.ModelProvider!
+SharedKernel.AI.Models.ModelCandidate.Provider.init -> void
+SharedKernel.AI.Models.ModelFormat
+SharedKernel.AI.Models.ModelFormat.ChatCompletions = 1 -> SharedKernel.AI.Models.ModelFormat
+SharedKernel.AI.Models.ModelFormat.OpenResponses = 0 -> SharedKernel.AI.Models.ModelFormat
+SharedKernel.AI.Models.ModelMode
+SharedKernel.AI.Models.ModelMode.<Clone>$() -> SharedKernel.AI.Models.ModelMode!
+SharedKernel.AI.Models.ModelMode.Data.get -> SharedKernel.AI.Models.DataProtection
+SharedKernel.AI.Models.ModelMode.Data.init -> void
+SharedKernel.AI.Models.ModelMode.Deconstruct(out bool FreeOnly, out SharedKernel.AI.Models.DataProtection Data) -> void
+SharedKernel.AI.Models.ModelMode.Equals(SharedKernel.AI.Models.ModelMode? other) -> bool
+SharedKernel.AI.Models.ModelMode.FreeOnly.get -> bool
+SharedKernel.AI.Models.ModelMode.FreeOnly.init -> void
+SharedKernel.AI.Models.ModelMode.ModelMode(bool FreeOnly, SharedKernel.AI.Models.DataProtection Data) -> void
+SharedKernel.AI.Models.ModelOffer
+SharedKernel.AI.Models.ModelOffer.<Clone>$() -> SharedKernel.AI.Models.ModelOffer!
+SharedKernel.AI.Models.ModelOffer.Assurance.get -> SharedKernel.AI.Models.DataAssurance
+SharedKernel.AI.Models.ModelOffer.Assurance.init -> void
+SharedKernel.AI.Models.ModelOffer.CallsTools.get -> bool
+SharedKernel.AI.Models.ModelOffer.CallsTools.init -> void
+SharedKernel.AI.Models.ModelOffer.ContextLength.get -> int?
+SharedKernel.AI.Models.ModelOffer.ContextLength.init -> void
+SharedKernel.AI.Models.ModelOffer.Data.get -> SharedKernel.AI.Models.DataProtection
+SharedKernel.AI.Models.ModelOffer.Data.init -> void
+SharedKernel.AI.Models.ModelOffer.Deconstruct(out string! Id) -> void
+SharedKernel.AI.Models.ModelOffer.Equals(SharedKernel.AI.Models.ModelOffer? other) -> bool
+SharedKernel.AI.Models.ModelOffer.Id.get -> string!
+SharedKernel.AI.Models.ModelOffer.Id.init -> void
+SharedKernel.AI.Models.ModelOffer.IsFree.get -> bool
+SharedKernel.AI.Models.ModelOffer.IsFree.init -> void
+SharedKernel.AI.Models.ModelOffer.ModelOffer(string! Id) -> void
+SharedKernel.AI.Models.ModelOffer.ProblemWith(SharedKernel.AI.Models.ModelMode! mode) -> SharedKernel.AI.Models.ModelProblem?
+SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.Charged = 10 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.DataNotProtected = 1 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.InvalidAnswer = 9 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.KeyRefused = 4 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.NoToolCalls = 2 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.NotFree = 0 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.NotOffered = 3 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.PaymentRequired = 5 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.RateLimited = 6 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.RequestRefused = 8 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProblem.Unavailable = 7 -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelProvider
+SharedKernel.AI.Models.ModelProvider.Ask(SharedKernel.AI.Models.ModelOffer! model, SharedKernel.AI.Models.ModelMode! mode, System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages, Microsoft.Extensions.AI.ChatOptions? options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.Extensions.AI.ChatResponse!>!
+SharedKernel.AI.Models.ModelProvider.CheckConnection(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.AI.Models.ModelProvider.ListModels(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelOffer!>!>!
+SharedKernel.AI.Models.ModelProvider.ModelProvider(SharedKernel.AI.Models.ModelProviderSettings! settings, System.Net.Http.HttpClient! client, System.TimeProvider! clock) -> void
+SharedKernel.AI.Models.ModelProvider.Settings.get -> SharedKernel.AI.Models.ModelProviderSettings!
+SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderKind.Cloudflare = 5 -> SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderKind.Custom = 0 -> SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderKind.Kilo = 3 -> SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderKind.Ollama = 1 -> SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderKind.OpenRouter = 2 -> SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderKind.ZAi = 4 -> SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderPreset
+SharedKernel.AI.Models.ModelProviderPreset.<Clone>$() -> SharedKernel.AI.Models.ModelProviderPreset!
+SharedKernel.AI.Models.ModelProviderPreset.Address.get -> System.Uri?
+SharedKernel.AI.Models.ModelProviderPreset.Address.init -> void
+SharedKernel.AI.Models.ModelProviderPreset.Deconstruct(out SharedKernel.AI.Models.ModelProviderKind Kind, out string! Name, out System.Uri? Address, out SharedKernel.AI.Models.ModelFormat Format, out bool NeedsKey, out System.Uri? Policy, out System.DateOnly? PolicyCheckedOn) -> void
+SharedKernel.AI.Models.ModelProviderPreset.Equals(SharedKernel.AI.Models.ModelProviderPreset? other) -> bool
+SharedKernel.AI.Models.ModelProviderPreset.Format.get -> SharedKernel.AI.Models.ModelFormat
+SharedKernel.AI.Models.ModelProviderPreset.Format.init -> void
+SharedKernel.AI.Models.ModelProviderPreset.Kind.get -> SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderPreset.Kind.init -> void
+SharedKernel.AI.Models.ModelProviderPreset.ModelProviderPreset(SharedKernel.AI.Models.ModelProviderKind Kind, string! Name, System.Uri? Address, SharedKernel.AI.Models.ModelFormat Format, bool NeedsKey, System.Uri? Policy, System.DateOnly? PolicyCheckedOn) -> void
+SharedKernel.AI.Models.ModelProviderPreset.Name.get -> string!
+SharedKernel.AI.Models.ModelProviderPreset.Name.init -> void
+SharedKernel.AI.Models.ModelProviderPreset.NeedsKey.get -> bool
+SharedKernel.AI.Models.ModelProviderPreset.NeedsKey.init -> void
+SharedKernel.AI.Models.ModelProviderPreset.Policy.get -> System.Uri?
+SharedKernel.AI.Models.ModelProviderPreset.Policy.init -> void
+SharedKernel.AI.Models.ModelProviderPreset.PolicyCheckedOn.get -> System.DateOnly?
+SharedKernel.AI.Models.ModelProviderPreset.PolicyCheckedOn.init -> void
+SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderProblem.AddressInvalid = 1 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderProblem.AddressMissing = 0 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderProblem.AddressNotSecure = 2 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderSettings
+SharedKernel.AI.Models.ModelProviderSettings.Account.get -> string?
+SharedKernel.AI.Models.ModelProviderSettings.Account.init -> void
+SharedKernel.AI.Models.ModelProviderSettings.Address.get -> System.Uri?
+SharedKernel.AI.Models.ModelProviderSettings.Address.init -> void
+SharedKernel.AI.Models.ModelProviderSettings.Format.get -> SharedKernel.AI.Models.ModelFormat
+SharedKernel.AI.Models.ModelProviderSettings.Format.init -> void
+SharedKernel.AI.Models.ModelProviderSettings.Id.get -> string!
+SharedKernel.AI.Models.ModelProviderSettings.IsFreePlan.get -> bool
+SharedKernel.AI.Models.ModelProviderSettings.IsFreePlan.init -> void
+SharedKernel.AI.Models.ModelProviderSettings.Key.get -> string?
+SharedKernel.AI.Models.ModelProviderSettings.Key.init -> void
+SharedKernel.AI.Models.ModelProviderSettings.Kind.get -> SharedKernel.AI.Models.ModelProviderKind
+SharedKernel.AI.Models.ModelProviderSettings.ModelProviderSettings(string! id, SharedKernel.AI.Models.ModelProviderKind kind) -> void
+SharedKernel.AI.Models.ModelProviderSettings.Models.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelOffer!>!
+SharedKernel.AI.Models.ModelProviderSettings.Models.init -> void
+SharedKernel.AI.Models.ModelProviderSettings.Problems() -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelProviderProblem>!
+SharedKernel.AI.Models.ModelProviderSettings.Timeout.get -> System.TimeSpan
+SharedKernel.AI.Models.ModelProviderSettings.Timeout.init -> void
+SharedKernel.AI.Models.ModelRejection
+SharedKernel.AI.Models.ModelRejection.<Clone>$() -> SharedKernel.AI.Models.ModelRejection!
+SharedKernel.AI.Models.ModelRejection.ConcernsProvider.get -> bool
+SharedKernel.AI.Models.ModelRejection.ConcernsProvider.init -> void
+SharedKernel.AI.Models.ModelRejection.Deconstruct(out string! ProviderId, out string! ModelId, out SharedKernel.AI.Models.ModelProblem Problem, out System.DateTimeOffset? RetryAt) -> void
+SharedKernel.AI.Models.ModelRejection.Equals(SharedKernel.AI.Models.ModelRejection? other) -> bool
+SharedKernel.AI.Models.ModelRejection.ModelId.get -> string!
+SharedKernel.AI.Models.ModelRejection.ModelId.init -> void
+SharedKernel.AI.Models.ModelRejection.ModelRejection(string! ProviderId, string! ModelId, SharedKernel.AI.Models.ModelProblem Problem, System.DateTimeOffset? RetryAt) -> void
+SharedKernel.AI.Models.ModelRejection.Problem.get -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelRejection.Problem.init -> void
+SharedKernel.AI.Models.ModelRejection.ProviderId.get -> string!
+SharedKernel.AI.Models.ModelRejection.ProviderId.init -> void
+SharedKernel.AI.Models.ModelRejection.RetryAt.get -> System.DateTimeOffset?
+SharedKernel.AI.Models.ModelRejection.RetryAt.init -> void
+SharedKernel.AI.Models.ModelRequestException
+SharedKernel.AI.Models.ModelRequestException.Code.get -> string?
+SharedKernel.AI.Models.ModelRequestException.Code.init -> void
+SharedKernel.AI.Models.ModelRequestException.ConcernsProvider.get -> bool
+SharedKernel.AI.Models.ModelRequestException.ConcernsProvider.init -> void
+SharedKernel.AI.Models.ModelRequestException.RetryAt.get -> System.DateTimeOffset?
+SharedKernel.AI.Models.ModelRequestException.RetryAt.init -> void
+SharedKernel.AI.Models.ModelRequestException.Status.get -> System.Net.HttpStatusCode?
+SharedKernel.AI.Models.ModelRequestException.Status.init -> void
+SharedKernel.AI.Models.ModelRouter
+SharedKernel.AI.Models.ModelRouter.Dispose() -> void
+SharedKernel.AI.Models.ModelRouter.GetResponseAsync(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages, Microsoft.Extensions.AI.ChatOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.AI.ChatResponse!>!
+SharedKernel.AI.Models.ModelRouter.GetService(System.Type! serviceType, object? serviceKey = null) -> object?
+SharedKernel.AI.Models.ModelRouter.GetStreamingResponseAsync(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages, Microsoft.Extensions.AI.ChatOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Microsoft.Extensions.AI.ChatResponseUpdate!>!
+SharedKernel.AI.Models.ModelRouter.ModelRouter(SharedKernel.AI.Models.IModelSource! source, System.TimeProvider! clock) -> void
+SharedKernel.AI.Models.ModelSetup
+SharedKernel.AI.Models.ModelSetup.<Clone>$() -> SharedKernel.AI.Models.ModelSetup!
+SharedKernel.AI.Models.ModelSetup.Candidates.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelCandidate!>!
+SharedKernel.AI.Models.ModelSetup.Candidates.init -> void
+SharedKernel.AI.Models.ModelSetup.Deconstruct(out SharedKernel.AI.Models.ModelMode! Mode, out System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelCandidate!>! Candidates) -> void
+SharedKernel.AI.Models.ModelSetup.Equals(SharedKernel.AI.Models.ModelSetup? other) -> bool
+SharedKernel.AI.Models.ModelSetup.Mode.get -> SharedKernel.AI.Models.ModelMode!
+SharedKernel.AI.Models.ModelSetup.Mode.init -> void
+SharedKernel.AI.Models.ModelSetup.ModelSetup(SharedKernel.AI.Models.ModelMode! Mode, System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelCandidate!>! Candidates) -> void
+SharedKernel.AI.Models.NoModelAvailableException
+SharedKernel.AI.Models.NoModelAvailableException.NoModelAvailableException(System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelRejection!>! rejections) -> void
+SharedKernel.AI.Models.NoModelAvailableException.Rejections.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelRejection!>!
+SharedKernel.AI.Models.NoModelAvailableException.RetryAt.get -> System.DateTimeOffset?
+const SharedKernel.AI.Models.ModelProvider.CostProperty = "cost" -> string!
+const SharedKernel.AI.Models.ModelRouter.ProviderProperty = "provider" -> string!
+override SharedKernel.AI.Models.ModelCandidate.Equals(object? obj) -> bool
+override SharedKernel.AI.Models.ModelCandidate.GetHashCode() -> int
+override SharedKernel.AI.Models.ModelCandidate.ToString() -> string!
+override SharedKernel.AI.Models.ModelMode.Equals(object? obj) -> bool
+override SharedKernel.AI.Models.ModelMode.GetHashCode() -> int
+override SharedKernel.AI.Models.ModelMode.ToString() -> string!
+override SharedKernel.AI.Models.ModelOffer.Equals(object? obj) -> bool
+override SharedKernel.AI.Models.ModelOffer.GetHashCode() -> int
+override SharedKernel.AI.Models.ModelOffer.ToString() -> string!
+override SharedKernel.AI.Models.ModelProviderPreset.Equals(object? obj) -> bool
+override SharedKernel.AI.Models.ModelProviderPreset.GetHashCode() -> int
+override SharedKernel.AI.Models.ModelProviderPreset.ToString() -> string!
+override SharedKernel.AI.Models.ModelRejection.Equals(object? obj) -> bool
+override SharedKernel.AI.Models.ModelRejection.GetHashCode() -> int
+override SharedKernel.AI.Models.ModelRejection.ToString() -> string!
+override SharedKernel.AI.Models.ModelSetup.Equals(object? obj) -> bool
+override SharedKernel.AI.Models.ModelSetup.GetHashCode() -> int
+override SharedKernel.AI.Models.ModelSetup.ToString() -> string!
+static SharedKernel.AI.Models.ModelCandidate.operator !=(SharedKernel.AI.Models.ModelCandidate? left, SharedKernel.AI.Models.ModelCandidate? right) -> bool
+static SharedKernel.AI.Models.ModelCandidate.operator ==(SharedKernel.AI.Models.ModelCandidate? left, SharedKernel.AI.Models.ModelCandidate? right) -> bool
+static SharedKernel.AI.Models.ModelMode.operator !=(SharedKernel.AI.Models.ModelMode? left, SharedKernel.AI.Models.ModelMode? right) -> bool
+static SharedKernel.AI.Models.ModelMode.operator ==(SharedKernel.AI.Models.ModelMode? left, SharedKernel.AI.Models.ModelMode? right) -> bool
+static SharedKernel.AI.Models.ModelOffer.operator !=(SharedKernel.AI.Models.ModelOffer? left, SharedKernel.AI.Models.ModelOffer? right) -> bool
+static SharedKernel.AI.Models.ModelOffer.operator ==(SharedKernel.AI.Models.ModelOffer? left, SharedKernel.AI.Models.ModelOffer? right) -> bool
+static SharedKernel.AI.Models.ModelProvider.CreateHttpClient() -> System.Net.Http.HttpClient!
+static SharedKernel.AI.Models.ModelProviderPreset.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelProviderPreset!>!
+static SharedKernel.AI.Models.ModelProviderPreset.For(SharedKernel.AI.Models.ModelProviderKind kind) -> SharedKernel.AI.Models.ModelProviderPreset!
+static SharedKernel.AI.Models.ModelProviderPreset.operator !=(SharedKernel.AI.Models.ModelProviderPreset? left, SharedKernel.AI.Models.ModelProviderPreset? right) -> bool
+static SharedKernel.AI.Models.ModelProviderPreset.operator ==(SharedKernel.AI.Models.ModelProviderPreset? left, SharedKernel.AI.Models.ModelProviderPreset? right) -> bool
+static SharedKernel.AI.Models.ModelRejection.operator !=(SharedKernel.AI.Models.ModelRejection? left, SharedKernel.AI.Models.ModelRejection? right) -> bool
+static SharedKernel.AI.Models.ModelRejection.operator ==(SharedKernel.AI.Models.ModelRejection? left, SharedKernel.AI.Models.ModelRejection? right) -> bool
+static SharedKernel.AI.Models.ModelSetup.operator !=(SharedKernel.AI.Models.ModelSetup? left, SharedKernel.AI.Models.ModelSetup? right) -> bool
+static SharedKernel.AI.Models.ModelSetup.operator ==(SharedKernel.AI.Models.ModelSetup? left, SharedKernel.AI.Models.ModelSetup? right) -> bool
+SharedKernel.AI.Models.ModelRequestException.ModelRequestException() -> void
+SharedKernel.AI.Models.ModelRequestException.ModelRequestException(string! message) -> void
+SharedKernel.AI.Models.ModelRequestException.ModelRequestException(string! message, System.Exception! innerException) -> void
+SharedKernel.AI.Models.ModelRequestException.Problem.get -> SharedKernel.AI.Models.ModelProblem
+SharedKernel.AI.Models.ModelRequestException.Problem.init -> void
+SharedKernel.AI.Models.NoModelAvailableException.NoModelAvailableException() -> void
+SharedKernel.AI.Models.NoModelAvailableException.NoModelAvailableException(string! message) -> void
+SharedKernel.AI.Models.NoModelAvailableException.NoModelAvailableException(string! message, System.Exception! innerException) -> void
+SharedKernel.AI.Models.ModelOffer.ServersWithoutRetention.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Models.ModelOffer.ServersWithoutRetention.init -> void
+SharedKernel.AI.Models.ModelProvider.ProblemWith(SharedKernel.AI.Models.ModelOffer! model, SharedKernel.AI.Models.ModelMode! mode) -> SharedKernel.AI.Models.ModelProblem?
+SharedKernel.AI.Models.ModelProviderProblem.AccountInvalid = 6 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderProblem.AddressNotLocal = 3 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderProblem.KeyInvalid = 5 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderProblem.KeyMissing = 4 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderProblem.ModelsMissing = 7 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelProviderProblem.TimeoutInvalid = 8 -> SharedKernel.AI.Models.ModelProviderProblem
+SharedKernel.AI.Models.ModelRequestException.Cost.get -> decimal?
+SharedKernel.AI.Models.ModelSetup.Rejections.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Models.ModelRejection!>!
+SharedKernel.AI.Models.ModelSetup.Rejections.init -> void
