@@ -31,7 +31,6 @@
   {"symbol": "SharedKernel.Repositories.PublicationGuard", "metric": "coupling", "actual": 55},
   {"symbol": "SharedKernel.Repositories.RepositoryBaseline.Apply(string, bool, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 17},
   {"symbol": "SharedKernel.Repositories.RepositoryBaseline.Write(string, SharedKernel.Repositories.BaselineEntry[])", "metric": "cognitiveComplexity", "actual": 17},
-  {"symbol": "SharedKernel.Repositories.RepositoryLabelSync.Run(string, SharedKernel.Repositories.IRepositoryLabelStore, bool, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 17},
   {"symbol": "SharedKernel.Repositories.RepositoryScaffold.Run(string, string?, string, string, string?, System.Collections.Generic.IReadOnlyList<string>, SharedKernel.Repositories.RepositoryPolicySources?, string?, bool, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 48},
   {"symbol": "SharedKernel.Repositories.RepositoryScaffold.Run(string, string?, string, string, string?, System.Collections.Generic.IReadOnlyList<string>, SharedKernel.Repositories.RepositoryPolicySources?, string?, bool, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 46},
   {"symbol": "SharedKernel.Repositories.RepositoryScaffold", "metric": "coupling", "actual": 44},
