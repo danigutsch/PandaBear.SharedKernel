@@ -75,12 +75,19 @@ Chat models are asked through one router that checks the rules for cost and data
 fixed or HTTPS addresses, follow no redirects, and failures never repeat what a provider wrote. See the
 [AI models contract](../src/SharedKernel/SharedKernel.AI.Models/README.md).
 
+Agents reach files only through tools that follow no links and stay inside of the workspace, and run commands only in the sandbox.
+Known secret formats are removed from the record of a session, and traces carry no content. See the
+[AI agents contract](../src/SharedKernel/SharedKernel.AI.Agents/README.md).
+
 ## Supply chain
 
 Gitleaks `8.30.1` replaces the application's older `8.9.0` scanner. This executable upgrade is a
 supply-chain change; no new NuGet dependency is introduced. Its Linux X64 archive SHA-256 is
 committed beside the shared installer, checked against the upstream release assets on 2026-10-21.
 Review scanner updates and new transitive dependencies explicitly.
+
+`SharedKernel.AI.Agents` is the only package that uses `Microsoft.Agents.AI` `1.29.0` and `Microsoft.Extensions.AI` `11.1.0`, both MIT. They bring
+in further Microsoft packages for evaluation, vector data, compliance, tokenizers and file globbing, and `Google.Protobuf`.
 
 Consumers use immutable, hashed SharedKernel candidates. Keep application policy and compatibility
 evidence in the consuming repository and retain previous packages for rollback. Registry publication
