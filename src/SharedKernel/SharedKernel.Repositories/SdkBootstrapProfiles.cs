@@ -30,8 +30,10 @@ internal static class SdkBootstrapProfiles
         }
 
         check_installed() {
-            available=$("$1" --list-sdks) || return 1
-            printf '%s\n' "$available" | awk -v expected="$sdk" '$1 == expected { found = 1 } END { exit !found }'
+            available=$("$1" --list-sdks) || available=
+            match=$(printf '%s\n' "${available}" | awk -v expected="${sdk}" '$1 == expected { print "yes"; exit }')
+            installed=false
+            [ "${match}" != yes ] || installed=true
         }
 
         download() {
@@ -64,24 +66,29 @@ internal static class SdkBootstrapProfiles
                     ;;
                 *)
                     usage >&2
-                    fail "unknown option: $(printf '%s' "$1" | tr -d '[:cntrl:]')"
+                    option=$(printf '%s' "$1" | tr -d '[:cntrl:]')
+                    fail "unknown option: ${option}"
                     ;;
             esac
             shift
         done
 
         root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P) || fail 'could not find the repository root'
-        [ -n "$global_json" ] || global_json=$root/global.json
-        [ -f "$global_json" ] || fail "global.json not found: $global_json"
+        [ -n "${global_json}" ] || global_json=${root}/global.json
+        [ -f "${global_json}" ] || fail "global.json not found: ${global_json}"
         command -v jq >/dev/null 2>&1 || fail 'jq is required to read global.json'
-        sdk=$(jq -er '.sdk.version | strings | select(test("\\A[0-9]{1,2}\\.[0-9]{1,3}\\.[0-9]{1,4}(-[0-9A-Za-z]+(\\.[0-9A-Za-z]+)*)?\\z"))' "$global_json") ||
-            fail "$global_json must specify an exact SDK version"
-        if command -v dotnet >/dev/null 2>&1 && check_installed dotnet; then
-            printf 'SDK %s is already installed.\n' "$sdk"
+        sdk=$(jq -er '.sdk.version | strings | select(test("\\A[0-9]{1,2}\\.[0-9]{1,3}\\.[0-9]{1,4}(-[0-9A-Za-z]+(\\.[0-9A-Za-z]+)*)?\\z"))' "${global_json}") ||
+            fail "${global_json} must specify an exact SDK version"
+        installed=false
+        if command -v dotnet >/dev/null 2>&1; then
+            check_installed dotnet
+        fi
+        if [ "${installed}" = true ]; then
+            printf 'SDK %s is already installed.\n' "${sdk}"
             exit 0
         fi
-        if [ -n "$install_dir" ] && [ -f "$install_dir/sdk/$sdk/dotnet.dll" ]; then
-            printf 'SDK %s is already installed in %s.\n' "$sdk" "$install_dir"
+        if [ -n "${install_dir}" ] && [ -f "${install_dir}/sdk/${sdk}/dotnet.dll" ]; then
+            printf 'SDK %s is already installed in %s.\n' "${sdk}" "${install_dir}"
             exit 0
         fi
 
@@ -89,11 +96,14 @@ internal static class SdkBootstrapProfiles
         host_arch=$(uname -m)
         host=dotnet
         extension=tar.gz
-        case "$host_os" in
+        case "${host_os}" in
             Linux)
                 os=linux
                 libc=$(ldd --version 2>&1 || :)
-                case "$libc" in *musl*) os=linux-musl ;; esac
+                case "${libc}" in
+                    *musl*) os=linux-musl ;;
+                    *) ;;
+                esac
                 ;;
             Darwin) os=osx ;;
             MINGW* | MSYS* | CYGWIN*)
@@ -103,7 +113,7 @@ internal static class SdkBootstrapProfiles
                 ;;
             *) fail 'unsupported .NET SDK bootstrap operating system' ;;
         esac
-        case "$host_arch" in
+        case "${host_arch}" in
             x86_64 | amd64) architecture=x64 ;;
             i?86) architecture=x86 ;;
             aarch64 | arm64 | ARM64) architecture=arm64 ;;
@@ -111,88 +121,94 @@ internal static class SdkBootstrapProfiles
             *) fail 'unsupported .NET SDK bootstrap architecture' ;;
         esac
 
-        rid=$os-$architecture
-        parent=$root/bin/sharedkernel-dotnet/$sdk
-        target=$parent/$rid
-        if [ -z "$install_dir" ] && [ -x "$target/$host" ] && check_installed "$target/$host"; then
-            printf 'SDK %s is already installed at %s.\n' "$sdk" "$target"
+        rid=${os}-${architecture}
+        parent=${root}/bin/sharedkernel-dotnet/${sdk}
+        target=${parent}/${rid}
+        if [ -z "${install_dir}" ] && [ -x "${target}/${host}" ]; then
+            check_installed "${target}/${host}"
+        fi
+        if [ "${installed}" = true ]; then
+            printf 'SDK %s is already installed at %s.\n' "${sdk}" "${target}"
             exit 0
         fi
-        if [ "$install" != true ]; then
-            printf 'bootstrap-dotnet: SDK %s is required by %s but is not installed.\n' "$sdk" "$global_json" >&2
+        if [ "${install}" != true ]; then
+            printf 'bootstrap-dotnet: SDK %s is required by %s but is not installed.\n' "${sdk}" "${global_json}" >&2
             fail "To install it side by side without removing other SDKs, run again with --install."
         fi
 
         lock=
         scratch=
         cleanup() {
-            [ -z "$scratch" ] || rm -rf -- "$scratch"
-            [ -z "$lock" ] || rmdir -- "$lock"
+            [ -z "${scratch}" ] || rm -rf -- "${scratch}"
+            [ -z "${lock}" ] || rmdir -- "${lock}"
         }
         trap cleanup EXIT
         trap 'exit 1' HUP INT TERM
-        if [ -n "$install_dir" ]; then
-            mkdir -p -- "$install_dir"
+        if [ -n "${install_dir}" ]; then
+            mkdir -p -- "${install_dir}"
             scratch=$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-dotnet.XXXXXXXX") || fail 'could not stage the SDK download'
         else
-            mkdir -p -- "$parent"
-            mkdir -- "$target.lock" || fail 'could not reserve the SDK installation directory'
-            lock=$target.lock
-            if [ -e "$target" ] || [ -L "$target" ]; then
+            mkdir -p -- "${parent}"
+            mkdir -- "${target}.lock" || fail 'could not reserve the SDK installation directory'
+            lock=${target}.lock
+            if [ -e "${target}" ] || [ -L "${target}" ]; then
                 fail 'the existing SDK installation directory is occupied'
             fi
-            scratch=$(mktemp -d "$parent/.sdk.XXXXXXXX") || fail 'could not stage the SDK download'
+            scratch=$(mktemp -d "${parent}/.sdk.XXXXXXXX") || fail 'could not stage the SDK download'
         fi
 
         base=https://builds.dotnet.microsoft.com/dotnet
-        channel=$(printf '%s\n' "$sdk" | cut -d. -f1,2)
-        metadata=$scratch/releases.json
-        download "$base/release-metadata/$channel/releases.json" "$metadata" 60 16777216
-        asset=$(jq -ec --arg version "$sdk" --arg rid "$rid" --arg name "dotnet-sdk-$rid.$extension" '
+        channel=$(printf '%s\n' "${sdk}" | cut -d. -f1,2)
+        metadata=${scratch}/releases.json
+        download "${base}/release-metadata/${channel}/releases.json" "${metadata}" 60 16777216
+        asset=$(jq -ec --arg version "${sdk}" --arg rid "${rid}" --arg name "dotnet-sdk-${rid}.${extension}" '
             [.releases[] | (.sdks[]?, .sdk?) | select(.version == $version) | .files[]?
                 | select(.rid == $rid and .name == $name) | {url, hash}]
             | unique | if length == 1 then .[0] else empty end
-            ' "$metadata") || fail "official release metadata has no unique $sdk SDK archive for $rid"
-        url=$(printf '%s\n' "$asset" | jq -er '.url | strings') || fail 'release metadata has no SDK download URL'
-        expected_url=$base/Sdk/$sdk/dotnet-sdk-$sdk-$rid.$extension
-        [ "$url" = "$expected_url" ] || fail 'Unexpected SDK download URL'
-        expected_hash=$(printf '%s\n' "$asset" | jq -er '.hash | strings | select(test("\\A[0-9a-fA-F]{128}\\z")) | ascii_downcase') ||
+            ' "${metadata}") || fail "official release metadata has no unique ${sdk} SDK archive for ${rid}"
+        url=$(printf '%s\n' "${asset}" | jq -er '.url | strings') || fail 'release metadata has no SDK download URL'
+        expected_url=${base}/Sdk/${sdk}/dotnet-sdk-${sdk}-${rid}.${extension}
+        [ "${url}" = "${expected_url}" ] || fail 'Unexpected SDK download URL'
+        expected_hash=$(printf '%s\n' "${asset}" | jq -er '.hash | strings | select(test("\\A[0-9a-fA-F]{128}\\z")) | ascii_downcase') ||
             fail 'release metadata has no valid SHA-512 checksum'
 
-        archive=$scratch/sdk.$extension
-        download "$url" "$archive" 1200 2147483648
+        archive=${scratch}/sdk.${extension}
+        download "${url}" "${archive}" 1200 2147483648
         if command -v sha512sum >/dev/null 2>&1; then
-            hash_line=$(sha512sum < "$archive") || fail 'could not hash the SDK archive'
+            hash_line=$(sha512sum < "${archive}") || fail 'could not hash the SDK archive'
         elif command -v shasum >/dev/null 2>&1; then
-            hash_line=$(shasum -a 512 < "$archive") || fail 'could not hash the SDK archive'
+            hash_line=$(shasum -a 512 < "${archive}") || fail 'could not hash the SDK archive'
         else
             fail 'SHA-512 verification requires sha512sum or shasum'
         fi
-        actual_hash=$(printf '%s\n' "$hash_line" | awk '{ print $1 }')
-        [ "$actual_hash" = "$expected_hash" ] || fail "SHA-512 verification failed for .NET SDK $sdk"
+        actual_hash=$(printf '%s\n' "${hash_line}" | awk '{ print $1 }')
+        [ "${actual_hash}" = "${expected_hash}" ] || fail "SHA-512 verification failed for .NET SDK ${sdk}"
 
-        payload=$scratch/extracted
-        mkdir -- "$payload"
-        case "$extension" in
-            tar.gz) tar --extract --gzip --file "$archive" --directory "$payload" || fail 'Failed to extract the verified .NET SDK archive' ;;
-            zip) unzip -q "$archive" -d "$payload" || fail 'Failed to extract the verified .NET SDK archive' ;;
+        payload=${scratch}/extracted
+        mkdir -- "${payload}"
+        case "${extension}" in
+            tar.gz) tar --extract --gzip --file "${archive}" --directory "${payload}" || fail 'Failed to extract the verified .NET SDK archive' ;;
+            zip) unzip -q "${archive}" -d "${payload}" || fail 'Failed to extract the verified .NET SDK archive' ;;
+            *) fail 'unsupported .NET SDK archive type' ;;
         esac
-        if [ ! -f "$payload/sdk/$sdk/dotnet.dll" ] || [ ! -x "$payload/$host" ] || ! check_installed "$payload/$host"; then
-            fail "the verified archive does not contain .NET SDK $sdk"
+        installed=false
+        if [ -f "${payload}/sdk/${sdk}/dotnet.dll" ] && [ -x "${payload}/${host}" ]; then
+            check_installed "${payload}/${host}"
         fi
+        [ "${installed}" = true ] || fail "the verified archive does not contain .NET SDK ${sdk}"
 
-        if [ -z "$install_dir" ]; then
-            mv -- "$payload" "$target"
-            printf 'Installed SDK %s at %s.\n' "$sdk" "$target"
+        if [ -z "${install_dir}" ]; then
+            mv -- "${payload}" "${target}"
+            printf 'Installed SDK %s at %s.\n' "${sdk}" "${target}"
             exit 0
         fi
         if cp --help 2>&1 | grep -Fq -- '--update[='; then
-            cp -R --update=none "$payload/." "$install_dir/"
+            cp -R --update=none "${payload}/." "${install_dir}/"
         else
-            cp -R -n "$payload/." "$install_dir/"
+            cp -R -n "${payload}/." "${install_dir}/"
         fi
-        [ -f "$install_dir/sdk/$sdk/dotnet.dll" ] || fail "failed to install .NET SDK $sdk"
-        printf 'Installed SDK %s side by side in %s.\n' "$sdk" "$install_dir"
+        [ -f "${install_dir}/sdk/${sdk}/dotnet.dll" ] || fail "failed to install .NET SDK ${sdk}"
+        printf 'Installed SDK %s side by side in %s.\n' "${sdk}" "${install_dir}"
         """;
 
     /// <summary>The PowerShell script written as <c>scripts/bootstrap-dotnet.ps1</c>.</summary>
