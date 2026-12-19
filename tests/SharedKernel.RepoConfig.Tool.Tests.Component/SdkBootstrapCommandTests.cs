@@ -8,8 +8,8 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 public sealed class SdkBootstrapCommandTests
 {
     [Theory]
-    [InlineData(true, 0, "is installed")]
-    [InlineData(false, 1, "use --install")]
+    [InlineData(true, 0, "is already installed")]
+    [InlineData(false, 1, "run again with --install")]
     public async Task Default_mode_verifies_the_pinned_version_without_downloading(bool sdkInstalled, int expectedExitCode, string expected)
     {
         // Arrange
@@ -82,7 +82,7 @@ public sealed class SdkBootstrapCommandTests
         // Assert
         creation.ExitCode.ShouldBe(0, creation.Error);
         result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("SHA-512 checksum mismatch", StringComparison.Ordinal);
+        result.Error.ShouldContain("SHA-512 verification failed", StringComparison.Ordinal);
         workspace.FileExists("metadata-requested").ShouldBeTrue();
         workspace.FileExists("archive-requested").ShouldBeTrue();
         workspace.FileExists("extraction-attempted").ShouldBeFalse();
@@ -139,5 +139,39 @@ public sealed class SdkBootstrapCommandTests
         verification.ExitCode.ShouldBe(0, verification.Error);
         workspace.FileExists("archive-requested").ShouldBeFalse();
         baseline.ExitCode.ShouldBe(0, baseline.Error);
+        workspace.FileExists("scripts/bootstrap-dotnet.ps1").ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task An_application_repository_adopts_both_bootstrap_scripts_through_baseline_profiles_and_sees_drift()
+    {
+        // Arrange
+        const string configuration = """
+            {
+              "version": 1,
+              "baseline": {
+                "repositoryName": "application",
+                "files": [
+                  { "path": "scripts/ensure-dotnet-sdk.sh", "profile": "sdk-bootstrap" },
+                  { "path": "scripts/ensure-dotnet-sdk.ps1", "profile": "sdk-bootstrap-powershell" }
+                ]
+              }
+            }
+            """;
+        using var workspace = BaselineTestOperations.CreateWorkspace(configuration);
+
+        // Act
+        var applied = await BaselineTestOperations.Run(workspace, "apply", force: true);
+        var current = await BaselineTestOperations.Run(workspace, "verify");
+        workspace.WriteFile("scripts/ensure-dotnet-sdk.sh", workspace.ReadFile("scripts/ensure-dotnet-sdk.sh") + "echo tampered\n");
+        var drifted = await BaselineTestOperations.Run(workspace, "verify");
+
+        // Assert
+        applied.ExitCode.ShouldBe(0, applied.Error);
+        workspace.ReadFile("scripts/ensure-dotnet-sdk.sh").ShouldContain("--install-dir PATH", StringComparison.Ordinal);
+        workspace.ReadFile("scripts/ensure-dotnet-sdk.ps1").ShouldContain("-InstallDir PATH", StringComparison.Ordinal);
+        current.ExitCode.ShouldBe(0, current.Error);
+        drifted.ExitCode.ShouldBe(1);
+        drifted.Error.ShouldContain("ensure-dotnet-sdk.sh", StringComparison.Ordinal);
     }
 }
