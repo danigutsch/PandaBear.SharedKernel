@@ -142,6 +142,7 @@
     {"path":"src/SharedKernel/SharedKernel.Results/SharedKernel.Results.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Review/SharedKernel.Review.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Sandbox.ClaudeCode/SharedKernel.Sandbox.ClaudeCode.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Sandbox.Containers/SharedKernel.Sandbox.Containers.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit","Integration"]},
     {"path":"src/SharedKernel/SharedKernel.Sandbox/SharedKernel.Sandbox.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Scheduling.Npgsql/SharedKernel.Scheduling.Npgsql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Scheduling/SharedKernel.Scheduling.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -1076,6 +1077,20 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Sandbox.ClaudeCode/SharedKernel.Sandbox.ClaudeCode.csproj","type":"Unit","dependency":"in-process","capabilities":["ClaudeCodeSettingsDocument","ClaudeCodeSettingsFile"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Sandbox.Containers.Tests.Integration/SharedKernel.Sandbox.Containers.Tests.Integration.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Sandbox.Containers/SharedKernel.Sandbox.Containers.csproj","type":"Integration","dependency":"rootless-podman","capabilities":["PodmanSandbox"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Sandbox.Containers.Tests.Unit/SharedKernel.Sandbox.Containers.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Sandbox.Containers/SharedKernel.Sandbox.Containers.csproj","type":"Unit","dependency":"in-process","capabilities":["PodmanArguments","KeptOutput"],"lane":"library"}
       ]
     },
     {

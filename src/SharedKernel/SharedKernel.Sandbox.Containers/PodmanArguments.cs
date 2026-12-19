@@ -1,0 +1,87 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using SharedKernel.DevContainers;
+
+namespace SharedKernel.Sandbox.Containers;
+
+/// <summary>Checks a command and builds the Podman arguments that run it.</summary>
+internal static partial class PodmanArguments
+{
+    /// <summary>The label of every container of the sandbox.</summary>
+    internal const string Label = "sharedkernel.sandbox";
+
+    /// <summary>The name of the machine that a command sees.</summary>
+    internal const string HostName = "sandbox";
+
+    private const int MostOutput = 16 * 1024 * 1024;
+    private const string HomeDirectory = "/home/agent";
+    private const string HomeVariable = "HOME";
+
+    // Podman ends the container itself when the process that started it is gone and nobody else can.
+    private static readonly TimeSpan OrphanTime = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan MostTime = TimeSpan.FromDays(1);
+
+    /// <summary>Returns the arguments that run a command in a new container.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="name">The name of the container.</param>
+    /// <param name="hosts">The hosts file of the container.</param>
+    /// <returns>The arguments, without the program.</returns>
+    /// <exception cref="ArgumentException">The command is not valid.</exception>
+    internal static IReadOnlyList<string> Run(SandboxCommand command, string name, string hosts)
+    {
+        Check(command);
+        var (network, home) = command.Access switch
+        {
+            SandboxAccess.Isolated => ("none", "O"),
+
+            // Named, because the settings of the machine can make the network of the host the default. The gateway must not lead to its loopback.
+            SandboxAccess.Setup => ("pasta:--no-map-gw", "rw"),
+            _ => throw new ArgumentException("The access is unknown.", nameof(command)),
+        };
+        var limits = command.Limits;
+        return
+        [
+            "--remote=false", "run", "--init", $"--name={name}", $"--label={Label}", "--pull=never", "--log-driver=none",
+            "--read-only", "--read-only-tmpfs=false", "--tmpfs=/tmp:rw,nosuid,nodev,mode=1777", "--image-volume=ignore",
+            "--cap-drop=all", "--security-opt=no-new-privileges", "--userns=keep-id:uid=1000,gid=1000", "--user=1000:1000", "--http-proxy=false",
+            "--no-hosts", $"--volume={hosts}:/etc/hosts:ro", $"--hostname={HostName}",
+            Number("--memory", limits.Memory), Number("--memory-swap", limits.Memory), Number("--pids-limit", limits.Processes),
+            Number("--timeout", (long)Math.Ceiling((limits.Time + OrphanTime).TotalSeconds)),
+            $"--network={network}", $"--volume={command.Workspace}:/workspace:rw", "--workdir=/workspace", $"--volume={command.Home}:{HomeDirectory}:{home}",
+            $"--env={HomeVariable}={HomeDirectory}", .. command.Variables.Select(static variable => $"--env={variable.Key}={variable.Value}"),
+            "--entrypoint=", command.Image, .. command.Arguments,
+        ];
+    }
+
+    /// <summary>Checks that an image is pinned by a digest.</summary>
+    /// <exception cref="ArgumentException">It is not.</exception>
+    internal static void CheckImage(string image) =>
+        Require(DevcontainerImageConfiguration.IsDigestPinned(image), "The image must be pinned by a SHA-256 digest.", nameof(image));
+
+    private static void Check(SandboxCommand command)
+    {
+        CheckImage(command.Image);
+        Require(command.Arguments.Count > 0 && !string.IsNullOrWhiteSpace(command.Arguments[0]), "The command needs a program.", nameof(command));
+        Require(!command.Arguments.Concat(command.Variables.Values).Any(static text => text.Contains('\0', StringComparison.Ordinal)), "Arguments and variables must not have null characters.", nameof(command));
+        Require(command.Variables.Keys.All(static name => VariableName().IsMatch(name) && name != HomeVariable), $"A variable needs a plain name, and {HomeVariable} cannot be set.", nameof(command));
+        Require(IsPlainDirectory(command.Workspace) && IsPlainDirectory(command.Home), "The workspace and the home directory must be absolute paths below the root, without '..', ':', '\\' or control characters.", nameof(command));
+        var limits = command.Limits;
+        Require(limits is { Memory: > 0, Processes: > 0, Output: > 0 and <= MostOutput } && limits.Time > TimeSpan.Zero && limits.Time <= MostTime, "Every limit must be positive, the time at most a day, and the output at most 16 MiB.", nameof(command));
+    }
+
+    private static bool IsPlainDirectory(string path) =>
+        path is ['/', ..] && path.Trim('/').Length > 0 && !path.Split('/').Contains("..") && !path.Any(static character => character is ':' or '\\' || char.IsControl(character));
+
+    private static string Number(string option, long value) => string.Create(CultureInfo.InvariantCulture, $"{option}={value}");
+
+    private static void Require(bool isValid, string problem, string parameter)
+    {
+        if (!isValid)
+        {
+            throw new ArgumentException(problem, parameter);
+        }
+    }
+
+    [GeneratedRegex(@"\A[A-Za-z_][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex VariableName();
+}

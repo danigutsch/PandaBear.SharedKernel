@@ -35,6 +35,10 @@ recovery fence, the event contract, the management client and the conditional en
 
 `SharedKernel.AI.Models.Tests.Unit` checks requests, answers, provider lists, rules and routing against recorded answers. It contacts no provider.
 
+`SharedKernel.Sandbox.Containers.Tests.Unit` checks the Podman options a command leads to and the commands that are refused.
+`SharedKernel.Sandbox.Containers.Tests.Integration` runs commands in real rootless Podman containers and checks what they cannot reach. A
+scripted stand-in covers an engine that fails. CI requires Podman, so there the tests fail instead of skipping.
+
 `SharedKernel.ContentRights.Tests.Unit` verifies licence declarations, attribution validation and conversion of
 reviewed image credits in process. The SEO and Blazor Site suites exercise their metadata and UI projections.
 

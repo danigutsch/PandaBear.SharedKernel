@@ -185,6 +185,8 @@
   <Project Path="tests/SharedKernel.InputNormalization.Tests.Unit/SharedKernel.InputNormalization.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.K6.Tool.Tests.Component/SharedKernel.K6.Tool.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.Sandbox.Tool.Tests.Component/SharedKernel.Sandbox.Tool.Tests.Component.csproj" />
+  <Project Path="tests/SharedKernel.Sandbox.Containers.Tests.Integration/SharedKernel.Sandbox.Containers.Tests.Integration.csproj" />
+  <Project Path="tests/SharedKernel.Sandbox.Containers.Tests.Unit/SharedKernel.Sandbox.Containers.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Sandbox.Tests.Unit/SharedKernel.Sandbox.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Sandbox.ClaudeCode.Tests.Unit/SharedKernel.Sandbox.ClaudeCode.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Packages.Tool.Tests.Component/SharedKernel.Packages.Tool.Tests.Component.csproj" />
@@ -250,6 +252,7 @@
   <Project Path="tools/SharedKernel.Sandbox.Tool/SharedKernel.Sandbox.Tool.csproj" />
   <Project Path="tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.PlaywrightMcp/SharedKernel.PlaywrightMcp.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Sandbox.Containers/SharedKernel.Sandbox.Containers.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Sandbox/SharedKernel.Sandbox.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Sandbox.ClaudeCode/SharedKernel.Sandbox.ClaudeCode.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj" />
