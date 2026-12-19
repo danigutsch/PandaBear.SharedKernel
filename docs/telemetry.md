@@ -261,6 +261,7 @@ below for every event.
 | `SharedKernel.Blazor` | 7000-7099 |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9000-9099 |
 | `SharedKernel.Aspire.Hosting.Umami` | 9100-9199 |
+| `SharedKernel.Aspire.Hosting.Forgejo` | 9200-9299 |
 
 The block 4100-4199 and the IDs 4002 and 4003 stay unassigned: published previews used 4101 and 4002 for `AuthenticationEvent`, which
 is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing one of them would give it two meanings in stored logs.
@@ -313,6 +314,10 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.Aspire.Hosting.Umami` | 9105 | `WebsiteSetupFailed` | Error | `Step`, `Reason` |
 | `SharedKernel.Aspire.Hosting.Umami` | 9106 | `AdminPasswordRefused` | Error | none |
 | `SharedKernel.Aspire.Hosting.Umami` | 9107 | `WebsiteSetupFailedUnexpectedly` | Error | `ErrorType` |
+| `SharedKernel.Aspire.Hosting.Forgejo` | 9201 | `RepositoryCreated` | Information | `Owner`, `Repository`, `Files`, `Issues` |
+| `SharedKernel.Aspire.Hosting.Forgejo` | 9202 | `RepositoryKept` | Information | `Owner`, `Repository` |
+| `SharedKernel.Aspire.Hosting.Forgejo` | 9203 | `RepositorySetupRefused` | Error | `Request`, `Reason` |
+| `SharedKernel.Aspire.Hosting.Forgejo` | 9204 | `RepositorySetupFailed` | Error | `ErrorType` |
 
 ## Dashboards
 
