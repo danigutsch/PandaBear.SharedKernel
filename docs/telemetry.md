@@ -318,6 +318,7 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.Aspire.Hosting.Forgejo` | 9202 | `RepositoryKept` | Information | `Owner`, `Repository` |
 | `SharedKernel.Aspire.Hosting.Forgejo` | 9203 | `RepositorySetupRefused` | Error | `Request`, `Reason` |
 | `SharedKernel.Aspire.Hosting.Forgejo` | 9204 | `RepositorySetupFailed` | Error | `ErrorType` |
+| `SharedKernel.Aspire.Hosting.Forgejo` | 9205 | `WebhookReady` | Information | `Owner`, `Repository`, `Receiver` |
 
 ## Dashboards
 
