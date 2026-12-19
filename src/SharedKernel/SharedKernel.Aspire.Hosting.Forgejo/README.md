@@ -47,6 +47,21 @@ A repository that has a commit is left alone, so a kept server keeps your change
 
 A publish creates no account and no repository, and has no token: add the reference in run mode only.
 
+## Webhooks
+
+Send the events of a seeded repository to another resource, also when it runs outside a container:
+
+```csharp
+var secret = builder.AddParameter("webhook-secret", secret: true);
+sample.WithWebhook(worker.GetEndpoint("https"), "/webhooks/sample", secret, "issues_only", "issue_label");
+```
+
+Forgejo signs each delivery with the secret in `X-Hub-Signature-256`. The event `issues` covers everything about issues, comments included; `issues_only` leaves out comments, labels, assignments and milestones. The server checks the certificate of the receiver, and trusts the development certificate.
+
+The repository is running once its webhooks are set up. Each start replaces the webhook with the same path, because addresses and secrets change between runs. Forgejo refuses private addresses unless they are listed, so this sets `FORGEJO__webhook__ALLOWED_HOST_LIST` to the hosts of the receivers, on any port. Add your own hosts with a later `WithEnvironment`, which has to repeat them. A publish has no webhooks.
+
+Forgejo does not repeat a failed delivery. A receiver that must not miss a change also has to look for changes itself.
+
 ## Storage
 
 Persist `/var/lib/gitea` for repositories and local application data and `/etc/gitea` for instance configuration. Treat the configuration as secret. Recover both together with the corresponding PostgreSQL database. The integration suite stops the writer, takes a logical PostgreSQL dump and a filesystem archive, restores into fresh storage, and retrieves the original private Git blob through a second instance's API.

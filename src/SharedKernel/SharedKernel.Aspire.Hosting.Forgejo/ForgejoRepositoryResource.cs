@@ -37,6 +37,9 @@ public sealed class ForgejoRepositoryResource : Resource, IResourceWithConnectio
     /// <summary>Gets the issues that the repository starts with.</summary>
     internal List<ForgejoSeedIssue> Issues { get; } = [];
 
+    /// <summary>Gets the webhooks.</summary>
+    internal List<ForgejoWebhook> Webhooks { get; } = [];
+
     /// <summary>Gets the access token.</summary>
     internal ForgejoAccessToken Token { get; }
 }

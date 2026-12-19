@@ -87,6 +87,30 @@ internal sealed class ForgejoSeedingClient(HttpClient client, Uri server, string
         }
     }
 
+    /// <summary>Creates a webhook in place of those with the same path. Forgejo ignores a new secret when a webhook is edited.</summary>
+    /// <exception cref="ForgejoSeedingException">The server refused a request.</exception>
+    internal async Task ReplaceWebhook(Uri address, string secret, IReadOnlyList<string> events, CancellationToken ct)
+    {
+        var path = _repository + "/hooks";
+        var existing = await Send(HttpMethod.Get, path + "?limit=50", null, ct).ConfigureAwait(false);
+        foreach (var hook in existing?.AsArray() ?? [])
+        {
+            if (Uri.TryCreate((string?)hook!["config"]?["url"], UriKind.Absolute, out var known) && known.AbsolutePath == address.AbsolutePath)
+            {
+                await Send(HttpMethod.Delete, FormattableString.Invariant($"{path}/{(long)hook["id"]!}"), null, ct).ConfigureAwait(false);
+            }
+        }
+
+        var request = new JsonObject
+        {
+            ["type"] = "forgejo",
+            ["active"] = true,
+            ["events"] = new JsonArray([.. events.Select(static name => JsonValue.Create(name))]),
+            ["config"] = new JsonObject { ["url"] = address.AbsoluteUri, ["content_type"] = "json", ["secret"] = secret },
+        };
+        await Send(HttpMethod.Post, path, request, ct).ConfigureAwait(false);
+    }
+
     private async Task<long> Open(ForgejoSeedIssue issue, CancellationToken ct)
     {
         var author = issue.Author ?? owner;

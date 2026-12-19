@@ -68,6 +68,14 @@ internal sealed class ForgejoSeeder(ResourceNotificationService notifications, R
                 ForgejoSeedingLog.Kept(logger, repository.Owner, repository.Name);
             }
 
+            foreach (var webhook in repository.Webhooks)
+            {
+                var address = await webhook.Endpoint.GetValueAsync(timeout.Token).ConfigureAwait(false);
+                var secret = await webhook.Secret.GetValueAsync(timeout.Token).ConfigureAwait(false);
+                await client.ReplaceWebhook(new Uri(new Uri(address!, UriKind.Absolute), webhook.Path), secret!, webhook.Events, timeout.Token).ConfigureAwait(false);
+                ForgejoSeedingLog.WebhookReady(logger, repository.Owner, repository.Name, webhook.Endpoint.Resource.Name);
+            }
+
             if (repository.Token.Current is not { } token || !await client.Accepts(token, timeout.Token).ConfigureAwait(false))
             {
                 repository.Token.Issue(await client.IssueToken(timeout.Token).ConfigureAwait(false));

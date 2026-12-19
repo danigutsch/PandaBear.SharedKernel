@@ -15,6 +15,9 @@ public sealed class ForgejoResource([ResourceName] string name, PostgresDatabase
     /// <summary>Gets the password of the administrator account, or <see langword="null"/>.</summary>
     public ParameterResource? AdministratorPassword { get; internal set; }
 
+    /// <summary>Gets the endpoints that receive webhooks; the server may call their hosts.</summary>
+    internal List<EndpointReference> WebhookReceivers { get; } = [];
+
     private EndpointReference? _httpEndpoint;
 
     /// <summary>Gets the HTTP endpoint serving the UI, Git and the Forgejo API.</summary>

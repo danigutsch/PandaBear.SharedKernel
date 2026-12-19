@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -30,6 +31,9 @@ internal sealed class FakeForgejo : HttpMessageHandler
 
     /// <summary>Gets the names of the labels, in the order of their ids.</summary>
     internal List<string> Labels { get; } = [];
+
+    /// <summary>Gets the address and secret of each webhook by its id.</summary>
+    internal Dictionary<int, (string Address, string Secret)> Webhooks { get; } = [];
 
     /// <summary>Gets the largest number of requests that were in progress at the same time.</summary>
     internal int MostRequestsAtOnce { get; private set; }
@@ -89,6 +93,19 @@ internal sealed class FakeForgejo : HttpMessageHandler
             case var _ when entry.StartsWith("POST /repos/owner/sample/issues as ", StringComparison.Ordinal):
                 Issues.Add(Read(body, "title"));
                 return Answer(HttpStatusCode.Created, JsonSerializer.Serialize(new { number = Issues.Count }));
+            case "GET /repos/owner/sample/hooks":
+                return Answer(HttpStatusCode.OK, JsonSerializer.Serialize(Webhooks.Select(static hook => new { id = hook.Key, config = new { url = hook.Value.Address } })));
+            case "POST /repos/owner/sample/hooks":
+                using (var hook = JsonDocument.Parse(body))
+                {
+                    var config = hook.RootElement.GetProperty("config");
+                    Webhooks.Add(Webhooks.Keys.Append(0).Max() + 1, (config.GetProperty("url").GetString()!, config.GetProperty("secret").GetString()!));
+                }
+
+                return Answer(HttpStatusCode.Created, "{}");
+            case var _ when entry.StartsWith("DELETE /repos/owner/sample/hooks/", StringComparison.Ordinal):
+                Webhooks.Remove(int.Parse(entry.AsSpan("DELETE /repos/owner/sample/hooks/".Length), CultureInfo.InvariantCulture));
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
             case var _ when entry.StartsWith("GET ", StringComparison.Ordinal) || entry.StartsWith("DELETE ", StringComparison.Ordinal):
                 return Answer(HttpStatusCode.NotFound, "{}");
             default:
