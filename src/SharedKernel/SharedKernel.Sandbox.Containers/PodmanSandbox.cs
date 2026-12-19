@@ -86,9 +86,12 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
     private async Task CheckEnd(string name, SandboxResult result, CancellationToken cancellationToken)
     {
         var state = await Execute(QueryTime, ["--remote=false", "inspect", "--type=container", "--format={{.State.Status}} {{.State.ExitCode}}", name], cancellationToken).ConfigureAwait(false);
-        if (state.ExitCode != 0 || state.StandardOutput.Trim() != string.Create(CultureInfo.InvariantCulture, $"exited {result.ExitCode}"))
+        var end = state.StandardOutput.Trim();
+
+        // A container is "stopped" between its end and the cleanup, and "exited" afterwards.
+        if (state.ExitCode != 0 || (end != string.Create(CultureInfo.InvariantCulture, $"exited {result.ExitCode}") && end != string.Create(CultureInfo.InvariantCulture, $"stopped {result.ExitCode}")))
         {
-            throw new InvalidOperationException($"Podman did not run the command to its end (exit code {result.ExitCode}, container '{state.StandardOutput.Trim()}'): {result.Error.Text.Trim()}");
+            throw new InvalidOperationException($"Podman did not run the command to its end (exit code {result.ExitCode}, container '{end}'): {result.Error.Text.Trim()}");
         }
     }
 
