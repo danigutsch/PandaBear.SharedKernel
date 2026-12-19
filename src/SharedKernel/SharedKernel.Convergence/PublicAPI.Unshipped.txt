@@ -1,0 +1,50 @@
+#nullable enable
+SharedKernel.Convergence.ChangeExecution
+SharedKernel.Convergence.ChangeExecution.Description.get -> string!
+SharedKernel.Convergence.ChangeExecution.Detail.get -> string?
+SharedKernel.Convergence.ChangeExecution.Outcome.get -> SharedKernel.Convergence.ChangeOutcome
+SharedKernel.Convergence.ChangeExecution.Privilege.get -> SharedKernel.Convergence.ChangePrivilege
+SharedKernel.Convergence.ChangeExecution.StepName.get -> string!
+SharedKernel.Convergence.ChangeOutcome
+SharedKernel.Convergence.ChangeOutcome.Applied = 0 -> SharedKernel.Convergence.ChangeOutcome
+SharedKernel.Convergence.ChangeOutcome.ElevationDenied = 3 -> SharedKernel.Convergence.ChangeOutcome
+SharedKernel.Convergence.ChangeOutcome.Failed = 1 -> SharedKernel.Convergence.ChangeOutcome
+SharedKernel.Convergence.ChangeOutcome.Unsupported = 2 -> SharedKernel.Convergence.ChangeOutcome
+SharedKernel.Convergence.ChangePrivilege
+SharedKernel.Convergence.ChangePrivilege.Elevated = 1 -> SharedKernel.Convergence.ChangePrivilege
+SharedKernel.Convergence.ChangePrivilege.Unprivileged = 0 -> SharedKernel.Convergence.ChangePrivilege
+SharedKernel.Convergence.ChangePrivilege.Unsupported = 2 -> SharedKernel.Convergence.ChangePrivilege
+SharedKernel.Convergence.ConvergenceReport
+SharedKernel.Convergence.ConvergenceReport.ApplyRequested.get -> bool
+SharedKernel.Convergence.ConvergenceReport.IsBlocked.get -> bool
+SharedKernel.Convergence.ConvergenceReport.IsComplete.get -> bool
+SharedKernel.Convergence.ConvergenceReport.PlannedCount.get -> int
+SharedKernel.Convergence.ConvergenceReport.Steps.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.StepReport!>!
+SharedKernel.Convergence.ConvergenceRun
+SharedKernel.Convergence.ConvergenceRun.ConvergenceRun(System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.IConvergenceStep!>! steps) -> void
+SharedKernel.Convergence.ConvergenceRun.Run(bool apply = false, System.Func<string!, SharedKernel.Convergence.PlannedChange!, bool>? authorizeElevation = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Convergence.ConvergenceReport!>!
+SharedKernel.Convergence.ConvergenceStep
+SharedKernel.Convergence.IConvergenceStep
+SharedKernel.Convergence.IConvergenceStep.Name.get -> string!
+SharedKernel.Convergence.IConvergenceStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Convergence.ObservationKind
+SharedKernel.Convergence.ObservationKind.Blocked = 2 -> SharedKernel.Convergence.ObservationKind
+SharedKernel.Convergence.ObservationKind.Changes = 1 -> SharedKernel.Convergence.ObservationKind
+SharedKernel.Convergence.ObservationKind.Satisfied = 0 -> SharedKernel.Convergence.ObservationKind
+SharedKernel.Convergence.PlannedChange
+SharedKernel.Convergence.PlannedChange.Description.get -> string!
+SharedKernel.Convergence.PlannedChange.PlannedChange(string! description, SharedKernel.Convergence.ChangePrivilege privilege, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Results.Result>!>! apply) -> void
+SharedKernel.Convergence.PlannedChange.Privilege.get -> SharedKernel.Convergence.ChangePrivilege
+SharedKernel.Convergence.StepObservation
+SharedKernel.Convergence.StepObservation.Kind.get -> SharedKernel.Convergence.ObservationKind
+SharedKernel.Convergence.StepObservation.PlannedChanges.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.PlannedChange!>!
+SharedKernel.Convergence.StepObservation.Reason.get -> string?
+SharedKernel.Convergence.StepReport
+SharedKernel.Convergence.StepReport.Executions.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.ChangeExecution!>!
+SharedKernel.Convergence.StepReport.Name.get -> string!
+SharedKernel.Convergence.StepReport.Observed.get -> SharedKernel.Convergence.StepObservation!
+SharedKernel.Convergence.StepReport.Remaining.get -> SharedKernel.Convergence.StepObservation?
+static SharedKernel.Convergence.ConvergenceStep.From(string! name, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!>! observe) -> SharedKernel.Convergence.IConvergenceStep!
+static SharedKernel.Convergence.StepObservation.Blocked(string! reason) -> SharedKernel.Convergence.StepObservation!
+static SharedKernel.Convergence.StepObservation.Changes(System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.PlannedChange!>! changes) -> SharedKernel.Convergence.StepObservation!
+static SharedKernel.Convergence.StepObservation.Satisfied() -> SharedKernel.Convergence.StepObservation!

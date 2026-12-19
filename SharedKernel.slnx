@@ -314,6 +314,8 @@
   <Project Path="tests/SharedKernel.DevContainers.Tests.Unit/SharedKernel.DevContainers.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Tabular/SharedKernel.Tabular.csproj" />
   <Project Path="tests/SharedKernel.Tabular.Tests.Unit/SharedKernel.Tabular.Tests.Unit.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Convergence/SharedKernel.Convergence.csproj" />
+  <Project Path="tests/SharedKernel.Convergence.Tests.Unit/SharedKernel.Convergence.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj" />
   <Project Path="tests/SharedKernel.Packages.Tests.Unit/SharedKernel.Packages.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Encodings/SharedKernel.Encodings.csproj" />
