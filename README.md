@@ -45,6 +45,7 @@ Each package has its own README with requirements and examples.
 | Keep secrets in git as age and SOPS files | [Secrets](src/SharedKernel/SharedKernel.Secrets/README.md) · [age](src/SharedKernel/SharedKernel.Secrets.Age/README.md) · [sops](src/SharedKernel/SharedKernel.Secrets.Sops/README.md) |
 | Automate documentation, package maintenance, and CI validation | [Documentation tool](tools/SharedKernel.Documentation.Tool/README.md) · [Versioning tool](tools/SharedKernel.Versioning.Tool/README.md) · [CI tool](tools/SharedKernel.CI.Tool/README.md) |
 | Run configured k6 load scenarios against local targets | [k6 tool](tools/SharedKernel.K6.Tool/README.md) |
+| Run untrusted commands in disposable containers without network or privileges | [Sandbox containers](src/SharedKernel/SharedKernel.Sandbox.Containers/README.md) |
 | Probe what a sandboxed environment allows | [Sandbox tool](tools/SharedKernel.Sandbox.Tool/README.md) |
 | Compare declared packages with installed ones | [Packages tool](tools/SharedKernel.Packages.Tool/README.md) |
 | Manage age keys and SOPS files, and verify recipients | [Secrets tool](tools/SharedKernel.Secrets.Tool/README.md) |
