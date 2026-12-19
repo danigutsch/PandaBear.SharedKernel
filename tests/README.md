@@ -33,6 +33,7 @@ database dump and filesystem archive. In CI the services slice owns both Forgejo
 recovery fence, the event contract, the management client and the conditional endpoints in process; the stores run against PostgreSQL in
 `SharedKernel.EntityFrameworkCore.Tests`.
 
+`SharedKernel.AI.Agents.Tests.Unit` runs agents with scripted answers of a model, real files and a fake sandbox. It contacts no model.
 `SharedKernel.AI.Models.Tests.Unit` checks requests, answers, provider lists, rules and routing against recorded answers. It contacts no provider.
 
 `SharedKernel.Sandbox.Containers.Tests.Unit` checks the Podman options a command leads to and the commands that are refused.

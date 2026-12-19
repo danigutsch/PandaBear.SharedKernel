@@ -38,6 +38,18 @@ Out of scope: the overlap with the metrics ASP.NET Core emits itself. Logs follo
 
 Units in braces, such as `{request}`, are OpenTelemetry annotation units for counts.
 
+### SharedKernel.AI.Agents
+
+Meter and activity source `SharedKernel.AI.Agents` (`AgentTelemetry.SourceName`). Microsoft Agent Framework and `Microsoft.Extensions.AI`
+create the instruments and spans, with the names and attributes of the OpenTelemetry conventions for generative AI. Content such as
+prompts, answers and tool arguments is switched off. An error status carries only the type of the exception, or a fixed text.
+
+| Span | What it measures |
+| --- | --- |
+| `invoke_agent {name}` | A whole session |
+| `chat {model}` | One answer of a model, with its tokens |
+| `execute_tool {tool}` | One tool call |
+
 ### SharedKernel.AspNetCore
 
 Meter `SharedKernel.AspNetCore` (`AspNetCoreTelemetry.MeterName`). No activity source.

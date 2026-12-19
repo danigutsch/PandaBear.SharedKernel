@@ -2,6 +2,7 @@
   "version": 1,
   "lockRetentionScope": ["src/*"],
   "lockExemptProjects": [
+    "src/SharedKernel/SharedKernel.AI.Agents/SharedKernel.AI.Agents.csproj",
     "src/SharedKernel/SharedKernel.AI.Models/SharedKernel.AI.Models.csproj",
     "src/SharedKernel/SharedKernel.AI/SharedKernel.AI.csproj",
     "src/SharedKernel/SharedKernel.ApiVersioning.AspNetCore/SharedKernel.ApiVersioning.AspNetCore.csproj",
