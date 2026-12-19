@@ -158,4 +158,17 @@ public sealed class PodmanArgumentsTests
         // Assert
         run.ShouldThrow<ArgumentException>();
     }
+
+    [Fact]
+    public void Assets_are_read_only_and_need_a_plain_path()
+    {
+        // Act
+        var without = PodmanArguments.Run(TestCommands.Valid, "box", "/tmp/hosts");
+        var with = PodmanArguments.Run(TestCommands.Valid with { Assets = "/srv/skills" }, "box", "/tmp/hosts");
+
+        // Assert
+        with.Except(without).ShouldBe(["--volume=/srv/skills:/assets:ro"]);
+        var refuse = () => PodmanArguments.Run(TestCommands.Valid with { Assets = "/srv/skills:/etc" }, "box", "/tmp/hosts");
+        refuse.ShouldThrow<ArgumentException>();
+    }
 }

@@ -47,7 +47,8 @@ internal static partial class PodmanArguments
             "--no-hosts", $"--volume={hosts}:/etc/hosts:ro", $"--hostname={HostName}",
             Number("--memory", limits.Memory), Number("--memory-swap", limits.Memory), Number("--pids-limit", limits.Processes),
             Number("--timeout", (long)Math.Ceiling((limits.Time + OrphanTime).TotalSeconds)),
-            $"--network={network}", $"--volume={command.Workspace}:/workspace:rw", "--workdir=/workspace", $"--volume={command.Home}:{HomeDirectory}:{home}",
+            $"--network={network}", $"--volume={command.Workspace}:{SandboxCommand.WorkspacePath}:rw", $"--workdir={SandboxCommand.WorkspacePath}", $"--volume={command.Home}:{HomeDirectory}:{home}",
+            .. command.Assets is { } assets ? [$"--volume={assets}:{SandboxCommand.AssetsPath}:ro"] : Array.Empty<string>(),
             $"--env={HomeVariable}={HomeDirectory}", .. command.Variables.Select(static variable => $"--env={variable.Key}={variable.Value}"),
             "--entrypoint=", command.Image, .. command.Arguments,
         ];
@@ -64,7 +65,7 @@ internal static partial class PodmanArguments
         Require(command.Arguments.Count > 0 && !string.IsNullOrWhiteSpace(command.Arguments[0]), "The command needs a program.", nameof(command));
         Require(!command.Arguments.Concat(command.Variables.Values).Any(static text => text.Contains('\0', StringComparison.Ordinal)), "Arguments and variables must not have null characters.", nameof(command));
         Require(command.Variables.Keys.All(static name => VariableName().IsMatch(name) && name != HomeVariable), $"A variable needs a plain name, and {HomeVariable} cannot be set.", nameof(command));
-        Require(IsPlainDirectory(command.Workspace) && IsPlainDirectory(command.Home), "The workspace and the home directory must be absolute paths below the root, without '..', ':', '\\' or control characters.", nameof(command));
+        Require(IsPlainDirectory(command.Workspace) && IsPlainDirectory(command.Home) && (command.Assets is null || IsPlainDirectory(command.Assets)), "The workspace, home and assets directories must be absolute paths below the root, without '..', ':', '\\' or control characters.", nameof(command));
         var limits = command.Limits;
         Require(limits is { Memory: > 0, Processes: > 0, Output: > 0 and <= MostOutput } && limits.Time > TimeSpan.Zero && limits.Time <= MostTime, "Every limit must be positive, the time at most a day, and the output at most 16 MiB.", nameof(command));
     }
