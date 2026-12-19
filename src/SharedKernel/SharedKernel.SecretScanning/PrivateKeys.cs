@@ -1,10 +1,10 @@
 using System.Text.RegularExpressions;
 
-namespace SharedKernel.AI.Agents;
+namespace SharedKernel.SecretScanning;
 
 /// <summary>
-/// Finds private keys. The scanner wants a whole and correct key. In a session a key can have line numbers, written-out line breaks, or a missing
-/// start or end. Every step here takes linear time, because an agent reads files that someone made to slow it down.
+/// Finds private keys. The scanner wants a whole and correct key. In a log or a record a key can have line numbers, written-out line breaks, or a missing
+/// start or end. Every step here takes linear time, because the text can be made to slow it down.
 /// </summary>
 internal static partial class PrivateKeys
 {
