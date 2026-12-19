@@ -39,4 +39,10 @@
         <None Update="Fixtures/run-fixture-script.sh" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <Compile Include="..\SharedKernel.Inventory.Tool.Tests.Component\LoopbackServer.cs" Link="Shared\LoopbackServer.cs" />
+        <Using Include="SharedKernel.Inventory.Tool.Tests.Component" />
+    </ItemGroup>
+
 </Project>

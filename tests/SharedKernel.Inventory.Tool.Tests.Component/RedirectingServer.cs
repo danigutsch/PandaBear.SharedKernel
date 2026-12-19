@@ -1,23 +1,29 @@
-using System.Net;
+using Microsoft.AspNetCore.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
 /// <summary>A loopback server whose <c>/start</c> answers with a redirect and a cookie, and which records the path and the cookie header of every request.</summary>
 internal sealed class RedirectingServer : IDisposable
 {
-    private readonly HttpListener listener;
-    private readonly Task serving;
+    private readonly LoopbackServer server;
 
     /// <summary>Initializes a new instance of the <see cref="RedirectingServer"/> class and starts serving.</summary>
-    internal RedirectingServer()
+    internal RedirectingServer() => server = LoopbackServer.Start(context =>
     {
-        (listener, var port) = LoopbackHttpListener.Start();
-        Origin = new Uri($"http://127.0.0.1:{port}/");
-        serving = Task.Run(Serve);
-    }
+        Paths.Add(context.Request.Path.ToUriComponent());
+        Cookies.Add(context.Request.Headers.TryGetValue("Cookie", out var cookie) ? cookie.ToString() : null);
+        if (context.Request.Path == "/start")
+        {
+            context.Response.StatusCode = StatusCodes.Status302Found;
+            context.Response.Headers.Location = "/elsewhere";
+            context.Response.Headers.SetCookie = "session=issued; Path=/";
+        }
+
+        return Task.CompletedTask;
+    });
 
     /// <summary>Gets the origin of the server.</summary>
-    internal Uri Origin { get; }
+    internal Uri Origin => server.Origin;
 
     /// <summary>Gets the path of each request, in order.</summary>
     internal List<string> Paths { get; } = [];
@@ -26,37 +32,5 @@ internal sealed class RedirectingServer : IDisposable
     internal List<string?> Cookies { get; } = [];
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        listener.Stop();
-        serving.GetAwaiter().GetResult();
-        listener.Close();
-    }
-
-    private async Task Serve()
-    {
-        while (listener.IsListening)
-        {
-            HttpListenerContext context;
-            try
-            {
-                context = await listener.GetContextAsync();
-            }
-            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException)
-            {
-                return;
-            }
-
-            Paths.Add(context.Request.Url!.AbsolutePath);
-            Cookies.Add(context.Request.Headers["Cookie"]);
-            if (context.Request.Url.AbsolutePath == "/start")
-            {
-                context.Response.StatusCode = 302;
-                context.Response.Headers["Location"] = "/elsewhere";
-                context.Response.Headers["Set-Cookie"] = "session=issued; Path=/";
-            }
-
-            context.Response.Close();
-        }
-    }
+    public void Dispose() => server.Dispose();
 }

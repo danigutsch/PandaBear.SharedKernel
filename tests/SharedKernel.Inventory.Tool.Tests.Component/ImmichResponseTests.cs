@@ -179,9 +179,7 @@ public sealed class ImmichResponseTests
     public async Task The_default_transport_and_the_environment_are_used_when_none_is_injected()
     {
         using var f = new ImmichFixture();
-        var (listener, port) = LoopbackHttpListener.Start();
-        listener.Stop();
-        listener.Close();
+        var port = LoopbackPort.GetFree();
         var declaration = $"version: 1\nserver: http://127.0.0.1:{port}\nadmin:\n  email: ops@example.test\n  name: Site Admin\n  passwordRef: PATH\n";
         await File.WriteAllTextAsync(Path.Join(f.Root, "default.yml"), declaration, TestContext.Current.CancellationToken);
         var root = new System.CommandLine.RootCommand { ImmichCommandLine.Create() };

@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
@@ -8,36 +9,29 @@ public sealed class RecoveryTransportTests
     [Fact]
     public async Task A_declared_address_is_dialled_instead_of_resolving_the_declared_host()
     {
-        var (listener, port) = LoopbackHttpListener.Start();
-        using (listener)
+        await using var server = LoopbackServer.Start(static context =>
         {
-            var serving = Task.Run(async () =>
-            {
-                var context = await listener.GetContextAsync();
-                context.Response.StatusCode = 204;
-                context.Response.Close();
-            }, TestContext.Current.CancellationToken);
-            using var handler = RecoveryTransport.Open(new Uri($"http://pinned.example.test:{port}"), IPAddress.Loopback);
-            using var http = new HttpClient(handler, disposeHandler: false);
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"http://pinned.example.test:{port}/probe"));
-            request.Headers.Host = $"127.0.0.1:{port}";
-            using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
-            response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            await serving;
-        }
+            context.Response.StatusCode = StatusCodes.Status204NoContent;
+            return Task.CompletedTask;
+        });
+        var port = server.Port;
+        using var handler = RecoveryTransport.Open(new Uri($"http://pinned.example.test:{port}"), IPAddress.Loopback);
+        using var http = new HttpClient(handler, disposeHandler: false);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"http://pinned.example.test:{port}/probe"));
+        request.Headers.Host = $"127.0.0.1:{port}";
+        using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     [Fact]
     public async Task Without_a_declared_address_the_host_is_resolved_and_not_dialled_at_a_pin()
     {
-        var (listener, port) = LoopbackHttpListener.Start();
-        using (listener)
-        {
-            using var handler = RecoveryTransport.Open(new Uri($"http://pinned.example.test:{port}"), null);
-            handler.ShouldBeOfType<HttpClientHandler>();
-            using var http = new HttpClient(handler, disposeHandler: false);
-            await new Func<Task>(() => http.GetAsync(new Uri($"http://pinned.example.test:{port}/probe"), TestContext.Current.CancellationToken)).ShouldThrow<HttpRequestException>();
-        }
+        await using var server = LoopbackServer.Start(static _ => Task.CompletedTask);
+        var port = server.Port;
+        using var handler = RecoveryTransport.Open(new Uri($"http://pinned.example.test:{port}"), null);
+        handler.ShouldBeOfType<HttpClientHandler>();
+        using var http = new HttpClient(handler, disposeHandler: false);
+        await new Func<Task>(() => http.GetAsync(new Uri($"http://pinned.example.test:{port}/probe"), TestContext.Current.CancellationToken)).ShouldThrow<HttpRequestException>();
     }
 
     [Fact]

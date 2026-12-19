@@ -1,5 +1,5 @@
-using System.Net;
 using System.Text;
+using Microsoft.AspNetCore.Http;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 
@@ -12,8 +12,7 @@ internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
     /// <summary>The advisory suppressed by the solution projects but reported by the standalone file app.</summary>
     internal const string FileAppAdvisory = "https://example.invalid/advisories/file-app";
 
-    private readonly HttpListener listener = new();
-    private readonly Task serving;
+    private readonly LoopbackServer server;
     private readonly string index;
     private readonly string pages;
     private readonly string advisories;
@@ -23,7 +22,8 @@ internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
     /// <summary>Starts a source for the given synthetic package and affected version range.</summary>
     internal NuGetTrialAuditFeed(string affectedPackage, string versionRange, bool available = true, bool fileAppAdvisory = false)
     {
-        var address = $"http://127.0.0.1:{LoopbackPort.GetFree()}/";
+        server = LoopbackServer.Start(Serve);
+        var address = server.Origin.AbsoluteUri;
         IndexUri = new Uri(address + "index.json");
         UnmappedUri = new Uri(address + "unmapped/index.json");
         unmappedIndex = $$"""{"version":"3.0.0","resources":[{"@id":"{{address}}unmapped/flat/","@type":"PackageBaseAddress/3.0.0"}]}""";
@@ -35,9 +35,6 @@ internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
             ? $$""","{{NuGetTrialRepository.Driver.ToLowerInvariant()}}":[{"severity":2,"url":"{{FileAppAdvisory}}","versions":"[2.0.0]"}]"""
             : string.Empty;
         advisories = $$"""{"{{affectedPackage.ToLowerInvariant()}}":[{"severity":2,"url":"{{Advisory}}","versions":"{{versionRange}}"}]{{fileAppEntry}}}""";
-        listener.Prefixes.Add(address);
-        listener.Start();
-        serving = Serve();
     }
 
     /// <summary>The configured feed service-index URI.</summary>
@@ -50,52 +47,36 @@ internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
     internal int UnmappedRequests => Volatile.Read(ref unmappedRequests);
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync()
-    {
-        listener.Close();
-        await serving.WaitAsync(TimeSpan.FromSeconds(5));
-    }
+    public async ValueTask DisposeAsync() => await server.DisposeAsync();
 
-    private async Task Serve()
+    private async Task Serve(HttpContext context)
     {
-        while (listener.IsListening)
+        var response = context.Response;
+        var path = context.Request.Path.ToUriComponent();
+        if (path.StartsWith("/unmapped/", StringComparison.Ordinal))
         {
-            HttpListenerContext request;
-            try
-            {
-                request = await listener.GetContextAsync();
-            }
-            catch (Exception exception) when (exception is HttpListenerException or ObjectDisposedException or InvalidOperationException)
-            {
-                return;
-            }
-
-            using var response = request.Response;
-            var path = request.Request.Url?.AbsolutePath ?? string.Empty;
-            if (path.StartsWith("/unmapped/", StringComparison.Ordinal))
-            {
-                Interlocked.Increment(ref unmappedRequests);
-            }
-
-            var payload = path switch
-            {
-                "/index.json" => index,
-                "/vulnerabilities.json" => pages,
-                "/base.json" => advisories,
-                "/unmapped/index.json" => unmappedIndex,
-                _ when path.StartsWith("/unmapped/flat/", StringComparison.Ordinal) => """{"versions":["1.0.1"]}""",
-                _ => null,
-            };
-            if (payload is null)
-            {
-                response.StatusCode = (int)HttpStatusCode.NotFound;
-                continue;
-            }
-
-            var body = Encoding.UTF8.GetBytes(payload);
-            response.ContentType = "application/json";
-            response.ContentLength64 = body.Length;
-            await response.OutputStream.WriteAsync(body);
+            Interlocked.Increment(ref unmappedRequests);
         }
+
+        var payload = path switch
+
+        {
+            "/index.json" => index,
+            "/vulnerabilities.json" => pages,
+            "/base.json" => advisories,
+            "/unmapped/index.json" => unmappedIndex,
+            _ when path.StartsWith("/unmapped/flat/", StringComparison.Ordinal) => """{"versions":["1.0.1"]}""",
+            _ => null,
+        };
+        if (payload is null)
+        {
+            response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        var body = Encoding.UTF8.GetBytes(payload);
+        response.ContentType = "application/json";
+        response.ContentLength = body.Length;
+        await response.Body.WriteAsync(body, context.RequestAborted);
     }
 }

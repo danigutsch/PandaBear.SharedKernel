@@ -1,6 +1,6 @@
-using System.Net;
 using System.Net.WebSockets;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
@@ -8,9 +8,9 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class FakeHomeAssistantSocket
 {
     /// <summary>Serves one authenticated connection until the client closes it.</summary>
-    internal static async Task Serve(HttpListenerContext context, FakeHomeAssistant appliance, CancellationToken ct)
+    internal static async Task Serve(HttpContext context, FakeHomeAssistant appliance, CancellationToken ct)
     {
-        using var socket = (await context.AcceptWebSocketAsync(null).ConfigureAwait(false)).WebSocket;
+        using var socket = await context.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
         var peer = new ApplianceJsonSocket(socket);
         try
         {
