@@ -64,6 +64,31 @@ public sealed class ModelProviderSettingsTests
         brokenKey.ShouldHaveSingleItem().ShouldBe(ModelProviderProblem.KeyInvalid);
     }
 
+    /// <summary>A key travels in a header, so it can have every visible ASCII character and nothing else.</summary>
+    [Theory]
+    [InlineData("!a~", true)]
+    [InlineData("a b", false)]
+    [InlineData("a\u007f", false)]
+    [InlineData("\u00e4", false)]
+    public void A_key_has_only_visible_characters(string key, bool isUsable)
+    {
+        var settings = new ModelProviderSettings("one", ModelProviderKind.OpenRouter) { Key = key };
+
+        settings.Problems().ShouldBe(isUsable ? [] : [ModelProviderProblem.KeyInvalid]);
+    }
+
+    /// <summary>The account is a part of the address, so it must not lead anywhere else.</summary>
+    [Theory]
+    [InlineData("0123456789abcdef0123456789abcdef", true)]
+    [InlineData("0123456789abcdef0123456789abcde", false)]
+    [InlineData("0123456789abcdef0123456789abcd/.", false)]
+    public void An_account_has_32_hexadecimal_digits(string account, bool isUsable)
+    {
+        var settings = new ModelProviderSettings("one", ModelProviderKind.Cloudflare) { Key = "k", Account = account };
+
+        settings.Problems().ShouldBe(isUsable ? [] : [ModelProviderProblem.AccountInvalid]);
+    }
+
     /// <summary>A time limit that no timer can measure would fail with every request.</summary>
     [Theory]
     [InlineData(0, false)]

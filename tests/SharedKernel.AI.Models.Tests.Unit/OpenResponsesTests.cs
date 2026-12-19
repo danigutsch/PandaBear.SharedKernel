@@ -187,4 +187,46 @@ public sealed class OpenResponsesTests
         exception.Code.ShouldBe("server_error");
         exception.Message.ShouldNotContain("secret details", StringComparison.Ordinal);
     }
+
+    /// <summary>The caller can forbid tools or demand any of them.</summary>
+    [Theory]
+    [InlineData(false, "none")]
+    [InlineData(true, "required")]
+    public async Task A_request_can_forbid_or_demand_tools(bool isDemanded, string expected)
+    {
+        using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        var options = Conversations.WithTool;
+        options.ToolMode = isDemanded ? ChatToolMode.RequireAny : ChatToolMode.None;
+
+        await TestProviders.Custom(handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], options, TestContext.Current.CancellationToken);
+
+        handler.LastRequest.Property("tool_choice").ShouldBeJson($"\"{expected}\"");
+    }
+
+    /// <summary>Open models write their reasoning as content, others only a summary or nothing that can be read.</summary>
+    [Theory]
+    [InlineData("""{"summary":[],"content":[{"type":"reasoning_text","text":"Think."}]}""", "Think.", """[{"type":"summary_text","text":"Think."}]""")]
+    [InlineData("""{"summary":[]}""", "", "[]")]
+    public async Task Reasoning_is_read_and_sent_back_in_every_shape(string parts, string expected, string summary)
+    {
+        using var handler = TestProviders.Answer(
+            $$"""{"status":"completed","error":null,"output":[{"type":"reasoning","id":"rs_1","encrypted_content":"c2VhbGVk",{{parts.AsSpan(1)}}]}""");
+        var provider = TestProviders.Custom(handler);
+
+        var answer = await provider.Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
+        await provider.Ask(TestProviders.Model, TestProviders.Anything, answer.Messages, null, TestContext.Current.CancellationToken);
+
+        answer.Messages.ShouldHaveSingleItem().Contents.ShouldHaveSingleItem().ShouldBeOfType<TextReasoningContent>().Text.ShouldBe(expected);
+        handler.LastRequest.Property("input").ShouldBeJson($$"""[{"type":"reasoning","id":"rs_1","summary":{{summary}},"encrypted_content":"c2VhbGVk"}]""");
+    }
+
+    /// <summary>An error in an answer counts whatever the status says.</summary>
+    [Fact]
+    public async Task An_error_counts_also_in_a_completed_answer()
+    {
+        var exception = await TestProviders.Failure(
+            TestProviders.Settings(ModelProviderKind.Custom), _ => HttpResponseFactory.Json("""{"status":"completed","error":{"code":"x"},"output":[]}"""));
+
+        exception.Problem.ShouldBe(ModelProblem.Unavailable);
+    }
 }

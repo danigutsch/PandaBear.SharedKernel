@@ -1,0 +1,25 @@
+{
+  "stryker-config": {
+    "test-runner": "mtp",
+    "project": "SharedKernel.AI.Models.csproj",
+    "mutate": [
+      "**/*.cs"
+    ],
+    "ignore-methods": [
+      "*Exception.ctor",
+      "*Exception.ThrowIf*",
+      "Dispose",
+      "ConfigureAwait"
+    ],
+    "reporters": [
+      "ClearText",
+      "Json"
+    ],
+    "concurrency": 2,
+    "thresholds": {
+      "high": 100,
+      "low": 100,
+      "break": 0
+    }
+  }
+}

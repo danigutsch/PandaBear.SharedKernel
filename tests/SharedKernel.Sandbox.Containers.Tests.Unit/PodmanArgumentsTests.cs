@@ -40,9 +40,9 @@ public sealed class PodmanArgumentsTests
         // Assert
         string[] expected =
         [
-            "--remote=false", "--init", "--name=box", "--pull=never", "--log-driver=none", "--read-only", "--read-only-tmpfs=false", "--cap-drop=all",
+            "--remote=false", "run", "--init", "--name=box", $"--label={PodmanArguments.Label}", "--pull=never", "--log-driver=none", "--read-only", "--read-only-tmpfs=false", "--cap-drop=all",
             "--security-opt=no-new-privileges", "--userns=keep-id:uid=1000,gid=1000", "--user=1000:1000", "--http-proxy=false", "--image-volume=ignore",
-            "--no-hosts", "--volume=/tmp/hosts:/etc/hosts:ro", "--hostname=sandbox",
+            "--tmpfs=/tmp:rw,nosuid,nodev,mode=1777", "--workdir=/workspace", "--no-hosts", "--volume=/tmp/hosts:/etc/hosts:ro", "--hostname=sandbox",
             "--memory=1000", "--memory-swap=1000", "--pids-limit=7", "--timeout=32",
         ];
         expected.Except(arguments).ShouldBeEmpty();
@@ -129,24 +129,52 @@ public sealed class PodmanArgumentsTests
         var none = () => PodmanArguments.Run(TestCommands.Valid with { Arguments = [] }, "box", "/tmp/hosts");
         var blank = () => PodmanArguments.Run(TestCommands.Valid with { Arguments = [" "] }, "box", "/tmp/hosts");
         var withNull = () => PodmanArguments.Run(TestCommands.Valid with { Arguments = ["tool", "a\0b"] }, "box", "/tmp/hosts");
+        var variable = () => PodmanArguments.Run(TestCommands.Valid with { Variables = new Dictionary<string, string> { ["MODE"] = "a\0b" } }, "box", "/tmp/hosts");
 
         // Assert
         none.ShouldThrow<ArgumentException>();
         blank.ShouldThrow<ArgumentException>();
         withNull.ShouldThrow<ArgumentException>();
+        variable.ShouldThrow<ArgumentException>();
     }
 
     [Fact]
     public void Limits_that_bound_nothing_are_refused()
     {
         // Arrange
-        SandboxLimits[] unlimited = [new() { Time = TimeSpan.Zero }, new() { Memory = 0 }, new() { Processes = -1 }, new() { Output = 0 }, new() { Time = TimeSpan.MaxValue }, new() { Output = int.MaxValue }];
+        SandboxLimits[] unlimited = [new() { Time = TimeSpan.Zero }, new() { Memory = 0 }, new() { Processes = 0 }, new() { Processes = -1 }, new() { Output = 0 }, new() { Time = TimeSpan.MaxValue }, new() { Output = int.MaxValue }];
 
         // Act
         var runs = unlimited.Select(static limits => (Action)(() => PodmanArguments.Run(TestCommands.Valid with { Limits = limits }, "box", "/tmp/hosts")));
 
         // Assert
         runs.ShouldAllSatisfy(static run => run.ShouldThrow<ArgumentException>());
+    }
+
+    [Fact]
+    public void The_largest_limits_are_accepted()
+    {
+        // Arrange
+        var limits = new SandboxLimits { Time = TimeSpan.FromDays(1), Memory = long.MaxValue, Processes = int.MaxValue, Output = 16 * 1024 * 1024 };
+
+        // Act
+        var arguments = PodmanArguments.Run(TestCommands.Valid with { Limits = limits }, "box", "/tmp/hosts");
+
+        // Assert
+        arguments.ShouldContain("--timeout=86430");
+    }
+
+    [Fact]
+    public void Every_command_is_limited_by_default()
+    {
+        // Arrange
+        string[] expected = ["--memory=4294967296", "--memory-swap=4294967296", "--pids-limit=1024", "--timeout=630"];
+
+        // Act
+        var arguments = PodmanArguments.Run(TestCommands.Valid, "box", "/tmp/hosts");
+
+        // Assert
+        expected.Except(arguments).ShouldBeEmpty();
     }
 
     [Fact]

@@ -164,4 +164,32 @@ public sealed class ModelRulesTests
 
         exception.Cost.ShouldBe(0.01m);
     }
+
+    /// <summary>A limit on what a provider can promise must not turn no promise into one.</summary>
+    [Theory]
+    [InlineData(ModelProviderKind.ZAi)]
+    [InlineData(ModelProviderKind.OpenRouter)]
+    public void A_model_without_a_promise_gets_none(ModelProviderKind kind)
+    {
+        using var handler = new RecordingHttpMessageHandler();
+        var model = TestProviders.Model with { Id = "glm-4.7-flash", Data = DataProtection.None };
+
+        var problem = TestProviders.Create(TestProviders.Settings(kind), handler).ProblemWith(model, new ModelMode(FreeOnly: false, DataProtection.NoTraining));
+
+        problem.ShouldBe(ModelProblem.DataNotProtected);
+    }
+
+    /// <summary>The last part of an address counts with and without a slash at its end.</summary>
+    [Theory]
+    [InlineData("https://models.example/v1")]
+    [InlineData("https://models.example/v1/")]
+    public async Task An_address_can_end_without_a_slash(string address)
+    {
+        using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        var settings = new ModelProviderSettings("one", ModelProviderKind.Custom) { Address = new Uri(address), Models = [TestProviders.Model] };
+
+        await TestProviders.Create(settings, handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
+
+        handler.LastRequest.ShouldNotBeNull().Message.RequestUri.ShouldBe(new Uri("https://models.example/v1/responses"));
+    }
 }

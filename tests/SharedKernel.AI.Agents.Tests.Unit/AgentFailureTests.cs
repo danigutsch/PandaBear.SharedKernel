@@ -163,6 +163,7 @@ public sealed class AgentFailureTests
         // Assert
         ran.ShouldBeFalse();
         session.Model.LastResults.ShouldBe(["Error: The arguments are not valid JSON."]);
+        session.Log.Of(AgentEventKind.ToolResult).ShouldHaveSingleItem().IsError.ShouldBeTrue();
     }
 
     [Fact]
@@ -226,5 +227,21 @@ public sealed class AgentFailureTests
 
         // Assert
         session.Log.Of(AgentEventKind.ToolResult).Select(static entry => (entry.Tool, entry.IsError)).ShouldBe([("echo", false), ("nope", true)]);
+    }
+
+    [Fact]
+    public async Task A_model_that_gives_up_by_itself_has_not_reached_the_time_limit()
+    {
+        // Arrange
+        var session = new TestSession();
+        session.Model.Does(static _ => throw new TaskCanceledException("The connection was closed."));
+        Func<Task> run = () => session.Run();
+
+        // Act
+        var exception = await run.ShouldThrow<TaskCanceledException>();
+
+        // Assert
+        exception.Message.ShouldBe("The connection was closed.");
+        session.Log.Entries[^1].Text.ShouldBe("Failed");
     }
 }
