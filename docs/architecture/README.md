@@ -13,6 +13,10 @@ Node labels use project/assembly identities; public C# namespace roots are `Shar
 
 ```mermaid
 flowchart TB
+    SharedKernel_AI_Agents[SharedKernel.AI.Agents] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
+    SharedKernel_AI_Agents[SharedKernel.AI.Agents] --> SharedKernel_IO[SharedKernel.IO]
+    SharedKernel_AI_Agents[SharedKernel.AI.Agents] --> SharedKernel_Sandbox_Containers[SharedKernel.Sandbox.Containers]
+    SharedKernel_AI_Agents[SharedKernel.AI.Agents] --> SharedKernel_SecretScanning[SharedKernel.SecretScanning]
     SharedKernel_AI_Models[SharedKernel.AI.Models] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_ApiVersioning_AspNetCore[SharedKernel.ApiVersioning.AspNetCore] --> SharedKernel_ApiVersioning[SharedKernel.ApiVersioning]
     SharedKernel_AspNetCore[SharedKernel.AspNetCore] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]

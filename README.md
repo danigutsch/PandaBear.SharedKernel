@@ -33,6 +33,7 @@ Each package has its own README with requirements and examples.
 | Find secrets in text, and inspect and convert SSH private keys | [Secret scanning](src/SharedKernel/SharedKernel.SecretScanning/README.md) |
 | Model photo albums | [Galleries](src/SharedKernel/SharedKernel.Galleries/README.md) |
 | Edit a site brand as revisions | [Branding](src/SharedKernel/SharedKernel.Branding/README.md) · [Branding for Entity Framework Core](src/SharedKernel/SharedKernel.Branding.EntityFrameworkCore/README.md) · [Branding for ASP.NET Core](src/SharedKernel/SharedKernel.Branding.AspNetCore/README.md) |
+| Run coding agents with file tools, sandboxed commands, skills and limits, and record every step | [AI agents](src/SharedKernel/SharedKernel.AI.Agents/README.md) |
 | Ask free, local or private chat models through one `IChatClient` that never relaxes its rules | [AI models](src/SharedKernel/SharedKernel.AI.Models/README.md) |
 | Record content licensing, provenance, and attribution | [Content rights](src/SharedKernel/SharedKernel.ContentRights/README.md) |
 | Model sellable programmes such as tours | [Offerings](src/SharedKernel/SharedKernel.Offerings/README.md) |

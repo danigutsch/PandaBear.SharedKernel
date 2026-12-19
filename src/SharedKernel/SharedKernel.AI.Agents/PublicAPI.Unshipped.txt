@@ -1,0 +1,150 @@
+#nullable enable
+SharedKernel.AI.Agents.AgentAssignment
+SharedKernel.AI.Agents.AgentAssignment.<Clone>$() -> SharedKernel.AI.Agents.AgentAssignment!
+SharedKernel.AI.Agents.AgentAssignment.AgentAssignment(string! Name, string! Instructions, string! Prompt) -> void
+SharedKernel.AI.Agents.AgentAssignment.Deconstruct(out string! Name, out string! Instructions, out string! Prompt) -> void
+SharedKernel.AI.Agents.AgentAssignment.Equals(SharedKernel.AI.Agents.AgentAssignment? other) -> bool
+SharedKernel.AI.Agents.AgentAssignment.Instructions.get -> string!
+SharedKernel.AI.Agents.AgentAssignment.Instructions.init -> void
+SharedKernel.AI.Agents.AgentAssignment.Limits.get -> SharedKernel.AI.Agents.AgentLimits!
+SharedKernel.AI.Agents.AgentAssignment.Limits.init -> void
+SharedKernel.AI.Agents.AgentAssignment.Name.get -> string!
+SharedKernel.AI.Agents.AgentAssignment.Name.init -> void
+SharedKernel.AI.Agents.AgentAssignment.Prompt.get -> string!
+SharedKernel.AI.Agents.AgentAssignment.Prompt.init -> void
+SharedKernel.AI.Agents.AgentAssignment.Skills.get -> SharedKernel.AI.Agents.AgentSkills?
+SharedKernel.AI.Agents.AgentAssignment.Skills.init -> void
+SharedKernel.AI.Agents.AgentAssignment.Tools.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
+SharedKernel.AI.Agents.AgentAssignment.Tools.init -> void
+SharedKernel.AI.Agents.AgentEvent
+SharedKernel.AI.Agents.AgentEvent.<Clone>$() -> SharedKernel.AI.Agents.AgentEvent!
+SharedKernel.AI.Agents.AgentEvent.AgentEvent(int Number, System.DateTimeOffset Time, SharedKernel.AI.Agents.AgentEventKind Kind, string! Text) -> void
+SharedKernel.AI.Agents.AgentEvent.CallId.get -> string?
+SharedKernel.AI.Agents.AgentEvent.CallId.init -> void
+SharedKernel.AI.Agents.AgentEvent.Deconstruct(out int Number, out System.DateTimeOffset Time, out SharedKernel.AI.Agents.AgentEventKind Kind, out string! Text) -> void
+SharedKernel.AI.Agents.AgentEvent.Duration.get -> System.TimeSpan?
+SharedKernel.AI.Agents.AgentEvent.Duration.init -> void
+SharedKernel.AI.Agents.AgentEvent.Equals(SharedKernel.AI.Agents.AgentEvent? other) -> bool
+SharedKernel.AI.Agents.AgentEvent.InputTokens.get -> long?
+SharedKernel.AI.Agents.AgentEvent.InputTokens.init -> void
+SharedKernel.AI.Agents.AgentEvent.IsError.get -> bool
+SharedKernel.AI.Agents.AgentEvent.IsError.init -> void
+SharedKernel.AI.Agents.AgentEvent.Kind.get -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEvent.Kind.init -> void
+SharedKernel.AI.Agents.AgentEvent.Model.get -> string?
+SharedKernel.AI.Agents.AgentEvent.Model.init -> void
+SharedKernel.AI.Agents.AgentEvent.Number.get -> int
+SharedKernel.AI.Agents.AgentEvent.Number.init -> void
+SharedKernel.AI.Agents.AgentEvent.OutputTokens.get -> long?
+SharedKernel.AI.Agents.AgentEvent.OutputTokens.init -> void
+SharedKernel.AI.Agents.AgentEvent.Text.get -> string!
+SharedKernel.AI.Agents.AgentEvent.Text.init -> void
+SharedKernel.AI.Agents.AgentEvent.Time.get -> System.DateTimeOffset
+SharedKernel.AI.Agents.AgentEvent.Time.init -> void
+SharedKernel.AI.Agents.AgentEvent.Tool.get -> string?
+SharedKernel.AI.Agents.AgentEvent.Tool.init -> void
+SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.Answer = 4 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.End = 8 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.Error = 7 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.Instructions = 0 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.ModelCall = 2 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.Prompt = 1 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.Reasoning = 3 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.ToolCall = 5 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentEventKind.ToolResult = 6 -> SharedKernel.AI.Agents.AgentEventKind
+SharedKernel.AI.Agents.AgentInstructions
+SharedKernel.AI.Agents.AgentLimits
+SharedKernel.AI.Agents.AgentLimits.<Clone>$() -> SharedKernel.AI.Agents.AgentLimits!
+SharedKernel.AI.Agents.AgentLimits.AgentLimits() -> void
+SharedKernel.AI.Agents.AgentLimits.Equals(SharedKernel.AI.Agents.AgentLimits? other) -> bool
+SharedKernel.AI.Agents.AgentLimits.FailedCalls.get -> int
+SharedKernel.AI.Agents.AgentLimits.FailedCalls.init -> void
+SharedKernel.AI.Agents.AgentLimits.Rounds.get -> int
+SharedKernel.AI.Agents.AgentLimits.Rounds.init -> void
+SharedKernel.AI.Agents.AgentLimits.Time.get -> System.TimeSpan
+SharedKernel.AI.Agents.AgentLimits.Time.init -> void
+SharedKernel.AI.Agents.AgentLimits.Tokens.get -> long
+SharedKernel.AI.Agents.AgentLimits.Tokens.init -> void
+SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentOutcome.Completed = 0 -> SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentOutcome.CutOff = 5 -> SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentOutcome.Refused = 6 -> SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentOutcome.RepeatedErrors = 4 -> SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentOutcome.RoundLimit = 1 -> SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentOutcome.TimeLimit = 3 -> SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentOutcome.TokenLimit = 2 -> SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentResult
+SharedKernel.AI.Agents.AgentResult.<Clone>$() -> SharedKernel.AI.Agents.AgentResult!
+SharedKernel.AI.Agents.AgentResult.AgentResult(SharedKernel.AI.Agents.AgentOutcome Outcome, string! Answer, int Rounds, long InputTokens, long OutputTokens) -> void
+SharedKernel.AI.Agents.AgentResult.Answer.get -> string!
+SharedKernel.AI.Agents.AgentResult.Answer.init -> void
+SharedKernel.AI.Agents.AgentResult.Deconstruct(out SharedKernel.AI.Agents.AgentOutcome Outcome, out string! Answer, out int Rounds, out long InputTokens, out long OutputTokens) -> void
+SharedKernel.AI.Agents.AgentResult.Equals(SharedKernel.AI.Agents.AgentResult? other) -> bool
+SharedKernel.AI.Agents.AgentResult.InputTokens.get -> long
+SharedKernel.AI.Agents.AgentResult.InputTokens.init -> void
+SharedKernel.AI.Agents.AgentResult.Outcome.get -> SharedKernel.AI.Agents.AgentOutcome
+SharedKernel.AI.Agents.AgentResult.Outcome.init -> void
+SharedKernel.AI.Agents.AgentResult.OutputTokens.get -> long
+SharedKernel.AI.Agents.AgentResult.OutputTokens.init -> void
+SharedKernel.AI.Agents.AgentResult.Rounds.get -> int
+SharedKernel.AI.Agents.AgentResult.Rounds.init -> void
+SharedKernel.AI.Agents.AgentRunner
+SharedKernel.AI.Agents.AgentRunner.AgentRunner(Microsoft.Extensions.AI.IChatClient! client, System.TimeProvider! timeProvider) -> void
+SharedKernel.AI.Agents.AgentRunner.Run(SharedKernel.AI.Agents.AgentAssignment! assignment, SharedKernel.AI.Agents.IAgentLog! log, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.AI.Agents.AgentResult!>!
+SharedKernel.AI.Agents.AgentSkills
+SharedKernel.AI.Agents.AgentSkills.<Clone>$() -> SharedKernel.AI.Agents.AgentSkills!
+SharedKernel.AI.Agents.AgentSkills.AgentSkills(string! Directory, SharedKernel.Sandbox.Containers.ICommandSandbox! Sandbox, SharedKernel.Sandbox.Containers.SandboxCommand! Command) -> void
+SharedKernel.AI.Agents.AgentSkills.Command.get -> SharedKernel.Sandbox.Containers.SandboxCommand!
+SharedKernel.AI.Agents.AgentSkills.Command.init -> void
+SharedKernel.AI.Agents.AgentSkills.Deconstruct(out string! Directory, out SharedKernel.Sandbox.Containers.ICommandSandbox! Sandbox, out SharedKernel.Sandbox.Containers.SandboxCommand! Command) -> void
+SharedKernel.AI.Agents.AgentSkills.Directory.get -> string!
+SharedKernel.AI.Agents.AgentSkills.Directory.init -> void
+SharedKernel.AI.Agents.AgentSkills.Equals(SharedKernel.AI.Agents.AgentSkills? other) -> bool
+SharedKernel.AI.Agents.AgentSkills.Sandbox.get -> SharedKernel.Sandbox.Containers.ICommandSandbox!
+SharedKernel.AI.Agents.AgentSkills.Sandbox.init -> void
+SharedKernel.AI.Agents.AgentTelemetry
+SharedKernel.AI.Agents.AgentToolException
+SharedKernel.AI.Agents.AgentToolException.AgentToolException() -> void
+SharedKernel.AI.Agents.AgentToolException.AgentToolException(string! message) -> void
+SharedKernel.AI.Agents.AgentToolException.AgentToolException(string! message, System.Exception! innerException) -> void
+SharedKernel.AI.Agents.AgentTools
+SharedKernel.AI.Agents.AgentWorkspace
+SharedKernel.AI.Agents.AgentWorkspace.AgentWorkspace(string! root) -> void
+SharedKernel.AI.Agents.AgentWorkspace.CanChange.get -> System.Func<string!, bool>!
+SharedKernel.AI.Agents.AgentWorkspace.CanChange.init -> void
+SharedKernel.AI.Agents.AgentWorkspace.HiddenDirectories.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+SharedKernel.AI.Agents.AgentWorkspace.HiddenDirectories.init -> void
+SharedKernel.AI.Agents.AgentWorkspace.Root.get -> string!
+SharedKernel.AI.Agents.IAgentLog
+SharedKernel.AI.Agents.IAgentLog.Append(SharedKernel.AI.Agents.AgentEvent! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+const SharedKernel.AI.Agents.AgentTelemetry.SourceName = "SharedKernel.AI.Agents" -> string!
+override SharedKernel.AI.Agents.AgentAssignment.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.AgentAssignment.GetHashCode() -> int
+override SharedKernel.AI.Agents.AgentAssignment.ToString() -> string!
+override SharedKernel.AI.Agents.AgentEvent.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.AgentEvent.GetHashCode() -> int
+override SharedKernel.AI.Agents.AgentEvent.ToString() -> string!
+override SharedKernel.AI.Agents.AgentLimits.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.AgentLimits.GetHashCode() -> int
+override SharedKernel.AI.Agents.AgentLimits.ToString() -> string!
+override SharedKernel.AI.Agents.AgentResult.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.AgentResult.GetHashCode() -> int
+override SharedKernel.AI.Agents.AgentResult.ToString() -> string!
+override SharedKernel.AI.Agents.AgentSkills.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.AgentSkills.GetHashCode() -> int
+override SharedKernel.AI.Agents.AgentSkills.ToString() -> string!
+static SharedKernel.AI.Agents.AgentAssignment.operator !=(SharedKernel.AI.Agents.AgentAssignment? left, SharedKernel.AI.Agents.AgentAssignment? right) -> bool
+static SharedKernel.AI.Agents.AgentAssignment.operator ==(SharedKernel.AI.Agents.AgentAssignment? left, SharedKernel.AI.Agents.AgentAssignment? right) -> bool
+static SharedKernel.AI.Agents.AgentEvent.operator !=(SharedKernel.AI.Agents.AgentEvent? left, SharedKernel.AI.Agents.AgentEvent? right) -> bool
+static SharedKernel.AI.Agents.AgentEvent.operator ==(SharedKernel.AI.Agents.AgentEvent? left, SharedKernel.AI.Agents.AgentEvent? right) -> bool
+static SharedKernel.AI.Agents.AgentInstructions.Read(string! directory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.AI.Agents.AgentLimits.operator !=(SharedKernel.AI.Agents.AgentLimits? left, SharedKernel.AI.Agents.AgentLimits? right) -> bool
+static SharedKernel.AI.Agents.AgentLimits.operator ==(SharedKernel.AI.Agents.AgentLimits? left, SharedKernel.AI.Agents.AgentLimits? right) -> bool
+static SharedKernel.AI.Agents.AgentResult.operator !=(SharedKernel.AI.Agents.AgentResult? left, SharedKernel.AI.Agents.AgentResult? right) -> bool
+static SharedKernel.AI.Agents.AgentResult.operator ==(SharedKernel.AI.Agents.AgentResult? left, SharedKernel.AI.Agents.AgentResult? right) -> bool
+static SharedKernel.AI.Agents.AgentSkills.operator !=(SharedKernel.AI.Agents.AgentSkills? left, SharedKernel.AI.Agents.AgentSkills? right) -> bool
+static SharedKernel.AI.Agents.AgentSkills.operator ==(SharedKernel.AI.Agents.AgentSkills? left, SharedKernel.AI.Agents.AgentSkills? right) -> bool
+static SharedKernel.AI.Agents.AgentTools.ForChanging(SharedKernel.AI.Agents.AgentWorkspace! workspace) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
+static SharedKernel.AI.Agents.AgentTools.ForCommands(SharedKernel.Sandbox.Containers.ICommandSandbox! sandbox, SharedKernel.Sandbox.Containers.SandboxCommand! shell) -> Microsoft.Extensions.AI.AIFunction!
+static SharedKernel.AI.Agents.AgentTools.ForReading(SharedKernel.AI.Agents.AgentWorkspace! workspace) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
