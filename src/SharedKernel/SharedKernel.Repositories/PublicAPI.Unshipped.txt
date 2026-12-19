@@ -744,3 +744,79 @@ static SharedKernel.Repositories.WorkItemLabels.All.get -> System.Collections.Ge
 static SharedKernel.Repositories.WorkItemReader.Read(SharedKernel.Repositories.RepositoryIssue! issue, System.Collections.Generic.IReadOnlyCollection<string!>! allowedAuthors) -> SharedKernel.Repositories.WorkItemReading!
 static SharedKernel.Repositories.WorkItemReading.operator !=(SharedKernel.Repositories.WorkItemReading? left, SharedKernel.Repositories.WorkItemReading? right) -> bool
 static SharedKernel.Repositories.WorkItemReading.operator ==(SharedKernel.Repositories.WorkItemReading? left, SharedKernel.Repositories.WorkItemReading? right) -> bool
+SharedKernel.Repositories.GitAuthor
+SharedKernel.Repositories.GitAuthor.<Clone>$() -> SharedKernel.Repositories.GitAuthor!
+SharedKernel.Repositories.GitAuthor.Deconstruct(out string! Name, out string! Email) -> void
+SharedKernel.Repositories.GitAuthor.Email.get -> string!
+SharedKernel.Repositories.GitAuthor.Email.init -> void
+SharedKernel.Repositories.GitAuthor.Equals(SharedKernel.Repositories.GitAuthor? other) -> bool
+SharedKernel.Repositories.GitAuthor.GitAuthor(string! Name, string! Email) -> void
+SharedKernel.Repositories.GitAuthor.Name.get -> string!
+SharedKernel.Repositories.GitAuthor.Name.init -> void
+SharedKernel.Repositories.GitChange
+SharedKernel.Repositories.GitChange.<Clone>$() -> SharedKernel.Repositories.GitChange!
+SharedKernel.Repositories.GitChange.Deconstruct(out string! Path, out SharedKernel.Repositories.GitChangeKind Kind) -> void
+SharedKernel.Repositories.GitChange.Equals(SharedKernel.Repositories.GitChange? other) -> bool
+SharedKernel.Repositories.GitChange.GitChange(string! Path, SharedKernel.Repositories.GitChangeKind Kind) -> void
+SharedKernel.Repositories.GitChange.Kind.get -> SharedKernel.Repositories.GitChangeKind
+SharedKernel.Repositories.GitChange.Kind.init -> void
+SharedKernel.Repositories.GitChange.Path.get -> string!
+SharedKernel.Repositories.GitChange.Path.init -> void
+SharedKernel.Repositories.GitChangeKind
+SharedKernel.Repositories.GitChangeKind.Added = 0 -> SharedKernel.Repositories.GitChangeKind
+SharedKernel.Repositories.GitChangeKind.Deleted = 2 -> SharedKernel.Repositories.GitChangeKind
+SharedKernel.Repositories.GitChangeKind.Modified = 1 -> SharedKernel.Repositories.GitChangeKind
+SharedKernel.Repositories.GitCommitResult
+SharedKernel.Repositories.GitCommitResult.<Clone>$() -> SharedKernel.Repositories.GitCommitResult!
+SharedKernel.Repositories.GitCommitResult.Commit.get -> string!
+SharedKernel.Repositories.GitCommitResult.Commit.init -> void
+SharedKernel.Repositories.GitCommitResult.Deconstruct(out string! Commit, out System.Collections.Generic.IReadOnlyList<string!>! PutBack) -> void
+SharedKernel.Repositories.GitCommitResult.Equals(SharedKernel.Repositories.GitCommitResult? other) -> bool
+SharedKernel.Repositories.GitCommitResult.GitCommitResult(string! Commit, System.Collections.Generic.IReadOnlyList<string!>! PutBack) -> void
+SharedKernel.Repositories.GitCommitResult.PutBack.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.GitCommitResult.PutBack.init -> void
+SharedKernel.Repositories.GitDiff
+SharedKernel.Repositories.GitDiff.<Clone>$() -> SharedKernel.Repositories.GitDiff!
+SharedKernel.Repositories.GitDiff.Deconstruct(out string! Text, out bool IsShortened) -> void
+SharedKernel.Repositories.GitDiff.Equals(SharedKernel.Repositories.GitDiff? other) -> bool
+SharedKernel.Repositories.GitDiff.GitDiff(string! Text, bool IsShortened) -> void
+SharedKernel.Repositories.GitDiff.IsShortened.get -> bool
+SharedKernel.Repositories.GitDiff.IsShortened.init -> void
+SharedKernel.Repositories.GitDiff.Text.get -> string!
+SharedKernel.Repositories.GitDiff.Text.init -> void
+SharedKernel.Repositories.GitRemote
+SharedKernel.Repositories.GitRemote.Address.get -> System.Uri!
+SharedKernel.Repositories.GitRemote.CertificateAuthorities.get -> string?
+SharedKernel.Repositories.GitRemote.CertificateAuthorities.init -> void
+SharedKernel.Repositories.GitRemote.GitRemote(System.Uri! address, string? token) -> void
+SharedKernel.Repositories.IsolatedGitRepository
+SharedKernel.Repositories.IsolatedGitRepository.Changes(string! from, string! to, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitChange!>!>!
+SharedKernel.Repositories.IsolatedGitRepository.Commit(string! directory, string! parent, string! message, SharedKernel.Repositories.GitAuthor! author, System.Func<string!, bool>! canChange, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitCommitResult!>!
+SharedKernel.Repositories.IsolatedGitRepository.DefaultBranch(SharedKernel.Repositories.GitRemote! remote, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Repositories.IsolatedGitRepository.Diff(string! from, string! to, int maxBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitDiff!>!
+SharedKernel.Repositories.IsolatedGitRepository.Fetch(SharedKernel.Repositories.GitRemote! remote, string! branch, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Repositories.IsolatedGitRepository.FindBranch(SharedKernel.Repositories.GitRemote! remote, string! branch, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+SharedKernel.Repositories.IsolatedGitRepository.IsolatedGitRepository(string! directory) -> void
+SharedKernel.Repositories.IsolatedGitRepository.Push(SharedKernel.Repositories.GitRemote! remote, string! commit, string! branch, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IsolatedGitRepository.Switch(string! directory, string? from, string! to, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+override SharedKernel.Repositories.GitAuthor.Equals(object? obj) -> bool
+override SharedKernel.Repositories.GitAuthor.GetHashCode() -> int
+override SharedKernel.Repositories.GitAuthor.ToString() -> string!
+override SharedKernel.Repositories.GitChange.Equals(object? obj) -> bool
+override SharedKernel.Repositories.GitChange.GetHashCode() -> int
+override SharedKernel.Repositories.GitChange.ToString() -> string!
+override SharedKernel.Repositories.GitCommitResult.Equals(object? obj) -> bool
+override SharedKernel.Repositories.GitCommitResult.GetHashCode() -> int
+override SharedKernel.Repositories.GitCommitResult.ToString() -> string!
+override SharedKernel.Repositories.GitDiff.Equals(object? obj) -> bool
+override SharedKernel.Repositories.GitDiff.GetHashCode() -> int
+override SharedKernel.Repositories.GitDiff.ToString() -> string!
+override SharedKernel.Repositories.GitRemote.ToString() -> string!
+static SharedKernel.Repositories.GitAuthor.operator !=(SharedKernel.Repositories.GitAuthor? left, SharedKernel.Repositories.GitAuthor? right) -> bool
+static SharedKernel.Repositories.GitAuthor.operator ==(SharedKernel.Repositories.GitAuthor? left, SharedKernel.Repositories.GitAuthor? right) -> bool
+static SharedKernel.Repositories.GitChange.operator !=(SharedKernel.Repositories.GitChange? left, SharedKernel.Repositories.GitChange? right) -> bool
+static SharedKernel.Repositories.GitChange.operator ==(SharedKernel.Repositories.GitChange? left, SharedKernel.Repositories.GitChange? right) -> bool
+static SharedKernel.Repositories.GitCommitResult.operator !=(SharedKernel.Repositories.GitCommitResult? left, SharedKernel.Repositories.GitCommitResult? right) -> bool
+static SharedKernel.Repositories.GitCommitResult.operator ==(SharedKernel.Repositories.GitCommitResult? left, SharedKernel.Repositories.GitCommitResult? right) -> bool
+static SharedKernel.Repositories.GitDiff.operator !=(SharedKernel.Repositories.GitDiff? left, SharedKernel.Repositories.GitDiff? right) -> bool
+static SharedKernel.Repositories.GitDiff.operator ==(SharedKernel.Repositories.GitDiff? left, SharedKernel.Repositories.GitDiff? right) -> bool

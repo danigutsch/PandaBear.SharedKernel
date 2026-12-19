@@ -79,6 +79,36 @@ of an agent, because it decides what runs:
 Every property is required; `setup` and `checks` may be empty. A command is a program and its arguments, and no shell
 interprets it. `testPaths` names directories and files, without wildcards.
 
+### Git for work that cannot be trusted
+
+`IsolatedGitRepository` gives a coding agent a directory with files but without a `.git` directory. The repository data
+is somewhere else, so the agent cannot add hooks or settings that your Git would run:
+
+```csharp
+var git = new IsolatedGitRepository("/srv/runs/12/data.git");
+var remote = new GitRemote(new Uri("https://forge.example/owner/name.git"), token);
+var start = await git.Fetch(remote, await git.DefaultBranch(remote, ct), ct);
+await git.Switch("/srv/runs/12/files", from: null, to: start, ct);
+
+// The agent works in /srv/runs/12/files.
+
+var (commit, putBack) = await git.Commit("/srv/runs/12/files", start, "Add CSV export", author, canChange: path => !path.StartsWith("tests/"), ct);
+await git.Push(remote, commit, "agent/csv-export", ct);
+```
+
+- `Commit` puts back every changed file that `canChange` refuses, in the commit and in the directory, and names it in
+  `PutBack`. A directory with a `.git` entry or a name that is not valid UTF-8 is refused, at any depth.
+- `Push` only creates a branch. It never changes one that has another commit.
+- The token goes to Git through its environment, not its command line, and does not follow redirects. Git settings,
+  ignore files and credentials of the machine are not used, so `CertificateAuthorities` names the file with the
+  certificate of a local forge.
+- Compare commits, not directories, to find out what changed: files that Git ignores are in no commit and not in
+  `PutBack`, and an agent can add ignore files. `Switch` a clean directory to the commit to check it without such leftovers.
+- The attributes of the parent commit decide how files are read and put back, so new attributes cannot hide a change.
+- `Diff` ignores `.gitattributes`, so a change cannot hide a file there. Git only names a file with null bytes.
+- Only the latest commit is downloaded. A commit with a submodule is refused, and Git LFS files are pointers.
+- Use a repository for one operation at a time. Work that was stopped halfway does not block the next one.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Repositories`. C# namespace: `SharedKernel.Repositories`. Assembly/project identity: `SharedKernel.Repositories`.
