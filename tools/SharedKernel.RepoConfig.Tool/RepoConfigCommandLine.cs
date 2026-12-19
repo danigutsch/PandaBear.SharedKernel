@@ -329,6 +329,7 @@ internal static class RepoConfigCommandLine
         {
             Description = "SHA-256 digest-pinned image for the opt-in devcontainer feature.",
         };
+        var agentImage = AgentImageOption();
         Option<string?> forge = new("--forge")
         {
             Description = "Place pull request and issue forms under github or forgejo paths."
@@ -345,7 +346,7 @@ internal static class RepoConfigCommandLine
         Command command = new("new", "Start a repository: write the chosen baseline files and their consumer configuration, and initialize Git. Previews unless --force is given.")
         {
             name, branch, language, sdkVersion, feature, with, force, root,
-            licenseSource, securitySource, codeOwnersSource, owner, copyrightHolder, devcontainerImage, forge, ciPolicy, toolManifestSource, localFeed, localPackages
+            licenseSource, securitySource, codeOwnersSource, owner, copyrightHolder, devcontainerImage, forge, ciPolicy, toolManifestSource, localFeed, localPackages, agentImage
         };
         command.Validators.Add(result =>
         {
@@ -387,7 +388,8 @@ internal static class RepoConfigCommandLine
                     CiPolicySource = ResolvePolicySource(parseResult.GetValue(ciPolicy), environment.WorkingDirectory),
                     ToolManifestSource = ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory),
                     NuGetLocalFeed = parseResult.GetValue(localFeed),
-                    NuGetLocalPackages = parseResult.GetValue(localPackages) ?? []
+                    NuGetLocalPackages = parseResult.GetValue(localPackages) ?? [],
+                    AgentImage = parseResult.GetValue(agentImage)
                 },
                 parseResult.GetValue(devcontainerImage),
                 parseResult.GetValue(force),
@@ -410,6 +412,9 @@ internal static class RepoConfigCommandLine
     private static Option<string[]> NuGetLocalPackagesOption() =>
         new("--nuget-local-package") { Description = "Exact package ID or prefix ending in '*' to map to the local feed. Repeat for each pattern." };
 
+    private static Option<string?> AgentImageOption() =>
+        new("--agent-image") { Description = "Container image, pinned by a SHA-256 digest, in which coding agents run the commands of the repository. Needed by the agent-work feature." };
+
     private static Command CreateSeedDriftCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Option<string?> name = new("--name")
@@ -427,9 +432,10 @@ internal static class RepoConfigCommandLine
         var toolManifestSource = ToolManifestSourceOption();
         var localFeed = NuGetLocalFeedOption();
         var localPackages = NuGetLocalPackagesOption();
+        var agentImage = AgentImageOption();
         Command command = new("seed-drift", "Compare selected write-once files to the current catalog without changing them.")
         {
-            name, sdkVersion, feature, root, toolManifestSource, localFeed, localPackages
+            name, sdkVersion, feature, root, toolManifestSource, localFeed, localPackages, agentImage
         };
         SetGuardedAction(command, (parseResult, output, _, ct) => RepositorySeedDrift.RunWithSources(
             root.GetDirectory(parseResult),
@@ -440,7 +446,8 @@ internal static class RepoConfigCommandLine
             {
                 ToolManifestSource = ResolvePolicySource(parseResult.GetValue(toolManifestSource), environment.WorkingDirectory),
                 NuGetLocalFeed = parseResult.GetValue(localFeed),
-                NuGetLocalPackages = parseResult.GetValue(localPackages) ?? []
+                NuGetLocalPackages = parseResult.GetValue(localPackages) ?? [],
+                AgentImage = parseResult.GetValue(agentImage)
             },
             output,
             ct));

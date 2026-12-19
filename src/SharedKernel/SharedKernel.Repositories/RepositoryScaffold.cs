@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using SharedKernel.DevContainers;
 using SharedKernel.IO;
 using SharedKernel.InputNormalization;
@@ -217,7 +216,7 @@ public static class RepositoryScaffold
             entries.Add(new BaselineEntry(seedPath, fullPath, BaselineStatus.Missing, content, null, false));
         }
 
-        var configuration = SerializeConfiguration(baseline);
+        var configuration = NewRepositoryCatalog.Serialize(baseline, features);
         entries.Add(new BaselineEntry(ConsumerConfigurationFile.RelativePath, configurationPath, BaselineStatus.Missing, configuration, null, false));
         var changes = entries.Where(static e => e.Status != BaselineStatus.Current).ToArray();
         var settingChanges = settings.Where(static e => e.Status != BaselineStatus.Current).ToArray();
@@ -259,8 +258,4 @@ public static class RepositoryScaffold
             cancellationToken).ConfigureAwait(false);
         return 0;
     }
-
-    private static string SerializeConfiguration(BaselineConfiguration baseline) =>
-        JsonSerializer.Serialize(new ConsumerConfiguration(1, Baseline: baseline), ConsumerConfigurationJsonContext.Default.ConsumerConfiguration)
-            .Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
 }

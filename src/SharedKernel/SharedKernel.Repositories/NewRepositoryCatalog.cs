@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace SharedKernel.Repositories;
 
 /// <summary>Maps a language and features to the baseline configuration that <c>new</c> writes.</summary>
@@ -83,11 +85,7 @@ internal static class NewRepositoryCatalog
 
         if (forge is { } selectedForge)
         {
-            var directory = ForgeCiProfile.GetDirectory(selectedForge);
-            var suffix = selectedForge == ForgeKind.Forgejo ? "-forgejo" : string.Empty;
-            files.Add(new BaselineFileConfiguration($"{directory}/pull_request_template.md", Profile: "pull-request-template"));
-            files.Add(new BaselineFileConfiguration($"{directory}/ISSUE_TEMPLATE/bug.yml", Profile: "issue-form-bug" + suffix));
-            files.Add(new BaselineFileConfiguration($"{directory}/ISSUE_TEMPLATE/feature.yml", Profile: "issue-form-feature" + suffix));
+            files.AddRange(ForgeFiles(selectedForge, features));
         }
 
         return new BaselineConfiguration(
@@ -96,5 +94,31 @@ internal static class NewRepositoryCatalog
             defaultBranch,
             settings.Count == 0 ? null : settings,
             hooks.Count == 0 ? null : new BaselineHooksConfiguration(hooks));
+    }
+
+    /// <summary>Writes the consumer configuration of the new repository, with the labels of issues when coding agents work on them.</summary>
+    internal static string Serialize(BaselineConfiguration baseline, IReadOnlyCollection<RepositoryFeature> features)
+    {
+        var labels = features.Contains(RepositoryFeature.AgentWork) ? WorkItemLabels.All : null;
+        return JsonSerializer.Serialize(new ConsumerConfiguration(1, Labels: labels, Baseline: baseline), ConsumerConfigurationJsonContext.Default.ConsumerConfiguration)
+            .Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
+    }
+
+    private static List<BaselineFileConfiguration> ForgeFiles(ForgeKind forge, IReadOnlyCollection<RepositoryFeature> features)
+    {
+        var directory = ForgeCiProfile.GetDirectory(forge);
+        var suffix = forge == ForgeKind.Forgejo ? "-forgejo" : string.Empty;
+        List<BaselineFileConfiguration> files =
+        [
+            new($"{directory}/pull_request_template.md", Profile: "pull-request-template"),
+            new($"{directory}/ISSUE_TEMPLATE/bug.yml", Profile: "issue-form-bug" + suffix),
+            new($"{directory}/ISSUE_TEMPLATE/feature.yml", Profile: "issue-form-feature" + suffix),
+        ];
+        if (features.Contains(RepositoryFeature.AgentWork))
+        {
+            files.Add(new BaselineFileConfiguration($"{directory}/ISSUE_TEMPLATE/agent-task.yml", Profile: "issue-form-agent-task" + suffix));
+        }
+
+        return files;
     }
 }
