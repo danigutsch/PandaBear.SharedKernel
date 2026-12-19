@@ -47,9 +47,12 @@ foreach (var issue in links.Issues)
 - `GitIndexFile.List` snapshots the regular staged files matching a set of Git pathspecs. It rejects a selected symbolic link, submodule or unresolved merge. A pre-commit hook can pass its active `GIT_INDEX_FILE` explicitly, including the temporary index of a partial commit. Call `Read` with a byte limit to obtain the captured blob after concurrent changes to the index or working tree. Git reads the object locally with replacement objects disabled.
 - `GitHistorySnapshot` prepares a disposable working directory for a local history scanner. Supply a trusted absolute Git executable and a complete local SHA-1 checkout. Select all fetched branches and tags, an event's commit range, or a push with a previous tip that may be missing. The snapshot verifies object connectivity and reports the revision and commit count. Keep the checkout's objects available while using the snapshot and dispose it after the scan.
 - **Forge seams:** `IRepositoryLabelStore` is a repository's labels on a forge, and `RepositoryLabelSync` creates and
-  updates the configured labels through it and never deletes one. A provider package,
-  `PandaBear.SharedKernel.Repositories.GitHub` or `PandaBear.SharedKernel.Repositories.Forgejo`, implements the seam
-  for its forge.
+  updates the configured labels through it and never deletes one. `IRepositoryIssueStore` lists, reads, labels and
+  comments on issues, and `IRepositoryPullRequestStore` finds the pull request of a branch and opens drafts. A provider
+  package, `PandaBear.SharedKernel.Repositories.GitHub` or `PandaBear.SharedKernel.Repositories.Forgejo`, implements the
+  seams for its forge. Treat the text of issues as untrusted: anyone who can open one writes it.
+- **Webhooks:** `WebhookSignature.IsValid` checks the `X-Hub-Signature-256` header that GitHub and Forgejo both send
+  against the raw request body. It does not detect a delivery that is sent again.
 
 ## Package identity and availability
 

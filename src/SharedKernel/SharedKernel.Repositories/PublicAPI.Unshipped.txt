@@ -573,3 +573,82 @@ override SharedKernel.Repositories.LockPolicyConfiguration.ToString() -> string!
 static SharedKernel.Repositories.ConsumerConfigurationFile.ParseLockPolicy(byte[]! content) -> SharedKernel.Repositories.LockPolicyConfiguration!
 static SharedKernel.Repositories.LockPolicyConfiguration.operator !=(SharedKernel.Repositories.LockPolicyConfiguration? left, SharedKernel.Repositories.LockPolicyConfiguration? right) -> bool
 static SharedKernel.Repositories.LockPolicyConfiguration.operator ==(SharedKernel.Repositories.LockPolicyConfiguration? left, SharedKernel.Repositories.LockPolicyConfiguration? right) -> bool
+SharedKernel.Repositories.IRepositoryIssueStore
+SharedKernel.Repositories.IRepositoryIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryIssueStore.Comment(long number, string! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryIssueStore.Find(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
+SharedKernel.Repositories.IRepositoryIssueStore.ListOpen(string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
+SharedKernel.Repositories.IRepositoryIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryIssueStore.Repository.get -> string!
+SharedKernel.Repositories.IRepositoryPullRequestStore
+SharedKernel.Repositories.IRepositoryPullRequestStore.CreateDraft(SharedKernel.Repositories.RepositoryPullRequestDraft! draft, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest!>!
+SharedKernel.Repositories.IRepositoryPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
+SharedKernel.Repositories.IRepositoryPullRequestStore.Repository.get -> string!
+SharedKernel.Repositories.RepositoryIssue
+SharedKernel.Repositories.RepositoryIssue.<Clone>$() -> SharedKernel.Repositories.RepositoryIssue!
+SharedKernel.Repositories.RepositoryIssue.Address.get -> System.Uri!
+SharedKernel.Repositories.RepositoryIssue.Address.init -> void
+SharedKernel.Repositories.RepositoryIssue.Author.get -> string!
+SharedKernel.Repositories.RepositoryIssue.Author.init -> void
+SharedKernel.Repositories.RepositoryIssue.Body.get -> string!
+SharedKernel.Repositories.RepositoryIssue.Body.init -> void
+SharedKernel.Repositories.RepositoryIssue.Deconstruct(out long Number, out string! Title, out string! Body, out string! Author, out System.Collections.Generic.IReadOnlyList<string!>! Labels, out bool IsOpen, out System.Uri! Address) -> void
+SharedKernel.Repositories.RepositoryIssue.Equals(SharedKernel.Repositories.RepositoryIssue? other) -> bool
+SharedKernel.Repositories.RepositoryIssue.HasLabel(string! label) -> bool
+SharedKernel.Repositories.RepositoryIssue.IsOpen.get -> bool
+SharedKernel.Repositories.RepositoryIssue.IsOpen.init -> void
+SharedKernel.Repositories.RepositoryIssue.Labels.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.RepositoryIssue.Labels.init -> void
+SharedKernel.Repositories.RepositoryIssue.Number.get -> long
+SharedKernel.Repositories.RepositoryIssue.Number.init -> void
+SharedKernel.Repositories.RepositoryIssue.RepositoryIssue(long Number, string! Title, string! Body, string! Author, System.Collections.Generic.IReadOnlyList<string!>! Labels, bool IsOpen, System.Uri! Address) -> void
+SharedKernel.Repositories.RepositoryIssue.Title.get -> string!
+SharedKernel.Repositories.RepositoryIssue.Title.init -> void
+SharedKernel.Repositories.RepositoryPullRequest
+SharedKernel.Repositories.RepositoryPullRequest.<Clone>$() -> SharedKernel.Repositories.RepositoryPullRequest!
+SharedKernel.Repositories.RepositoryPullRequest.Address.get -> System.Uri!
+SharedKernel.Repositories.RepositoryPullRequest.Address.init -> void
+SharedKernel.Repositories.RepositoryPullRequest.Base.get -> string!
+SharedKernel.Repositories.RepositoryPullRequest.Base.init -> void
+SharedKernel.Repositories.RepositoryPullRequest.Deconstruct(out long Number, out string! Title, out string! Head, out string! Base, out bool IsDraft, out System.Uri! Address) -> void
+SharedKernel.Repositories.RepositoryPullRequest.Equals(SharedKernel.Repositories.RepositoryPullRequest? other) -> bool
+SharedKernel.Repositories.RepositoryPullRequest.Head.get -> string!
+SharedKernel.Repositories.RepositoryPullRequest.Head.init -> void
+SharedKernel.Repositories.RepositoryPullRequest.IsDraft.get -> bool
+SharedKernel.Repositories.RepositoryPullRequest.IsDraft.init -> void
+SharedKernel.Repositories.RepositoryPullRequest.Number.get -> long
+SharedKernel.Repositories.RepositoryPullRequest.Number.init -> void
+SharedKernel.Repositories.RepositoryPullRequest.RepositoryPullRequest(long Number, string! Title, string! Head, string! Base, bool IsDraft, System.Uri! Address) -> void
+SharedKernel.Repositories.RepositoryPullRequest.Title.get -> string!
+SharedKernel.Repositories.RepositoryPullRequest.Title.init -> void
+SharedKernel.Repositories.RepositoryPullRequestDraft
+SharedKernel.Repositories.RepositoryPullRequestDraft.<Clone>$() -> SharedKernel.Repositories.RepositoryPullRequestDraft!
+SharedKernel.Repositories.RepositoryPullRequestDraft.Base.get -> string!
+SharedKernel.Repositories.RepositoryPullRequestDraft.Base.init -> void
+SharedKernel.Repositories.RepositoryPullRequestDraft.Body.get -> string!
+SharedKernel.Repositories.RepositoryPullRequestDraft.Body.init -> void
+SharedKernel.Repositories.RepositoryPullRequestDraft.Deconstruct(out string! Title, out string! Body, out string! Head, out string! Base) -> void
+SharedKernel.Repositories.RepositoryPullRequestDraft.Equals(SharedKernel.Repositories.RepositoryPullRequestDraft? other) -> bool
+SharedKernel.Repositories.RepositoryPullRequestDraft.Head.get -> string!
+SharedKernel.Repositories.RepositoryPullRequestDraft.Head.init -> void
+SharedKernel.Repositories.RepositoryPullRequestDraft.RepositoryPullRequestDraft(string! Title, string! Body, string! Head, string! Base) -> void
+SharedKernel.Repositories.RepositoryPullRequestDraft.Title.get -> string!
+SharedKernel.Repositories.RepositoryPullRequestDraft.Title.init -> void
+SharedKernel.Repositories.WebhookSignature
+const SharedKernel.Repositories.WebhookSignature.HeaderName = "X-Hub-Signature-256" -> string!
+override SharedKernel.Repositories.RepositoryIssue.Equals(object? obj) -> bool
+override SharedKernel.Repositories.RepositoryIssue.GetHashCode() -> int
+override SharedKernel.Repositories.RepositoryIssue.ToString() -> string!
+override SharedKernel.Repositories.RepositoryPullRequest.Equals(object? obj) -> bool
+override SharedKernel.Repositories.RepositoryPullRequest.GetHashCode() -> int
+override SharedKernel.Repositories.RepositoryPullRequest.ToString() -> string!
+override SharedKernel.Repositories.RepositoryPullRequestDraft.Equals(object? obj) -> bool
+override SharedKernel.Repositories.RepositoryPullRequestDraft.GetHashCode() -> int
+override SharedKernel.Repositories.RepositoryPullRequestDraft.ToString() -> string!
+static SharedKernel.Repositories.RepositoryIssue.operator !=(SharedKernel.Repositories.RepositoryIssue? left, SharedKernel.Repositories.RepositoryIssue? right) -> bool
+static SharedKernel.Repositories.RepositoryIssue.operator ==(SharedKernel.Repositories.RepositoryIssue? left, SharedKernel.Repositories.RepositoryIssue? right) -> bool
+static SharedKernel.Repositories.RepositoryPullRequest.operator !=(SharedKernel.Repositories.RepositoryPullRequest? left, SharedKernel.Repositories.RepositoryPullRequest? right) -> bool
+static SharedKernel.Repositories.RepositoryPullRequest.operator ==(SharedKernel.Repositories.RepositoryPullRequest? left, SharedKernel.Repositories.RepositoryPullRequest? right) -> bool
+static SharedKernel.Repositories.RepositoryPullRequestDraft.operator !=(SharedKernel.Repositories.RepositoryPullRequestDraft? left, SharedKernel.Repositories.RepositoryPullRequestDraft? right) -> bool
+static SharedKernel.Repositories.RepositoryPullRequestDraft.operator ==(SharedKernel.Repositories.RepositoryPullRequestDraft? left, SharedKernel.Repositories.RepositoryPullRequestDraft? right) -> bool
+static SharedKernel.Repositories.WebhookSignature.IsValid(System.ReadOnlySpan<byte> body, string? signature, string! secret) -> bool

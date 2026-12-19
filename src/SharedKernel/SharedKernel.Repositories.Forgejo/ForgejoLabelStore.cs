@@ -1,10 +1,8 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using SharedKernel.Forgejo;
-using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.Forgejo;
 
@@ -21,11 +19,8 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
 {
     private const int MaxPages = 100;
     private const int MaxResponseBytes = 1024 * 1024;
-    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
-
-    private readonly HttpClient _client;
-    private readonly TimeProvider _timeProvider;
-    private readonly string _labelsPath;
+    private readonly ForgejoConnection _connection;
+    private readonly Func<ForgeRequest, CancellationToken, Task<ForgeAnswer>> _send;
     private readonly Dictionary<string, long> _ids = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Creates the store of the labels of <paramref name="repository"/> on <paramref name="server"/>.</summary>
@@ -52,22 +47,12 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
         string? token,
         TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(handler);
-        ArgumentNullException.ThrowIfNull(server);
-        ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(userAgent);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        var (owner, name) = ForgejoRepositoryName.Parse(repository, nameof(repository));
-
-        Repository = repository;
-        _labelsPath = "repos/" + Uri.EscapeDataString(owner) + "/" + Uri.EscapeDataString(name) + "/labels";
-        _timeProvider = timeProvider;
-        _client = ForgejoApiClient.Create(handler, server, userAgent, token);
-        _client.Timeout = Timeout.InfiniteTimeSpan;
+        _connection = new ForgejoConnection(handler, server, repository, userAgent, token, timeProvider);
+        _send = _connection.Sender("Forgejo label sync", MaxResponseBytes);
     }
 
     /// <inheritdoc />
-    public string Repository { get; }
+    public string Repository => _connection.Repository;
 
     /// <inheritdoc />
     /// <remarks>
@@ -111,7 +96,7 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
     public async Task Create(RepositoryLabel label, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(label);
-        await Write(HttpMethod.Post, new Uri(_client.BaseAddress!, _labelsPath), label, HttpStatusCode.Created, cancellationToken).ConfigureAwait(false);
+        await Write(_connection.Request(HttpMethod.Post, "labels", HttpStatusCode.Created), label, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -131,12 +116,11 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
             throw new InvalidOperationException($"Forgejo label sync has not read label {currentName}; list the labels before updating one.");
         }
 
-        var uri = new Uri(_client.BaseAddress!, _labelsPath + "/" + id.ToString(CultureInfo.InvariantCulture));
-        await Write(HttpMethod.Patch, uri, label, HttpStatusCode.OK, cancellationToken).ConfigureAwait(false);
+        await Write(_connection.Request(HttpMethod.Patch, "labels/" + id.ToString(CultureInfo.InvariantCulture), HttpStatusCode.OK), label, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Disposes the client and its handler.</summary>
-    public void Dispose() => _client.Dispose();
+    public void Dispose() => _connection.Dispose();
 
     private static List<(long Id, RepositoryLabel Label)> ReadLabels(byte[] content)
     {
@@ -178,70 +162,19 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
 
     private async Task<ForgejoPage<(long Id, RepositoryLabel Label)>> ReadPage(int page, CancellationToken cancellationToken)
     {
-        var uri = new Uri(_client.BaseAddress!, string.Create(CultureInfo.InvariantCulture, $"{_labelsPath}?limit={ForgejoPager.PageSize}&page={page}"));
-        var (content, headers) = await Send(HttpMethod.Get, uri, null, HttpStatusCode.OK, null, cancellationToken).ConfigureAwait(false);
-        return ForgejoPager.Page(ReadLabels(content), headers);
+        var path = string.Create(CultureInfo.InvariantCulture, $"labels?limit={ForgejoPager.PageSize}&page={page}");
+        var answer = await _send(_connection.Request(HttpMethod.Get, path, HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        return ForgejoPager.Page(ReadLabels(answer.Content), answer.Headers);
     }
 
-    private async Task Write(HttpMethod method, Uri uri, RepositoryLabel label, HttpStatusCode expectedStatus, CancellationToken cancellationToken)
+    private async Task Write(ForgeRequest request, RepositoryLabel label, CancellationToken cancellationToken)
     {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        var body = ForgeItems.Json(writer =>
         {
-            writer.WriteStartObject();
             writer.WriteString("name", label.Name);
             writer.WriteString("color", "#" + label.Color);
             writer.WriteString("description", label.Description);
-            writer.WriteEndObject();
-        }
-
-        _ = await Send(method, uri, stream.ToArray(), expectedStatus, label.Name, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<(byte[] Content, HttpResponseHeaders Headers)> Send(
-        HttpMethod method,
-        Uri uri,
-        byte[]? body,
-        HttpStatusCode expectedStatus,
-        string? labelName,
-        CancellationToken cancellationToken)
-    {
-        using var request = new HttpRequestMessage(method, uri);
-        if (body is not null)
-        {
-            request.Content = new ByteArrayContent(body);
-            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = Encoding.UTF8.WebName };
-        }
-
-        using var timeout = new CancellationTokenSource(RequestTimeout, _timeProvider);
-        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
-        try
-        {
-            using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, requestCancellation.Token).ConfigureAwait(false);
-            if (response.StatusCode != expectedStatus)
-            {
-                // Only the status code is reported; the response can echo request details.
-                throw new InvalidOperationException(labelName is null
-                    ? string.Create(CultureInfo.InvariantCulture, $"Forgejo label sync failed with HTTP {(int)response.StatusCode}.")
-                    : string.Create(CultureInfo.InvariantCulture, $"Forgejo label sync failed with HTTP {(int)response.StatusCode} for label {labelName}. Rerun the sync after fixing the cause."));
-            }
-
-            var content = await BoundedReader.ReadContent(response.Content, MaxResponseBytes, requestCancellation.Token).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("Forgejo label sync response exceeded the allowed size.");
-            return (content, response.Headers);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw new OperationCanceledException(cancellationToken);
-        }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
-        {
-            throw new TimeoutException(string.Create(CultureInfo.InvariantCulture, $"Forgejo label sync did not answer within {RequestTimeout.TotalSeconds} seconds."));
-        }
-        catch (Exception exception) when (exception is HttpRequestException or IOException)
-        {
-            // The transport message can carry request details, so it is never echoed.
-            throw new InvalidOperationException("Forgejo label sync request failed.");
-        }
+        });
+        await _send(request with { Body = body, FailureDetail = $" for label {label.Name}. Rerun the sync after fixing the cause." }, cancellationToken).ConfigureAwait(false);
     }
 }

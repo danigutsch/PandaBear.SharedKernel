@@ -290,7 +290,7 @@ public sealed class ForgejoLabelStoreTests
 
         // Assert
         var exception = await list.ShouldThrow<TimeoutException>();
-        exception.Message.ShouldBe("Forgejo label sync did not answer within 30 seconds.");
+        exception.Message.ShouldBe("Forgejo label sync timed out after 30 seconds.");
     }
 
     [Theory]
