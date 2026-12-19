@@ -41,6 +41,7 @@ public sealed class ForgejoSeedingTests
         await using var second = await stack.Start("second-Password-2", ct);
         var kept = new DbConnectionStringBuilder { ConnectionString = await second.GetConnectionString("sample", ct) };
         var keptIssues = await SeededForgejo.Issues(server, kept, ct);
+        var webhooks = await SeededForgejo.Webhooks(server, kept, ct);
         using var api = server.CreateClient(new Uri((string)kept["Endpoint"]));
         api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", firstToken);
         using var replaced = await api.GetAsync(new Uri("/api/v1/user", UriKind.Relative), ct);
@@ -49,6 +50,7 @@ public sealed class ForgejoSeedingTests
         cloned.ShouldBe("from the folder");
         issues.Select(SeededForgejo.Describe).ToArray().ShouldBe(["Outside by example-stranger []", "Ready by example-owner [agent: ready]"]);
         keptIssues.Select(SeededForgejo.Describe).ToArray().ShouldBe(issues.Select(SeededForgejo.Describe).ToArray());
+        webhooks.ShouldHaveSingleItem().ShouldEndWith("/example-hook", StringComparison.Ordinal);
         replaced.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 }
