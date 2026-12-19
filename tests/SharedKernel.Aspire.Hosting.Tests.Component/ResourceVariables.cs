@@ -23,6 +23,21 @@ internal static class ResourceVariables
         return variables;
     }
 
+    /// <summary>Runs the resource's argument callbacks.</summary>
+    /// <param name="resource">The resource.</param>
+    /// <returns>The arguments that are plain text.</returns>
+    internal static async Task<string[]> Arguments(ForgejoResource resource)
+    {
+        List<object> arguments = [];
+        var context = new CommandLineArgsCallbackContext(arguments, resource, TestContext.Current.CancellationToken);
+        foreach (var annotation in resource.Annotations.OfType<CommandLineArgsCallbackAnnotation>())
+        {
+            await annotation.Callback(context);
+        }
+
+        return [.. arguments.OfType<string>()];
+    }
+
     /// <summary>Runs the resource's certificate callback with files named <c>/certs/example.*</c>.</summary>
     /// <param name="resource">The resource.</param>
     /// <param name="password">The password of the key, or <see langword="null"/> for a plain key.</param>
