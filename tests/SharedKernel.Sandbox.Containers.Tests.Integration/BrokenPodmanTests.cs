@@ -54,6 +54,7 @@ public sealed class BrokenPodmanTests
     [InlineData(127, "echo running 0")]
     [InlineData(137, "echo running 0")]
     [InlineData(137, "echo exited 0")]
+    [InlineData(137, "echo stopped 0")]
     public async Task An_exit_code_that_is_not_that_of_the_container_is_no_result(int exitCode, string inspect)
     {
         // Arrange
@@ -68,13 +69,14 @@ public sealed class BrokenPodmanTests
     }
 
     [Theory(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
-    [InlineData("echo 'Error: looks like podman' >&2; exit 125", 125)]
-    [InlineData("exit 137", 137)]
-    [InlineData("exit 1", 1)]
-    public async Task A_failed_command_is_a_result(string script, int exitCode)
+    [InlineData("echo 'Error: looks like podman' >&2; exit 125", "exited", 125)]
+    [InlineData("exit 137", "exited", 137)]
+    [InlineData("exit 1", "exited", 1)]
+    [InlineData("exit 1", "stopped", 1)]
+    public async Task A_failed_command_is_a_result(string script, string state, int exitCode)
     {
         // Arrange
-        using var podman = new ScriptedPodman(run: script, inspect: $"echo exited {exitCode}");
+        using var podman = new ScriptedPodman(run: script, inspect: $"echo {state} {exitCode}");
 
         // Act
         var result = await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
