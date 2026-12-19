@@ -6,3 +6,20 @@ SharedKernel.Repositories.Forgejo.ForgejoLabelStore.ForgejoLabelStore(System.Net
 SharedKernel.Repositories.Forgejo.ForgejoLabelStore.List(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!>!
 SharedKernel.Repositories.Forgejo.ForgejoLabelStore.Repository.get -> string!
 SharedKernel.Repositories.Forgejo.ForgejoLabelStore.Update(string! currentName, SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.Forgejo.ForgejoConnection
+SharedKernel.Repositories.Forgejo.ForgejoConnection.Dispose() -> void
+SharedKernel.Repositories.Forgejo.ForgejoConnection.ForgejoConnection(System.Net.Http.HttpMessageHandler! handler, System.Uri! server, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string? token) -> void
+SharedKernel.Repositories.Forgejo.ForgejoConnection.Repository.get -> string!
+SharedKernel.Repositories.Forgejo.ForgejoIssueStore
+SharedKernel.Repositories.Forgejo.ForgejoIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.Forgejo.ForgejoIssueStore.Comment(long number, string! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.Forgejo.ForgejoIssueStore.Find(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
+SharedKernel.Repositories.Forgejo.ForgejoIssueStore.ForgejoIssueStore(SharedKernel.Repositories.Forgejo.ForgejoConnection! connection) -> void
+SharedKernel.Repositories.Forgejo.ForgejoIssueStore.ListOpen(string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
+SharedKernel.Repositories.Forgejo.ForgejoIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.Forgejo.ForgejoIssueStore.Repository.get -> string!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.CreateDraft(SharedKernel.Repositories.RepositoryPullRequestDraft! draft, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest!>!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.ForgejoPullRequestStore(SharedKernel.Repositories.Forgejo.ForgejoConnection! connection) -> void
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.Repository.get -> string!

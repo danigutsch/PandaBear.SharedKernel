@@ -4,7 +4,7 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-GitHub provider for `PandaBear.SharedKernel.Repositories`. It synchronizes repository labels, projects roadmap items
+GitHub provider for `PandaBear.SharedKernel.Repositories`. It synchronizes repository labels, reads and labels issues, opens draft pull requests, projects roadmap items
 to GitHub issues and Projects, reconciles and imports issues, runs the integrity-bound roadmap automation steps, links
 sub-issues, and writes and submits dependency snapshots. Authenticated operations use a `GitHubConnection`, which
 uses the GitHub REST headers of `PandaBear.SharedKernel.GitHub`.
@@ -30,6 +30,13 @@ await RepositoryLabelSync.Run(rootPath, store, force: false, Console.Out, cancel
   missing-token error. The caller disposes it.
 - `GitHubLabelStore` implements `IRepositoryLabelStore` over the
   [REST labels API](https://docs.github.com/rest/issues/labels).
+- `GitHubIssueStore` implements `IRepositoryIssueStore` and `GitHubPullRequestStore` implements
+  `IRepositoryPullRequestStore`, over the [issues](https://docs.github.com/en/rest/issues/issues) and
+  [pulls](https://docs.github.com/en/rest/pulls/pulls) APIs. Keep one issue store for each repository that you poll: it sends
+  the entity tag of its last answer, and an
+  [unchanged answer does not count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests)
+  against the rate limit of an authenticated account. GitHub offers drafts in private repositories only on paid plans, and
+  otherwise `CreateDraft` fails.
 - `GitHubRoadmapSyncer`, `GitHubRoadmapReconciler`, and `GitHubRoadmapIntake` preview or apply roadmap projection,
   reconciliation, and import. `RoadmapAutomationService` runs the plan, validate, apply, seal, verify, and publish
   steps of the roadmap maintenance workflow, and `RoadmapAutomationPlan` and `RoadmapAutomationResultSeal` are the

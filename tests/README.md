@@ -25,7 +25,7 @@ describes the schema and the naming rule.
 
 `SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` creates a private Git repository through a disposable Forgejo
 instance. It reads the stored Git blob after restart and again through a second instance recovered from a logical
-database dump and filesystem archive. In CI the services slice owns both Forgejo instances and their databases on the shared PostgreSQL server. The test receives a private loopback endpoint after the writer is stopped and its database is fenced. Standalone runs own their disposable containers. Both use the Docker or Podman CLI selected by Aspire.
+database dump and filesystem archive. In CI the services slice owns both Forgejo instances and their databases on the shared PostgreSQL server. The test receives a private loopback endpoint after the writer is stopped and its database is fenced. Standalone runs own their disposable containers. Both use the Docker or Podman CLI selected by Aspire. It also runs the issue and pull request stores of `SharedKernel.Repositories.Forgejo` against a seeded instance.
 
 `SharedKernel.SiteAppHost.Tests.Component` loads both synthetic lab site files and checks resource placement, HTTP ports, database credentials and storage mounts in Aspire's model.
 
