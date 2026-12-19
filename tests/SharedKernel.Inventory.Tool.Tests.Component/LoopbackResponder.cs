@@ -39,7 +39,7 @@ internal sealed class LoopbackResponder : IAsyncDisposable
             context.Response.RedirectLocation = location;
             context.Response.Close();
         }
-        catch (Exception ex) when (ex is OperationCanceledException or HttpListenerException or ObjectDisposedException)
+        catch (Exception ex) when (ex is OperationCanceledException or HttpListenerException or ObjectDisposedException or ArgumentException { ParamName: "handle" })
         {
             // The test ended before a request arrived.
         }

@@ -41,7 +41,7 @@ internal sealed class RecordingHttpServer : IDisposable
                 context.Response.RedirectLocation = start ? "/home" : null;
                 context.Response.Close();
             }
-            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException or ArgumentException { ParamName: "handle" })
             {
                 return;
             }

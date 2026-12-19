@@ -42,7 +42,7 @@ internal sealed class RedirectingServer : IDisposable
             {
                 context = await listener.GetContextAsync();
             }
-            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException)
+            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or ArgumentException { ParamName: "handle" })
             {
                 return;
             }

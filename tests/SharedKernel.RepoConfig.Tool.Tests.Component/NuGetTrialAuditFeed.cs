@@ -65,7 +65,7 @@ internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
             {
                 request = await listener.GetContextAsync();
             }
-            catch (Exception exception) when (exception is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+            catch (Exception exception) when (exception is HttpListenerException or ObjectDisposedException or InvalidOperationException or ArgumentException { ParamName: "handle" })
             {
                 return;
             }

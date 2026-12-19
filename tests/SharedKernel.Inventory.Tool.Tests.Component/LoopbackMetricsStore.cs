@@ -32,7 +32,7 @@ internal sealed class LoopbackMetricsStore : IDisposable
                 context.Response.Close();
             }
         }
-        catch (Exception ex) when (ex is OperationCanceledException or HttpListenerException or ObjectDisposedException)
+        catch (Exception ex) when (ex is OperationCanceledException or HttpListenerException or ObjectDisposedException or ArgumentException { ParamName: "handle" })
         {
             // The store was stopped.
         }

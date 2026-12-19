@@ -147,7 +147,7 @@ internal sealed class FakeHomeAssistant : IDisposable
         {
             serving.GetAwaiter().GetResult();
         }
-        catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or OperationCanceledException)
+        catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or OperationCanceledException or ArgumentException { ParamName: "handle" })
         {
             // Closing the listener ends the accept loop.
         }
