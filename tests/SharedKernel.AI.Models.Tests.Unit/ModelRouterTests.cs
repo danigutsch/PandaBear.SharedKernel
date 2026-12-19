@@ -1,0 +1,307 @@
+using System.Net;
+
+namespace SharedKernel.AI.Models.Tests.Unit;
+
+/// <summary>Checks which model gets a request.</summary>
+public sealed class ModelRouterTests
+{
+    private static readonly ChatMessage[] Question = [new(ChatRole.User, "Hi")];
+
+    /// <summary>The preferred model gets the request while it works.</summary>
+    [Fact]
+    public async Task The_first_model_is_asked()
+    {
+        using var first = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        using var second = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(first), TestProviders.Model), new ModelCandidate(TestProviders.Custom(second, id: "two"), TestProviders.Model));
+        using var router = new ModelRouter(source, TestProviders.Clock());
+
+        var answer = await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        answer.Text.ShouldBe("Hello");
+        first.Requests.ShouldHaveCount(1);
+        second.Requests.ShouldBeEmpty();
+        source.Reports.ShouldBeEmpty();
+    }
+
+    /// <summary>After a limit the next model answers, and the first one rests until the limit ends.</summary>
+    [Fact]
+    public async Task A_limited_model_rests_until_its_limit_ends()
+    {
+        var clock = TestProviders.Clock();
+        var isLimited = true;
+        using var first = new RecordingHttpMessageHandler(_ => isLimited ? TestProviders.Limited(120) : HttpResponseFactory.Json(RecordedAnswers.ResponsesText));
+        using var second = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(first, clock: clock), TestProviders.Model), new ModelCandidate(TestProviders.Custom(second, id: "two"), TestProviders.Model));
+        using var router = new ModelRouter(source, clock);
+
+        await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        isLimited = false;
+        await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        first.Requests.ShouldHaveCount(1);
+        second.Requests.ShouldHaveCount(2);
+
+        clock.Advance(TimeSpan.FromSeconds(121));
+        await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        first.Requests.ShouldHaveCount(2);
+        source.Reports.ShouldHaveSingleItem().ShouldBe(new ModelRejection("one", "small-model", ModelProblem.RateLimited, TestProviders.Now.AddSeconds(120)) { ConcernsProvider = true });
+    }
+
+    /// <summary>A limit on the account holds for every model of the provider; trying them all would use up more of it.</summary>
+    [Fact]
+    public async Task A_limit_on_the_account_rests_every_model_of_the_provider()
+    {
+        using var handler = new RecordingHttpMessageHandler(_ => TestProviders.Limited(120));
+        var provider = TestProviders.Custom(handler);
+        var source = new FixedModelSource(new ModelCandidate(provider, TestProviders.Model), new ModelCandidate(provider, TestProviders.Model with { Id = "another" }));
+        using var router = new ModelRouter(source, TestProviders.Clock());
+
+        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        var exception = await act.ShouldThrow<NoModelAvailableException>();
+
+        handler.Requests.ShouldHaveCount(1);
+        exception.Rejections.ShouldHaveCount(2);
+        exception.Rejections.ShouldAllSatisfy(static rejection => rejection.ConcernsProvider.ShouldBeTrue());
+        exception.RetryAt.ShouldBe(TestProviders.Now.AddSeconds(120));
+    }
+
+    /// <summary>A failure without an end is tried again after a while.</summary>
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, ModelProblem.Unavailable, 1, false)]
+    [InlineData(HttpStatusCode.TooManyRequests, ModelProblem.RateLimited, 1, true)]
+    [InlineData(HttpStatusCode.NotFound, ModelProblem.NotOffered, 60, false)]
+    [InlineData(HttpStatusCode.Unauthorized, ModelProblem.KeyRefused, 60, true)]
+    [InlineData(HttpStatusCode.PaymentRequired, ModelProblem.PaymentRequired, 60, true)]
+    public async Task A_failure_without_an_end_is_tried_again_later(HttpStatusCode status, ModelProblem problem, int minutes, bool concernsProvider)
+    {
+        using var handler = TestProviders.Answer("{}", status);
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(handler), TestProviders.Model));
+        using var router = new ModelRouter(source, TestProviders.Clock());
+
+        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        var exception = await act.ShouldThrow<NoModelAvailableException>();
+
+        exception.Rejections.ShouldHaveSingleItem().ShouldBe(new ModelRejection("one", "small-model", problem, TestProviders.Now.AddMinutes(minutes)) { ConcernsProvider = concernsProvider });
+    }
+
+    /// <summary>New settings, such as a corrected key or format, are tried at once.</summary>
+    [Theory]
+    [InlineData("corrected", ModelFormat.OpenResponses)]
+    [InlineData(TestProviders.Key, ModelFormat.ChatCompletions)]
+    public async Task A_provider_with_new_settings_does_not_rest(string key, ModelFormat format)
+    {
+        using var refused = TestProviders.Answer("{}", HttpStatusCode.Unauthorized);
+        using var accepted = TestProviders.Answer(format is ModelFormat.OpenResponses ? RecordedAnswers.ResponsesText : RecordedAnswers.ChatText);
+        var clock = TestProviders.Clock();
+        var corrected = new ModelProviderSettings("one", ModelProviderKind.Custom)
+        {
+            Address = new Uri("https://models.example/v1/"),
+            Key = key,
+            Format = format,
+            Models = [TestProviders.Model],
+        };
+        var before = new FixedModelSource(new ModelCandidate(TestProviders.Custom(refused), TestProviders.Model));
+        var after = new FixedModelSource(new ModelCandidate(TestProviders.Create(corrected, accepted), TestProviders.Model));
+        var source = new SwitchingModelSource(before, after);
+        using var router = new ModelRouter(source, clock);
+
+        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        await act.ShouldThrow<NoModelAvailableException>();
+        var answer = await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        answer.Text.ShouldBe("Hello");
+    }
+
+    /// <summary>A request that is wrong in itself is not sent to one model after the other.</summary>
+    [Fact]
+    public async Task A_refused_request_is_not_tried_elsewhere()
+    {
+        using var first = TestProviders.Answer("{}", HttpStatusCode.BadRequest);
+        using var second = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(first), TestProviders.Model), new ModelCandidate(TestProviders.Custom(second, id: "two"), TestProviders.Model));
+        using var router = new ModelRouter(source, TestProviders.Clock());
+
+        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.RequestRefused);
+        second.Requests.ShouldBeEmpty();
+    }
+
+    /// <summary>When nothing follows the rules, nothing is sent and every reason is given.</summary>
+    [Fact]
+    public async Task Nothing_is_sent_when_nothing_follows_the_rules()
+    {
+        using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        var provider = TestProviders.Custom(handler);
+        var source = new FixedModelSource(
+            new ModelCandidate(provider, new ModelOffer("paid") { CallsTools = true, Data = DataProtection.ZeroRetention }),
+            new ModelCandidate(provider, new ModelOffer("open") { CallsTools = true, IsFree = true }),
+            new ModelCandidate(provider, TestProviders.Model with { Id = "no-tools", CallsTools = false }))
+        {
+            Mode = new ModelMode(FreeOnly: true, DataProtection.NoTraining),
+        };
+        using var router = new ModelRouter(source, TestProviders.Clock());
+
+        Func<Task> act = async () => await router.GetResponseAsync(Question, Conversations.WithTool, TestContext.Current.CancellationToken);
+        var exception = await act.ShouldThrow<NoModelAvailableException>();
+
+        handler.Requests.ShouldBeEmpty();
+        exception.Rejections.Select(rejection => rejection.Problem).ShouldBe([ModelProblem.NotFree, ModelProblem.DataNotProtected, ModelProblem.NoToolCalls]);
+        exception.RetryAt.ShouldBeNull();
+        source.Reports.ShouldBeEmpty();
+    }
+
+    /// <summary>A change of the rules holds for the next request.</summary>
+    [Fact]
+    public async Task New_rules_hold_at_once()
+    {
+        using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(handler), new ModelOffer("paid")));
+        using var router = new ModelRouter(source, TestProviders.Clock());
+        await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        source.Mode = new ModelMode(FreeOnly: true, DataProtection.None);
+        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        await act.ShouldThrow<NoModelAvailableException>();
+        handler.Requests.ShouldHaveCount(1);
+    }
+
+    /// <summary>A provider that charges for a free model is not used again, but its answer is paid for and kept.</summary>
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public async Task A_provider_that_charges_is_stopped_when_only_free_models_can_be_used(bool freeOnly, int requests)
+    {
+        using var handler = TestProviders.Answer("""{"status":"completed","output":[],"usage":{"cost":0.01}}""");
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(handler), TestProviders.Model)) { Mode = new ModelMode(freeOnly, DataProtection.None) };
+        using var router = new ModelRouter(source, TestProviders.Clock());
+
+        await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        Func<Task> again = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        if (freeOnly)
+        {
+            var exception = await again.ShouldThrow<NoModelAvailableException>();
+            exception.Rejections.ShouldHaveSingleItem().ShouldBe(new ModelRejection("one", "small-model", ModelProblem.Charged, null) { ConcernsProvider = true });
+            source.Reports.ShouldHaveSingleItem().Problem.ShouldBe(ModelProblem.Charged);
+        }
+        else
+        {
+            await again();
+            source.Reports.ShouldBeEmpty();
+        }
+
+        handler.Requests.ShouldHaveCount(requests);
+    }
+
+    /// <summary>A failed answer that cost money stops the provider like a good one, or it would be paid for again every minute.</summary>
+    [Fact]
+    public async Task A_failure_that_cost_money_stops_the_provider()
+    {
+        using var charging = TestProviders.Answer("""{"status":"failed","error":{"code":"x"},"usage":{"cost":0.01}}""");
+        using var free = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(charging), TestProviders.Model), new ModelCandidate(TestProviders.Custom(free, id: "two"), TestProviders.Model))
+        {
+            Mode = new ModelMode(FreeOnly: true, DataProtection.None),
+        };
+        var clock = TestProviders.Clock();
+        using var router = new ModelRouter(source, clock);
+
+        var answer = await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        clock.Advance(TimeSpan.FromDays(1));
+        await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        answer.Text.ShouldBe("Hello");
+        charging.Requests.ShouldHaveCount(1);
+        source.Reports.ShouldHaveSingleItem().ShouldBe(new ModelRejection("one", "small-model", ModelProblem.Charged, null) { ConcernsProvider = true });
+    }
+
+    /// <summary>A charge counts only while only free models can be used, and it counts again when that rule returns.</summary>
+    [Fact]
+    public async Task A_charge_does_not_matter_when_models_can_cost_money()
+    {
+        using var handler = TestProviders.Answer("""{"status":"completed","output":[],"usage":{"cost":0.01}}""");
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(handler), TestProviders.Model)) { Mode = new ModelMode(FreeOnly: true, DataProtection.None) };
+        using var router = new ModelRouter(source, TestProviders.Clock());
+        Func<Task> ask = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        await ask();
+        source.Mode = TestProviders.Anything;
+        await ask();
+        source.Mode = new ModelMode(FreeOnly: true, DataProtection.None);
+
+        await ask.ShouldThrow<NoModelAvailableException>();
+        handler.Requests.ShouldHaveCount(2);
+    }
+
+    /// <summary>Requests can run at the same time. The last failure must neither end a charge nor shorten a limit.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_later_failure_does_not_shorten_the_rest(bool isCharged)
+    {
+        using var first = new BlockedAnswer(isCharged
+            ? HttpResponseFactory.Json("""{"status":"completed","output":[],"usage":{"cost":0.01}}""")
+            : TestProviders.Limited(3600));
+        using var second = new BlockedAnswer(TestProviders.Limited(5));
+        var answers = new Queue<BlockedAnswer>([first, second]);
+        using var handler = new DelegateHttpMessageHandler((_, _) => answers.Dequeue().Response);
+        var clock = TestProviders.Clock();
+        var source = new FixedModelSource(new ModelCandidate(TestProviders.Custom(handler, clock: clock), TestProviders.Model)) { Mode = new ModelMode(FreeOnly: true, DataProtection.None) };
+        using var router = new ModelRouter(source, clock);
+
+        var one = router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        var two = router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        first.Release();
+        await Task.WhenAny(one);
+        second.Release();
+        await Task.WhenAny(two);
+        clock.Advance(TimeSpan.FromMinutes(5));
+        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        var exception = await act.ShouldThrow<NoModelAvailableException>();
+        exception.Rejections.ShouldHaveSingleItem().Problem.ShouldBe(isCharged ? ModelProblem.Charged : ModelProblem.RateLimited);
+    }
+
+    /// <summary>What the source knows already is a reason too.</summary>
+    [Fact]
+    public async Task Reasons_of_the_source_are_passed_on()
+    {
+        var known = new ModelRejection("two", "other-model", ModelProblem.Unavailable, TestProviders.Now.AddMinutes(3));
+        using var router = new ModelRouter(new FixedModelSource { Rejections = [known] }, TestProviders.Clock());
+
+        Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        var exception = await act.ShouldThrow<NoModelAvailableException>();
+
+        exception.Rejections.ShouldHaveSingleItem().ShouldBeSameAs(known);
+        exception.RetryAt.ShouldBe(known.RetryAt);
+    }
+
+    /// <summary>The caller can see which model answered.</summary>
+    [Fact]
+    public async Task The_answer_names_the_provider()
+    {
+        using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        using var router = new ModelRouter(new FixedModelSource(new ModelCandidate(TestProviders.Custom(handler), TestProviders.Model)), TestProviders.Clock());
+
+        var answer = await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+
+        answer.AdditionalProperties.ShouldNotBeNull()[ModelRouter.ProviderProperty].ShouldBe("one");
+    }
+
+    /// <summary>A caller that streams gets the same answer.</summary>
+    [Fact]
+    public async Task A_stream_holds_the_whole_answer()
+    {
+        using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
+        using var router = new ModelRouter(new FixedModelSource(new ModelCandidate(TestProviders.Custom(handler), TestProviders.Model)), TestProviders.Clock());
+
+        var answer = await router.GetStreamingResponseAsync(Question, null, TestContext.Current.CancellationToken).ToChatResponseAsync(TestContext.Current.CancellationToken);
+
+        answer.Text.ShouldBe("Hello");
+        router.GetService(typeof(ModelRouter)).ShouldBeSameAs(router);
+        router.GetService(typeof(string)).ShouldBeNull();
+        router.GetService(typeof(ModelRouter), "key").ShouldBeNull();
+    }
+}
