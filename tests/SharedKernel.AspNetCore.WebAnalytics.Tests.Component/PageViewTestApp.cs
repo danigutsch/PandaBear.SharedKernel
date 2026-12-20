@@ -17,7 +17,7 @@ namespace SharedKernel.AspNetCore.WebAnalytics.Tests.Component;
 internal sealed class PageViewTestApp : IAsyncDisposable
 {
     /// <summary>The page every HTML route answers.</summary>
-    internal const string PageHtml = "<!doctype html><html lang=\"pt\"><title>Viagens</title><h1>Viagens</h1></html>";
+    public const string PageHtml = "<!doctype html><html lang=\"pt\"><title>Viagens</title><h1>Viagens</h1></html>";
 
     private readonly WebApplication _app;
 
@@ -29,13 +29,13 @@ internal sealed class PageViewTestApp : IAsyncDisposable
     }
 
     /// <summary>Gets the log entries of the page views and of their HTTP client, at every level.</summary>
-    internal RecordingLoggerProvider Logs { get; }
+    public RecordingLoggerProvider Logs { get; }
 
     /// <summary>Gets the measurements of the site.</summary>
-    internal MeterCollector Meters { get; }
+    public MeterCollector Meters { get; }
 
     /// <summary>Gets the services of the site.</summary>
-    internal IServiceProvider Services => _app.Services;
+    public IServiceProvider Services => _app.Services;
 
     /// <summary>Starts the site.</summary>
     /// <param name="umami">The fake Umami that receives the page views.</param>
@@ -45,7 +45,7 @@ internal sealed class PageViewTestApp : IAsyncDisposable
     /// <param name="addTargets">Adds further targets.</param>
     /// <param name="visitorAddress">The address every request comes from, or <see langword="null"/> for <see cref="PageContexts.VisitorAddress"/>.</param>
     /// <returns>The started site.</returns>
-    internal static async Task<PageViewTestApp> Start(
+    public static async Task<PageViewTestApp> Start(
         HttpMessageHandler umami,
         string? connectionString,
         Action<PageViewOptions>? configure = null,
@@ -88,7 +88,7 @@ internal sealed class PageViewTestApp : IAsyncDisposable
     /// <param name="path">The path and query.</param>
     /// <param name="headers">Further request headers.</param>
     /// <returns>The answer.</returns>
-    internal async Task<HttpResponseMessage> Visit(HttpMethod method, string path, params (string Name, string Value)[] headers)
+    public async Task<HttpResponseMessage> Visit(HttpMethod method, string path, params (string Name, string Value)[] headers)
     {
         using var client = _app.GetTestClient();
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
@@ -103,7 +103,7 @@ internal sealed class PageViewTestApp : IAsyncDisposable
 
     /// <summary>Stops the site, which first sends what is still queued.</summary>
     /// <returns>A task that completes when the site has stopped.</returns>
-    internal async Task Stop() => await _app.StopAsync(TestContext.Current.CancellationToken);
+    public async Task Stop() => await _app.StopAsync(TestContext.Current.CancellationToken);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

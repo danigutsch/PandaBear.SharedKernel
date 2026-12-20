@@ -6,13 +6,13 @@ namespace SharedKernel.AspNetCore.Authentication.Bff.Tests.Component;
 internal sealed class RecordingUserTokenCacheConcurrency(RecordingDistributedCache cache, TimeProvider clock) : IUserTokenCacheConcurrency
 {
     /// <summary>Gets or sets an intervening cache change that runs immediately before the comparison.</summary>
-    internal Action<string>? BeforeCompare { get; set; }
+    public Action<string>? BeforeCompare { get; set; }
 
     /// <summary>Gets the last replacement expiration, or null when none was attempted.</summary>
-    internal DateTimeOffset? ReplacementExpiration { get; private set; }
+    public DateTimeOffset? ReplacementExpiration { get; private set; }
 
     /// <summary>Gets the number of conditional removals attempted.</summary>
-    internal int RemovalAttempts { get; private set; }
+    public int RemovalAttempts { get; private set; }
 
     /// <inheritdoc />
     public Task<bool> TryReplace(

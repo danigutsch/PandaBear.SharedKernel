@@ -9,7 +9,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class PostgresComposition
 {
     /// <summary>Projects the selected database and its independent persistent storage.</summary>
-    internal static IResourceBuilder<PostgresDatabaseResource> Add(IDistributedApplicationBuilder builder, PostgresService service, bool disposable)
+    public static IResourceBuilder<PostgresDatabaseResource> Add(IDistributedApplicationBuilder builder, PostgresService service, bool disposable)
     {
         var password = builder.AddParameter(service.PasswordParameter, secret: true);
         var server = builder.AddPostgres(service.Id, password: password)

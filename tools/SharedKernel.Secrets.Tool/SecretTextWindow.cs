@@ -22,7 +22,7 @@ internal sealed class SecretTextWindow : Window
     private ExceptionDispatchInfo? _revealFailure;
 
     /// <summary>Creates a masked editor without reading its content.</summary>
-    internal SecretTextWindow(string title, Func<string> reveal)
+    public SecretTextWindow(string title, Func<string> reveal)
     {
         Title = title;
         _reveal = reveal;
@@ -36,10 +36,10 @@ internal sealed class SecretTextWindow : Window
     }
 
     /// <summary>Gets a confirmed replacement, or null when the operator closes or leaves the document unchanged.</summary>
-    internal string? SavedText { get; private set; }
+    public string? SavedText { get; private set; }
 
     /// <summary>Returns the confirmed text or lets the provider report its original refusal after leaving the terminal.</summary>
-    internal string? Finish()
+    public string? Finish()
     {
         _revealFailure?.Throw();
         return SavedText;

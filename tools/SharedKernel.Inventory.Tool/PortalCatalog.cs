@@ -17,7 +17,7 @@ internal sealed record PortalCatalog(IReadOnlyList<PortalEntry> Entries, IReadOn
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="FormatException">The catalog has an unknown field, a duplicate host or slug, an invalid value, or a note for a section that has no tile.</exception>
-    internal static async Task<PortalCatalog> Read(string directory, string reference, CancellationToken ct)
+    public static async Task<PortalCatalog> Read(string directory, string reference, CancellationToken ct)
     {
         var root = await GeneratorInputs.Yaml(directory, reference, ct).ConfigureAwait(false);
         var items = GeneratorMapping.List(GeneratorMapping.Find(root, "portal_catalog") ?? throw new FormatException("The file lacks the list 'portal_catalog'."), "portal_catalog");

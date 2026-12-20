@@ -9,7 +9,7 @@ internal static class ClientCatalogRules
     /// <param name="portal">The portal catalog, or <see langword="null"/> when none is declared.</param>
     /// <param name="familyGroup">The tile group that counts as family-facing, or <see langword="null"/>.</param>
     /// <exception cref="FormatException">An entry breaks a rule; the message names the service and the platforms or reference, never a value.</exception>
-    internal static void Check(ClientCatalog catalog, ClientPlacement placement, PortalCatalog? portal, string? familyGroup)
+    public static void Check(ClientCatalog catalog, ClientPlacement placement, PortalCatalog? portal, string? familyGroup)
     {
         foreach (var entry in catalog.Entries)
         {

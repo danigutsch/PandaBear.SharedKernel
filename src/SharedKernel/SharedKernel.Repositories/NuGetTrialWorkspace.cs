@@ -12,17 +12,17 @@ internal sealed class NuGetTrialWorkspace : IDisposable
     private readonly string fileAppOutputs = "file-app-restore-" + Guid.NewGuid().ToString("N");
 
     /// <summary>The trial checkout isolated from source files and Git objects.</summary>
-    internal string Root => Path.Combine(directory.FullName, "repository");
+    public string Root => Path.Combine(directory.FullName, "repository");
 
     /// <summary>Returns a separate restore output directory for each file-based app in the disposable checkout.</summary>
-    internal string FileAppRestorePath(string file)
+    public string FileAppRestorePath(string file)
     {
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(file)));
         return Path.Combine(Root, ".local", fileAppOutputs, key);
     }
 
     /// <summary>Copies the repository, its tracked pending changes and the explicitly requested local archives.</summary>
-    internal async Task Initialize(string source, string revision, IReadOnlyList<string> localSources, CancellationToken ct)
+    public async Task Initialize(string source, string revision, IReadOnlyList<string> localSources, CancellationToken ct)
     {
         var tree = await Git(source, ["diff", "--binary", "--full-index", "--no-ext-diff", "--no-textconv", "HEAD", "--"], ct)
             .ConfigureAwait(false);
@@ -44,12 +44,12 @@ internal sealed class NuGetTrialWorkspace : IDisposable
     }
 
     /// <summary>Restores tracked trial inputs from the snapshot staged in the private clone.</summary>
-    internal async Task ResetCandidate(CancellationToken ct) =>
+    public async Task ResetCandidate(CancellationToken ct) =>
         _ = await Git(Root, ["restore", "--worktree", "--", "."], ct).ConfigureAwait(false);
 
     /// <summary>Returns the trial-only diff after checking its changed-file scope.</summary>
     /// <exception cref="InvalidOperationException">The SDK changed a file outside the allowed props and lock scope.</exception>
-    internal async Task<string> ReviewPatch(string propsPath, CancellationToken ct)
+    public async Task<string> ReviewPatch(string propsPath, CancellationToken ct)
     {
         var paths = await Git(Root, ["diff", "--no-renames", "--name-only", "-z", "--"], ct).ConfigureAwait(false);
         if (paths.Split('\0', StringSplitOptions.RemoveEmptyEntries).Any(path =>
@@ -73,7 +73,7 @@ internal sealed class NuGetTrialWorkspace : IDisposable
 
     /// <summary>Resolves a relative path inside the repository without following symbolic links.</summary>
     /// <exception cref="ArgumentException">The path is not relative or does not identify a file or package-source location.</exception>
-    internal static string RepositoryPath(string root, string relative)
+    public static string RepositoryPath(string root, string relative)
     {
         if (Path.IsPathRooted(relative))
         {

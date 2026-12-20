@@ -15,7 +15,7 @@ internal sealed class TlsEndpoint : IDisposable
     private long received;
 
     /// <summary>Starts serving <paramref name="certificate"/>.</summary>
-    internal TlsEndpoint(X509Certificate2 certificate)
+    public TlsEndpoint(X509Certificate2 certificate)
     {
         Certificate = certificate;
         listener.Start();
@@ -23,16 +23,16 @@ internal sealed class TlsEndpoint : IDisposable
     }
 
     /// <summary>Gets the port.</summary>
-    internal int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
+    public int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
 
     /// <summary>Gets or sets the certificate that new connections are served, which is how a test repairs a fault.</summary>
-    internal X509Certificate2 Certificate { get; set; }
+    public X509Certificate2 Certificate { get; set; }
 
     /// <summary>Gets how many TLS handshakes were completed by the server.</summary>
-    internal int Handshakes => Volatile.Read(ref handshakes);
+    public int Handshakes => Volatile.Read(ref handshakes);
 
     /// <summary>Gets how many bytes of application data the clients sent after their handshake.</summary>
-    internal long Received => Interlocked.Read(ref received);
+    public long Received => Interlocked.Read(ref received);
 
     private async Task Accept()
     {

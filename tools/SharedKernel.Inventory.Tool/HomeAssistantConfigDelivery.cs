@@ -6,7 +6,7 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
     /// <summary>Applies the pending work of a snapshot whose configuration the appliance has already accepted.</summary>
     /// <exception cref="InvalidDataException">The appliance refused a command, did not restart or did not come back.</exception>
     /// <exception cref="ReadbackMismatchException">The fresh readback still shows drift.</exception>
-    internal async Task Apply(HomeAssistantConfigSnapshot snapshot, bool restart, CancellationToken ct)
+    public async Task Apply(HomeAssistantConfigSnapshot snapshot, bool restart, CancellationToken ct)
     {
         var token = await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         var restarting = await Stage(snapshot, token, ct).ConfigureAwait(false);

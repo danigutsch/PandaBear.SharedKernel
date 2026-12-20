@@ -6,13 +6,13 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class AccessPolicySites
 {
     /// <summary>The pin file of the host-networked app that is pinned by a command flag.</summary>
-    internal const string ProbeCompose = """{"services":{"probe":{"command":["--web.listen-address=192.0.2.5:9100","--other=1"]}}}""";
+    public const string ProbeCompose = """{"services":{"probe":{"command":["--web.listen-address=192.0.2.5:9100","--other=1"]}}}""";
 
     /// <summary>The pin file of the host-networked app that is pinned by an environment variable.</summary>
-    internal const string ResolverCompose = """{"services":{"resolver":{"environment":{"LISTEN_ADDRESS":"192.0.2.5:5380"}}}}""";
+    public const string ResolverCompose = """{"services":{"resolver":{"environment":{"LISTEN_ADDRESS":"192.0.2.5:5380"}}}}""";
 
     /// <summary>Returns an app access declaration whose apps all pass.</summary>
-    internal static JsonObject AppsDeclaration() => JsonNode.Parse("""
+    public static JsonObject AppsDeclaration() => JsonNode.Parse("""
         {
           "version": 1,
           "observed": "observed.json",
@@ -35,7 +35,7 @@ internal static class AccessPolicySites
         """)!.AsObject();
 
     /// <summary>Returns an observation of the apps that passes every check of <see cref="AppsDeclaration"/>.</summary>
-    internal static JsonObject AppsObservation() => JsonNode.Parse("""
+    public static JsonObject AppsObservation() => JsonNode.Parse("""
         {
           "version": 1,
           "apps": [
@@ -53,7 +53,7 @@ internal static class AccessPolicySites
         """)!.AsObject();
 
     /// <summary>Returns a standby access declaration whose entries all pass.</summary>
-    internal static JsonObject StandbyDeclaration() => JsonNode.Parse("""
+    public static JsonObject StandbyDeclaration() => JsonNode.Parse("""
         {
           "version": 1,
           "observed": "observed.json",
@@ -71,7 +71,7 @@ internal static class AccessPolicySites
         """)!.AsObject();
 
     /// <summary>Returns an observation of the standby host that passes every check of <see cref="StandbyDeclaration"/>.</summary>
-    internal static JsonObject StandbyObservation() => JsonNode.Parse("""
+    public static JsonObject StandbyObservation() => JsonNode.Parse("""
         {
           "version": 1,
           "stacks": [
@@ -84,5 +84,5 @@ internal static class AccessPolicySites
         """)!.AsObject();
 
     /// <summary>The LaunchDaemon template of the standby daemon.</summary>
-    internal const string DaemonPlist = "<plist><array>\n<string>/bin/daemon</string>\n<string>--listen=192.0.2.9:7000</string>\n</array></plist>\n";
+    public const string DaemonPlist = "<plist><array>\n<string>/bin/daemon</string>\n<string>--listen=192.0.2.9:7000</string>\n</array></plist>\n";
 }

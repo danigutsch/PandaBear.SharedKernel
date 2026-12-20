@@ -5,7 +5,7 @@ internal static class PoolPlanOwnership
 {
     /// <summary>Checks the disks and the identity against every other imported or importable pool.</summary>
     /// <exception cref="FormatException">A disk is claimed by another pool, or the declared GUID is held by a pool with another name.</exception>
-    internal static void Check(PoolPlanInput input, IReadOnlyList<PoolPlanPlacement> placements)
+    public static void Check(PoolPlanInput input, IReadOnlyList<PoolPlanPlacement> placements)
     {
         foreach (var disk in placements.SelectMany(placement => placement.Disks))
         {
@@ -30,7 +30,7 @@ internal static class PoolPlanOwnership
 
     /// <summary>Requires that no declared disk carries a pool label, which a create would destroy.</summary>
     /// <exception cref="FormatException">A declared disk carries a label.</exception>
-    internal static void RequireBlank(IReadOnlyList<PoolPlanPlacement> placements)
+    public static void RequireBlank(IReadOnlyList<PoolPlanPlacement> placements)
     {
         foreach (var disk in placements.SelectMany(placement => placement.Disks).Where(disk => disk.Pool is not null))
         {
@@ -39,5 +39,5 @@ internal static class PoolPlanOwnership
     }
 
     /// <summary>Lists the device names of every vdev of an imported pool.</summary>
-    internal static IEnumerable<string> Members(PoolPlanLivePool pool) => pool.Vdevs.SelectMany(vdev => vdev.Devices);
+    public static IEnumerable<string> Members(PoolPlanLivePool pool) => pool.Vdevs.SelectMany(vdev => vdev.Devices);
 }

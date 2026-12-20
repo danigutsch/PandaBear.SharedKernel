@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ImageRewrite
 {
     /// <summary>Returns the text with each reference rewritten to carry its digest.</summary>
-    internal static string Apply(string text, IEnumerable<(ImageReference Reference, string Digest)> edits)
+    public static string Apply(string text, IEnumerable<(ImageReference Reference, string Digest)> edits)
     {
         var builder = new StringBuilder(text);
         foreach (var (reference, digest) in edits.OrderByDescending(static edit => edit.Reference.Start))
@@ -20,7 +20,7 @@ internal static class ImageRewrite
 
     /// <summary>Publishes new text for a file, keeping its permissions, after proving that the file still holds the text that the edits were made against.</summary>
     /// <exception cref="IOException">The file changed since it was read, or cannot be written.</exception>
-    internal static async Task Publish(string directory, ImageFile file, string text, CancellationToken ct)
+    public static async Task Publish(string directory, ImageFile file, string text, CancellationToken ct)
     {
         if (await EndpointFiles.ReadText(directory, file.Path, ct).ConfigureAwait(false) != file.Text)
         {

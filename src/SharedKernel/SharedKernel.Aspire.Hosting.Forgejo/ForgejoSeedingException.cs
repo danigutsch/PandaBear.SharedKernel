@@ -10,8 +10,8 @@ namespace Aspire.Hosting;
 internal sealed class ForgejoSeedingException(string request, string reason) : Exception($"{request} failed: {reason}")
 {
     /// <summary>Gets the method and path of the request.</summary>
-    internal string Request { get; } = request;
+    public string Request { get; } = request;
 
     /// <summary>Gets the status code or the type of the error.</summary>
-    internal string Reason { get; } = reason;
+    public string Reason { get; } = reason;
 }

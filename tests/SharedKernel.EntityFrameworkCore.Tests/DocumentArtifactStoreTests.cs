@@ -21,7 +21,7 @@ public sealed class DocumentArtifactStoreTests
         await using var scenario = new InMemoryDocumentArtifactScenario();
         var lineage = await Generate(source, ct);
         var revision = lineage.Revisions[0];
-        var created = await scenario.Run(provider => provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
+        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
         var createdVersion = created.ShouldBeSuccess().Version;
         Approve(lineage, revision);
 
@@ -53,10 +53,10 @@ public sealed class DocumentArtifactStoreTests
         await using var scenario = new InMemoryDocumentArtifactScenario();
         var lineage = await Generate(source, ct);
         var revision = lineage.Revisions[0];
-        var created = await scenario.Run(provider => provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
+        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
         var createdVersion = created.ShouldBeSuccess().Version;
         Approve(lineage, revision);
-        var approved = await scenario.Run(provider => provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>()
+        var approved = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>()
             .Save(lineage, createdVersion, ct));
         approved.ShouldBeSuccess();
 
@@ -93,7 +93,7 @@ public sealed class DocumentArtifactStoreTests
         await using var scenario = new InMemoryDocumentArtifactScenario();
         var lineage = await Generate(source, ct);
         var revision = lineage.Revisions[0];
-        var created = await scenario.Run(provider => provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
+        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
         var createdVersion = created.ShouldBeSuccess().Version;
         Approve(lineage, revision);
         var finalized = await scenario.Run(async provider =>
@@ -130,7 +130,7 @@ public sealed class DocumentArtifactStoreTests
         await using var scenario = new InMemoryDocumentArtifactScenario();
         var lineage = await Generate(new ReleaseDocumentSource(), ct);
         var revision = lineage.Revisions[0];
-        var created = await scenario.Run(provider => provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
+        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
         var createdVersion = created.ShouldBeSuccess().Version;
         _ = Seal(lineage, revision, content);
 
@@ -157,7 +157,7 @@ public sealed class DocumentArtifactStoreTests
         await using var scenario = new InMemoryDocumentArtifactScenario();
         var lineage = await Generate(new ReleaseDocumentSource(), ct);
         var revision = lineage.Revisions[0];
-        var created = await scenario.Run(provider => provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
+        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
         var createdVersion = created.ShouldBeSuccess().Version;
         _ = Seal(lineage, revision, "release ready"u8.ToArray());
         await scenario.Run(async provider =>

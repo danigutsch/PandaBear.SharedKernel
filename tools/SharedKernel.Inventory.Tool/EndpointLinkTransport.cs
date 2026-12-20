@@ -12,7 +12,7 @@ internal static class EndpointLinkTransport
     /// <param name="trust">The authorities that a chain is validated against.</param>
     /// <param name="declared">Whether the authorities are a declared bundle rather than the system store.</param>
     /// <param name="pins">The address of each pinned <c>host:port</c>.</param>
-    internal static HttpMessageHandler Open(EndpointTrust trust, bool declared, IReadOnlyDictionary<string, IPAddress> pins)
+    public static HttpMessageHandler Open(EndpointTrust trust, bool declared, IReadOnlyDictionary<string, IPAddress> pins)
     {
         var handler = new SocketsHttpHandler
         {
@@ -25,7 +25,7 @@ internal static class EndpointLinkTransport
         };
         if (pins.Count > 0)
         {
-            handler.ConnectCallback = (context, ct) => Connect(context.DnsEndPoint, pins, ct);
+            handler.ConnectCallback = async (context, ct) => await Connect(context.DnsEndPoint, pins, ct).ConfigureAwait(false);
         }
 
         return handler;

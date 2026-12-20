@@ -4,7 +4,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 internal static class ServiceArtifactFixture
 {
     /// <summary>A reviewed synthetic native artifact.</summary>
-    internal const string Compose = """
+    public const string Compose = """
         services:
           store:
             image: docker.io/library/postgres@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -52,7 +52,7 @@ internal static class ServiceArtifactFixture
         """;
 
     /// <summary>Builds the declared IPv6 Forgejo and PostgreSQL host.</summary>
-    internal static Inventory Site()
+    public static Inventory Site()
     {
         var host = new InventoryHost("host", [], [new InventoryAddress("web", "2001:db8::b")], new Dictionary<string, string>(StringComparer.Ordinal))
         {

@@ -14,7 +14,7 @@ internal sealed class MetricStoreReader(HttpClient client, Uri store, TimeSpan d
     /// <param name="query">The query.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
-    internal async Task<Result<JsonElement>> Read(MetricQuery query, CancellationToken ct)
+    public async Task<Result<JsonElement>> Read(MetricQuery query, CancellationToken ct)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(deadline);

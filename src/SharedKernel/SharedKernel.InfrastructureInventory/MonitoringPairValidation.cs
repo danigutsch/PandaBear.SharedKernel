@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class MonitoringPairValidation
 {
     /// <summary>Reports invalid origins, topics and response-header declarations for a pair.</summary>
-    internal static void Validate(MonitoringPair pair, ValidationErrors errors)
+    public static void Validate(MonitoringPair pair, ValidationErrors errors)
     {
         var field = "monitoringPairs." + pair.Id;
         ValidateUri(pair.StatusIngress, field + ".statusIngress", errors);

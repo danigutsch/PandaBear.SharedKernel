@@ -31,7 +31,7 @@ internal static class RealTools
     }
 
     /// <summary>Reads one or more generated keys through the recipient inspector and clears the input buffer.</summary>
-    internal static async Task<Result<AgeRecipient>> ReadFiles(NativeIdentityReader reader, CancellationToken ct, params string[] paths)
+    public static async Task<Result<AgeRecipient>> ReadFiles(NativeIdentityReader reader, CancellationToken ct, params string[] paths)
     {
         using var bytes = new MemoryStream(checked((int)paths.Sum(path => new FileInfo(path).Length)));
         try

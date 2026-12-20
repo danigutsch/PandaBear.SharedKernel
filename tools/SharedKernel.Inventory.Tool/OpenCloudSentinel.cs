@@ -11,7 +11,7 @@ internal sealed record OpenCloudSentinel(string Path, string Sha256)
 {
     /// <summary>Reads the declared sentinel list.</summary>
     /// <exception cref="FormatException">An entry is malformed, repeated or names a path that leaves the account's space.</exception>
-    internal static IReadOnlyList<OpenCloudSentinel> ReadAll(YamlValue node)
+    public static IReadOnlyList<OpenCloudSentinel> ReadAll(YamlValue node)
     {
         var files = Items(node).Select(static item => Read(Fields(item, "path", "sha256"))).ToArray();
         return files.Length <= 64 && files.Select(static file => file.Path).Distinct(StringComparer.Ordinal).Count() == files.Length ? files : throw Invalid();

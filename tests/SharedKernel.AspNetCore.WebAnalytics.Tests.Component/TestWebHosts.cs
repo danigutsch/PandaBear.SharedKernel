@@ -11,7 +11,7 @@ internal static class TestWebHosts
     /// the per-user inotify limit when many test hosts run in parallel.
     /// </summary>
     /// <returns>The builder.</returns>
-    internal static WebApplicationBuilder CreateBuilder()
+    public static WebApplicationBuilder CreateBuilder()
     {
         var builder = WebApplication.CreateBuilder(["--hostBuilder:reloadConfigOnChange=false"]);
         builder.WebHost.UseTestServer();

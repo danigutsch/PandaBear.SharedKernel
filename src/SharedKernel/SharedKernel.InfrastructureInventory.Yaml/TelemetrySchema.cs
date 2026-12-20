@@ -9,7 +9,7 @@ internal static class TelemetrySchema
 {
     /// <summary>Reads one VictoriaMetrics or VictoriaLogs service declaration.</summary>
     /// <exception cref="FormatException">The type or a service field is invalid.</exception>
-    internal static InventoryService Read(string type, JsonObject service)
+    public static InventoryService Read(string type, JsonObject service)
     {
         if (type is not ("victoriametrics" or "victorialogs"))
         {

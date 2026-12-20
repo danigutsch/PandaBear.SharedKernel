@@ -148,8 +148,8 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
 
             Task[] releasing = [.. _releasing.Where(entry => string.Equals(entry.Key, key, StringComparison.Ordinal)).Select(static entry => entry.Released)];
             OnDemandResource<T> resource = releasing.Length == 0
-                ? new(token => _start(key, token))
-                : new(token => StartAfter(Task.WhenAll(releasing), key, token));
+                ? new(async token => await _start(key, token).ConfigureAwait(false))
+                : new(async token => await StartAfter(Task.WhenAll(releasing), key, token).ConfigureAwait(false));
             _resources.Add(key, resource);
             return resource;
         }

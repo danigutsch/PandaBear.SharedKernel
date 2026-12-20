@@ -42,6 +42,6 @@ public static class PageViewApplicationBuilderExtensions
         }
 
         PageViewRecorder? recorder = null;
-        return app.Use((context, next) => (recorder ??= services.GetRequiredService<PageViewRecorder>()).Invoke(context, next));
+        return app.Use(async (context, next) => await (recorder ??= services.GetRequiredService<PageViewRecorder>()).Invoke(context, next).ConfigureAwait(false));
     }
 }

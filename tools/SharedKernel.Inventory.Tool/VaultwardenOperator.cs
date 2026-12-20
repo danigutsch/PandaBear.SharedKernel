@@ -23,7 +23,7 @@ internal sealed class VaultwardenOperator(Func<HttpMessageHandler>? openTranspor
     /// <param name="verb"><c>plan</c>, <c>apply</c> or <c>verify</c>.</param>
     /// <param name="request">The paths of the declaration and of the encrypted store.</param>
     /// <param name="ct">Cancels the command.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string verb, VaultwardenRequest request, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, string verb, VaultwardenRequest request, CancellationToken ct)
     {
         VaultwardenSite site;
         try
@@ -45,7 +45,7 @@ internal sealed class VaultwardenOperator(Func<HttpMessageHandler>? openTranspor
         }
 
         var read = readStored ?? VaultwardenStore.Read;
-        var values = await VaultwardenValues.Resolve(site, readVariable ?? SiteCustody.Read, (reference, token) => read(root, reference, request.Identity, token), ct).ConfigureAwait(false);
+        var values = await VaultwardenValues.Resolve(site, readVariable ?? SiteCustody.Read, async (reference, token) => await read(root, reference, request.Identity, token).ConfigureAwait(false), ct).ConfigureAwait(false);
         if (values.TryGetError(out var unavailable))
         {
             await io.Error.WriteLineAsync(unavailable.Detail.AsMemory(), ct).ConfigureAwait(false);

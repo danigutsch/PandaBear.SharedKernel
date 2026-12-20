@@ -13,7 +13,7 @@ public sealed class PostgreSqlTestCleanupTests
         var cleanup = new TrackingCleanupAction("app", cleanupOrder, cleanupFailure);
 
         // Act
-        Func<Task> disposeResources = () => PostgreSqlTestCleanup.Run(
+        Func<Task> disposeResources = async () => await PostgreSqlTestCleanup.Run(
             operationFailure,
             cleanup.Invoke);
         var exception = await disposeResources.ShouldThrow<AggregateException>();
@@ -36,7 +36,7 @@ public sealed class PostgreSqlTestCleanupTests
         var second = new TrackingCleanupAction("database", cleanupOrder, secondFailure);
 
         // Act
-        Func<Task> disposeResources = () => PostgreSqlTestCleanup.Run(
+        Func<Task> disposeResources = async () => await PostgreSqlTestCleanup.Run(
             operationFailure: null,
             first.Invoke,
             second.Invoke);

@@ -11,16 +11,16 @@ internal sealed class WebDavStore(string mutation = "", CancellationTokenSource?
     private int puts;
 
     /// <summary>Gets the sequence of requests received at this origin.</summary>
-    internal List<(string Method, Uri Address, string? Authorization)> Requests { get; } = [];
+    public List<(string Method, Uri Address, string? Authorization)> Requests { get; } = [];
 
     /// <summary>Gets the bytes independently retained for each accepted PUT.</summary>
-    internal List<byte[]> Written { get; } = [];
+    public List<byte[]> Written { get; } = [];
 
     /// <summary>Gets the resource addresses still present in storage.</summary>
-    internal IReadOnlyCollection<Uri> Remaining => files.Keys;
+    public IReadOnlyCollection<Uri> Remaining => files.Keys;
 
     /// <summary>Invokes the CLI with the fixture transport while keeping credential references separate from arguments.</summary>
-    internal async Task<(int Exit, string Output, string Error)> Run(string[]? accounts = null, string collection = "https://store.example/dav/",
+    public async Task<(int Exit, string Output, string Error)> Run(string[]? accounts = null, string collection = "https://store.example/dav/",
         double timeout = 5, CancellationToken? token = null)
     {
         using var output = new InvariantStringWriter();

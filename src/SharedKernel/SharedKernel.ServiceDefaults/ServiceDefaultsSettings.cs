@@ -15,7 +15,7 @@ internal static class ServiceDefaultsSettings
     /// <param name="configuration">The host configuration.</param>
     /// <param name="options">The options to change.</param>
     /// <exception cref="InvalidOperationException">A value cannot be read as its type.</exception>
-    internal static void Apply(IConfiguration configuration, ServiceDefaultsOptions options)
+    public static void Apply(IConfiguration configuration, ServiceDefaultsOptions options)
     {
         var section = configuration.GetSection(ServiceDefaultsOptions.SectionName);
         foreach (var host in Values(section.GetSection(HealthHostsKey)))

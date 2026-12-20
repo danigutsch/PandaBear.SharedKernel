@@ -95,7 +95,7 @@ public sealed class TechnitiumConnectionTests
         using var handler = new RespondingHandler(_ => (HttpStatusCode.OK, body));
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/") };
 
-        var failure = await Record.ExceptionAsync(() => new TechnitiumConnection(http).Logout("session-1", TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await new TechnitiumConnection(http).Logout("session-1", TestContext.Current.CancellationToken));
 
         var closed = failure is null;
         closed.ShouldBe(confirmed);
@@ -120,7 +120,7 @@ public sealed class TechnitiumConnectionTests
         using var handler = new RespondingHandler(_ => (HttpStatusCode.OK, """{"status":"ok"}"""));
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/") };
 
-        await new Func<Task>(() => new TechnitiumApi(http).Logout(TestContext.Current.CancellationToken)).ShouldThrow<InvalidOperationException>();
+        await new Func<Task>(async () => await new TechnitiumApi(http).Logout(TestContext.Current.CancellationToken)).ShouldThrow<InvalidOperationException>();
 
         handler.Requests.ShouldBeEmpty();
     }

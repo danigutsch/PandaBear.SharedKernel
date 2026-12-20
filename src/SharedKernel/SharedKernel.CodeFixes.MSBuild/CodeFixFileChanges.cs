@@ -20,7 +20,7 @@ internal static class CodeFixFileChanges
         await Apply(before, after, CompileMembership.FindMissingItem, ct).ConfigureAwait(false);
 
     /// <inheritdoc cref="Apply(Solution, Solution, CancellationToken)"/>
-    internal static async Task<Solution> Apply(
+    public static async Task<Solution> Apply(
         Solution before,
         Solution after,
         Func<string, string, XNamespace, CancellationToken, Task<XElement?>> findMissingItem,
@@ -60,12 +60,12 @@ internal static class CodeFixFileChanges
             foreach (var addition in additions)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(addition.Path)!);
-                if (!await AtomicFile.CreateIfAbsent(addition.Path, (stream, token) => Write(stream, addition.Text, token), ct).ConfigureAwait(false))
+                if (!await AtomicFile.CreateIfAbsent(addition.Path, async (stream, token) => await Write(stream, addition.Text, token).ConfigureAwait(false), ct).ConfigureAwait(false))
                 {
                     throw new IOException($"The new source file already exists: {addition.Path}");
                 }
 
-                undo.Push(() => Delete(addition.Path));
+                undo.Push(async () => await Delete(addition.Path).ConfigureAwait(false));
             }
 
             foreach (var addition in additions)
@@ -78,7 +78,7 @@ internal static class CodeFixFileChanges
             foreach (var (path, (previous, text)) in updates)
             {
                 await Replace(path, text, CancellationToken.None).ConfigureAwait(false);
-                undo.Push(() => Replace(path, previous, CancellationToken.None));
+                undo.Push(async () => await Replace(path, previous, CancellationToken.None).ConfigureAwait(false));
             }
 
             return after;
@@ -137,14 +137,14 @@ internal static class CodeFixFileChanges
         }
 
         await Replace(projectPath, SourceText.From(markup, original.Encoding), ct).ConfigureAwait(false);
-        undo.Push(() => Replace(projectPath, original, CancellationToken.None));
+        undo.Push(async () => await Replace(projectPath, original, CancellationToken.None).ConfigureAwait(false));
         await CompileMembership.Verify(projectPath, sourcePath, ct).ConfigureAwait(false);
     }
 
     private static async ValueTask Replace(string path, SourceText text, CancellationToken ct)
     {
         var destination = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
-        await AtomicFile.Replace(destination, (stream, token) => Write(stream, text, token), ct).ConfigureAwait(false);
+        await AtomicFile.Replace(destination, async (stream, token) => await Write(stream, text, token).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     private static async ValueTask Write(Stream stream, SourceText text, CancellationToken ct)

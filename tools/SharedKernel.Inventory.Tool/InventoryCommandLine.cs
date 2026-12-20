@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class InventoryCommandLine
 {
     /// <summary>Creates commands that read the operator-supplied site file.</summary>
-    internal static RootCommand Create(SiteStoreTools? custodyTools = null)
+    public static RootCommand Create(SiteStoreTools? custodyTools = null)
     {
         var site = new SiteOption("Path to a versioned site YAML file.");
         var connection = new Option<string>("--connection-network") { Description = "Use addresses on this network for Ansible connections." };
@@ -21,10 +21,10 @@ internal static class InventoryCommandLine
         var checkSecrets = new Command("check-secrets", "Check the declared encrypted files and their complete recipient sets.") { site };
         var list = new Command("list-documents", "List declared native variable documents in ordinal order.") { site };
         var render = new Command("render", "Write the Ansible host inventory or a declared variable document to standard output.") { site, connection, document };
-        list.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, null, token));
-        validate.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, null, token));
-        checkSecrets.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), null, null, token));
-        render.SetAction((parsed, token) => Execute(parsed, parsed.GetRequiredValue(site), parsed.GetValue(connection), parsed.GetValue(document), token));
+        list.SetAction(async (parsed, token) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, token).ConfigureAwait(false));
+        validate.SetAction(async (parsed, token) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, token).ConfigureAwait(false));
+        checkSecrets.SetAction(async (parsed, token) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, token).ConfigureAwait(false));
+        render.SetAction(async (parsed, token) => await Execute(parsed, parsed.GetRequiredValue(site), parsed.GetValue(connection), parsed.GetValue(document), token).ConfigureAwait(false));
         var root = new RootCommand("Validate and render infrastructure inventories.") { validate, render, checkSecrets, list };
         foreach (var operation in InventoryOperationCommands.Create())
         {
@@ -71,7 +71,7 @@ internal static class InventoryCommandLine
     /// Writes the diagnostics of a failure and returns its exit code: <see cref="ToolExitCodes.Failed"/> for a conflict, which says that the observed state
     /// differs from the declared one, and <see cref="ToolExitCodes.NoResult"/> for everything else.
     /// </summary>
-    internal static int Report(TextWriter writer, ResultError error)
+    public static int Report(TextWriter writer, ResultError error)
     {
         if (error.ValidationErrors is { Count: > 0 } fields)
         {

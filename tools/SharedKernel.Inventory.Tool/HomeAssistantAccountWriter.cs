@@ -14,12 +14,12 @@ internal static class HomeAssistantAccountWriter
 
     /// <summary>Reads every account the appliance lists.</summary>
     /// <exception cref="InvalidDataException">The appliance refused the listing or returned an unusable one.</exception>
-    internal static async Task<IReadOnlyList<HomeAssistantUser>> List(HomeAssistantSession session, CancellationToken ct)
+    public static async Task<IReadOnlyList<HomeAssistantUser>> List(HomeAssistantSession session, CancellationToken ct)
         => HomeAssistantUser.ParseAll(await session.Call(ListCommand, [], ct).ConfigureAwait(false));
 
     /// <summary>Runs the actions in order; the owner is never a target because a refused owner stops the run earlier.</summary>
     /// <exception cref="InvalidDataException">The appliance refused a command.</exception>
-    internal static async Task Apply(HomeAssistantSession session, IReadOnlyList<HomeAssistantAccountAction> actions, IReadOnlyDictionary<string, string> passwords,
+    public static async Task Apply(HomeAssistantSession session, IReadOnlyList<HomeAssistantAccountAction> actions, IReadOnlyDictionary<string, string> passwords,
         TextWriter output, CancellationToken ct)
     {
         foreach (var action in actions)

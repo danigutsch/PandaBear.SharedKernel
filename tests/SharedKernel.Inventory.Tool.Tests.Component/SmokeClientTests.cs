@@ -106,9 +106,9 @@ public sealed class SmokeClientTests
         });
         using var cancel = new CancellationTokenSource();
         await cancel.CancelAsync();
-        await new Func<Task>(() => slow.Client(TimeSpan.FromSeconds(5)).Get(Url, null, cancel.Token)).ShouldThrow<TaskCanceledException>();
+        await new Func<Task>(async () => await slow.Client(TimeSpan.FromSeconds(5)).Get(Url, null, cancel.Token)).ShouldThrow<TaskCanceledException>();
         using var faulty = new SmokeClientHarness(static _ => throw new InvalidOperationException("bug"));
-        await new Func<Task>(() => faulty.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken)).ShouldThrow<InvalidOperationException>();
+        await new Func<Task>(async () => await faulty.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken)).ShouldThrow<InvalidOperationException>();
     }
 
     [Fact]

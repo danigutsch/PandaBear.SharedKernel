@@ -36,7 +36,7 @@ public sealed class DevcontainerGitTests
         // Arrange
         using var directory = LinkedWorktreeGit.CreateWorktree();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
-        Func<Task> find = () => LinkedWorktreeGit.Find(directory.Path, TimeSpan.FromSeconds(10));
+        Func<Task> find = async () => await LinkedWorktreeGit.Find(directory.Path, TimeSpan.FromSeconds(10));
 
         // Act
         var exception = await find.ShouldThrow<InvalidOperationException>();
@@ -53,7 +53,7 @@ public sealed class DevcontainerGitTests
         // Arrange
         using var directory = LinkedWorktreeGit.CreateWorktree();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
-        Func<Task> find = () => LinkedWorktreeGit.Find(directory.Path, TimeSpan.FromMilliseconds(500));
+        Func<Task> find = async () => await LinkedWorktreeGit.Find(directory.Path, TimeSpan.FromMilliseconds(500));
 
         // Act
         var exception = await find.ShouldThrow<TimeoutException>();

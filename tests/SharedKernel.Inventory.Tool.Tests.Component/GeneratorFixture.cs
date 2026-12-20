@@ -11,11 +11,11 @@ internal sealed class GeneratorFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the site directory.</summary>
-    internal string Directory => directory.Path;
+    public string Directory => directory.Path;
 
     /// <summary>Creates a fixture holding the inputs of <paramref name="site"/>.</summary>
     /// <param name="site">The synthetic site.</param>
-    internal static GeneratorFixture For(SyntheticSite site)
+    public static GeneratorFixture For(SyntheticSite site)
     {
         var fixture = new GeneratorFixture();
         foreach (var (path, text) in site.Files)
@@ -29,7 +29,7 @@ internal sealed class GeneratorFixture : IDisposable
     /// <summary>Writes a file with line feeds only.</summary>
     /// <param name="path">The repository-relative path.</param>
     /// <param name="text">The content.</param>
-    internal void Write(string path, string text)
+    public void Write(string path, string text)
     {
         var full = Path.Join(Directory, path);
         System.IO.Directory.CreateDirectory(Path.GetDirectoryName(full)!);
@@ -37,7 +37,7 @@ internal sealed class GeneratorFixture : IDisposable
     }
 
     /// <summary>Replaces the first occurrence of a text in a file, and fails when it is not there.</summary>
-    internal void Edit(string path, string old, string replacement)
+    public void Edit(string path, string old, string replacement)
     {
         var text = Read(path);
         text.ShouldContain(old, StringComparison.Ordinal);
@@ -45,22 +45,22 @@ internal sealed class GeneratorFixture : IDisposable
     }
 
     /// <summary>Reads a file as UTF-8 text.</summary>
-    internal string Read(string path) => Utf8.GetString(File.ReadAllBytes(Path.Join(Directory, path)));
+    public string Read(string path) => Utf8.GetString(File.ReadAllBytes(Path.Join(Directory, path)));
 
     /// <summary>Reads a file's bytes.</summary>
-    internal byte[] Bytes(string path) => File.ReadAllBytes(Path.Join(Directory, path));
+    public byte[] Bytes(string path) => File.ReadAllBytes(Path.Join(Directory, path));
 
     /// <summary>Returns whether a file exists.</summary>
-    internal bool Exists(string path) => File.Exists(Path.Join(Directory, path));
+    public bool Exists(string path) => File.Exists(Path.Join(Directory, path));
 
     /// <summary>Describes every file below the site as path and content hash, so that a test can prove that nothing was created, changed or removed.</summary>
-    internal Dictionary<string, string> Snapshot()
+    public Dictionary<string, string> Snapshot()
         => System.IO.Directory.EnumerateFiles(Directory, "*", SearchOption.AllDirectories)
             .ToDictionary(file => Path.GetRelativePath(Directory, file), file => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))), StringComparer.Ordinal);
 
     /// <summary>Runs a generator command against <c>site.yaml</c>.</summary>
     /// <param name="arguments">The command words and options, without <c>--site</c>.</param>
-    internal async Task<GeneratorRun> Run(params string[] arguments)
+    public async Task<GeneratorRun> Run(params string[] arguments)
     {
         var root = new RootCommand { ProfileCommandLine.Create(), CatalogCommandLine.Create() };
         using var output = new InvariantStringWriter();

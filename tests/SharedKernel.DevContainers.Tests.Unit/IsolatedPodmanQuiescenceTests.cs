@@ -43,7 +43,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         }
 
         var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [Root]);
-        Func<Task> wait = () => quiescence.WaitForOwnedExit(TimeSpan.Zero, TestContext.Current.CancellationToken);
+        Func<Task> wait = async () => await quiescence.WaitForOwnedExit(TimeSpan.Zero, TestContext.Current.CancellationToken);
 
         // Act
         var failure = await wait.ShouldThrow<InvalidOperationException>();
@@ -61,7 +61,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         using var proc = new TemporaryDirectory();
         FakeProcTree.AddProcess(proc.Path, 7, "evil\u001b[2J", [EngineEntry], ["evil"]);
         var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [Root]);
-        Func<Task> wait = () => quiescence.WaitForOwnedExit(TimeSpan.Zero, TestContext.Current.CancellationToken);
+        Func<Task> wait = async () => await quiescence.WaitForOwnedExit(TimeSpan.Zero, TestContext.Current.CancellationToken);
 
         // Act
         var failure = await wait.ShouldThrow<InvalidOperationException>();
@@ -96,7 +96,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         using var removed = new TemporaryDirectory();
         FakeProcTree.AddProcess(proc.Path, 11, "podman", ["HOME=/home/user"], ["podman", "--root", Path.Combine(removed.Path, "engine", "graph")]);
         var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [Path.Combine(removed.Path, "engine")]);
-        Func<Task> verify = () => quiescence.VerifyRemoved(TestContext.Current.CancellationToken);
+        Func<Task> verify = async () => await quiescence.VerifyRemoved(TestContext.Current.CancellationToken);
 
         // Act
         var failure = await verify.ShouldThrow<InvalidOperationException>();
@@ -112,7 +112,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         using var proc = new TemporaryDirectory();
         using var recreated = new TemporaryDirectory();
         var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [recreated.Path]);
-        Func<Task> verify = () => quiescence.VerifyRemoved(TestContext.Current.CancellationToken);
+        Func<Task> verify = async () => await quiescence.VerifyRemoved(TestContext.Current.CancellationToken);
 
         // Act
         var failure = await verify.ShouldThrow<InvalidOperationException>();

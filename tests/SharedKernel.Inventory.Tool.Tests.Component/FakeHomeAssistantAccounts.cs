@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class FakeHomeAssistantAccounts
 {
     /// <summary>Applies one command and returns its result, or null when the command is refused or unknown.</summary>
-    internal static JsonNode? Apply(FakeHomeAssistant appliance, FakeHomeAssistantUser caller, string type, JsonObject request)
+    public static JsonNode? Apply(FakeHomeAssistant appliance, FakeHomeAssistantUser caller, string type, JsonObject request)
     {
         var target = appliance.Users.FirstOrDefault(user => user.Id == (string?)request["user_id"]);
         switch (type)

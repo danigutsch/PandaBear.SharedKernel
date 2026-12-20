@@ -63,7 +63,7 @@ public sealed class RetainedSyncthingTests(SyncthingFixture fixture)
                 binding.StandardOutput.Trim().ShouldBe("127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture));
             }
 
-            await SyncthingObservation.Eventually(() => RetainedSyncthingFixture.Healthy(client, ct), ct);
+            await SyncthingObservation.Eventually(async () => await RetainedSyncthingFixture.Healthy(client, ct), ct);
             using var bad = await client.PostAsJsonAsync(new Uri("rest/noauth/auth/password", UriKind.Relative), new { username = "custodian", password = "wrong" }, ct);
             bad.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
             using var login = await client.PostAsJsonAsync(new Uri("rest/noauth/auth/password", UriKind.Relative), new { username = "custodian", password }, ct);

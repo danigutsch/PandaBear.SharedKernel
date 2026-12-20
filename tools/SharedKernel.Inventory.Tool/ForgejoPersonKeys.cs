@@ -10,7 +10,7 @@ internal sealed record ForgejoPersonKeys(string Login, IReadOnlyList<string> Key
 {
     /// <summary>Reads the <c>keys</c> list of the <c>access</c> section.</summary>
     /// <exception cref="FormatException">An entry is incomplete, a key is not a public key line, or a person or key material repeats.</exception>
-    internal static IReadOnlyList<ForgejoPersonKeys> Read(YamlValue node)
+    public static IReadOnlyList<ForgejoPersonKeys> Read(YamlValue node)
     {
         var people = new List<ForgejoPersonKeys>();
         foreach (var item in Items(node))

@@ -14,7 +14,7 @@ internal sealed class TarExtractionTree(string root, TarExtraction options)
 
     /// <summary>Checks and writes an entry, recording its contribution to the tree limits.</summary>
     /// <exception cref="InvalidDataException">The entry is unsafe, unsupported, or exceeds an extraction limit.</exception>
-    internal async Task Write(TarEntry entry, CancellationToken ct)
+    public async Task Write(TarEntry entry, CancellationToken ct)
     {
         if (++_entries > options.MaxEntries)
         {
@@ -68,7 +68,7 @@ internal sealed class TarExtractionTree(string root, TarExtraction options)
 
     /// <summary>Checks symbolic-link targets against every link added to the tree.</summary>
     /// <exception cref="InvalidDataException">A symbolic-link target crosses another link.</exception>
-    internal void ValidateLinks()
+    public void ValidateLinks()
     {
         // A link is checked against every other link only now, because a later entry can turn a path it crosses into one.
         foreach (var (link, crossed) in _links)

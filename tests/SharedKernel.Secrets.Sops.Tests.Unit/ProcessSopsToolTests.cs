@@ -194,8 +194,8 @@ public sealed class ProcessSopsToolTests
         var tool = new ProcessSopsTool(FakeToolRunner.Succeeding(), Sops);
 
         // Act
-        Func<Task> noFile = () => tool.TrialDecrypt(null!, Identity, TestContext.Current.CancellationToken);
-        Func<Task> noIdentity = () => tool.TrialDecrypt("/a", null!, TestContext.Current.CancellationToken);
+        Func<Task> noFile = async () => await tool.TrialDecrypt(null!, Identity, TestContext.Current.CancellationToken);
+        Func<Task> noIdentity = async () => await tool.TrialDecrypt("/a", null!, TestContext.Current.CancellationToken);
 
         // Assert
         await noFile.ShouldThrow<ArgumentNullException>();
@@ -403,14 +403,14 @@ public sealed class ProcessSopsToolTests
         // Act
         var calls = new Func<Task>[]
         {
-            () => tool.Encrypt(SopsFormat.Yaml, null!, default, token),
-            () => tool.Decrypt(null!, Identity, token),
-            () => tool.Decrypt("/a", null!, token),
-            () => tool.DecryptValue(null!, reference, Identity, token),
-            () => tool.DecryptValue("/a", null!, Identity, token),
-            () => tool.DecryptValue("/a", reference, null!, token),
-            () => tool.ListRecipients(null!, token),
-            () => tool.VerifyRecipients("/a", null!, token),
+            async () => await tool.Encrypt(SopsFormat.Yaml, null!, default, token),
+            async () => await tool.Decrypt(null!, Identity, token),
+            async () => await tool.Decrypt("/a", null!, token),
+            async () => await tool.DecryptValue(null!, reference, Identity, token),
+            async () => await tool.DecryptValue("/a", null!, Identity, token),
+            async () => await tool.DecryptValue("/a", reference, null!, token),
+            async () => await tool.ListRecipients(null!, token),
+            async () => await tool.VerifyRecipients("/a", null!, token),
         };
 
         // Assert

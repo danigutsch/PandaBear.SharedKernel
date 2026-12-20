@@ -52,7 +52,7 @@ internal sealed class RedisSharedFixedWindowStore : ISharedFixedWindowStore, IAs
     /// </param>
     /// <param name="keyPrefix">The application-owned prefix of every key.</param>
     /// <param name="timeProvider">The clock of the command timeout.</param>
-    internal RedisSharedFixedWindowStore(ConfigurationOptions options, string keyPrefix, TimeProvider timeProvider)
+    public RedisSharedFixedWindowStore(ConfigurationOptions options, string keyPrefix, TimeProvider timeProvider)
         : this(
             async () => await ConnectionMultiplexer.ConnectAsync(options).ConfigureAwait(false),
             TimeSpan.FromMilliseconds(options.ConnectTimeout),
@@ -69,7 +69,7 @@ internal sealed class RedisSharedFixedWindowStore : ISharedFixedWindowStore, IAs
     /// <param name="timeProvider">The clock of the command timeout.</param>
     /// <exception cref="ArgumentNullException"><paramref name="connection"/> or <paramref name="timeProvider"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="keyPrefix"/> is empty or white-space.</exception>
-    internal RedisSharedFixedWindowStore(IConnectionMultiplexer connection, string keyPrefix, TimeProvider timeProvider)
+    public RedisSharedFixedWindowStore(IConnectionMultiplexer connection, string keyPrefix, TimeProvider timeProvider)
         : this(() => Task.FromResult(connection), TimeSpan.Zero, ownsConnection: false, keyPrefix, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(connection);
@@ -89,13 +89,13 @@ internal sealed class RedisSharedFixedWindowStore : ISharedFixedWindowStore, IAs
     }
 
     /// <summary>Gets the client options of a store that owns its connection, or <see langword="null"/> for a store on the caller's connection.</summary>
-    internal ConfigurationOptions? Options { get; }
+    public ConfigurationOptions? Options { get; }
 
     /// <summary>
     /// Starts the first connection without waiting for it, so its budget runs before the first decision arrives. A connection that
     /// is already started or established stays as it is, and a disposed store starts none.
     /// </summary>
-    internal void StartConnecting()
+    public void StartConnecting()
     {
         if (!_disposed)
         {

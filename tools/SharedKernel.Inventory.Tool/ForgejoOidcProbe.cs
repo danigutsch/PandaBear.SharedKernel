@@ -8,7 +8,7 @@ internal sealed class ForgejoOidcProbe(SmokeClient client, Uri forge)
     /// <c>invalid_grant</c> proves the client id and secret and <c>invalid_client</c> is the failure that a person sees as a broken sign-in. The request
     /// can never issue a token. The secret is sent only to the declared provider origin.
     /// </summary>
-    internal async Task<SmokeVerdict> Credential(ForgejoSmokeOidc oidc, string secret, CancellationToken ct)
+    public async Task<SmokeVerdict> Credential(ForgejoSmokeOidc oidc, string secret, CancellationToken ct)
     {
         var url = new Uri(oidc.Provider, "/application/o/token/");
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal)

@@ -15,7 +15,7 @@ internal sealed class ModelCatalog(ModelProviderSettings settings, Uri address, 
     /// <summary>Lists the models.</summary>
     /// <exception cref="ModelRequestException">The provider does not give a list.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    internal async Task<IReadOnlyList<ModelOffer>> Read(CancellationToken ct) => settings.Kind switch
+    public async Task<IReadOnlyList<ModelOffer>> Read(CancellationToken ct) => settings.Kind switch
     {
         ModelProviderKind.Ollama => await Ollama(ct).ConfigureAwait(false),
         ModelProviderKind.OpenRouter => await OpenRouter(ct).ConfigureAwait(false),
@@ -29,7 +29,7 @@ internal sealed class ModelCatalog(ModelProviderSettings settings, Uri address, 
     };
 
     /// <summary>Takes from an offer what its provider cannot promise with these settings. The offer can be old, or somebody else can have written it.</summary>
-    internal static ModelOffer Limit(ModelProviderSettings settings, ModelOffer offer) => settings.Kind switch
+    public static ModelOffer Limit(ModelProviderSettings settings, ModelOffer offer) => settings.Kind switch
     {
         ModelProviderKind.Kilo => offer with { Data = DataProtection.None },
         ModelProviderKind.ZAi => offer with { IsFree = offer.IsFree && ZAiModels.Any(model => model.Id == offer.Id), Data = AtMostNoTraining(offer.Data) },

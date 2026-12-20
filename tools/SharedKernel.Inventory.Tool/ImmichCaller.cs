@@ -9,7 +9,7 @@ internal static class ImmichCaller
     /// <summary>Asks <c>users/me</c> and returns the refusal text, or <see langword="null"/> when the key belongs to the declared, non-administrator account.</summary>
     /// <exception cref="HttpRequestException">Immich failed for a reason other than refusing the key.</exception>
     /// <exception cref="InvalidDataException">Immich answered without an email and an administrator flag.</exception>
-    internal static async Task<string?> Refusal(ImmichApi api, string declared, CancellationToken ct)
+    public static async Task<string?> Refusal(ImmichApi api, string declared, CancellationToken ct)
     {
         var (status, body) = await api.Try(HttpMethod.Get, "users/me", null, ct).ConfigureAwait(false);
         if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)

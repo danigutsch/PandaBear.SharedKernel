@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class AlphaSite
 {
     /// <summary>Creates the site.</summary>
-    internal static SyntheticSite Create() => new("alpha", "ada", "ben",
+    public static SyntheticSite Create() => new("alpha", "ada", "ben",
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["site.yaml"] = """

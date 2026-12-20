@@ -12,7 +12,7 @@ internal static partial class UnixHardLink
 {
     /// <summary>Creates the destination only when it is absent, leaving the source in place.</summary>
     /// <exception cref="IOException">The destination already exists or the filesystem refuses the hard link.</exception>
-    internal static void Create(string destination, string source)
+    public static void Create(string destination, string source)
     {
 #if NET11_0_OR_GREATER
         File.CreateHardLink(destination, source);

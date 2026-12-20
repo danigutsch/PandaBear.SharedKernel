@@ -147,10 +147,10 @@ public sealed class ProcessSopsToolRewriteTests
         // Act
         var calls = new Func<Task>[]
         {
-            () => tool.UpdateKeys(document, SopsFormat.Yaml, null!, recipients, token),
-            () => tool.UpdateKeys(document, SopsFormat.Yaml, Identity, null!, token),
-            () => tool.Rotate(document, SopsFormat.Yaml, null!, recipients, token),
-            () => tool.Rotate(document, SopsFormat.Yaml, Identity, null!, token),
+            async () => await tool.UpdateKeys(document, SopsFormat.Yaml, null!, recipients, token),
+            async () => await tool.UpdateKeys(document, SopsFormat.Yaml, Identity, null!, token),
+            async () => await tool.Rotate(document, SopsFormat.Yaml, null!, recipients, token),
+            async () => await tool.Rotate(document, SopsFormat.Yaml, Identity, null!, token),
         };
 
         // Assert

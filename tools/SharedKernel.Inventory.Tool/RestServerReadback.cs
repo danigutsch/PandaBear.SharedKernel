@@ -17,7 +17,7 @@ internal static class RestServerReadback
         """;
 
     /// <summary>Reads the host-published address or the container-local endpoint when no host binding was declared.</summary>
-    internal static async Task<bool> Check(IProcessRunner observer, InventoryHost host, RestServerService service, string container, CancellationToken token)
+    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, RestServerService service, string container, CancellationToken token)
     {
         string[] accounts = [.. service.Accounts.Select(account => account.Username).Order(StringComparer.Ordinal)];
         var verify = HostCommandLine.Command("/usr/bin/docker", ["exec", container, "/bin/sh", "-eu", "-c", VerifyAccounts, "accounts", .. accounts]);

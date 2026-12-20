@@ -17,7 +17,7 @@ public sealed class MsBuildOverrideVerifierTests
     public async Task Verify_requires_a_root_path()
     {
         // Arrange
-        Func<Task> verify = () => MsBuildOverrideVerifier.Verify(string.Empty, TestContext.Current.CancellationToken);
+        Func<Task> verify = async () => await MsBuildOverrideVerifier.Verify(string.Empty, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await verify.ShouldThrow<ArgumentException>();

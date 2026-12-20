@@ -5,7 +5,7 @@ internal sealed class RecoveryReservation(RecoveryLease project, RecoveryLease c
 {
     /// <summary>Takes the same project reservation as service deployment and revalidates the native identity under it.</summary>
     /// <exception cref="RecoveryException">The selected resources changed while the deployment reservation was being acquired.</exception>
-    internal static async Task<RecoveryReservation> Acquire(RecoveryInstance selected, CancellationToken ct)
+    public static async Task<RecoveryReservation> Acquire(RecoveryInstance selected, CancellationToken ct)
     {
         var project = await RecoveryLease.Acquire(selected, "site-operation-" + selected.Deployment.Project, ct).ConfigureAwait(false);
         try

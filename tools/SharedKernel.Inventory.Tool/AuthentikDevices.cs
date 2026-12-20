@@ -25,7 +25,7 @@ internal static class AuthentikDevices
     /// </summary>
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
     /// <exception cref="InvalidDataException">A listing is not in the documented shape, or a device is not confirmed to belong to the person.</exception>
-    internal static async Task<(IReadOnlyList<AuthentikDevice> Devices, IReadOnlyList<string> Unsupported)> Read(AuthentikApi api, long pk, CancellationToken ct)
+    public static async Task<(IReadOnlyList<AuthentikDevice> Devices, IReadOnlyList<string> Unsupported)> Read(AuthentikApi api, long pk, CancellationToken ct)
     {
         var listed = await api.Array($"authenticators/admin/all/?user={pk}", ct).ConfigureAwait(false);
         var owned = new HashSet<(string, string)>();

@@ -7,7 +7,7 @@ namespace SharedKernel.Branding.AspNetCore;
 internal static class BrandingPublicHandlers
 {
     /// <summary>Returns the public settings, or the defaults before the first revision.</summary>
-    internal static async Task<IResult> GetPublicSettings(
+    public static async Task<IResult> GetPublicSettings(
         IBrandingSettingsStore store,
         BrandingEndpointOptions options,
         BrandingTelemetry telemetry,
@@ -21,7 +21,7 @@ internal static class BrandingPublicHandlers
     }
 
     /// <summary>Returns the logo that the content address names, as an immutable response.</summary>
-    internal static async Task<IResult> GetLogo(
+    public static async Task<IResult> GetLogo(
         string sha256,
         IBrandingSettingsRevisionStore store,
         HttpContext httpContext,

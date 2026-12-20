@@ -30,7 +30,7 @@ internal sealed class PageViewDispatcher(
     public Task StartAsync(CancellationToken cancellationToken)
     {
         var abort = _abort.Token;
-        _sending = Task.WhenAll(queues.All.Select(queue => Task.Run(() => SendQueued(queue, abort), CancellationToken.None)));
+        _sending = Task.WhenAll(queues.All.Select(queue => Task.Run(async () => await SendQueued(queue, abort).ConfigureAwait(false), CancellationToken.None)));
         return Task.CompletedTask;
     }
 

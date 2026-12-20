@@ -10,7 +10,7 @@ public sealed class RecordingOutputCacheStoreTests
         var expected = new InvalidOperationException("eviction failed");
         var store = new RecordingOutputCacheStore { EvictionException = expected };
         using var cancellation = new CancellationTokenSource();
-        Func<Task> evict = () => store.EvictByTagAsync("catalog", cancellation.Token).AsTask();
+        Func<Task> evict = async () => await store.EvictByTagAsync("catalog", cancellation.Token).AsTask();
 
         // Act
         var exception = await evict.ShouldThrow<InvalidOperationException>();

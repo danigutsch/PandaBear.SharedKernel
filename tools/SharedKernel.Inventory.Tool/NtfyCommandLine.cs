@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class NtfyCommandLine
 {
     /// <summary>Creates <c>ntfy devices verify</c>.</summary>
-    internal static Command Create(NtfyDeviceOperator? operation = null)
+    public static Command Create(NtfyDeviceOperator? operation = null)
     {
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned ntfy declaration with servers, devices and an optional drill reader.");

@@ -6,13 +6,13 @@ namespace SharedKernel.DevContainers;
 internal static class PodmanContainerMembers
 {
     /// <summary>The failure reported when live container placement cannot be verified.</summary>
-    internal const string ObservationFailure = "Could not verify live container placement for the private Podman engine.";
+    public const string ObservationFailure = "Could not verify live container placement for the private Podman engine.";
 
     private const string MemberFormat = "{{.ID}}\t{{.State.Running}}\t{{.State.Paused}}\t{{.State.Pid}}\t{{.State.ConmonPid}}\t{{.State.StartedAt}}";
 
     /// <summary>Lists the identifiers of the running and paused containers of the private engine.</summary>
     /// <exception cref="InvalidOperationException">The list failed or held an identifier that is not a full container ID.</exception>
-    internal static async Task<string[]> Running(
+    public static async Task<string[]> Running(
         Func<string[], CancellationToken, Task<PodmanCommandResult>> query, CancellationToken ct)
     {
         var result = await query(["ps", "--quiet", "--no-trunc", "--filter", "status=running", "--filter", "status=paused"], ct)
@@ -27,7 +27,7 @@ internal static class PodmanContainerMembers
     /// container stopped or was removed since it was listed.
     /// </summary>
     /// <exception cref="InvalidOperationException">The inspection failed for a container that still runs, or its output was malformed.</exception>
-    internal static async Task<(int Payload, int Conmon, string StartedAt)?> Inspect(
+    public static async Task<(int Payload, int Conmon, string StartedAt)?> Inspect(
         string id, Func<string[], CancellationToken, Task<PodmanCommandResult>> query, CancellationToken ct)
     {
         var result = await query(["container", "inspect", "--format", MemberFormat, id], ct).ConfigureAwait(false);
@@ -55,5 +55,5 @@ internal static class PodmanContainerMembers
 
 
     /// <summary>Splits command output into its non-empty lines.</summary>
-    internal static string[] SplitLines(string text) => text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+    public static string[] SplitLines(string text) => text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 }

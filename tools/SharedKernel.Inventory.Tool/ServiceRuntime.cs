@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceRuntime
 {
     /// <summary>Reads selected, non-secret Docker inspect fields.</summary>
-    internal static async Task<bool> Matches(IProcessRunner observer, InventoryHost host, DeployedService service, string process, string container, CancellationToken token)
+    public static async Task<bool> Matches(IProcessRunner observer, InventoryHost host, DeployedService service, string process, string container, CancellationToken token)
     {
         if (service.User is { } user && !await RunsAs(user, observer, container, token).ConfigureAwait(false))
         {

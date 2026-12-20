@@ -10,11 +10,11 @@ internal static class ResourceBudgetGuard
     internal sealed record Limits(long MinimumHostMemoryBytes, long MinimumScratchBytes, long? MinimumCgroupHeadroomBytes = null)
     {
         /// <summary>Gets the optional maximum Linux memory pressure average.</summary>
-        internal decimal? MaximumMemoryPressurePercent { get; init; }
+        public decimal? MaximumMemoryPressurePercent { get; init; }
         /// <summary>Gets the number of consecutive samples above the maximum needed to stop.</summary>
-        internal int ConsecutivePressureSamples { get; init; } = 2;
+        public int ConsecutivePressureSamples { get; init; } = 2;
         /// <summary>Gets whether tmpfs and ramfs are forbidden for scratch.</summary>
-        internal bool RejectMemoryBackedScratch { get; init; }
+        public bool RejectMemoryBackedScratch { get; init; }
     }
 
     /// <summary>Measurements captured at one sample.</summary>
@@ -36,7 +36,7 @@ internal static class ResourceBudgetGuard
     internal sealed record Cleanup(bool ObservationComplete, int ObservedProcesses, int RemainingObservedProcesses)
     {
         /// <summary>Gets the separately observed outcome of the opted-in private Podman cleanup.</summary>
-        internal ResourceBudgetPodmanAbort.Outcome? PodmanTeardown { get; init; }
+        public ResourceBudgetPodmanAbort.Outcome? PodmanTeardown { get; init; }
     }
 
     /// <summary>Natural child result or observed cancellation cleanup.</summary>
@@ -80,7 +80,7 @@ internal static class ResourceBudgetGuard
     }
 
     /// <summary>Samples resources, awaits the command or the next interval, and joins the child after any stop.</summary>
-    internal static async Task<Report> Run(
+    public static async Task<Report> Run(
         Limits limits, Func<Sample> measure, Func<CancellationToken, Task> waitForSample,
         Func<CancellationToken, Task<ChildResult>> start, CancellationToken ct)
     {

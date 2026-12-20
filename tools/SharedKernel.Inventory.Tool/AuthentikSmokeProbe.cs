@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
 {
     /// <summary>Reads a health endpoint. Only 200 and 204 are healthy; a redirect, an error page or no answer is not.</summary>
-    internal async Task<SmokeVerdict> Health(string path, CancellationToken ct)
+    public async Task<SmokeVerdict> Health(string path, CancellationToken ct)
     {
         var url = new Uri(origin, path);
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -18,7 +18,7 @@ internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
     }
 
     /// <summary>Proves that the login flow page itself serves, so that a redirect that leads nowhere or an error page is not read as a working login.</summary>
-    internal async Task<SmokeVerdict> LoginFlow(CancellationToken ct)
+    public async Task<SmokeVerdict> LoginFlow(CancellationToken ct)
     {
         const string start = "/flows/-/default/authentication/";
         var redirect = await client.Get(new Uri(origin, start), null, ct).ConfigureAwait(false);
@@ -37,7 +37,7 @@ internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
     }
 
     /// <summary>Requires an anonymous request to a protected host to be bounced to the authorization endpoint, never to reach its upstream.</summary>
-    internal async Task<SmokeVerdict> ForwardAuth(Uri host, CancellationToken ct)
+    public async Task<SmokeVerdict> ForwardAuth(Uri host, CancellationToken ct)
     {
         var answer = await client.Get(host, null, ct).ConfigureAwait(false);
         var prefix = new Uri(origin, "/application/o/authorize/").AbsoluteUri;
@@ -50,7 +50,7 @@ internal sealed class AuthentikSmokeProbe(SmokeClient client, Uri origin)
     /// Issues one real <c>response_type=code</c> authorization request and judges the answer without following it. The request stops at the redirect; no credential
     /// is submitted and nothing is created. A redirect that carries an <c>error</c>, in the query or in the fragment, fails.
     /// </summary>
-    internal async Task<SmokeVerdict> Authorize(AuthentikApplication application, CancellationToken ct)
+    public async Task<SmokeVerdict> Authorize(AuthentikApplication application, CancellationToken ct)
     {
         var state = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
         var url = new Uri(origin, "/application/o/authorize/?response_type=code&scope=openid&client_id=" + Uri.EscapeDataString(application.ClientId)

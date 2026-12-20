@@ -150,7 +150,7 @@ public sealed class LiteLlmImageTextGeneratorTests
             });
 
         // Act
-        var action = () => generator.GenerateImageText(
+        var action = async () => await generator.GenerateImageText(
             new ImageTextGenerationRequest
             {
                 Image = new MemoryStream([1]),
@@ -180,7 +180,7 @@ public sealed class LiteLlmImageTextGeneratorTests
             });
 
         // Act
-        var action = () => generator.GenerateImageText(
+        var action = async () => await generator.GenerateImageText(
             new ImageTextGenerationRequest
             {
                 Image = new MemoryStream([1]),

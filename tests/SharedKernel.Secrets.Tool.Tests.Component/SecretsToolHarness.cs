@@ -6,7 +6,7 @@ namespace SharedKernel.Secrets.Tool.Tests.Component;
 internal static class SecretsToolHarness
 {
     /// <summary>Creates a repository that can read metadata but cannot start an external program.</summary>
-    internal static SecretsRepository MetadataRepository(string root) => new(root, new SecretsPrograms
+    public static SecretsRepository MetadataRepository(string root) => new(root, new SecretsPrograms
     {
         Runner = ScriptedToolRunner.Unused(),
         ExecutableResolver = new ExecutableMap(),
@@ -128,7 +128,7 @@ internal static class SecretsToolHarness
     }
 
     /// <summary>Creates a repository that can move ciphertext without any encryption tools.</summary>
-    internal static SecretsRepository Engine(string root) => new(root, new SecretsPrograms
+    public static SecretsRepository Engine(string root) => new(root, new SecretsPrograms
     {
         Runner = ScriptedToolRunner.Unused(),
         ExecutableResolver = new ExecutableMap(),

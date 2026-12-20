@@ -11,10 +11,10 @@ internal sealed class DocumentWorkflowDbContextConfiguration<TContext>(DocumentW
     where TContext : DbContext
 {
     /// <summary>The rule requiring a unique revision number in each lineage.</summary>
-    internal const string RevisionNumberRule = "document-workflow.revision-number";
+    public const string RevisionNumberRule = "document-workflow.revision-number";
 
     /// <summary>The rule allowing each revision to be replaced only once.</summary>
-    internal const string ReplacementRule = "document-workflow.replacement";
+    public const string ReplacementRule = "document-workflow.replacement";
 
     private const int TextLength = 256;
     private const int StatusLength = 32;

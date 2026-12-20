@@ -12,14 +12,14 @@ namespace SharedKernel.IO;
 internal static partial class LinuxFileEntry
 {
     /// <summary>Requests the Linux statx file-type bits.</summary>
-    internal const uint Type = 1;
+    public const uint Type = 1;
     /// <summary>Requests the Linux statx inode number.</summary>
-    internal const uint Inode = 0x100;
+    public const uint Inode = 0x100;
     private const uint ModeLinksOwner = 2 | 4 | 8;
 
     /// <summary>Opens an entry relative to a retained directory and verifies its requested type and ownership.</summary>
     /// <exception cref="IOException">The entry cannot be opened or fails its requested attribute checks.</exception>
-    internal static SafeFileHandle OpenAt(int directoryDescriptor, string path, bool directory, bool requireOwnerOnly = false, bool requireInode = false)
+    public static SafeFileHandle OpenAt(int directoryDescriptor, string path, bool directory, bool requireOwnerOnly = false, bool requireInode = false)
     {
         // Linux UAPI asm/fcntl.h overrides O_DIRECTORY and O_NOFOLLOW on ARM and PowerPC.
         var flags = OpenFlags(RuntimeInformation.ProcessArchitecture, directory);
@@ -53,7 +53,7 @@ internal static partial class LinuxFileEntry
 
     /// <summary>Returns the Linux UAPI flags for opening a retained directory or a regular file.</summary>
     /// <exception cref="PlatformNotSupportedException">The architecture has no supported Linux flag mapping.</exception>
-    internal static int OpenFlags(Architecture architecture, bool directory)
+    public static int OpenFlags(Architecture architecture, bool directory)
     {
         var (noFollow, directoryOnly) = architecture switch
         {
@@ -68,7 +68,7 @@ internal static partial class LinuxFileEntry
 
     /// <summary>Reads the requested inode metadata through the open descriptor and verifies all requested fields are available.</summary>
     /// <exception cref="IOException">The filesystem did not return every requested field.</exception>
-    internal static LinuxFileStatus ReadStatus(SafeFileHandle file, uint fields)
+    public static LinuxFileStatus ReadStatus(SafeFileHandle file, uint fields)
     {
         const int emptyPath = 0x1000;
         if (Statx(file, "", emptyPath, fields, out var status) != 0 || (status.Mask & fields) != fields)

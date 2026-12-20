@@ -10,7 +10,7 @@ internal static class TemplateValue
 
     /// <summary>Renders a node. A scalar that is exactly one placeholder keeps the placeholder's type, so a list stays a list.</summary>
     /// <exception cref="FormatException">The node uses a tag, a placeholder is malformed or unknown, or the result is too large.</exception>
-    internal static object? Render(YamlValue node, TemplateScope scope)
+    public static object? Render(YamlValue node, TemplateScope scope)
     {
         if (node.Tag is not null || node.Anchor is not null || node.Kind == YamlValueKind.Alias)
         {

@@ -9,16 +9,16 @@ internal sealed class FakeSops : IProcessRunner, IExecutableResolver
     private readonly Dictionary<string, (int Exit, string Output, string Error)> answers = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets whether <c>sops</c> is on the path.</summary>
-    internal bool Present { get; set; } = true;
+    public bool Present { get; set; } = true;
 
     /// <summary>Gets or sets whether starting the program fails.</summary>
-    internal bool Crashes { get; set; }
+    public bool Crashes { get; set; }
 
     /// <summary>Gets the start information of every run.</summary>
-    internal List<ProcessStartInfo> Starts { get; } = [];
+    public List<ProcessStartInfo> Starts { get; } = [];
 
     /// <summary>Makes the program answer for one file name.</summary>
-    internal void Answer(string name, int exit, string output, string error = "") => answers[name] = (exit, output, error);
+    public void Answer(string name, int exit, string output, string error = "") => answers[name] = (exit, output, error);
 
     /// <inheritdoc />
     public string? Find(string command) => Present && command == "sops" ? Path.Join(Path.GetTempPath(), "fake-sops") : null;

@@ -17,7 +17,7 @@ internal static class ForgejoOverrideAudit
     /// <summary>Reads the last merges of one declared repository and judges each against the declared required contexts.</summary>
     /// <exception cref="HttpRequestException">Forgejo did not answer or refused a read.</exception>
     /// <exception cref="InvalidDataException">A response was not in the documented shape, or a time is not a timestamp.</exception>
-    internal static async Task<ForgejoRepositoryAudit> Run(ForgejoApi api, ForgejoRule wanted, IReadOnlyList<ForgejoKnownOverride> known, CancellationToken ct)
+    public static async Task<ForgejoRepositoryAudit> Run(ForgejoApi api, ForgejoRule wanted, IReadOnlyList<ForgejoKnownOverride> known, CancellationToken ct)
     {
         var repo = wanted.Repository;
         var required = wanted.Contexts.ToHashSet(StringComparer.Ordinal);

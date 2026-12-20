@@ -11,13 +11,13 @@ internal sealed class CandidateSymbolPackFixture : IDisposable
     private readonly TemporaryDirectory _directory = new();
 
     /// <summary>Gets the owned synthetic repository path.</summary>
-    internal string Root => _directory.Path;
+    public string Root => _directory.Path;
 
     /// <summary>Gets the coordinated package output directory.</summary>
-    internal string PackageDirectory => Path.Combine(Root, "artifacts", "api-compat", "packages", CandidateSourceLinkTestFeed.PackageVersion);
+    public string PackageDirectory => Path.Combine(Root, "artifacts", "api-compat", "packages", CandidateSourceLinkTestFeed.PackageVersion);
 
     /// <summary>Creates the minimal repository consumed by the candidate launcher and configures its scripted pack and audit commands.</summary>
-    internal async Task<RootCommand> CreateCommand(string archives, CancellationToken ct)
+    public async Task<RootCommand> CreateCommand(string archives, CancellationToken ct)
     {
         var projectDirectory = Path.Combine(Root, "src", "SharedKernel", "SharedKernel.Probe");
         Directory.CreateDirectory(projectDirectory);

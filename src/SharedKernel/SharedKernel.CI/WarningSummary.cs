@@ -77,10 +77,10 @@ internal static partial class WarningSummary
     }
 
     /// <summary>Whether <paramref name="tool"/> is safe to render as a table cell.</summary>
-    internal static bool IsToolName(string tool) => ToolName().IsMatch(tool);
+    public static bool IsToolName(string tool) => ToolName().IsMatch(tool);
 
     /// <summary>Whether <paramref name="finding"/> is safe to render as a list item.</summary>
-    internal static bool IsFinding(string finding) => Finding().IsMatch(finding);
+    public static bool IsFinding(string finding) => Finding().IsMatch(finding);
 
     [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}\z", RegexOptions.CultureInvariant)]
     private static partial Regex ToolName();

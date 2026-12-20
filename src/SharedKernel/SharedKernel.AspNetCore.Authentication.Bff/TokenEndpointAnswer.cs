@@ -6,25 +6,25 @@ namespace SharedKernel.AspNetCore.Authentication.Bff;
 internal sealed class TokenEndpointAnswer
 {
     /// <summary>Gets the <c>access_token</c> field, if present.</summary>
-    internal string? AccessToken { get; init; }
+    public string? AccessToken { get; init; }
 
     /// <summary>Gets the <c>token_type</c> field, if present.</summary>
-    internal string? TokenType { get; init; }
+    public string? TokenType { get; init; }
 
     /// <summary>Gets the <c>expires_in</c> field, in seconds, if present; zero when it is present but not a whole number.</summary>
-    internal long? ExpiresIn { get; init; }
+    public long? ExpiresIn { get; init; }
 
     /// <summary>Gets the <c>refresh_token</c> field, if present.</summary>
-    internal string? RefreshToken { get; init; }
+    public string? RefreshToken { get; init; }
 
     /// <summary>Gets the <c>id_token</c> field, if present.</summary>
-    internal string? IdentityToken { get; init; }
+    public string? IdentityToken { get; init; }
 
     /// <summary>Gets the <c>scope</c> field, if present.</summary>
-    internal string? Scope { get; init; }
+    public string? Scope { get; init; }
 
     /// <summary>Gets the <c>issued_token_type</c> field, if present.</summary>
-    internal string? IssuedTokenType { get; init; }
+    public string? IssuedTokenType { get; init; }
 
     /// <summary>Returns a description without any token.</summary>
     /// <returns>A redacted description.</returns>

@@ -8,7 +8,7 @@ internal sealed class CallJournal
     private readonly Lock gate = new();
 
     /// <summary>Returns the calls received so far, in call order.</summary>
-    internal IReadOnlyList<RecordedIdempotencyCall> Snapshot()
+    public IReadOnlyList<RecordedIdempotencyCall> Snapshot()
     {
         lock (gate)
         {
@@ -17,7 +17,7 @@ internal sealed class CallJournal
     }
 
     /// <summary>Counts the recorded calls of <paramref name="operation"/>.</summary>
-    internal int Count(IdempotencyStoreOperation operation)
+    public int Count(IdempotencyStoreOperation operation)
     {
         lock (gate)
         {
@@ -27,7 +27,7 @@ internal sealed class CallJournal
 
     /// <summary>Registers a failure or cancellation for <paramref name="operation"/>.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="operation"/> is undefined.</exception>
-    internal void AddBehavior(IdempotencyStoreOperation operation, Exception? exception, bool once)
+    public void AddBehavior(IdempotencyStoreOperation operation, Exception? exception, bool once)
     {
         lock (gate)
         {
@@ -36,7 +36,7 @@ internal sealed class CallJournal
     }
 
     /// <summary>Removes every registered failure and cancellation.</summary>
-    internal void ClearBehaviors()
+    public void ClearBehaviors()
     {
         lock (gate)
         {
@@ -46,7 +46,7 @@ internal sealed class CallJournal
 
     /// <summary>Records <paramref name="call"/>, then throws when its token is cancelled or a registered behavior applies.</summary>
     /// <exception cref="OperationCanceledException">The token is cancelled, or a cancellation is registered.</exception>
-    internal void Begin(RecordedIdempotencyCall call)
+    public void Begin(RecordedIdempotencyCall call)
     {
         InjectedBehavior? behavior;
         lock (gate)

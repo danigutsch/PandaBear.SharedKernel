@@ -14,7 +14,7 @@ internal sealed class RecoverySelection(string prefix)
     private readonly Option<string> _context = new("--" + prefix + "context") { Description = "Preconfigured native Docker context for this deployment." };
 
     /// <summary>Adds all selectors for this deployment to the command.</summary>
-    internal void Add(Command command)
+    public void Add(Command command)
     {
         foreach (var option in new[] { _site, _host, _service, _project, _compose, _context })
         {
@@ -24,7 +24,7 @@ internal sealed class RecoverySelection(string prefix)
 
     /// <summary>Reads the selected site and validates its deployment identity.</summary>
     /// <exception cref="InvalidDataException">The site failed validation.</exception>
-    internal async Task<RecoveryDeployment> Read(ParseResult parsed, CancellationToken ct)
+    public async Task<RecoveryDeployment> Read(ParseResult parsed, CancellationToken ct)
     {
         var inventory = await InventoryYamlReader.ReadFile(parsed.GetValue(_site)!, ct).ConfigureAwait(false);
         if (inventory.IsFailure)

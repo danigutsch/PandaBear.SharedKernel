@@ -9,26 +9,26 @@ namespace SharedKernel.DocumentRendering.Tests;
 internal static class ChromiumPdfTestRuntime
 {
     /// <summary>Gets the fixture's immutable document date.</summary>
-    internal static DateTimeOffset DocumentDate { get; } = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+    public static DateTimeOffset DocumentDate { get; } = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
 
     /// <summary>Gets the fixture's embedded PNG logo.</summary>
-    internal static Uri EmbeddedLogo { get; } =
+    public static Uri EmbeddedLogo { get; } =
         new("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMB/6X8w+cAAAAASUVORK5CYII=");
 
     /// <summary>Starts the caller-provisioned Chromium executable.</summary>
-    internal static async Task<IBrowser> Launch(IPlaywright playwright) =>
+    public static async Task<IBrowser> Launch(IPlaywright playwright) =>
         await playwright.Chromium.LaunchAsync(new() { ExecutablePath = GetEnvironment("PANDABEAR_TEST_CHROMIUM") });
 
     /// <summary>Creates the renderer with the caller-provisioned qpdf.</summary>
-    internal static ChromiumDocumentRenderer QualifiedRenderer(IBrowser browser) =>
+    public static ChromiumDocumentRenderer QualifiedRenderer(IBrowser browser) =>
         Renderer(browser, GetEnvironment("PANDABEAR_TEST_QPDF"));
 
     /// <summary>Creates a renderer for a configured qpdf path and artifact bound.</summary>
-    internal static ChromiumDocumentRenderer Renderer(IBrowser browser, string qpdfPath, int maxPdfBytes = 262_144) =>
+    public static ChromiumDocumentRenderer Renderer(IBrowser browser, string qpdfPath, int maxPdfBytes = 262_144) =>
         new(browser, qpdfPath, maxHtmlBytes: 65_536, maxPdfBytes, TimeSpan.FromSeconds(15));
 
     /// <summary>Creates a synthetic document in the requested language.</summary>
-    internal static DocumentRenderRequest Document(string language, string paragraph, Uri? logo) =>
+    public static DocumentRenderRequest Document(string language, string paragraph, Uri? logo) =>
         new(language, "Travel service contract 0284",
             [
                 new DocumentSection("Contract details", [])
@@ -47,7 +47,7 @@ internal static class ChromiumPdfTestRuntime
             logo is null ? null : new DocumentBrandingSnapshot("1", "Fixture brand", logo));
 
     /// <summary>Creates the same sealed typed content for default and numbered multipage qualification.</summary>
-    internal static DocumentRenderRequest MultipageDocument()
+    public static DocumentRenderRequest MultipageDocument()
     {
         var fixture = Document("pt-BR", "A visita ao café está incluída.", EmbeddedLogo);
         var section = fixture.Sections.ShouldHaveSingleItem();
@@ -59,7 +59,7 @@ internal static class ChromiumPdfTestRuntime
     }
 
     /// <summary>Writes a fixture result to the caller's artifact directory and returns its path.</summary>
-    internal static async Task<string> Save(string name, ReadOnlyMemory<byte> artifact, CancellationToken ct)
+    public static async Task<string> Save(string name, ReadOnlyMemory<byte> artifact, CancellationToken ct)
     {
         var destination = GetEnvironment("PANDABEAR_TEST_CHROMIUM_ARTIFACTS");
         Directory.CreateDirectory(destination);
@@ -69,7 +69,7 @@ internal static class ChromiumPdfTestRuntime
     }
 
     /// <summary>Inspects a saved fixture with the caller-provisioned qpdf executable.</summary>
-    internal static async Task<ReadOnlyMemory<byte>> Inspect(string path, string[] arguments, CancellationToken ct)
+    public static async Task<ReadOnlyMemory<byte>> Inspect(string path, string[] arguments, CancellationToken ct)
     {
         var command = new ProcessStartInfo(GetEnvironment("PANDABEAR_TEST_QPDF"));
         command.ArgumentList.Add("--suppress-recovery");

@@ -9,8 +9,8 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ForgejoRunnerRegistration(string Owner, string Name, bool IsUser, IReadOnlyList<string> Labels, IReadOnlyList<string> Serves)
 {
     /// <summary>Gets the API path of the registrations of this owner.</summary>
-    internal string Scope => IsUser ? "user/actions/runners" : $"orgs/{Uri.EscapeDataString(Owner)}/actions/runners";
+    public string Scope => IsUser ? "user/actions/runners" : $"orgs/{Uri.EscapeDataString(Owner)}/actions/runners";
 
     /// <summary>Gets a short label for output.</summary>
-    internal string Display => $"{Owner}/{Name}";
+    public string Display => $"{Owner}/{Name}";
 }

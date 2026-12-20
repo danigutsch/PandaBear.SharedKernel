@@ -14,7 +14,7 @@ internal sealed class JellyfinApi
     /// <param name="http">The client, with no redirect handling of its own.</param>
     /// <param name="origin">The server origin.</param>
     /// <param name="deviceId">The device identity of the tool's sessions.</param>
-    internal JellyfinApi(HttpClient http, Uri origin, string deviceId)
+    public JellyfinApi(HttpClient http, Uri origin, string deviceId)
     {
         this.http = http;
         this.deviceId = deviceId;
@@ -25,7 +25,7 @@ internal sealed class JellyfinApi
     /// <remarks>The sign-in is rejected with a 400 that names nothing when the client, device, device id or version is missing.</remarks>
     /// <param name="device">The device identity.</param>
     /// <param name="token">The access token, or <see langword="null"/> before sign-in.</param>
-    internal static string Header(string device, string? token)
+    public static string Header(string device, string? token)
     {
         var header = $"MediaBrowser Client=\"SharedKernel Inventory\", Device=\"{device}\", DeviceId=\"{device}\", Version=\"1.0.0\"";
         return token is null ? header : $"{header}, Token=\"{token}\"";
@@ -33,7 +33,7 @@ internal sealed class JellyfinApi
 
     /// <summary>Reports whether the startup wizard is unfinished. The startup routes answer only until the wizard completes, which is the signal itself.</summary>
     /// <exception cref="HttpRequestException">The server answered with anything but success or a plain refusal of the startup route.</exception>
-    internal async Task<bool> WizardPending(CancellationToken ct)
+    public async Task<bool> WizardPending(CancellationToken ct)
     {
         using var response = await Dispatch(HttpMethod.Get, "Startup/User", null, null, ct).ConfigureAwait(false);
         if (response.IsSuccessStatusCode)
@@ -47,7 +47,7 @@ internal sealed class JellyfinApi
     /// <summary>Signs in by name and returns the session, or <see langword="null"/> when the server refuses the credential.</summary>
     /// <exception cref="HttpRequestException">The server answered with anything but success or a refusal of the credential.</exception>
     /// <exception cref="InvalidDataException">The server accepted the sign-in but returned no token.</exception>
-    internal async Task<JellyfinSession?> SignIn(string name, string password, CancellationToken ct)
+    public async Task<JellyfinSession?> SignIn(string name, string password, CancellationToken ct)
     {
         using var response = await Dispatch(HttpMethod.Post, "Users/AuthenticateByName", null, new JsonObject { ["Username"] = name, ["Pw"] = password }, ct).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.Unauthorized)
@@ -65,7 +65,7 @@ internal sealed class JellyfinApi
     /// <summary>Sends one request and returns the JSON answer, or <see langword="null"/> for an empty body.</summary>
     /// <exception cref="HttpRequestException">The server did not answer or refused the request.</exception>
     /// <exception cref="InvalidDataException">The answer is larger than the limit or is not JSON.</exception>
-    internal async Task<JsonNode?> Send(HttpMethod method, string path, JellyfinSession? session, JsonObject? body, CancellationToken ct)
+    public async Task<JsonNode?> Send(HttpMethod method, string path, JellyfinSession? session, JsonObject? body, CancellationToken ct)
     {
         using var response = await Dispatch(method, path, session?.Token, body, ct).ConfigureAwait(false);
         return response.IsSuccessStatusCode ? await Read(response, ct).ConfigureAwait(false) : throw Failure(response.StatusCode);
@@ -73,12 +73,12 @@ internal sealed class JellyfinApi
 
     /// <summary>Reads a document that must be a JSON object.</summary>
     /// <exception cref="InvalidDataException">The answer is not a JSON object.</exception>
-    internal async Task<JsonObject> Document(string path, JellyfinSession session, CancellationToken ct)
+    public async Task<JsonObject> Document(string path, JellyfinSession session, CancellationToken ct)
         => await Send(HttpMethod.Get, path, session, null, ct).ConfigureAwait(false) as JsonObject ?? throw Malformed();
 
     /// <summary>Reads a list that must be a JSON array of objects.</summary>
     /// <exception cref="InvalidDataException">The answer is not an array of objects.</exception>
-    internal async Task<IReadOnlyList<JsonObject>> List(string path, JellyfinSession session, CancellationToken ct)
+    public async Task<IReadOnlyList<JsonObject>> List(string path, JellyfinSession session, CancellationToken ct)
         => await Send(HttpMethod.Get, path, session, null, ct).ConfigureAwait(false) is JsonArray array && array.All(static item => item is JsonObject)
             ? [.. array.Select(static item => (JsonObject)item!)] : throw Malformed();
 

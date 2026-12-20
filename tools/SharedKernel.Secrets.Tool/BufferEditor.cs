@@ -9,12 +9,12 @@ namespace SharedKernel.Secrets.Tool;
 internal static class BufferEditor
 {
     /// <summary>The private argument that identifies a buffer handed to this process by SOPS.</summary>
-    internal const string Switch = "--edit-sops-buffer";
+    public const string Switch = "--edit-sops-buffer";
     private const int Limit = 16 * 1024 * 1024;
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
     /// <summary>Runs the built-in editor on a file inside the SOPS private memory-backed directory.</summary>
-    internal static int Run(string file, string? root, string? home, bool isTerminal, Func<string, Func<string>, string?> review)
+    public static int Run(string file, string? root, string? home, bool isTerminal, Func<string, Func<string>, string?> review)
     {
         if (OperatingSystem.IsWindows() || !isTerminal)
         {

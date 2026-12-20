@@ -7,17 +7,17 @@ namespace SharedKernel.Cryptography;
 internal readonly record struct Argon2idLimits(int MaximumMemoryKibibytes, int MaximumIterations, int MaximumLanes)
 {
     /// <summary>The longest tag in bytes.</summary>
-    internal const int MaximumTagLength = 1024;
+    public const int MaximumTagLength = 1024;
 
     /// <summary>The shortest salt in bytes that RFC 9106 allows.</summary>
-    internal const int MinimumSaltLength = 8;
+    public const int MinimumSaltLength = 8;
 
     /// <summary>The longest password, salt, secret or associated data that the implementation hashes, in bytes.</summary>
-    internal const int MaximumInputLength = 1_048_576;
+    public const int MaximumInputLength = 1_048_576;
 
     /// <summary>The limits of the primitive: 1 GiB, 100 passes, 64 lanes.</summary>
-    internal static Argon2idLimits Default { get; } = new(1_048_576, 100, 64);
+    public static Argon2idLimits Default { get; } = new(1_048_576, 100, 64);
 
     /// <summary>The ranges that Bitwarden clients accept for Argon2id: 16 MiB to 1 GiB, 2 to 10 passes, 1 to 16 lanes.</summary>
-    internal static Argon2idLimits Bitwarden { get; } = new(1_048_576, 10, 16);
+    public static Argon2idLimits Bitwarden { get; } = new(1_048_576, 10, 16);
 }

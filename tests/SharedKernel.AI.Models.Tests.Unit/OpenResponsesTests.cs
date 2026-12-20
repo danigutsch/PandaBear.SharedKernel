@@ -180,7 +180,7 @@ public sealed class OpenResponsesTests
     {
         using var handler = TestProviders.Answer("""{"status":"failed","error":{"code":"server_error","message":"secret details"},"output":[]}""");
 
-        var act = () => TestProviders.Custom(handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
+        var act = async () => await TestProviders.Custom(handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
         var exception = await act.ShouldThrow<ModelRequestException>();
         exception.Problem.ShouldBe(ModelProblem.Unavailable);

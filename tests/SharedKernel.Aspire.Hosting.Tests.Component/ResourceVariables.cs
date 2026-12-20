@@ -11,7 +11,7 @@ internal static class ResourceVariables
     /// <param name="execution">Whether the AppHost runs or publishes.</param>
     /// <param name="resource">The resource.</param>
     /// <returns>The unresolved values by variable name.</returns>
-    internal static async Task<IReadOnlyDictionary<string, object>> Of(DistributedApplicationExecutionContext execution, ContainerResource resource)
+    public static async Task<IReadOnlyDictionary<string, object>> Of(DistributedApplicationExecutionContext execution, ContainerResource resource)
     {
         Dictionary<string, object> variables = [];
         var context = new EnvironmentCallbackContext(execution, resource, variables, TestContext.Current.CancellationToken);
@@ -26,7 +26,7 @@ internal static class ResourceVariables
     /// <summary>Runs the resource's argument callbacks.</summary>
     /// <param name="resource">The resource.</param>
     /// <returns>The arguments that are plain text.</returns>
-    internal static async Task<string[]> Arguments(ContainerResource resource)
+    public static async Task<string[]> Arguments(ContainerResource resource)
     {
         List<object> arguments = [];
         var context = new CommandLineArgsCallbackContext(arguments, resource, TestContext.Current.CancellationToken);
@@ -42,7 +42,7 @@ internal static class ResourceVariables
     /// <param name="resource">The resource.</param>
     /// <param name="password">The password of the key, or <see langword="null"/> for a plain key.</param>
     /// <returns>The unresolved values by variable name.</returns>
-    internal static async Task<IReadOnlyDictionary<string, object>> WithCertificate(ContainerResource resource, ParameterResource? password)
+    public static async Task<IReadOnlyDictionary<string, object>> WithCertificate(ContainerResource resource, ParameterResource? password)
     {
         Dictionary<string, object> variables = [];
         var context = new HttpsCertificateConfigurationCallbackAnnotationContext

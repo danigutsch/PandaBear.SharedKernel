@@ -86,7 +86,7 @@ public sealed class S3UploadTicketTests
         var request = new ObjectUploadRequest(key, contentType, length, TimeSpan.FromSeconds(seconds));
 
         // Act
-        Func<Task> act = () => store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<ArgumentException>();
@@ -104,7 +104,7 @@ public sealed class S3UploadTicketTests
         var request = new ObjectUploadRequest("pending/image.jpg", "image/jpeg", length, TimeSpan.FromSeconds(seconds));
 
         // Act
-        Func<Task> act = () => store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<ArgumentOutOfRangeException>();

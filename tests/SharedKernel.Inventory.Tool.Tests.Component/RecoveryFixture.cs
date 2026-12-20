@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class RecoveryFixture : IDisposable
 {
     /// <summary>The synthetic declaration.</summary>
-    internal static readonly string Declaration = $"""
+    public static readonly string Declaration = $"""
         version: 1
         authentik:
           server: https://auth.test
@@ -37,7 +37,7 @@ internal sealed class RecoveryFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Initializes the fakes and the secrets that the declaration references.</summary>
-    internal RecoveryFixture()
+    public RecoveryFixture()
     {
         Authentik = new(Now);
         Secrets["TEST_PASSWORD_REF"] = FakeRecoveryAuthentik.Password;
@@ -47,31 +47,31 @@ internal sealed class RecoveryFixture : IDisposable
     }
 
     /// <summary>Gets the identity provider.</summary>
-    internal FakeRecoveryAuthentik Authentik { get; }
+    public FakeRecoveryAuthentik Authentik { get; }
 
     /// <summary>Gets the vault.</summary>
-    internal FakeRecoveryVault Vault { get; } = new();
+    public FakeRecoveryVault Vault { get; } = new();
 
     /// <summary>Gets the environment that the check reads.</summary>
-    internal Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets a value indicating whether no server answers until the request is cancelled.</summary>
-    internal bool Hang { get; set; }
+    public bool Hang { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the check reads its credentials through the site custody instead of <see cref="Secrets"/>.</summary>
-    internal bool ThroughCustody { get; set; }
+    public bool ThroughCustody { get; set; }
 
     /// <summary>Gets how many secrets were read.</summary>
-    internal int SecretReads { get; private set; }
+    public int SecretReads { get; private set; }
 
     /// <summary>Gets how many times a transport was opened.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Gets the addresses that the transports were asked to pin.</summary>
-    internal List<System.Net.IPAddress?> Pins { get; } = [];
+    public List<System.Net.IPAddress?> Pins { get; } = [];
 
     /// <summary>Gets the total time that the check waited for a fresh authenticator step.</summary>
-    internal TimeSpan Waited { get; private set; }
+    public TimeSpan Waited { get; private set; }
 
     /// <summary>Runs the command and returns its exit code and complete transcript.</summary>
     /// <param name="service">The service to read.</param>
@@ -79,7 +79,7 @@ internal sealed class RecoveryFixture : IDisposable
     /// <param name="timeout">The per-request deadline argument.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
     /// <param name="real">Uses the real transport.</param>
-    internal async Task<(int ExitCode, string Output)> Run(string? service, string? declaration = null, string? timeout = "5", bool missing = false, bool real = false)
+    public async Task<(int ExitCode, string Output)> Run(string? service, string? declaration = null, string? timeout = "5", bool missing = false, bool real = false)
     {
         var path = Path.Join(directory.Path, "private-recovery.yml");
         if (!missing)

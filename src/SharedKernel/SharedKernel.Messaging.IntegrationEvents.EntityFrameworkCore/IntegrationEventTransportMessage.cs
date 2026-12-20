@@ -6,13 +6,13 @@ namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 internal sealed class IntegrationEventTransportMessage : IIntegrationEventInboxMessage
 {
     /// <summary>Maximum stored length of the last consume error; longer text is truncated.</summary>
-    internal const int LastConsumeErrorMaxLength = 2000;
+    public const int LastConsumeErrorMaxLength = 2000;
 
     /// <summary>Maximum stored length of the claim owner name; longer names are truncated.</summary>
-    internal const int ClaimOwnerMaxLength = 100;
+    public const int ClaimOwnerMaxLength = 100;
 
     /// <summary>Maximum stored length of the consumer name.</summary>
-    internal const int ConsumerNameMaxLength = 200;
+    public const int ConsumerNameMaxLength = 200;
 
     /// <summary>
     /// Creates a transport message that wraps the received envelope for one consumer.

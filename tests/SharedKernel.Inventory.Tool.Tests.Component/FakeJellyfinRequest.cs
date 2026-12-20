@@ -9,5 +9,5 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed record FakeJellyfinRequest(string Method, string Path, string? Authorization, string Body, bool LegacyToken = false)
 {
     /// <summary>Gets a value indicating whether the request only reads or only signs in.</summary>
-    internal bool IsRead => Method == "GET" || Path == "/Users/AuthenticateByName";
+    public bool IsRead => Method == "GET" || Path == "/Users/AuthenticateByName";
 }

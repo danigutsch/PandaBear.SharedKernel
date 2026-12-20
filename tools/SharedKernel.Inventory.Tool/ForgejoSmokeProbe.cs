@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ForgejoSmokeProbe(SmokeClient client, Uri origin)
 {
     /// <summary>Reads <c>/api/healthz</c>. It must answer 200 with Forgejo's own JSON report; a 200 error page from an ingress is not health.</summary>
-    internal async Task<SmokeVerdict> Health(CancellationToken ct)
+    public async Task<SmokeVerdict> Health(CancellationToken ct)
     {
         var url = new Uri(origin, "/api/healthz");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -22,7 +22,7 @@ internal sealed class ForgejoSmokeProbe(SmokeClient client, Uri origin)
     /// Reads the sign-in page. It must answer 200 and offer the declared OpenID Connect source, and must not link local registration. The registration
     /// check is only made on a page that was served, so a failed fetch is never read as "no registration link".
     /// </summary>
-    internal async Task<IReadOnlyList<SmokeVerdict>> SignIn(ForgejoSmokeOidc? oidc, CancellationToken ct)
+    public async Task<IReadOnlyList<SmokeVerdict>> SignIn(ForgejoSmokeOidc? oidc, CancellationToken ct)
     {
         var url = new Uri(origin, "/user/login");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -46,7 +46,7 @@ internal sealed class ForgejoSmokeProbe(SmokeClient client, Uri origin)
     }
 
     /// <summary>Requires an anonymous request to <c>/metrics</c> to be refused with 401; an anonymous 200 means the bearer token is empty.</summary>
-    internal async Task<SmokeVerdict> Metrics(CancellationToken ct)
+    public async Task<SmokeVerdict> Metrics(CancellationToken ct)
     {
         var url = new Uri(origin, "/metrics");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -62,7 +62,7 @@ internal sealed class ForgejoSmokeProbe(SmokeClient client, Uri origin)
     /// Authenticates the local account with HTTP Basic against <c>GET /api/v1/user</c>, a read that creates no token and no session. A 401 or 403 is a verdict about
     /// the credential; anything else, including a redirect, is unproven.
     /// </summary>
-    internal async Task<SmokeVerdict> BreakGlass(SmokeBreakGlass account, string password, CancellationToken ct)
+    public async Task<SmokeVerdict> BreakGlass(SmokeBreakGlass account, string password, CancellationToken ct)
     {
         var headers = new Dictionary<string, string>(StringComparer.Ordinal) { ["Authorization"] = SmokeClient.Basic(account.User, password), ["Accept"] = "application/json" };
         var answer = await client.Get(new Uri(origin, "/api/v1/user"), headers, ct).ConfigureAwait(false);

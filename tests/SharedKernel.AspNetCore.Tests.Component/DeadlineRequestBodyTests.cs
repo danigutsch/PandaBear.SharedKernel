@@ -53,7 +53,7 @@ public sealed class DeadlineRequestBodyTests
         await cancelled.CancelAsync();
 
         // Act
-        Func<Task> read = () => view.ReadAsync(buffer.AsMemory(), caller.Token).AsTask();
+        Func<Task> read = async () => await view.ReadAsync(buffer.AsMemory(), caller.Token).AsTask();
 
         // Assert
         await read.ShouldThrow<TaskCanceledException>();
@@ -79,6 +79,8 @@ public sealed class DeadlineRequestBodyTests
     }
 
     [Fact]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1835", Justification = "The test exercises the array-based ReadAsync overload.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2022", Justification = "No bytes are expected from this read.")]
     public async Task A_read_into_an_array_segment_observes_the_request_token()
     {
         // Arrange
@@ -88,7 +90,7 @@ public sealed class DeadlineRequestBodyTests
         await request.CancelAsync();
 
         // Act
-        Func<Task> read = () => view.ReadAsync(new byte[1], 0, 1, CancellationToken.None);
+        Func<Task> read = async () => await view.ReadAsync(new byte[1], 0, 1, CancellationToken.None);
 
         // Assert
         await read.ShouldThrow<TaskCanceledException>();

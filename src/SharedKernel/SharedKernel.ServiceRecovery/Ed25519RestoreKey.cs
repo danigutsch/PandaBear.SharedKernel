@@ -8,10 +8,10 @@ namespace SharedKernel.ServiceRecovery;
 internal static class Ed25519RestoreKey
 {
     /// <summary>The Ed25519 algorithm identifier from RFC 8410.</summary>
-    internal const string Algorithm = "1.3.101.112";
+    public const string Algorithm = "1.3.101.112";
 
     /// <summary>Derives the public key from the restored private seed and compares it with the certificate.</summary>
-    internal static bool Matches(ReadOnlySpan<char> pem, ReadOnlySpan<byte> expectedPublicKey)
+    public static bool Matches(ReadOnlySpan<char> pem, ReadOnlySpan<byte> expectedPublicKey)
     {
         if (!PemEncoding.TryFind(pem, out var fields) || !pem[fields.Label].SequenceEqual("PRIVATE KEY"))
         {

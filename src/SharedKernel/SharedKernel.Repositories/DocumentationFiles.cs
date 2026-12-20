@@ -23,7 +23,7 @@ internal static class DocumentationFiles
     /// <param name="configuration">The include and exclude patterns.</param>
     /// <param name="paths">The requested paths, or none.</param>
     /// <returns>The resolved files by root-relative path in path order, and an issue for each path or pattern that selects nothing.</returns>
-    internal static (IReadOnlyList<(string Relative, string Path)> Files, List<VerificationIssue> Issues) Select(
+    public static (IReadOnlyList<(string Relative, string Path)> Files, List<VerificationIssue> Issues) Select(
         string root,
         LinkConfiguration configuration,
         IReadOnlyList<string> paths)
@@ -55,7 +55,7 @@ internal static class DocumentationFiles
     }
 
     /// <summary>Returns the root-relative path with <c>/</c> separators, or <see langword="null"/> for a path outside the root.</summary>
-    internal static string? Relative(string root, string path)
+    public static string? Relative(string root, string path)
     {
         if (string.Equals(path, root, PathComparison))
         {

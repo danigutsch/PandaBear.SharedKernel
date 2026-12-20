@@ -45,7 +45,7 @@ public sealed class InstalledExecutableTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var path = Path.Combine(_directory.Path, "tool");
         await File.WriteAllTextAsync(path, "previous", ct);
-        Func<Task> replace = () => InstalledExecutable.Replace(path, new byte[] { 1, 2, 3 }, Pin, OwnerOnly, ct).AsTask();
+        Func<Task> replace = async () => await InstalledExecutable.Replace(path, new byte[] { 1, 2, 3 }, Pin, OwnerOnly, ct).AsTask();
 
         // Act
         var exception = await replace.ShouldThrow<InvalidDataException>();
@@ -65,7 +65,7 @@ public sealed class InstalledExecutableTests : IDisposable
         var path = Path.Combine(_directory.Path, "tool");
         await File.WriteAllTextAsync(path, "previous", ct);
         var canceled = new CancellationToken(canceled: true);
-        Func<Task> replace = () => InstalledExecutable.Replace(path, Content, Pin, OwnerOnly, canceled).AsTask();
+        Func<Task> replace = async () => await InstalledExecutable.Replace(path, Content, Pin, OwnerOnly, canceled).AsTask();
 
         // Act
         await replace.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -145,12 +145,12 @@ public sealed class InstalledExecutableTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var path = Path.Combine(_directory.Path, "tool");
-        Func<Task> shortPin = () => InstalledExecutable.Matches(path, "abc", ct);
-        Func<Task> notHex = () => InstalledExecutable.Matches(path, new string('g', 64), ct);
-        Func<Task> withoutPath = () => InstalledExecutable.Matches("", Pin, ct);
-        Func<Task> notExecutable = () => InstalledExecutable.Replace(path, Content, Pin, UnixFileMode.UserRead | UnixFileMode.UserWrite, ct).AsTask();
-        Func<Task> replaceWithoutPath = () => InstalledExecutable.Replace("", Content, Pin, OwnerOnly, ct).AsTask();
-        Func<Task> replaceWithShortPin = () => InstalledExecutable.Replace(path, Content, "abc", OwnerOnly, ct).AsTask();
+        Func<Task> shortPin = async () => await InstalledExecutable.Matches(path, "abc", ct);
+        Func<Task> notHex = async () => await InstalledExecutable.Matches(path, new string('g', 64), ct);
+        Func<Task> withoutPath = async () => await InstalledExecutable.Matches("", Pin, ct);
+        Func<Task> notExecutable = async () => await InstalledExecutable.Replace(path, Content, Pin, UnixFileMode.UserRead | UnixFileMode.UserWrite, ct).AsTask();
+        Func<Task> replaceWithoutPath = async () => await InstalledExecutable.Replace("", Content, Pin, OwnerOnly, ct).AsTask();
+        Func<Task> replaceWithShortPin = async () => await InstalledExecutable.Replace(path, Content, "abc", OwnerOnly, ct).AsTask();
 
         // Act
         var shortPinError = await shortPin.ShouldThrow<ArgumentException>();

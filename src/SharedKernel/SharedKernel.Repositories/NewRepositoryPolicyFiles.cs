@@ -5,7 +5,7 @@ internal static class NewRepositoryPolicyFiles
 {
     /// <summary>Returns the write-once policy content from the explicitly supplied sources.</summary>
     /// <exception cref="InvalidOperationException">A source path is blank or its content cannot be rendered.</exception>
-    internal static async Task<IReadOnlyList<(string Path, string Content)>> Render(
+    public static async Task<IReadOnlyList<(string Path, string Content)>> Render(
         RepositoryPolicySources? sources,
         BaselineConfiguration baseline,
         CancellationToken cancellationToken)

@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AppConfigOperator
 {
     /// <summary>Runs <c>plan</c> (prints the result as JSON and exits 0) or <c>verify</c> (prints a line for each path and exits 1 when anything differs).</summary>
-    internal static async Task<int> Run(InvocationConfiguration io, string desiredPath, string currentPath, string? pathsPath, bool verify, CancellationToken ct)
+    public static async Task<int> Run(InvocationConfiguration io, string desiredPath, string currentPath, string? pathsPath, bool verify, CancellationToken ct)
     {
         JsonObject result;
         try

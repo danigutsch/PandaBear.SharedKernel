@@ -10,7 +10,7 @@ internal static class VaultwardenWipe
 
     /// <summary>Overwrites the buffer with zeros, then hands it to the observer of the current flow.</summary>
     /// <param name="buffer">The buffer.</param>
-    internal static void Zero(byte[] buffer)
+    public static void Zero(byte[] buffer)
     {
         CryptographicOperations.ZeroMemory(buffer);
         Observer.Value?.Invoke(buffer);
@@ -18,7 +18,7 @@ internal static class VaultwardenWipe
 
     /// <summary>Overwrites the key, then hands the observer a copy of what the key holds afterwards.</summary>
     /// <param name="key">The key.</param>
-    internal static void Release(BitwardenKey key)
+    public static void Release(BitwardenKey key)
     {
         key.Dispose();
         Observer.Value?.Invoke(key.Bytes.ToArray());
@@ -26,7 +26,7 @@ internal static class VaultwardenWipe
 
     /// <summary>Starts recording every buffer that the current flow overwrites. Disposing stops recording.</summary>
     /// <param name="observe">Receives each buffer after it was overwritten.</param>
-    internal static IDisposable Watch(Action<byte[]> observe)
+    public static IDisposable Watch(Action<byte[]> observe)
     {
         Observer.Value = observe;
         return new Stop();

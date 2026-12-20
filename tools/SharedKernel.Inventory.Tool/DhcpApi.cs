@@ -9,7 +9,7 @@ internal sealed class DhcpApi(TechnitiumApi api)
 {
     /// <summary>Reads the named scope, if the server holds it, with its reservations.</summary>
     /// <exception cref="InvalidDataException">A native response is incomplete or has an unexpected shape.</exception>
-    internal async Task<DhcpState> Read(string name, CancellationToken ct)
+    public async Task<DhcpState> Read(string name, CancellationToken ct)
     {
         var listed = (await api.Post("dhcp/scopes/list", [], ct).ConfigureAwait(false))["response"]?["scopes"] as JsonArray ?? throw Invalid();
         var summary = listed.Select(item => item as JsonObject ?? throw Invalid()).FirstOrDefault(item => (string?)item["name"] == name);
@@ -23,7 +23,7 @@ internal sealed class DhcpApi(TechnitiumApi api)
     }
 
     /// <summary>Creates the scope or updates the fields the declaration owns; a new scope is built enabled, so creating it is the cutover.</summary>
-    internal async Task Set(DhcpScope scope, CancellationToken ct)
+    public async Task Set(DhcpScope scope, CancellationToken ct)
         => _ = await api.Post("dhcp/scopes/set", new()
         {
             ["name"] = scope.Name,
@@ -42,7 +42,7 @@ internal sealed class DhcpApi(TechnitiumApi api)
         }, ct).ConfigureAwait(false);
 
     /// <summary>Adds one reserved lease.</summary>
-    internal async Task Add(string scope, DhcpReservation reservation, CancellationToken ct)
+    public async Task Add(string scope, DhcpReservation reservation, CancellationToken ct)
     {
         var form = new Dictionary<string, string>(StringComparer.Ordinal) { ["name"] = scope, ["hardwareAddress"] = reservation.Mac, ["ipAddress"] = reservation.Ip };
         if (reservation.HostName is not null)
@@ -59,7 +59,7 @@ internal sealed class DhcpApi(TechnitiumApi api)
     }
 
     /// <summary>Removes one reserved lease by hardware address.</summary>
-    internal async Task Remove(string scope, string mac, CancellationToken ct)
+    public async Task Remove(string scope, string mac, CancellationToken ct)
         => _ = await api.Post("dhcp/scopes/removeReservedLease", new() { ["name"] = scope, ["hardwareAddress"] = mac }, ct).ConfigureAwait(false);
 
     private static DhcpScope Scope(string name, JsonObject detail)

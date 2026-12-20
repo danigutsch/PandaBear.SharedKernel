@@ -53,7 +53,7 @@ public sealed class ExceptionDelegateContractTests
             await Task.Yield();
             throw expected;
         };
-        Func<Task> wrongType = () => action.ShouldThrow<ArgumentException>();
+        Func<Task> wrongType = async () => await action.ShouldThrow<ArgumentException>();
 
         // Act
         var actual = await action.ShouldThrow<ArgumentNullException>();

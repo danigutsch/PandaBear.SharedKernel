@@ -452,7 +452,7 @@ public static class VersioningToolTests
         var options = new PackOptions("1.2.3", temporaryDirectory.PackageDirectory, temporaryDirectory.Root);
 
         // Act
-        Func<Task> act = () => SystemPackager.Pack(options, verifyRestore: false, TextWriter.Null, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await SystemPackager.Pack(options, verifyRestore: false, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await act.ShouldThrow<ArgumentException>();
@@ -482,7 +482,7 @@ public static class VersioningToolTests
         var options = new PackOptions("1.2.3", "artifacts", temporaryDirectory.Root);
 
         // Act
-        Func<Task> act = () => SystemPackager.Pack(options, verifyRestore: false, TextWriter.Null, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await SystemPackager.Pack(options, verifyRestore: false, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await act.ShouldThrow<ArgumentException>();
@@ -839,7 +839,7 @@ public static class VersioningToolTests
 
         // Act
         // Parsing rejects such a range; the command still keeps Git from reading it as an option.
-        var action = () => new ReleaseHistory(new SystemProcessRunner(), PathExecutableResolver.Default).HasBreakingChangeMarker("--output=log.txt", root, TestContext.Current.CancellationToken);
+        var action = async () => await new ReleaseHistory(new SystemProcessRunner(), PathExecutableResolver.Default).HasBreakingChangeMarker("--output=log.txt", root, TestContext.Current.CancellationToken);
 
         // Assert
         await action.ShouldThrow<InvalidOperationException>();
@@ -853,7 +853,7 @@ public static class VersioningToolTests
         var executableName = "missing-sharedkernel-versioning-tool-command";
 
         // Act
-        Func<Task> action = () => SystemCommands.Instance.Run(executableName, [], null, TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await SystemCommands.Instance.Run(executableName, [], null, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -868,7 +868,7 @@ public static class VersioningToolTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> action = () => SystemCommands.Instance.Run("missing-sharedkernel-versioning-tool-command", [], null, cancellation.Token);
+        Func<Task> action = async () => await SystemCommands.Instance.Run("missing-sharedkernel-versioning-tool-command", [], null, cancellation.Token);
 
         // Assert
         await action.ShouldThrow<OperationCanceledException>();
@@ -889,7 +889,7 @@ public static class VersioningToolTests
         });
 
         // Act
-        Func<Task> action = () => SystemCommands.Instance.RunOrDefault("missing-sharedkernel-versioning-tool-command", arguments, null, cancellation.Token);
+        Func<Task> action = async () => await SystemCommands.Instance.RunOrDefault("missing-sharedkernel-versioning-tool-command", arguments, null, cancellation.Token);
 
         // Assert
         await action.ShouldThrow<InvalidOperationException>();
@@ -916,7 +916,7 @@ public static class VersioningToolTests
 
         // Act
         await cancellation.CancelAsync();
-        var action = () => running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        var action = async () => await running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         await action.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert

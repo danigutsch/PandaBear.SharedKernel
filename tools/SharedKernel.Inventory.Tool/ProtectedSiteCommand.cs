@@ -21,13 +21,13 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
     Func<HttpClient, T, SecretBytes, CancellationToken, Task<Result>> Check) where T : InventoryService
 {
     /// <summary>Creates read-only commission verification using the site's selected HTTPS or loopback origin.</summary>
-    internal Command Create(Func<string, SecretRef, string, CancellationToken, Task<Result<SecretBytes>>>? readToken = null, Func<HttpMessageHandler>? handler = null)
+    public Command Create(Func<string, SecretRef, string, CancellationToken, Task<Result<SecretBytes>>>? readToken = null, Func<HttpMessageHandler>? handler = null)
     {
         var site = new SiteOption("Path to the versioned site YAML.");
         var service = new System.CommandLine.Option<string>("--service") { Required = true, Description = "Selected service ID." };
         var identity = new System.CommandLine.Option<string>("--age-identity") { Required = true, Description = "Age identity file for the protected operator readback." };
         var verify = new Command("verify", Verification) { site, service, identity };
-        verify.SetAction((parsed, token) => Verify(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), parsed.GetRequiredValue(identity), readToken ?? ReadToken, handler ?? OperatorHttp.Handler, token));
+        verify.SetAction(async (parsed, token) => await Verify(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), parsed.GetRequiredValue(identity), readToken ?? ReadToken, handler ?? OperatorHttp.Handler, token).ConfigureAwait(false));
         return new Command(Name, Description) { verify };
     }
 

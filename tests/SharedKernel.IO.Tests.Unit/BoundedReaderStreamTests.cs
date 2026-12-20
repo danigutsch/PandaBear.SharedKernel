@@ -63,7 +63,7 @@ public sealed class BoundedReaderStreamTests
     public async Task A_missing_stream_is_rejected()
     {
         // Act
-        Func<Task> missing = () => BoundedReader.ReadToEnd(null!, 1, TestContext.Current.CancellationToken);
+        Func<Task> missing = async () => await BoundedReader.ReadToEnd(null!, 1, TestContext.Current.CancellationToken);
 
         // Assert
         await missing.ShouldThrow<ArgumentNullException>();

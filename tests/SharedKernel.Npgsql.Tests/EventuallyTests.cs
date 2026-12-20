@@ -31,7 +31,7 @@ public sealed class EventuallyTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var attempts = 0;
-        Func<Task> waiting = () => Eventually.Succeeds(_ =>
+        Func<Task> waiting = async () => await Eventually.Succeeds(_ =>
         {
             attempts++;
             throw new InvalidOperationException($"attempt {attempts}");
@@ -49,7 +49,7 @@ public sealed class EventuallyTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> waiting = () => Eventually.Succeeds(token => Task.Delay(Timeout.InfiniteTimeSpan, token), TimeSpan.FromMilliseconds(100), Interval, ct);
+        Func<Task> waiting = async () => await Eventually.Succeeds(async token => await Task.Delay(Timeout.InfiniteTimeSpan, token), TimeSpan.FromMilliseconds(100), Interval, ct);
 
         // Act
         var timeout = await waiting.ShouldThrow<TimeoutException>();
@@ -64,7 +64,7 @@ public sealed class EventuallyTests
         // Arrange
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await caller.CancelAsync();
-        Func<Task> waiting = () => Eventually.Succeeds(_ => Task.CompletedTask, TimeSpan.FromSeconds(30), caller.Token);
+        Func<Task> waiting = async () => await Eventually.Succeeds(_ => Task.CompletedTask, TimeSpan.FromSeconds(30), caller.Token);
 
         // Act
         var cancelled = await waiting.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -78,8 +78,8 @@ public sealed class EventuallyTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> zeroTimeout = () => Eventually.Succeeds(_ => Task.CompletedTask, TimeSpan.Zero, ct);
-        Func<Task> zeroInterval = () => Eventually.Succeeds(_ => Task.CompletedTask, TimeSpan.FromSeconds(1), TimeSpan.Zero, ct);
+        Func<Task> zeroTimeout = async () => await Eventually.Succeeds(_ => Task.CompletedTask, TimeSpan.Zero, ct);
+        Func<Task> zeroInterval = async () => await Eventually.Succeeds(_ => Task.CompletedTask, TimeSpan.FromSeconds(1), TimeSpan.Zero, ct);
 
         // Act
         var timeout = await zeroTimeout.ShouldThrow<ArgumentOutOfRangeException>();

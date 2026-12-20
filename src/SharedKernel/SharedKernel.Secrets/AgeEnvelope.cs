@@ -13,7 +13,7 @@ namespace SharedKernel.Secrets;
 internal static class AgeEnvelope
 {
     /// <summary>The longest <c>enc</c> text that is read.</summary>
-    internal const int MaxLength = 64 * 1024;
+    public const int MaxLength = 64 * 1024;
 
     private const string Begin = "-----BEGIN AGE ENCRYPTED FILE-----";
     private const string End = "-----END AGE ENCRYPTED FILE-----";
@@ -21,7 +21,7 @@ internal static class AgeEnvelope
     private const int ShareLength = 32;
 
     /// <summary>Returns whether <paramref name="armored"/> is an age file with exactly one recipient stanza that suits <paramref name="recipient"/>.</summary>
-    internal static bool IsSingleStanzaFor(AgeRecipient recipient, string armored)
+    public static bool IsSingleStanzaFor(AgeRecipient recipient, string armored)
     {
         if (armored.Length > MaxLength || !TryReadHeaderLines(armored, out var lines))
         {

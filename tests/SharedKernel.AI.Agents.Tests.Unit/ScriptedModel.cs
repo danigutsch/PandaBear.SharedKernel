@@ -8,19 +8,19 @@ internal sealed class ScriptedModel : IChatClient
     private readonly Queue<Func<CancellationToken, Task<ChatResponse>>> _answers = new();
 
     /// <summary>Gets the messages of every request.</summary>
-    internal List<IReadOnlyList<ChatMessage>> Requests { get; } = [];
+    public List<IReadOnlyList<ChatMessage>> Requests { get; } = [];
 
     /// <summary>Gets the options of every request.</summary>
-    internal List<ChatOptions?> Options { get; } = [];
+    public List<ChatOptions?> Options { get; } = [];
 
     /// <summary>Returns what the tools answered to the last request.</summary>
-    internal IReadOnlyList<string?> LastResults => [.. Requests[^1][^1].Contents.OfType<FunctionResultContent>().Select(static result => result.Result?.ToString())];
+    public IReadOnlyList<string?> LastResults => [.. Requests[^1][^1].Contents.OfType<FunctionResultContent>().Select(static result => result.Result?.ToString())];
 
     /// <summary>Adds an answer with 100 read and 10 written tokens.</summary>
-    internal ScriptedModel Answers(params AIContent[] contents) => Answers(ChatFinishReason.Stop, contents);
+    public ScriptedModel Answers(params AIContent[] contents) => Answers(ChatFinishReason.Stop, contents);
 
     /// <summary>Adds an answer that ended for a reason.</summary>
-    internal ScriptedModel Answers(ChatFinishReason reason, params AIContent[] contents) => Does(_ => Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, contents))
+    public ScriptedModel Answers(ChatFinishReason reason, params AIContent[] contents) => Does(_ => Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, contents))
     {
         ModelId = "scripted-1",
         FinishReason = reason,
@@ -28,14 +28,14 @@ internal sealed class ScriptedModel : IChatClient
     }));
 
     /// <summary>Adds an answer that is computed, or fails.</summary>
-    internal ScriptedModel Does(Func<CancellationToken, Task<ChatResponse>> answer)
+    public ScriptedModel Does(Func<CancellationToken, Task<ChatResponse>> answer)
     {
         _answers.Enqueue(answer);
         return this;
     }
 
     /// <summary>Creates a tool call.</summary>
-    internal static FunctionCallContent Call(string id, string tool, Dictionary<string, object?>? arguments = null) => new(id, tool, arguments ?? []);
+    public static FunctionCallContent Call(string id, string tool, Dictionary<string, object?>? arguments = null) => new(id, tool, arguments ?? []);
 
     /// <inheritdoc />
     public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)

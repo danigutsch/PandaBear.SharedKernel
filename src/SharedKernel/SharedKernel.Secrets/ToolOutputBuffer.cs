@@ -3,24 +3,22 @@ using System.Security.Cryptography;
 namespace SharedKernel.Secrets;
 
 /// <summary>A growing byte buffer with a size limit (over it: overflow) that overwrites every array it stops using.</summary>
-internal sealed class ToolOutputBuffer
+/// <remarks>Creates a buffer.</remarks>
+/// <param name="limit">The most bytes it keeps.</param>
+internal sealed class ToolOutputBuffer(int limit)
 {
-    private readonly int _limit;
+    private readonly int _limit = limit;
     private byte[] _buffer = new byte[4096];
     private int _length;
 
-    /// <summary>Creates a buffer.</summary>
-    /// <param name="limit">The most bytes it keeps.</param>
-    internal ToolOutputBuffer(int limit) => _limit = limit;
-
     /// <summary>Gets a value indicating whether more than the limit was offered.</summary>
-    internal bool Overflowed
+    public bool Overflowed
     {
         get; private set;
     }
 
     /// <summary>Adds bytes, or marks the buffer overflowed and clears it.</summary>
-    internal void Append(ReadOnlySpan<byte> bytes)
+    public void Append(ReadOnlySpan<byte> bytes)
     {
         if (Overflowed)
         {
@@ -48,7 +46,7 @@ internal sealed class ToolOutputBuffer
     }
 
     /// <summary>Moves the content into a pinned array and clears the working buffer.</summary>
-    internal SecretBytes Take()
+    public SecretBytes Take()
     {
         var secret = SecretBytes.CopyOf(_buffer.AsSpan(0, _length));
         CryptographicOperations.ZeroMemory(_buffer);
@@ -57,7 +55,7 @@ internal sealed class ToolOutputBuffer
     }
 
     /// <summary>Overwrites and forgets the content.</summary>
-    internal void Clear()
+    public void Clear()
     {
         CryptographicOperations.ZeroMemory(_buffer);
         _length = 0;

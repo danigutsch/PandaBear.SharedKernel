@@ -177,7 +177,7 @@ public sealed class ThemeEditorTests : BunitContext
         await cut.Find(Selector(ThemeEditor.DividerWidthField)).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = text });
 
         // Act
-        var valid = await cut.InvokeAsync(() => context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        var valid = await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
 
         // Assert
         valid.ShouldBeFalse();
@@ -205,7 +205,7 @@ public sealed class ThemeEditorTests : BunitContext
         };
 
         // Act
-        var saved = await cut.InvokeAsync(() => submission.Submit(() => Task.FromResult(Result.Invalid("The theme breaks a rule.", errors))));
+        var saved = await cut.InvokeAsync(async () => await submission.Submit(() => Task.FromResult(Result.Invalid("The theme breaks a rule.", errors))));
 
         // Assert
         saved.ShouldBeFalse();
@@ -305,7 +305,7 @@ public sealed class ThemeEditorTests : BunitContext
         await cut.Find(Selector(ThemeEditor.DividerWidthField)).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "x" });
 
         // Act
-        await cut.InvokeAsync(() => context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
 
         // Assert
         cut.FindAll("legend").Select(legend => legend.TextContent).ShouldContain("Cores");
@@ -339,11 +339,11 @@ public sealed class ThemeEditorTests : BunitContext
         var context = new EditContext(new object());
         var cut = this.RenderEditor(context, DefaultModel());
         await cut.Find(Selector("typography.h1.size")).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "big" });
-        await cut.InvokeAsync(() => context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
 
         // Act
         await cut.InvokeAsync(() => cut.FindComponent<ThemeEditor>().Render(parameters => parameters.Add(item => item.Model, DefaultModel())));
-        var valid = await cut.InvokeAsync(() => context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        var valid = await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
 
         // Assert
         cut.Find(Selector("typography.h1.size")).GetAttribute("value").ShouldBe("2.125");
@@ -358,7 +358,7 @@ public sealed class ThemeEditorTests : BunitContext
         var context = new EditContext(new object());
         var cut = this.RenderEditor(context, DefaultModel());
         await cut.Find(Selector(ThemeEditor.DividerWidthField)).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "x" });
-        await cut.InvokeAsync(() => context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
 
         // Act
         cut.FindComponent<ThemeEditor>().Instance.Dispose();

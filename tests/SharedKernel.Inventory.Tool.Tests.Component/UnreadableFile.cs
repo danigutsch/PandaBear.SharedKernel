@@ -8,7 +8,7 @@ internal sealed class UnreadableFile : IDisposable
 
     /// <summary>Removes every permission of the file.</summary>
     /// <param name="path">The file.</param>
-    internal UnreadableFile(string path)
+    public UnreadableFile(string path)
     {
         if (OperatingSystem.IsWindows())
         {

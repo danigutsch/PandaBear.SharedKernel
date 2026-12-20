@@ -12,41 +12,41 @@ internal sealed class FakeTechnitiumPassword : IDisposable
     private int issued;
 
     /// <summary>Creates a server whose administrator password is <paramref name="password"/>.</summary>
-    internal FakeTechnitiumPassword(string password)
+    public FakeTechnitiumPassword(string password)
     {
         Password = password;
         handler = new(Handle);
     }
 
     /// <summary>Gets the transport to hand to the operator.</summary>
-    internal HttpMessageHandler Transport => handler;
+    public HttpMessageHandler Transport => handler;
 
     /// <summary>Gets or sets the current administrator password.</summary>
-    internal string Password { get; set; }
+    public string Password { get; set; }
 
     /// <summary>Gets every request in arrival order.</summary>
-    internal List<TechnitiumRequest> Requests { get; } = [];
+    public List<TechnitiumRequest> Requests { get; } = [];
 
     /// <summary>Gets the number of sessions that were opened and not closed.</summary>
-    internal int OpenSessions => sessions.Count;
+    public int OpenSessions => sessions.Count;
 
     /// <summary>Gets the number of logins that were refused.</summary>
-    internal int Refused { get; private set; }
+    public int Refused { get; private set; }
 
     /// <summary>Gets or sets whether the server rejects every change.</summary>
-    internal bool RejectChange { get; set; }
+    public bool RejectChange { get; set; }
 
     /// <summary>Gets or sets whether the server acknowledges a change without taking it.</summary>
-    internal bool IgnoreChange { get; set; }
+    public bool IgnoreChange { get; set; }
 
     /// <summary>Gets or sets whether the replaced password keeps working after a change.</summary>
-    internal bool KeepOldWorking { get; set; }
+    public bool KeepOldWorking { get; set; }
 
     /// <summary>Gets the paths that fail with a transport error.</summary>
-    internal HashSet<string> Faults { get; } = [];
+    public HashSet<string> Faults { get; } = [];
 
     /// <summary>Gets a body that replaces the login answer; null keeps the native one.</summary>
-    internal string? LoginBody { get; set; }
+    public string? LoginBody { get; set; }
 
     private string? Retained { get; set; }
 

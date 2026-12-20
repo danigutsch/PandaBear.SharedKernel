@@ -8,7 +8,7 @@ internal static class AuthentikSchema
 {
     /// <summary>Reads the native installation and OIDC verification declarations.</summary>
     /// <exception cref="FormatException">A field has an invalid shape.</exception>
-    internal static AuthentikService Read(JsonObject node)
+    public static AuthentikService Read(JsonObject node)
     {
         var standby = node.Remove("standby", out var mode) ? Text(Fields(mode, "standby", "systemIdentifier")["systemIdentifier"], "systemIdentifier") : null;
         Fields(node, "Authentik service", "id", "host", "type", "storageRoot", "database", "httpNetwork", "httpPort", "externalUrl", "adminEmail", "adminUsername", "signingKey", "bindings", "blueprints", "applications");

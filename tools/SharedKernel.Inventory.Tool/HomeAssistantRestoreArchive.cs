@@ -16,7 +16,7 @@ internal sealed partial record HomeAssistantRestoreArchive(string Path, string S
 
     /// <summary>Finds the archive that would actually be restored: the most recent one. An empty tree is the shape of a restore that silently did not happen, not of a site with no backups.</summary>
     /// <exception cref="InvalidDataException">No archive is there.</exception>
-    internal static string Newest(string root)
+    public static string Newest(string root)
     {
         var archives = Directory.EnumerateFiles(root, "*.tar", new EnumerationOptions { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseSensitive })
             .Where(static path => path.EndsWith(".tar", StringComparison.Ordinal)).OrderBy(File.GetLastWriteTimeUtc).ThenBy(static path => path, StringComparer.Ordinal).ToArray();
@@ -26,7 +26,7 @@ internal sealed partial record HomeAssistantRestoreArchive(string Path, string S
     /// <summary>Reads what the supervisor's metadata says and checks that the payload is there.</summary>
     /// <exception cref="InvalidDataException">The file is not a supervisor backup, carries metadata without the payload or names no usable slug.</exception>
     /// <exception cref="System.Text.Json.JsonException">The metadata is not JSON.</exception>
-    internal static async Task<HomeAssistantRestoreArchive> Read(string path, CancellationToken ct)
+    public static async Task<HomeAssistantRestoreArchive> Read(string path, CancellationToken ct)
     {
         var stream = new FileStream(path, new FileStreamOptions { Mode = FileMode.Open, Access = FileAccess.Read, Share = FileShare.Read, Options = FileOptions.Asynchronous });
         await using (stream.ConfigureAwait(false))
@@ -62,7 +62,7 @@ internal sealed partial record HomeAssistantRestoreArchive(string Path, string S
     }
 
     /// <summary>Tells whether the text can be a backup identifier, which is also what keeps it safe to print and to send.</summary>
-    internal static bool IsIdentifier(string text) => Identifier().IsMatch(text);
+    public static bool IsIdentifier(string text) => Identifier().IsMatch(text);
 
     [GeneratedRegex(@"\A[A-Za-z0-9_\-]{1,64}\z", RegexOptions.CultureInvariant)]
     private static partial Regex Identifier();

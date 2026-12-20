@@ -8,7 +8,7 @@ internal sealed class CustodyStore : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Initializes the store with an identity that the fake sops accepts.</summary>
-    internal CustodyStore()
+    public CustodyStore()
     {
         Identity = Path.Join(directory.Path, "identity.txt");
         Sops = new FakeSopsTool(Identity);
@@ -16,22 +16,22 @@ internal sealed class CustodyStore : IDisposable
     }
 
     /// <summary>Gets the store's directory.</summary>
-    internal string Root => directory.Path;
+    public string Root => directory.Path;
 
     /// <summary>Gets the path of the identity file that the fake sops accepts.</summary>
-    internal string Identity { get; }
+    public string Identity { get; }
 
     /// <summary>Gets the fake sops.</summary>
-    internal FakeSopsTool Sops { get; }
+    public FakeSopsTool Sops { get; }
 
     /// <summary>Gets the fake git.</summary>
-    internal FakeGitRunner Git { get; } = new();
+    public FakeGitRunner Git { get; } = new();
 
     /// <summary>Gets the programs the store runs.</summary>
-    internal SiteStoreTools Tools { get; }
+    public SiteStoreTools Tools { get; }
 
     /// <summary>Writes a file under the store.</summary>
-    internal void Write(string relative, string content)
+    public void Write(string relative, string content)
     {
         var path = Path.Join(directory.Path, relative);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -39,7 +39,7 @@ internal sealed class CustodyStore : IDisposable
     }
 
     /// <summary>Writes the credentials document and returns the custody it describes; the caller enters it.</summary>
-    internal async Task<SiteCustody> Prepare(string credentials = "version: 1\n", bool withIdentity = true)
+    public async Task<SiteCustody> Prepare(string credentials = "version: 1\n", bool withIdentity = true)
     {
         Write("credentials.yml", credentials);
         var token = TestContext.Current.CancellationToken;

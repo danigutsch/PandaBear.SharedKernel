@@ -69,7 +69,7 @@ internal sealed class TarFramingStream(GZipStream gzip, long limit, int maxEntri
 
     /// <summary>Requires the second end record, zero block padding and the separately generated gzip member.</summary>
     /// <exception cref="InvalidDataException">The tar ending, gzip trailer or size is invalid.</exception>
-    internal async Task Finish(byte[] probe, CancellationToken ct)
+    public async Task Finish(byte[] probe, CancellationToken ct)
     {
         if (!_end)
         {

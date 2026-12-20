@@ -7,16 +7,16 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class NtfyFixture : IDisposable
 {
     /// <summary>The topic every device reads.</summary>
-    internal const string Topic = "alerts";
+    public const string Topic = "alerts";
     /// <summary>The password of the first device.</summary>
-    internal const string PhonePassword = "phone-secret-value";
+    public const string PhonePassword = "phone-secret-value";
     /// <summary>The password of the second device.</summary>
-    internal const string TabletPassword = "tablet-secret-value";
+    public const string TabletPassword = "tablet-secret-value";
     /// <summary>The password of the drill reader.</summary>
-    internal const string DrillPassword = "drill-secret-value";
+    public const string DrillPassword = "drill-secret-value";
 
     /// <summary>Synthetic declaration with two devices on both servers and a drill reader on the standby.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         servers:
           primary: https://ntfy.test
@@ -43,7 +43,7 @@ internal sealed class NtfyFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Initializes servers whose users, grants and deny-all access match <see cref="Declaration"/>.</summary>
-    internal NtfyFixture()
+    public NtfyFixture()
     {
         Primary.AddUser("phone-one", PhonePassword);
         Primary.AddUser("tablet-two", TabletPassword);
@@ -60,25 +60,25 @@ internal sealed class NtfyFixture : IDisposable
     }
 
     /// <summary>Gets the primary server.</summary>
-    internal FakeNtfy Primary { get; } = new();
+    public FakeNtfy Primary { get; } = new();
 
     /// <summary>Gets the standby server.</summary>
-    internal FakeNtfy Standby { get; } = new();
+    public FakeNtfy Standby { get; } = new();
 
     /// <summary>Gets the environment that supplies the passwords.</summary>
-    internal Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets how many times the tool asked for a credential.</summary>
-    internal int SecretReads { get; private set; }
+    public int SecretReads { get; private set; }
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Gets the requests that were not reads, which must stay empty.</summary>
-    internal IEnumerable<(string Method, string Path, bool Credentialed)> Writes => Primary.Requests.Concat(Standby.Requests).Where(static request => request.Method != "GET");
+    public IEnumerable<(string Method, string Path, bool Credentialed)> Writes => Primary.Requests.Concat(Standby.Requests).Where(static request => request.Method != "GET");
 
     /// <summary>Runs the command and returns its exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5")
+    public async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5")
     {
         var path = Path.Join(directory.Path, "private-ntfy.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -106,7 +106,7 @@ internal sealed class NtfyFixture : IDisposable
         HttpMessageHandler Open()
         {
             Transports++;
-            return new DelegateHttpMessageHandler((request, ct) => (request.RequestUri!.Host == "ntfy2.test" ? Standby : Primary).Handle(request, ct));
+            return new DelegateHttpMessageHandler(async (request, ct) => await (request.RequestUri!.Host == "ntfy2.test" ? Standby : Primary).Handle(request, ct));
         }
     }
 

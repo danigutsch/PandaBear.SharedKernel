@@ -68,8 +68,8 @@ public sealed class PostgreSqlTableInsertLockTests(PostgreSqlTestServerFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> waitForCount = () => PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, ct, TimeSpan.FromMilliseconds(100));
-        Func<Task> waitForProcess = () => PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, 0, ct, TimeSpan.FromMilliseconds(100));
+        Func<Task> waitForCount = async () => await PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, ct, TimeSpan.FromMilliseconds(100));
+        Func<Task> waitForProcess = async () => await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, 0, ct, TimeSpan.FromMilliseconds(100));
 
         // Act & Assert
         await waitForCount.ShouldThrow<TimeoutException>();
@@ -82,7 +82,7 @@ public sealed class PostgreSqlTableInsertLockTests(PostgreSqlTestServerFixture f
         // Arrange
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> waitForCount = () => PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, cancellation.Token);
+        Func<Task> waitForCount = async () => await PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, cancellation.Token);
 
         // Act & Assert
         await waitForCount.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -93,12 +93,12 @@ public sealed class PostgreSqlTableInsertLockTests(PostgreSqlTestServerFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> noTables = () => TableInsertLock.Take(DataSource, [], ct);
-        Func<Task> emptyPart = () => TableInsertLock.Take(DataSource, ["public."], ct);
-        Func<Task> nullTables = () => TableInsertLock.Take(DataSource, null!, ct);
-        Func<Task> nullSource = () => TableInsertLock.Take(null!, [Table], ct);
-        Func<Task> countBelowOne = () => PostgreSqlBlockedSessions.WaitForCount(DataSource, 0, ct);
-        Func<Task> nonPositiveTimeout = () => PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, ct, TimeSpan.Zero);
+        Func<Task> noTables = async () => await TableInsertLock.Take(DataSource, [], ct);
+        Func<Task> emptyPart = async () => await TableInsertLock.Take(DataSource, ["public."], ct);
+        Func<Task> nullTables = async () => await TableInsertLock.Take(DataSource, null!, ct);
+        Func<Task> nullSource = async () => await TableInsertLock.Take(null!, [Table], ct);
+        Func<Task> countBelowOne = async () => await PostgreSqlBlockedSessions.WaitForCount(DataSource, 0, ct);
+        Func<Task> nonPositiveTimeout = async () => await PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, ct, TimeSpan.Zero);
 
         // Act & Assert
         await noTables.ShouldThrow<ArgumentException>();
@@ -114,7 +114,7 @@ public sealed class PostgreSqlTableInsertLockTests(PostgreSqlTestServerFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> take = () => TableInsertLock.Take(DataSource, ["public.no_such_table"], ct);
+        Func<Task> take = async () => await TableInsertLock.Take(DataSource, ["public.no_such_table"], ct);
 
         // Act
         var failure = await take.ShouldThrow<PostgresException>();

@@ -8,12 +8,12 @@ namespace SharedKernel.Secrets;
 internal sealed partial class MoveDirectory
 {
     /// <summary>Compares held Unix directories. On Windows the retained directory chain denies delete sharing.</summary>
-    internal bool IsSameDirectory(MoveDirectory other) => OperatingSystem.IsWindows()
+    public bool IsSameDirectory(MoveDirectory other) => OperatingSystem.IsWindows()
         || MoveNative.Identity(handles[^1]) == MoveNative.Identity(other.handles[^1]);
 
     /// <summary>Stages the complete replacement and publishes only the exact file captured from this directory.</summary>
     /// <exception cref="InvalidOperationException">The captured file or its mode has changed.</exception>
-    internal async Task ReplaceReviewed(string name, byte[] original, string updated, CancellationToken token)
+    public async Task ReplaceReviewed(string name, byte[] original, string updated, CancellationToken token)
     {
         var mode = await CheckOriginal(name, original, token).ConfigureAwait(false);
         using var handle = CreateTemporary(out string temporary);

@@ -36,7 +36,7 @@ internal static class Program
                 // The delegate runs before the first await of RunWithServices, so the builder is still created on the synchronous path.
                 return await DotnetTest.RunWithServices(
                     args[1..],
-                    ct => SharedTestServices.Start(CreateBuilder(), SharedTestServices.Variables, Console.Error, ct),
+                    async ct => await SharedTestServices.Start(CreateBuilder(), SharedTestServices.Variables, Console.Error, ct),
                     Console.Out,
                     shutdown.Token).ConfigureAwait(false);
             }

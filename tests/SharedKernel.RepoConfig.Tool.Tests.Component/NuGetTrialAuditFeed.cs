@@ -7,10 +7,10 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
 {
     /// <summary>The advisory URI used by the test feed.</summary>
-    internal const string Advisory = "https://example.invalid/advisories/trial";
+    public const string Advisory = "https://example.invalid/advisories/trial";
 
     /// <summary>The advisory suppressed by the solution projects but reported by the standalone file app.</summary>
-    internal const string FileAppAdvisory = "https://example.invalid/advisories/file-app";
+    public const string FileAppAdvisory = "https://example.invalid/advisories/file-app";
 
     private readonly LoopbackServer server;
     private readonly string index;
@@ -20,7 +20,7 @@ internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
     private int unmappedRequests;
 
     /// <summary>Starts a source for the given synthetic package and affected version range.</summary>
-    internal NuGetTrialAuditFeed(string affectedPackage, string versionRange, bool available = true, bool fileAppAdvisory = false)
+    public NuGetTrialAuditFeed(string affectedPackage, string versionRange, bool available = true, bool fileAppAdvisory = false)
     {
         server = LoopbackServer.Start(Serve);
         var address = server.Origin.AbsoluteUri;
@@ -38,13 +38,13 @@ internal sealed class NuGetTrialAuditFeed : IAsyncDisposable
     }
 
     /// <summary>The configured feed service-index URI.</summary>
-    internal Uri IndexUri { get; }
+    public Uri IndexUri { get; }
 
     /// <summary>A configured package source that must not receive requests for the mapped fixture.</summary>
-    internal Uri UnmappedUri { get; }
+    public Uri UnmappedUri { get; }
 
     /// <summary>Number of requests received by the excluded package source.</summary>
-    internal int UnmappedRequests => Volatile.Read(ref unmappedRequests);
+    public int UnmappedRequests => Volatile.Read(ref unmappedRequests);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await server.DisposeAsync();

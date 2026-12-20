@@ -40,10 +40,10 @@ public sealed class UploadWireKitTests
         // Arrange
         using var upload = new RawChunkedHttpUpload();
         var remote = new Uri("http://example.test/");
-        Func<Task> notLoopback = () => upload.Start(remote, HttpMethod.Post, "/upload", "t", "text/plain", null, ct);
-        Func<Task> lineBreak = () => upload.Start(new Uri("http://127.0.0.1:1/"), HttpMethod.Post, "/upload", "t\r\nX: y", "text/plain", null, ct);
-        Func<Task> emptyChunk = () => upload.SendChunk(ReadOnlyMemory<byte>.Empty, ct);
-        Func<Task> badSize = () => upload.SendRemainingChunks(Body, 0, ct);
+        Func<Task> notLoopback = async () => await upload.Start(remote, HttpMethod.Post, "/upload", "t", "text/plain", null, ct);
+        Func<Task> lineBreak = async () => await upload.Start(new Uri("http://127.0.0.1:1/"), HttpMethod.Post, "/upload", "t\r\nX: y", "text/plain", null, ct);
+        Func<Task> emptyChunk = async () => await upload.SendChunk(ReadOnlyMemory<byte>.Empty, ct);
+        Func<Task> badSize = async () => await upload.SendRemainingChunks(Body, 0, ct);
 
         // Act & Assert
         await notLoopback.ShouldThrow<ArgumentException>();
@@ -130,8 +130,8 @@ public sealed class UploadWireKitTests
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, "/x")) { Content = new ByteArrayContent([]) };
             await upload.Send(request, Body, Body.Length + 1, ct);
         };
-        Func<Task> noPayload = () => upload.Send(baseUri, "/x", "t", null!, 1, ct);
-        Func<Task> noRequest = () => upload.Send(null!, Body, 1, ct);
+        Func<Task> noPayload = async () => await upload.Send(baseUri, "/x", "t", null!, 1, ct);
+        Func<Task> noRequest = async () => await upload.Send(null!, Body, 1, ct);
 
         // Act & Assert
         await tooLong.ShouldThrow<ArgumentOutOfRangeException>();
@@ -173,7 +173,7 @@ public sealed class UploadWireKitTests
         using var content = new ByteArrayContent(Body);
         using var response = await client.PostAsync(new Uri(host.BaseAddress, "/upload"), content, ct);
         await host.Probe.Finished;
-        Func<Task> waitingForMore = () => host.Probe.WaitForBytes(Body.Length * 2);
+        Func<Task> waitingForMore = async () => await host.Probe.WaitForBytes(Body.Length * 2);
 
         // Act
         var failure = await waitingForMore.ShouldThrow<InvalidOperationException>();
@@ -188,7 +188,7 @@ public sealed class UploadWireKitTests
     public async Task MultipartPayload_rejects_a_missing_form()
     {
         // Arrange
-        Func<Task> act = () => MultipartPayload.From(null!, ct);
+        Func<Task> act = async () => await MultipartPayload.From(null!, ct);
 
         // Act & Assert
         await act.ShouldThrow<ArgumentNullException>();

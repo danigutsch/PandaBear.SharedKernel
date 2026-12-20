@@ -8,11 +8,11 @@ namespace SharedKernel.Inventory.Tool;
 internal readonly record struct PathStep(string? Name, int Index)
 {
     /// <summary>Creates a mapping step.</summary>
-    internal static PathStep Key(string name) => new(name, 0);
+    public static PathStep Key(string name) => new(name, 0);
 
     /// <summary>Creates a list step.</summary>
-    internal static PathStep At(int index) => new(null, index);
+    public static PathStep At(int index) => new(null, index);
 
     /// <summary>Returns the step as dotted text: the key or the number.</summary>
-    internal string Dotted() => Name ?? Index.ToString(CultureInfo.InvariantCulture);
+    public string Dotted() => Name ?? Index.ToString(CultureInfo.InvariantCulture);
 }

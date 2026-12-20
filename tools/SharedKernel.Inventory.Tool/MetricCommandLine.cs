@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MetricCommandLine
 {
     /// <summary>Builds the read-only metric observation command.</summary>
-    internal static Command Create(Func<HttpMessageHandler>? openTransport = null, TimeProvider? clock = null)
+    public static Command Create(Func<HttpMessageHandler>? openTransport = null, TimeProvider? clock = null)
     {
         var metrics = new Command("metrics", "Read evidence from a site's declared metrics store.")
         {
@@ -30,7 +30,7 @@ internal static class MetricCommandLine
         var site = new SiteOption("Path to the versioned site YAML.");
         var service = new Option<string>("--service") { Required = true, Description = "VictoriaMetrics service ID." };
         var command = new Command(name, description) { site, service };
-        command.SetAction((parsed, token) => Read(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), assess, openTransport, clock, token));
+        command.SetAction(async (parsed, token) => await Read(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), assess, openTransport, clock, token).ConfigureAwait(false));
         return command;
     }
 

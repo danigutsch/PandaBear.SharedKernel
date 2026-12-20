@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static partial class ComposeDuration
 {
     /// <summary>Returns the whole seconds, or <see langword="null"/> when the text is not a duration that Compose reads or is shorter than a second. An unreadable grace period is one nobody can rely on.</summary>
-    internal static int? Seconds(string text)
+    public static int? Seconds(string text)
     {
         var trimmed = text.Trim();
         if (WholeNumber().IsMatch(trimmed))

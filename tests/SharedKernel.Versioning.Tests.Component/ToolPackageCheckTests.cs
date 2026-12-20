@@ -200,7 +200,7 @@ public static class ToolPackageCheckTests
             (DotnetToolSettings.EntryPath, DotnetToolSettings.Declaring("sharedkernel-probe")),
             (ToolDependencyManifest.EntryPath, ToolDependencyManifest.Listing()));
         var runner = new RecordingProcessRunner(failingFileName: "dotnet");
-        Func<Task> check = () => ToolPackageCheck.Run(
+        Func<Task> check = async () => await ToolPackageCheck.Run(
             temporary.Root, temporary.PackageDirectory, "1.0.0", [tool], NuGetOrg, runner.Commands, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Act
@@ -225,7 +225,7 @@ public static class ToolPackageCheckTests
             (DotnetToolSettings.EntryPath, DotnetToolSettings.Declaring("sharedkernel-probe")),
             (ToolDependencyManifest.EntryPath, ToolDependencyManifest.Listing()));
         var runner = new RecordingProcessRunner(failingFileName: "sharedkernel-probe");
-        Func<Task> check = () => ToolPackageCheck.Run(
+        Func<Task> check = async () => await ToolPackageCheck.Run(
             temporary.Root, temporary.PackageDirectory, "1.0.0", [tool], NuGetOrg, runner.Commands, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Act
@@ -286,7 +286,7 @@ public static class ToolPackageCheckTests
             "1.0.0",
             (DotnetToolSettings.EntryPathFor(TestTargetFramework.Moniker), DotnetToolSettings.Declaring("sharedkernel-probe")),
             (ToolDependencyManifest.EntryPathFor(TestTargetFramework.Moniker), ToolDependencyManifest.Listing("Newtonsoft.Json/12.0.1")));
-        Func<Task> audit = () => ToolPackageCheck.Audit(
+        Func<Task> audit = async () => await ToolPackageCheck.Audit(
             Path.Combine(temporary.Root, "audit"), temporary.PackageDirectory, "1.0.0", [tool], NuGetOrg, SystemCommands.Instance, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Act
@@ -314,7 +314,7 @@ public static class ToolPackageCheckTests
             (DotnetToolSettings.EntryPathFor(TestTargetFramework.Moniker), DotnetToolSettings.Declaring("sharedkernel-probe")),
             (ToolDependencyManifest.EntryPathFor(TestTargetFramework.Moniker), ToolDependencyManifest.Listing("PandaBear.SharedKernel.Probe/1.0.0")));
         var closed = new Uri("https://127.0.0.1:1/v3/index.json");
-        Func<Task> audit = () => ToolPackageCheck.Audit(
+        Func<Task> audit = async () => await ToolPackageCheck.Audit(
             Path.Combine(temporary.Root, "audit"), temporary.PackageDirectory, "1.0.0", [library, tool], closed, SystemCommands.Instance, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Act

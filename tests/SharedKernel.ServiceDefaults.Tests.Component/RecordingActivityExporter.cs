@@ -9,22 +9,17 @@ namespace SharedKernel.ServiceDefaults.Tests.Component;
 /// receives the spans of every other host that runs in parallel; give the exporter the server address of the test's own
 /// requests to keep only those.
 /// </summary>
-internal sealed class RecordingActivityExporter : BaseExporter<Activity>
+/// <remarks>Initializes a new instance of the <see cref="RecordingActivityExporter"/> class.</remarks>
+/// <param name="serverAddress">The <c>server.address</c> of the spans to keep, or <see langword="null"/> to keep every span.</param>
+internal sealed class RecordingActivityExporter(string? serverAddress = null) : BaseExporter<Activity>
 {
     private static readonly TimeSpan RouteTimeout = TimeSpan.FromSeconds(5);
     private readonly Lock _gate = new();
-    private readonly string? _serverAddress;
+    private readonly string? _serverAddress = serverAddress;
     private TaskCompletionSource _nextExport = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>Initializes a new instance of the <see cref="RecordingActivityExporter"/> class.</summary>
-    /// <param name="serverAddress">The <c>server.address</c> of the spans to keep, or <see langword="null"/> to keep every span.</param>
-    internal RecordingActivityExporter(string? serverAddress = null)
-    {
-        _serverAddress = serverAddress;
-    }
-
     /// <summary>Gets the exported spans.</summary>
-    internal ConcurrentQueue<Activity> Exported { get; } = new();
+    public ConcurrentQueue<Activity> Exported { get; } = new();
 
     /// <inheritdoc />
     public override ExportResult Export(in Batch<Activity> batch)
@@ -52,7 +47,7 @@ internal sealed class RecordingActivityExporter : BaseExporter<Activity>
     /// <param name="route">The <c>http.route</c> tag.</param>
     /// <returns>The span.</returns>
     /// <exception cref="TimeoutException">No such span was exported within five seconds.</exception>
-    internal async Task<Activity> WaitForRoute(string route)
+    public async Task<Activity> WaitForRoute(string route)
     {
         var ct = TestContext.Current.CancellationToken;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

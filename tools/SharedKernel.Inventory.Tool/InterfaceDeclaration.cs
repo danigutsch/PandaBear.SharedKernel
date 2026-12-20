@@ -13,7 +13,7 @@ internal sealed record InterfaceDeclaration(string Endpoints, string PortalCatal
 {
     /// <summary>Reads the <c>interface</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, has an unknown field or holds an invalid value.</exception>
-    internal static InterfaceDeclaration Read(YamlValue node)
+    public static InterfaceDeclaration Read(YamlValue node)
     {
         var fields = GeneratorMapping.Read(node, "interface", ["endpoints", "portalCatalog", "dhcpFile", "generatedBy", "source", "output"], []);
         return new(GeneratorValues.Path(fields["endpoints"], "interface.endpoints"), GeneratorValues.Path(fields["portalCatalog"], "interface.portalCatalog"), GeneratorValues.Path(fields["dhcpFile"], "interface.dhcpFile"),

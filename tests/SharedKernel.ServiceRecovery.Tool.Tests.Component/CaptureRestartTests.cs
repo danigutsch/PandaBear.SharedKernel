@@ -32,7 +32,7 @@ public sealed class CaptureRestartTests
         var runtime = new ScriptedDocker(root.Path, "f");
         var journal = new CaptureJournal(runtime.Instance(), Path.Join(root.Path, "test.age"), false, Guid.NewGuid().ToString("N"), "");
 
-        Func<Task> resume = () => journal.ResumeUnsealed(TestContext.Current.CancellationToken);
+        Func<Task> resume = async () => await journal.ResumeUnsealed(TestContext.Current.CancellationToken);
 
         await resume.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();
@@ -64,7 +64,7 @@ public sealed class CaptureRestartTests
         }
         else
         {
-            Func<Task> reject = () => read;
+            Func<Task> reject = async () => await read;
             await reject.ShouldThrow<RecoveryException>();
         }
     }

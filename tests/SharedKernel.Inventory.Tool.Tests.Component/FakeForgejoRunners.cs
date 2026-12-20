@@ -12,46 +12,46 @@ internal sealed class FakeForgejoRunners
     private long next = 1;
 
     /// <summary>Gets the runner rows as the instance reports them, each with the owner scope under <c>scope</c>.</summary>
-    internal List<JsonObject> Rows => rows;
+    public List<JsonObject> Rows => rows;
 
     /// <summary>Gets the jobs the instance reports as waiting or running. An empty list is answered as JSON <c>null</c>, as Forgejo does.</summary>
-    internal List<JsonObject> Jobs { get; } = [];
+    public List<JsonObject> Jobs { get; } = [];
 
     /// <summary>Gets the repositories that the search lists, with whether Actions is on.</summary>
-    internal Dictionary<string, bool> Repositories { get; } = new(StringComparer.OrdinalIgnoreCase) { ["acme/widgets"] = true, ["acme/scratch"] = false };
+    public Dictionary<string, bool> Repositories { get; } = new(StringComparer.OrdinalIgnoreCase) { ["acme/widgets"] = true, ["acme/scratch"] = false };
 
     /// <summary>Gets the registration tokens that were issued and not replaced.</summary>
-    internal List<string> LiveTokens => [.. rows.Select(static row => row["token"]!.GetValue<string>())];
+    public List<string> LiveTokens => [.. rows.Select(static row => row["token"]!.GetValue<string>())];
 
     /// <summary>Gets the temporary user tokens that exist now.</summary>
-    internal int TemporaryTokens => temporary.Count;
+    public int TemporaryTokens => temporary.Count;
 
     /// <summary>Gets every temporary token secret that was ever issued.</summary>
-    internal List<string> IssuedSecrets { get; } = [];
+    public List<string> IssuedSecrets { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether a registration is answered without a token.</summary>
-    internal bool OmitToken { get; set; }
+    public bool OmitToken { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the search keeps answering its first page whatever page is asked for.</summary>
-    internal bool IgnorePage { get; set; }
+    public bool IgnorePage { get; set; }
 
     /// <summary>Gets or sets a body that replaces the answer to a registration, such as a malformed document.</summary>
-    internal string? RegisterAnswer { get; set; }
+    public string? RegisterAnswer { get; set; }
 
     /// <summary>Gets or sets a body that replaces the answer to the creation of a temporary token.</summary>
-    internal string? TokenAnswer { get; set; }
+    public string? TokenAnswer { get; set; }
 
     /// <summary>Gets or sets a value indicating whether every page of the search lists repositories that no earlier page listed.</summary>
-    internal bool Endless { get; set; }
+    public bool Endless { get; set; }
 
     /// <summary>Gets or sets an action that runs when a registration is answered, such as creating the output file.</summary>
-    internal Action? OnRegister { get; set; }
+    public Action? OnRegister { get; set; }
 
     /// <summary>Gets or sets a body that replaces the labels of every runner row, such as a malformed value.</summary>
-    internal JsonNode? Labels { get; set; }
+    public JsonNode? Labels { get; set; }
 
     /// <summary>Adds a runner row to an owner scope such as <c>org:acme</c> or <c>user:dave</c>.</summary>
-    internal JsonObject AddRunner(string scope, string name, string status = "idle", params string[] labels)
+    public JsonObject AddRunner(string scope, string name, string status = "idle", params string[] labels)
     {
         var id = next++;
         var row = new JsonObject
@@ -70,18 +70,18 @@ internal sealed class FakeForgejoRunners
     }
 
     /// <summary>Adds a job as the instance lists it.</summary>
-    internal void AddJob(string status, string name, int run = 1, int repository = 3) => Jobs.Add(new JsonObject { ["status"] = status, ["name"] = name, ["run_id"] = run, ["repo_id"] = repository });
+    public void AddJob(string status, string name, int run = 1, int repository = 3) => Jobs.Add(new JsonObject { ["status"] = status, ["name"] = name, ["run_id"] = run, ["repo_id"] = repository });
 
     /// <summary>Returns the runner rows of one scope that carry the name.</summary>
-    internal IEnumerable<JsonObject> Named(string scope, string name) => rows.Where(row => row["scope"]!.GetValue<string>() == scope && row["name"]!.GetValue<string>() == name);
+    public IEnumerable<JsonObject> Named(string scope, string name) => rows.Where(row => row["scope"]!.GetValue<string>() == scope && row["name"]!.GetValue<string>() == name);
 
     /// <summary>Returns whether the path is one of the runner endpoints that <see cref="Handle"/> answers.</summary>
-    internal static bool Owns(string[] segments)
+    public static bool Owns(string[] segments)
         => segments is ["orgs", _, "actions", "runners", ..] or ["user", "actions", "runners", ..] or ["repos", _, _, "actions", "runners"] or ["admin", "actions", "runners", "jobs"]
             or ["repos", "search"] or ["admin", "users", _, "tokens", ..];
 
     /// <summary>Answers a runner request.</summary>
-    internal HttpResponseMessage Handle(string method, string[] segments, string query, string? body, string? authorization)
+    public HttpResponseMessage Handle(string method, string[] segments, string query, string? body, string? authorization)
     {
         var secret = authorization?["token ".Length..];
         var asUser = temporary.Values.FirstOrDefault(entry => entry.Secret == secret).User;

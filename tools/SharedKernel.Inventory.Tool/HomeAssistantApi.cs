@@ -14,11 +14,11 @@ internal sealed class HomeAssistantApi(HttpClient http, HomeAssistantSite site) 
     private string ClientId => site.Origin.GetLeftPart(UriPartial.Authority);
 
     /// <summary>The four required upstream steps in their native completion order.</summary>
-    internal static readonly string[] Steps = ["user", "core_config", "analytics", "integration"];
+    public static readonly string[] Steps = ["user", "core_config", "analytics", "integration"];
 
     /// <summary>Reads each onboarding flag or the missing route on a fully configured, restarted appliance.</summary>
     /// <exception cref="InvalidDataException">The onboarding response omits, repeats or misstates a required step.</exception>
-    internal async Task<HashSet<string>?> Pending(CancellationToken ct)
+    public async Task<HashSet<string>?> Pending(CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(site.Origin, "/api/onboarding"));
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -43,11 +43,11 @@ internal sealed class HomeAssistantApi(HttpClient http, HomeAssistantSite site) 
 
     /// <summary>Authenticates the declared permanent owner through the native login flow.</summary>
     /// <exception cref="InvalidDataException">The login flow was refused or returned an unusable flow or grant.</exception>
-    internal async Task<string> Login(string password, CancellationToken ct) => await Login(site.Username, password, ct).ConfigureAwait(false);
+    public async Task<string> Login(string password, CancellationToken ct) => await Login(site.Username, password, ct).ConfigureAwait(false);
 
     /// <summary>Authenticates the named account through the native login flow; the grant is revoked when this instance is disposed.</summary>
     /// <exception cref="InvalidDataException">The login flow was refused or returned an unusable flow or grant.</exception>
-    internal async Task<string> Login(string username, string password, CancellationToken ct)
+    public async Task<string> Login(string username, string password, CancellationToken ct)
     {
         var start = await Post("/auth/login_flow", new() { ["client_id"] = ClientId, ["handler"] = new JsonArray("homeassistant", null), ["redirect_uri"] = site.Origin.AbsoluteUri }, null, ct).ConfigureAwait(false);
         var flow = Required(start, "flow_id");
@@ -60,7 +60,7 @@ internal sealed class HomeAssistantApi(HttpClient http, HomeAssistantSite site) 
     }
 
     /// <summary>Creates the first account and exchanges its one-time authorization code.</summary>
-    internal async Task<string> CreateOwner(string password, CancellationToken ct)
+    public async Task<string> CreateOwner(string password, CancellationToken ct)
     {
         var created = await Post("/api/onboarding/users", new()
         {
@@ -74,14 +74,14 @@ internal sealed class HomeAssistantApi(HttpClient http, HomeAssistantSite site) 
     }
 
     /// <summary>Completes an authenticated onboarding step.</summary>
-    internal async Task Complete(string step, string token, CancellationToken ct)
+    public async Task Complete(string step, string token, CancellationToken ct)
     {
         JsonObject payload = step == "integration" ? new() { ["client_id"] = ClientId, ["redirect_uri"] = site.Origin.AbsoluteUri } : [];
         await Post("/api/onboarding/" + step, payload, token, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reads the authoritative location through the independent authenticated REST API.</summary>
-    internal async Task<JsonObject> Configuration(string token, CancellationToken ct)
+    public async Task<JsonObject> Configuration(string token, CancellationToken ct)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, new Uri(site.Origin, "/api/config"));
         return await Send(req, token, ct).ConfigureAwait(false);

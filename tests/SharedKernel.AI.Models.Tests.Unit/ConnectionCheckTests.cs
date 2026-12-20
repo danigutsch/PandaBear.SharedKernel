@@ -53,7 +53,7 @@ public sealed class ConnectionCheckTests
     {
         using var handler = TestProviders.Answer("{}", HttpStatusCode.Unauthorized);
 
-        var act = () => TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).CheckConnection(TestContext.Current.CancellationToken);
+        var act = async () => await TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).CheckConnection(TestContext.Current.CancellationToken);
 
         (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.KeyRefused);
     }

@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed partial class StandbyAccessCheck(StandbyAccessDeclaration declaration, StandbyAccessObservation observation)
 {
     /// <summary>Returns the verdicts of every entry, then those of the coverage of every published bind.</summary>
-    internal async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
+    public async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
     {
         var verdicts = new List<SmokeVerdict>();
         foreach (var (name, node) in declaration.Policy)
@@ -25,7 +25,7 @@ internal sealed partial class StandbyAccessCheck(StandbyAccessDeclaration declar
     }
 
     /// <summary>Says that a bare port means every address, instead of comparing shorthand.</summary>
-    internal static string Normalise(string bind) => bind.StartsWith(':', StringComparison.Ordinal) ? "0.0.0.0" + bind : bind;
+    public static string Normalise(string bind) => bind.StartsWith(':', StringComparison.Ordinal) ? "0.0.0.0" + bind : bind;
 
     private async Task<SmokeVerdict> Entry(string name, JsonNode? node, CancellationToken ct)
     {

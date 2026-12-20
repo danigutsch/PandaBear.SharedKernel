@@ -42,8 +42,8 @@ public sealed class ForgejoReleaseAssetsTests
         handler.EnqueueJson(HttpStatusCode.OK, Release);
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
         using var assets = new ForgejoReleaseAssets(handler, new Uri("https://forge.example"), "owner/name", UserAgent);
-        Func<Task> attachment = () => assets.Locate("v1.0.0-alpha.1", "B.nupkg", TestContext.Current.CancellationToken);
-        Func<Task> release = () => assets.Locate("v2.0.0", "candidate.json", TestContext.Current.CancellationToken);
+        Func<Task> attachment = async () => await assets.Locate("v1.0.0-alpha.1", "B.nupkg", TestContext.Current.CancellationToken);
+        Func<Task> release = async () => await assets.Locate("v2.0.0", "candidate.json", TestContext.Current.CancellationToken);
 
         // Act
         var missingAttachment = await attachment.ShouldThrow<HttpRequestException>();

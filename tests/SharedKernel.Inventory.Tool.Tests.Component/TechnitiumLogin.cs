@@ -10,7 +10,7 @@ internal static class TechnitiumLogin
     /// <summary>Builds a login answer for a dedicated account: View, Modify and Delete on every section except Administration.</summary>
     /// <param name="token">The session token.</param>
     /// <param name="administration">The Administration rights granted, as View, Modify, Delete.</param>
-    internal static string Json(string token, (bool View, bool Modify, bool Delete) administration = default)
+    public static string Json(string token, (bool View, bool Modify, bool Delete) administration = default)
     {
         var permissions = new JsonObject();
         foreach (var section in Sections)

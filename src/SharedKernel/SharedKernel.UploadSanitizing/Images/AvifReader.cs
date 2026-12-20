@@ -19,7 +19,7 @@ internal static class AvifReader
     /// <summary>Whether the leading bytes are an <c>ftyp</c> box that lists the <c>avif</c> or <c>avis</c> brand.</summary>
     /// <param name="data">The file.</param>
     /// <returns><see langword="true"/> when the file claims to be an AVIF.</returns>
-    internal static bool IsAvif(ReadOnlySpan<byte> data)
+    public static bool IsAvif(ReadOnlySpan<byte> data)
     {
         if (data.Length < BoxHeaderLength + FtypFixedLength || BinaryPrimitives.ReadUInt32BigEndian(data[4..]) != FourCc.Ftyp)
         {
@@ -46,7 +46,7 @@ internal static class AvifReader
     /// <param name="largestSide">The largest width or height of any <c>ispe</c> property.</param>
     /// <param name="animated">Whether the file is an image sequence: the <c>avis</c> brand or a <c>moov</c> box.</param>
     /// <returns><see langword="false"/> when the structure is malformed.</returns>
-    internal static bool TryRead(ReadOnlySpan<byte> data, out int width, out int height, out int largestSide, out bool animated)
+    public static bool TryRead(ReadOnlySpan<byte> data, out int width, out int height, out int largestSide, out bool animated)
     {
         width = 0;
         height = 0;
@@ -430,15 +430,15 @@ internal static class AvifReader
     /// <summary>The box types and brands the reader uses, as big-endian integers of their four ASCII characters.</summary>
     private static class FourCc
     {
-        internal const uint Ftyp = 0x66747970; // "ftyp"
-        internal const uint Meta = 0x6D657461; // "meta"
-        internal const uint Moov = 0x6D6F6F76; // "moov"
-        internal const uint Pitm = 0x7069746D; // "pitm"
-        internal const uint Iprp = 0x69707270; // "iprp"
-        internal const uint Ipco = 0x6970636F; // "ipco"
-        internal const uint Ipma = 0x69706D61; // "ipma"
-        internal const uint Ispe = 0x69737065; // "ispe"
-        internal const uint Avif = 0x61766966; // "avif"
-        internal const uint Avis = 0x61766973; // "avis"
+        public const uint Ftyp = 0x66747970; // "ftyp"
+        public const uint Meta = 0x6D657461; // "meta"
+        public const uint Moov = 0x6D6F6F76; // "moov"
+        public const uint Pitm = 0x7069746D; // "pitm"
+        public const uint Iprp = 0x69707270; // "iprp"
+        public const uint Ipco = 0x6970636F; // "ipco"
+        public const uint Ipma = 0x69706D61; // "ipma"
+        public const uint Ispe = 0x69737065; // "ispe"
+        public const uint Avif = 0x61766966; // "avif"
+        public const uint Avis = 0x61766973; // "avis"
     }
 }

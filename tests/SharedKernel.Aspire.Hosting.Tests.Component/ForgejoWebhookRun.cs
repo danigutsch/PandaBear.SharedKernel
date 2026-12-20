@@ -8,7 +8,7 @@ namespace SharedKernel.Aspire.Hosting.Tests.Component;
 internal sealed class ForgejoWebhookRun : IAsyncDisposable
 {
     /// <summary>The webhook secret, which must never reach a log.</summary>
-    internal const string Secret = "webhook-secret";
+    public const string Secret = "webhook-secret";
 
     private readonly DistributedApplication _app;
     private readonly ForgejoSeeder _seeder;
@@ -24,10 +24,10 @@ internal sealed class ForgejoWebhookRun : IAsyncDisposable
     }
 
     /// <summary>Gets the repository.</summary>
-    internal ForgejoRepositoryResource Repository { get; }
+    public ForgejoRepositoryResource Repository { get; }
 
     /// <summary>Builds the model: the project is <c>worker.example</c> on the given port for containers.</summary>
-    internal static ForgejoWebhookRun Create(FakeForgejo server, string folder, int port, params string[] paths)
+    public static ForgejoWebhookRun Create(FakeForgejo server, string folder, int port, params string[] paths)
     {
         var builder = DistributedApplication.CreateBuilder([]);
         var worker = builder.AddExecutable("worker", "worker", ".").WithHttpsEndpoint();
@@ -46,10 +46,10 @@ internal sealed class ForgejoWebhookRun : IAsyncDisposable
     }
 
     /// <summary>Seeds the repository as the ready server would.</summary>
-    internal async Task Seed() => await _seeder.Seed(Repository, TestContext.Current.CancellationToken);
+    public async Task Seed() => await _seeder.Seed(Repository, TestContext.Current.CancellationToken);
 
     /// <summary>Gets the state of the repository resource.</summary>
-    internal string? State() =>
+    public string? State() =>
         _app.Services.GetRequiredService<ResourceNotificationService>().TryGetCurrentState(Repository.Name, out var current)
             ? current.Snapshot.State?.Text
             : null;

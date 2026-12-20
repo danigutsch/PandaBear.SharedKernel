@@ -45,7 +45,7 @@
             <div class="theme-fields">
                 <div>
                     <NamedFormField Field="Field(path + FontKeySuffix)" Label="@Texts.Font" InputId="@Id(path + FontKeySuffix)">
-                        <select id="@Id(path + FontKeySuffix)" @bind:get="fields.FontKey" @bind:set="value => SetFontKey(fields, value)" @attributes="context">
+                        <select id="@Id(path + FontKeySuffix)" @bind:get="fields.FontKey" @bind:set="async value => await SetFontKey(fields, value)" @attributes="context">
                             <option value="">@Texts.SystemFont</option>
                             @foreach (var font in FontChoices(fields.FontKey))
                             {
@@ -93,7 +93,7 @@
                 </div>
                 <div>
                     <NamedFormField Field="Field(path + ItalicSuffix)" Label="@Texts.Style" InputId="@Id(path + ItalicSuffix)">
-                        <select id="@Id(path + ItalicSuffix)" value="@ItalicValue(fields.Italic)" @onchange="change => SetItalic(fields, change)" @attributes="context">
+                        <select id="@Id(path + ItalicSuffix)" value="@ItalicValue(fields.Italic)" @onchange="async change => await SetItalic(fields, change)" @attributes="context">
                             <option value="">@Texts.Default</option>
                             <option value="@NormalValue">@Texts.Normal</option>
                             <option value="@ItalicOptionValue">@Texts.Italic</option>
@@ -171,7 +171,7 @@
     {
         var number = _numbers[path];
         return @<NamedFormField Field="Field(path)" Label="@label" InputId="@Id(path)" Help="@help">
-                    <input id="@Id(path)" inputmode="@number.InputMode" spellcheck="false" autocomplete="off" @bind:get="number.State.Text" @bind:set="text => ChangeNumber(number, set, text)" @attributes="context" />
+                    <input id="@Id(path)" inputmode="@number.InputMode" spellcheck="false" autocomplete="off" @bind:get="number.State.Text" @bind:set="async text => await ChangeNumber(number, set, text)" @attributes="context" />
                 </NamedFormField>;
     }
 }

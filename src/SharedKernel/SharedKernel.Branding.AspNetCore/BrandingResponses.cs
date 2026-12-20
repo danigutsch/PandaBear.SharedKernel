@@ -7,7 +7,7 @@ namespace SharedKernel.Branding.AspNetCore;
 internal static class BrandingResponses
 {
     /// <summary>Builds the validation problem for settings that name a logo other than the stored one.</summary>
-    internal static ProblemHttpResult ForeignLogoProblem() =>
+    public static ProblemHttpResult ForeignLogoProblem() =>
         TypedResults.Problem(TypedResults.ValidationProblem(
             new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
@@ -17,7 +17,7 @@ internal static class BrandingResponses
             detail: "Branding settings are invalid.").ProblemDetails);
 
     /// <summary>Maps a snapshot to the management response with its source epoch and revision.</summary>
-    internal static BrandingManagementSettingsDto ToManagementDto(BrandingSettingsSnapshot snapshot) => new()
+    public static BrandingManagementSettingsDto ToManagementDto(BrandingSettingsSnapshot snapshot) => new()
     {
         BrandName = snapshot.Settings.BrandName,
         PrimaryColor = snapshot.Settings.PrimaryColor,
@@ -32,7 +32,7 @@ internal static class BrandingResponses
     };
 
     /// <summary>Maps settings to the public response.</summary>
-    internal static BrandingSettingsDto ToDto(BrandingSettings settings)
+    public static BrandingSettingsDto ToDto(BrandingSettings settings)
     {
         return new BrandingSettingsDto
         {
@@ -48,7 +48,7 @@ internal static class BrandingResponses
     }
 
     /// <summary>ProblemHttpResult avoids adding a new published 400 response while preserving the validation payload.</summary>
-    internal static ProblemHttpResult ToValidationProblem(ResultError error)
+    public static ProblemHttpResult ToValidationProblem(ResultError error)
     {
         var validationProblem = TypedResults.ValidationProblem(ToValidationProblemDictionary(error.ValidationErrors), detail: error.Detail);
         return TypedResults.Problem(validationProblem.ProblemDetails);

@@ -18,7 +18,7 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
     private static readonly TimeSpan DownloadInterval = TimeSpan.FromSeconds(5);
 
     /// <summary>Runs one verb against the declaration at <paramref name="path"/> and returns the process exit code.</summary>
-    internal async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
     {
         AdblockDeclaration site;
         try
@@ -140,7 +140,7 @@ internal sealed class AdblockOperator(Func<HttpMessageHandler>? openTransport = 
 
             if (attempt < DownloadAttempts)
             {
-                await (delay ?? ((wait, token) => Task.Delay(wait, TimeProvider.System, token)))(DownloadInterval, ct).ConfigureAwait(false);
+                await (delay ?? (async (wait, token) => await Task.Delay(wait, TimeProvider.System, token).ConfigureAwait(false)))(DownloadInterval, ct).ConfigureAwait(false);
             }
         }
 

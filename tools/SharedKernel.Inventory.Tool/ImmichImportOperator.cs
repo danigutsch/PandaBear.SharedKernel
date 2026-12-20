@@ -14,14 +14,14 @@ internal sealed class ImmichImportOperator(Func<HttpMessageHandler>? openTranspo
     private readonly ImmichSession session = new(openTransport, readSecret);
 
     /// <summary>Registers <c>import</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, ImmichImportOperator? operation = null)
+    public static void AddCommand(Command parent, ImmichImportOperator? operation = null)
     {
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned Immich declaration with a photos section that names the key and its non-administrator owner.");
         var source = new Option<string>("--source") { Required = true, Description = "The folder to import, as the camera wrote it. Always read recursively; never modified." };
         var execute = new Option<bool>("--execute") { Description = "Upload. Without it the run only reads and reports what it would upload." };
         var command = new Command("import", "Import a folder of photographs and prove the server holds every file by checksum. Never deletes, moves or modifies the source.") { site, source, execute };
-        command.SetAction((args, ct) => worker.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(source), args.GetValue(execute), ct));
+        command.SetAction(async (args, ct) => await worker.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(source), args.GetValue(execute), ct).ConfigureAwait(false));
         parent.Subcommands.Add(command);
     }
 
@@ -35,7 +35,7 @@ internal sealed class ImmichImportOperator(Func<HttpMessageHandler>? openTranspo
             return ToolExitCodes.NoResult;
         }
 
-        return await session.Run(io, path, Needs, (site, api, read, token) => Login(io, site, api, read, (source, execute), token), ct).ConfigureAwait(false);
+        return await session.Run(io, path, Needs, async (site, api, read, token) => await Login(io, site, api, read, (source, execute), token).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     private static async Task<int> Login(InvocationConfiguration io, ImmichSite site, ImmichApi api, Func<string, string?> read, (string Source, bool Execute) request, CancellationToken ct)

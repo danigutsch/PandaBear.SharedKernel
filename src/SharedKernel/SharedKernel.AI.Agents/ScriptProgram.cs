@@ -13,7 +13,7 @@ internal static class ScriptProgram
 
     /// <summary>Returns the program and its argument, or nothing when only the script itself can tell.</summary>
     /// <param name="script">The path of the script.</param>
-    internal static string[] Find(string script)
+    public static string[] Find(string script)
     {
         // Like Linux does it: one program, and all the rest of the line is one argument.
         var parts = FirstLine(script) is var line && line.StartsWith(Marker, StringComparison.Ordinal)

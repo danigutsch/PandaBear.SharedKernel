@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed record FakeImmichUpload(Dictionary<string, string> Fields, byte[] File, string FileName)
 {
     /// <summary>Decodes a multipart body; the bytes map one to one to characters so that binary parts survive.</summary>
-    internal static FakeImmichUpload Parse(byte[] body, string boundary)
+    public static FakeImmichUpload Parse(byte[] body, string boundary)
     {
         var text = Encoding.Latin1.GetString(body);
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);

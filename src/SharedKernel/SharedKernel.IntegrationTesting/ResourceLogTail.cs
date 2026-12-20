@@ -27,7 +27,7 @@ internal sealed class ResourceLogTail : IAsyncDisposable
     /// <param name="notifications">The application's resource notifications; each instance reports its state under its own name.</param>
     /// <param name="resources">The resources; the lines of all instances of a resource are kept under its name.</param>
     /// <returns>The tail; dispose it to stop watching.</returns>
-    internal static ResourceLogTail Watch(ResourceLoggerService logs, ResourceNotificationService notifications, IEnumerable<IResource> resources)
+    public static ResourceLogTail Watch(ResourceLoggerService logs, ResourceNotificationService notifications, IEnumerable<IResource> resources)
     {
         var tail = new ResourceLogTail();
         foreach (var resource in resources)
@@ -35,14 +35,14 @@ internal sealed class ResourceLogTail : IAsyncDisposable
             _ = tail._lines.GetOrAdd(resource.Name, _ => new ConcurrentQueue<string>());
         }
 
-        tail._discovery = Task.Run(() => tail.FollowEachInstance(logs, notifications, tail._stop.Token));
+        tail._discovery = Task.Run(async () => await tail.FollowEachInstance(logs, notifications, tail._stop.Token).ConfigureAwait(false));
         return tail;
     }
 
     /// <summary>The last lines a resource logged.</summary>
     /// <param name="resourceName">The resource.</param>
     /// <returns>The lines, oldest first; empty for a resource that is not watched.</returns>
-    internal IReadOnlyList<string> Lines(string resourceName) => _lines.TryGetValue(resourceName, out var lines) ? [.. lines] : [];
+    public IReadOnlyList<string> Lines(string resourceName) => _lines.TryGetValue(resourceName, out var lines) ? [.. lines] : [];
 
     /// <summary>Gets the latest published lines, including any the background watcher has yet to consume.</summary>
     /// <param name="logs">The application's resource logger service.</param>
@@ -52,7 +52,7 @@ internal sealed class ResourceLogTail : IAsyncDisposable
     /// Unlike the watch, Aspire's read of every instance's backlog ends by itself once each instance's backlog is read, so it needs no
     /// cancellation.
     /// </remarks>
-    internal static async Task<IReadOnlyList<string>> ReadAvailable(ResourceLoggerService logs, IResource resource)
+    public static async Task<IReadOnlyList<string>> ReadAvailable(ResourceLoggerService logs, IResource resource)
     {
         var lines = new Queue<string>(Kept);
         await foreach (var batch in logs.GetAllAsync(resource).ConfigureAwait(false))
@@ -113,7 +113,7 @@ internal sealed class ResourceLogTail : IAsyncDisposable
             {
                 var lines = _lines.GetOrAdd(resourceEvent.Resource.Name, _ => new ConcurrentQueue<string>());
                 var instance = resourceEvent.ResourceId;
-                _watchers.Add(Task.Run(() => Follow(logs, instance, lines, ct), CancellationToken.None));
+                _watchers.Add(Task.Run(async () => await Follow(logs, instance, lines, ct).ConfigureAwait(false), CancellationToken.None));
             }
         }
     }

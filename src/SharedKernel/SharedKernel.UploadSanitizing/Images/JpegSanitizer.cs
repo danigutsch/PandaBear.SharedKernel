@@ -16,7 +16,7 @@ internal static class JpegSanitizer
     /// <param name="width">The width from the frame header, or zero.</param>
     /// <param name="height">The height from the frame header, or zero.</param>
     /// <returns>The length of the result, or <c>-1</c> when the structure is malformed.</returns>
-    internal static int Clean(Span<byte> data, out int width, out int height)
+    public static int Clean(Span<byte> data, out int width, out int height)
     {
         width = 0;
         height = 0;

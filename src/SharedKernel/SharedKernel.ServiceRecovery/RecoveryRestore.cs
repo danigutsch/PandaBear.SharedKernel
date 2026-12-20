@@ -8,7 +8,7 @@ internal static class RecoveryRestore
 {
     /// <summary>Opens the operator-selected archive and installs it after validating the source fence.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal static async Task Restore(RecoveryInstance source, RecoveryInstance target, ProcessAgeTool age, AgeIdentityRef identity, string archive, string token, CancellationToken ct)
+    public static async Task Restore(RecoveryInstance source, RecoveryInstance target, ProcessAgeTool age, AgeIdentityRef identity, string archive, string token, CancellationToken ct)
     {
         var running = await target.IsRunning(ct).ConfigureAwait(false);
         if (source.Cluster == target.Cluster || await target.Protection(ct).ConfigureAwait(false) != "t")

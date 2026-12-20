@@ -11,5 +11,5 @@ internal sealed record NuGetRestoreGraphSource(
     string Revision, bool Dirty, string SdkVersion, string Solution, Dictionary<string, NuGetRestoreProject> Projects, NuGetRestoreVerification? Verification)
 {
     /// <summary>File-based apps whose declared dependencies were evaluated in the current trial.</summary>
-    internal IReadOnlyList<NuGetFileApp> FileApps { get; init; } = [];
+    public IReadOnlyList<NuGetFileApp> FileApps { get; init; } = [];
 }

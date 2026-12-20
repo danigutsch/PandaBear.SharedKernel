@@ -11,7 +11,7 @@ internal static class DhcpReport
     /// <param name="site">The declaration.</param>
     /// <param name="plan">The comparison the command made, taken after the changes for <c>apply</c>.</param>
     /// <param name="actions">The changes that were made, when the command applied any, or the planned actions for <c>plan</c>.</param>
-    internal static JsonObject Create(string command, bool ok, DhcpDeclaration site, DhcpPlan plan, JsonArray? actions)
+    public static JsonObject Create(string command, bool ok, DhcpDeclaration site, DhcpPlan plan, JsonArray? actions)
     {
         var report = new JsonObject
         {
@@ -37,7 +37,7 @@ internal static class DhcpReport
     }
 
     /// <summary>Renders the declaration alone, for the <c>summary</c> command that touches no server.</summary>
-    internal static JsonObject Summary(DhcpDeclaration site) => new()
+    public static JsonObject Summary(DhcpDeclaration site) => new()
     {
         ["command"] = "summary",
         ["cutover"] = site.Cutover,

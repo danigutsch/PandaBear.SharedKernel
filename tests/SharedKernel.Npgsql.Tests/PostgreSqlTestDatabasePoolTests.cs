@@ -62,7 +62,7 @@ public sealed class PostgreSqlTestDatabasePoolTests(PostgreSqlTestServerFixture 
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> create = () => pool.Create(cancellation.Token);
+        Func<Task> create = async () => await pool.Create(cancellation.Token);
         _ = await create.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert

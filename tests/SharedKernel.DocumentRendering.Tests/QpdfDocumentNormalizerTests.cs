@@ -87,7 +87,7 @@ public sealed class QpdfDocumentNormalizerTests
         var content = Encoding.UTF8.GetBytes(input);
 
         // Act
-        Func<Task> normalization = () => normalizer.Normalize(content, DateTimeOffset.UnixEpoch, ct);
+        Func<Task> normalization = async () => await normalizer.Normalize(content, DateTimeOffset.UnixEpoch, ct);
         var failure = await normalization.ShouldThrow<InvalidDataException>();
 
         // Assert
@@ -111,7 +111,7 @@ public sealed class QpdfDocumentNormalizerTests
             });
 
         // Act
-        Func<Task> normalization = () => normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
+        Func<Task> normalization = async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
         var failure = await normalization.ShouldThrow<InvalidDataException>();
 
         // Assert
@@ -148,7 +148,7 @@ public sealed class QpdfDocumentNormalizerTests
             });
 
         // Act
-        Func<Task> normalization = () => normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
+        Func<Task> normalization = async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
         var failure = await normalization.ShouldThrow<InvalidDataException>();
 
         // Assert
@@ -217,7 +217,7 @@ public sealed class QpdfDocumentNormalizerTests
             });
 
         // Act
-        Func<Task> normalization = () => normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, cancellation.Token);
+        Func<Task> normalization = async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, cancellation.Token);
         await normalization.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
@@ -234,10 +234,10 @@ public sealed class QpdfDocumentNormalizerTests
             Path.Combine(Path.GetTempPath(), "qualified-qpdf"),
             4_096,
             TimeSpan.FromMilliseconds(500),
-            (_, _, token) => unfinished.Task.WaitAsync(token));
+            async (_, _, token) => await unfinished.Task.WaitAsync(token));
 
         // Act
-        Func<Task> normalization = () => normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
+        Func<Task> normalization = async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
         var failure = await normalization.ShouldThrow<TimeoutException>();
 
         // Assert

@@ -7,10 +7,10 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class HeartbeatFixture : IDisposable
 {
     /// <summary>The moment the clock reports.</summary>
-    internal static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+    public static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
 
     /// <summary>A synthetic declaration with two services.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         endpoint: https://status.example.test
         tokenRef: HEARTBEAT_TEST_TOKEN
@@ -21,17 +21,17 @@ internal sealed class HeartbeatFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the fake server.</summary>
-    internal FakeGatus Server { get; } = new();
+    public FakeGatus Server { get; } = new();
 
     /// <summary>Gets or sets the deadline of a request.</summary>
-    internal TimeSpan? Deadline { get; set; }
+    public TimeSpan? Deadline { get; set; }
 
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
     /// <param name="service">The reporting service.</param>
     /// <param name="result"><c>success</c>, <c>failure</c> or <see langword="null"/> for the controller heartbeat.</param>
     /// <param name="token">The token the environment holds.</param>
     /// <param name="declaration">The declaration text.</param>
-    internal async Task<(int Exit, JsonObject? Report, string Error)> Run(string service = "vaultwarden", string? result = null, string? token = FakeGatus.Token, string declaration = Declaration)
+    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string service = "vaultwarden", string? result = null, string? token = FakeGatus.Token, string declaration = Declaration)
     {
         var path = Path.Join(directory.Path, "private-heartbeat.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);

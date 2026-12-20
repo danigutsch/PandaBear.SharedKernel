@@ -10,7 +10,7 @@ internal static class SecretsDocReader
     /// <summary>Reads and validates the section.</summary>
     /// <param name="node">The section.</param>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or holds an invalid value.</exception>
-    internal static SecretsDocSection Read(YamlValue node)
+    public static SecretsDocSection Read(YamlValue node)
     {
         var fields = Fields(node, ["registry", "target", "begin", "end", "tables"], ["preamble", "empty"]);
         var (begin, end) = (Marker(fields["begin"]), Marker(fields["end"]));
@@ -34,7 +34,7 @@ internal static class SecretsDocReader
     /// <summary>Reads the registry file the declaration names, resolving the aliases it uses.</summary>
     /// <param name="text">The registry as text.</param>
     /// <exception cref="FormatException">The registry is not a mapping, or uses a tag or a merge key, which this reader does not interpret and so would silently ignore.</exception>
-    internal static YamlValue Registry(string text)
+    public static YamlValue Registry(string text)
     {
         var root = YamlDocument.ResolveAliases(YamlDocument.Read(text));
         Reject(root);

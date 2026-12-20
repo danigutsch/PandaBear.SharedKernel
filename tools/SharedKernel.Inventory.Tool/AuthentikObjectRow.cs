@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record AuthentikObjectRow(string Kind, string Identity, string? Managed, AuthentikVerdict Verdict)
 {
     /// <summary>Gets the verdict as it appears in an export.</summary>
-    internal string VerdictText => Verdict switch
+    public string VerdictText => Verdict switch
     {
         AuthentikVerdict.Declared => "declared",
         AuthentikVerdict.Managed => "managed",
@@ -19,5 +19,5 @@ internal sealed record AuthentikObjectRow(string Kind, string Identity, string? 
     };
 
     /// <summary>Creates the exported projection of the row.</summary>
-    internal JsonObject Projected() => new() { ["kind"] = Kind, ["identity"] = Identity, ["managed"] = Managed, ["verdict"] = VerdictText };
+    public JsonObject Projected() => new() { ["kind"] = Kind, ["identity"] = Identity, ["managed"] = Managed, ["verdict"] = VerdictText };
 }

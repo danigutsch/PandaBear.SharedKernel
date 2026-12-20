@@ -4,7 +4,7 @@ namespace SharedKernel.Documentation.Tests.Unit;
 internal static class OwnershipCatalogFiles
 {
     /// <summary>The generator configuration with one data ownership block.</summary>
-    internal const string Config = """
+    public const string Config = """
         {
           "docsPath": "docs/architecture",
           "generatorName": "Venue.Tool",
@@ -23,11 +23,11 @@ internal static class OwnershipCatalogFiles
         """;
 
     /// <summary>Supports the data ownership tests.</summary>
-    internal static DocumentationGenerationResult Run(TemporaryDocumentationWorkspace workspace, bool checkOnly) =>
+    public static DocumentationGenerationResult Run(TemporaryDocumentationWorkspace workspace, bool checkOnly) =>
         DocumentationGenerator.Run(workspace.RootPath, "docs/architecture/generated-diagrams.json", checkOnly);
 
     /// <summary>Supports the data ownership tests.</summary>
-    internal static TemporaryDocumentationWorkspace Workspace(string catalog)
+    public static TemporaryDocumentationWorkspace Workspace(string catalog)
     {
         var workspace = new TemporaryDocumentationWorkspace();
         workspace.WriteArchitectureDoc("ownership.md", Document);
@@ -37,7 +37,7 @@ internal static class OwnershipCatalogFiles
     }
 
     /// <summary>Supports the data ownership tests.</summary>
-    internal static string Catalog() => """
+    public static string Catalog() => """
         {
           "schemaVersion": 1,
           "boundaries": { "venue": "Venue operations", "data": "Records" },

@@ -10,7 +10,7 @@ public sealed class TargetStorageTests
         var runtime = new ScriptedDocker(root.Path, "CONTAINER ID\n" + new string('a', 64) + "\n" + new string('b', 64));
         var site = runtime.Instance();
 
-        Func<Task> open = () => TargetStorage.Open(site, "synthetic-run", TestContext.Current.CancellationToken);
+        Func<Task> open = async () => await TargetStorage.Open(site, "synthetic-run", TestContext.Current.CancellationToken);
 
         await open.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();
@@ -25,7 +25,7 @@ public sealed class TargetStorageTests
         var runtime = new ScriptedDocker(root.Path, "", contents);
         var storage = new TargetStorage(runtime.Instance(), "helper", "/site/.stage");
 
-        Func<Task> prepare = () => storage.Prepare(root.Path, "run", TestContext.Current.CancellationToken);
+        Func<Task> prepare = async () => await storage.Prepare(root.Path, "run", TestContext.Current.CancellationToken);
 
         await prepare.ShouldThrow<RecoveryException>();
         runtime.Requests.Count.ShouldBe(2);
@@ -39,7 +39,7 @@ public sealed class TargetStorageTests
         var runtime = new ScriptedDocker(root.Path, "occupied");
         var storage = new TargetStorage(runtime.Instance(), "helper", "/site/.stage");
 
-        Func<Task> install = () => storage.Install(TestContext.Current.CancellationToken);
+        Func<Task> install = async () => await storage.Install(TestContext.Current.CancellationToken);
 
         await install.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();

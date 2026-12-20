@@ -43,7 +43,7 @@ public sealed class WorkflowLintTests
         var linter = new WorkflowLint(machine);
 
         // Act
-        Func<Task> lint = () => linter.Run(root, baseRevision, headRevision, "actionlint", ReportPath, TextWriter.Null, ct);
+        Func<Task> lint = async () => await linter.Run(root, baseRevision, headRevision, "actionlint", ReportPath, TextWriter.Null, ct);
         var failure = await lint.ShouldThrow<InvalidOperationException>();
 
         // Assert

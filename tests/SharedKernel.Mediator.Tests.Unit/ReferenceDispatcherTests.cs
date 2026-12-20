@@ -51,8 +51,8 @@ public sealed class ReferenceDispatcherTests
             .Build();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<NotSupportedException>((Func<Task>)(() =>
-            dispatcher.Send(new ReferenceDispatcherTestTypes.LookupTour("missing"), CancellationToken.None).AsTask()));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NotSupportedException>((Func<Task>)(async () =>
+            await dispatcher.Send(new ReferenceDispatcherTestTypes.LookupTour("missing"), CancellationToken.None).AsTask()));
 
         // Assert
         exception.Message.ShouldContain(typeof(ReferenceDispatcherTestTypes.LookupTour).FullName!, StringComparison.Ordinal);
@@ -69,8 +69,8 @@ public sealed class ReferenceDispatcherTests
             .Build();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(() =>
-            dispatcher.Send(new ReferenceDispatcherTestTypes.LookupTour("duplicate"), CancellationToken.None).AsTask()));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(async () =>
+            await dispatcher.Send(new ReferenceDispatcherTestTypes.LookupTour("duplicate"), CancellationToken.None).AsTask()));
 
         // Assert
         exception.Message.ShouldContain("found 2 registered handlers", StringComparison.Ordinal);

@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DnsSoaAnswer
 {
     /// <summary>Returns the serial, including zero, only for the requested authoritative zone apex.</summary>
-    internal static uint? Serial(string output, string zone)
+    public static uint? Serial(string output, string zone)
     {
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var headers = lines.Where(x => x.StartsWith(";; ->>HEADER<<-", StringComparison.Ordinal)).ToArray();

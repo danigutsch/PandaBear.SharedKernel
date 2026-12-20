@@ -12,7 +12,7 @@ internal sealed record CandidateArchiveSnapshot(JsonObject Identity, string Vers
 {
     /// <summary>Copies exact candidate bytes into a private directory and verifies its package inventory and identities.</summary>
     /// <exception cref="ArgumentException">The candidate evidence or archive identity is invalid.</exception>
-    internal static async Task<CandidateArchiveSnapshot> Create(
+    public static async Task<CandidateArchiveSnapshot> Create(
         string manifestPath, string snapshotDirectory, bool requireCoordinatedDependencies, CancellationToken ct)
     {
         var source = Path.GetFullPath(manifestPath);

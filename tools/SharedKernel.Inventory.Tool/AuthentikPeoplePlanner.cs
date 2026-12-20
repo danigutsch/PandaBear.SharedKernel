@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikPeoplePlanner
 {
     /// <summary>Builds the plan without reading or changing anything.</summary>
-    internal static AuthentikPeoplePlan Build(AuthentikPeopleDeclaration declaration, IReadOnlyList<AuthentikAccount> live)
+    public static AuthentikPeoplePlan Build(AuthentikPeopleDeclaration declaration, IReadOnlyList<AuthentikAccount> live)
     {
         var byName = live.ToDictionary(static account => account.Username, StringComparer.Ordinal);
         var create = new List<AuthentikPerson>();

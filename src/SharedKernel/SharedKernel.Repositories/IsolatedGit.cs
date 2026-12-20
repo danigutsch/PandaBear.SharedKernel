@@ -20,10 +20,10 @@ internal sealed class IsolatedGit(string directory)
     private static readonly string NoFile = OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
 
     /// <summary>Returns the path for a new index.</summary>
-    internal string NewIndex() => Path.Join(directory, $"index-{Guid.NewGuid():N}");
+    public string NewIndex() => Path.Join(directory, $"index-{Guid.NewGuid():N}");
 
     /// <summary>Runs a command that connects to a server, and returns its output. The first one creates the repository data.</summary>
-    internal async Task<string> Ask(GitRemote remote, string problem, IReadOnlyList<string> arguments, CancellationToken ct)
+    public async Task<string> Ask(GitRemote remote, string problem, IReadOnlyList<string> arguments, CancellationToken ct)
     {
         foreach (var file in Locks.Select(name => Path.Join(directory, name)).Where(File.Exists))
         {
@@ -58,25 +58,25 @@ internal sealed class IsolatedGit(string directory)
     }
 
     /// <summary>Runs a command and returns its output without the last line break.</summary>
-    internal async Task<string> Read(string problem, GitWorkTree? files, IReadOnlyList<string> arguments, CancellationToken ct) =>
+    public async Task<string> Read(string problem, GitWorkTree? files, IReadOnlyList<string> arguments, CancellationToken ct) =>
         await Output(problem, Start(files, arguments, []), default, LocalTime, ct).ConfigureAwait(false);
 
     /// <summary>Runs a command with input.</summary>
-    internal async Task Feed(string problem, GitWorkTree files, IReadOnlyList<string> arguments, ReadOnlyMemory<byte> input, CancellationToken ct) =>
+    public async Task Feed(string problem, GitWorkTree files, IReadOnlyList<string> arguments, ReadOnlyMemory<byte> input, CancellationToken ct) =>
         await Output(problem, Start(files, arguments, []), input, LocalTime, ct).ConfigureAwait(false);
 
     /// <summary>Returns whether a command ends without an error.</summary>
-    internal async Task<bool> Succeeds(GitWorkTree files, IReadOnlyList<string> arguments, CancellationToken ct) => await Succeeds(Start(files, arguments, []), ct).ConfigureAwait(false);
+    public async Task<bool> Succeeds(GitWorkTree files, IReadOnlyList<string> arguments, CancellationToken ct) => await Succeeds(Start(files, arguments, []), ct).ConfigureAwait(false);
 
     /// <summary>Returns whether a command that needs no repository ends without an error.</summary>
-    internal async Task<bool> Succeeds(IReadOnlyList<string> arguments, CancellationToken ct)
+    public async Task<bool> Succeeds(IReadOnlyList<string> arguments, CancellationToken ct)
     {
         Directory.CreateDirectory(directory);
         return await Succeeds(Start(null, arguments, []), ct).ConfigureAwait(false);
     }
 
     /// <summary>Adds a commit.</summary>
-    internal async Task<string> Commit(string tree, string parent, string message, GitAuthor author, CancellationToken ct)
+    public async Task<string> Commit(string tree, string parent, string message, GitAuthor author, CancellationToken ct)
     {
         var start = Start(null, ["commit-tree", tree, "-p", parent, "-F", "-"], []);
         foreach (var role in (string[])["AUTHOR", "COMMITTER"])
@@ -89,7 +89,7 @@ internal sealed class IsolatedGit(string directory)
     }
 
     /// <summary>Runs a command and returns the start of its output.</summary>
-    internal async Task<GitDiff> ReadStart(string problem, IReadOnlyList<string> arguments, int maxBytes, CancellationToken ct)
+    public async Task<GitDiff> ReadStart(string problem, IReadOnlyList<string> arguments, int maxBytes, CancellationToken ct)
     {
         using var output = new MemoryStream();
         using var error = new MemoryStream();

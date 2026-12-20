@@ -69,7 +69,7 @@ public sealed class GitHubRoadmapSyncer
         var projectClient = new GitHubProjectClient(client);
         await VerifyProjectTarget(projectClient, cancellationToken).ConfigureAwait(false);
         var target = _project.GitHubProjectTarget ?? throw new InvalidOperationException("GitHub Project target is required.");
-        var fields = await RunProjectOperation(token => projectClient.GetFields(target, token), cancellationToken).ConfigureAwait(false);
+        var fields = await RunProjectOperation(async token => await projectClient.GetFields(target, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         foreach (var conflict in ValidateProjectSchema(fields))
         {
             messages.Add($"preview: GitHub Project {target.Number} field {conflict} cannot be projected from roadmap source");
@@ -209,7 +209,7 @@ public sealed class GitHubRoadmapSyncer
 
             EnsureCreateIntent(mapping.GitHub, item.Path);
             creationRequestStarted = true;
-            var creation = await RunProjectOperation(token => CreateIssue(httpClient, repository, item, token), cancellationToken).ConfigureAwait(false);
+            var creation = await RunProjectOperation(async token => await CreateIssue(httpClient, repository, item, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
             if (creation.FailureStatus is HttpStatusCode failureStatus)
             {
                 retainCreationLock = (int)failureStatus >= 500;
@@ -319,7 +319,7 @@ public sealed class GitHubRoadmapSyncer
 
         var target = _project.GitHubProjectTarget ?? throw new InvalidOperationException("GitHub Project target is required.");
         var issueNumber = item.GitHubIssue ?? throw new InvalidOperationException("GitHub issue mapping is required.");
-        var projection = await RunProjectOperation(token => AssessProjectProjection(projectClient, target, repository, item, appliesChanges: true, token), cancellationToken).ConfigureAwait(false);
+        var projection = await RunProjectOperation(async token => await AssessProjectProjection(projectClient, target, repository, item, appliesChanges: true, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         messages.Add(projection.IsBlocked
             ? $"skipped projection of {repository}#{issueNumber} to GitHub Project {target.Number} because Roadmap status cannot be projected from roadmap source"
             : $"projected {repository}#{issueNumber} to GitHub Project {target.Number}");
@@ -339,7 +339,7 @@ public sealed class GitHubRoadmapSyncer
     {
         var target = _project.GitHubProjectTarget ?? throw new InvalidOperationException("GitHub Project target is required.");
         var issueNumber = item.GitHubIssue ?? throw new InvalidOperationException("GitHub issue mapping is required.");
-        var projection = await RunProjectOperation(token => AssessProjectProjection(projectClient, target, repository, item, fields, appliesChanges: false, token), cancellationToken).ConfigureAwait(false);
+        var projection = await RunProjectOperation(async token => await AssessProjectProjection(projectClient, target, repository, item, fields, appliesChanges: false, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         if (projection.IsBlocked)
         {
             messages.Add($"preview: skipped projection of {repository}#{issueNumber} to GitHub Project {target.Number} because Roadmap status cannot be projected from roadmap source");

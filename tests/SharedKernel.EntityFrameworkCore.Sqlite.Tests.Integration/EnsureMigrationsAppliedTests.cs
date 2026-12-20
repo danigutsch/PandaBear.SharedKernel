@@ -23,7 +23,7 @@ public sealed class EnsureMigrationsAppliedTests
             .BuildServiceProvider();
 
         // Act
-        Func<Task> act = () => provider.EnsureMigrationsApplied<LedgerDbContext>(TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await provider.EnsureMigrationsApplied<LedgerDbContext>(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await act.ShouldThrow<InvalidOperationException>();
@@ -60,7 +60,7 @@ public sealed class EnsureMigrationsAppliedTests
         await using var reader = file.Services(SqliteOpenMode.ReadOnly);
 
         // Act
-        Func<Task> act = () => reader.EnsureMigrationsApplied<LedgerDbContext>(TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await reader.EnsureMigrationsApplied<LedgerDbContext>(TestContext.Current.CancellationToken);
 
         // Assert
         await act.ShouldThrow<InvalidOperationException>();
@@ -71,7 +71,7 @@ public sealed class EnsureMigrationsAppliedTests
     public async Task A_null_service_provider_is_rejected()
     {
         // Act
-        Func<Task> act = () => DatabaseMigrationExtensions.EnsureMigrationsApplied<LedgerDbContext>(null!);
+        Func<Task> act = async () => await DatabaseMigrationExtensions.EnsureMigrationsApplied<LedgerDbContext>(null!);
 
         // Assert
         await act.ShouldThrow<ArgumentNullException>();

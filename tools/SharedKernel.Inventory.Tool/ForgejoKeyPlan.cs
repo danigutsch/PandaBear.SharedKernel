@@ -7,10 +7,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ForgejoKeyPlan(IReadOnlyList<ForgejoKeyEntry> Add, IReadOnlyList<string> Pending, IReadOnlyList<ForgejoKeyEntry> Undeclared)
 {
     /// <summary>Gets a value indicating whether every declared key of a person with an account is present.</summary>
-    internal bool Converged => Add.Count == 0;
+    public bool Converged => Add.Count == 0;
 
     /// <summary>Writes one line per finding.</summary>
-    internal async Task Report(TextWriter output, CancellationToken ct)
+    public async Task Report(TextWriter output, CancellationToken ct)
     {
         foreach (var entry in Add)
         {

@@ -5,7 +5,7 @@ internal static class ImageConflicts
 {
     /// <summary>Returns a failure message for each name that carries more than one digest.</summary>
     /// <param name="pinned">Each reference with the digest that it carries.</param>
-    internal static IReadOnlyList<string> Find(IEnumerable<(ImageReference Reference, string Digest)> pinned)
+    public static IReadOnlyList<string> Find(IEnumerable<(ImageReference Reference, string Digest)> pinned)
         => pinned.Where(static entry => entry.Digest.Length > 0).GroupBy(static entry => entry.Reference.Name, StringComparer.Ordinal)
             .Where(static group => group.Select(static entry => entry.Digest).Distinct(StringComparer.Ordinal).Count() > 1)
             .Select(static group => $"CONFLICT {group.Key} is pinned to different digests: "

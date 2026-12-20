@@ -7,27 +7,27 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal static class SdkBootstrapTestOperations
 {
     /// <summary>The expected trusted archive URL for the synthetic SDK and runtime identifier.</summary>
-    internal const string OfficialArchiveUrl = "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-linux-x64.tar.gz";
+    public const string OfficialArchiveUrl = "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-linux-x64.tar.gz";
 
     /// <summary>The isolated versioned install directory used by the profile.</summary>
-    internal const string InstallParent = "bin/sharedkernel-dotnet";
+    public const string InstallParent = "bin/sharedkernel-dotnet";
 
     /// <summary>The host file in the expected side-by-side installation.</summary>
-    internal const string InstalledHost = InstallParent + "/10.0.100/linux-x64/dotnet";
+    public const string InstalledHost = InstallParent + "/10.0.100/linux-x64/dotnet";
 
     private const string ListSdk = "#!/bin/sh\n[ \"$#\" = 1 ] && [ \"$1\" = --list-sdks ] || exit 81\n";
     private const string InstalledDotnet = ListSdk + "printf '%s\\n' '10.0.100 [fixture]'\n";
     private const string MissingDotnet = ListSdk + "printf '%s\\n' '10.0.101 [fixture]'\n";
 
     /// <summary>The actual SHA-512 digest of the synthetic archive data.</summary>
-    internal static string FixtureHash { get; } = Convert.ToHexStringLower(SHA512.HashData("SDK archive fixture."u8));
+    public static string FixtureHash { get; } = Convert.ToHexStringLower(SHA512.HashData("SDK archive fixture."u8));
 
     /// <summary>Scaffolds a repository with the pinned SDK and bootstrap profile.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> Scaffold(TemporaryRepoConfigWorkspace workspace) =>
+    public static async Task<(int ExitCode, string Output, string Error)> Scaffold(TemporaryRepoConfigWorkspace workspace) =>
         await NewTestOperations.Run(workspace, "--language", "dotnet", "--sdk-version", "10.0.100", "--feature", "global-json", "--feature", "sdk-bootstrap", "--force");
 
     /// <summary>Provides synthetic programs without installing a real SDK or contacting a remote release feed.</summary>
-    internal static void PrepareTools(TemporaryRepoConfigWorkspace workspace, TemporaryRepoConfigWorkspace tools, bool sdkInstalled)
+    public static void PrepareTools(TemporaryRepoConfigWorkspace workspace, TemporaryRepoConfigWorkspace tools, bool sdkInstalled)
     {
         workspace.WriteFile("fixture-archive", "SDK archive fixture.");
         workspace.WriteFile("fixture-extracted-host", InstalledDotnet);
@@ -75,7 +75,7 @@ internal static class SdkBootstrapTestOperations
     }
 
     /// <summary>Writes the exact SDK entry in the shape of the vendor release metadata.</summary>
-    internal static void WriteReleaseFeed(TemporaryRepoConfigWorkspace workspace, string url, string hash) =>
+    public static void WriteReleaseFeed(TemporaryRepoConfigWorkspace workspace, string url, string hash) =>
         workspace.WriteFile("fixture-release.json", $$"""
             {
               "releases": [
@@ -92,7 +92,7 @@ internal static class SdkBootstrapTestOperations
             """);
 
     /// <summary>Uses Git's shell to run the bootstrap script with the fixture tools first on its path.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> Run(
+    public static async Task<(int ExitCode, string Output, string Error)> Run(
         TemporaryRepoConfigWorkspace workspace,
         TemporaryRepoConfigWorkspace tools,
         params string[] options)

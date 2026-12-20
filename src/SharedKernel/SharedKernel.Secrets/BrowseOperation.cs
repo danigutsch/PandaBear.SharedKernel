@@ -53,7 +53,7 @@ internal static class BrowseOperation
     }
 
     /// <summary>Identifies a repository-relative standalone age file suitable for the browser.</summary>
-    internal static bool IsAgePath(string path) =>
+    public static bool IsAgePath(string path) =>
         path.EndsWith(AgeExtension, StringComparison.OrdinalIgnoreCase)
         && RepositoryPath.IsValid(path)
         && !path.Any(char.IsControl)

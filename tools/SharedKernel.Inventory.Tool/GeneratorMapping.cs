@@ -11,7 +11,7 @@ internal static class GeneratorMapping
     /// <param name="required">The fields that must be present.</param>
     /// <param name="optional">The fields that may be present.</param>
     /// <exception cref="FormatException">The node is not a plain mapping, a field repeats, is unknown or is missing.</exception>
-    internal static Dictionary<string, YamlValue> Read(YamlValue node, string what, string[] required, string[] optional)
+    public static Dictionary<string, YamlValue> Read(YamlValue node, string what, string[] required, string[] optional)
     {
         if (node.Kind != YamlValueKind.Mapping || node.Tag is not null || node.Anchor is not null)
         {
@@ -50,7 +50,7 @@ internal static class GeneratorMapping
     /// <param name="key">The field name.</param>
     /// <returns>The value, or <see langword="null"/> when the field is absent.</returns>
     /// <exception cref="FormatException">The root is not a mapping or repeats the field.</exception>
-    internal static YamlValue? Find(YamlValue node, string key)
+    public static YamlValue? Find(YamlValue node, string key)
     {
         if (node.Kind != YamlValueKind.Mapping)
         {
@@ -68,7 +68,7 @@ internal static class GeneratorMapping
 
     /// <summary>Reads a sequence.</summary>
     /// <exception cref="FormatException">The node is not an untagged sequence.</exception>
-    internal static IReadOnlyList<YamlValue> List(YamlValue node, string what)
+    public static IReadOnlyList<YamlValue> List(YamlValue node, string what)
         => node.Kind == YamlValueKind.Sequence && node.Tag is null ? node.Items : throw new FormatException($"{what} must be a list.");
 
     private static string Safe(string text) => text.Length <= 40 && text.All(static c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.') ? text : "(unprintable)";

@@ -8,7 +8,7 @@ internal static class YamlDocumentReader
 {
     /// <summary>Reads untyped inventory data with the selected null policy.</summary>
     /// <exception cref="FormatException">The document has an unsupported value or an ambiguous key.</exception>
-    internal static JsonNode Read(string yaml, bool allowNullValues = false) =>
+    public static JsonNode Read(string yaml, bool allowNullValues = false) =>
         Project(YamlDocument.Read(yaml), allowNullValues) ?? throw new FormatException("The document must have a root value.");
 
     private static JsonNode? Project(YamlValue node, bool allowNullValues)

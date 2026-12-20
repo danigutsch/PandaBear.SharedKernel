@@ -8,10 +8,10 @@ internal sealed class AuthentikDefaultsScope : IDisposable
     private AuthentikDefaultsScope(string path) => Path = path;
 
     /// <summary>Gets the path of the declaration, which names a closed loopback port and the unique variable.</summary>
-    internal string Path { get; }
+    public string Path { get; }
 
     /// <summary>Writes the declaration.</summary>
-    internal static async Task<AuthentikDefaultsScope> Create(CancellationToken ct)
+    public static async Task<AuthentikDefaultsScope> Create(CancellationToken ct)
     {
         var path = System.IO.Path.Join(System.IO.Path.GetTempPath(), "authentik-" + Guid.NewGuid().ToString("N") + ".yml");
         var scope = new AuthentikDefaultsScope(path);
@@ -20,7 +20,7 @@ internal sealed class AuthentikDefaultsScope : IDisposable
     }
 
     /// <summary>Sets the token that the declaration refers to.</summary>
-    internal void SetToken(string value) => Environment.SetEnvironmentVariable(variable, value);
+    public void SetToken(string value) => Environment.SetEnvironmentVariable(variable, value);
 
     /// <summary>Removes the variable and the file.</summary>
     public void Dispose()

@@ -8,11 +8,11 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeImmich
 {
     /// <summary>The password of the break-glass administrator, once it exists.</summary>
-    internal const string Password = "fixture-password";
+    public const string Password = "fixture-password";
     /// <summary>The OAuth client secret the declaration names.</summary>
-    internal const string ClientSecret = "fixture-client-secret";
+    public const string ClientSecret = "fixture-client-secret";
     /// <summary>The photo owner's API key.</summary>
-    internal const string ApiKey = "fixture-api-key";
+    public const string ApiKey = "fixture-api-key";
     private readonly List<JsonObject> users = [];
     private readonly Dictionary<string, string> tokens = new(StringComparer.Ordinal);
     private readonly List<(string Method, string Fragment, HttpStatusCode Status)> failures = [];
@@ -21,7 +21,7 @@ internal sealed class FakeImmich
     private int tokenCount;
 
     /// <summary>Initializes a fresh instance with no administrator and Immich's usual settings.</summary>
-    internal FakeImmich()
+    public FakeImmich()
     {
         Config = JsonNode.Parse("""
             {
@@ -38,93 +38,93 @@ internal sealed class FakeImmich
     }
 
     /// <summary>Gets or sets whether the first administrator exists.</summary>
-    internal bool Initialized { get; set; }
+    public bool Initialized { get; set; }
 
     /// <summary>Gets or sets the address the administrator signs in with.</summary>
-    internal string AdminEmail { get; set; } = string.Empty;
+    public string AdminEmail { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the administrator's password.</summary>
-    internal string AdminPassword { get; set; } = string.Empty;
+    public string AdminPassword { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the administrator's display name.</summary>
-    internal string AdminName { get; set; } = string.Empty;
+    public string AdminName { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the settings document, which a write replaces whole as Immich does.</summary>
-    internal JsonObject Config { get; set; }
+    public JsonObject Config { get; set; }
 
     /// <summary>Gets or sets whether the settings document ignores a write while acknowledging it.</summary>
-    internal bool IgnoreConfigWrites { get; set; }
+    public bool IgnoreConfigWrites { get; set; }
 
     /// <summary>Gets or sets whether an upload is acknowledged as created without storing anything.</summary>
-    internal bool IgnoreUploads { get; set; }
+    public bool IgnoreUploads { get; set; }
 
     /// <summary>Makes the next request whose method and path match fail as a dropped connection does, with no status.</summary>
-    internal void Drop(string method, string fragment, Exception? failure = null) => drops.Add((method, fragment, failure ?? new HttpRequestException("The connection was dropped.")));
+    public void Drop(string method, string fragment, Exception? failure = null) => drops.Add((method, fragment, failure ?? new HttpRequestException("The connection was dropped.")));
 
     /// <summary>Makes every GET whose path equals <paramref name="path"/> answer with <paramref name="json"/>, such as a malformed document.</summary>
-    internal void Replace(string path, string json) => replacements[path] = json;
+    public void Replace(string path, string json) => replacements[path] = json;
 
     /// <summary>Gets or sets a body that replaces the answer of the checksum check, such as one that omits a file.</summary>
-    internal string? BulkCheckAnswer { get; set; }
+    public string? BulkCheckAnswer { get; set; }
 
     /// <summary>Gets or sets a function that replaces the verdict for one checksum-check item, given its identifier.</summary>
-    internal Func<string, JsonObject>? VerdictFor { get; set; }
+    public Func<string, JsonObject>? VerdictFor { get; set; }
 
     /// <summary>Gets or sets a body that replaces the answer of an upload, such as one with an unknown status.</summary>
-    internal string? UploadAnswer { get; set; }
+    public string? UploadAnswer { get; set; }
 
     /// <summary>Gets or sets what runs after each stored upload, with the number of uploads so far.</summary>
-    internal Action<int>? AfterUpload { get; set; }
+    public Action<int>? AfterUpload { get; set; }
 
     /// <summary>Gets the assets of the photo owner, by checksum, with whether each is in the trash.</summary>
-    internal Dictionary<string, bool> Assets { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, bool> Assets { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the decoded uploads, in order.</summary>
-    internal List<FakeImmichUpload> Uploads { get; } = [];
+    public List<FakeImmichUpload> Uploads { get; } = [];
 
     /// <summary>Gets the checksum headers that uploads carried, in order.</summary>
-    internal List<string> UploadChecksums { get; } = [];
+    public List<string> UploadChecksums { get; } = [];
 
     /// <summary>Gets the requests that reached the instance with their authentication.</summary>
-    internal List<(string Method, string Path, string? Body, string? Bearer, string? Key)> Requests { get; } = [];
+    public List<(string Method, string Path, string? Body, string? Bearer, string? Key)> Requests { get; } = [];
 
     /// <summary>Gets the access tokens that were issued, which no transcript may show.</summary>
-    internal List<string> IssuedTokens { get; } = [];
+    public List<string> IssuedTokens { get; } = [];
 
     /// <summary>Gets how many sessions were ended.</summary>
-    internal int Logouts { get; private set; }
+    public int Logouts { get; private set; }
 
     /// <summary>Gets how many sessions were opened.</summary>
-    internal int Logins { get; private set; }
+    public int Logins { get; private set; }
 
     /// <summary>Gets the requests that could change state, without the checksum question that only reads.</summary>
-    internal IEnumerable<(string Method, string Path, string? Body, string? Bearer, string? Key)> Writes
+    public IEnumerable<(string Method, string Path, string? Body, string? Bearer, string? Key)> Writes
         => Requests.Where(static r => r.Method != "GET" && !r.Path.EndsWith("bulk-upload-check", StringComparison.Ordinal) && !r.Path.EndsWith("auth/login", StringComparison.Ordinal) && !r.Path.EndsWith("auth/logout", StringComparison.Ordinal));
 
     /// <summary>Gets or sets the email of the account that owns the API key.</summary>
-    internal string KeyOwnerEmail { get; set; } = "photos@example.test";
+    public string KeyOwnerEmail { get; set; } = "photos@example.test";
 
     /// <summary>Gets or sets a value indicating whether the owner of the API key is an administrator.</summary>
-    internal bool KeyOwnerIsAdmin { get; set; }
+    public bool KeyOwnerIsAdmin { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the API key may read its own account.</summary>
-    internal bool KeyMayReadAccount { get; set; } = true;
+    public bool KeyMayReadAccount { get; set; } = true;
 
     /// <summary>Adds an account other than the administrator.</summary>
-    internal void AddUser(string id, string email, bool isAdmin) => users.Add(new JsonObject { ["id"] = id, ["email"] = email, ["name"] = id, ["isAdmin"] = isAdmin });
+    public void AddUser(string id, string email, bool isAdmin) => users.Add(new JsonObject { ["id"] = id, ["email"] = email, ["name"] = id, ["isAdmin"] = isAdmin });
 
     /// <summary>Returns whether an account holds the administrator role.</summary>
-    internal bool IsAdmin(string id) => users.First(user => user["id"]!.GetValue<string>() == id)["isAdmin"]!.GetValue<bool>();
+    public bool IsAdmin(string id) => users.First(user => user["id"]!.GetValue<string>() == id)["isAdmin"]!.GetValue<bool>();
 
     /// <summary>Makes the next request whose method and path match fail with the status.</summary>
-    internal void Fail(string method, string fragment, HttpStatusCode status) => failures.Add((method, fragment, status));
+    public void Fail(string method, string fragment, HttpStatusCode status) => failures.Add((method, fragment, status));
 
     /// <summary>Creates the administrator as an earlier run would have.</summary>
-    internal void SeedAdministrator(string email, string password, string name)
+    public void SeedAdministrator(string email, string password, string name)
         => (Initialized, AdminEmail, AdminPassword, AdminName) = (true, email, password, name);
 
     /// <summary>Answers one request.</summary>
-    internal HttpResponseMessage Handle(HttpRequestMessage request)
+    public HttpResponseMessage Handle(HttpRequestMessage request)
     {
         var path = request.RequestUri!.AbsolutePath["/api/".Length..];
         var bytes = request.Content?.ReadAsByteArrayAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();

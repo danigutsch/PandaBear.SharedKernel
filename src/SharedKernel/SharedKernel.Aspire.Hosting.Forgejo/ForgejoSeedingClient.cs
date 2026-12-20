@@ -21,12 +21,12 @@ internal sealed class ForgejoSeedingClient(HttpClient client, Uri server, string
     private readonly string _repository = $"repos/{owner}/{repository}";
 
     /// <summary>Returns whether the server still accepts an access token.</summary>
-    internal async Task<bool> Accepts(string token, CancellationToken ct) =>
+    public async Task<bool> Accepts(string token, CancellationToken ct) =>
         await Send(HttpMethod.Get, "user", null, ct, authorization: new AuthenticationHeaderValue("token", token), tolerated: HttpStatusCode.Unauthorized).ConfigureAwait(false) is not null;
 
     /// <summary>Replaces the access token that a previous run issued for this repository; the server shows a token only once.</summary>
     /// <exception cref="ForgejoSeedingException">The server refused a request or its answer lacks a value.</exception>
-    internal async Task<string> IssueToken(CancellationToken ct)
+    public async Task<string> IssueToken(CancellationToken ct)
     {
         var name = "aspire-" + repository;
         await Send(HttpMethod.Delete, $"users/{owner}/tokens/{name}", null, ct, tolerated: HttpStatusCode.NotFound).ConfigureAwait(false);
@@ -36,7 +36,7 @@ internal sealed class ForgejoSeedingClient(HttpClient client, Uri server, string
     }
 
     /// <summary>Creates the repository when it is missing and returns whether it has no commit yet.</summary>
-    internal async Task<bool> EnsureRepository(CancellationToken ct)
+    public async Task<bool> EnsureRepository(CancellationToken ct)
     {
         var existing = await Send(HttpMethod.Get, _repository, null, ct, tolerated: HttpStatusCode.NotFound).ConfigureAwait(false);
         if (existing is not null)
@@ -49,7 +49,7 @@ internal sealed class ForgejoSeedingClient(HttpClient client, Uri server, string
     }
 
     /// <summary>Adds the files in one commit.</summary>
-    internal async Task Commit(IEnumerable<(string Path, byte[] Content)> files, CancellationToken ct)
+    public async Task Commit(IEnumerable<(string Path, byte[] Content)> files, CancellationToken ct)
     {
         var changes = new JsonArray([.. files.Select(static file => new JsonObject
         {
@@ -63,7 +63,7 @@ internal sealed class ForgejoSeedingClient(HttpClient client, Uri server, string
 
     /// <summary>Opens the issues that are missing, each as its author, and labels them as the administrator, because an outsider may not.</summary>
     /// <exception cref="ForgejoSeedingException">The server refused a request or its answer lacks a value.</exception>
-    internal async Task EnsureIssues(IReadOnlyList<ForgejoSeedIssue> issues, CancellationToken ct)
+    public async Task EnsureIssues(IReadOnlyList<ForgejoSeedIssue> issues, CancellationToken ct)
     {
         if (issues.Count == 0)
         {
@@ -89,7 +89,7 @@ internal sealed class ForgejoSeedingClient(HttpClient client, Uri server, string
 
     /// <summary>Creates a webhook in place of those with the same path. Forgejo ignores a new secret when a webhook is edited.</summary>
     /// <exception cref="ForgejoSeedingException">The server refused a request.</exception>
-    internal async Task ReplaceWebhook(Uri address, string secret, IReadOnlyList<string> events, CancellationToken ct)
+    public async Task ReplaceWebhook(Uri address, string secret, IReadOnlyList<string> events, CancellationToken ct)
     {
         var path = _repository + "/hooks";
         var existing = await Send(HttpMethod.Get, path + "?limit=50", null, ct).ConfigureAwait(false);

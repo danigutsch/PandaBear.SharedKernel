@@ -211,8 +211,8 @@ public sealed class GeneratorDispatchBehaviorTests
         var request = (IRequest<int>)Activator.CreateInstance(requestType, "Tour")!;
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(() =>
-            mediator.Send(request, CancellationToken.None).AsTask()));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(async () =>
+            await mediator.Send(request, CancellationToken.None).AsTask()));
 
         // Assert
         exception.Message.ShouldBe("boom");
@@ -946,8 +946,8 @@ public sealed class GeneratorDispatchBehaviorTests
         var notification = (INotification)Activator.CreateInstance(runtime.GetRequiredType("Demo.TourCreated"), 42)!;
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(() =>
-            mediator.Publish(notification, CancellationToken.None).AsTask()));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(async () =>
+            await mediator.Publish(notification, CancellationToken.None).AsTask()));
 
         // Assert
         var traceEntries = runtime.ReadTraceEntries("Demo.TraceLog");

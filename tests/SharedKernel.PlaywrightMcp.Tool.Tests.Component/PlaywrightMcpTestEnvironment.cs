@@ -66,7 +66,7 @@ internal sealed class PlaywrightMcpTestEnvironment : IExecutableResolver
             ProcessTerminationTimeout = null
         };
         var server = new PlaywrightMcpServer(
-            new ScriptedProcessRunner((startInfo, forward, token) => Forward(runProcess(startInfo, token), forward)),
+            new ScriptedProcessRunner(async (startInfo, forward, token) => await Forward(runProcess(startInfo, token), forward)),
             this);
         return await PlaywrightMcpCommandLine.Create(server, GetEnvironmentVariable)
             .Parse(args)

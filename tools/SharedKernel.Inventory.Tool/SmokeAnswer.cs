@@ -13,16 +13,16 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record SmokeAnswer(int Status, Uri? Location, string Body, IReadOnlyList<string> Cookies, IReadOnlyDictionary<string, string>? Headers = null, byte[]? Raw = null)
 {
     /// <summary>Gets the answer of a service that did not answer.</summary>
-    internal static SmokeAnswer Silent => new(0, null, string.Empty, []);
+    public static SmokeAnswer Silent => new(0, null, string.Empty, []);
 
     /// <summary>Reads one response header, case-insensitively.</summary>
     /// <param name="name">The header name.</param>
     /// <returns>The value, or <see langword="null"/> when the service sent no such header.</returns>
-    internal string? Header(string name) => Headers?.FirstOrDefault(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+    public string? Header(string name) => Headers?.FirstOrDefault(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
 
     /// <summary>Reads the body as a JSON object.</summary>
     /// <returns>The object, or <see langword="null"/> when the body is not JSON, repeats a member or holds another value.</returns>
-    internal JsonObject? Json()
+    public JsonObject? Json()
     {
         try
         {
@@ -37,7 +37,7 @@ internal sealed record SmokeAnswer(int Status, Uri? Location, string Body, IRead
     /// <summary>Reads one string of a JSON object body.</summary>
     /// <param name="path">The member names from the outermost object to the string.</param>
     /// <returns>The string, or <see langword="null"/> when the body has no such string.</returns>
-    internal string? Text(params ReadOnlySpan<string> path)
+    public string? Text(params ReadOnlySpan<string> path)
     {
         JsonNode? node = Json();
         foreach (var name in path)
@@ -49,5 +49,5 @@ internal sealed record SmokeAnswer(int Status, Uri? Location, string Body, IRead
     }
 
     /// <summary>Gets a value indicating whether the status is one of the redirect statuses.</summary>
-    internal bool IsRedirect => Status is 301 or 302 or 303 or 307 or 308;
+    public bool IsRedirect => Status is 301 or 302 or 303 or 307 or 308;
 }

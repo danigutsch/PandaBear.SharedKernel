@@ -7,13 +7,13 @@ namespace SharedKernel.HttpClients;
 internal static class HttpTransportFailures
 {
     /// <summary>Returns the largest response body that is read.</summary>
-    internal static int GetResponseBodyLimit(HttpClient httpClient)
+    public static int GetResponseBodyLimit(HttpClient httpClient)
     {
         return (int)Math.Min(httpClient.MaxResponseContentBufferSize, HttpJsonBody.MaximumBytes);
     }
 
     /// <summary>Links <paramref name="ct"/> to the client timeout, or returns <see langword="null"/> when the client has none.</summary>
-    internal static CancellationTokenSource? CreateResponseTimeoutSource(HttpClient httpClient, CancellationToken ct)
+    public static CancellationTokenSource? CreateResponseTimeoutSource(HttpClient httpClient, CancellationToken ct)
     {
         if (httpClient.Timeout == Timeout.InfiniteTimeSpan)
         {
@@ -26,13 +26,13 @@ internal static class HttpTransportFailures
     }
 
     /// <summary>Returns whether <paramref name="exception"/> is a timeout.</summary>
-    internal static bool IsTimeout(Exception exception)
+    public static bool IsTimeout(Exception exception)
     {
         return exception is OperationCanceledException or TimeoutException or TimeoutRejectedException;
     }
 
     /// <summary>Returns whether <paramref name="exception"/> is a transport failure.</summary>
-    internal static bool IsTransportFailure(Exception exception)
+    public static bool IsTransportFailure(Exception exception)
     {
         return exception is HttpRequestException or BrokenCircuitException;
     }

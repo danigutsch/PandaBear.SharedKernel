@@ -14,25 +14,25 @@ internal sealed class ImmichAdminPlan
     }
 
     /// <summary>Gets whether the administrator's display name differs.</summary>
-    internal bool Rename { get; }
+    public bool Rename { get; }
 
     /// <summary>Gets the declared people whose account exists and does not yet hold the administrator role.</summary>
-    internal IReadOnlyList<ImmichUser> Promotions { get; }
+    public IReadOnlyList<ImmichUser> Promotions { get; }
 
     /// <summary>Gets one line per declared setting that differs.</summary>
-    internal IReadOnlyList<string> Settings { get; }
+    public IReadOnlyList<string> Settings { get; }
 
     /// <summary>Gets whether the stored OAuth client secret differs from the declared one.</summary>
-    internal bool SecretDiffers { get; }
+    public bool SecretDiffers { get; }
 
     /// <summary>Gets whether the settings need to be written.</summary>
-    internal bool NeedsConfigWrite => Settings.Count > 0 || SecretDiffers;
+    public bool NeedsConfigWrite => Settings.Count > 0 || SecretDiffers;
 
     /// <summary>Gets whether the instance already matches.</summary>
-    internal bool IsEmpty => !Rename && Promotions.Count == 0 && !NeedsConfigWrite;
+    public bool IsEmpty => !Rename && Promotions.Count == 0 && !NeedsConfigWrite;
 
     /// <summary>Compares the declaration with what was read; an account that has not signed in yet is not drift, because accounts appear on first login.</summary>
-    internal static ImmichAdminPlan Create(ImmichSite site, string? clientSecret, ImmichAdminState state)
+    public static ImmichAdminPlan Create(ImmichSite site, string? clientSecret, ImmichAdminState state)
     {
         var admin = site.Admin!;
         var promote = state.Users.Where(user => admin.Admins.Contains(user.Email, StringComparer.OrdinalIgnoreCase) && !user.IsAdmin).ToArray();
@@ -44,7 +44,7 @@ internal sealed class ImmichAdminPlan
         => (config["oauth"] as JsonObject)?["clientSecret"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     /// <summary>Gets the declared settings plus the one value that is structural rather than site policy: the local sign-in form stays on for the break-glass administrator.</summary>
-    internal static JsonObject Want(ImmichSite site)
+    public static JsonObject Want(ImmichSite site)
     {
         var want = (JsonObject)site.Settings.Want.DeepClone();
         var login = want["passwordLogin"] as JsonObject ?? new JsonObject();
@@ -54,7 +54,7 @@ internal sealed class ImmichAdminPlan
     }
 
     /// <summary>Lists the differences, each as a line that starts with <paramref name="label"/>, and never a credential.</summary>
-    internal IEnumerable<string> Lines(string label, ImmichAdminDeclaration admin)
+    public IEnumerable<string> Lines(string label, ImmichAdminDeclaration admin)
     {
         if (Rename)
         {

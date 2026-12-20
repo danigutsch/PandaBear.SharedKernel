@@ -9,31 +9,31 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 internal sealed class RecordVersionDbContext(DbContextOptions<RecordVersionDbContext> options) : DbContext(options)
 {
     /// <summary>Gets the folders.</summary>
-    internal DbSet<Folder> Folders => Set<Folder>();
+    public DbSet<Folder> Folders => Set<Folder>();
 
     /// <summary>Creates a context over an in-memory store.</summary>
     /// <param name="store">The store, which contexts of one test share.</param>
     /// <returns>The context.</returns>
-    internal static RecordVersionDbContext Create(InMemoryDatabaseRoot store) =>
+    public static RecordVersionDbContext Create(InMemoryDatabaseRoot store) =>
         new(new DbContextOptionsBuilder<RecordVersionDbContext>().UseInMemoryDatabase(nameof(RecordVersionDbContext), store).UseRecordVersions().Options);
 
     /// <summary>Creates a context over a PostgreSQL data source.</summary>
     /// <param name="dataSource">The data source.</param>
     /// <returns>The context.</returns>
-    internal static RecordVersionDbContext Create(NpgsqlDataSource dataSource) =>
+    public static RecordVersionDbContext Create(NpgsqlDataSource dataSource) =>
         new(new DbContextOptionsBuilder<RecordVersionDbContext>().UseNpgsql(dataSource).UseRecordVersions().Options);
 
     /// <summary>Creates a context over a PostgreSQL data source that does not raise the declared versions.</summary>
     /// <param name="dataSource">The data source.</param>
     /// <returns>The context.</returns>
-    internal static RecordVersionDbContext CreateWithoutRecordVersions(NpgsqlDataSource dataSource) =>
+    public static RecordVersionDbContext CreateWithoutRecordVersions(NpgsqlDataSource dataSource) =>
         new(new DbContextOptionsBuilder<RecordVersionDbContext>().UseNpgsql(dataSource).Options);
 
     /// <summary>Loads a folder with all its parts.</summary>
     /// <param name="id">The key of the folder.</param>
     /// <param name="ct">Cancels the query.</param>
     /// <returns>The folder.</returns>
-    internal async Task<Folder> Load(Guid id, CancellationToken ct) =>
+    public async Task<Folder> Load(Guid id, CancellationToken ct) =>
         await Folders.Include(folder => folder.Pages).ThenInclude(page => page.Notes).Include(folder => folder.Attachments).SingleAsync(folder => folder.Id == id, ct);
 
     /// <inheritdoc />

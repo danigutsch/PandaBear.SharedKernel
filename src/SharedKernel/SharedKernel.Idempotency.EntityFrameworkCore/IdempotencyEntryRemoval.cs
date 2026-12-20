@@ -6,7 +6,7 @@ namespace SharedKernel.Idempotency.EntityFrameworkCore;
 internal static class IdempotencyEntryRemoval
 {
     /// <summary>Removes the entry of <paramref name="operation"/> and reports whether this call found it.</summary>
-    internal static async ValueTask<bool> Remove(DbContext dbContext, IdempotencyOperation operation, CancellationToken ct)
+    public static async ValueTask<bool> Remove(DbContext dbContext, IdempotencyOperation operation, CancellationToken ct)
     {
         var entry = await dbContext.Set<IdempotencyEntryEntity>()
             .FindAsync([operation.Scope.Value, operation.Key.Value], ct).ConfigureAwait(false);

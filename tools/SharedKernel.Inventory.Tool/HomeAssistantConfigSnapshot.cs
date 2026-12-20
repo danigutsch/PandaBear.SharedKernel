@@ -10,16 +10,16 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record HomeAssistantConfigSnapshot(bool Valid, HomeAssistantHttpState Http, bool? FilesInStep, int? IngressStatus)
 {
     /// <summary>The HTTP settings are not yet what is declared.</summary>
-    internal const string HttpSettings = "http-settings";
+    public const string HttpSettings = "http-settings";
     /// <summary>A staged trial waits to be confirmed.</summary>
-    internal const string PromoteHttp = "promote-http";
+    public const string PromoteHttp = "promote-http";
     /// <summary>The supplied configuration.yaml lacks the declared region.</summary>
-    internal const string ConfigurationFile = "configuration.yaml";
+    public const string ConfigurationFile = "configuration.yaml";
     /// <summary>The published address shows that the appliance does not serve the declared settings.</summary>
-    internal const string Ingress = "ingress";
+    public const string Ingress = "ingress";
 
     /// <summary>Lists what is not yet true. A trial that already carries the declared settings only needs its confirmation.</summary>
-    internal IReadOnlyList<string> Actions(JsonObject settings)
+    public IReadOnlyList<string> Actions(JsonObject settings)
     {
         var actions = new List<string>();
         if (!HomeAssistantHttpStore.InStep(Http.Pending ?? Http.Stable, settings))

@@ -8,7 +8,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class MetricDashboardValidation
 {
     /// <summary>Requires a reviewed scrape source and an unambiguous expectation for each panel target.</summary>
-    internal static void Validate(VictoriaMetricsService service, string field, ValidationErrors errors)
+    public static void Validate(VictoriaMetricsService service, string field, ValidationErrors errors)
     {
         if (service.Dashboards is not { } source)
         {

@@ -18,7 +18,7 @@ internal sealed class ModelRequests
     /// <param name="settings">How to reach the provider.</param>
     /// <param name="address">Where the API starts.</param>
     /// <param name="http">Sends the requests.</param>
-    internal ModelRequests(ModelProviderSettings settings, Uri address, ModelHttp http)
+    public ModelRequests(ModelProviderSettings settings, Uri address, ModelHttp http)
     {
         _settings = settings;
         _address = address;
@@ -28,7 +28,7 @@ internal sealed class ModelRequests
     }
 
     /// <summary>Sends the cheapest request that shows whether the provider accepts the key.</summary>
-    internal async Task Check(CancellationToken ct)
+    public async Task Check(CancellationToken ct)
     {
         var (path, body) = _settings.Kind switch
         {
@@ -46,7 +46,7 @@ internal sealed class ModelRequests
     }
 
     /// <summary>Sends a conversation to a model that follows the rules.</summary>
-    internal async Task<ChatResponse> Ask(ModelOffer model, ModelMode mode, IReadOnlyList<ChatMessage> messages, ChatOptions? options, CancellationToken ct)
+    public async Task<ChatResponse> Ask(ModelOffer model, ModelMode mode, IReadOnlyList<ChatMessage> messages, ChatOptions? options, CancellationToken ct)
     {
         var call = new ModelCall($"{_settings.Id}/{model.Id}", model.Id, messages, options);
         var request = _protocol.Write(call);

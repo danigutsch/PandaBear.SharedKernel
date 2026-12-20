@@ -16,7 +16,7 @@ internal static class DotnetTest
     /// <param name="ct">Cancels the start and the test run.</param>
     /// <param name="start">Starts the test process; by default <see cref="ProcessTree.Start"/>. A test passes its own stand-in.</param>
     /// <returns>The exit code from dotnet test.</returns>
-    internal static async Task<int> RunWithServices(
+    public static async Task<int> RunWithServices(
         IEnumerable<string> arguments,
         Func<CancellationToken, Task<StartedTestServices>> startServices,
         TextWriter output,
@@ -37,7 +37,7 @@ internal static class DotnetTest
     /// <param name="ct">Cancels the test run.</param>
     /// <param name="start">Starts the test process; by default <see cref="ProcessTree.Start"/>.</param>
     /// <returns>The exit code from dotnet test.</returns>
-    internal static async Task<int> Run(
+    public static async Task<int> Run(
         IEnumerable<string> arguments,
         IReadOnlyList<(string Variable, string Value)> values,
         CancellationToken ct,
@@ -60,7 +60,7 @@ internal static class DotnetTest
     /// <param name="arguments">The arguments following the test verb.</param>
     /// <param name="values">Service variables supplied to the child.</param>
     /// <returns>The test command with each service value in its environment.</returns>
-    internal static ProcessStartInfo CreateStartInfo(IEnumerable<string> arguments, IReadOnlyList<(string Variable, string Value)> values)
+    public static ProcessStartInfo CreateStartInfo(IEnumerable<string> arguments, IReadOnlyList<(string Variable, string Value)> values)
     {
         var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet")) { UseShellExecute = false };
         ProcessEnvironment.RemoveForgeTokens(startInfo);

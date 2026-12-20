@@ -16,7 +16,7 @@ internal static class Argon2id
 
     /// <summary>Gets or sets, for the current thread only, a callback that receives every secret-bearing working buffer right after it was wiped, so that tests can prove that nothing is left behind.</summary>
     [ThreadStatic]
-    internal static Action<Array>? WipeObserver;
+    public static Action<Array>? WipeObserver;
 
     /// <summary>Derives a tag.</summary>
     /// <param name="password">The password.</param>
@@ -25,7 +25,7 @@ internal static class Argon2id
     /// <param name="secret">The optional secret value.</param>
     /// <param name="associatedData">The optional associated data.</param>
     /// <exception cref="ArgumentOutOfRangeException">A parameter is outside the RFC or the limits; nothing was allocated.</exception>
-    internal static byte[] Derive(ReadOnlySpan<byte> password, ReadOnlySpan<byte> salt, Argon2idParameters parameters, ReadOnlySpan<byte> secret = default, ReadOnlySpan<byte> associatedData = default)
+    public static byte[] Derive(ReadOnlySpan<byte> password, ReadOnlySpan<byte> salt, Argon2idParameters parameters, ReadOnlySpan<byte> secret = default, ReadOnlySpan<byte> associatedData = default)
     {
         Validate(password.Length, salt.Length, parameters, secret.Length, associatedData.Length);
         var (iterations, memoryKibibytes, lanes, tagLength, _) = parameters;
@@ -53,7 +53,7 @@ internal static class Argon2id
     /// <param name="input">The input.</param>
     /// <param name="length">The output length in bytes, at least 1.</param>
     /// <exception cref="ArgumentOutOfRangeException">The length is not positive or exceeds the tag limit.</exception>
-    internal static byte[] VariableLengthHash(ReadOnlySpan<byte> input, int length)
+    public static byte[] VariableLengthHash(ReadOnlySpan<byte> input, int length)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(length, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(length, Argon2idLimits.MaximumTagLength);
@@ -220,7 +220,7 @@ internal static class Argon2id
         private readonly ulong[] scratch = new ulong[BlockWords];
         private readonly ulong[] mixed = new ulong[BlockWords];
 
-        internal void Run()
+        public void Run()
         {
             try
             {

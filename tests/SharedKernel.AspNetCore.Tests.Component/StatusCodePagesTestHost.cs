@@ -14,7 +14,7 @@ internal static class StatusCodePagesTestHost
     /// <summary>Starts a host.</summary>
     /// <param name="createScope">Whether the page runs in a new service scope.</param>
     /// <returns>The host.</returns>
-    internal static async Task<PipelineTestHost> Start(bool createScope) =>
+    public static async Task<PipelineTestHost> Start(bool createScope) =>
         await PipelineTestHost.Start(
             static services => services.AddScoped<StatusCodePageScope>().AddProblemDetails(),
             app =>

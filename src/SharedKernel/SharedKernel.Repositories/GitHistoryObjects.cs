@@ -8,14 +8,14 @@ namespace SharedKernel.Repositories;
 internal sealed class GitHistoryObjects(string executable, string home, string snapshot, CancellationToken ct)
 {
     /// <summary>The previous object ID supplied when an event creates a ref.</summary>
-    internal const string Zero = "0000000000000000000000000000000000000000";
+    public const string Zero = "0000000000000000000000000000000000000000";
 
     /// <summary>Whether a value is a full lowercase SHA-1 object ID.</summary>
-    internal static bool IsId(string? value) => value is { Length: 40 } && value.All(static c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
+    public static bool IsId(string? value) => value is { Length: 40 } && value.All(static c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
     /// <summary>Verifies the checkout and attaches its self-contained object store to an empty repository.</summary>
     /// <exception cref="InvalidDataException">The checkout is incomplete, does not own its objects, or differs from the event.</exception>
-    internal async Task<string> Attach(string source, string? expectedHead)
+    public async Task<string> Attach(string source, string? expectedHead)
     {
         if (await Run(source, ["rev-parse", "--is-shallow-repository"]).ConfigureAwait(false) != "false")
         {
@@ -42,7 +42,7 @@ internal sealed class GitHistoryObjects(string executable, string home, string s
 
     /// <summary>Selects a commit range or a full-history fallback using only the isolated object database.</summary>
     /// <exception cref="InvalidDataException">The requested base commit is unavailable or has the wrong type.</exception>
-    internal async Task<(string Revision, bool Fallback)> Select(string head, string? before, bool push)
+    public async Task<(string Revision, bool Fallback)> Select(string head, string? before, bool push)
     {
         if (before is null)
         {
@@ -65,7 +65,7 @@ internal sealed class GitHistoryObjects(string executable, string home, string s
 
     /// <summary>Imports peeled commit IDs under locally generated names without importing source config or ref names.</summary>
     /// <exception cref="InvalidDataException">A selected ref does not resolve to a commit.</exception>
-    internal async Task CreateRefs(string source, string head, bool all)
+    public async Task CreateRefs(string source, string head, bool all)
     {
         var tips = new HashSet<string>(StringComparer.Ordinal) { head };
         if (all)
@@ -88,7 +88,7 @@ internal sealed class GitHistoryObjects(string executable, string home, string s
 
     /// <summary>Runs a time- and output-limited local Git command with a fresh process environment.</summary>
     /// <exception cref="InvalidDataException">Git fails or writes unexpected diagnostics.</exception>
-    internal async Task<string> Run(string directory, string[] arguments, string? input = null, bool allowDiagnostic = false)
+    public async Task<string> Run(string directory, string[] arguments, string? input = null, bool allowDiagnostic = false)
     {
         var start = new ProcessStartInfo(executable) { WorkingDirectory = directory, UseShellExecute = false };
         start.Environment.Clear();

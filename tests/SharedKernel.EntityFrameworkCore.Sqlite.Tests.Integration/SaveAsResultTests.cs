@@ -102,9 +102,9 @@ public sealed class SaveAsResultTests
     public async Task Null_arguments_are_rejected()
     {
         // Arrange
-        Func<Task> noContext = () => DbContextResultExtensions.SaveChangesAsResult(null!, Parser, SaveResults.UnexpectedRule, TestContext.Current.CancellationToken);
-        Func<Task> noParser = () => new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesAsResult(null!, SaveResults.UnexpectedRule, TestContext.Current.CancellationToken);
-        Func<Task> noMapping = () => new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesAsResult(Parser, null!, TestContext.Current.CancellationToken);
+        Func<Task> noContext = async () => await DbContextResultExtensions.SaveChangesAsResult(null!, Parser, SaveResults.UnexpectedRule, TestContext.Current.CancellationToken);
+        Func<Task> noParser = async () => await new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesAsResult(null!, SaveResults.UnexpectedRule, TestContext.Current.CancellationToken);
+        Func<Task> noMapping = async () => await new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesAsResult(Parser, null!, TestContext.Current.CancellationToken);
 
         // Act & Assert
         await noContext.ShouldThrow<ArgumentNullException>();

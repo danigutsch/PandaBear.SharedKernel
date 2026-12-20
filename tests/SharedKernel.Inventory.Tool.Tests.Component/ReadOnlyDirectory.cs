@@ -11,7 +11,7 @@ internal sealed class ReadOnlyDirectory : IDisposable
     /// <summary>Takes permissions off a directory.</summary>
     /// <param name="path">The directory.</param>
     /// <param name="mode">The permissions to leave, by default read and enter only.</param>
-    internal ReadOnlyDirectory(string path, UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserExecute)
+    public ReadOnlyDirectory(string path, UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserExecute)
     {
         this.path = path;
         File.SetUnixFileMode(path, mode);

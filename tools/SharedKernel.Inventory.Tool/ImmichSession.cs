@@ -16,6 +16,6 @@ internal sealed class ImmichSession(Func<HttpMessageHandler>? openTransport = nu
     /// <param name="needs">Returns what the declaration lacks for the command, or <see langword="null"/>.</param>
     /// <param name="run">Runs the command against the declaration, a client for the instance and a reader of credentials.</param>
     /// <param name="ct">Cancels the command.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string path, Func<ImmichSite, string?> needs, Func<ImmichSite, ImmichApi, Func<string, string?>, CancellationToken, Task<int>> run, CancellationToken ct)
-        => await session.Run(io, path, needs, null, (api, site, token) => run(site, api, session.Secrets, token), ct).ConfigureAwait(false);
+    public async Task<int> Run(InvocationConfiguration io, string path, Func<ImmichSite, string?> needs, Func<ImmichSite, ImmichApi, Func<string, string?>, CancellationToken, Task<int>> run, CancellationToken ct)
+        => await session.Run(io, path, needs, null, async (api, site, token) => await run(site, api, session.Secrets, token).ConfigureAwait(false), ct).ConfigureAwait(false);
 }

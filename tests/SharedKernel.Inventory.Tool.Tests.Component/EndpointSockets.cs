@@ -9,7 +9,7 @@ internal sealed class EndpointSockets : IDisposable
     private readonly List<Socket> held = [];
 
     /// <summary>Starts a listener on a free loopback port and keeps it as the server, so the port can never be taken by another test.</summary>
-    internal int Open()
+    public int Open()
     {
         var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
@@ -19,7 +19,7 @@ internal sealed class EndpointSockets : IDisposable
     }
 
     /// <summary>Reserves a loopback port that is bound and never listens, so a connection to it is refused and the port cannot be taken meanwhile.</summary>
-    internal int Closed()
+    public int Closed()
     {
         var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
@@ -28,7 +28,7 @@ internal sealed class EndpointSockets : IDisposable
     }
 
     /// <summary>Starts a listener with a full accept queue, so the kernel drops new connection attempts and a client gets no answer at all.</summary>
-    internal async Task<int> Silent()
+    public async Task<int> Silent()
     {
         var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));

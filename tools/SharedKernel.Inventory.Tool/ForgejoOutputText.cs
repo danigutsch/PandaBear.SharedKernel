@@ -4,5 +4,5 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ForgejoOutputText
 {
     /// <summary>Replaces every control character, so that a name chosen by someone else cannot move the cursor or forge a line.</summary>
-    internal static string Clean(string text) => string.Concat(text.Select(static c => char.IsControl(c) ? ' ' : c));
+    public static string Clean(string text) => string.Concat(text.Select(static c => char.IsControl(c) ? ' ' : c));
 }

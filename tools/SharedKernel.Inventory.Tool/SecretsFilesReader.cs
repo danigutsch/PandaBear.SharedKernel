@@ -12,7 +12,7 @@ internal static class SecretsFilesReader
     /// <summary>Reads and validates the section.</summary>
     /// <param name="node">The section.</param>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or holds an invalid value.</exception>
-    internal static SecretsFilesSection Read(YamlValue node)
+    public static SecretsFilesSection Read(YamlValue node)
     {
         var fields = Fields(node, ["suffixes"], ["roots", "optionalRoots", "skip", "exclude", "inputType"]);
         var optional = List(fields, "optionalRoots", RootPath);

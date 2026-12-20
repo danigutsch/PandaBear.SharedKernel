@@ -22,7 +22,7 @@ internal sealed class JellyfinArchive : IDisposable
     /// <summary>Opens an archive, or returns the reason that it is not one.</summary>
     /// <param name="path">The archive file.</param>
     /// <param name="failure">The reason, or <see langword="null"/> when the archive opened.</param>
-    internal static JellyfinArchive? Open(string path, out string? failure)
+    public static JellyfinArchive? Open(string path, out string? failure)
     {
         FileStream? stream = null;
         ZipArchive? zip = null;
@@ -66,7 +66,7 @@ internal sealed class JellyfinArchive : IDisposable
     /// </summary>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>The reason that a member is damaged, or <see langword="null"/> when every member is whole.</returns>
-    internal async Task<string?> Damage(CancellationToken ct)
+    public async Task<string?> Damage(CancellationToken ct)
     {
         if (zip.Entries.Count > MaximumEntries || zip.Entries.Sum(static entry => entry.Length) > MaximumUncompressedBytes)
         {
@@ -87,13 +87,13 @@ internal sealed class JellyfinArchive : IDisposable
 
     /// <summary>Finds a member by its path, treating <c>\</c> as <c>/</c> and ignoring case, because the writer joins with the platform separator.</summary>
     /// <param name="name">The path with forward slashes.</param>
-    internal ZipArchiveEntry? Find(string name)
+    public ZipArchiveEntry? Find(string name)
         => zip.Entries.FirstOrDefault(entry => string.Equals(entry.FullName.Replace('\\', '/'), name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Reads a member into memory when it is no larger than the bound.</summary>
     /// <param name="entry">The member.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal static async Task<byte[]?> Read(ZipArchiveEntry entry, CancellationToken ct)
+    public static async Task<byte[]?> Read(ZipArchiveEntry entry, CancellationToken ct)
     {
         if (entry.Length > MaximumMemberBytes)
         {
@@ -118,7 +118,7 @@ internal sealed class JellyfinArchive : IDisposable
 
     /// <summary>Replaces control characters in a member name that came from the archive.</summary>
     /// <param name="name">The name.</param>
-    internal static string Display(string name) => "'" + PlacementText.Clean(name) + "'";
+    public static string Display(string name) => "'" + PlacementText.Clean(name) + "'";
 
     private static async Task<bool> Whole(ZipArchiveEntry entry, byte[] buffer, CancellationToken ct)
     {

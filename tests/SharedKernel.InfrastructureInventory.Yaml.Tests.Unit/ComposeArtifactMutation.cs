@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 internal static class ComposeArtifactMutation
 {
     /// <summary>Replaces or removes one resource property or sequence element in the captured native artifact.</summary>
-    internal static void Change(JsonObject native, string path, string? json)
+    public static void Change(JsonObject native, string path, string? json)
     {
         var fields = path.Split('/');
         var parent = (JsonNode)native;

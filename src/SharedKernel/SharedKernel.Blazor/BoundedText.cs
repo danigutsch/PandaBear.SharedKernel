@@ -85,5 +85,5 @@ internal static partial class BoundedText
     /// its result never depends on how busy the machine is.
     /// </remarks>
     [GeneratedRegex(@"(^|\s)at\s+[\w<>`$+]+(\.[\w<>`$+]+)+\(|\.\w+:line\s+\d+|\b\w+Exception\b", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, matchTimeoutMilliseconds: Timeout.Infinite)]
-    internal static partial Regex StackTraceLike();
+    public static partial Regex StackTraceLike();
 }

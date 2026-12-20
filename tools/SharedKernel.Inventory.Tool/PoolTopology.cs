@@ -10,7 +10,7 @@ internal static class PoolTopology
 
     /// <summary>Matches native vdev classes and members to their reviewed declarations.</summary>
     /// <exception cref="InvalidDataException">A native topology section differs or is unsupported.</exception>
-    internal static JsonObject Resolve(string name, JsonElement pool, JsonElement? live, PoolDisks disks)
+    public static JsonObject Resolve(string name, JsonElement pool, JsonElement? live, PoolDisks disks)
     {
         var desired = Read(pool);
         var actual = live is { } active ? Read(active) : default;

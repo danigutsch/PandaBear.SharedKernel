@@ -8,7 +8,7 @@ internal static class RecoveryEncString
     /// blocks and a 32-byte authentication code, each in base64. It proves the shape and decrypts nothing.
     /// </summary>
     /// <param name="value">The value as the server returned it.</param>
-    internal static bool IsWellFormed(string? value)
+    public static bool IsWellFormed(string? value)
     {
         if (value is null || !value.StartsWith("2.", StringComparison.Ordinal))
         {

@@ -13,7 +13,7 @@ internal static class SmokeDiscovery
     /// <param name="origin">The declared provider origin.</param>
     /// <param name="slug">The application slug.</param>
     /// <param name="ct">Cancels the request.</param>
-    internal static async Task<SmokeVerdict> Check(SmokeClient client, Uri origin, string slug, CancellationToken ct)
+    public static async Task<SmokeVerdict> Check(SmokeClient client, Uri origin, string slug, CancellationToken ct)
     {
         var issuer = new Uri(origin, "/application/o/" + slug + "/");
         var url = new Uri(issuer, ".well-known/openid-configuration");

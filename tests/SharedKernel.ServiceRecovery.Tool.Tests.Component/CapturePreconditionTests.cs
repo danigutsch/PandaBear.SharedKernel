@@ -17,7 +17,7 @@ public sealed class CapturePreconditionTests
         var output = Path.Join(root.Path, "untouched.age");
         var tools = new ProcessAgeTool(scenario, Path.Join(root.Path, "age"), Path.Join(root.Path, "age-keygen"));
 
-        Func<Task> capture = () => RecoveryCapture.Capture(instance, tools, output, "unresolved", false, TestContext.Current.CancellationToken);
+        Func<Task> capture = async () => await RecoveryCapture.Capture(instance, tools, output, "unresolved", false, TestContext.Current.CancellationToken);
 
         var refusal = await capture.ShouldThrow<RecoveryException>();
         refusal.Message.ShouldContain("original running writer", StringComparison.Ordinal);
@@ -42,7 +42,7 @@ public sealed class CapturePreconditionTests
         }
 
         var tools = new ProcessAgeTool(scenario, Path.Join(root.Path, "age"), Path.Join(root.Path, "age-keygen"));
-        Func<Task> capture = () => RecoveryCapture.Capture(instance, tools, path, "", false, ct);
+        Func<Task> capture = async () => await RecoveryCapture.Capture(instance, tools, path, "", false, ct);
 
         await capture.ShouldThrow<IOException>();
         if (shape == "existing-file")
@@ -63,7 +63,7 @@ public sealed class CapturePreconditionTests
         await File.WriteAllTextAsync(path, "sealed archive", ct);
         var journal = new CaptureJournal(instance, path, true, Guid.NewGuid().ToString("N"), await RecoveryFence.Digest(path, ct));
 
-        Func<Task> publish = () => journal.Publish(ct);
+        Func<Task> publish = async () => await journal.Publish(ct);
 
         var refusal = await publish.ShouldThrow<RecoveryException>();
         refusal.Message.ShouldContain("resumed", StringComparison.Ordinal);

@@ -7,7 +7,7 @@ namespace SharedKernel.AI.Models.Tests.Unit;
 internal static class Conversations
 {
     /// <summary>Gets a conversation in which a tool was called and answered.</summary>
-    internal static IReadOnlyList<ChatMessage> WithToolResult =>
+    public static IReadOnlyList<ChatMessage> WithToolResult =>
     [
         new(ChatRole.System, "Be brief."),
         new(ChatRole.User, "What does the file say?"),
@@ -20,7 +20,7 @@ internal static class Conversations
     ];
 
     /// <summary>Gets options with one tool.</summary>
-    internal static ChatOptions WithTool => new()
+    public static ChatOptions WithTool => new()
     {
         Instructions = "You read files.",
         MaxOutputTokens = 500,
@@ -29,7 +29,7 @@ internal static class Conversations
     };
 
     /// <summary>Fails with both texts when they are not the same JSON.</summary>
-    internal static void ShouldBeJson(this string? actual, string expected)
+    public static void ShouldBeJson(this string? actual, string expected)
     {
         var actualNode = JsonNode.Parse(actual.ShouldNotBeNull());
         var expectedNode = JsonNode.Parse(expected);
@@ -40,7 +40,7 @@ internal static class Conversations
     }
 
     /// <summary>Reads one property of a request body.</summary>
-    internal static string? Property(this CapturedHttpRequest? request, string name)
+    public static string? Property(this CapturedHttpRequest? request, string name)
         => JsonNode.Parse(request.ShouldNotBeNull().Body.ShouldNotBeNull()).ShouldNotBeNull()[name]?.ToJsonString();
 
     private sealed class ReadFileTool : AIFunctionDeclaration

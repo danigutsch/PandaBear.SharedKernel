@@ -8,10 +8,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class DeployedForgejo(ForgejoService forge) : DeployedService(forge.Id, forge.StorageRoot, forge.ExternalNetworks)
 {
     /// <inheritdoc />
-    internal override string StorageKind => "forgejo";
+    public override string StorageKind => "forgejo";
 
     /// <inheritdoc />
-    internal override void Describe(string process, ServiceLayout layout)
+    public override void Describe(string process, ServiceLayout layout)
     {
         layout.Write("/var/lib/gitea", StorageRoot + "/data");
         layout.Write("/etc/gitea", StorageRoot + "/config");
@@ -23,7 +23,7 @@ internal sealed class DeployedForgejo(ForgejoService forge) : DeployedService(fo
     }
 
     /// <inheritdoc />
-    internal override async Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken token)
+    public override async Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken token)
     {
         var ip = host.AddressOn(forge.HttpNetwork);
         var url = new UriBuilder("http", ip, forge.HttpPort, "api/v1/version").Uri.AbsoluteUri;

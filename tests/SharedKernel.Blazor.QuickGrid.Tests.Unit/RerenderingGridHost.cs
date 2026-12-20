@@ -24,7 +24,7 @@ internal sealed class RerenderingGridHost : ComponentBase
     public int Renders { get; private set; }
 
     /// <inheritdoc />
-    protected override void OnInitialized() => _source = Api.CreateSource(() => InvokeAsync(StateHasChanged));
+    protected override void OnInitialized() => _source = Api.CreateSource(async () => await InvokeAsync(StateHasChanged));
 
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()

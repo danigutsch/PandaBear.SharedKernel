@@ -8,16 +8,16 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeRecoveryAuthentik(DateTimeOffset now)
 {
     /// <summary>The synthetic origin.</summary>
-    internal const string Origin = "https://auth.test";
+    public const string Origin = "https://auth.test";
 
     /// <summary>The identity's password.</summary>
-    internal const string Password = "pw-value";
+    public const string Password = "pw-value";
 
     /// <summary>The base32 secret of the identity's authenticator.</summary>
-    internal const string TotpSecret = "JBSWY3DPEHPK3PXP";
+    public const string TotpSecret = "JBSWY3DPEHPK3PXP";
 
     /// <summary>The application's client secret.</summary>
-    internal const string ClientSecret = "cs-value";
+    public const string ClientSecret = "cs-value";
 
     private readonly List<string> stages = ["ak-stage-identification", "ak-stage-password", "ak-stage-authenticator-validate"];
     private int stage;
@@ -25,139 +25,139 @@ internal sealed class FakeRecoveryAuthentik(DateTimeOffset now)
     private string authorizationNonce = string.Empty;
 
     /// <summary>Gets the requests that reached the server.</summary>
-    internal List<(string Method, string Path)> Requests { get; } = [];
+    public List<(string Method, string Path)> Requests { get; } = [];
 
     /// <summary>Gets every request in full.</summary>
-    internal List<CapturedRequest> Captured { get; } = [];
+    public List<CapturedRequest> Captured { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether the server does not answer.</summary>
-    internal bool Down { get; set; }
+    public bool Down { get; set; }
 
     /// <summary>Gets or sets the component of the stage after the password, or <see langword="null"/> to skip the second factor.</summary>
-    internal string? SecondStage { get; set; } = "ak-stage-authenticator-validate";
+    public string? SecondStage { get; set; } = "ak-stage-authenticator-validate";
 
     /// <summary>Gets or sets a value indicating whether the instance issues no consent-free code.</summary>
-    internal bool ConsentRequired { get; set; }
+    public bool ConsentRequired { get; set; }
 
     /// <summary>Gets or sets the issuer in the discovery document.</summary>
-    internal string Issuer { get; set; } = Origin + "/application/o/app-one/";
+    public string Issuer { get; set; } = Origin + "/application/o/app-one/";
 
     /// <summary>Gets or sets a value indicating whether the ID token carries another nonce.</summary>
-    internal bool WrongNonce { get; set; }
+    public bool WrongNonce { get; set; }
 
     /// <summary>Gets or sets the username that user info and the session report.</summary>
-    internal string Reported { get; set; } = "tester";
+    public string Reported { get; set; } = "tester";
 
     /// <summary>Gets or sets a value indicating whether the token endpoint refuses the code.</summary>
-    internal bool TokenRefused { get; set; }
+    public bool TokenRefused { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the invalidation flow leaves the session valid.</summary>
-    internal bool SessionSurvives { get; set; }
+    public bool SessionSurvives { get; set; }
 
     /// <summary>Gets or sets a value indicating whether forward authentication admits the identity.</summary>
-    internal bool ForwardAdmits { get; set; } = true;
+    public bool ForwardAdmits { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether the sign-in flow does not redirect from its default path.</summary>
-    internal bool NoFlow { get; set; }
+    public bool NoFlow { get; set; }
 
     /// <summary>Gets or sets a status that the authorization endpoint answers instead of its redirect.</summary>
-    internal HttpStatusCode? AuthorizeStatus { get; set; }
+    public HttpStatusCode? AuthorizeStatus { get; set; }
 
     /// <summary>Gets or sets how the provider flow ends: <c>flow</c> (the default), <c>direct</c> (the authorization endpoint redirects straight to the callback), <c>chain</c> (the flow redirects through a second executor), <c>html</c> (the flow answers a page) or <c>elsewhere</c> (a challenge points off the callback).</summary>
-    internal string ProviderFlow { get; set; } = "flow";
+    public string ProviderFlow { get; set; } = "flow";
 
     /// <summary>Gets or sets a value indicating whether the discovery document is not JSON.</summary>
-    internal bool DiscoveryIsHtml { get; set; }
+    public bool DiscoveryIsHtml { get; set; }
 
     /// <summary>Gets or sets a status that the sign-in flow answers on its first request instead of a challenge.</summary>
-    internal HttpStatusCode? FlowStatus { get; set; }
+    public HttpStatusCode? FlowStatus { get; set; }
 
     /// <summary>Gets or sets where the sign-in flow redirects on its first request instead of a challenge.</summary>
-    internal string? FlowRedirect { get; set; }
+    public string? FlowRedirect { get; set; }
 
     /// <summary>Gets or sets a value indicating whether identification also asks for the password.</summary>
-    internal bool Combined { get; set; }
+    public bool Combined { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the flow asks for a stage that this check never answers.</summary>
-    internal bool UnknownStage { get; set; }
+    public bool UnknownStage { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the flow never ends.</summary>
-    internal bool Endless { get; set; }
+    public bool Endless { get; set; }
 
     /// <summary>Gets or sets the number of requests after which the server stops answering; zero never stops it.</summary>
-    internal int DownAfter { get; set; }
+    public int DownAfter { get; set; }
 
     /// <summary>Gets or sets a value indicating whether forward authentication does not answer.</summary>
-    internal bool ForwardDown { get; set; }
+    public bool ForwardDown { get; set; }
 
     /// <summary>Gets or sets where the default invalidation path redirects.</summary>
-    internal string InvalidationPath { get; set; } = "/if/flow/default-invalidation-flow/";
+    public string InvalidationPath { get; set; } = "/if/flow/default-invalidation-flow/";
 
     /// <summary>Gets or sets how the ID token is shaped: <c>valid</c>, <c>array</c>, <c>garbage</c>, <c>base64</c>, <c>noexp</c>, <c>expired</c>, <c>azp</c> or <c>issuer</c>.</summary>
-    internal string IdToken { get; set; } = "valid";
+    public string IdToken { get; set; } = "valid";
 
     /// <summary>Gets or sets a status that user info answers instead of the user.</summary>
-    internal HttpStatusCode? UserInfoStatus { get; set; }
+    public HttpStatusCode? UserInfoStatus { get; set; }
 
     /// <summary>Gets or sets the user name that user info reports, or <see langword="null"/> for the session's own.</summary>
-    internal string? UserInfoUser { get; set; }
+    public string? UserInfoUser { get; set; }
 
     /// <summary>Gets or sets the body of the token answer, or <see langword="null"/> for the issued tokens.</summary>
-    internal string? TokenBody { get; set; }
+    public string? TokenBody { get; set; }
 
     /// <summary>Gets or sets the discovery status.</summary>
-    internal HttpStatusCode DiscoveryStatus { get; set; } = HttpStatusCode.OK;
+    public HttpStatusCode DiscoveryStatus { get; set; } = HttpStatusCode.OK;
 
     /// <summary>Gets or sets the token endpoint that discovery names.</summary>
-    internal string TokenEndpoint { get; set; } = Origin + "/application/o/token/";
+    public string TokenEndpoint { get; set; } = Origin + "/application/o/token/";
 
     /// <summary>Gets or sets the state that the callback carries, or <see langword="null"/> for the request's own.</summary>
-    internal string? CallbackState { get; set; }
+    public string? CallbackState { get; set; }
 
     /// <summary>Gets or sets the query that replaces the callback's code and state.</summary>
-    internal string? CallbackQuery { get; set; }
+    public string? CallbackQuery { get; set; }
 
     /// <summary>Gets or sets the path of the callback.</summary>
-    internal string CallbackPath { get; set; } = "/callback";
+    public string CallbackPath { get; set; } = "/callback";
 
     /// <summary>Gets or sets the status of the session's identity answer.</summary>
-    internal HttpStatusCode MeStatus { get; set; } = HttpStatusCode.OK;
+    public HttpStatusCode MeStatus { get; set; } = HttpStatusCode.OK;
 
     /// <summary>Gets or sets a body that discovery answers with status 200 instead of its own, or <see langword="null"/>.</summary>
-    internal string? DiscoveryBody { get; set; }
+    public string? DiscoveryBody { get; set; }
 
     /// <summary>Gets or sets a status that forward authentication answers, or <see langword="null"/> for the admission.</summary>
-    internal HttpStatusCode? ForwardStatus { get; set; }
+    public HttpStatusCode? ForwardStatus { get; set; }
 
     /// <summary>Gets or sets the user name that forward authentication names, or <see langword="null"/> for none.</summary>
-    internal string? ForwardUser { get; set; } = "tester";
+    public string? ForwardUser { get; set; } = "tester";
 
     /// <summary>Gets or sets a value indicating whether the authenticator stage is asked twice.</summary>
-    internal bool RepeatSecondStage { get; set; }
+    public bool RepeatSecondStage { get; set; }
 
     /// <summary>Gets or sets a body that the first executor read answers with status 200, or <see langword="null"/>.</summary>
-    internal string? ExecutorBody { get; set; }
+    public string? ExecutorBody { get; set; }
 
     /// <summary>Gets or sets the status of the authorization answer that carries a location.</summary>
-    internal HttpStatusCode AuthorizeRedirectCode { get; set; } = HttpStatusCode.Found;
+    public HttpStatusCode AuthorizeRedirectCode { get; set; } = HttpStatusCode.Found;
 
     /// <summary>Gets or sets a value indicating whether the authorization answer carries no location.</summary>
-    internal bool AuthorizeNoLocation { get; set; }
+    public bool AuthorizeNoLocation { get; set; }
 
     /// <summary>Gets or sets how many own flow executors the provider flow passes through before the callback.</summary>
-    internal int ChainHops { get; set; }
+    public int ChainHops { get; set; }
 
     /// <summary>Gets or sets the status of the token answer when <see cref="TokenBody"/> is set.</summary>
-    internal HttpStatusCode TokenStatus { get; set; } = HttpStatusCode.OK;
+    public HttpStatusCode TokenStatus { get; set; } = HttpStatusCode.OK;
 
     /// <summary>Gets the number of POST requests that were answered.</summary>
-    internal int Posts => Requests.Count(static request => request.Method == "POST");
+    public int Posts => Requests.Count(static request => request.Method == "POST");
 
     /// <summary>Gets a value indicating whether a session is open.</summary>
-    internal bool SignedIn { get; private set; }
+    public bool SignedIn { get; private set; }
 
     /// <summary>Answers one request.</summary>
-    internal async Task<HttpResponseMessage> Handle(HttpRequestMessage request)
+    public async Task<HttpResponseMessage> Handle(HttpRequestMessage request)
     {
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync().ConfigureAwait(false);
         return Respond(request, body);

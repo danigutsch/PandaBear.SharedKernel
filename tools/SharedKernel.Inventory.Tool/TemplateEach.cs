@@ -12,24 +12,24 @@ internal static class TemplateEach
     private const int MaxDepth = 4;
 
     /// <summary>Tells whether a mapping is <c>each</c> and nothing else.</summary>
-    internal static bool Is(YamlValue node)
+    public static bool Is(YamlValue node)
         => node.Kind == YamlValueKind.Mapping && node.Tag is null && node.Entries.Count == 1 && node.Entries[0].Key is { Kind: YamlValueKind.Scalar, IsPlain: true, Text: "each" };
 
     /// <summary>Tells whether a mapping is <c>include</c> and nothing else: a value, such as a location, that a file or an encrypted key of the store holds.</summary>
-    internal static bool IsInclude(YamlValue node)
+    public static bool IsInclude(YamlValue node)
         => node.Kind == YamlValueKind.Mapping && node.Tag is null && node.Entries.Count == 1 && node.Entries[0].Key is { Kind: YamlValueKind.Scalar, IsPlain: true, Text: "include" };
 
     /// <summary>Reads the value that <c>include</c> names.</summary>
     /// <exception cref="FormatException">The source is malformed.</exception>
     /// <exception cref="CustodyRefusalException">A source cannot be read.</exception>
-    internal static object? Include(YamlValue node) => TemplateSource.Value(node.Entries[0].Value);
+    public static object? Include(YamlValue node) => TemplateSource.Value(node.Entries[0].Value);
 
     /// <summary>Evaluates the mapping that <c>each</c> holds.</summary>
     /// <param name="node">The mapping with <c>from</c> and <c>as</c>.</param>
     /// <param name="outer">The scope of the enclosing row, or <see langword="null"/> at the top.</param>
     /// <exception cref="FormatException">The template is malformed, nests too deeply, or a lookup does not find exactly one row.</exception>
     /// <exception cref="CustodyRefusalException">A source cannot be read.</exception>
-    internal static List<object?> Evaluate(YamlValue node, TemplateScope? outer)
+    public static List<object?> Evaluate(YamlValue node, TemplateScope? outer)
     {
         if (Depth(outer) >= MaxDepth)
         {

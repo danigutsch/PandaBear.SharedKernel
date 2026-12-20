@@ -7,18 +7,18 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class DeployedPostgres(PostgresService database) : DeployedService(database.Id, database.StorageRoot, database.ExternalNetworks)
 {
     /// <inheritdoc />
-    internal override string StorageKind => "postgres";
+    public override string StorageKind => "postgres";
 
     /// <inheritdoc />
-    internal override string DatabaseName => database.DatabaseName;
+    public override string DatabaseName => database.DatabaseName;
 
     /// <inheritdoc />
-    internal override string? DatabaseProcess => Id;
+    public override string? DatabaseProcess => Id;
 
     /// <inheritdoc />
-    internal override void Describe(string process, ServiceLayout layout) => layout.Write("/var/lib/postgresql", StorageRoot);
+    public override void Describe(string process, ServiceLayout layout) => layout.Write("/var/lib/postgresql", StorageRoot);
 
     /// <inheritdoc />
-    internal override async Task<Result> CheckInitialized(ServiceGuest guest, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken token)
+    public override async Task<Result> CheckInitialized(ServiceGuest guest, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken token)
         => await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database)], containers, token).ConfigureAwait(false);
 }

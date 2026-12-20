@@ -15,7 +15,7 @@ internal sealed record HeartbeatDeclaration(Uri Origin, string TokenRef, string 
     /// <param name="path">The declaration file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">A field is missing, unknown, duplicated or malformed.</exception>
-    internal static async Task<HeartbeatDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<HeartbeatDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["endpoint", "tokenRef", "services", "group"], ["address"], ct).ConfigureAwait(false);
         var services = Items(root["services"]).Select(static node => Segment(node, "A service")).ToList();

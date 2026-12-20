@@ -172,7 +172,7 @@ public static class ServiceDefaultsExtensions
         if (options.HealthPorts.Count > 0)
         {
             int[] ports = [.. options.HealthPorts];
-            branch.Use(next => context => ports.Contains(context.Connection.LocalPort) ? next(context) : NotFound(context));
+            branch.Use(next => async context => await (ports.Contains(context.Connection.LocalPort) ? next(context) : NotFound(context)).ConfigureAwait(false));
         }
 
         var healthOptions = Options.Create(CreateHealthCheckOptions(predicate));

@@ -12,7 +12,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class TelemetryComposition
 {
     /// <summary>Projects the selected stores, their native files and additional deployment bridges.</summary>
-    internal static void AddForHost(IDistributedApplicationBuilder builder, IResourceBuilder<DockerComposeEnvironmentResource> environment,
+    public static void AddForHost(IDistributedApplicationBuilder builder, IResourceBuilder<DockerComposeEnvironmentResource> environment,
         InventoryService[] services, IReadOnlyList<InventoryAddress> addresses, bool disposable,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? scrapeFiles, string? runDirectory)
     {
@@ -43,7 +43,7 @@ internal static class TelemetryComposition
     }
 
     /// <summary>Adds a VictoriaMetrics node that accepts Prometheus and OpenTelemetry samples.</summary>
-    internal static IResourceBuilder<ContainerResource> AddMetrics(IDistributedApplicationBuilder builder, VictoriaMetricsService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
+    public static IResourceBuilder<ContainerResource> AddMetrics(IDistributedApplicationBuilder builder, VictoriaMetricsService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
         const string data = "/victoria-metrics-data";
         var metrics = builder.AddContainer(service.Id, "victoriametrics/victoria-metrics", "v1.155.0")
@@ -62,7 +62,7 @@ internal static class TelemetryComposition
     }
 
     /// <summary>Adds an authenticated VictoriaLogs node with disk and time retention limits.</summary>
-    internal static void AddLogs(IDistributedApplicationBuilder builder, VictoriaLogsService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
+    public static void AddLogs(IDistributedApplicationBuilder builder, VictoriaLogsService service, IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
         const string data = "/victoria-logs-data";
         var password = builder.AddParameter(service.Password.Parameter, secret: true);

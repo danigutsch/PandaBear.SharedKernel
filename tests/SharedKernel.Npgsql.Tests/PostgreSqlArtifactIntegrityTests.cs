@@ -80,7 +80,7 @@ public sealed class PostgreSqlArtifactIntegrityTests(PostgreSqlTestServerFixture
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        Func<Task> read = () => PostgreSqlArtifactIntegrity.ReadPage(DataSource, Mapping, null, pageSize, ct);
+        Func<Task> read = async () => await PostgreSqlArtifactIntegrity.ReadPage(DataSource, Mapping, null, pageSize, ct);
         var exception = await read.ShouldThrow<ArgumentOutOfRangeException>();
 
         // Assert
@@ -95,7 +95,7 @@ public sealed class PostgreSqlArtifactIntegrityTests(PostgreSqlTestServerFixture
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> read = () => PostgreSqlArtifactIntegrity.ReadPage(DataSource, Mapping, null, 100, cancellation.Token);
+        Func<Task> read = async () => await PostgreSqlArtifactIntegrity.ReadPage(DataSource, Mapping, null, 100, cancellation.Token);
         var exception = await read.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
@@ -112,7 +112,7 @@ public sealed class PostgreSqlArtifactIntegrityTests(PostgreSqlTestServerFixture
         var invalid = Mapping with { EligibilityColumn = identifier };
 
         // Act
-        Func<Task> read = () => PostgreSqlArtifactIntegrity.ReadPage(DataSource, invalid, null, 1, ct);
+        Func<Task> read = async () => await PostgreSqlArtifactIntegrity.ReadPage(DataSource, invalid, null, 1, ct);
         var exception = await read.ShouldThrow<ArgumentException>();
 
         // Assert

@@ -9,9 +9,9 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class HomeAssistantOnboardingFixture : IDisposable
 {
     /// <summary>Authenticated configuration that matches the declaration and reports the loaded onboarding component.</summary>
-    internal const string Desired = """{"latitude":42.34567,"longitude":-98.45678,"elevation":35,"country":"US","time_zone":"America/Chicago","components":["onboarding"]}""";
+    public const string Desired = """{"latitude":42.34567,"longitude":-98.45678,"elevation":35,"country":"US","time_zone":"America/Chicago","components":["onboarding"]}""";
     /// <summary>Valid synthetic site declaration.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         endpoint: https://controller.test
         owner:
@@ -28,15 +28,15 @@ internal sealed class HomeAssistantOnboardingFixture : IDisposable
         """;
     private readonly TemporaryDirectory directory = new();
     /// <summary>Scripted HTTP transport that records every request.</summary>
-    internal readonly TestHttpMessageHandler Http = new();
+    public readonly TestHttpMessageHandler Http = new();
     /// <summary>Owner sessions in call order, with the access token used and whether a location update was requested.</summary>
-    internal readonly List<(string Token, bool Update)> Sessions = [];
+    public readonly List<(string Token, bool Update)> Sessions = [];
 
     /// <summary>Queues the next HTTP response.</summary>
-    internal void Reply(string body, HttpStatusCode code = HttpStatusCode.OK) => Http.EnqueueJson(code, body);
+    public void Reply(string body, HttpStatusCode code = HttpStatusCode.OK) => Http.EnqueueJson(code, body);
 
     /// <summary>Queues an onboarding status response with the named steps still pending.</summary>
-    internal void Steps(params string[] pending)
+    public void Steps(params string[] pending)
     {
         var rows = new JsonArray();
         foreach (var step in new[] { "user", "core_config", "analytics", "integration" })
@@ -48,7 +48,7 @@ internal sealed class HomeAssistantOnboardingFixture : IDisposable
     }
 
     /// <summary>Queues a successful login flow and token exchange.</summary>
-    internal void Login(string id)
+    public void Login(string id)
     {
         Reply("""{"flow_id":"123abc"}""");
         Reply("""{"type":"create_entry","result":"private-code"}""");
@@ -56,11 +56,11 @@ internal sealed class HomeAssistantOnboardingFixture : IDisposable
     }
 
     /// <summary>Queues a token exchange whose grants carry the given identifier.</summary>
-    internal void Exchange(string id)
+    public void Exchange(string id)
         => Reply(new JsonObject { ["access_token"] = "access-" + id, ["refresh_token"] = "refresh-" + id }.ToJsonString());
 
     /// <summary>Runs one command and rejects any transcript that discloses location, credential or grant values.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string mode, string declaration = Declaration, string? password = "fixture-secret", bool owner = true)
+    public async Task<(int ExitCode, string Output)> Run(string mode, string declaration = Declaration, string? password = "fixture-secret", bool owner = true)
     {
         var path = Path.Join(directory.Path, "private-location.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);

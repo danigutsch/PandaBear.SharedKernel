@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikPeopleReport
 {
     /// <summary>Prints one line per difference, a note per account that still needs a password or that nobody declared, and the summary.</summary>
-    internal static async Task Write(TextWriter output, AuthentikPeoplePlan plan, IReadOnlyList<string> missingGroups, CancellationToken ct)
+    public static async Task Write(TextWriter output, AuthentikPeoplePlan plan, IReadOnlyList<string> missingGroups, CancellationToken ct)
     {
         foreach (var group in missingGroups)
         {

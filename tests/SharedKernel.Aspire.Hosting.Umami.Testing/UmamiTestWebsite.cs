@@ -14,25 +14,25 @@ namespace SharedKernel.Aspire.Hosting.Umami.Testing;
 internal static class UmamiTestWebsite
 {
     /// <summary>Names the environment variable that carries the connection string of a website in an Umami that another process owns.</summary>
-    internal const string ConnectionStringVariable = "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING";
+    public const string ConnectionStringVariable = "SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING";
 
     /// <summary>
     /// The value that the owner of the shared Umami hands over in <see cref="ConnectionStringVariable"/> when Umami did not start. It is
     /// set, so a test assembly fails instead of starting an Umami of its own, and it is no connection string, so the failure says why.
     /// </summary>
-    internal const string Unavailable = "Unavailable";
+    public const string Unavailable = "Unavailable";
 
     /// <summary>The name of the Umami resource.</summary>
-    internal const string UmamiResourceName = "umami";
+    public const string UmamiResourceName = "umami";
 
     /// <summary>The name of the website resource, which is also the website's name in Umami.</summary>
-    internal const string WebsiteResourceName = "site";
+    public const string WebsiteResourceName = "site";
 
     /// <summary>The website's domain.</summary>
-    internal const string Domain = "site.example";
+    public const string Domain = "site.example";
 
     /// <summary>How long Umami and the website have to be ready, enough for an image pull on a cold machine.</summary>
-    internal static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// Adds Umami and the test website to <paramref name="builder"/>, and makes a wait for a resource stop as soon as it fails to start,
@@ -44,7 +44,7 @@ internal static class UmamiTestWebsite
     /// server of Umami's own.
     /// </param>
     /// <returns>The website resource builder.</returns>
-    internal static IResourceBuilder<UmamiWebsiteResource> Add(IDistributedApplicationBuilder builder, IResourceBuilder<PostgresServerResource>? server = null)
+    public static IResourceBuilder<UmamiWebsiteResource> Add(IDistributedApplicationBuilder builder, IResourceBuilder<PostgresServerResource>? server = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Services.Configure<ResourceNotificationServiceOptions>(static options => options.DefaultWaitBehavior = WaitBehavior.StopOnResourceUnavailable);
@@ -65,7 +65,7 @@ internal static class UmamiTestWebsite
     /// <c>https</c> <c>Endpoint</c> and a <c>WebsiteId</c>. A set variable always borrows or fails; it never falls back to an Umami of the
     /// caller's own, which would hide a broken owner and start a second Umami. The message names the variable and never repeats its value.
     /// </exception>
-    internal static UmamiTestWebsiteConnection? Borrowed(Func<string, string?> readEnvironment)
+    public static UmamiTestWebsiteConnection? Borrowed(Func<string, string?> readEnvironment)
     {
         ArgumentNullException.ThrowIfNull(readEnvironment);
         var value = readEnvironment(ConnectionStringVariable)?.Trim();
@@ -89,7 +89,7 @@ internal static class UmamiTestWebsite
     /// </param>
     /// <param name="ct">Cancels the start; <see cref="StartupTimeout"/> bounds it.</param>
     /// <returns>The started website. Disposing it stops the containers.</returns>
-    internal static async Task<StartedUmamiTestWebsite> Start(IDistributedApplicationTestingBuilder builder, CancellationToken ct)
+    public static async Task<StartedUmamiTestWebsite> Start(IDistributedApplicationTestingBuilder builder, CancellationToken ct)
     {
         _ = Add(builder);
         var app = await AspireTestApplication.Start(builder, [UmamiResourceName, WebsiteResourceName], StartupTimeout, ct).ConfigureAwait(false);
@@ -123,7 +123,7 @@ internal static class UmamiTestWebsite
     /// <param name="error">Receives the report when Umami does not start.</param>
     /// <param name="ct">Cancels the wait; <see cref="StartupTimeout"/> bounds it.</param>
     /// <returns>The website's connection string, or <see cref="Unavailable"/>.</returns>
-    internal static async Task<string> HandOver(AspireTestApplication application, TextWriter error, CancellationToken ct)
+    public static async Task<string> HandOver(AspireTestApplication application, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(application);
         return await HandOver(
@@ -145,7 +145,7 @@ internal static class UmamiTestWebsite
     /// <param name="error">Receives the report.</param>
     /// <param name="ct">Cancels the wait; a cancellation through it is not a failure of Umami and propagates.</param>
     /// <returns>The website's connection string, or <see cref="Unavailable"/>.</returns>
-    internal static async Task<string> HandOver(Func<CancellationToken, Task<string>> waitForWebsite, TextWriter error, CancellationToken ct)
+    public static async Task<string> HandOver(Func<CancellationToken, Task<string>> waitForWebsite, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(waitForWebsite);
         ArgumentNullException.ThrowIfNull(error);

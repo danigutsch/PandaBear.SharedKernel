@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class SecretsFilesOperator(IExecutableResolver executables, IProcessRunner processes)
 {
     /// <summary>Creates the operator over the <c>PATH</c> and a runner that gives sops thirty seconds for each store.</summary>
-    internal SecretsFilesOperator()
+    public SecretsFilesOperator()
         : this(PathExecutableResolver.Default, new BoundedProcessRunner(TimeSpan.FromSeconds(30)))
     {
     }
@@ -21,7 +21,7 @@ internal sealed class SecretsFilesOperator(IExecutableResolver executables, IPro
     /// <param name="io">Where the transcript goes.</param>
     /// <param name="path">The declaration file.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Verify(InvocationConfiguration io, string path, CancellationToken ct)
+    public async Task<int> Verify(InvocationConfiguration io, string path, CancellationToken ct)
     {
         SecretsHygieneSite site;
         try

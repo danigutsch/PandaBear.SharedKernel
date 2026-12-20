@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class PoolPlanRunner
 {
     /// <summary>Runs the command on an input file and checks that the output never names the file.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> Run(JsonObject site)
+    public static async Task<(int ExitCode, string Output, string Error)> Run(JsonObject site)
     {
         ArgumentNullException.ThrowIfNull(site);
         using var directory = new TemporaryDirectory();
@@ -20,7 +20,7 @@ internal static class PoolPlanRunner
     }
 
     /// <summary>Runs the operator on text supplied through standard input.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> RunStandardInput(string text)
+    public static async Task<(int ExitCode, string Output, string Error)> RunStandardInput(string text)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
@@ -33,7 +33,7 @@ internal static class PoolPlanRunner
     }
 
     /// <summary>Runs the command on a file with exactly the supplied text.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> RunText(string text)
+    public static async Task<(int ExitCode, string Output, string Error)> RunText(string text)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "plan.json");

@@ -8,7 +8,7 @@ internal sealed class ScopedEnvironmentVariable : IDisposable
     /// <summary>Sets the variable.</summary>
     /// <param name="name">The unique variable name.</param>
     /// <param name="value">The value.</param>
-    internal ScopedEnvironmentVariable(string name, string value)
+    public ScopedEnvironmentVariable(string name, string value)
     {
         this.name = name;
         Environment.SetEnvironmentVariable(name, value);

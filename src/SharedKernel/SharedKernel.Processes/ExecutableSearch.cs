@@ -4,7 +4,7 @@ namespace SharedKernel.Processes;
 internal static class ExecutableSearch
 {
     /// <summary>Returns the first executable named <paramref name="command"/> in an absolute directory of <paramref name="path"/>.</summary>
-    internal static string? Find(string command, string? path, bool isWindows)
+    public static string? Find(string command, string? path, bool isWindows)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -37,7 +37,7 @@ internal static class ExecutableSearch
     }
 
     /// <summary>Returns whether the file mode grants execute permission to the user, group, or others.</summary>
-    internal static bool HasUnixExecutePermission(UnixFileMode mode) =>
+    public static bool HasUnixExecutePermission(UnixFileMode mode) =>
         (mode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
 
     private static bool IsExecutable(string path, bool isWindows)

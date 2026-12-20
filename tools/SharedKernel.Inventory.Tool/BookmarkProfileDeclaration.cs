@@ -14,7 +14,7 @@ internal sealed partial record BookmarkProfileDeclaration(string Group, string H
 {
     /// <summary>Reads the <c>bookmarks</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, has an unknown field (a password or token included) or holds an invalid value.</exception>
-    internal static BookmarkProfileDeclaration Read(YamlValue node)
+    public static BookmarkProfileDeclaration Read(YamlValue node)
     {
         var fields = GeneratorMapping.Read(node, "bookmarks", ["group", "hostLabel", "label", "webdavPath", "bookmarkFile", "outputDirectory"], []);
         var path = GeneratorValues.Line(fields["webdavPath"], "bookmarks.webdavPath");

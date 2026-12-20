@@ -7,9 +7,9 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record PlacementHosts(string Storage, string General, string Appliance)
 {
     /// <summary>Gets the names in ordinal order, as the refusal of a pending move lists them.</summary>
-    internal IReadOnlyList<string> Names => [.. new[] { Storage, General, Appliance }.Order(StringComparer.Ordinal)];
+    public IReadOnlyList<string> Names => [.. new[] { Storage, General, Appliance }.Order(StringComparer.Ordinal)];
 
     /// <summary>Returns whether a name is one of the three hosts.</summary>
     /// <param name="name">The name.</param>
-    internal bool Contains(string name) => name == Storage || name == General || name == Appliance;
+    public bool Contains(string name) => name == Storage || name == General || name == Appliance;
 }

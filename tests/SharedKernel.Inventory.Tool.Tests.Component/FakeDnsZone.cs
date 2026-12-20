@@ -4,14 +4,14 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeDnsZone
 {
     /// <summary>Gets or sets the native zone type.</summary>
-    internal string Type { get; set; } = "Primary";
+    public string Type { get; set; } = "Primary";
 
     /// <summary>Gets or sets whether the zone is disabled.</summary>
-    internal bool Disabled { get; set; }
+    public bool Disabled { get; set; }
 
     /// <summary>Gets the records of the zone.</summary>
-    internal List<FakeDnsRecord> Records { get; } = [];
+    public List<FakeDnsRecord> Records { get; } = [];
 
     /// <summary>Gets the only address record of the zone.</summary>
-    internal FakeDnsRecord Address => Records.Where(static record => record.Type == "A").ShouldHaveSingleItem();
+    public FakeDnsRecord Address => Records.Where(static record => record.Type == "A").ShouldHaveSingleItem();
 }

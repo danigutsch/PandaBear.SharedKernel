@@ -13,7 +13,7 @@ public sealed class BrokenPodmanTests
         using var podman = new ScriptedPodman(info: "echo false");
 
         // Act
-        Func<Task> run = () => new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
         (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("rootless", StringComparison.Ordinal);
@@ -27,7 +27,7 @@ public sealed class BrokenPodmanTests
         using var podman = new ScriptedPodman(info: "echo 'no storage' >&2; exit 125");
 
         // Act
-        Func<Task> run = () => new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
         (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("no storage", StringComparison.Ordinal);
@@ -41,7 +41,7 @@ public sealed class BrokenPodmanTests
         using var podman = new ScriptedPodman();
 
         // Act
-        Func<Task> run = () => new PodmanSandbox(new PathExecutableResolver(string.Empty, false)).Run(podman.Command, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new PodmanSandbox(new PathExecutableResolver(string.Empty, false)).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
         (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("podman", StringComparison.Ordinal);
@@ -61,7 +61,7 @@ public sealed class BrokenPodmanTests
         using var podman = new ScriptedPodman(run: $"echo 'pasta failed' >&2; exit {exitCode}", inspect: inspect);
 
         // Act
-        Func<Task> run = () => new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
         (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("pasta failed", StringComparison.Ordinal);
@@ -93,7 +93,7 @@ public sealed class BrokenPodmanTests
         var command = podman.Command with { Limits = new SandboxLimits { Time = TimeSpan.FromSeconds(1) } };
 
         // Act
-        Func<Task> run = () => new PodmanSandbox(podman).Run(command, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new PodmanSandbox(podman).Run(command, TestContext.Current.CancellationToken);
 
         // Assert
         (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("storage is busy", StringComparison.Ordinal);
@@ -155,7 +155,7 @@ public sealed class BrokenPodmanTests
         using var podman = new ScriptedPodman(image: image, pull: pull);
 
         // Act
-        Func<Task> prepare = () => new PodmanSandbox(podman).Prepare(podman.Command.Image, TestContext.Current.CancellationToken);
+        Func<Task> prepare = async () => await new PodmanSandbox(podman).Prepare(podman.Command.Image, TestContext.Current.CancellationToken);
 
         // Assert
         (await prepare.ShouldThrow<InvalidOperationException>()).Message.ShouldContain(problem, StringComparison.Ordinal);
@@ -168,7 +168,7 @@ public sealed class BrokenPodmanTests
         using var podman = new ScriptedPodman();
 
         // Act
-        Func<Task> prepare = () => new PodmanSandbox(podman).Prepare("example.com/tools:latest", TestContext.Current.CancellationToken);
+        Func<Task> prepare = async () => await new PodmanSandbox(podman).Prepare("example.com/tools:latest", TestContext.Current.CancellationToken);
 
         // Assert
         await prepare.ShouldThrow<ArgumentException>();

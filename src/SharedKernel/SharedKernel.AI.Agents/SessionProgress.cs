@@ -10,25 +10,25 @@ internal sealed class SessionProgress(AgentLimits limits, IAgentLog log, TimePro
     private int _failedCalls;
 
     /// <summary>Gets how many times the model was asked.</summary>
-    internal int Rounds { get; private set; }
+    public int Rounds { get; private set; }
 
     /// <summary>Gets how many tokens the models read.</summary>
-    internal long InputTokens { get; private set; }
+    public long InputTokens { get; private set; }
 
     /// <summary>Gets how many tokens the models wrote.</summary>
-    internal long OutputTokens { get; private set; }
+    public long OutputTokens { get; private set; }
 
     /// <summary>Gets what broke in a tool, the model or the log.</summary>
-    internal Exception? Failure { get; private set; }
+    public Exception? Failure { get; private set; }
 
     /// <summary>Gets the clock.</summary>
-    internal TimeProvider Clock => clock;
+    public TimeProvider Clock => clock;
 
     /// <summary>Keeps a step.</summary>
-    internal async Task Add(AgentEventKind kind, string text, CancellationToken ct) => await Add(new AgentEvent(0, default, kind, text), ct).ConfigureAwait(false);
+    public async Task Add(AgentEventKind kind, string text, CancellationToken ct) => await Add(new AgentEvent(0, default, kind, text), ct).ConfigureAwait(false);
 
     /// <summary>Keeps a step. Its number and time are set here.</summary>
-    internal async Task Add(AgentEvent entry, CancellationToken ct) =>
+    public async Task Add(AgentEvent entry, CancellationToken ct) =>
         await log.Append(
             entry with
             {
@@ -44,7 +44,7 @@ internal sealed class SessionProgress(AgentLimits limits, IAgentLog log, TimePro
     /// <summary>Does something inside of the traces. They get the message of an exception, which can hold private text, so it takes another way out.</summary>
     /// <exception cref="AgentStopException">It failed, and <see cref="Failure"/> says why.</exception>
     /// <exception cref="OperationCanceledException">The session was canceled, or its time is up.</exception>
-    internal async Task<T> Guard<T>(Func<Task<T>> action, CancellationToken ct)
+    public async Task<T> Guard<T>(Func<Task<T>> action, CancellationToken ct)
     {
         try
         {
@@ -64,7 +64,7 @@ internal sealed class SessionProgress(AgentLimits limits, IAgentLog log, TimePro
 
     /// <summary>Counts a round.</summary>
     /// <exception cref="AgentStopException">There is none left.</exception>
-    internal void StartRound()
+    public void StartRound()
     {
         if (Rounds >= limits.Rounds)
         {
@@ -80,7 +80,7 @@ internal sealed class SessionProgress(AgentLimits limits, IAgentLog log, TimePro
     }
 
     /// <summary>Keeps the answer of a model, also when the time is up by then.</summary>
-    internal async Task AddAnswer(ChatResponse response, TimeSpan duration, CancellationToken ct)
+    public async Task AddAnswer(ChatResponse response, TimeSpan duration, CancellationToken ct)
     {
         InputTokens += response.Usage?.InputTokenCount ?? 0;
         OutputTokens += response.Usage?.OutputTokenCount ?? 0;
@@ -105,7 +105,7 @@ internal sealed class SessionProgress(AgentLimits limits, IAgentLog log, TimePro
 
     /// <summary>Keeps the answer of a tool, also when the time is up by then.</summary>
     /// <exception cref="AgentStopException">Too many calls in a row failed.</exception>
-    internal async Task AddResult(AgentEvent result, CancellationToken ct)
+    public async Task AddResult(AgentEvent result, CancellationToken ct)
     {
         await Keep(result).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();

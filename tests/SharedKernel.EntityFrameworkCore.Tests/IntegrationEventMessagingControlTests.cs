@@ -22,7 +22,7 @@ public sealed class IntegrationEventMessagingControlTests
             row => row.MarkPublished(ScheduledAt), workflowId);
 
         // Act
-        var read = await scenario.Run(context => IntegrationEventPayloadReader.ReadOutbox(context, message.EventId, 7, ct));
+        var read = await scenario.Run(async context => await IntegrationEventPayloadReader.ReadOutbox(context, message.EventId, 7, ct));
 
         // Assert
         read.Status.ShouldBe(IntegrationEventPayloadReadStatus.Found);
@@ -48,10 +48,10 @@ public sealed class IntegrationEventMessagingControlTests
         await scenario.SeedTransport(Consumer, "too-large-transport", new string('t', 11), ct);
 
         // Act
-        var outboxRead = await scenario.Run(context => IntegrationEventPayloadReader.ReadOutbox(context, outbox.EventId, 10, ct));
-        var transportRead = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "too-large-transport", 10, ct));
-        var exactRead = await scenario.Run(context => IntegrationEventPayloadReader.ReadOutbox(context, outbox.EventId, 11, ct));
+        var outboxRead = await scenario.Run(async context => await IntegrationEventPayloadReader.ReadOutbox(context, outbox.EventId, 10, ct));
+        var transportRead = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "too-large-transport", 10, ct));
+        var exactRead = await scenario.Run(async context => await IntegrationEventPayloadReader.ReadOutbox(context, outbox.EventId, 11, ct));
 
         // Assert
         outboxRead.Status.ShouldBe(IntegrationEventPayloadReadStatus.TooLarge);
@@ -74,13 +74,13 @@ public sealed class IntegrationEventMessagingControlTests
         await scenario.SeedTransport(MessagingControlTestValues.OtherConsumer, "foreign-event", "{}", ct);
 
         // Act
-        var outbox = await scenario.Run(context => IntegrationEventPayloadReader.ReadOutbox(context, "absent-event", 10, ct));
-        var absent = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "absent-event", 10, ct));
-        var processed = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "processed-event", 10, ct));
-        var foreign = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "foreign-event", 10, ct));
+        var outbox = await scenario.Run(async context => await IntegrationEventPayloadReader.ReadOutbox(context, "absent-event", 10, ct));
+        var absent = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "absent-event", 10, ct));
+        var processed = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "processed-event", 10, ct));
+        var foreign = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "foreign-event", 10, ct));
 
         // Assert
         foreach (var read in new[] { outbox, absent, processed, foreign })
@@ -102,10 +102,10 @@ public sealed class IntegrationEventMessagingControlTests
         await scenario.SeedTransport(Consumer, "empty-event", null, ct);
 
         // Act
-        var read = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "poisoned-event", 3, ct));
-        var empty = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "empty-event", 0, ct));
+        var read = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "poisoned-event", 3, ct));
+        var empty = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "empty-event", 0, ct));
 
         // Assert
         read.Status.ShouldBe(IntegrationEventPayloadReadStatus.Found);
@@ -127,16 +127,16 @@ public sealed class IntegrationEventMessagingControlTests
         await using var scenario = new InMemoryMessagingControlScenario();
 
         // Act
-        var negative = await scenario.RunThrows<ArgumentOutOfRangeException>(context =>
-            IntegrationEventPayloadReader.ReadOutbox(context, "event", -1, ct));
-        var negativeTransport = await scenario.RunThrows<ArgumentOutOfRangeException>(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "event", -1, ct));
-        var blankEvent = await scenario.RunThrows<ArgumentException>(context =>
-            IntegrationEventPayloadReader.ReadOutbox(context, " ", 1, ct));
-        var blankConsumer = await scenario.RunThrows<ArgumentException>(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, " ", "event", 1, ct));
-        var nullContext = await scenario.RunThrows<ArgumentNullException>(_ =>
-            IntegrationEventPayloadReader.ReadOutbox(null!, "event", 1, ct));
+        var negative = await scenario.RunThrows<ArgumentOutOfRangeException>(async context =>
+            await IntegrationEventPayloadReader.ReadOutbox(context, "event", -1, ct));
+        var negativeTransport = await scenario.RunThrows<ArgumentOutOfRangeException>(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "event", -1, ct));
+        var blankEvent = await scenario.RunThrows<ArgumentException>(async context =>
+            await IntegrationEventPayloadReader.ReadOutbox(context, " ", 1, ct));
+        var blankConsumer = await scenario.RunThrows<ArgumentException>(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, " ", "event", 1, ct));
+        var nullContext = await scenario.RunThrows<ArgumentNullException>(async _ =>
+            await IntegrationEventPayloadReader.ReadOutbox(null!, "event", 1, ct));
 
         // Assert
         negative.ParamName.ShouldBe("maxPayloadLength");
@@ -160,8 +160,8 @@ public sealed class IntegrationEventMessagingControlTests
         var at = ScheduledAt.AddMinutes(5).ToOffset(TimeSpan.FromHours(2));
 
         // Act
-        var first = await scenario.Run(context => IntegrationEventOutboxControl.ScheduleRepublish(context, message.EventId, at, ct));
-        var second = await scenario.Run(context => IntegrationEventOutboxControl.ScheduleRepublish(context, message.EventId, at, ct));
+        var first = await scenario.Run(async context => await IntegrationEventOutboxControl.ScheduleRepublish(context, message.EventId, at, ct));
+        var second = await scenario.Run(async context => await IntegrationEventOutboxControl.ScheduleRepublish(context, message.EventId, at, ct));
         var stored = await scenario.FindOutbox(message.EventId, ct);
 
         // Assert
@@ -188,12 +188,12 @@ public sealed class IntegrationEventMessagingControlTests
         var claimed = await scenario.SeedOutbox("{}", ct, row => row.MarkClaimed("relay", ScheduledAt));
 
         // Act
-        var rescheduled = await scenario.Run(context =>
-            IntegrationEventOutboxControl.ScheduleRepublish(context, retrying.EventId, ScheduledAt, ct));
-        var leased = await scenario.Run(context =>
-            IntegrationEventOutboxControl.ScheduleRepublish(context, claimed.EventId, ScheduledAt, ct));
-        var absent = await scenario.Run(context =>
-            IntegrationEventOutboxControl.ScheduleRepublish(context, "absent-event", ScheduledAt, ct));
+        var rescheduled = await scenario.Run(async context =>
+            await IntegrationEventOutboxControl.ScheduleRepublish(context, retrying.EventId, ScheduledAt, ct));
+        var leased = await scenario.Run(async context =>
+            await IntegrationEventOutboxControl.ScheduleRepublish(context, claimed.EventId, ScheduledAt, ct));
+        var absent = await scenario.Run(async context =>
+            await IntegrationEventOutboxControl.ScheduleRepublish(context, "absent-event", ScheduledAt, ct));
         var retryRow = await scenario.FindOutbox(retrying.EventId, ct);
         var claimedRow = await scenario.FindOutbox(claimed.EventId, ct);
 
@@ -220,9 +220,9 @@ public sealed class IntegrationEventMessagingControlTests
         var published = await scenario.SeedOutbox("{}", ct, row => row.MarkPublished(ScheduledAt));
 
         // Act
-        var notTerminal = await scenario.Run(context => IntegrationEventOutboxControl.PurgePublished(context, pending.EventId, ct));
-        var purged = await scenario.Run(context => IntegrationEventOutboxControl.PurgePublished(context, published.EventId, ct));
-        var repeated = await scenario.Run(context => IntegrationEventOutboxControl.PurgePublished(context, published.EventId, ct));
+        var notTerminal = await scenario.Run(async context => await IntegrationEventOutboxControl.PurgePublished(context, pending.EventId, ct));
+        var purged = await scenario.Run(async context => await IntegrationEventOutboxControl.PurgePublished(context, published.EventId, ct));
+        var repeated = await scenario.Run(async context => await IntegrationEventOutboxControl.PurgePublished(context, published.EventId, ct));
         var pendingRow = await scenario.FindOutbox(pending.EventId, ct);
         var purgedRow = await scenario.FindOutbox(published.EventId, ct);
 
@@ -248,16 +248,16 @@ public sealed class IntegrationEventMessagingControlTests
             row => row.MarkConsumeFailed(MessagingControlTestValues.RecordedAt, ScheduledAt, "private-error"));
 
         // Act
-        var notTerminal = await scenario.Run(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "retrying-event", ct));
-        var purged = await scenario.Run(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "poisoned-event", ct));
-        var repeated = await scenario.Run(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "poisoned-event", ct));
+        var notTerminal = await scenario.Run(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "retrying-event", ct));
+        var purged = await scenario.Run(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "poisoned-event", ct));
+        var repeated = await scenario.Run(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "poisoned-event", ct));
         var retryingRows = await scenario.CountTransport("retrying-event", ct);
         var poisonedRows = await scenario.CountTransport("poisoned-event", ct);
-        var otherPoisoned = await scenario.Run(context =>
-            IntegrationEventTransportPoison.CountPoisoned(context, MessagingControlTestValues.OtherConsumer, ct));
+        var otherPoisoned = await scenario.Run(async context =>
+            await IntegrationEventTransportPoison.CountPoisoned(context, MessagingControlTestValues.OtherConsumer, ct));
 
         // Assert
         notTerminal.ShouldBe(IntegrationEventPurgeOutcome.NotTerminal);
@@ -276,20 +276,20 @@ public sealed class IntegrationEventMessagingControlTests
         await using var scenario = new InMemoryMessagingControlScenario();
 
         // Act
-        var republishContext = await scenario.RunThrows<ArgumentNullException>(_ =>
-            IntegrationEventOutboxControl.ScheduleRepublish(null!, "event", ScheduledAt, ct));
-        var republishEvent = await scenario.RunThrows<ArgumentException>(context =>
-            IntegrationEventOutboxControl.ScheduleRepublish(context, " ", ScheduledAt, ct));
-        var purgeContext = await scenario.RunThrows<ArgumentNullException>(_ =>
-            IntegrationEventOutboxControl.PurgePublished(null!, "event", ct));
-        var purgeEvent = await scenario.RunThrows<ArgumentException>(context =>
-            IntegrationEventOutboxControl.PurgePublished(context, "", ct));
-        var poisonContext = await scenario.RunThrows<ArgumentNullException>(_ =>
-            IntegrationEventTransportPoison.PurgePoisoned(null!, Consumer, "event", ct));
-        var poisonConsumer = await scenario.RunThrows<ArgumentException>(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, " ", "event", ct));
-        var poisonEvent = await scenario.RunThrows<ArgumentException>(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, " ", ct));
+        var republishContext = await scenario.RunThrows<ArgumentNullException>(async _ =>
+            await IntegrationEventOutboxControl.ScheduleRepublish(null!, "event", ScheduledAt, ct));
+        var republishEvent = await scenario.RunThrows<ArgumentException>(async context =>
+            await IntegrationEventOutboxControl.ScheduleRepublish(context, " ", ScheduledAt, ct));
+        var purgeContext = await scenario.RunThrows<ArgumentNullException>(async _ =>
+            await IntegrationEventOutboxControl.PurgePublished(null!, "event", ct));
+        var purgeEvent = await scenario.RunThrows<ArgumentException>(async context =>
+            await IntegrationEventOutboxControl.PurgePublished(context, "", ct));
+        var poisonContext = await scenario.RunThrows<ArgumentNullException>(async _ =>
+            await IntegrationEventTransportPoison.PurgePoisoned(null!, Consumer, "event", ct));
+        var poisonConsumer = await scenario.RunThrows<ArgumentException>(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, " ", "event", ct));
+        var poisonEvent = await scenario.RunThrows<ArgumentException>(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, " ", ct));
 
         // Assert
         republishContext.ParamName.ShouldBe("dbContext");
@@ -312,10 +312,10 @@ public sealed class IntegrationEventMessagingControlTests
         var uncorrelated = await scenario.SeedOutbox("{}", ct);
 
         // Act
-        var published = await scenario.Run(context =>
-            IntegrationEventDeliveryInspection.ReadRetainedOutbox(context, correlated.EventId, ct));
-        var pending = await scenario.Run(context =>
-            IntegrationEventDeliveryInspection.ReadRetainedOutbox(context, uncorrelated.EventId, ct));
+        var published = await scenario.Run(async context =>
+            await IntegrationEventDeliveryInspection.ReadRetainedOutbox(context, correlated.EventId, ct));
+        var pending = await scenario.Run(async context =>
+            await IntegrationEventDeliveryInspection.ReadRetainedOutbox(context, uncorrelated.EventId, ct));
 
         // Assert
         published.ShouldNotBeNull().WorkflowCorrelationId.ShouldBe(workflowId);
@@ -334,8 +334,8 @@ public sealed class IntegrationEventMessagingControlTests
             row => row.MarkProcessed(ScheduledAt));
 
         // Act
-        var outcome = await scenario.Run(context =>
-            IntegrationEventOutboxControl.ScheduleRepublish(context, message.EventId, ScheduledAt.AddHours(1), ct));
+        var outcome = await scenario.Run(async context =>
+            await IntegrationEventOutboxControl.ScheduleRepublish(context, message.EventId, ScheduledAt.AddHours(1), ct));
         var stored = await scenario.FindOutbox(message.EventId, ct);
 
         // Assert

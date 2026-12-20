@@ -20,11 +20,11 @@ internal sealed record GuestDatabaseCredentials(string Id, string Root, string D
         """;
 
     /// <summary>Targets the native PostgreSQL role selected by the standalone database provider.</summary>
-    internal static GuestDatabaseCredentials From(PostgresService service) =>
+    public static GuestDatabaseCredentials From(PostgresService service) =>
         new(service.Id, service.StorageRoot, service.DatabaseName, "postgres", new(service.PasswordParameter, service.PasswordSecret));
 
     /// <summary>Requires an empty uninitialized directory or an existing native role with both positive and negative password controls.</summary>
-    internal static async Task<Result> Check(ServiceGuest guest, ServicePasswords passwords, IEnumerable<GuestDatabaseCredentials> databases,
+    public static async Task<Result> Check(ServiceGuest guest, ServicePasswords passwords, IEnumerable<GuestDatabaseCredentials> databases,
         IReadOnlyDictionary<string, string> members, CancellationToken token)
     {
         foreach (var db in databases)

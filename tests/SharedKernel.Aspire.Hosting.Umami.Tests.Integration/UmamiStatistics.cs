@@ -15,7 +15,7 @@ internal static class UmamiStatistics
     /// <param name="websiteId">The website id.</param>
     /// <param name="ct">Cancels the requests.</param>
     /// <returns>The number of page views.</returns>
-    internal static async Task<long> PageViews(Uri umami, Guid websiteId, CancellationToken ct)
+    public static async Task<long> PageViews(Uri umami, Guid websiteId, CancellationToken ct)
     {
         using var client = new HttpClient { BaseAddress = umami };
         using var login = await client.PostAsJsonAsync("/api/auth/login", new Dictionary<string, string> { ["username"] = "admin", ["password"] = "umami" }, ct);

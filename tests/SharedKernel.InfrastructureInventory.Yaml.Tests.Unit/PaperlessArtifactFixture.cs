@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 internal static class PaperlessArtifactFixture
 {
     /// <summary>Loads the public sample declaration and its captured native Compose fields.</summary>
-    internal static async Task<(Inventory Site, JsonObject Native)> Load(CancellationToken ct)
+    public static async Task<(Inventory Site, JsonObject Native)> Load(CancellationToken ct)
     {
         var read = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), ct);
         var native = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Fixtures", "paperless-compose.json"), ct);

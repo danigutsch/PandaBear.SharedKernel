@@ -17,7 +17,7 @@ internal sealed class IsolatedGitFiles(IsolatedGit git, string directory) : IDis
 
     /// <summary>Says which commit the directory has the files of.</summary>
     /// <exception cref="InvalidOperationException">The commit has a submodule.</exception>
-    internal async Task Load(string commit, CancellationToken ct)
+    public async Task Load(string commit, CancellationToken ct)
     {
         var files = _files with { Attributes = commit };
         await git.Read("Git could not read the commit", files, ["read-tree", commit], ct).ConfigureAwait(false);
@@ -35,11 +35,11 @@ internal sealed class IsolatedGitFiles(IsolatedGit git, string directory) : IDis
     /// <param name="tree">The commit or tree.</param>
     /// <param name="attributes">The commit whose attributes count.</param>
     /// <param name="ct">The token that cancels the operation.</param>
-    internal async Task Write(string tree, string attributes, CancellationToken ct) =>
+    public async Task Write(string tree, string attributes, CancellationToken ct) =>
         await git.Read("Git could not write the files", _files with { Attributes = attributes }, ["read-tree", "--reset", "-u", tree], ct).ConfigureAwait(false);
 
     /// <summary>Records the files as a tree, and puts back those that must not change.</summary>
-    internal async Task<(string Tree, IReadOnlyList<string> PutBack)> Record(string parent, Func<string, bool> canChange, CancellationToken ct)
+    public async Task<(string Tree, IReadOnlyList<string> PutBack)> Record(string parent, Func<string, bool> canChange, CancellationToken ct)
     {
         List<string> all = [];
         while (true)

@@ -6,28 +6,28 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeTechnitiumDhcp : FakeTechnitium
 {
     /// <summary>Gets or sets whether the scope exists.</summary>
-    internal bool Present { get; set; }
+    public bool Present { get; set; }
 
     /// <summary>Gets or sets whether the server reports the scope enabled.</summary>
-    internal bool Enabled { get; set; }
+    public bool Enabled { get; set; }
 
     /// <summary>Gets the owned scope fields keyed by their native name.</summary>
-    internal Dictionary<string, string> Fields { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Fields { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the reserved leases in the order they were added.</summary>
-    internal List<FakeTechnitiumLease> Leases { get; } = [];
+    public List<FakeTechnitiumLease> Leases { get; } = [];
 
     /// <summary>Gets or sets whether an add is acknowledged without taking effect.</summary>
-    internal bool IgnoreAdd { get; set; }
+    public bool IgnoreAdd { get; set; }
 
     /// <summary>Gets the native scope detail properties that are replaced by the given node, or removed when the node is <see langword="null"/>.</summary>
-    internal Dictionary<string, JsonNode?> Patches { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, JsonNode?> Patches { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets a body that replaces the scope detail's reserved lease list; null keeps the native list.</summary>
-    internal JsonNode? LeaseNode { get; set; }
+    public JsonNode? LeaseNode { get; set; }
 
     /// <summary>Puts the server in the state that <see cref="DhcpFixture.Declaration"/> declares, scope enabled and both reservations present.</summary>
-    internal void Converge()
+    public void Converge()
     {
         Present = true;
         Enabled = true;

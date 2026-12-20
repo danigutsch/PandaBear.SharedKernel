@@ -14,7 +14,7 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal sealed class SdkBootstrapScope : IDisposable
 {
     /// <summary>The SDK version that the fixture pins.</summary>
-    internal const string Version = "10.0.303";
+    public const string Version = "10.0.303";
 
     private const string ListedSdk = "10.0.303 [fixture]";
     private const string HostScript = "#!/bin/sh\nprintf '%s\\n' '" + ListedSdk + "'\n";
@@ -36,19 +36,19 @@ internal sealed class SdkBootstrapScope : IDisposable
     }
 
     /// <summary>Gets the runtime identifier that the script asks the release metadata for.</summary>
-    internal string Rid { get; }
+    public string Rid { get; }
 
     /// <summary>Gets the file extension of the archive that the platform uses.</summary>
-    internal string Extension { get; }
+    public string Extension { get; }
 
     /// <summary>Gets the path of the versioned directory under which the script installs by default.</summary>
-    internal static string DefaultParent => "bin/sharedkernel-dotnet/" + Version;
+    public static string DefaultParent => "bin/sharedkernel-dotnet/" + Version;
 
     /// <summary>Gets the workspace-relative directory in which the script installs by default.</summary>
-    internal string DefaultTarget => DefaultParent + "/" + Rid;
+    public string DefaultTarget => DefaultParent + "/" + Rid;
 
     /// <summary>Scaffolds the repository, writes the fixtures and builds the archive for the platform.</summary>
-    internal static async Task<SdkBootstrapScope> Create(bool powershell, PowerShellPlatform? platform = null)
+    public static async Task<SdkBootstrapScope> Create(bool powershell, PowerShellPlatform? platform = null)
     {
         var workspace = new TemporaryRepoConfigWorkspace();
         var scope = new SdkBootstrapScope(workspace, powershell, platform ?? (OperatingSystem.IsMacOS() ? PowerShellPlatform.MacOS : PowerShellPlatform.Linux));
@@ -59,31 +59,31 @@ internal sealed class SdkBootstrapScope : IDisposable
     }
 
     /// <summary>Returns the absolute path inside the workspace.</summary>
-    internal string PathFor(string path) => Path.Combine(_workspace.RootPath, path);
+    public string PathFor(string path) => Path.Combine(_workspace.RootPath, path);
 
     /// <summary>Reports whether the file exists in the workspace.</summary>
-    internal bool FileExists(string path) => _workspace.FileExists(path);
+    public bool FileExists(string path) => _workspace.FileExists(path);
 
     /// <summary>Reports whether the directory exists in the workspace.</summary>
-    internal bool DirectoryExists(string path) => Directory.Exists(PathFor(path));
+    public bool DirectoryExists(string path) => Directory.Exists(PathFor(path));
 
     /// <summary>Reads a workspace file.</summary>
-    internal string ReadFile(string path) => _workspace.ReadFile(path);
+    public string ReadFile(string path) => _workspace.ReadFile(path);
 
     /// <summary>Writes a workspace file.</summary>
-    internal void WriteFile(string path, string content) => _workspace.WriteFile(path, content);
+    public void WriteFile(string path, string content) => _workspace.WriteFile(path, content);
 
     /// <summary>Makes the fake <c>dotnet</c> on the path report the version as an installed SDK.</summary>
-    internal void SetInstalledVersion(string version) => _workspace.WriteFile("sdks.txt", $"{version} [{PathFor("install/sdk")}]\n");
+    public void SetInstalledVersion(string version) => _workspace.WriteFile("sdks.txt", $"{version} [{PathFor("install/sdk")}]\n");
 
     /// <summary>Writes alternate.json, which pins SDK 10.0.304.</summary>
-    internal void WriteAlternateGlobalJson() => _workspace.WriteFile("alternate.json", """{"sdk":{"version":"10.0.304","rollForward":"disable"}}""");
+    public void WriteAlternateGlobalJson() => _workspace.WriteFile("alternate.json", """{"sdk":{"version":"10.0.304","rollForward":"disable"}}""");
 
     /// <summary>Replaces the SDK archive with content that is not an archive.</summary>
-    internal void CorruptArchive() => _workspace.WriteFile(_archiveName, "not an SDK archive");
+    public void CorruptArchive() => _workspace.WriteFile(_archiveName, "not an SDK archive");
 
     /// <summary>Replaces the archive by one whose payload lacks the SDK directory, and republishes matching metadata.</summary>
-    internal void UseArchiveWithoutSdk()
+    public void UseArchiveWithoutSdk()
     {
         Directory.Delete(PathFor("payload/sdk"), recursive: true);
         WriteArchive();
@@ -91,7 +91,7 @@ internal sealed class SdkBootstrapScope : IDisposable
     }
 
     /// <summary>Adds a fake <c>cp</c> that rejects <c>--update</c> with an argument, as older coreutils do.</summary>
-    internal void UseCopyWithoutUpdateArgument() =>
+    public void UseCopyWithoutUpdateArgument() =>
         WriteExecutable("bin/cp", """
             #!/usr/bin/env bash
             if [[ "$1" == "--help" ]]; then
@@ -107,10 +107,10 @@ internal sealed class SdkBootstrapScope : IDisposable
             """);
 
     /// <summary>Adds a fake <c>cp</c> that succeeds without copying.</summary>
-    internal void UseCopyThatCopiesNothing() => WriteExecutable("bin/cp", "#!/bin/sh\nexit 0\n");
+    public void UseCopyThatCopiesNothing() => WriteExecutable("bin/cp", "#!/bin/sh\nexit 0\n");
 
     /// <summary>Writes the release metadata, optionally with another hash, archive URL, rid or without the SDK entry.</summary>
-    internal void WriteMetadata(string? hash = null, string? url = null, string? rid = null)
+    public void WriteMetadata(string? hash = null, string? url = null, string? rid = null)
     {
         var archiveHash = hash ?? Convert.ToHexString(SHA512.HashData(File.ReadAllBytes(PathFor(_archiveName))));
         var name = $"dotnet-sdk-{rid ?? Rid}.{Extension}";
@@ -145,7 +145,7 @@ internal sealed class SdkBootstrapScope : IDisposable
     }
 
     /// <summary>Runs the script with the fake tools first on the path and returns its process result.</summary>
-    internal async Task<TestProcessResult> Run(
+    public async Task<TestProcessResult> Run(
         CancellationToken ct,
         bool install = false,
         string? globalJson = null,
@@ -197,7 +197,7 @@ internal sealed class SdkBootstrapScope : IDisposable
     }
 
     /// <summary>Runs the shell script with the given arguments verbatim.</summary>
-    internal async Task<TestProcessResult> RunShell(CancellationToken ct, params string[] arguments) =>
+    public async Task<TestProcessResult> RunShell(CancellationToken ct, params string[] arguments) =>
         await TestProcess.Run("bash", _workspace.RootPath, [PathFor("scripts/bootstrap-dotnet.sh"), .. arguments], ct, Environment(failDownloads: false));
 
     /// <summary>Deletes the workspace.</summary>

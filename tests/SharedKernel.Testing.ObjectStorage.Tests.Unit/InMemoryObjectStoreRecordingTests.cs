@@ -112,7 +112,7 @@ public sealed class InMemoryObjectStoreRecordingTests
 
         // Act
         using var read = await store.OpenRead("media/a.jpg", ct);
-        Func<Task> missingRead = () => store.OpenRead("media/missing.jpg", ct).AsTask();
+        Func<Task> missingRead = async () => await store.OpenRead("media/missing.jpg", ct).AsTask();
         await missingRead.ShouldThrow<FileNotFoundException>();
         await store.Delete("media/a.jpg", ct);
         await store.Delete("media/missing.jpg", ct);

@@ -6,7 +6,7 @@ namespace SharedKernel.ServiceRecovery;
 internal static class RestoredSyncthingConfig
 {
     /// <summary>Returns the actual folder count after the expected device and every expected folder have been found.</summary>
-    internal static int? Count(byte[] config, string device, IReadOnlyList<string> folders)
+    public static int? Count(byte[] config, string device, IReadOnlyList<string> folders)
     {
         using var contents = new MemoryStream(config);
         using var reader = XmlReader.Create(contents, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = config.Length });

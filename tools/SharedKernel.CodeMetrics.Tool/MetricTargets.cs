@@ -6,7 +6,7 @@ namespace SharedKernel.CodeMetrics.Tool;
 internal static class MetricTargets
 {
     /// <summary>Writes every violation and returns the CI gate exit status.</summary>
-    internal static int Check(string reportPath, string targetPath, string outputPath, string? baselinePath = null)
+    public static int Check(string reportPath, string targetPath, string outputPath, string? baselinePath = null)
     {
         try
         {
@@ -97,7 +97,7 @@ internal static class MetricTargets
     /// <summary>Identifies the report scope and configured interval for one metric.</summary>
     private sealed record Limit(string Metric, bool Routine, decimal? Min, decimal? Max, int? MinMethods, bool StatefulOnly, string[] ExcludedPrefixes)
     {
-        internal static Limit Parse(JsonProperty entry)
+        public static Limit Parse(JsonProperty entry)
         {
             bool routine = IsRoutineMetric(entry.Name);
             var options = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
@@ -147,7 +147,7 @@ internal static class MetricTargets
 
         private bool IsExcluded(string file) => ExcludedPrefixes.Any(prefix => file.StartsWith(prefix, StringComparison.Ordinal));
 
-        internal IEnumerable<(JsonElement Row, string Symbol, string? Scope)> Measurements(JsonElement type)
+        public IEnumerable<(JsonElement Row, string Symbol, string? Scope)> Measurements(JsonElement type)
         {
             bool local = type.TryGetProperty("fileLocal", out var fileLocal)
                 ? fileLocal.GetBoolean()

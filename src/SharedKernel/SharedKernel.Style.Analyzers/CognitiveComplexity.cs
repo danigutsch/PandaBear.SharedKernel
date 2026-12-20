@@ -8,7 +8,7 @@ namespace SharedKernel.Style.Analyzers;
 internal static class CognitiveComplexity
 {
     /// <summary>Returns each contributing token and its nesting-weighted cost.</summary>
-    internal static ImmutableArray<(Location Location, int Cost)> Measure(BaseMethodDeclarationSyntax routine)
+    public static ImmutableArray<(Location Location, int Cost)> Measure(BaseMethodDeclarationSyntax routine)
     {
         var result = ImmutableArray.CreateBuilder<(Location, int)>();
         var body = (SyntaxNode?)routine.Body ?? routine.ExpressionBody;

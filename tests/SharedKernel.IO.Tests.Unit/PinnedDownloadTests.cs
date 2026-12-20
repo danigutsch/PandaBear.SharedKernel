@@ -35,7 +35,7 @@ public sealed class PinnedDownloadTests : IDisposable
     {
         // Arrange
         _downloads.Serve([1, 2, 3, 5]);
-        Func<Task> read = () => _downloads.Read(Asset, HashAlgorithmName.SHA256, SHA256.HashData([1, 2, 3, 4]), 4, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, SHA256.HashData([1, 2, 3, 4]), 4, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await read.ShouldThrow<InvalidDataException>();
@@ -50,7 +50,7 @@ public sealed class PinnedDownloadTests : IDisposable
         // Arrange
         byte[] body = [1, 2, 3, 4];
         _downloads.Serve(body);
-        Func<Task> read = () => _downloads.Read(Asset, HashAlgorithmName.SHA256, SHA256.HashData(body), 3, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, SHA256.HashData(body), 3, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await read.ShouldThrow<InvalidDataException>();
@@ -64,7 +64,7 @@ public sealed class PinnedDownloadTests : IDisposable
     {
         // Arrange
         _downloads.Fail(HttpStatusCode.NotFound);
-        Func<Task> read = () => _downloads.Read(Asset, HashAlgorithmName.SHA256, new byte[32], 4, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, new byte[32], 4, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await read.ShouldThrow<HttpRequestException>();
@@ -79,9 +79,9 @@ public sealed class PinnedDownloadTests : IDisposable
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> withoutClient = () => PinnedDownload.Read(null!, Asset, HashAlgorithmName.SHA256, new byte[32], 4, ct);
-        Func<Task> withoutUri = () => _downloads.Read(null!, HashAlgorithmName.SHA256, new byte[32], 4, ct);
-        Func<Task> negativeLimit = () => _downloads.Read(Asset, HashAlgorithmName.SHA256, new byte[32], -1, ct);
+        Func<Task> withoutClient = async () => await PinnedDownload.Read(null!, Asset, HashAlgorithmName.SHA256, new byte[32], 4, ct);
+        Func<Task> withoutUri = async () => await _downloads.Read(null!, HashAlgorithmName.SHA256, new byte[32], 4, ct);
+        Func<Task> negativeLimit = async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, new byte[32], -1, ct);
 
         // Act
         var client = await withoutClient.ShouldThrow<ArgumentNullException>();

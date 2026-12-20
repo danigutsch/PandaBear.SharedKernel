@@ -7,7 +7,7 @@ namespace SharedKernel.CI;
 internal static class PlaywrightInstallation
 {
     /// <summary>How long the whole installation may run before it is stopped.</summary>
-    internal static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(15);
 
     /// <summary>Finds <c>playwright.ps1</c> through the evaluated <c>OutputPath</c> of a project and runs its install command.</summary>
     /// <param name="root">The repository root, the working directory of both processes.</param>

@@ -11,7 +11,7 @@ internal sealed class HostCommandFixture : IDisposable
     private readonly string site;
 
     /// <summary>Stages public test data and a unique login identity reference for one invocation.</summary>
-    internal HostCommandFixture()
+    public HostCommandFixture()
     {
         var variable = "GUEST_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
         var key = Path.Join(directory.Path, "test-identity");
@@ -41,14 +41,14 @@ internal sealed class HostCommandFixture : IDisposable
     }
 
     /// <summary>Directory containing this isolated synthetic site.</summary>
-    internal string Root => directory.Path;
+    public string Root => directory.Path;
 
     /// <summary>Invokes the operator command and captures its diagnostics.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> Invoke(IProcessRunner controller, string verb, params string[] options) =>
+    public async Task<(int ExitCode, string Output, string Error)> Invoke(IProcessRunner controller, string verb, params string[] options) =>
         await InvokeGroup(controller, "host", verb, options);
 
     /// <summary>Invokes a service CLI operation against the synthetic managed host.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> InvokeServices(IProcessRunner controller, string verb, params string[] options) =>
+    public async Task<(int ExitCode, string Output, string Error)> InvokeServices(IProcessRunner controller, string verb, params string[] options) =>
         await InvokeGroup(controller, "services", verb, options);
 
     private async Task<(int ExitCode, string Output, string Error)> InvokeGroup(IProcessRunner controller, string group, string verb, string[] options)

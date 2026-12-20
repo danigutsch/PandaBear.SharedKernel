@@ -14,6 +14,6 @@ internal sealed record AdblockState(bool Enabled, string Type, IReadOnlyList<str
 {
     /// <summary>Reports whether no download cycle has ever loaded a block list on this server.</summary>
     /// <remarks>Technitium answers the minimum date until a cycle loads something, so an unparseable stamp is not evidence of a load.</remarks>
-    internal bool NeverDownloaded
+    public bool NeverDownloaded
         => !DateTimeOffset.TryParse(NextUpdate, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var stamp) || stamp.Year <= 1;
 }

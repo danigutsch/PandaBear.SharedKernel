@@ -9,13 +9,13 @@ internal static class FontAssertions
     /// <param name="result">The result.</param>
     /// <param name="message">The expected message.</param>
     /// <param name="field">The expected field.</param>
-    internal static void ShouldBeRejected(this Result<SanitizedFont> result, string message, string field = "file") =>
+    public static void ShouldBeRejected(this Result<SanitizedFont> result, string message, string field = "file") =>
         result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid).ShouldHaveValidationError(field, message);
 
     /// <summary>Asserts a success whose bytes are the input unchanged, or an invalid result with one of the sanitizer's messages.</summary>
     /// <param name="result">The result.</param>
     /// <param name="input">The input.</param>
-    internal static void ShouldBeSuccessOrRejected(this Result<SanitizedFont> result, ReadOnlySpan<byte> input)
+    public static void ShouldBeSuccessOrRejected(this Result<SanitizedFont> result, ReadOnlySpan<byte> input)
     {
         if (result.IsSuccess)
         {

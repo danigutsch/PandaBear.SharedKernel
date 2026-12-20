@@ -8,12 +8,12 @@ internal static class HeartbeatTransport
 {
     /// <summary>Creates the handler.</summary>
     /// <param name="address">The address to connect to whatever the origin's host resolves to, or <see langword="null"/>; the TLS name stays the origin's host.</param>
-    internal static HttpMessageHandler Open(IPAddress? address)
+    public static HttpMessageHandler Open(IPAddress? address)
     {
         var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(10) };
         if (address is not null)
         {
-            handler.ConnectCallback = (context, ct) => Connect(address, context.DnsEndPoint.Port, ct);
+            handler.ConnectCallback = async (context, ct) => await Connect(address, context.DnsEndPoint.Port, ct).ConfigureAwait(false);
         }
 
         return handler;
@@ -23,7 +23,7 @@ internal static class HeartbeatTransport
     /// <param name="address">The address to connect to.</param>
     /// <param name="port">The port the request names.</param>
     /// <param name="ct">Cancels the connection.</param>
-    internal static async ValueTask<Stream> Connect(IPAddress address, int port, CancellationToken ct)
+    public static async ValueTask<Stream> Connect(IPAddress address, int port, CancellationToken ct)
     {
         Socket? socket = null;
         try

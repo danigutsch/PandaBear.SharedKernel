@@ -13,7 +13,7 @@ internal sealed class PostgresTlsVerifier(PostgresTlsDeclaration declaration, Ti
     /// <param name="directory">The directory that holds <c>server.key</c> and <c>server.crt</c>.</param>
     /// <param name="report">Receives the verdicts.</param>
     /// <param name="ct">Cancels the reads.</param>
-    internal async Task Run(string directory, SmokeReport report, CancellationToken ct)
+    public async Task Run(string directory, SmokeReport report, CancellationToken ct)
     {
         var key = await Half(directory, PostgresTlsFiles.KeyName, report, ct).ConfigureAwait(false);
         try
@@ -37,7 +37,7 @@ internal sealed class PostgresTlsVerifier(PostgresTlsDeclaration declaration, Ti
     }
 
     /// <summary>Judges an identity that is held in memory and has not been written to a directory.</summary>
-    internal async Task Judge(byte[] key, byte[] certificate, SmokeReport report)
+    public async Task Judge(byte[] key, byte[] certificate, SmokeReport report)
     {
         using var parsed = Parse(certificate);
         if (parsed is null)

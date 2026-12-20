@@ -10,7 +10,7 @@ internal sealed record DrillQueries(string Fired, string Anything, string? Sent,
     /// <summary>Builds the questions. <c>max_over_time</c> rather than an instant read, because by the morning the alert has resolved and an instant query would answer about now.</summary>
     /// <param name="drill">The declaration.</param>
     /// <param name="window">The lookback, such as <c>12h</c>.</param>
-    internal static DrillQueries For(DrillDeclaration drill, string window) => new(
+    public static DrillQueries For(DrillDeclaration drill, string window) => new(
         $"max_over_time(ALERTS{{alertname=\"{drill.Alert}\",alertstate=\"firing\"}}[{window}])",
         $"count by (alertname, severity) (max_over_time(ALERTS{{alertstate=\"firing\"}}[{window}]))",
         drill.Integration is null ? null : $"sum(increase(alertmanager_notifications_total{{integration=\"{drill.Integration}\"}}[{window}]))",
@@ -18,6 +18,6 @@ internal sealed record DrillQueries(string Fired, string Anything, string? Sent,
 
     /// <summary>Checks a lookback such as <c>12h</c>, so that it can sit inside a query bracket.</summary>
     /// <param name="window">The text.</param>
-    internal static bool ValidWindow(string window)
+    public static bool ValidWindow(string window)
         => window.Length is >= 2 and <= 5 && window[^1] is 's' or 'm' or 'h' or 'd' or 'w' && window[0] is >= '1' and <= '9' && window[..^1].All(char.IsAsciiDigit);
 }

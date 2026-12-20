@@ -91,15 +91,15 @@ internal sealed class InMemoryMessagingControlScenario : IAsyncDisposable
     /// <param name="eventId">The envelope identifier.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The stored row.</returns>
-    public async Task<IntegrationEventOutboxMessage?> FindOutbox(string eventId, CancellationToken ct) => await Run(context =>
-        context.Set<IntegrationEventOutboxMessage>().AsNoTracking().SingleOrDefaultAsync(row => row.EventId == eventId, ct));
+    public async Task<IntegrationEventOutboxMessage?> FindOutbox(string eventId, CancellationToken ct) => await Run(async context =>
+        await context.Set<IntegrationEventOutboxMessage>().AsNoTracking().SingleOrDefaultAsync(row => row.EventId == eventId, ct));
 
     /// <summary>Counts the stored transport rows for one envelope identifier across consumers.</summary>
     /// <param name="eventId">The envelope identifier.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The number of rows.</returns>
-    public async Task<int> CountTransport(string eventId, CancellationToken ct) => await Run(context =>
-        context.Set<IntegrationEventTransportMessage>().CountAsync(row => row.EventId == eventId, ct));
+    public async Task<int> CountTransport(string eventId, CancellationToken ct) => await Run(async context =>
+        await context.Set<IntegrationEventTransportMessage>().CountAsync(row => row.EventId == eventId, ct));
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await provider.DisposeAsync();

@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class MetricsScrapeValidation
 {
     /// <summary>Validates one site's native discovery artifacts.</summary>
-    internal static void Validate(MetricsScrapeConfiguration scrape, string field, ValidationErrors errors)
+    public static void Validate(MetricsScrapeConfiguration scrape, string field, ValidationErrors errors)
     {
         if (!FileValid(scrape.Config))
         {

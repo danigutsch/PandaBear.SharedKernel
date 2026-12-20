@@ -167,7 +167,7 @@ public sealed class AptPackageReaderTests
         var reader = new AptPackageReader(ScriptedProcessRunner.Throwing(new OperationCanceledException()), DpkgQuery);
 
         // Act
-        Func<Task> act = () => reader.ListInstalled(TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await reader.ListInstalled(TestContext.Current.CancellationToken);
 
         // Assert
         await act.ShouldThrow<OperationCanceledException>();
@@ -187,7 +187,7 @@ public sealed class AptPackageReaderTests
     public async Task The_bounded_runner_rejects_a_relative_executable()
     {
         // Act
-        Func<Task> act = () => PackageToolProcess.Run("dpkg-query", [], TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await PackageToolProcess.Run("dpkg-query", [], TestContext.Current.CancellationToken);
 
         // Assert
         await act.ShouldThrow<ArgumentException>();

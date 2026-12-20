@@ -21,7 +21,7 @@ internal sealed class RedisTestServerSource : IAsyncDisposable
     /// Reads an environment variable; the process environment when it is <see langword="null"/>. Tests supply their own so that they never
     /// change a process-wide variable.
     /// </param>
-    internal RedisTestServerSource(Func<CancellationToken, Task<StartedRedisTestServer>> start, Func<string, string?>? readEnvironment = null)
+    public RedisTestServerSource(Func<CancellationToken, Task<StartedRedisTestServer>> start, Func<string, string?>? readEnvironment = null)
     {
         ArgumentNullException.ThrowIfNull(start);
         var read = readEnvironment ?? Environment.GetEnvironmentVariable;
@@ -33,7 +33,7 @@ internal sealed class RedisTestServerSource : IAsyncDisposable
     /// <param name="ct">Abandons only this caller's wait; it never cancels the shared start.</param>
     /// <returns>The connection string. A malformed variable and a failed start are cached: the failure reaches every later caller without another wait.</returns>
     /// <exception cref="InvalidOperationException">The variable is set but is no Redis connection string.</exception>
-    internal async Task<string> GetConnectionString(CancellationToken ct)
+    public async Task<string> GetConnectionString(CancellationToken ct)
     {
         if (await _borrowed.Get(ct).ConfigureAwait(false) is { } borrowed)
         {

@@ -691,7 +691,7 @@ internal static class RepoConfigToolApplication
     }
 
     /// <summary>Writes a heading and one line per issue to <paramref name="error"/>, with control characters escaped.</summary>
-    internal static void WriteIssues(TextWriter error, string heading, IReadOnlyCollection<VerificationIssue> issues)
+    public static void WriteIssues(TextWriter error, string heading, IReadOnlyCollection<VerificationIssue> issues)
     {
         error.WriteLine(heading);
         foreach (var issue in issues)

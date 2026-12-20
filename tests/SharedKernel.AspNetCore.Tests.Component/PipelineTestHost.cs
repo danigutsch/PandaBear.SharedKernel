@@ -16,18 +16,18 @@ internal sealed class PipelineTestHost : IAsyncDisposable
     }
 
     /// <summary>Gets a client for the host; it does not follow redirects.</summary>
-    internal HttpClient Client { get; }
+    public HttpClient Client { get; }
 
     /// <summary>Builds and starts a host.</summary>
     /// <param name="configure">Adds the middleware and endpoints under test.</param>
     /// <returns>The started host.</returns>
-    internal static async Task<PipelineTestHost> Start(Action<WebApplication> configure) => await Start(static _ => { }, configure);
+    public static async Task<PipelineTestHost> Start(Action<WebApplication> configure) => await Start(static _ => { }, configure);
 
     /// <summary>Builds and starts a host with services.</summary>
     /// <param name="services">Adds the services under test.</param>
     /// <param name="configure">Adds the middleware and endpoints under test.</param>
     /// <returns>The started host.</returns>
-    internal static async Task<PipelineTestHost> Start(Action<IServiceCollection> services, Action<WebApplication> configure)
+    public static async Task<PipelineTestHost> Start(Action<IServiceCollection> services, Action<WebApplication> configure)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -44,7 +44,7 @@ internal sealed class PipelineTestHost : IAsyncDisposable
     /// <param name="path">The path and query.</param>
     /// <param name="configure">Changes the request before it is sent.</param>
     /// <returns>The response.</returns>
-    internal async Task<HttpResponseMessage> Send(HttpMethod method, string path, Action<HttpRequestMessage>? configure = null)
+    public async Task<HttpResponseMessage> Send(HttpMethod method, string path, Action<HttpRequestMessage>? configure = null)
     {
         using var request = new HttpRequestMessage(method, path);
         configure?.Invoke(request);

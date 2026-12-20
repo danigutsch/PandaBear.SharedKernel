@@ -9,10 +9,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ForgejoRepositoryAudit(string Repository, int Audited, DateTimeOffset? Since, IReadOnlyDictionary<string, DateTimeOffset?> FirstReported, IReadOnlyList<ForgejoMergeOverride> Overrides)
 {
     /// <summary>Gets the overrides that no known override explains.</summary>
-    internal IEnumerable<ForgejoMergeOverride> Unexplained => Overrides.Where(static found => !found.Acknowledged);
+    public IEnumerable<ForgejoMergeOverride> Unexplained => Overrides.Where(static found => !found.Acknowledged);
 
     /// <summary>Writes one line per finding, with the dates that a suppressed merge rests on.</summary>
-    internal async Task Report(TextWriter output, CancellationToken ct)
+    public async Task Report(TextWriter output, CancellationToken ct)
     {
         foreach (var (context, first) in FirstReported)
         {

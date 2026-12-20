@@ -6,7 +6,7 @@ namespace SharedKernel.Npgsql.Tests;
 internal sealed class PostgreSqlTestArchiveProcessFixture(byte[] dump)
 {
     /// <summary>Gets the synthetic authentication value that diagnostics must not expose.</summary>
-    internal const string Secret = "fixture-native-password";
+    public const string Secret = "fixture-native-password";
 
     /// <summary>Gets the native commands constructed by the archive client in request order.</summary>
     public List<ProcessStartInfo> Commands { get; } = [];

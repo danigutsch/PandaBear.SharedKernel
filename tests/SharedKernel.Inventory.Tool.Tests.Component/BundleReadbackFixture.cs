@@ -10,13 +10,13 @@ internal sealed class BundleReadbackFixture : IDisposable
     private readonly TemporaryDirectory _directory = new();
 
     /// <summary>The private fixture archive.</summary>
-    internal string Archive => Path.Join(_directory.Path, "bundle.gz");
+    public string Archive => Path.Join(_directory.Path, "bundle.gz");
 
     /// <summary>The independent expected content.</summary>
-    internal string Manifest => Path.Join(_directory.Path, "manifest.json");
+    public string Manifest => Path.Join(_directory.Path, "manifest.json");
 
     /// <summary>Writes an archive with the specified ordered entries.</summary>
-    internal void Write(params (string Name, string Value)[] files)
+    public void Write(params (string Name, string Value)[] files)
     {
         using var output = File.Create(Archive);
         using var gzip = new GZipStream(output, CompressionLevel.Fastest);
@@ -30,7 +30,7 @@ internal sealed class BundleReadbackFixture : IDisposable
     }
 
     /// <summary>Runs a comparison with an optional structured report.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> Verify(string json, bool report = false)
+    public async Task<(int ExitCode, string Output, string Error)> Verify(string json, bool report = false)
     {
         await File.WriteAllTextAsync(Manifest, json, TestContext.Current.CancellationToken);
         string[] options = report ? ["--report-members"] : [];

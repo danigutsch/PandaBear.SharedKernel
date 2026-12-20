@@ -24,7 +24,7 @@ public sealed class FileSystemPublicationTests
         await cancellation.CancelAsync();
 
         // Assert
-        Func<Task> result = () => pending.WaitAsync(guard, ct);
+        Func<Task> result = async () => await pending.WaitAsync(guard, ct);
         await result.ShouldThrowAssignableTo<OperationCanceledException>();
         inventoryWhileWriting.ShouldBeEmpty();
         Directory.EnumerateFileSystemEntries(folder.Path).ShouldBeEmpty();

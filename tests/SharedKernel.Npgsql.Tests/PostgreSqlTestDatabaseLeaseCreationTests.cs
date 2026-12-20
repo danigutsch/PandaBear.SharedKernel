@@ -23,7 +23,7 @@ public sealed class PostgreSqlTestDatabaseLeaseCreationTests(PostgreSqlTestServe
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> create = () => PostgreSqlTestDatabaseLease.Create(
+        Func<Task> create = async () => await PostgreSqlTestDatabaseLease.Create(
             bootstrap.ConnectionString,
             databaseName,
             name =>
@@ -58,7 +58,7 @@ public sealed class PostgreSqlTestDatabaseLeaseCreationTests(PostgreSqlTestServe
         var unreachableServer = $"Host=127.0.0.1;Port={closedPort};Username=nobody;Timeout=5";
 
         // Act
-        Func<Task> create = () => PostgreSqlTestDatabaseLease.Create(unreachableServer, databaseName, droppedNames.Enqueue, ct);
+        Func<Task> create = async () => await PostgreSqlTestDatabaseLease.Create(unreachableServer, databaseName, droppedNames.Enqueue, ct);
         var exception = await create.ShouldThrow<AggregateException>();
 
         // Assert
@@ -78,7 +78,7 @@ public sealed class PostgreSqlTestDatabaseLeaseCreationTests(PostgreSqlTestServe
         var droppedNames = new ConcurrentQueue<string>();
 
         // Act
-        Func<Task> create = () => PostgreSqlTestDatabaseLease.Create(
+        Func<Task> create = async () => await PostgreSqlTestDatabaseLease.Create(
             invalidConnectionString,
             databaseName,
             droppedNames.Enqueue,

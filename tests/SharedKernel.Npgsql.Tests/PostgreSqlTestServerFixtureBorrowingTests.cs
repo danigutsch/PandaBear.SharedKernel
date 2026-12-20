@@ -107,7 +107,7 @@ public sealed class PostgreSqlTestServerFixtureBorrowingTests(PostgreSqlTestServ
         var lease = await borrower.CreateDatabase(ct);
         var databaseName = lease.DatabaseName;
         await PostgreSqlTestServerAdministration.SetTemplateFlag(server, databaseName, isTemplate: true, ct);
-        Func<Task> firstDisposal = () => borrower.DisposeAsync().AsTask();
+        Func<Task> firstDisposal = async () => await borrower.DisposeAsync().AsTask();
 
         // Act
         var failure = await firstDisposal.ShouldThrow<AggregateException>();
@@ -155,7 +155,7 @@ public sealed class PostgreSqlTestServerFixtureBorrowingTests(PostgreSqlTestServ
         await using var borrower = new RefusingServerFixture(FakeEnvironment.WithServer(server));
         using var cancelledCaller = CancellationTokenSource.CreateLinkedTokenSource(ct);
         await cancelledCaller.CancelAsync();
-        Func<Task> cancelledCreation = () => borrower.CreateDatabase(cancelledCaller.Token);
+        Func<Task> cancelledCreation = async () => await borrower.CreateDatabase(cancelledCaller.Token);
 
         // Act
         _ = await cancelledCreation.ShouldThrowAssignableTo<OperationCanceledException>();

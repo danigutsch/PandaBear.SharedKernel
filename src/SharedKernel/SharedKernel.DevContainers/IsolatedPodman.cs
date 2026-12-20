@@ -242,7 +242,7 @@ public static class IsolatedPodman
                 {
                     result = budget is null
                         ? await runner.Run(child, forward: null, cancellationToken).ConfigureAwait(false)
-                        : await budget.Run(child, runner, workspace.VerifyFiles, (arguments, ct) => RunBoundedQuery(privateHost, arguments, ct),
+                        : await budget.Run(child, runner, workspace.VerifyFiles, async (arguments, ct) => await RunBoundedQuery(privateHost, arguments, ct).ConfigureAwait(false),
                             error, cancellationToken).ConfigureAwait(false);
                 }
                 catch (TimeoutException)
@@ -349,7 +349,7 @@ public static class IsolatedPodman
 
             // The DNS check below counts a daemon that outlived its containers as stale, so a completed run ends its own first.
             if (quiescence is not null
-                && await quiescence.EndDnsServers(workspace.RunRoot, (name, pid, ct) => Signal(host, name, pid, ct), deadline.Token)
+                && await quiescence.EndDnsServers(workspace.RunRoot, async (name, pid, ct) => await Signal(host, name, pid, ct).ConfigureAwait(false), deadline.Token)
                     .ConfigureAwait(false) is { } dnsReport)
             {
                 await error.WriteLineAsync($"run-isolated-podman: {dnsReport}").ConfigureAwait(false);

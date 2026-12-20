@@ -8,12 +8,12 @@ namespace SharedKernel.Results.AspNet.Tests.Component;
 internal static class HttpResultTestSupport
 {
     /// <summary>A recognizable internal detail that must never be sent to a client.</summary>
-    internal const string Secret = "SECRET-sql-select-from-users-at-/srv/app";
+    public const string Secret = "SECRET-sql-select-from-users-at-/srv/app";
 
     /// <summary>Creates a server-side failure whose detail is <see cref="Secret"/>.</summary>
     /// <param name="status">The server-side status.</param>
     /// <returns>The failed result.</returns>
-    internal static Result FailureWithSecret(ResultStatus status) => status switch
+    public static Result FailureWithSecret(ResultStatus status) => status switch
     {
         ResultStatus.Error => Result.Error(Secret),
         ResultStatus.CriticalError => Result.CriticalError(Secret),
@@ -23,7 +23,7 @@ internal static class HttpResultTestSupport
     /// <summary>Creates a valued server-side failure whose detail is <see cref="Secret"/>.</summary>
     /// <param name="status">The server-side status.</param>
     /// <returns>The failed result.</returns>
-    internal static Result<int> ValuedFailureWithSecret(ResultStatus status) => status switch
+    public static Result<int> ValuedFailureWithSecret(ResultStatus status) => status switch
     {
         ResultStatus.Error => Result.Error<int>(Secret),
         ResultStatus.CriticalError => Result.CriticalError<int>(Secret),
@@ -34,7 +34,7 @@ internal static class HttpResultTestSupport
     /// <param name="http">The response.</param>
     /// <param name="expectedStatusCode">The expected status code.</param>
     /// <param name="expectedDetail">The expected fixed detail.</param>
-    internal static void AssertGenericProblem(IResult http, int expectedStatusCode, string expectedDetail)
+    public static void AssertGenericProblem(IResult http, int expectedStatusCode, string expectedDetail)
     {
         var problem = http.ShouldBeOfType<ProblemHttpResult>();
         problem.StatusCode.ShouldBe(expectedStatusCode);
@@ -46,7 +46,7 @@ internal static class HttpResultTestSupport
     /// <param name="context">The context of <see cref="VersionedResultTestSupport.NewContext"/>.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The parsed body.</returns>
-    internal static async Task<JsonDocument> ReadBody(HttpContext context, CancellationToken ct)
+    public static async Task<JsonDocument> ReadBody(HttpContext context, CancellationToken ct)
     {
         context.Response.Body.Position = 0;
         return await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: ct);

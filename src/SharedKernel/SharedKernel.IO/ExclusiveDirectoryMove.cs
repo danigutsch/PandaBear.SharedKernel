@@ -9,7 +9,7 @@ internal static partial class ExclusiveDirectoryMove
     /// <summary>Moves the completed tree, or returns false if another entry already occupies its destination.</summary>
     /// <exception cref="IOException">The filesystem refused the exclusive rename.</exception>
     /// <exception cref="PlatformNotSupportedException">The operating system has no supported exclusive rename implementation.</exception>
-    internal static bool TryMove(string source, string destination)
+    public static bool TryMove(string source, string destination)
     {
         var tree = new DirectoryInfo(source);
         if (!tree.Exists || tree.LinkTarget is not null)

@@ -11,7 +11,7 @@ internal static class HealthCacheApplication
     /// <param name="time">The clock of the host.</param>
     /// <param name="cache">The health cache duration, or <see langword="null"/> to leave the default.</param>
     /// <returns>The started application.</returns>
-    internal static async Task<WebApplication> Start(CountingHealthCheck check, ManualTimeProvider time, TimeSpan? cache) =>
+    public static async Task<WebApplication> Start(CountingHealthCheck check, ManualTimeProvider time, TimeSpan? cache) =>
         await DefaultsApplication.Start(
             "Production",
             options => options.HealthCacheDuration = cache ?? options.HealthCacheDuration,

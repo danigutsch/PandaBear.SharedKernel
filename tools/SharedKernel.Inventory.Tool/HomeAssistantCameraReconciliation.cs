@@ -10,7 +10,7 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
     /// <summary>Reads the existing entries to decide whether to act; an existing entry of the same title makes a rerun a no-op.</summary>
     /// <exception cref="InvalidDataException">A credential is missing or the appliance refused the camera.</exception>
     /// <exception cref="ReadbackMismatchException">The fresh readback does not show the entry.</exception>
-    internal async Task<int> Execute(string verb, CancellationToken ct)
+    public async Task<int> Execute(string verb, CancellationToken ct)
     {
         var camera = context.Site.Camera ?? throw new InvalidDataException("No camera is declared.");
         // Neither the application password nor the address is ever invented: absence stops the run before any request.

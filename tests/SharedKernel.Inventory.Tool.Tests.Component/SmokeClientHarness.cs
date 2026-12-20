@@ -10,7 +10,7 @@ internal sealed class SmokeClientHarness : IDisposable
 
     /// <summary>Initializes the harness with a synchronous responder.</summary>
     /// <param name="respond">Answers each request.</param>
-    internal SmokeClientHarness(Func<HttpRequestMessage, HttpResponseMessage> respond)
+    public SmokeClientHarness(Func<HttpRequestMessage, HttpResponseMessage> respond)
     {
         handler = new(respond);
         http = new(handler, false);
@@ -18,7 +18,7 @@ internal sealed class SmokeClientHarness : IDisposable
 
     /// <summary>Initializes the harness with an asynchronous responder.</summary>
     /// <param name="respond">Answers each request.</param>
-    internal SmokeClientHarness(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond)
+    public SmokeClientHarness(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond)
     {
         handler = new(respond);
         http = new(handler, false);
@@ -27,7 +27,7 @@ internal sealed class SmokeClientHarness : IDisposable
     /// <summary>Builds a client over the handler.</summary>
     /// <param name="deadline">The per-request deadline.</param>
     /// <param name="maxBytes">The largest body that is kept.</param>
-    internal SmokeClient Client(TimeSpan deadline, int maxBytes = 262_144) => new(http, deadline, "agent-one", maxBytes);
+    public SmokeClient Client(TimeSpan deadline, int maxBytes = 262_144) => new(http, deadline, "agent-one", maxBytes);
 
     /// <summary>Disposes the client and the handler.</summary>
     public void Dispose()

@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record AuthentikKind(string Key, string Name, string Path, IReadOnlyList<string> Fields)
 {
     /// <summary>Gets every kind that the audit lists.</summary>
-    internal static IReadOnlyList<AuthentikKind> All { get; } =
+    public static IReadOnlyList<AuthentikKind> All { get; } =
     [
         new("flow", "flow", "flows/instances/", ["slug"]),
         new("application", "application", "core/applications/", ["slug"]),

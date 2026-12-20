@@ -6,7 +6,7 @@ namespace SharedKernel.PlaywrightMcp;
 internal static class PlaywrightMcpContainerArguments
 {
     /// <summary>Digest-pinned Playwright MCP container image reference.</summary>
-    internal const string Image = "mcr.microsoft.com/playwright/mcp:v0.0.78@sha256:3d871c22ea2d4cca0966e2cfb1860e1cb03eb7353725a3d6cffd133296fb04eb";
+    public const string Image = "mcr.microsoft.com/playwright/mcp:v0.0.78@sha256:3d871c22ea2d4cca0966e2cfb1860e1cb03eb7353725a3d6cffd133296fb04eb";
 
     /// <summary>Creates the start information that shows the active Docker context.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <see langword="null"/>.</exception>

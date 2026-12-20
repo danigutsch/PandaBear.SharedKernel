@@ -80,7 +80,7 @@ internal sealed record BaselineConfiguration(
     }
 
     /// <summary>Reports whether a repository name is valid for scaffold rendering.</summary>
-    internal static bool IsValidRepositoryName(string name) =>
+    public static bool IsValidRepositoryName(string name) =>
         name.Length is > 0 and <= MaxNameLength && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_');
 
     private string? FindGitConfigError()

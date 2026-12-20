@@ -82,7 +82,7 @@ public sealed class DocumentLineageRejectionTests
 
         // Act
         var regenerated = await Generator(consumer).Regenerate(lineage, lineage.Revisions[0].Id, Context(minutes: 1), ct);
-        Func<Task> withoutSource = () => Generator(consumer).ReadCurrentOrigin(Guid.Empty, ct).AsTask();
+        Func<Task> withoutSource = async () => await Generator(consumer).ReadCurrentOrigin(Guid.Empty, ct).AsTask();
 
         // Assert
         await withoutSource.ShouldThrow<ArgumentException>();

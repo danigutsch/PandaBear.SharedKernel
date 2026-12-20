@@ -10,7 +10,7 @@ internal static class TemplateWhere
 {
     /// <summary>Tells whether the row that is the scope's own row satisfies the condition.</summary>
     /// <exception cref="FormatException">The condition is malformed.</exception>
-    internal static bool Holds(YamlValue condition, TemplateScope scope)
+    public static bool Holds(YamlValue condition, TemplateScope scope)
     {
         if (condition.Tag is not null || condition.Anchor is not null)
         {

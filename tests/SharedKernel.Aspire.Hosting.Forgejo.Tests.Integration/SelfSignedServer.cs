@@ -10,7 +10,7 @@ internal sealed class SelfSignedServer : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("forgejo-https-");
 
     /// <summary>Issues the certificate and writes its public half where Git can read it.</summary>
-    internal SelfSignedServer()
+    public SelfSignedServer()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256);
@@ -25,19 +25,19 @@ internal sealed class SelfSignedServer : IDisposable
     }
 
     /// <summary>Gets the certificate with its private key.</summary>
-    internal X509Certificate2 Certificate { get; }
+    public X509Certificate2 Certificate { get; }
 
     /// <summary>Gets the file holding the public certificate.</summary>
-    internal string AuthorityPath { get; }
+    public string AuthorityPath { get; }
 
     /// <summary>Gets a directory that is deleted with the certificate.</summary>
-    internal string WorkingDirectory => _directory.FullName;
+    public string WorkingDirectory => _directory.FullName;
 
     /// <summary>Creates a client that validates the server against the issued certificate.</summary>
-    internal HttpClient CreateClient(Uri address) => new(CreateHandler(), disposeHandler: true) { BaseAddress = address };
+    public HttpClient CreateClient(Uri address) => new(CreateHandler(), disposeHandler: true) { BaseAddress = address };
 
     /// <summary>Creates a handler that validates the server against the issued certificate.</summary>
-    internal HttpMessageHandler CreateHandler()
+    public HttpMessageHandler CreateHandler()
     {
         var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust, RevocationMode = X509RevocationMode.NoCheck };
         policy.CustomTrustStore.Add(Certificate);

@@ -15,65 +15,65 @@ internal sealed class FakeVaultwardenVault
     private string accountHash = string.Empty;
 
     /// <summary>Gets the JSON body of every request that had one, with the request line, in order.</summary>
-    internal List<(string Line, JsonNode Body)> Bodies { get; } = [];
+    public List<(string Line, JsonNode Body)> Bodies { get; } = [];
 
     /// <summary>Gets the scheme and authority of every request, without repeats.</summary>
-    internal HashSet<string> Origins { get; } = [];
+    public HashSet<string> Origins { get; } = [];
 
     /// <summary>Gets the device identifier of every sign-in.</summary>
-    internal List<string> DeviceIds { get; } = [];
+    public List<string> DeviceIds { get; } = [];
 
     /// <summary>Gets or sets the organization role that the profile reports: 0 owner, 1 administrator, 2 user, 3 manager, 4 custom.</summary>
-    internal int OrganizationRole { get; set; }
+    public int OrganizationRole { get; set; }
 
     /// <summary>Gets or sets the value of <c>permissions.editAnyCollection</c> that the profile reports, or <see langword="null"/> to report no permissions object.</summary>
-    internal JsonNode? EditAnyCollection { get; set; } = JsonValue.Create(true);
+    public JsonNode? EditAnyCollection { get; set; } = JsonValue.Create(true);
 
     /// <summary>Gets or sets a value indicating whether every sign-in is refused, whatever its hash.</summary>
-    internal bool RefuseAllSignIns { get; set; }
+    public bool RefuseAllSignIns { get; set; }
 
     /// <summary>Gets every request, as <c>METHOD path</c>.</summary>
-    internal List<string> Requests { get; } = [];
+    public List<string> Requests { get; } = [];
 
     /// <summary>Gets every request that changed server state.</summary>
-    internal List<string> Writes { get; } = [];
+    public List<string> Writes { get; } = [];
 
     /// <summary>Gets how many sign-ins the server refused.</summary>
-    internal int RefusedSignIns { get; private set; }
+    public int RefusedSignIns { get; private set; }
 
     /// <summary>Gets how many accounts the server registered.</summary>
-    internal int Registrations { get; private set; }
+    public int Registrations { get; private set; }
 
     /// <summary>Gets or sets whether registration is closed.</summary>
-    internal bool RegistrationClosed { get; set; }
+    public bool RegistrationClosed { get; set; }
 
     /// <summary>Gets or sets whether the server cannot hand out a verification token because it sends mail.</summary>
-    internal bool MailVerification { get; set; }
+    public bool MailVerification { get; set; }
 
     /// <summary>Gets or sets the key derivation answer that replaces the stored account's, or <see langword="null"/>.</summary>
-    internal JsonObject? PreloginOverride { get; set; }
+    public JsonObject? PreloginOverride { get; set; }
 
     /// <summary>Gets the stored account document, or <see langword="null"/> before registration.</summary>
-    internal JsonObject? Account => account;
+    public JsonObject? Account => account;
 
     /// <summary>Gets the organization id, or <see langword="null"/> when none exists.</summary>
-    internal string? OrganizationId => organizations.Count == 0 ? null : organizations[0].Id;
+    public string? OrganizationId => organizations.Count == 0 ? null : organizations[0].Id;
 
     /// <summary>Gets the first collection's id, or <see langword="null"/> when none exists.</summary>
-    internal string? CollectionId => collections.Count == 0 ? null : collections[0].Id;
+    public string? CollectionId => collections.Count == 0 ? null : collections[0].Id;
 
     /// <summary>Gets the first organization's wrapped key.</summary>
-    internal string? WrappedOrganizationKey => organizations.Count == 0 ? null : organizations[0].Key;
+    public string? WrappedOrganizationKey => organizations.Count == 0 ? null : organizations[0].Key;
 
     /// <summary>Gets the stored items.</summary>
-    internal IReadOnlyCollection<JsonObject> Ciphers => ciphers.Values;
+    public IReadOnlyCollection<JsonObject> Ciphers => ciphers.Values;
 
     /// <summary>Gets every collection's encrypted name.</summary>
-    internal IEnumerable<string> CollectionNames => collections.Select(static collection => collection.Name);
+    public IEnumerable<string> CollectionNames => collections.Select(static collection => collection.Name);
 
     /// <summary>Removes every item that the predicate selects.</summary>
     /// <param name="selected">Chooses the items to remove.</param>
-    internal void Remove(Func<JsonObject, bool> selected)
+    public void Remove(Func<JsonObject, bool> selected)
     {
         foreach (var id in ciphers.Where(pair => selected(pair.Value)).Select(static pair => pair.Key).ToList())
         {
@@ -83,14 +83,14 @@ internal sealed class FakeVaultwardenVault
 
     /// <summary>Stores an item that someone else put into the collection.</summary>
     /// <param name="document">The item as the server would hold it.</param>
-    internal void Put(JsonObject document) => ciphers[document["id"]!.GetValue<string>()] = document;
+    public void Put(JsonObject document) => ciphers[document["id"]!.GetValue<string>()] = document;
 
     /// <summary>Adds a second collection with the given encrypted name.</summary>
     /// <param name="encryptedName">The name, already encrypted.</param>
-    internal void AddCollection(string encryptedName) => collections.Add((Guid.NewGuid().ToString(), encryptedName, OrganizationId!));
+    public void AddCollection(string encryptedName) => collections.Add((Guid.NewGuid().ToString(), encryptedName, OrganizationId!));
 
     /// <summary>Answers one request.</summary>
-    internal async Task<HttpResponseMessage> Handle(HttpRequestMessage request, CancellationToken ct)
+    public async Task<HttpResponseMessage> Handle(HttpRequestMessage request, CancellationToken ct)
     {
         var path = request.RequestUri!.AbsolutePath.TrimStart('/');
         var line = request.Method + " " + path;

@@ -7,7 +7,7 @@ internal static class HomeAssistantCaller
 {
     /// <summary>Returns the refusal text, or <see langword="null"/> when the signed-in account is the declared one and has exactly the privilege the role requires.</summary>
     /// <exception cref="InvalidDataException">Home Assistant did not report a display name, an owner flag and an administrator flag.</exception>
-    internal static string? Refusal(JsonNode? user, HomeAssistantLogin declared, HomeAssistantRole role)
+    public static string? Refusal(JsonNode? user, HomeAssistantLogin declared, HomeAssistantRole role)
     {
         if (user is not JsonObject fields || fields["name"] is not JsonValue name || !name.TryGetValue<string>(out var actual)
             || fields["is_owner"] is not JsonValue owner || !owner.TryGetValue<bool>(out var isOwner)

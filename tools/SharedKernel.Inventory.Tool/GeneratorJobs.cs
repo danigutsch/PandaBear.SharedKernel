@@ -8,7 +8,7 @@ internal static class GeneratorJobs
     /// <summary>Builds the calendar and contacts profile of one person.</summary>
     /// <exception cref="FormatException">The declaration lacks a section, or the person is not declared in the group.</exception>
     /// <exception cref="IOException">An input file cannot be read.</exception>
-    internal static async Task<GeneratedFile> Dav(GeneratorSite site, string username, CancellationToken ct)
+    public static async Task<GeneratedFile> Dav(GeneratorSite site, string username, CancellationToken ct)
     {
         var dav = site.Dav ?? throw Missing("dav");
         var person = GeneratorPeople.Named(site.People, dav.Group, username);
@@ -19,7 +19,7 @@ internal static class GeneratorJobs
     /// <summary>Builds the bookmark-sync account import of one person.</summary>
     /// <exception cref="FormatException">The declaration lacks a section, or the person is not declared in the group.</exception>
     /// <exception cref="IOException">An input file cannot be read.</exception>
-    internal static async Task<GeneratedFile> Bookmarks(GeneratorSite site, string username, CancellationToken ct)
+    public static async Task<GeneratedFile> Bookmarks(GeneratorSite site, string username, CancellationToken ct)
     {
         var bookmarks = site.Bookmarks ?? throw Missing("bookmarks");
         var person = GeneratorPeople.Named(site.People, bookmarks.Group, username);
@@ -30,7 +30,7 @@ internal static class GeneratorJobs
     /// <summary>Builds the portal page.</summary>
     /// <exception cref="FormatException">The declaration lacks a section or the catalog is invalid.</exception>
     /// <exception cref="IOException">An input file cannot be read.</exception>
-    internal static async Task<GeneratedFile> Portal(GeneratorSite site, CancellationToken ct)
+    public static async Task<GeneratedFile> Portal(GeneratorSite site, CancellationToken ct)
     {
         var portal = site.Portal ?? throw Missing("portal");
         var domain = await Domain(site, ct).ConfigureAwait(false);
@@ -41,7 +41,7 @@ internal static class GeneratorJobs
     /// <summary>Builds the client matrix page.</summary>
     /// <exception cref="FormatException">The declaration lacks a section or the catalog breaks a rule.</exception>
     /// <exception cref="IOException">An input file cannot be read.</exception>
-    internal static async Task<GeneratedFile> Clients(GeneratorSite site, CancellationToken ct)
+    public static async Task<GeneratedFile> Clients(GeneratorSite site, CancellationToken ct)
     {
         var clients = site.Clients ?? throw Missing("clients");
         var catalog = await ClientCatalog.Read(site.Directory, clients, ct).ConfigureAwait(false);
@@ -54,7 +54,7 @@ internal static class GeneratorJobs
     /// <summary>Builds the machine-readable interface.</summary>
     /// <exception cref="FormatException">The declaration lacks a section or an input is invalid.</exception>
     /// <exception cref="IOException">An input file cannot be read.</exception>
-    internal static async Task<GeneratedFile> Interface(GeneratorSite site, CancellationToken ct)
+    public static async Task<GeneratedFile> Interface(GeneratorSite site, CancellationToken ct)
     {
         var declaration = site.Interface ?? throw Missing("interface");
         var domain = await Domain(site, ct).ConfigureAwait(false);

@@ -11,7 +11,7 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
     private static readonly HttpMethod MoveMethod = new("MOVE");
 
     /// <summary>Checks the status of an authenticated or anonymous depth-zero collection request.</summary>
-    internal async Task<bool> Probe(Uri collection, HttpStatusCode expected, CancellationToken ct)
+    public async Task<bool> Probe(Uri collection, HttpStatusCode expected, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(PropFind, collection);
         request.Headers.Add("Depth", "0");
@@ -20,7 +20,7 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
     }
 
     /// <summary>Creates a new resource without replacing an existing object.</summary>
-    internal async Task<HttpStatusCode> Create(Uri resource, byte[] bytes, CancellationToken ct)
+    public async Task<HttpStatusCode> Create(Uri resource, byte[] bytes, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, resource);
         request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
@@ -30,7 +30,7 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
     }
 
     /// <summary>Moves the staged resource over the independently reserved destination.</summary>
-    internal async Task<bool> Move(Uri staged, Uri target, CancellationToken ct)
+    public async Task<bool> Move(Uri staged, Uri target, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(MoveMethod, staged);
         request.Headers.Add("Destination", target.AbsoluteUri);
@@ -39,7 +39,7 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
     }
 
     /// <summary>Checks that a named resource is absent after cleanup.</summary>
-    internal async Task<bool> Delete(Uri resource, CancellationToken ct)
+    public async Task<bool> Delete(Uri resource, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Delete, resource);
         var (status, _) = await Send(request, null, ct).ConfigureAwait(false);
@@ -53,14 +53,14 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
     }
 
     /// <summary>Reads the resource up to the exact expected length, including after an ambiguous write.</summary>
-    internal async Task<(HttpStatusCode Status, bool Matches)> Read(Uri resource, byte[] expected, CancellationToken ct)
+    public async Task<(HttpStatusCode Status, bool Matches)> Read(Uri resource, byte[] expected, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, resource);
         return await Send(request, expected, ct).ConfigureAwait(false);
     }
 
     /// <summary>Recognizes native success responses to DAV writes.</summary>
-    internal static bool Written(HttpStatusCode status) => status is HttpStatusCode.OK or HttpStatusCode.Created or HttpStatusCode.NoContent;
+    public static bool Written(HttpStatusCode status) => status is HttpStatusCode.OK or HttpStatusCode.Created or HttpStatusCode.NoContent;
 
     private async Task<(HttpStatusCode Status, bool Matches)> Send(HttpRequestMessage request, byte[]? expected, CancellationToken ct)
     {

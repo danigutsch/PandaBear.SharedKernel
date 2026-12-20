@@ -36,7 +36,7 @@ internal static partial class AnalyzerRegressionGate
     /// </summary>
     /// <param name="baseline">The runtime description of the baseline.</param>
     /// <param name="current">The runtime description of this process, or of another baseline.</param>
-    internal static bool SameRuntimeRelease(string baseline, string current) =>
+    public static bool SameRuntimeRelease(string baseline, string current) =>
         RuntimeRelease().Match(baseline) is { Success: true } release
             ? RuntimeRelease().Match(current) is { Success: true } other
                 && release.Groups["release"].Value == other.Groups["release"].Value

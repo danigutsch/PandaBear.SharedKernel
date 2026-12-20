@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ForgejoRunnerQueue
 {
     /// <summary>Prints the unfinished jobs. Without <paramref name="refuseIfBusy"/> a queue is news and the exit code is 0; with it, any job makes the exit code 1.</summary>
-    internal static async Task<int> Run(TextWriter output, ForgejoRunnerApi api, bool refuseIfBusy, CancellationToken ct)
+    public static async Task<int> Run(TextWriter output, ForgejoRunnerApi api, bool refuseIfBusy, CancellationToken ct)
     {
         var jobs = await api.Jobs(ct).ConfigureAwait(false);
         if (jobs.Count == 0)

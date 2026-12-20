@@ -58,7 +58,7 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
         var checkpoint = new ProjectionCheckpoint(projectionName, 12);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(() => store.Save(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(async () => await store.Save(
             checkpoint,
             TestContext.Current.CancellationToken).AsTask()));
 
@@ -76,7 +76,7 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
         var checkpoint = new ProjectionCheckpoint("catalog-public-listing", -1);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>((Func<Task>)(() => store.Save(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>((Func<Task>)(async () => await store.Save(
             checkpoint,
             TestContext.Current.CancellationToken).AsTask()));
 

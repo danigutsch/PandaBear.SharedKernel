@@ -10,14 +10,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record HomeAssistantBackupTargetSite(string Name, string Server, string Path)
 {
     /// <summary>The kind of mount; an export restricted to this appliance needs no account and no password.</summary>
-    internal const string MountType = "nfs";
+    public const string MountType = "nfs";
 
     /// <summary>The usage that makes a mount a backup target instead of a folder that backs up nothing.</summary>
-    internal const string MountUsage = "backup";
+    public const string MountUsage = "backup";
 
     /// <summary>Reads the mount and requires a name, host and export that cannot be mistaken for another field.</summary>
     /// <exception cref="FormatException">The name, server or path is missing or unusable.</exception>
-    internal static HomeAssistantBackupTargetSite Read(YamlValue value)
+    public static HomeAssistantBackupTargetSite Read(YamlValue value)
     {
         var fields = Fields(value, "name", "server", "path");
         var target = new HomeAssistantBackupTargetSite(Text(fields["name"]), Text(fields["server"]), Text(fields["path"]));
@@ -27,7 +27,7 @@ internal sealed record HomeAssistantBackupTargetSite(string Name, string Server,
     }
 
     /// <summary>The fields that the mount must carry, in the spelling of the appliance; <c>path</c> is the NFS spelling and <c>share</c> is not.</summary>
-    internal IReadOnlyDictionary<string, string> Desired() => new Dictionary<string, string>(StringComparer.Ordinal)
+    public IReadOnlyDictionary<string, string> Desired() => new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["name"] = Name,
         ["type"] = MountType,

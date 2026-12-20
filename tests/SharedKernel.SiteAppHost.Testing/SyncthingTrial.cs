@@ -4,15 +4,15 @@ namespace SharedKernel.SiteAppHost.Testing;
 internal sealed class SyncthingTrial : IAsyncDisposable
 {
     /// <summary>Names the private handover from the CI service owner to the native test process.</summary>
-    internal const string ConnectionVariable = "SHAREDKERNEL_TESTING_SYNCTHING_CONNECTION";
+    public const string ConnectionVariable = "SHAREDKERNEL_TESTING_SYNCTHING_CONNECTION";
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("site-syncthing-");
     private readonly SyncthingRuntime _runtime = new("st-" + Guid.NewGuid().ToString("N"));
 
     /// <summary>Gets the service names under test.</summary>
-    internal static IReadOnlyList<string> Containers { get; } = ["amber-sync", "indigo-sync", "retained-sync"];
+    public static IReadOnlyList<string> Containers { get; } = ["amber-sync", "indigo-sync", "retained-sync"];
 
     /// <summary>Starts peers with independent identities and an incorrect initial pin on the first peer.</summary>
-    internal async Task<string> Prepare(CancellationToken ct)
+    public async Task<string> Prepare(CancellationToken ct)
     {
         await _runtime.Prepare(ct);
         var amber = await SyntheticSyncIdentity.Generate(_runtime, ct);

@@ -120,7 +120,7 @@ public static class PlaywrightAccessibilityExtensions
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedLanguage);
 
-        await Verify(page, null, check => DocumentLanguage(check, expectedLanguage)).ConfigureAwait(false);
+        await Verify(page, null, async check => await DocumentLanguage(check, expectedLanguage).ConfigureAwait(false)).ConfigureAwait(false);
     }
 
     /// <summary>Verifies the language of the document, the <c>lang</c> attribute of its root element.</summary>
@@ -135,7 +135,7 @@ public static class PlaywrightAccessibilityExtensions
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedLanguage);
 
-        await Verify(page, Required(userMessage), check => DocumentLanguage(check, expectedLanguage)).ConfigureAwait(false);
+        await Verify(page, Required(userMessage), async check => await DocumentLanguage(check, expectedLanguage).ConfigureAwait(false)).ConfigureAwait(false);
     }
 
     /// <summary>Verifies that the page does not scroll horizontally at its current viewport size.</summary>
@@ -165,7 +165,7 @@ public static class PlaywrightAccessibilityExtensions
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(containerSelector);
 
-        await Verify(page, null, check => FocusWithin(check, containerSelector)).ConfigureAwait(false);
+        await Verify(page, null, async check => await FocusWithin(check, containerSelector).ConfigureAwait(false)).ConfigureAwait(false);
     }
 
     /// <summary>Verifies that keyboard focus is on an element inside an element that matches a CSS selector, or on that element itself.</summary>
@@ -180,7 +180,7 @@ public static class PlaywrightAccessibilityExtensions
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(containerSelector);
 
-        await Verify(page, Required(userMessage), check => FocusWithin(check, containerSelector)).ConfigureAwait(false);
+        await Verify(page, Required(userMessage), async check => await FocusWithin(check, containerSelector).ConfigureAwait(false)).ConfigureAwait(false);
     }
 
     /// <summary>

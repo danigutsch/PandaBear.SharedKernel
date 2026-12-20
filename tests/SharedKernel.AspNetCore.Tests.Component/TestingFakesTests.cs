@@ -43,7 +43,7 @@ public sealed class TestingFakesTests
         var failure = new InvalidOperationException("cache down");
         var cache = new ThrowingDistributedCache(failure);
         Action sync = () => cache.Get("k");
-        Func<Task> async = () => cache.SetAsync("k", [1], new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
+        Func<Task> async = async () => await cache.SetAsync("k", [1], new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
 
         // Act, Assert
         sync.ShouldThrow<InvalidOperationException>().ShouldBeSameAs(failure);
@@ -118,7 +118,7 @@ public sealed class TestingFakesTests
 
         // Act
         await cache.SetAsync("k", [1], options, TestContext.Current.CancellationToken);
-        var firstRemove = () => cache.RemoveAsync("k", cancellation.Token);
+        var firstRemove = async () => await cache.RemoveAsync("k", cancellation.Token);
         var thrown = await firstRemove.ShouldThrow<InvalidOperationException>();
         thrown.ShouldBeSameAs(failure);
         await cache.RemoveAsync("k", TestContext.Current.CancellationToken);

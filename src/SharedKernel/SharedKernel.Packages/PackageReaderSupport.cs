@@ -58,7 +58,7 @@ internal static class PackageReaderSupport
     /// Describes a tool run from an absolute path without a shell, with redirected streams and an empty standard input, in
     /// the invariant locale, so the tool prints its tables and messages in English.
     /// </summary>
-    internal static ProcessStartInfo CreateStartInfo(string executable, IReadOnlyList<string> arguments)
+    public static ProcessStartInfo CreateStartInfo(string executable, IReadOnlyList<string> arguments)
     {
         ProcessStartInfo startInfo = new(executable)
         {

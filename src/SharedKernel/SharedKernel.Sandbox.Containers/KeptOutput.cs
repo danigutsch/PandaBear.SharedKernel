@@ -29,7 +29,7 @@ internal sealed class KeptOutput(int limit) : Stream
     }
 
     /// <summary>Returns the kept end as text. A character that was cut in half is left out.</summary>
-    internal SandboxText ToText()
+    public SandboxText ToText()
     {
         var start = 0;
         while (_isShortened && start < _count && (_kept[start] & 0xC0) == 0x80)

@@ -54,7 +54,7 @@ internal sealed class BrandingLogoSql
     }
 
     /// <summary>Inserts or reuses a logo and locks it until the transaction commits its references.</summary>
-    internal async Task InsertOrReuse(DbContext context, BrandingLogo logo, DateTimeOffset storedAt, CancellationToken ct)
+    public async Task InsertOrReuse(DbContext context, BrandingLogo logo, DateTimeOffset storedAt, CancellationToken ct)
     {
         var parameters = new object[] { logo.Sha256, logo.ContentType, logo.Content.ToArray(), storedAt };
         do
@@ -66,7 +66,7 @@ internal sealed class BrandingLogoSql
     }
 
     /// <summary>Deletes one batch of old logos that are referenced by neither current settings nor revision history.</summary>
-    internal async Task<int> Reclaim(DbContext context, DateTimeOffset cutoff, int batchSize, CancellationToken ct) =>
+    public async Task<int> Reclaim(DbContext context, DateTimeOffset cutoff, int batchSize, CancellationToken ct) =>
         await context.Database.ExecuteSqlRawAsync(deleteOrphans, [cutoff, batchSize], ct).ConfigureAwait(false);
 
     private static string Bind(string template, BrandingStoreOptions options) => template

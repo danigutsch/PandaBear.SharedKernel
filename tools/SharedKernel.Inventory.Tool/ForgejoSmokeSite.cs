@@ -13,7 +13,7 @@ internal sealed record ForgejoSmokeSite(Uri Server, ForgejoSmokeOidc? Oidc, Smok
 {
     /// <summary>Reads and validates the whole declaration before any credential is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
-    internal static async Task<ForgejoSmokeSite> Read(string path, CancellationToken ct)
+    public static async Task<ForgejoSmokeSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["server"], ["oidc", "breakGlass", "metricsRequireBearer", "storeProofs"], ct).ConfigureAwait(false);
         return new(SmokeDeclaration.Origin(root["server"]), root.TryGetValue("oidc", out var oidc) ? ReadOidc(oidc) : null,

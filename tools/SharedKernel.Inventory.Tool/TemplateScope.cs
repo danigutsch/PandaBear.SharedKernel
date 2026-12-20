@@ -7,7 +7,7 @@ internal sealed record TemplateScope(IReadOnlyDictionary<string, object?> Row, T
 {
     /// <summary>Finds a dotted path such as <c>owner.groups</c>: its first name in the nearest row that has it, the rest inside that value.</summary>
     /// <exception cref="FormatException">No row has the first name, or a later name is missing.</exception>
-    internal object? Lookup(string path)
+    public object? Lookup(string path)
     {
         var names = path.Split('.');
         for (var scope = this; scope is not null; scope = scope.Outer)

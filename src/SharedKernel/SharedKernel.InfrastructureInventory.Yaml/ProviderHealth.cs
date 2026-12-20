@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class ProviderHealth
 {
     /// <summary>Checks the readiness executable, arguments and timing before the guest starts it.</summary>
-    internal static bool Matches(JsonObject service, string[] arguments)
+    public static bool Matches(JsonObject service, string[] arguments)
         => service["healthcheck"] is JsonObject { Count: 5 } health
         && health["test"] is JsonArray command
         && command.Select(item => (string?)item).SequenceEqual(arguments, StringComparer.Ordinal)

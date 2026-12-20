@@ -8,7 +8,7 @@ internal static class LockAndLabelValidation
 {
     /// <summary>Validates the runtime identifier rules of the lock policy.</summary>
     /// <exception cref="InvalidOperationException">A rule is invalid.</exception>
-    internal static void ValidateLockRuntimeIdentifiers(IReadOnlyList<LockRuntimeIdentifierRule> rules)
+    public static void ValidateLockRuntimeIdentifiers(IReadOnlyList<LockRuntimeIdentifierRule> rules)
     {
         HashSet<string> seen = new(StringComparer.Ordinal);
         for (var index = 0; index < rules.Count; index++)
@@ -34,7 +34,7 @@ internal static class LockAndLabelValidation
 
     /// <summary>Validates the project paths that keep no lock file.</summary>
     /// <exception cref="InvalidOperationException">A project path is invalid or repeated.</exception>
-    internal static void ValidateLockExemptProjects(IReadOnlyList<string> projects)
+    public static void ValidateLockExemptProjects(IReadOnlyList<string> projects)
     {
         HashSet<string> seen = new(StringComparer.Ordinal);
         for (var index = 0; index < projects.Count; index++)
@@ -56,7 +56,7 @@ internal static class LockAndLabelValidation
     // GitHub limits label names to 50 and descriptions to 100 characters, and matches names ignoring case.
     /// <summary>Validates the repository labels, whose names GitHub matches without regard to case.</summary>
     /// <exception cref="InvalidOperationException">A label is invalid or repeated.</exception>
-    internal static void Validate(IReadOnlyList<RepositoryLabel> labels)
+    public static void Validate(IReadOnlyList<RepositoryLabel> labels)
     {
         if (labels.Count == 0)
         {

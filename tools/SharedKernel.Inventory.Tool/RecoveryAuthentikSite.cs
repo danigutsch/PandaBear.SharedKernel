@@ -16,7 +16,7 @@ internal sealed record RecoveryAuthentikSite(Uri Server, IPAddress? Address, str
 {
     /// <summary>Reads the section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or holds an invalid or unsafe value.</exception>
-    internal static RecoveryAuthentikSite Read(YamlValue node)
+    public static RecoveryAuthentikSite Read(YamlValue node)
     {
         var fields = Fields(node, ["server", "username", "passwordRef", "totpSecretRef", "application"], ["address", "forwardAuth"]);
         var application = Fields(fields["application"], "slug", "clientId", "clientSecretRef", "redirectUri");

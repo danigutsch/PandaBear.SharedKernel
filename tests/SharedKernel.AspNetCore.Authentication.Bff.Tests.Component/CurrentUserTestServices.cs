@@ -10,7 +10,7 @@ internal static class CurrentUserTestServices
     /// <summary>Builds token management services, optionally with the Blazor Server accessor and a settable circuit user.</summary>
     /// <param name="blazor">Whether to register the Blazor Server accessor.</param>
     /// <returns>The services.</returns>
-    internal static ServiceProvider Build(bool blazor)
+    public static ServiceProvider Build(bool blazor)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -30,7 +30,7 @@ internal static class CurrentUserTestServices
     /// <summary>An authenticated principal with a subject.</summary>
     /// <param name="subject">The subject.</param>
     /// <returns>The principal.</returns>
-    internal static ClaimsPrincipal Principal(string subject)
+    public static ClaimsPrincipal Principal(string subject)
     {
         return new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", subject)], "test"));
     }

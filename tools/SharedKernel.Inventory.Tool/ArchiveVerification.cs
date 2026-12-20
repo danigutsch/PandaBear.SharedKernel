@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ArchiveVerification(TextWriter output, TextWriter error)
 {
     /// <summary>Reads the site-owned roster and independently checks the enabled producers.</summary>
-    internal async Task<int> Run(VictoriaMetricsService service, string root, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken token)
+    public async Task<int> Run(VictoriaMetricsService service, string root, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken token)
     {
         if (service.ArchiveChecks.Count == 0)
         {

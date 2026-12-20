@@ -49,11 +49,11 @@ internal sealed class LayoutPage : IAsyncDisposable
         var body = await ComponentHtml.Render<TComponent>(parameters);
         var html = $"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Bands</title><style>{css}</style></head><body>{body}</body></html>";
         var page = await browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = new ViewportSize { Width = width, Height = 900 }, ColorScheme = ColorScheme.Light });
-        await page.RouteAsync("**/*", route => route.Request.Url == "http://site.test/"
+        await page.RouteAsync("**/*", async route => await (route.Request.Url == "http://site.test/"
             ? route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html; charset=utf-8", Body = html })
             : route.Request.Url.StartsWith("http://site.test/", StringComparison.Ordinal)
                 ? route.FulfillAsync(new RouteFulfillOptions { ContentType = "image/svg+xml", Body = route.Request.Url.EndsWith(GallerySample.TallPhoto, StringComparison.Ordinal) ? WhiteSvg(9, 16) : WhiteSvg(16, 9) })
-                : route.AbortAsync());
+                : route.AbortAsync()));
         await page.GotoAsync("http://site.test/");
         return new LayoutPage(page);
     }

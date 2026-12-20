@@ -13,7 +13,7 @@ internal static class VaultwardenOrganizations
     /// <param name="name">The organization name.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The answer is malformed or the organization's key does not open.</exception>
-    internal static async Task<VaultwardenOrganization?> Find(VaultwardenApi api, VaultwardenSession session, string name, CancellationToken ct)
+    public static async Task<VaultwardenOrganization?> Find(VaultwardenApi api, VaultwardenSession session, string name, CancellationToken ct)
     {
         var sync = await api.Send(HttpMethod.Get, "api/sync?excludeDomains=true", null, ct).ConfigureAwait(false) as JsonObject;
         session.UserId = sync?["profile"]?["id"]?.GetValue<string>() ?? throw new InvalidDataException("The server's profile holds no account id.");
@@ -56,7 +56,7 @@ internal static class VaultwardenOrganizations
     /// <param name="collection">The name of the first collection.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The answer is malformed.</exception>
-    internal static async Task<VaultwardenOrganization> Create(VaultwardenApi api, VaultwardenSession session, string email, string name, string collection, CancellationToken ct)
+    public static async Task<VaultwardenOrganization> Create(VaultwardenApi api, VaultwardenSession session, string email, string name, string collection, CancellationToken ct)
     {
         using var key = BitwardenKey.Generate();
         byte[]? privateKey = null;

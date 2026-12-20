@@ -16,7 +16,7 @@ internal static class StoreProofRunner
     /// <param name="deadline">The deadline of each request.</param>
     /// <param name="report">Receives the verdicts.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal static async Task Run(StoreProofs proofs, HttpMessageHandler transport, Func<string, string?> readSecret, TimeSpan deadline, SmokeReport report, CancellationToken ct)
+    public static async Task Run(StoreProofs proofs, HttpMessageHandler transport, Func<string, string?> readSecret, TimeSpan deadline, SmokeReport report, CancellationToken ct)
     {
         using var client = new HttpClient(transport, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         if (proofs.BearerRef is { } reference)

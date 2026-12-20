@@ -112,7 +112,7 @@ public sealed class ChatCompletionsTests
     {
         using var handler = TestProviders.Answer($$$"""{"choices":[{"message":{"tool_calls":[{"id":"call_1","function":{"name":"read_file","arguments":{{{arguments}}}}}]}}]}""");
 
-        var act = () => TestProviders.Custom(handler, ModelFormat.ChatCompletions).Ask(
+        var act = async () => await TestProviders.Custom(handler, ModelFormat.ChatCompletions).Ask(
             TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
         if (isRead)
@@ -197,7 +197,7 @@ public sealed class ChatCompletionsTests
     {
         using var handler = TestProviders.Answer(body);
 
-        var act = () => TestProviders.Custom(handler, ModelFormat.ChatCompletions).Ask(
+        var act = async () => await TestProviders.Custom(handler, ModelFormat.ChatCompletions).Ask(
             TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
         var exception = await act.ShouldThrow<ModelRequestException>();

@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class SnapshotCommandLine
 {
     /// <summary>Creates <c>snapshots plan</c> and <c>snapshots verify</c>.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var root = new Command("snapshots", "Compare the desired periodic snapshot tasks with the live ones and report only the tasks that truly differ.");
         root.Subcommands.Add(Verb("plan", "Print the plan as JSON and exit 0.", false));
@@ -18,7 +18,7 @@ internal static class SnapshotCommandLine
     {
         var input = new Option<string>("--input") { Required = true, Description = "JSON file with the lists 'desired' and 'live', or '-' for standard input." };
         var command = new Command(name, description) { input };
-        command.SetAction((parsed, ct) => SnapshotOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(input), verify, ct));
+        command.SetAction(async (parsed, ct) => await SnapshotOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(input), verify, ct).ConfigureAwait(false));
         return command;
     }
 }

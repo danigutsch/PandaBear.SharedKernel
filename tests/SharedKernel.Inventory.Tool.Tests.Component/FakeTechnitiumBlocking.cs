@@ -10,49 +10,49 @@ internal sealed class FakeTechnitiumBlocking : FakeTechnitium
     private int nodes;
 
     /// <summary>Gets or sets whether blocking is on.</summary>
-    internal bool Enabled { get; set; }
+    public bool Enabled { get; set; }
 
     /// <summary>Gets or sets the native blocking type.</summary>
-    internal string Type { get; set; } = "AnyAddress";
+    public string Type { get; set; } = "AnyAddress";
 
     /// <summary>Gets the configured block-list URLs.</summary>
-    internal List<string> Urls { get; } = [];
+    public List<string> Urls { get; } = [];
 
     /// <summary>Gets the configured bypass entries.</summary>
-    internal List<string> Bypass { get; } = [];
+    public List<string> Bypass { get; } = [];
 
     /// <summary>Gets the entries of the allowed zone.</summary>
-    internal SortedSet<string> Allowed { get; } = new(StringComparer.Ordinal);
+    public SortedSet<string> Allowed { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the entries of the blocked zone.</summary>
-    internal SortedSet<string> Blocked { get; } = new(StringComparer.Ordinal);
+    public SortedSet<string> Blocked { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets the number of domains in memory.</summary>
-    internal int Zones { get; set; }
+    public int Zones { get; set; }
 
     /// <summary>Gets or sets the next scheduled update stamp; null omits the field.</summary>
-    internal string? NextUpdate { get; set; }
+    public string? NextUpdate { get; set; }
 
     /// <summary>Gets or sets the domain count a completed download loads.</summary>
-    internal int DownloadYields { get; set; } = 5;
+    public int DownloadYields { get; set; } = 5;
 
     /// <summary>Gets or sets the number of statistics reads a download needs before its domains are loaded.</summary>
-    internal int DownloadPolls { get; set; }
+    public int DownloadPolls { get; set; }
 
     /// <summary>Gets or sets whether a settings update is acknowledged without taking effect.</summary>
-    internal bool IgnoreSettings { get; set; }
+    public bool IgnoreSettings { get; set; }
 
     /// <summary>Gets the names that the block lists contain.</summary>
-    internal HashSet<string> Listed { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> Listed { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets whether every zone listing answers a new deeper node, so that a walk never ends.</summary>
-    internal bool Endless { get; set; }
+    public bool Endless { get; set; }
 
     /// <summary>Gets the names that fail to resolve at all.</summary>
-    internal HashSet<string> Missing { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> Missing { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Applies the state of a server that completed a download of a loaded list.</summary>
-    internal void Loaded(int zones = 5)
+    public void Loaded(int zones = 5)
     {
         Zones = zones;
         NextUpdate = "2030-01-02T00:00:00Z";

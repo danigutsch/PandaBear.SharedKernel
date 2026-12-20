@@ -4,13 +4,13 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class SecretsDocDeclarations
 {
     /// <summary>The begin marker line.</summary>
-    internal const string Begin = "<!-- BEGIN GENERATED registry (example) -->";
+    public const string Begin = "<!-- BEGIN GENERATED registry (example) -->";
 
     /// <summary>The end marker line.</summary>
-    internal const string End = "<!-- END GENERATED registry -->";
+    public const string End = "<!-- END GENERATED registry -->";
 
     /// <summary>The declaration: two tables, whose paper rules differ, with flags and counts.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         document:
           registry: registry.yml
@@ -112,7 +112,7 @@ internal static class SecretsDocDeclarations
         """;
 
     /// <summary>The registry.</summary>
-    internal const string Registry = """
+    public const string Registry = """
         stored:
           - key: db_password
             file: apps.sops.yml
@@ -145,11 +145,11 @@ internal static class SecretsDocDeclarations
     /// <param name="settings">Extra document keys, each on a line indented by two spaces.</param>
     /// <param name="begin">The begin marker line, as the YAML text of the value.</param>
     /// <param name="table">The keys of the one table after its list, each on a line indented by six spaces.</param>
-    internal static string Small(string settings, string table, string begin = "BEGIN")
+    public static string Small(string settings, string table, string begin = "BEGIN")
         => $"version: 1\ndocument:\n  registry: registry.yml\n  target: docs/runbook.md\n  begin: {begin}\n  end: END\n{settings}  tables:\n    - list: items\n{table}";
 
     /// <summary>Creates a site with a registry and a runbook. An empty runbook is a stale block between the markers.</summary>
-    internal static SecretsFixture Site(string runbook = "", string registry = Registry)
+    public static SecretsFixture Site(string runbook = "", string registry = Registry)
     {
         var fixture = new SecretsFixture();
         fixture.Write("registry.yml", registry);
@@ -158,10 +158,10 @@ internal static class SecretsDocDeclarations
     }
 
     /// <summary>A runbook around a stale block.</summary>
-    internal static string Runbook(string block = "stale line") => $"# Runbook\n\nBefore.\n\n{Begin}\n{block}\n{End}\n\nAfter.\n";
+    public static string Runbook(string block = "stale line") => $"# Runbook\n\nBefore.\n\n{Begin}\n{block}\n{End}\n\nAfter.\n";
 
     /// <summary>The block that the declaration renders from the registry, including both markers.</summary>
-    internal const string Rendered = """
+    public const string Rendered = """
         <!-- BEGIN GENERATED registry (example) -->
 
         _Rendered from the registry; edit the registry, never this section._

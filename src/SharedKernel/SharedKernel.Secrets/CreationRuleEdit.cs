@@ -12,7 +12,7 @@ internal static class CreationRuleEdit
 
     /// <summary>Reads the current policy and saves a validated replacement confirmed by the caller.</summary>
     /// <exception cref="ArgumentNullException">The review callback is null.</exception>
-    internal static async Task<Result> Run(string root, Func<string, string?> review, CancellationToken cancellationToken)
+    public static async Task<Result> Run(string root, Func<string, string?> review, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(review);
         cancellationToken.ThrowIfCancellationRequested();

@@ -10,25 +10,25 @@ namespace SharedKernel.ServiceRecovery.Testing;
 internal sealed class RecoveryTestSite(string folder, string id, string project, int port)
 {
     /// <summary>Gets the generated site YAML.</summary>
-    internal string Site => Path.Join(folder, "site.yaml");
+    public string Site => Path.Join(folder, "site.yaml");
     /// <summary>Gets the published Compose artifact.</summary>
-    internal string Compose => Path.Join(folder, "deployment", "docker-compose.yaml");
+    public string Compose => Path.Join(folder, "deployment", "docker-compose.yaml");
     /// <summary>Gets the stable native project name.</summary>
-    internal string Project { get; } = project;
+    public string Project { get; } = project;
     /// <summary>Gets the selected host name.</summary>
-    internal string Id { get; } = id;
+    public string Id { get; } = id;
     /// <summary>Gets the Forgejo service name.</summary>
-    internal string Forge => Id + "-forge";
+    public string Forge => Id + "-forge";
     /// <summary>Gets the database service name.</summary>
-    internal string Database => Id + "-db";
+    public string Database => Id + "-db";
     /// <summary>Gets the actual loopback Forgejo endpoint.</summary>
-    internal Uri Endpoint { get; } = new("http://127.0.0.1:" + port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    public Uri Endpoint { get; } = new("http://127.0.0.1:" + port.ToString(System.Globalization.CultureInfo.InvariantCulture));
     private readonly string _password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     private readonly string _docker = PathExecutableResolver.Default.Resolve("docker");
     private readonly SystemToolRunner _runner = new(TimeSpan.FromMinutes(4));
 
     /// <summary>Allocates unique native project and port identities and publishes the selected site with the real AppHost.</summary>
-    internal static async Task<RecoveryTestSite> Publish(string parent, string name, string recipient, CancellationToken ct)
+    public static async Task<RecoveryTestSite> Publish(string parent, string name, string recipient, CancellationToken ct)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -70,7 +70,7 @@ internal sealed class RecoveryTestSite(string folder, string id, string project,
     }
 
     /// <summary>Creates empty bind directories, applies the native Forgejo ownership and starts the source or a stopped restore target.</summary>
-    internal async Task Start(bool source, CancellationToken ct)
+    public async Task Start(bool source, CancellationToken ct)
     {
         Directory.CreateDirectory(Path.Join(folder, "forge", "data"));
         Directory.CreateDirectory(Path.Join(folder, "forge", "config"));
@@ -90,7 +90,7 @@ internal sealed class RecoveryTestSite(string folder, string id, string project,
     }
 
     /// <summary>Stops and removes only this project's disposable containers and native test directories.</summary>
-    internal async Task Stop(CancellationToken ct)
+    public async Task Stop(CancellationToken ct)
     {
         foreach (var service in new[] { Forge, Database })
         {
@@ -120,7 +120,7 @@ internal sealed class RecoveryTestSite(string folder, string id, string project,
     }
 
     /// <summary>Runs a command against this stable Compose project.</summary>
-    internal async Task<string> ComposeCommand(CancellationToken ct, params string[] args) =>
+    public async Task<string> ComposeCommand(CancellationToken ct, params string[] args) =>
         await Run(ct, ["compose", "--project-name", Project, "--file", Compose, .. args]);
 
     private async Task<string> ForgeImage(CancellationToken ct)

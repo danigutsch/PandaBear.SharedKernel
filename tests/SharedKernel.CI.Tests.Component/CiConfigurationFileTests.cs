@@ -190,7 +190,7 @@ public sealed class CiConfigurationFileTests : IDisposable
         scope.WriteFile(".config/sharedkernel-ci.json", RepositoryTestScope.DefaultConfiguration.Replace(Library, slice, StringComparison.Ordinal));
 
         // Act
-        Func<Task> read = () => CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
         var exception = await read.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -317,7 +317,7 @@ public sealed class CiConfigurationFileTests : IDisposable
         scope.WriteFile(".config/sharedkernel-ci.json", content);
 
         // Act
-        Func<Task> read = () => CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
         var exception = await read.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -331,7 +331,7 @@ public sealed class CiConfigurationFileTests : IDisposable
         File.Delete(Path.Combine(scope.Root, ".config", "sharedkernel-ci.json"));
 
         // Act
-        Func<Task> read = () => CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
         var exception = await read.ShouldThrow<InvalidOperationException>();
 
         // Assert

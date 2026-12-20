@@ -8,5 +8,5 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record EndpointCertificateTarget(string Host, int Port, string Name, EndpointRenewerLog? RenewerLog)
 {
     /// <summary>Gets the endpoint as printed in a verdict.</summary>
-    internal string Label => $"{Host}:{EndpointDeclaration.Number(Port)} ({Name})";
+    public string Label => $"{Host}:{EndpointDeclaration.Number(Port)} ({Name})";
 }

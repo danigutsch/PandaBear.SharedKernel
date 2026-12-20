@@ -8,9 +8,9 @@ internal static class OpenCloudSiteFile
 {
     /// <summary>Reads a trimmed scalar that satisfies <paramref name="accept"/>.</summary>
     /// <exception cref="FormatException">The value is not a usable scalar or is refused by the check.</exception>
-    internal static string Scalar(YamlValue value, Func<string, bool> accept)
+    public static string Scalar(YamlValue value, Func<string, bool> accept)
         => Text(value) is var text && text == text.Trim() && accept(text) ? text : throw Invalid();
 
     /// <summary>Creates the single failure for every malformed OpenCloud declaration.</summary>
-    internal static FormatException Invalid() => new("Invalid OpenCloud declaration.");
+    public static FormatException Invalid() => new("Invalid OpenCloud declaration.");
 }

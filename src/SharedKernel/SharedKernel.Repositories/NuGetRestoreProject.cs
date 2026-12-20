@@ -7,5 +7,5 @@ namespace SharedKernel.Repositories;
 internal sealed record NuGetRestoreProject(bool LockExempt, NuGetRestoreGraph? Graph, string? Unavailable)
 {
     /// <summary>The effective SDK settings for audit candidate discovery, when present.</summary>
-    internal NuGetVersionSources? Sources { get; init; }
+    public NuGetVersionSources? Sources { get; init; }
 }

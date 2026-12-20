@@ -99,7 +99,7 @@ public sealed class NativeIdentityReaderTests
         relative.ShouldThrow<ArgumentException>();
         absent.ShouldThrow<ArgumentNullException>();
         noPath.ShouldThrow<ArgumentNullException>();
-        Func<Task> read = () => reader.Read("AGE-SECRET-KEY-1EXAMPLE"u8.ToArray(), cancelled.Token);
+        Func<Task> read = async () => await reader.Read("AGE-SECRET-KEY-1EXAMPLE"u8.ToArray(), cancelled.Token);
         await read.ShouldThrow<OperationCanceledException>();
         runner.Requests.ShouldBeEmpty();
     }

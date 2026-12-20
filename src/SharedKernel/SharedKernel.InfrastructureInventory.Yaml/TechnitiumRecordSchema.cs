@@ -9,7 +9,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class TechnitiumRecordSchema
 {
     /// <summary>Validates an entire desired declaration before producing the primary zones it owns.</summary>
-    internal static IReadOnlyList<PrimaryDnsZone> Read(JsonNode rootNode)
+    public static IReadOnlyList<PrimaryDnsZone> Read(JsonNode rootNode)
     {
         var document = Mapping(rootNode, "technitium_dns");
         var root = Mapping(document["technitium_dns"], "default_record_ttl", "zones");

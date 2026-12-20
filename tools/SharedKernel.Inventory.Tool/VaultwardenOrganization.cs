@@ -10,7 +10,7 @@ internal sealed class VaultwardenOrganization
     /// <param name="keyBytes">The organization's 64 key bytes.</param>
     /// <param name="role">The account's role in the organization, when the server reports one.</param>
     /// <param name="editAnyCollection">Whether the server reports the right to edit any collection.</param>
-    internal VaultwardenOrganization(string id, ReadOnlySpan<byte> keyBytes, int? role = null, bool editAnyCollection = false)
+    public VaultwardenOrganization(string id, ReadOnlySpan<byte> keyBytes, int? role = null, bool editAnyCollection = false)
     {
         Id = id;
         Role = role;
@@ -19,19 +19,19 @@ internal sealed class VaultwardenOrganization
     }
 
     /// <summary>Gets the account's role as the server reports it (0 owner, 1 administrator, 2 user, 3 manager, 4 custom, which Vaultwarden also uses to show a manager), or <see langword="null"/> when it reports none.</summary>
-    internal int? Role { get; }
+    public int? Role { get; }
 
     /// <summary>Gets a value indicating whether the server reports that the account may edit any collection.</summary>
-    internal bool EditAnyCollection { get; }
+    public bool EditAnyCollection { get; }
 
     /// <summary>Gets the organization id.</summary>
-    internal string Id { get; }
+    public string Id { get; }
 
     /// <summary>Gets the organization's symmetric key.</summary>
-    internal BitwardenKey Key { get; }
+    public BitwardenKey Key { get; }
 
     /// <summary>Overwrites the key.</summary>
-    internal void Wipe() => VaultwardenWipe.Release(Key);
+    public void Wipe() => VaultwardenWipe.Release(Key);
 
     /// <inheritdoc />
     public override string ToString() => "Vaultwarden organization";

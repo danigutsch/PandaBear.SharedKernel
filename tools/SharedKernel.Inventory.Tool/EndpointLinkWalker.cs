@@ -9,7 +9,7 @@ internal sealed class EndpointLinkWalker(SmokeClient client, EndpointLinkSection
     /// <summary>Judges one link.</summary>
     /// <param name="link">The link.</param>
     /// <param name="ct">Cancels the requests.</param>
-    internal async Task<SmokeVerdict> Judge(EndpointLink link, CancellationToken ct)
+    public async Task<SmokeVerdict> Judge(EndpointLink link, CancellationToken ct)
     {
         if (EndpointLinkHost.Outside(link.Url, section.Domain) is { } declared)
         {

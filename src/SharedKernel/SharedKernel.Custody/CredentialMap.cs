@@ -21,7 +21,7 @@ internal sealed record CredentialMap(IReadOnlyDictionary<string, CredentialSourc
     /// <exception cref="FormatException">The document is oversized, incomplete, ambiguous or holds an unknown or invalid value.</exception>
     /// <exception cref="IOException">The document cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The document cannot be opened.</exception>
-    internal static async Task<CredentialMap> Read(string path, CancellationToken ct)
+    public static async Task<CredentialMap> Read(string path, CancellationToken ct)
     {
         var text = await ConfigurationTextFile.Read(path, "The credentials document", MaxBytes, ct).ConfigureAwait(false);
         var root = DeclarationRoot.Read(YamlDocument.Read(text), [], ["credentials", "policy"]);

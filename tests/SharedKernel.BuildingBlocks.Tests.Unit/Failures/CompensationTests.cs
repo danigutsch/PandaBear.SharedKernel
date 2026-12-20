@@ -13,7 +13,7 @@ public sealed class CompensationTests
         var compensated = false;
 
         // Act
-        var action = () => Compensation.CompleteOrCompensate(
+        var action = async () => await Compensation.CompleteOrCompensate(
             ct => throw new InvalidOperationException("operation failed"),
             ct =>
             {
@@ -56,7 +56,7 @@ public sealed class CompensationTests
         var operationException = new InvalidOperationException("operation failed");
 
         // Act
-        var action = () => Compensation.CompleteOrCompensate(
+        var action = async () => await Compensation.CompleteOrCompensate(
             ct => throw operationException,
             ct => throw new TimeoutException("compensation failed"),
             TestContext.Current.CancellationToken).AsTask();
@@ -75,7 +75,7 @@ public sealed class CompensationTests
         var operationException = new InvalidOperationException("operation failed");
 
         // Act
-        var action = () => Compensation.CompleteOrCompensate(
+        var action = async () => await Compensation.CompleteOrCompensate(
             async ct =>
             {
                 await cancellation.CancelAsync().ConfigureAwait(false);
@@ -99,7 +99,7 @@ public sealed class CompensationTests
         var compensated = false;
 
         // Act
-        var action = () => Compensation.CompleteOrCompensate(
+        var action = async () => await Compensation.CompleteOrCompensate(
             ct => throw new OperationCanceledException(ct),
             ct =>
             {

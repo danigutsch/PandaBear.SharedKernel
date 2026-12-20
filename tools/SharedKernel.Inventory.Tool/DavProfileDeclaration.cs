@@ -13,7 +13,7 @@ internal sealed record DavProfileDeclaration(string Group, string Namespace, str
 {
     /// <summary>Reads the <c>dav</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, has an unknown field (a password included) or holds an invalid value.</exception>
-    internal static DavProfileDeclaration Read(YamlValue node)
+    public static DavProfileDeclaration Read(YamlValue node)
     {
         var fields = GeneratorMapping.Read(node, "dav", ["group", "namespace", "hostLabel", "organization", "description", "outputDirectory"], []);
         return new(GeneratorValues.Line(fields["group"], "dav.group"), GeneratorValues.Domain(GeneratorValues.Line(fields["namespace"], "dav.namespace")),

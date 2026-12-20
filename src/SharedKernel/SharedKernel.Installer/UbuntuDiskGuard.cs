@@ -24,7 +24,7 @@ internal static class UbuntuDiskGuard
         """;
 
     /// <summary>Inserts the first command without reserializing the site's YAML values or comments.</summary>
-    internal static Result<string> Insert(string seed, string serial)
+    public static Result<string> Insert(string seed, string serial)
     {
         try
         {

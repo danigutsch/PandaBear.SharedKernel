@@ -48,8 +48,8 @@ public sealed class BrowserReviewSessionTests
         stop.CancelAfter(TimeSpan.FromSeconds(15));
         bool seen = false;
 
-        Func<Task> review = () => BrowserSession.Drive(
-            () => BrowserEdit.Rules(repository, stop.Token),
+        Func<Task> review = async () => await BrowserSession.Drive(
+            async () => await BrowserEdit.Rules(repository, stop.Token),
             app =>
             {
                 if (app.TopRunnable is SecretTextWindow && !seen)
@@ -78,8 +78,8 @@ public sealed class BrowserReviewSessionTests
         var prior = await File.ReadAllBytesAsync(path, stop.Token);
         bool opened = false;
 
-        Func<Task> review = () => BrowserSession.Drive(
-            () => AgeBrowserEditor.Run(setup.Repository, "sample.age", setup.Key, (_, reveal) => reveal() + " edited", TextWriter.Null, stop.Token),
+        Func<Task> review = async () => await BrowserSession.Drive(
+            async () => await AgeBrowserEditor.Run(setup.Repository, "sample.age", setup.Key, (_, reveal) => reveal() + " edited", TextWriter.Null, stop.Token),
             app =>
             {
                 if (app.TopRunnable is AgeRecipientsDialog)
@@ -121,7 +121,7 @@ public sealed class BrowserReviewSessionTests
         int step = 0;
         List<string> observed = [];
         int code = await BrowserSession.Drive(
-            () => command.InvokeAsync(new InvocationConfiguration { Error = errors, Output = TextWriter.Null, ProcessTerminationTimeout = null }, token),
+            async () => await command.InvokeAsync(new InvocationConfiguration { Error = errors, Output = TextWriter.Null, ProcessTerminationTimeout = null }, token),
             app =>
             {
                 string state = $"{step}:{app.TopRunnable?.GetType().Name}";

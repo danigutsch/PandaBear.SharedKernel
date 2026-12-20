@@ -15,7 +15,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class MetricsScraping
 {
     /// <summary>Configures equivalent read-only mounts and secret parameters in local runs and published Compose projects.</summary>
-    internal static void Configure(IResourceBuilder<ContainerResource> metrics, MetricsScrapeConfiguration scrape, string? runDirectory)
+    public static void Configure(IResourceBuilder<ContainerResource> metrics, MetricsScrapeConfiguration scrape, string? runDirectory)
     {
         metrics.WithArgs("-promscrape.config=/etc/prometheus/scrape.yml", "-promscrape.configCheckInterval=1m", "-promscrape.fileSDCheckInterval=15s");
         foreach (var binding in scrape.Credentials)
@@ -47,7 +47,7 @@ internal static class MetricsScraping
     }
 
     /// <summary>Writes project-relative companion files in the Compose publisher's selected output directory or the local run directory.</summary>
-    internal static void WriteFiles(IResourceBuilder<DockerComposeEnvironmentResource> environment, VictoriaMetricsService[] services,
+    public static void WriteFiles(IResourceBuilder<DockerComposeEnvironmentResource> environment, VictoriaMetricsService[] services,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> snapshots, string? runDirectory)
     {
         if (runDirectory is not null)

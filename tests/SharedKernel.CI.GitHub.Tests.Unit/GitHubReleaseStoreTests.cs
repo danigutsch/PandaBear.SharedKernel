@@ -42,7 +42,7 @@ public sealed class GitHubReleaseStoreTests
         using var store = new GitHubReleaseStore(handler, "owner/name", UserAgent, null);
 
         // Act
-        Func<Task> action = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await store.List(TestContext.Current.CancellationToken);
 
         var exception = await action.ShouldThrow<HttpRequestException>();
 
@@ -63,7 +63,7 @@ public sealed class GitHubReleaseStoreTests
         using var store = new GitHubReleaseStore(handler, "owner/name", UserAgent, null);
 
         // Act
-        Func<Task> action = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await store.List(TestContext.Current.CancellationToken);
 
         var exception = await action.ShouldThrow<InvalidDataException>();
 
@@ -84,7 +84,7 @@ public sealed class GitHubReleaseStoreTests
 
         // Act
         await store.Delete(release, TestContext.Current.CancellationToken);
-        Func<Task> action = () => store.Delete(release, TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await store.Delete(release, TestContext.Current.CancellationToken);
 
         var exception = await action.ShouldThrow<HttpRequestException>();
 
@@ -104,7 +104,7 @@ public sealed class GitHubReleaseStoreTests
         // Arrange
         using var handler = TestHttpMessageHandler.FromException(new HttpRequestException("connection reset"));
         using var store = new GitHubReleaseStore(handler, "owner/name", UserAgent, "secret");
-        Func<Task> delete = () => store.Delete(new RepositoryRelease(7, "v1", false, true, DateTimeOffset.UnixEpoch), TestContext.Current.CancellationToken);
+        Func<Task> delete = async () => await store.Delete(new RepositoryRelease(7, "v1", false, true, DateTimeOffset.UnixEpoch), TestContext.Current.CancellationToken);
 
         // Act
         var exception = await delete.ShouldThrow<HttpRequestException>();

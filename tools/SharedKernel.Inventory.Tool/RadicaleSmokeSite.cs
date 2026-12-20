@@ -13,7 +13,7 @@ internal sealed record RadicaleSmokeSite(Uri Origin, IReadOnlyList<string> Share
 {
     /// <summary>Reads and validates the whole declaration before any credential is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
-    internal static async Task<RadicaleSmokeSite> Read(string path, CancellationToken ct)
+    public static async Task<RadicaleSmokeSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["origin", "shared", "link", "canary", "accounts"], ["collections"], ct).ConfigureAwait(false);
         var shared = Text(root["shared"]).Split('/').Select(static part => Segment(part)).ToArray();

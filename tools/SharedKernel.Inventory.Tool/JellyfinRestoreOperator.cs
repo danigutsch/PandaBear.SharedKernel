@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class JellyfinRestoreOperator
 {
     /// <summary>Creates the <c>restore</c> command with its <c>verify</c> verb, to be added under the <c>jellyfin</c> command.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var directory = new Option<string>("--directory") { Required = true, Description = "The directory that the Jellyfin backup archive was restored into." };
         var minimum = new Option<int>("--min-users") { DefaultValueFactory = _ => 1, Description = "The fewest accounts that the archive may carry." };

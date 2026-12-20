@@ -10,7 +10,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class PaperlessComposition
 {
     /// <summary>Adds the document archives assigned to a selected host.</summary>
-    internal static void AddForHost(IDistributedApplicationBuilder builder, IEnumerable<InventoryService> services, IReadOnlyList<InventoryAddress> addresses, bool disposable)
+    public static void AddForHost(IDistributedApplicationBuilder builder, IEnumerable<InventoryService> services, IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
         foreach (var service in services.OfType<PaperlessService>())
         {

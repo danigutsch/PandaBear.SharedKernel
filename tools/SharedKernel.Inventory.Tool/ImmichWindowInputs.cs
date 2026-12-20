@@ -15,7 +15,7 @@ internal sealed record ImmichWindowInputs(IReadOnlyList<string> Candidates, Dict
     /// <summary>Reads the reports and the candidate list, or says why the check cannot start and returns <see langword="null"/>.</summary>
     /// <exception cref="InvalidDataException">A file is oversized or a report is not a list of records with files.</exception>
     /// <exception cref="IOException">A file cannot be read.</exception>
-    internal static async Task<ImmichWindowInputs?> Read(InvocationConfiguration io, ImmichWindowFormat format, string candidatesPath, string[] reports, CancellationToken ct)
+    public static async Task<ImmichWindowInputs?> Read(InvocationConfiguration io, ImmichWindowFormat format, string candidatesPath, string[] reports, CancellationToken ct)
     {
         if (reports.Where(static report => !File.Exists(report)).ToArray() is { Length: > 0 } absent)
         {

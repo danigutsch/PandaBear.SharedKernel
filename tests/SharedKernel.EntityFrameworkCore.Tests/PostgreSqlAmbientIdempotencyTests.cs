@@ -241,7 +241,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
         var restart = caller.Store.TryStart(operation, StartedAt, LockDuration, ct).AsTask();
         await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, purge.ProcessId, ct);
         await purge.Commit(ct);
-        Func<Task> lost = () => restart;
+        Func<Task> lost = async () => await restart;
         var thrown = await lost.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -262,7 +262,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
         var losing = loser.Store.TryStart(operation, StartedAt.AddSeconds(1), LockDuration, ct).AsTask();
         await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
         await winner.Commit(ct);
-        Func<Task> lost = () => losing;
+        Func<Task> lost = async () => await losing;
         var thrown = await lost.ShouldThrow<DbUpdateException>();
         await loser.Commit(ct);
 

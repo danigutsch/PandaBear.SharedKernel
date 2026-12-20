@@ -18,7 +18,7 @@ internal static class AuthenticationEventContexts
     /// <param name="authorizationResponse">The authorization response.</param>
     /// <param name="request">The callback request, for example one that carries an earlier login's cookie.</param>
     /// <returns>The context; its options carry the configured events.</returns>
-    internal static TokenValidatedContext TokenValidated(
+    public static TokenValidatedContext TokenValidated(
         BffTestHost host,
         OpenIdConnectMessage? response,
         OpenIdConnectMessage? authorizationResponse = null,
@@ -43,7 +43,7 @@ internal static class AuthenticationEventContexts
     /// <param name="host">The host.</param>
     /// <param name="user">The cookie's principal.</param>
     /// <returns>The context; its options carry the configured events.</returns>
-    internal static CookieValidatePrincipalContext ValidatePrincipal(BffTestHost host, ClaimsPrincipal user)
+    public static CookieValidatePrincipalContext ValidatePrincipal(BffTestHost host, ClaimsPrincipal user)
     {
         var options = CookieOptions(host);
         var httpContext = new DefaultHttpContext { RequestServices = host.CreateRequestServices() };
@@ -56,7 +56,7 @@ internal static class AuthenticationEventContexts
     /// <param name="cookieUser">The principal inside the cookie.</param>
     /// <param name="currentUser">The principal of <see cref="HttpContext.User" />.</param>
     /// <returns>The request context.</returns>
-    internal static HttpContext CookieRequest(BffTestHost host, ClaimsPrincipal cookieUser, ClaimsPrincipal currentUser)
+    public static HttpContext CookieRequest(BffTestHost host, ClaimsPrincipal cookieUser, ClaimsPrincipal currentUser)
     {
         var options = CookieOptions(host);
         var cookie = options.TicketDataFormat.Protect(new AuthenticationTicket(cookieUser, CookieAuthenticationDefaults.AuthenticationScheme));

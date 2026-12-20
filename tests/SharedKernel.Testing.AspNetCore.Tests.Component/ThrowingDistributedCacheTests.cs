@@ -15,10 +15,10 @@ public sealed class ThrowingDistributedCacheTests
     {
         // Arrange
         var cache = new ThrowingDistributedCache(_failure);
-        Func<Task> get = () => cache.GetAsync("k", TestContext.Current.CancellationToken);
-        Func<Task> set = () => cache.SetAsync("k", [1], new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
-        Func<Task> refresh = () => cache.RefreshAsync("k", TestContext.Current.CancellationToken);
-        Func<Task> remove = () => cache.RemoveAsync("k", TestContext.Current.CancellationToken);
+        Func<Task> get = async () => await cache.GetAsync("k", TestContext.Current.CancellationToken);
+        Func<Task> set = async () => await cache.SetAsync("k", [1], new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
+        Func<Task> refresh = async () => await cache.RefreshAsync("k", TestContext.Current.CancellationToken);
+        Func<Task> remove = async () => await cache.RemoveAsync("k", TestContext.Current.CancellationToken);
 
         // Act
         var getFailure = await get.ShouldThrow<InvalidOperationException>();
@@ -65,7 +65,7 @@ public sealed class ThrowingDistributedCacheTests
             _failure,
             static (operation, key, call) => operation == DistributedCacheOperation.Get && key == "k" && call == 2);
         await cache.SetAsync("k", [7], new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
-        Func<Task> secondGet = () => cache.GetAsync("k", TestContext.Current.CancellationToken);
+        Func<Task> secondGet = async () => await cache.GetAsync("k", TestContext.Current.CancellationToken);
 
         // Act
         var first = await cache.GetAsync("k", TestContext.Current.CancellationToken);

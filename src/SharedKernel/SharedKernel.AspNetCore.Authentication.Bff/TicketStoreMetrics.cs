@@ -33,13 +33,13 @@ internal static class TicketStoreMetrics
     /// <summary>Determines whether a failure can be counted without interfering with cancellation or fatal errors.</summary>
     /// <param name="exception">The original operation error.</param>
     /// <returns>Whether the error represents a recordable failure.</returns>
-    internal static bool CanRecord(Exception exception) =>
+    public static bool CanRecord(Exception exception) =>
         exception is not (OperationCanceledException or OutOfMemoryException or AccessViolationException);
 
     /// <summary>Increments the counter with the operation as its only dimension.</summary>
     /// <param name="operation">The failed operation.</param>
     /// <exception cref="ArgumentOutOfRangeException">The operation is outside the defined set.</exception>
-    internal static void RecordFailure(Operation operation)
+    public static void RecordFailure(Operation operation)
     {
         string operationName = operation switch
         {

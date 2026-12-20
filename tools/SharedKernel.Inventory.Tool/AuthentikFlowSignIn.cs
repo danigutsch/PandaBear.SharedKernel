@@ -25,7 +25,7 @@ internal sealed class AuthentikFlowSignIn(OriginSession session, string user, st
     /// <param name="signedIn">The proofs that need the session, or <see langword="null"/> for none.</param>
     /// <param name="ct">Cancels the check.</param>
     /// <returns>The verdicts in order. A failing one starts with <c>REJECTED</c> when the service answered about the credential and <c>UNPROVEN</c> when the check could not run.</returns>
-    internal async Task<IReadOnlyList<SmokeVerdict>> Run(Func<CancellationToken, Task<IReadOnlyList<SmokeVerdict>>>? signedIn, CancellationToken ct)
+    public async Task<IReadOnlyList<SmokeVerdict>> Run(Func<CancellationToken, Task<IReadOnlyList<SmokeVerdict>>>? signedIn, CancellationToken ct)
     {
         var verdicts = new List<SmokeVerdict>();
         try

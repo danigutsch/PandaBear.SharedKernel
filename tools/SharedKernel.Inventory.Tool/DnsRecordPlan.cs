@@ -6,37 +6,37 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class DnsRecordPlan
 {
     /// <summary>Gets the primary zones that need to be created.</summary>
-    internal List<string> MissingZones { get; } = [];
+    public List<string> MissingZones { get; } = [];
 
     /// <summary>Gets zones with a different native ownership type.</summary>
-    internal List<(string Zone, string Actual)> WrongTypes { get; } = [];
+    public List<(string Zone, string Actual)> WrongTypes { get; } = [];
 
     /// <summary>Gets declared records that need to be created.</summary>
-    internal List<(string Zone, AuthoritativeDnsRecord Record)> Missing { get; } = [];
+    public List<(string Zone, AuthoritativeDnsRecord Record)> Missing { get; } = [];
 
     /// <summary>Gets current and replacement records for a bounded update.</summary>
-    internal List<(string Zone, AuthoritativeDnsRecord Current, AuthoritativeDnsRecord Desired)> Drifted { get; } = [];
+    public List<(string Zone, AuthoritativeDnsRecord Current, AuthoritativeDnsRecord Desired)> Drifted { get; } = [];
 
     /// <summary>Gets the records already in the declared state.</summary>
-    internal List<(string Zone, AuthoritativeDnsRecord Record)> Matching { get; } = [];
+    public List<(string Zone, AuthoritativeDnsRecord Record)> Matching { get; } = [];
 
     /// <summary>Gets managed owners with multiple native records of the declared type.</summary>
-    internal List<(string Zone, AuthoritativeDnsRecord Record)> Ambiguous { get; } = [];
+    public List<(string Zone, AuthoritativeDnsRecord Record)> Ambiguous { get; } = [];
 
     /// <summary>Gets externally managed records and any reasoned exceptions.</summary>
-    internal List<(string Zone, AuthoritativeDnsRecord Record, string? Reason)> Unmanaged { get; } = [];
+    public List<(string Zone, AuthoritativeDnsRecord Record, string? Reason)> Unmanaged { get; } = [];
 
     /// <summary>Gets whether the plan can act on its records unambiguously.</summary>
-    internal bool Safe => WrongTypes.Count == 0 && Ambiguous.Count == 0;
+    public bool Safe => WrongTypes.Count == 0 && Ambiguous.Count == 0;
 
     /// <summary>Gets whether all declared records and their metadata already match.</summary>
-    internal bool Converged => Safe && MissingZones.Count == 0 && Missing.Count == 0 && Drifted.Count == 0;
+    public bool Converged => Safe && MissingZones.Count == 0 && Missing.Count == 0 && Drifted.Count == 0;
 
     /// <summary>Gets whether the native zone also contains only declared or explicitly allowed records.</summary>
-    internal bool Authoritative => Converged && Unmanaged.All(item => item.Reason is not null);
+    public bool Authoritative => Converged && Unmanaged.All(item => item.Reason is not null);
 
     /// <summary>Compares all selected zones before authorizing any changes.</summary>
-    internal static async Task<DnsRecordPlan> Read(TechnitiumApi api, IReadOnlyList<PrimaryDnsZone> zones, CancellationToken ct)
+    public static async Task<DnsRecordPlan> Read(TechnitiumApi api, IReadOnlyList<PrimaryDnsZone> zones, CancellationToken ct)
     {
         var native = await api.Zones(ct).ConfigureAwait(false);
         var plan = new DnsRecordPlan();
@@ -63,7 +63,7 @@ internal sealed class DnsRecordPlan
 
     /// <summary>Creates missing zones and records and updates only the identified current records.</summary>
     /// <exception cref="InvalidDataException">Zone ownership or a managed record set is ambiguous.</exception>
-    internal async Task Apply(TechnitiumApi api, CancellationToken ct)
+    public async Task Apply(TechnitiumApi api, CancellationToken ct)
     {
         if (!Safe)
         {

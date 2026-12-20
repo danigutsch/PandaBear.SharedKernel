@@ -14,47 +14,39 @@ namespace SharedKernel.AspNetCore.Authentication.Bff;
 /// Calls the token and revocation endpoints named by the OpenID Connect discovery document. Tokens, error descriptions and
 /// response bodies never reach a log; only the operation, the HTTP status and a well-formed OAuth error code do.
 /// </summary>
-internal sealed partial class IdentityProviderClient
+/// <remarks>Initializes a new instance of the <see cref="IdentityProviderClient" /> class.</remarks>
+/// <param name="httpClientFactory">Creates the identity provider client.</param>
+/// <param name="openIdConnectOptions">Supplies the client credentials and discovery document.</param>
+/// <param name="options">The token management options.</param>
+/// <param name="logger">The logger; it never receives a token.</param>
+internal sealed partial class IdentityProviderClient(
+    IHttpClientFactory httpClientFactory,
+    IOptionsMonitor<OpenIdConnectOptions> openIdConnectOptions,
+    UserTokenManagementOptions options,
+    ILogger logger)
 {
     /// <summary>The operation name logged for a refresh_token grant.</summary>
-    internal const string RefreshOperation = "refresh";
+    public const string RefreshOperation = "refresh";
 
     /// <summary>The operation name logged for a token exchange.</summary>
-    internal const string ExchangeOperation = "token-exchange";
+    public const string ExchangeOperation = "token-exchange";
 
     /// <summary>The operation name logged for a revocation.</summary>
-    internal const string RevokeOperation = "revocation";
+    public const string RevokeOperation = "revocation";
 
     private const string AccessTokenType = "urn:ietf:params:oauth:token-type:access_token";
     private const string TokenExchangeGrantType = "urn:ietf:params:oauth:grant-type:token-exchange";
 
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IOptionsMonitor<OpenIdConnectOptions> _openIdConnectOptions;
-    private readonly UserTokenManagementOptions _options;
-    private readonly ILogger _logger;
-
-    /// <summary>Initializes a new instance of the <see cref="IdentityProviderClient" /> class.</summary>
-    /// <param name="httpClientFactory">Creates the identity provider client.</param>
-    /// <param name="openIdConnectOptions">Supplies the client credentials and discovery document.</param>
-    /// <param name="options">The token management options.</param>
-    /// <param name="logger">The logger; it never receives a token.</param>
-    internal IdentityProviderClient(
-        IHttpClientFactory httpClientFactory,
-        IOptionsMonitor<OpenIdConnectOptions> openIdConnectOptions,
-        UserTokenManagementOptions options,
-        ILogger logger)
-    {
-        _httpClientFactory = httpClientFactory;
-        _openIdConnectOptions = openIdConnectOptions;
-        _options = options;
-        _logger = logger;
-    }
+    private readonly IHttpClientFactory _httpClientFactory = httpClientFactory;
+    private readonly IOptionsMonitor<OpenIdConnectOptions> _openIdConnectOptions = openIdConnectOptions;
+    private readonly UserTokenManagementOptions _options = options;
+    private readonly ILogger _logger = logger;
 
     /// <summary>Redeems a refresh token (RFC 6749 section 6).</summary>
     /// <param name="refreshToken">The refresh token.</param>
     /// <param name="ct">Cancels the call.</param>
     /// <returns>The outcome.</returns>
-    internal async Task<TokenEndpointOutcome> Refresh(string refreshToken, CancellationToken ct)
+    public async Task<TokenEndpointOutcome> Refresh(string refreshToken, CancellationToken ct)
     {
         return await CallTokenEndpoint(
             RefreshOperation,
@@ -67,7 +59,7 @@ internal sealed partial class IdentityProviderClient
     /// <param name="target">The audience and scope to request.</param>
     /// <param name="ct">Cancels the call.</param>
     /// <returns>The outcome.</returns>
-    internal async Task<TokenEndpointOutcome> Exchange(string subjectToken, TokenExchangeTarget target, CancellationToken ct)
+    public async Task<TokenEndpointOutcome> Exchange(string subjectToken, TokenExchangeTarget target, CancellationToken ct)
     {
         List<KeyValuePair<string, string>> fields =
         [
@@ -89,7 +81,7 @@ internal sealed partial class IdentityProviderClient
     /// <param name="refreshToken">The refresh token.</param>
     /// <param name="ct">Cancels the call.</param>
     /// <returns>Whether the identity provider confirmed the revocation; <see langword="null" /> when it has no endpoint.</returns>
-    internal async Task<bool?> Revoke(string refreshToken, CancellationToken ct)
+    public async Task<bool?> Revoke(string refreshToken, CancellationToken ct)
     {
         var (client, configuration) = await ResolveEndpoints(RevokeOperation, ct).ConfigureAwait(false);
         if (client is null || configuration is null)

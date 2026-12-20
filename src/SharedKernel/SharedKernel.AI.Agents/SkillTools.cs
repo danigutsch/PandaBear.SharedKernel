@@ -8,7 +8,7 @@ namespace SharedKernel.AI.Agents;
 internal static class SkillTools
 {
     /// <summary>Creates the provider of the tools, or returns <see langword="null"/> when there are no skills.</summary>
-    internal static AgentSkillsProvider? Create(AgentSkills? skills)
+    public static AgentSkillsProvider? Create(AgentSkills? skills)
     {
         if (skills is null || !Directory.Exists(skills.Directory))
         {

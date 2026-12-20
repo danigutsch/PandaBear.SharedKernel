@@ -5,7 +5,7 @@ internal sealed class EndpointLinkCheck(EndpointLinkSection section, SmokeClient
 {
     /// <summary>Runs every link in label order.</summary>
     /// <param name="ct">Cancels the requests.</param>
-    internal async Task Run(CancellationToken ct)
+    public async Task Run(CancellationToken ct)
     {
         var walker = new EndpointLinkWalker(client, section);
         foreach (var link in section.Items)

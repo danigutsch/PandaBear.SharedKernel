@@ -82,7 +82,7 @@ public sealed class BatchDrainTests
         var run = drain.Run(batch, cancellation.Token).AsTask();
         await started.Task.WaitAsync(WaitBound, ct);
         await cancellation.CancelAsync();
-        var exception = await new Func<Task>(() => run.WaitAsync(WaitBound, ct)).ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await new Func<Task>(async () => await run.WaitAsync(WaitBound, ct)).ShouldThrowAssignableTo<OperationCanceledException>();
         var afterCancellation = recorder.ObserveBatches();
 
         // Assert
@@ -106,7 +106,7 @@ public sealed class BatchDrainTests
         using var recorder = new PollingMeasurementRecorder(serviceName);
         using var capture = new SchedulingTelemetryCapture(serviceName);
         using var drain = new BatchDrain(serviceName);
-        var run = new Func<Task>(() => drain.Run(_ => ValueTask.FromException<int>(failure), ct).AsTask());
+        var run = new Func<Task>(async () => await drain.Run(_ => ValueTask.FromException<int>(failure), ct).AsTask());
 
         // Act
         var exception = await run.ShouldThrow<InvalidOperationException>();
@@ -144,7 +144,7 @@ public sealed class BatchDrainTests
         // Act
         var run = activeOwner.Run(batch, ct).AsTask();
         await started.Task.WaitAsync(WaitBound, ct);
-        await new Func<Task>(() => activeOwner.Run(batch, ct).AsTask()).ShouldThrow<InvalidOperationException>();
+        await new Func<Task>(async () => await activeOwner.Run(batch, ct).AsTask()).ShouldThrow<InvalidOperationException>();
         var combined = recorder.ObserveBatches();
         activeOwner.Dispose();
         var remaining = recorder.ObserveBatches();
@@ -153,7 +153,7 @@ public sealed class BatchDrainTests
         await run.WaitAsync(WaitBound, ct);
         idleOwner.Dispose();
         var removed = recorder.ObserveBatches();
-        await new Func<Task>(() => activeOwner.Run(batch, ct).AsTask()).ShouldThrow<ObjectDisposedException>();
+        await new Func<Task>(async () => await activeOwner.Run(batch, ct).AsTask()).ShouldThrow<ObjectDisposedException>();
 
         // Assert
         combined.ShouldHaveSingleItem().Duration.ShouldBeGreaterThan(0);

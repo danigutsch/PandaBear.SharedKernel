@@ -21,22 +21,22 @@ internal sealed class ManagedHost : IDisposable
     }
 
     /// <summary>Validated site.</summary>
-    internal InfrastructureInventory.Inventory Site { get; }
+    public InfrastructureInventory.Inventory Site { get; }
 
     /// <summary>Selected host.</summary>
-    internal InventoryHost Host { get; }
+    public InventoryHost Host { get; }
 
     /// <summary>Absolute site directory.</summary>
-    internal string SiteRoot { get; }
+    public string SiteRoot { get; }
 
     /// <summary>Pinned login session.</summary>
-    internal PinnedSshRunner Ssh { get; }
+    public PinnedSshRunner Ssh { get; }
 
     /// <summary>Guest commands requiring noninteractive sudo.</summary>
-    internal IProcessRunner Administrative { get; }
+    public IProcessRunner Administrative { get; }
 
     /// <summary>Validates the site and resolves public trust and login references before any guest process starts.</summary>
-    internal static async Task<Result<ManagedHost>> Open(
+    public static async Task<Result<ManagedHost>> Open(
         string sitePath, string selector, CancellationToken token, IExecutableResolver? executables = null, IProcessRunner? controller = null)
     {
         var site = await InventoryYamlReader.ReadFile(sitePath, token).ConfigureAwait(false);

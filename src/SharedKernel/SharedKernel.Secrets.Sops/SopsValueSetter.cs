@@ -21,7 +21,7 @@ internal sealed class SopsValueSetter(IToolRunner runner, ProcessSopsTool tool)
     /// <param name="reference">The key path to set.</param>
     /// <param name="value">The UTF-8 value.</param>
     /// <param name="cancellationToken">Cancels the runs.</param>
-    internal async Task<Result<string>> Set(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)
+    public async Task<Result<string>> Set(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)
     {
         var input = JsonString(value.Span);
         if (input is null)

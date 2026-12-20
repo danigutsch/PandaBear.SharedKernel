@@ -72,7 +72,7 @@ public sealed class UmamiWebsiteProvisioningTests
         var api = new UmamiApiClient(client, Endpoint);
 
         // Act
-        var ensure = () => api.EnsureWebsite(ChangedPassword, WebsiteId, "site", "example.com", TestContext.Current.CancellationToken);
+        var ensure = async () => await api.EnsureWebsite(ChangedPassword, WebsiteId, "site", "example.com", TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await ensure.ShouldThrow<UmamiProvisioningException>();
@@ -91,7 +91,7 @@ public sealed class UmamiWebsiteProvisioningTests
         var api = new UmamiApiClient(client, Endpoint);
 
         // Act
-        var ensure = () => api.EnsureWebsite("umami", WebsiteId, "site", "example.com", TestContext.Current.CancellationToken);
+        var ensure = async () => await api.EnsureWebsite("umami", WebsiteId, "site", "example.com", TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await ensure.ShouldThrow<UmamiProvisioningException>();
@@ -109,7 +109,7 @@ public sealed class UmamiWebsiteProvisioningTests
         var api = new UmamiApiClient(client, Endpoint);
 
         // Act
-        var ensure = () => api.EnsureWebsite("umami", WebsiteId, "site", "example.com", TestContext.Current.CancellationToken);
+        var ensure = async () => await api.EnsureWebsite("umami", WebsiteId, "site", "example.com", TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await ensure.ShouldThrow<UmamiProvisioningException>();

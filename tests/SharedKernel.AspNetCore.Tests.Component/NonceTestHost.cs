@@ -10,7 +10,7 @@ internal static class NonceTestHost
     /// <summary>Starts a host whose <c>/nonce</c> endpoint answers the nonce read twice as <c>first|second</c> and whose <c>/plain</c> never reads it.</summary>
     /// <param name="policy">The Content Security Policy.</param>
     /// <returns>The started host.</returns>
-    internal static async Task<PipelineTestHost> Start(string policy) => await PipelineTestHost.Start(
+    public static async Task<PipelineTestHost> Start(string policy) => await PipelineTestHost.Start(
         services => services.AddCspNonce(),
         app =>
         {
@@ -27,5 +27,5 @@ internal static class NonceTestHost
     /// <summary>Gets the Content-Security-Policy header of a response.</summary>
     /// <param name="response">The response.</param>
     /// <returns>The header value.</returns>
-    internal static string Header(HttpResponseMessage response) => string.Join(",", response.Headers.GetValues("Content-Security-Policy"));
+    public static string Header(HttpResponseMessage response) => string.Join(",", response.Headers.GetValues("Content-Security-Policy"));
 }

@@ -32,7 +32,7 @@ public sealed class CodeFixRunnerProcessTests : IDisposable
     public async Task Child_that_outlives_the_time_limit_is_reported_as_a_timeout_that_names_its_command()
     {
         // Arrange
-        Func<Task> run = () => CodeFixRunnerProcess.Run(
+        Func<Task> run = async () => await CodeFixRunnerProcess.Run(
             projectDirectory.Path,
             ["Sample.Tests.csproj"],
             TimeSpan.FromMilliseconds(1),
@@ -53,7 +53,7 @@ public sealed class CodeFixRunnerProcessTests : IDisposable
         // Arrange
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
-        Func<Task> run = () => CodeFixRunnerProcess.Run(projectDirectory.Path, ["Sample.Tests.csproj"], canceled.Token);
+        Func<Task> run = async () => await CodeFixRunnerProcess.Run(projectDirectory.Path, ["Sample.Tests.csproj"], canceled.Token);
 
         // Act & Assert
         await run.ShouldThrowAssignableTo<OperationCanceledException>();

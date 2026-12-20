@@ -15,7 +15,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class RecoveryAuthentikVerifier(OriginSession session, RecoveryAuthentikSite site, string password, string totpSecret, string clientSecret, Func<DateTimeOffset> clock, Func<TimeSpan, CancellationToken, Task> delay)
 {
     /// <summary>Runs every proof, stopping at the first that fails because each depends on the one before, and always ends the session.</summary>
-    internal async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
+    public async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
         => await new AuthentikFlowSignIn(session, site.Username, password, Code).Run(SignedIn, ct).ConfigureAwait(false);
 
     /// <summary>Computes the one-time code only after the next time step has begun, because a code that an earlier run spent is refused as a replay, and the flow of a recovered

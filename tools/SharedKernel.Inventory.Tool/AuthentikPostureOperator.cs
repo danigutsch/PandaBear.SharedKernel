@@ -13,12 +13,12 @@ internal static class AuthentikPostureOperator
     private const int LowCodes = 2;
 
     /// <summary>Registers <c>posture</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, AuthentikSession session)
+    public static void AddCommand(Command parent, AuthentikSession session)
     {
         var site = new SiteOption(AuthentikPeopleCommandLine.SiteDescription);
         var command = new Command("posture", "Report, worst first, the declared administrators with no confirmed second factor and the paper-code sets that are spent or nearly spent. Read-only; exits 1 when there is any finding.") { site };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Operator),
-            (api, declared, token) => Report(args.InvocationConfiguration.Output, api, declared.People!, token), ct));
+        command.SetAction(async (args, ct) => await session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Operator),
+            async (api, declared, token) => await Report(args.InvocationConfiguration.Output, api, declared.People!, token).ConfigureAwait(false), ct).ConfigureAwait(false));
         parent.Subcommands.Add(command);
     }
 

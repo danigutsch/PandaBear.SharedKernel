@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class ManagementValidation
 {
     /// <summary>Validates an optional host management declaration.</summary>
-    internal static void Validate(InventoryHost host, string location, IReadOnlyList<InventoryService> services, ValidationErrors errors)
+    public static void Validate(InventoryHost host, string location, IReadOnlyList<InventoryService> services, ValidationErrors errors)
     {
         if (host.Management is not { } management)
         {

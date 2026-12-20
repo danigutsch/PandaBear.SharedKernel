@@ -31,7 +31,7 @@ public sealed class RecoveryTransportTests
         using var handler = RecoveryTransport.Open(new Uri($"http://pinned.example.test:{port}"), null);
         handler.ShouldBeOfType<HttpClientHandler>();
         using var http = new HttpClient(handler, disposeHandler: false);
-        await new Func<Task>(() => http.GetAsync(new Uri($"http://pinned.example.test:{port}/probe"), TestContext.Current.CancellationToken)).ShouldThrow<HttpRequestException>();
+        await new Func<Task>(async () => await http.GetAsync(new Uri($"http://pinned.example.test:{port}/probe"), TestContext.Current.CancellationToken)).ShouldThrow<HttpRequestException>();
     }
 
     [Fact]

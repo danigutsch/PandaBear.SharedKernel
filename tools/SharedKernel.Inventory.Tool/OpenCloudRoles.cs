@@ -4,5 +4,5 @@ namespace SharedKernel.Inventory.Tool;
 internal static class OpenCloudRoles
 {
     /// <summary>The identifier of the built-in administrator role.</summary>
-    internal const string Administrator = "71881883-1768-46bd-a24d-a356a2afdf7f";
+    public const string Administrator = "71881883-1768-46bd-a24d-a356a2afdf7f";
 }

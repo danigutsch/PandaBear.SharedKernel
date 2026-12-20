@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class PlistEncoding : UTF8Encoding
 {
     /// <summary>Creates the encoding.</summary>
-    internal PlistEncoding()
+    public PlistEncoding()
         : base(false)
     {
     }

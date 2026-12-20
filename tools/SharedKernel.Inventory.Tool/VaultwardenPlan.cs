@@ -6,10 +6,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record VaultwardenPlan(IReadOnlyList<VaultwardenChange> Changes, IReadOnlyList<string> Undeclared)
 {
     /// <summary>Gets a value indicating whether every item already matches.</summary>
-    internal bool IsEmpty => Changes.All(static change => change.Action == VaultwardenAction.Unchanged);
+    public bool IsEmpty => Changes.All(static change => change.Action == VaultwardenAction.Unchanged);
 
     /// <summary>Overwrites the keys of every item that the plan decrypted. Items that matched no declared name were never kept.</summary>
-    internal void Wipe()
+    public void Wipe()
     {
         foreach (var change in Changes)
         {

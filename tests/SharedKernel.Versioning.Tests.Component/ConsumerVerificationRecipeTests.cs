@@ -300,7 +300,7 @@ public sealed class ConsumerVerificationRecipeTests
         await cancellation.CancelAsync();
 
         // Assert
-        Func<Task> observe = () => verification;
+        Func<Task> observe = async () => await verification;
         await observe.ShouldThrowAssignableTo<OperationCanceledException>();
         runner.Runs.SelectMany(static run => run.StartInfo.ArgumentList).ShouldNotContain("test.after-cancel");
         File.Exists(scope.EvidencePath).ShouldBeFalse();

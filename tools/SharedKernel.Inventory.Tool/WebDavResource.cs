@@ -10,13 +10,13 @@ internal sealed class WebDavResource(WebDavClient client, Uri collection)
     private bool created;
 
     /// <summary>Gets the unique resource below the operator's collection.</summary>
-    internal Uri Address { get; } = new(collection, $"webdav-check-{Guid.NewGuid():N}.xbel");
+    public Uri Address { get; } = new(collection, $"webdav-check-{Guid.NewGuid():N}.xbel");
 
     /// <summary>Gets the unique payload for this resource and verification run.</summary>
-    internal byte[] Payload { get; } = Encoding.UTF8.GetBytes($"""<?xml version="1.0"?><xbel><title>{Guid.NewGuid():N}</title></xbel>""");
+    public byte[] Payload { get; } = Encoding.UTF8.GetBytes($"""<?xml version="1.0"?><xbel><title>{Guid.NewGuid():N}</title></xbel>""");
 
     /// <summary>Reserves the name before using it as a source or destination.</summary>
-    internal async Task<bool> Reserve(CancellationToken ct)
+    public async Task<bool> Reserve(CancellationToken ct)
     {
         attempted = true;
         var status = await client.Create(Address, Payload, ct).ConfigureAwait(false);
@@ -30,7 +30,7 @@ internal sealed class WebDavResource(WebDavClient client, Uri collection)
     }
 
     /// <summary>Removes an owned resource or identifies the outcome of an interrupted reservation before deleting.</summary>
-    internal async Task<bool> Clean()
+    public async Task<bool> Clean()
     {
         try
         {

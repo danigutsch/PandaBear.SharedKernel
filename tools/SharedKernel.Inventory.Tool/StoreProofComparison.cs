@@ -10,11 +10,11 @@ internal sealed record StoreProofComparison(string Operator, double Threshold)
     private static readonly string[] Operators = ["==", "!=", ">=", "<=", ">", "<"];
 
     /// <summary>Gets the comparison as it is written in a declaration.</summary>
-    internal string Text => string.Create(CultureInfo.InvariantCulture, $"{Operator} {Threshold}");
+    public string Text => string.Create(CultureInfo.InvariantCulture, $"{Operator} {Threshold}");
 
     /// <summary>Reads an operator followed by a finite decimal number.</summary>
     /// <exception cref="FormatException">The text is not a supported operator followed by a finite number.</exception>
-    internal static StoreProofComparison Parse(string text)
+    public static StoreProofComparison Parse(string text)
     {
         var trimmed = text.Trim();
         var op = Operators.FirstOrDefault(candidate => trimmed.StartsWith(candidate, StringComparison.Ordinal))
@@ -25,7 +25,7 @@ internal sealed record StoreProofComparison(string Operator, double Threshold)
     }
 
     /// <summary>Gets whether the sample satisfies the comparison; a value that is not a number never does.</summary>
-    internal bool Holds(double sample) => Operator switch
+    public bool Holds(double sample) => Operator switch
     {
         "==" => sample == Threshold,
         "!=" => !double.IsNaN(sample) && sample != Threshold,

@@ -15,14 +15,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record HomeAssistantSite(Uri Origin, string Username, string Name, string Language, string PasswordRef, JsonObject Location)
 {
     /// <summary>Gets the declared administrator who is not the owner, or null when the site declares none.</summary>
-    internal HomeAssistantLogin? Administrator { get; init; }
+    public HomeAssistantLogin? Administrator { get; init; }
 
     /// <summary>Gets the declared ordinary account for read-only commands, or null when the site declares none.</summary>
-    internal HomeAssistantLogin? Reader { get; init; }
+    public HomeAssistantLogin? Reader { get; init; }
 
     /// <summary>Gets the declared account that signs in for a role, or fails when the site does not declare one.</summary>
     /// <exception cref="InvalidDataException">The site declares no account for the role.</exception>
-    internal HomeAssistantLogin Account(HomeAssistantRole role) => role switch
+    public HomeAssistantLogin Account(HomeAssistantRole role) => role switch
     {
         HomeAssistantRole.Owner => new(Username, Name, PasswordRef),
         HomeAssistantRole.Administrator => Administrator ?? throw new InvalidDataException("The site declares no administrator."),
@@ -30,23 +30,23 @@ internal sealed record HomeAssistantSite(Uri Origin, string Username, string Nam
     };
 
     /// <summary>Gets the declared people, or null when the site declares none.</summary>
-    internal IReadOnlyList<HomeAssistantPerson>? People { get; init; }
+    public IReadOnlyList<HomeAssistantPerson>? People { get; init; }
 
     /// <summary>Gets the declared camera, or null when the site declares none.</summary>
-    internal HomeAssistantCameraSite? Camera { get; init; }
+    public HomeAssistantCameraSite? Camera { get; init; }
 
     /// <summary>Gets the declared configuration files, or null when the site declares none.</summary>
-    internal HomeAssistantConfigurationSite? Configuration { get; init; }
+    public HomeAssistantConfigurationSite? Configuration { get; init; }
 
     /// <summary>Gets the declared backup mount, or null when the site declares none.</summary>
-    internal HomeAssistantBackupTargetSite? BackupTarget { get; init; }
+    public HomeAssistantBackupTargetSite? BackupTarget { get; init; }
 
     /// <summary>Gets the declared restore drill location, or null when the site declares none.</summary>
-    internal HomeAssistantRestoreSite? Restore { get; init; }
+    public HomeAssistantRestoreSite? Restore { get; init; }
 
     /// <summary>Reads and validates the entire site before opening credentials or contacting the appliance.</summary>
     /// <exception cref="FormatException">The declaration is missing, oversized, incomplete or contains an unsupported value.</exception>
-    internal static async Task<HomeAssistantSite> Read(string path, CancellationToken ct)
+    public static async Task<HomeAssistantSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["endpoint", "owner", "location"], ["administrator", "reader", "people", "camera", "configuration", "backupTarget", "restore"], ct).ConfigureAwait(false);
         var owner = Fields(root["owner"], "username", "name", "language", "passwordRef");

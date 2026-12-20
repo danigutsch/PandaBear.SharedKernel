@@ -6,8 +6,8 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record NtfyAuthRead(NtfyAuthSnapshot? Snapshot, string? Failure)
 {
     /// <summary>Creates the outcome of a database that was read.</summary>
-    internal static NtfyAuthRead Of(NtfyAuthSnapshot snapshot) => new(snapshot, null);
+    public static NtfyAuthRead Of(NtfyAuthSnapshot snapshot) => new(snapshot, null);
 
     /// <summary>Creates the outcome of a database that is not usable.</summary>
-    internal static NtfyAuthRead Refused(string failure) => new(null, failure);
+    public static NtfyAuthRead Refused(string failure) => new(null, failure);
 }

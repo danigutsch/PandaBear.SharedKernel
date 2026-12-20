@@ -22,7 +22,7 @@ internal sealed class HomeAssistantSession : IAsyncDisposable
     /// <summary>Connects, authenticates with the grant and requires that the grant belongs to the declared account of the role, with exactly the privilege the role needs, before returning.</summary>
     /// <exception cref="InvalidDataException">Authentication failed or the appliance did not report the account.</exception>
     /// <exception cref="HomeAssistantRefusal">The account is not the declared one or its privilege does not fit the role.</exception>
-    internal static async Task<HomeAssistantSession> Open(HomeAssistantSite site, string token, HomeAssistantRole role, CancellationToken ct)
+    public static async Task<HomeAssistantSession> Open(HomeAssistantSite site, string token, HomeAssistantRole role, CancellationToken ct)
     {
         var session = new HomeAssistantSession();
         try
@@ -39,7 +39,7 @@ internal sealed class HomeAssistantSession : IAsyncDisposable
 
     /// <summary>Sends one native command and returns its result.</summary>
     /// <exception cref="InvalidDataException">The appliance refused the command.</exception>
-    internal async Task<JsonNode?> Call(string type, JsonObject fields, CancellationToken ct)
+    public async Task<JsonNode?> Call(string type, JsonObject fields, CancellationToken ct)
     {
         var reply = await protocol.Execute(new JsonObject { ["op"] = "call", ["method"] = type, ["params"] = fields.DeepClone() }, ct).ConfigureAwait(false);
         return (bool?)reply["ok"] == true ? reply["result"] : throw Refused();

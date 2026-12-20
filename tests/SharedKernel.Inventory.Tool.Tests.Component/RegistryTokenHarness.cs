@@ -12,7 +12,7 @@ internal sealed class RegistryTokenHarness : IDisposable
     /// <summary>Initializes a new instance of the <see cref="RegistryTokenHarness"/> class.</summary>
     /// <param name="registry">The fake registry that answers.</param>
     /// <param name="deadline">The deadline of each request, or five seconds.</param>
-    internal RegistryTokenHarness(FakeRegistry registry, TimeSpan? deadline = null)
+    public RegistryTokenHarness(FakeRegistry registry, TimeSpan? deadline = null)
     {
         handler = registry.Open();
         http = new HttpClient(handler, disposeHandler: false);
@@ -21,7 +21,7 @@ internal sealed class RegistryTokenHarness : IDisposable
 
     /// <summary>Reads the token for a pull of <paramref name="path"/>.</summary>
     /// <param name="path">The repository path.</param>
-    internal async Task<(string? Value, RegistryAnswer? Answer)> Read(string path = "team/web")
+    public async Task<(string? Value, RegistryAnswer? Answer)> Read(string path = "team/web")
         => await token.Read(Origin, path, TestContext.Current.CancellationToken);
 
     /// <inheritdoc/>

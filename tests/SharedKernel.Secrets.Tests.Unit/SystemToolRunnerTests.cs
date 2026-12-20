@@ -95,7 +95,7 @@ public sealed class SystemToolRunnerTests
         var request = new ToolRequest(Environment.ProcessPath!, [], standardInput: "data"u8.ToArray());
 
         // Act
-        var run = () => new SystemToolRunner().RunAttached(request, TestContext.Current.CancellationToken);
+        var run = async () => await new SystemToolRunner().RunAttached(request, TestContext.Current.CancellationToken);
 
         // Assert
         await run.ShouldThrow<ArgumentException>();
@@ -156,7 +156,7 @@ public sealed class SystemToolRunnerTests
         var stopwatch = Stopwatch.StartNew();
 
         // Act
-        Func<Task> act = () => new SystemToolRunner().Run(new ToolRequest(UnixTools.Yes, []), TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await new SystemToolRunner().Run(new ToolRequest(UnixTools.Yes, []), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await act.ShouldThrow<InvalidOperationException>();
@@ -168,7 +168,7 @@ public sealed class SystemToolRunnerTests
     public async Task Endless_error_output_is_limited_too()
     {
         // Act
-        Func<Task> act = () => new SystemToolRunner().Run(new ToolRequest(UnixTools.Shell, ["-c", "yes >&2"]), TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await new SystemToolRunner().Run(new ToolRequest(UnixTools.Shell, ["-c", "yes >&2"]), TestContext.Current.CancellationToken);
 
         // Assert
         await act.ShouldThrow<InvalidOperationException>();
@@ -178,7 +178,7 @@ public sealed class SystemToolRunnerTests
     public async Task A_process_that_runs_too_long_is_stopped_with_a_timeout()
     {
         // Act
-        Func<Task> act = () => new SystemToolRunner(TimeSpan.FromMilliseconds(300)).Run(new ToolRequest(UnixTools.Shell, ["-c", "sleep 30"]), TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await new SystemToolRunner(TimeSpan.FromMilliseconds(300)).Run(new ToolRequest(UnixTools.Shell, ["-c", "sleep 30"]), TestContext.Current.CancellationToken);
 
         // Assert
         await act.ShouldThrow<TimeoutException>();
@@ -191,7 +191,7 @@ public sealed class SystemToolRunnerTests
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
 
         // Act
-        Func<Task> act = () => new SystemToolRunner().Run(new ToolRequest(UnixTools.Shell, ["-c", "sleep 30"]), cancellation.Token);
+        Func<Task> act = async () => await new SystemToolRunner().Run(new ToolRequest(UnixTools.Shell, ["-c", "sleep 30"]), cancellation.Token);
 
         // Assert
         await act.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -201,7 +201,7 @@ public sealed class SystemToolRunnerTests
     public async Task A_program_that_does_not_exist_is_an_invalid_operation()
     {
         // Act
-        Func<Task> act = () => new SystemToolRunner().Run(new ToolRequest("/nonexistent/program", []), TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await new SystemToolRunner().Run(new ToolRequest("/nonexistent/program", []), TestContext.Current.CancellationToken);
 
         // Assert
         await act.ShouldThrow<InvalidOperationException>();
@@ -212,7 +212,7 @@ public sealed class SystemToolRunnerTests
     {
         // Act
         Action zero = () => _ = new SystemToolRunner(TimeSpan.Zero);
-        Func<Task> noRequest = () => new SystemToolRunner().Run(null!, TestContext.Current.CancellationToken);
+        Func<Task> noRequest = async () => await new SystemToolRunner().Run(null!, TestContext.Current.CancellationToken);
 
         // Assert
         zero.ShouldThrow<ArgumentOutOfRangeException>();

@@ -12,7 +12,7 @@ internal static class ChatParts
 
     /// <summary>Refuses options that neither format carries, so that nothing is dropped without notice.</summary>
     /// <exception cref="NotSupportedException">An option cannot be sent.</exception>
-    internal static void RefuseUnsupported(ChatOptions? options)
+    public static void RefuseUnsupported(ChatOptions? options)
     {
         var name = options switch
         {
@@ -44,15 +44,15 @@ internal static class ChatParts
     };
 
     /// <summary>Creates the failure for content that the format cannot carry.</summary>
-    internal static NotSupportedException Unsupported(object part) => new($"'{part.GetType().Name}' cannot be sent to the model.");
+    public static NotSupportedException Unsupported(object part) => new($"'{part.GetType().Name}' cannot be sent to the model.");
 
     /// <summary>Gets the tools of a request.</summary>
     /// <exception cref="NotSupportedException">A tool is not a function.</exception>
-    internal static IEnumerable<AIFunctionDeclaration> Functions(ChatOptions? options)
+    public static IEnumerable<AIFunctionDeclaration> Functions(ChatOptions? options)
         => (options?.Tools ?? []).Select(tool => tool as AIFunctionDeclaration ?? throw Unsupported(tool));
 
     /// <summary>Adds the limits that have the same name in both formats.</summary>
-    internal static void AddSampling(JsonObject request, ChatOptions? options)
+    public static void AddSampling(JsonObject request, ChatOptions? options)
     {
         if (options?.Temperature is { } temperature)
         {
@@ -71,7 +71,7 @@ internal static class ChatParts
     }
 
     /// <summary>Gets the name of an effort, or <see langword="null"/> when none is set.</summary>
-    internal static string? Effort(ChatOptions? options) => options?.Reasoning?.Effort switch
+    public static string? Effort(ChatOptions? options) => options?.Reasoning?.Effort switch
     {
         ReasoningEffort.None => "none",
         ReasoningEffort.Low => "low",
@@ -82,12 +82,12 @@ internal static class ChatParts
     };
 
     /// <summary>Writes the arguments of a call. Broken arguments are sent as an empty object, because providers refuse broken JSON.</summary>
-    internal static string Arguments(FunctionCallContent call)
+    public static string Arguments(FunctionCallContent call)
         => JsonSerializer.Serialize(
             call.Arguments ?? new Dictionary<string, object?>(StringComparer.Ordinal), Compact.GetTypeInfo<IDictionary<string, object?>>());
 
     /// <summary>Writes the result of a call.</summary>
-    internal static string Result(FunctionResultContent result) => result.Result switch
+    public static string Result(FunctionResultContent result) => result.Result switch
     {
         null => string.Empty,
         string text => text,
@@ -96,11 +96,11 @@ internal static class ChatParts
 
     /// <summary>Reads a call. Broken arguments end up in <see cref="FunctionCallContent.Exception"/>.</summary>
     /// <exception cref="ModelRequestException">The call has no identity or name, or its arguments are neither text nor an object.</exception>
-    internal static FunctionCallContent Call(string? id, JsonElement function) => FunctionCallContent.CreateFromParsedArguments(
+    public static FunctionCallContent Call(string? id, JsonElement function) => FunctionCallContent.CreateFromParsedArguments(
         ArgumentText(function.Get("arguments")), id ?? throw JsonReading.Invalid(), function.RequiredText("name"), ParseArguments);
 
     /// <summary>Reads the token counts.</summary>
-    internal static void AddUsage(ChatResponse response, JsonElement usage, string inputName, string outputName)
+    public static void AddUsage(ChatResponse response, JsonElement usage, string inputName, string outputName)
     {
         if (usage.ValueKind is not JsonValueKind.Object)
         {

@@ -7,7 +7,7 @@ namespace SharedKernel.Versioning.Tests.Component;
 internal sealed class ComparisonApiCompatRunner(ProcessOutput packageResult) : IProcessRunner
 {
     /// <summary>Gets the package paths and exact bytes handed to the comparison.</summary>
-    internal List<(string Candidate, string Baseline, string CandidateHash, string BaselineHash)> Comparisons { get; } = [];
+    public List<(string Candidate, string Baseline, string CandidateHash, string BaselineHash)> Comparisons { get; } = [];
 
     /// <inheritdoc />
     public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)

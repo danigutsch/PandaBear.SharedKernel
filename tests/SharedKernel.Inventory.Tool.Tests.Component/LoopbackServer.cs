@@ -22,13 +22,13 @@ internal sealed class LoopbackServer : IDisposable, IAsyncDisposable
     }
 
     /// <summary>Gets the port that the operating system assigned.</summary>
-    internal int Port { get; }
+    public int Port { get; }
 
     /// <summary>Gets the origin of the server.</summary>
-    internal Uri Origin => new($"http://127.0.0.1:{Port}/");
+    public Uri Origin => new($"http://127.0.0.1:{Port}/");
 
     /// <summary>Starts a server that runs the handler for every request.</summary>
-    internal static LoopbackServer Start(RequestDelegate handler)
+    public static LoopbackServer Start(RequestDelegate handler)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
@@ -42,7 +42,7 @@ internal sealed class LoopbackServer : IDisposable, IAsyncDisposable
     }
 
     /// <summary>Starts a server that runs one WebSocket session and reports its outcome through <paramref name="served"/>.</summary>
-    internal static LoopbackServer StartSession(Func<WebSocket, Task> session, out Task served)
+    public static LoopbackServer StartSession(Func<WebSocket, Task> session, out Task served)
     {
         var outcome = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         served = outcome.Task;

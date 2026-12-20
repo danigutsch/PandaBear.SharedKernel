@@ -4,13 +4,13 @@ namespace SharedKernel.Repositories;
 internal static class NuGetAuditMinimum
 {
     /// <summary>The maximum number of direct owners considered in an automatic plan.</summary>
-    internal const int OwnerLimit = 12;
+    public const int OwnerLimit = 12;
 
     /// <summary>The maximum number of exact candidate sets evaluated for one plan.</summary>
-    internal const int TrialLimit = 32;
+    public const int TrialLimit = 32;
 
     /// <summary>Finds direct advisories, owners of transitive advisories, and declared family companions.</summary>
-    internal static string[]? Owners(NuGetRestoreGraphSource baseline, IReadOnlyCollection<NuGetTrialAdvisory> advisories, IReadOnlyList<string> companions)
+    public static string[]? Owners(NuGetRestoreGraphSource baseline, IReadOnlyCollection<NuGetTrialAdvisory> advisories, IReadOnlyList<string> companions)
     {
         var owners = new HashSet<string>(companions, StringComparer.OrdinalIgnoreCase);
         foreach (var advisory in advisories)
@@ -47,7 +47,7 @@ internal static class NuGetAuditMinimum
     }
 
     /// <summary>Uses the actual source settings of every project that directly selects an affected owner.</summary>
-    internal static NuGetVersionRequestPackage[]? Requests(NuGetRestoreGraphSource baseline, string[] owners)
+    public static NuGetVersionRequestPackage[]? Requests(NuGetRestoreGraphSource baseline, string[] owners)
     {
         List<NuGetVersionRequestPackage> requests = [];
         foreach (var owner in owners)
@@ -83,7 +83,7 @@ internal static class NuGetAuditMinimum
     }
 
     /// <summary>Yields the smallest owner sets first, then owner ID and ascending SDK version order.</summary>
-    internal static IEnumerable<KeyValuePair<string, string>[]> Candidates(NuGetVersionSet[] catalogs, bool includeUnchanged)
+    public static IEnumerable<KeyValuePair<string, string>[]> Candidates(NuGetVersionSet[] catalogs, bool includeUnchanged)
     {
         var available = catalogs.Where(catalog => catalog.Versions.Length != 0)
             .OrderBy(catalog => catalog.Package, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -98,7 +98,7 @@ internal static class NuGetAuditMinimum
     }
 
     /// <summary>Stops at the first verified or indeterminate candidate, or when the attempt limit is reached.</summary>
-    internal static async Task<(string Status, int Attempts)> Search(
+    public static async Task<(string Status, int Attempts)> Search(
         IEnumerable<KeyValuePair<string, string>[]> candidates,
         Func<KeyValuePair<string, string>[], CancellationToken, Task<NuGetAuditAttemptResult>> evaluate, CancellationToken ct)
     {
@@ -127,7 +127,7 @@ internal static class NuGetAuditMinimum
     }
 
     /// <summary>Requires the requested exact resolved version in every target directly selecting an edited owner.</summary>
-    internal static bool Matches(NuGetRestoreGraphSource baseline, NuGetRestoreGraphSource candidate, KeyValuePair<string, string>[] updates)
+    public static bool Matches(NuGetRestoreGraphSource baseline, NuGetRestoreGraphSource candidate, KeyValuePair<string, string>[] updates)
     {
         foreach (var (package, version) in updates)
         {

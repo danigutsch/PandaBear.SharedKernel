@@ -19,7 +19,7 @@ internal static class SecretsDocOperator
     /// <param name="path">The declaration file.</param>
     /// <param name="write">Whether to replace the block; otherwise the document is only compared.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal static async Task<int> Run(InvocationConfiguration io, string path, bool write, CancellationToken ct)
+    public static async Task<int> Run(InvocationConfiguration io, string path, bool write, CancellationToken ct)
     {
         SecretsHygieneSite site;
         try

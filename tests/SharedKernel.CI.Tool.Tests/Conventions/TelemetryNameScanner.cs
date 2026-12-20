@@ -11,7 +11,7 @@ internal static partial class TelemetryNameScanner
     /// <summary>Finds the meter and activity source names declared in library source.</summary>
     /// <param name="sourceRoot">The root of the library sources.</param>
     /// <returns>Each name with the file that declares it.</returns>
-    internal static List<(string File, string Name)> DeclaredTelemetryNames(string sourceRoot)
+    public static List<(string File, string Name)> DeclaredTelemetryNames(string sourceRoot)
     {
         List<(string File, string Name)> names = [];
         foreach (var file in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))

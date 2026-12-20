@@ -61,7 +61,7 @@ public sealed class BoundedProcessRunnerCaptureTests
         var startInfo = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(processIdPath)}; {command}");
 
         // Act
-        Func<Task> run = () => new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 4096, 4096, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 4096, 4096, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await run.ShouldThrow<InvalidOperationException>();
@@ -79,7 +79,7 @@ public sealed class BoundedProcessRunnerCaptureTests
         var startInfo = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(processIdPath)}; exec sleep 600");
 
         // Act
-        Func<Task> run = () => new BoundedProcessRunner(TimeSpan.FromMilliseconds(500)).Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 1024, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new BoundedProcessRunner(TimeSpan.FromMilliseconds(500)).Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 1024, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await run.ShouldThrow<TimeoutException>();
@@ -98,7 +98,7 @@ public sealed class BoundedProcessRunnerCaptureTests
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
 
         // Act
-        Func<Task> run = () => new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 1024, cancellation.Token);
+        Func<Task> run = async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 1024, cancellation.Token);
 
         // Assert
         var exception = await run.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -114,9 +114,9 @@ public sealed class BoundedProcessRunnerCaptureTests
         var startInfo = new System.Diagnostics.ProcessStartInfo("/bin/true");
 
         // Act
-        Func<Task> noOutput = () => new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 0, 1024, TestContext.Current.CancellationToken);
-        Func<Task> noError = () => new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 0, TestContext.Current.CancellationToken);
-        Func<Task> relative = () => new BoundedProcessRunner().Capture(new System.Diagnostics.ProcessStartInfo("git"), ReadOnlyMemory<byte>.Empty, 1024, 1024, TestContext.Current.CancellationToken);
+        Func<Task> noOutput = async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 0, 1024, TestContext.Current.CancellationToken);
+        Func<Task> noError = async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 0, TestContext.Current.CancellationToken);
+        Func<Task> relative = async () => await new BoundedProcessRunner().Capture(new System.Diagnostics.ProcessStartInfo("git"), ReadOnlyMemory<byte>.Empty, 1024, 1024, TestContext.Current.CancellationToken);
 
         // Assert
         await noOutput.ShouldThrow<ArgumentOutOfRangeException>();

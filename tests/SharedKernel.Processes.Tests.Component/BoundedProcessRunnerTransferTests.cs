@@ -28,7 +28,7 @@ public sealed class BoundedProcessRunnerTransferTests
         var pidFile = Path.Combine(directory.Path, "pid");
         var command = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(pidFile)}; exec sleep 600");
         var runner = new BoundedProcessRunner(TimeSpan.FromSeconds(2));
-        Func<Task> run = () => runner.RunToStreams(command, new byte[2 * 1024 * 1024], Stream.Null, 32, Stream.Null, 32, ct);
+        Func<Task> run = async () => await runner.RunToStreams(command, new byte[2 * 1024 * 1024], Stream.Null, 32, Stream.Null, 32, ct);
 
         await run.ShouldThrow<TimeoutException>();
         var stopped = await LinuxProcessState.WaitUntilStopped(ProcessIdFile.Read(pidFile), TimeSpan.FromSeconds(10), ct);
@@ -43,8 +43,8 @@ public sealed class BoundedProcessRunnerTransferTests
         var command = ShellStartInfo.Create("printf 123; printf abcd >&2; exit 7");
         var result = await runner.RunToStreams(command, Stream.Null, 3, Stream.Null, 4, ct);
         result.ShouldBe(7);
-        Func<Task> excessOutput = () => runner.RunToStreams(command, Stream.Null, 2, Stream.Null, 4, ct);
-        Func<Task> excessError = () => runner.RunToStreams(command, Stream.Null, 3, Stream.Null, 3, ct);
+        Func<Task> excessOutput = async () => await runner.RunToStreams(command, Stream.Null, 2, Stream.Null, 4, ct);
+        Func<Task> excessError = async () => await runner.RunToStreams(command, Stream.Null, 3, Stream.Null, 3, ct);
         await excessOutput.ShouldThrow<InvalidOperationException>();
         await excessError.ShouldThrow<InvalidOperationException>();
     }

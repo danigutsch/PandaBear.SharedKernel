@@ -14,7 +14,7 @@ internal sealed class IntegrationEventInboxDuplicateOptions<TContext>
 
     /// <summary>Binds an exclusive scope prefix and its consumer to the owning context's table.</summary>
     /// <exception cref="InvalidOperationException">A different table or overlapping scope prefix is already configured.</exception>
-    internal void Bind(string consumerName, string scopePrefix, string tableName)
+    public void Bind(string consumerName, string scopePrefix, string tableName)
     {
         if (bindings.Count > 0 && !string.Equals(TableName, tableName, StringComparison.Ordinal))
         {
@@ -37,7 +37,7 @@ internal sealed class IntegrationEventInboxDuplicateOptions<TContext>
     }
 
     /// <summary>Returns the sole registered consumer matching the scope, or null when it is outside all registrations.</summary>
-    internal string? FindConsumer(string scope)
+    public string? FindConsumer(string scope)
     {
         foreach (var binding in bindings)
         {

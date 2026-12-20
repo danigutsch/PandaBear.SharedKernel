@@ -9,7 +9,7 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
 {
     /// <summary>Asks the appliance to validate the configuration it holds and reports the verdict without changing anything.</summary>
     /// <exception cref="InvalidDataException">The owner login failed or the appliance did not answer the check.</exception>
-    internal async Task<int> Check(CancellationToken ct)
+    public async Task<int> Check(CancellationToken ct)
     {
         var token = await context.Authenticate(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         var valid = await new HomeAssistantCore(context.Http, context.Site.Origin, token).CheckConfiguration(ct).ConfigureAwait(false);
@@ -19,7 +19,7 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
 
     /// <summary>Reads the appliance and reports pending work; <c>apply</c> changes it only after the appliance has accepted the configuration it holds.</summary>
     /// <exception cref="InvalidDataException">A read or the independent readback after the change did not confirm the declaration.</exception>
-    internal async Task<int> Execute(string verb, string? appliance, bool restart, CancellationToken ct)
+    public async Task<int> Execute(string verb, string? appliance, bool restart, CancellationToken ct)
     {
         var configuration = context.Site.Configuration ?? throw new InvalidDataException("No configuration is declared.");
         var files = await HomeAssistantConfigFiles.Read(configuration.Directory, ct).ConfigureAwait(false);

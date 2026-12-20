@@ -7,7 +7,7 @@ internal static class PaperlessCaller
 {
     /// <summary>Returns the refusal text, or <see langword="null"/> when the token belongs to the declared ordinary account and that account may view documents.</summary>
     /// <exception cref="InvalidDataException">Paperless did not report the account, its staff and superuser flags and its permissions.</exception>
-    internal static string? Refusal(JsonNode? answer, string declared)
+    public static string? Refusal(JsonNode? answer, string declared)
     {
         if (answer is not JsonObject { } body || body["user"] is not JsonObject user || user["username"] is not JsonValue name || !name.TryGetValue<string>(out var actual)
             || user["is_superuser"] is not JsonValue superuserFlag || !superuserFlag.TryGetValue<bool>(out var superuser)

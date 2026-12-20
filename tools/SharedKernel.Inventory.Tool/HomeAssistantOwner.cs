@@ -8,7 +8,7 @@ internal static class HomeAssistantOwner
 {
     /// <summary>Authenticates and confirms the owner before sending any requested location update.</summary>
     /// <exception cref="InvalidDataException">Authentication, owner confirmation or the requested update was refused.</exception>
-    internal static async Task Confirm(HomeAssistantSite site, string token, bool update, CancellationToken ct)
+    public static async Task Confirm(HomeAssistantSite site, string token, bool update, CancellationToken ct)
     {
         var endpoint = new UriBuilder(site.Origin) { Scheme = site.Origin.Scheme == "https" ? "wss" : "ws", Port = site.Origin.Port, Path = "/api/websocket" };
         using var socket = new ClientWebSocket();

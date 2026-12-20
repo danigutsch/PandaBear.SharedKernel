@@ -8,7 +8,7 @@ internal static class PoolFields
 {
     /// <summary>Reads an optional field from an object.</summary>
     /// <exception cref="InvalidDataException">The supplied record is not an object.</exception>
-    internal static JsonElement Get(JsonElement element, string field)
+    public static JsonElement Get(JsonElement element, string field)
     {
         if (element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
         {
@@ -25,7 +25,7 @@ internal static class PoolFields
 
     /// <summary>Reads an optional nonempty text field.</summary>
     /// <exception cref="InvalidDataException">The field is present with a non-text value.</exception>
-    internal static string? Text(JsonElement record, string field)
+    public static string? Text(JsonElement record, string field)
     {
         var value = Get(record, field);
         return value.ValueKind switch
@@ -38,12 +38,12 @@ internal static class PoolFields
 
     /// <summary>Reads a required nonempty text field.</summary>
     /// <exception cref="InvalidDataException">The field is missing or empty.</exception>
-    internal static string Required(JsonElement record, string field)
+    public static string Required(JsonElement record, string field)
         => Text(record, field) ?? throw new InvalidDataException($"The storage field '{field}' must contain text.");
 
     /// <summary>Reads a pool GUID from decimal text or an exact unsigned JSON integer.</summary>
     /// <exception cref="InvalidDataException">The field cannot be read as an unsigned decimal GUID.</exception>
-    internal static string? GuidValue(JsonElement record, string field)
+    public static string? GuidValue(JsonElement record, string field)
     {
         var value = Get(record, field);
         if (value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
@@ -63,7 +63,7 @@ internal static class PoolFields
 
     /// <summary>Reads an array of native records.</summary>
     /// <exception cref="InvalidDataException">A required array is absent or malformed.</exception>
-    internal static JsonElement[] Items(JsonElement record, string field, bool optional = false)
+    public static JsonElement[] Items(JsonElement record, string field, bool optional = false)
     {
         var value = Get(record, field);
         if (optional && value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)

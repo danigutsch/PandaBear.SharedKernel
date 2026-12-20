@@ -24,8 +24,8 @@ public sealed class PostgreSqlTestServerUnresponsiveBorrowTests
         using var server = new UnresponsiveServer();
         var start = new ControlledStart<StartedPostgreSqlTestServer>();
         await using var source = new PostgreSqlTestServerSource(start.Start, FakeEnvironment.WithServer(server.ConnectionString(1, Password)));
-        Func<Task> firstDemand = () => source.GetConnectionString(ct).WaitAsync(Patience, ct);
-        Func<Task> laterDemand = () => source.GetConnectionString(ct).WaitAsync(Patience, ct);
+        Func<Task> firstDemand = async () => await source.GetConnectionString(ct).WaitAsync(Patience, ct);
+        Func<Task> laterDemand = async () => await source.GetConnectionString(ct).WaitAsync(Patience, ct);
 
         // Act
         var firstFailure = await firstDemand.ShouldThrowAssignableTo<Exception>();
@@ -52,7 +52,7 @@ public sealed class PostgreSqlTestServerUnresponsiveBorrowTests
         await using var source = new PostgreSqlTestServerSource(start.Start, FakeEnvironment.WithServer(server.ConnectionString(1, Password)));
 
         // Act
-        var demands = Enumerable.Range(0, 8).Select(_ => Task.Run(() => source.GetConnectionString(ct).WaitAsync(Patience, ct), ct)).ToArray();
+        var demands = Enumerable.Range(0, 8).Select(_ => Task.Run(async () => await source.GetConnectionString(ct).WaitAsync(Patience, ct), ct)).ToArray();
         var failures = new List<Exception>();
         foreach (var demand in demands)
         {
@@ -72,7 +72,7 @@ public sealed class PostgreSqlTestServerUnresponsiveBorrowTests
         var ct = TestContext.Current.CancellationToken;
         using var server = new UnresponsiveServer();
         await using var fixture = new RefusingServerFixture(FakeEnvironment.WithServer(server.ConnectionString(1, Password)));
-        Func<Task> request = () => fixture.CreateDatabase(ct).WaitAsync(Patience, ct);
+        Func<Task> request = async () => await fixture.CreateDatabase(ct).WaitAsync(Patience, ct);
 
         // Act
         for (var attempt = 0; attempt < 6; attempt++)

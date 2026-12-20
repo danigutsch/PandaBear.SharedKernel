@@ -9,7 +9,7 @@ internal static class RecoveryCapture
     /// <summary>Creates a consistent encrypted archive and resumes or fences the original writer.</summary>
     /// <exception cref="IOException">The output file already exists or could not be created.</exception>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal static async Task Capture(RecoveryInstance source, ProcessAgeTool age, string output, string token, bool fence, CancellationToken ct)
+    public static async Task Capture(RecoveryInstance source, ProcessAgeTool age, string output, string token, bool fence, CancellationToken ct)
     {
         if (!Path.IsPathFullyQualified(output))
         {

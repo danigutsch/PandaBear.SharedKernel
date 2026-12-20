@@ -15,7 +15,7 @@ internal sealed class VariableDocument(Inventory inventory, string source)
 
     /// <summary>Renders the original document with its typed site references resolved.</summary>
     /// <exception cref="FormatException">The input is unsupported or references undeclared site data.</exception>
-    internal static string Render(Inventory inventory, string source)
+    public static string Render(Inventory inventory, string source)
     {
         if (source.Length > MaximumCharacters)
         {

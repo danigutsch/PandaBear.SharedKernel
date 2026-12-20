@@ -7,7 +7,7 @@ internal static class ImageParityMount
     /// <param name="mount">The short volume, <c>source:target:options</c>.</param>
     /// <param name="values">The documented example values of the stack.</param>
     /// <param name="dataRootVariable">The name of the data root variable.</param>
-    internal static string? Judge(string mount, IReadOnlyDictionary<string, string> values, string dataRootVariable)
+    public static string? Judge(string mount, IReadOnlyDictionary<string, string> values, string dataRootVariable)
     {
         var source = ComposeInterpolation.VolumeSource(mount);
 

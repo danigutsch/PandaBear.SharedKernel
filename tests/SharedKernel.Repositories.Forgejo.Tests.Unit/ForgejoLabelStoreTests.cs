@@ -138,7 +138,7 @@ public sealed class ForgejoLabelStoreTests
         }
 
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, null);
-        Func<Task> list = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Act
         var exception = await list.ShouldThrow<InvalidOperationException>();
@@ -196,7 +196,7 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        Func<Task> update = () => store.Update("ci", new RepositoryLabel("ci", "1d76db", string.Empty), TestContext.Current.CancellationToken);
+        Func<Task> update = async () => await store.Update("ci", new RepositoryLabel("ci", "1d76db", string.Empty), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await update.ShouldThrow<InvalidOperationException>();
@@ -213,7 +213,7 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        Func<Task> create = () => store.Create(new RepositoryLabel("ci", "1d76db", string.Empty), TestContext.Current.CancellationToken);
+        Func<Task> create = async () => await store.Create(new RepositoryLabel("ci", "1d76db", string.Empty), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await create.ShouldThrow<InvalidOperationException>();
@@ -231,7 +231,7 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, null);
 
         // Act
-        Func<Task> list = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await list.ShouldThrow<InvalidOperationException>();
@@ -255,7 +255,7 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, null);
 
         // Act
-        Func<Task> list = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await list.ShouldThrow<InvalidOperationException>();
@@ -270,7 +270,7 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        Func<Task> list = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await list.ShouldThrow<InvalidOperationException>();
@@ -286,7 +286,7 @@ public sealed class ForgejoLabelStoreTests
         using var store = new ForgejoLabelStore(handler, Server, "owner/name", UserAgent, null, timeProvider);
 
         // Act
-        Func<Task> list = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await list.ShouldThrow<TimeoutException>();

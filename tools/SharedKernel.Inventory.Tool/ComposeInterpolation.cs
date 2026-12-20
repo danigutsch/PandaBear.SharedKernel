@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static partial class ComposeInterpolation
 {
     /// <summary>Returns the source of a short volume, ignoring colons inside <c>${...}</c> forms.</summary>
-    internal static string VolumeSource(string mount)
+    public static string VolumeSource(string mount)
     {
         var depth = 0;
         for (var index = 0; index < mount.Length; index++)
@@ -30,7 +30,7 @@ internal static partial class ComposeInterpolation
     }
 
     /// <summary>Substitutes each variable that <paramref name="values"/> documents, with the Compose rules for <c>:-</c>, <c>-</c>, <c>:?</c>, <c>?</c>, <c>:+</c> and <c>+</c>, and leaves every other form as written.</summary>
-    internal static string Substitute(string text, IReadOnlyDictionary<string, string> values)
+    public static string Substitute(string text, IReadOnlyDictionary<string, string> values)
         => Reference().Replace(text, match =>
         {
             var name = match.Groups[1].Value;
@@ -51,7 +51,7 @@ internal static partial class ComposeInterpolation
         });
 
     /// <summary>Allows an absolute path only inside the portable data root: both absolute, neither with <c>..</c>, and the path strictly below the root.</summary>
-    internal static bool IsUnderDataRoot(string path, string root)
+    public static bool IsUnderDataRoot(string path, string root)
     {
         if (!root.StartsWith('/', StringComparison.Ordinal) || !path.StartsWith('/', StringComparison.Ordinal))
         {

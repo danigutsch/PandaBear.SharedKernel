@@ -22,7 +22,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         var renderer = ChromiumPdfTestRuntime.Renderer(chromium.Browser, _unavailableQpdf);
 
         // Act
-        Func<Task> render = () => renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
+        Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
         var failure = await render.ShouldThrow<InvalidDataException>();
 
         // Assert
@@ -39,7 +39,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         var renderer = ChromiumPdfTestRuntime.Renderer(chromium.Browser, _unavailableQpdf, maxPdfBytes: 1_024);
 
         // Act
-        Func<Task> render = () => renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
+        Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
         var failure = await render.ShouldThrow<InvalidDataException>();
 
         // Assert
@@ -63,7 +63,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         var renderer = ChromiumPdfTestRuntime.Renderer(chromium.Browser, _unavailableQpdf);
 
         // Act
-        Func<Task> render = () => renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
+        Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
         var failure = await render.ShouldThrow<InvalidDataException>();
 
         // Assert
@@ -82,7 +82,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         var renderer = ChromiumPdfTestRuntime.Renderer(chromium.Browser, _unavailableQpdf);
 
         // Act
-        Func<Task> render = () => renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, includePageNumbers, ct);
+        Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, includePageNumbers, ct);
         var failure = await render.ShouldThrow<InvalidOperationException>();
 
         // Assert

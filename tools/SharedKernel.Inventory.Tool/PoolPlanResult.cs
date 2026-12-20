@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PoolPlanResult
 {
     /// <summary>Builds a plan with the action, its reason, the pool identifier when one is known and the resolved topology.</summary>
-    internal static JsonObject Create(string name, string action, string reason, string? guid, IReadOnlyList<PoolPlanPlacement> placements)
+    public static JsonObject Create(string name, string action, string reason, string? guid, IReadOnlyList<PoolPlanPlacement> placements)
     {
         var topology = new JsonObject();
         foreach (var section in PoolPlanTopologyRules.Sections)

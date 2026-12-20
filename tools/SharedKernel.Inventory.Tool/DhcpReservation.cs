@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record DhcpReservation(string Mac, string Ip, string? HostName, string? Comments)
 {
     /// <summary>Lists the fields that differ from another reservation of the same hardware address.</summary>
-    internal List<DhcpDifference> Differences(DhcpReservation live)
+    public List<DhcpDifference> Differences(DhcpReservation live)
     {
         var result = new List<DhcpDifference>();
         Add(result, "ip", live.Ip, Ip);

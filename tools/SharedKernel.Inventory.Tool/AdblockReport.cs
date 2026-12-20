@@ -12,7 +12,7 @@ internal static class AdblockReport
     /// <param name="plan">The comparison the command made.</param>
     /// <param name="proof">The resolution proof, when the command took one.</param>
     /// <param name="actions">The changes that were made, when the command applied any.</param>
-    internal static JsonObject Create(string command, bool ok, AdblockDeclaration site, AdblockPlan plan, AdblockProof? proof, JsonArray? actions)
+    public static JsonObject Create(string command, bool ok, AdblockDeclaration site, AdblockPlan plan, AdblockProof? proof, JsonArray? actions)
     {
         var report = new JsonObject
         {

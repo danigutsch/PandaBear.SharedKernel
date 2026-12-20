@@ -4,5 +4,5 @@ namespace SharedKernel.Npgsql.Tests;
 internal static class RepositoryProjects
 {
     /// <summary>Gets the full path of a small ASP.NET Core test application's project file.</summary>
-    internal static string TestApp => Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "tests", "SharedKernel.Testing.AspNetCore.TestApp", "SharedKernel.Testing.AspNetCore.TestApp.csproj");
+    public static string TestApp => Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "tests", "SharedKernel.Testing.AspNetCore.TestApp", "SharedKernel.Testing.AspNetCore.TestApp.csproj");
 }

@@ -17,7 +17,7 @@ internal static class AuthentikFiles
     private const UnixFileMode DirectoryMode = Readable | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
 
     /// <summary>Projects storage and exact native configuration for local execution or Compose publication.</summary>
-    internal static void Configure(IResourceBuilder<ContainerResource>[] writers,
+    public static void Configure(IResourceBuilder<ContainerResource>[] writers,
         AuthentikService service, IReadOnlyDictionary<string, string> snapshots, bool disposable, string? runDirectory)
     {
         var builder = writers[0].ApplicationBuilder;

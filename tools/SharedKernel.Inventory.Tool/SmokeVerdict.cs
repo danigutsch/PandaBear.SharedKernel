@@ -8,14 +8,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record SmokeVerdict(int ExitCode, string Message)
 {
     /// <summary>Gets a value indicating whether the check proved what it claims.</summary>
-    internal bool Passed => ExitCode == ToolExitCodes.Success;
+    public bool Passed => ExitCode == ToolExitCodes.Success;
 
     /// <summary>Creates a passing verdict.</summary>
-    internal static SmokeVerdict Pass(string message) => new(ToolExitCodes.Success, message);
+    public static SmokeVerdict Pass(string message) => new(ToolExitCodes.Success, message);
 
     /// <summary>Creates a failing verdict: the check had an answer, and the answer is wrong.</summary>
-    internal static SmokeVerdict Fail(string message) => new(ToolExitCodes.Failed, message);
+    public static SmokeVerdict Fail(string message) => new(ToolExitCodes.Failed, message);
 
     /// <summary>Creates a verdict for a check without an answer, or with one that says nothing about what was asked. It never counts as a pass.</summary>
-    internal static SmokeVerdict Unproven(string message) => new(ToolExitCodes.NoResult, message);
+    public static SmokeVerdict Unproven(string message) => new(ToolExitCodes.NoResult, message);
 }

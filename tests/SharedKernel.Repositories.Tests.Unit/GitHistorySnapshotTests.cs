@@ -64,10 +64,10 @@ public sealed class GitHistorySnapshotTests
         using var unchanged = await GitHistorySnapshot.OpenRange(repository.RootPath, Git, head, head, ct);
         unchanged.CommitCount.ShouldBe(0);
 
-        Func<Task> absent = () => GitHistorySnapshot.OpenRange(repository.RootPath, Git, new string('a', 40), head, ct);
-        Func<Task> wrongCheckout = () => GitHistorySnapshot.OpenPush(repository.RootPath, Git, head, basis, ct);
-        Func<Task> wrongType = () => GitHistorySnapshot.OpenPush(repository.RootPath, Git, blob, head, ct);
-        Func<Task> invalidRange = () => GitHistorySnapshot.OpenRange(repository.RootPath, Git, new string('0', 40), head, ct);
+        Func<Task> absent = async () => await GitHistorySnapshot.OpenRange(repository.RootPath, Git, new string('a', 40), head, ct);
+        Func<Task> wrongCheckout = async () => await GitHistorySnapshot.OpenPush(repository.RootPath, Git, head, basis, ct);
+        Func<Task> wrongType = async () => await GitHistorySnapshot.OpenPush(repository.RootPath, Git, blob, head, ct);
+        Func<Task> invalidRange = async () => await GitHistorySnapshot.OpenRange(repository.RootPath, Git, new string('0', 40), head, ct);
         await absent.ShouldThrow<InvalidDataException>();
         await wrongCheckout.ShouldThrow<InvalidDataException>();
         await wrongType.ShouldThrow<InvalidDataException>();
@@ -87,7 +87,7 @@ public sealed class GitHistorySnapshotTests
         var head = await repository.RunGit(["rev-parse", "HEAD"], ct);
         await File.WriteAllTextAsync(Path.Join(repository.RootPath, ".git", marker), marker == "shallow" ? head : "", ct);
 
-        Func<Task> open = () => GitHistorySnapshot.OpenAll(repository.RootPath, Git, ct);
+        Func<Task> open = async () => await GitHistorySnapshot.OpenAll(repository.RootPath, Git, ct);
 
         await open.ShouldThrow<InvalidDataException>();
     }

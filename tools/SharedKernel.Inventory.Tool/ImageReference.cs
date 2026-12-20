@@ -14,13 +14,13 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ImageReference(string File, int Line, string Repository, string Tag, string Digest, int Start, int End, char? Quote, bool AlwaysQuote, string Lead)
 {
     /// <summary>Gets the <c>file:line repository:tag</c> text that every verdict names.</summary>
-    internal string Where => $"{File}:{Line} {Repository}:{Tag}";
+    public string Where => $"{File}:{Line} {Repository}:{Tag}";
 
     /// <summary>Gets the repository and tag as one name, the unit that must carry one digest.</summary>
-    internal string Name => $"{ImageName.Canonical(Repository)}:{Tag}";
+    public string Name => $"{ImageName.Canonical(Repository)}:{Tag}";
 
     /// <summary>Returns the value that replaces the written one with <paramref name="digest"/> after the tag.</summary>
-    internal string Pinned(string digest)
+    public string Pinned(string digest)
     {
         var value = $"{Lead}{Tag}@{digest}";
         return Quote is { } quote ? quote + value + quote : AlwaysQuote ? '"' + value + '"' : value;

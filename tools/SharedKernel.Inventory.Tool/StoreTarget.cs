@@ -11,7 +11,7 @@ internal sealed record StoreTarget((SecretRef Certificate, SecretRef Key)? Refer
     /// <param name="certificate">The certificate key option, or <see langword="null"/>.</param>
     /// <param name="key">The private key option, or <see langword="null"/>.</param>
     /// <returns>The target, or <see langword="null"/> when neither option was given.</returns>
-    internal static StoreTarget? Read(string? certificate, string? key)
+    public static StoreTarget? Read(string? certificate, string? key)
     {
         if (certificate is null && key is null)
         {

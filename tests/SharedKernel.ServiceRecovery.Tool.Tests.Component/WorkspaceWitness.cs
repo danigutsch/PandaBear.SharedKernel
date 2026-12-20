@@ -4,17 +4,17 @@ namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 internal sealed class WorkspaceWitness : IDisposable
 {
     /// <summary>Creates and releases the initial controller operation so the test can simulate an interrupted retry.</summary>
-    internal WorkspaceWitness(string identity)
+    public WorkspaceWitness(string identity)
     {
         using var stage = PlaintextWorkspace.Open("test-retry", identity);
         DirectoryPath = stage.DirectoryPath;
     }
 
     /// <summary>Gets the released staging path.</summary>
-    internal string DirectoryPath { get; }
+    public string DirectoryPath { get; }
 
     /// <summary>Gets the private directory that owns the marker and lease.</summary>
-    internal string Parent => Path.GetDirectoryName(DirectoryPath)!;
+    public string Parent => Path.GetDirectoryName(DirectoryPath)!;
 
     /// <inheritdoc />
     public void Dispose()

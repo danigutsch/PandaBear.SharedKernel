@@ -46,7 +46,7 @@ public sealed class TarContentTests : IDisposable
     public async Task Member_over_the_limit_is_rejected_before_anything_is_written()
     {
         // Arrange
-        Func<Task> copy = () => TarFixture.CopyFile("tool", 5, TestContext.Current.CancellationToken, new TarEntrySpec("tool", "binary"));
+        Func<Task> copy = async () => await TarFixture.CopyFile("tool", 5, TestContext.Current.CancellationToken, new TarEntrySpec("tool", "binary"));
 
         // Act
         var exception = await copy.ShouldThrow<InvalidDataException>();
@@ -61,7 +61,7 @@ public sealed class TarContentTests : IDisposable
     public async Task Missing_member_is_rejected()
     {
         // Arrange
-        Func<Task> copy = () => TarFixture.CopyFile("bin/tool", 16, TestContext.Current.CancellationToken, new TarEntrySpec("other", "content"));
+        Func<Task> copy = async () => await TarFixture.CopyFile("bin/tool", 16, TestContext.Current.CancellationToken, new TarEntrySpec("other", "content"));
 
         // Act
         var exception = await copy.ShouldThrow<InvalidDataException>();
@@ -74,7 +74,7 @@ public sealed class TarContentTests : IDisposable
     public async Task Member_that_is_a_link_is_rejected()
     {
         // Arrange
-        Func<Task> copy = () => TarFixture.CopyFile(
+        Func<Task> copy = async () => await TarFixture.CopyFile(
             "tool", 16, TestContext.Current.CancellationToken, new TarEntrySpec("tool", Type: TarEntryType.SymbolicLink, LinkName: "/bin/sh"));
 
         // Act
@@ -88,7 +88,7 @@ public sealed class TarContentTests : IDisposable
     public async Task Member_that_appears_twice_is_rejected()
     {
         // Arrange
-        Func<Task> copy = () => TarFixture.CopyFile("tool", 16, TestContext.Current.CancellationToken, new("tool", "first"), new("tool", "second"));
+        Func<Task> copy = async () => await TarFixture.CopyFile("tool", 16, TestContext.Current.CancellationToken, new("tool", "first"), new("tool", "second"));
 
         // Act
         var exception = await copy.ShouldThrow<InvalidDataException>();
@@ -180,7 +180,7 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = () => TarFixture.Extract(
+        Func<Task> extract = async () => await TarFixture.Extract(
             target, new TarExtraction(1024, 8) { Root = "tree" }, TestContext.Current.CancellationToken, new TarEntrySpec(name, "content"));
 
         // Act
@@ -196,7 +196,7 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = () => TarFixture.Extract(
+        Func<Task> extract = async () => await TarFixture.Extract(
             target, new TarExtraction(10, 8), TestContext.Current.CancellationToken, new("a", "12345"), new("b", "678901"));
 
         // Act
@@ -212,7 +212,7 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = () => TarFixture.Extract(
+        Func<Task> extract = async () => await TarFixture.Extract(
             target, new TarExtraction(10, 2), TestContext.Current.CancellationToken, new("a", ""), new("b", ""), new("c", ""));
 
         // Act
@@ -233,7 +233,7 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = () => TarFixture.Extract(
+        Func<Task> extract = async () => await TarFixture.Extract(
             target,
             new TarExtraction(1024, 8) { SymbolicLinks = symbolicLinks },
             TestContext.Current.CancellationToken,
@@ -278,7 +278,7 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = () => TarFixture.Extract(
+        Func<Task> extract = async () => await TarFixture.Extract(
             target,
             new TarExtraction(1024, 8) { SymbolicLinks = true },
             TestContext.Current.CancellationToken,
@@ -298,7 +298,7 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = () => TarFixture.Extract(
+        Func<Task> extract = async () => await TarFixture.Extract(
             target,
             new TarExtraction(1024, 8) { SymbolicLinks = true },
             TestContext.Current.CancellationToken,
@@ -323,7 +323,7 @@ public sealed class TarContentTests : IDisposable
         var target = Path.Combine(_directory.Path, "tree");
         TarEntrySpec toRoot = new("sub/up", Type: TarEntryType.SymbolicLink, LinkName: "..");
         TarEntrySpec throughIt = new("escape", Type: TarEntryType.SymbolicLink, LinkName: "sub/up/..");
-        Func<Task> extract = () => TarFixture.Extract(
+        Func<Task> extract = async () => await TarFixture.Extract(
             target,
             new TarExtraction(1024, 8) { SymbolicLinks = true },
             TestContext.Current.CancellationToken,
@@ -344,7 +344,7 @@ public sealed class TarContentTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = () => TarFixture.Extract(target, new TarExtraction(1024, 8), ct, new("file", "first"), new("file", "second"));
+        Func<Task> extract = async () => await TarFixture.Extract(target, new TarExtraction(1024, 8), ct, new("file", "first"), new("file", "second"));
 
         // Act
         var exception = await extract.ShouldThrow<InvalidDataException>();
@@ -361,7 +361,7 @@ public sealed class TarContentTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await File.WriteAllTextAsync(Path.Combine(_directory.Path, "existing"), "kept", ct);
-        Func<Task> extract = () => TarFixture.Extract(_directory.Path, new TarExtraction(1024, 8), ct, new TarEntrySpec("file", "content"));
+        Func<Task> extract = async () => await TarFixture.Extract(_directory.Path, new TarExtraction(1024, 8), ct, new TarEntrySpec("file", "content"));
 
         // Act
         var exception = await extract.ShouldThrow<IOException>();
@@ -377,16 +377,16 @@ public sealed class TarContentTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> withoutArchive = () => TarContent.Extract(null!, target, new TarExtraction(1, 1), ct);
-        Func<Task> withoutDirectory = () => TarFixture.Extract("", new TarExtraction(1, 1), ct);
-        Func<Task> withoutOptions = () => TarFixture.Extract(target, null!, ct);
-        Func<Task> negativeBytes = () => TarFixture.Extract(target, new TarExtraction(-1, 1), ct);
-        Func<Task> negativeEntries = () => TarFixture.Extract(target, new TarExtraction(1, -1), ct);
-        Func<Task> negativeStrip = () => TarFixture.Extract(target, new TarExtraction(1, 1) { StripComponents = -1 }, ct);
-        Func<Task> withoutMember = () => TarFixture.CopyFile("", 1, ct);
-        Func<Task> withoutDestination = () => TarContent.CopyFile(Stream.Null, "tool", null!, 1, ct);
-        Func<Task> withoutSource = () => TarContent.CopyFile(null!, "tool", Stream.Null, 1, ct);
-        Func<Task> negativeLimit = () => TarFixture.CopyFile("tool", -1, ct);
+        Func<Task> withoutArchive = async () => await TarContent.Extract(null!, target, new TarExtraction(1, 1), ct);
+        Func<Task> withoutDirectory = async () => await TarFixture.Extract("", new TarExtraction(1, 1), ct);
+        Func<Task> withoutOptions = async () => await TarFixture.Extract(target, null!, ct);
+        Func<Task> negativeBytes = async () => await TarFixture.Extract(target, new TarExtraction(-1, 1), ct);
+        Func<Task> negativeEntries = async () => await TarFixture.Extract(target, new TarExtraction(1, -1), ct);
+        Func<Task> negativeStrip = async () => await TarFixture.Extract(target, new TarExtraction(1, 1) { StripComponents = -1 }, ct);
+        Func<Task> withoutMember = async () => await TarFixture.CopyFile("", 1, ct);
+        Func<Task> withoutDestination = async () => await TarContent.CopyFile(Stream.Null, "tool", null!, 1, ct);
+        Func<Task> withoutSource = async () => await TarContent.CopyFile(null!, "tool", Stream.Null, 1, ct);
+        Func<Task> negativeLimit = async () => await TarFixture.CopyFile("tool", -1, ct);
 
         // Act & Assert
         await withoutArchive.ShouldThrow<ArgumentNullException>();

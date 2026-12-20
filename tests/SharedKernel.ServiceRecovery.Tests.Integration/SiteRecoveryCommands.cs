@@ -17,7 +17,7 @@ internal sealed class SiteRecoveryCommands(string handover)
     private string Credentials => Path.Join(Root, "credentials.yaml");
 
     /// <summary>Checks an ordinary backup and a fenced transfer, including refused operations and an authenticated external readback.</summary>
-    internal async Task Exercise(CancellationToken ct)
+    public async Task Exercise(CancellationToken ct)
     {
         var archive = Path.Join(Root, "final.age");
         var ordinary = Path.Join(Root, "ordinary.age");
@@ -33,7 +33,7 @@ internal sealed class SiteRecoveryCommands(string handover)
             var targetSite = await Deployment("target", ct);
             var reader = (string)_details["Token"];
             var interruptedSource = new RecoveryEngine(new LostAcknowledgement("stop", (string)_details["SourceForge"]), PathExecutableResolver.Default);
-            Func<Task> attemptedBackup = () => interruptedSource.Backup(sourceSite, Path.Join(Root, "interrupted.age"), reader, false, ct);
+            Func<Task> attemptedBackup = async () => await interruptedSource.Backup(sourceSite, Path.Join(Root, "interrupted.age"), reader, false, ct);
             await attemptedBackup.ShouldThrow<IOException>();
             await Read("SourceUri", ct);
             await Invoke(["backup", .. source, "--archive", ordinary], 0, ct);
@@ -49,7 +49,7 @@ internal sealed class SiteRecoveryCommands(string handover)
             retained.Trim().ShouldBe("17");
             await QueryTarget(runtime, "DROP TABLE preservation_check", ct);
             var interruptedTarget = new RecoveryEngine(new LostAcknowledgement("start", (string)_details["TargetForge"]), PathExecutableResolver.Default);
-            Func<Task> attemptedRestore = () => interruptedTarget.Restore(sourceSite, targetSite, archive, AgeIdentityRef.Create(key).Value, reader, ct);
+            Func<Task> attemptedRestore = async () => await interruptedTarget.Restore(sourceSite, targetSite, archive, AgeIdentityRef.Create(key).Value, reader, ct);
             await attemptedRestore.ShouldThrow<IOException>();
             var restoredObjects = await QueryTarget(runtime, "SELECT count(*) FROM pg_tables WHERE schemaname='public'", ct);
             restoredObjects.Trim().ShouldBe("0");

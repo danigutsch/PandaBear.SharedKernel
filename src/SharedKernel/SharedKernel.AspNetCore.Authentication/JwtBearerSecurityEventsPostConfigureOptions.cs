@@ -55,7 +55,7 @@ internal sealed class JwtBearerSecurityEventsPostConfigureOptions : IPostConfigu
     }
 
     /// <summary>Maps an exception to a fixed reason; the exception message is never read.</summary>
-    internal static string Reason(Exception exception) => exception switch
+    public static string Reason(Exception exception) => exception switch
     {
         SecurityTokenExpiredException => "token_expired",
         SecurityTokenNotYetValidException => "token_not_yet_valid",

@@ -10,7 +10,7 @@ namespace SharedKernel.TestServices.Host;
 internal static class ReadyFile
 {
     /// <summary>Names the environment variable that tells the host where to write its ready file.</summary>
-    internal const string Variable = "SHAREDKERNEL_TESTING_SERVICES_READY_FILE";
+    public const string Variable = "SHAREDKERNEL_TESTING_SERVICES_READY_FILE";
 
     private static readonly UTF8Encoding Utf8WithoutByteOrderMark = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -22,7 +22,7 @@ internal static class ReadyFile
     /// that does not exist, or names a file that already exists. An existing file is refused rather than replaced
     /// because the owner would read it as the ready signal before the server of this run accepts connections.
     /// </exception>
-    internal static string Resolve(Func<string, string?> readEnvironment)
+    public static string Resolve(Func<string, string?> readEnvironment)
     {
         var path = readEnvironment(Variable)?.Trim();
         return string.IsNullOrEmpty(path) || !Path.IsPathFullyQualified(path) || !Directory.Exists(Path.GetDirectoryName(path)) || File.Exists(path)
@@ -44,7 +44,7 @@ internal static class ReadyFile
     /// The lines are written to <c>&lt;path&gt;.tmp</c> first, readable by the current user only on Unix, and then moved
     /// over <paramref name="path"/>, so the owner never reads a partial file.
     /// </remarks>
-    internal static void Publish(string path, IReadOnlyList<(string Variable, string Value)> values)
+    public static void Publish(string path, IReadOnlyList<(string Variable, string Value)> values)
     {
         foreach (var (variable, value) in values)
         {

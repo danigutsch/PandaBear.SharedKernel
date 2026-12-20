@@ -326,7 +326,7 @@ public sealed class RoadmapGitHubPublisherTests
             entries);
 
         // Act
-        var action = () => RoadmapGitHubPublisher.Preview(
+        var action = async () => await RoadmapGitHubPublisher.Preview(
             workspace.RootPath,
             RoadmapAutomationTestPlan.Create(),
             RoadmapAutomationTestPlan.BaseSha,

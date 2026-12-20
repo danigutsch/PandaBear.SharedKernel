@@ -51,7 +51,7 @@ public sealed class CancellableChildProcessTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> waitForReadiness = () => child.WaitUntilReady(cancellation.Token);
+        Func<Task> waitForReadiness = async () => await child.WaitUntilReady(cancellation.Token);
 
         // Assert
         var exception = await waitForReadiness.ShouldThrowAssignableTo<OperationCanceledException>();

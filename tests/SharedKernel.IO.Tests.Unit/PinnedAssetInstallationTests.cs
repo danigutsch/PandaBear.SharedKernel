@@ -68,7 +68,7 @@ public sealed class PinnedAssetInstallationTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var manifest = await PinnedAssetManifest.Create(ct);
         _downloads.Serve(Encoding.UTF8.GetBytes("tampered"));
-        Func<Task> apply = () => _installer.Apply(manifest, ct);
+        Func<Task> apply = async () => await _installer.Apply(manifest, ct);
 
         // Act
         await apply.ShouldThrow<InvalidDataException>();
@@ -111,7 +111,7 @@ public sealed class PinnedAssetInstallationTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         PinnedAsset tree = new(".local/share/theme", new("https://releases.test/theme.tar.gz"), PinnedAssetManifest.TreeArchiveSha256, new string('0', 64), StripComponents: 1);
         _downloads.Serve(PinnedAssetManifest.TreeArchive);
-        Func<Task> apply = () => _installer.Apply([tree], ct);
+        Func<Task> apply = async () => await _installer.Apply([tree], ct);
 
         // Act
         await apply.ShouldThrow<InvalidDataException>();

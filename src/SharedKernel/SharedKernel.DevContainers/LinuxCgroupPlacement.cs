@@ -8,13 +8,13 @@ internal static class LinuxCgroupPlacement
     private const string CgroupRoot = "/sys/fs/cgroup";
 
     /// <summary>Reports whether the mount information exposes the whole unified hierarchy at its normal path.</summary>
-    internal static bool HasUnifiedRootMount(string? mountInfo) =>
+    public static bool HasUnifiedRootMount(string? mountInfo) =>
         mountInfo?.Split('\n', StringSplitOptions.RemoveEmptyEntries).Any(static line =>
             line.Contains(" - cgroup2 ", StringComparison.Ordinal)
             && line.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, _, _, "/", CgroupRoot, ..]) == true;
 
     /// <summary>Reads one canonical unified membership, ruling out a legacy memory controller.</summary>
-    internal static string? ReadUnifiedCgroup(string? membership)
+    public static string? ReadUnifiedCgroup(string? membership)
     {
         string? path = null;
         foreach (var line in membership?.Split('\n', StringSplitOptions.RemoveEmptyEntries) ?? [])
@@ -42,7 +42,7 @@ internal static class LinuxCgroupPlacement
     }
 
     /// <summary>Checks that one canonical hierarchy path is strictly below another.</summary>
-    internal static bool IsStrictDescendant(string member, string parent) =>
+    public static bool IsStrictDescendant(string member, string parent) =>
         IsCanonical(member) && IsCanonical(parent)
         && (parent == "/" ? member != "/" : member.StartsWith(parent + "/", StringComparison.Ordinal));
 
@@ -50,19 +50,19 @@ internal static class LinuxCgroupPlacement
     /// <param name="parent">Canonical root-relative hierarchy path of the slice.</param>
     /// <param name="launcher">Canonical root-relative hierarchy path of the launcher.</param>
     /// <param name="read">Reads a cgroup file, returning null for a missing file.</param>
-    internal static (long MemoryMaximumBytes, long SwapMaximumBytes)? ReadParentLimits(
+    public static (long MemoryMaximumBytes, long SwapMaximumBytes)? ReadParentLimits(
         string parent, string launcher, Func<string, string?> read) =>
         IsStrictDescendant(launcher, parent) ? ReadLimits(parent, read, requireExplicit: true) : null;
 
     /// <summary>Reads the tightest visible finite memory and swap caps that apply to the supplied member.</summary>
     /// <param name="member">Canonical root-relative hierarchy path of the member.</param>
     /// <param name="read">Reads a cgroup file, returning null for a missing file.</param>
-    internal static (long MemoryMaximumBytes, long SwapMaximumBytes)? ReadEffectiveLimits(
+    public static (long MemoryMaximumBytes, long SwapMaximumBytes)? ReadEffectiveLimits(
         string member, Func<string, string?> read) =>
         IsCanonical(member) ? ReadLimits(member, read, requireExplicit: false) : null;
 
     /// <summary>Reads unified membership only if the same process birth is visible before and after the read.</summary>
-    internal static string? ReadStableProcessCgroup(string procRoot, int pid, Func<string, string?> read)
+    public static string? ReadStableProcessCgroup(string procRoot, int pid, Func<string, string?> read)
     {
         if (pid <= 0)
         {

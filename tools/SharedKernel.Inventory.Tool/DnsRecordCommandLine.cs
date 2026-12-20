@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DnsRecordCommandLine
 {
     /// <summary>Creates the DNS summary, preview, verify and apply commands.</summary>
-    internal static Command Create(DnsRecordOperator? operation = null, DnsRecoveryOperator? recovery = null)
+    public static Command Create(DnsRecordOperator? operation = null, DnsRecoveryOperator? recovery = null)
     {
         operation ??= new DnsRecordOperator();
         var command = new Command("dns-records", "Reconcile primary A, TXT and SRV records and verify authoritative DNS answers.");
@@ -37,9 +37,9 @@ internal static class DnsRecordCommandLine
                 }
             }
 
-            action.SetAction((p, ct) => operation.Run(p.InvocationConfiguration, new(mode, p.GetRequiredValue(records), mode == "summary" ? null : p.GetValue(api),
+            action.SetAction(async (p, ct) => await operation.Run(p.InvocationConfiguration, new(mode, p.GetRequiredValue(records), mode == "summary" ? null : p.GetValue(api),
                 mode == "summary" ? null : p.GetValue(user), mode == "summary" ? null : p.GetValue(credential),
-                mode is "verify" or "apply" ? p.GetValue(server) : null, mode is "verify" or "apply" ? p.GetValue(port) : 0), ct));
+                mode is "verify" or "apply" ? p.GetValue(server) : null, mode is "verify" or "apply" ? p.GetValue(port) : 0), ct).ConfigureAwait(false));
             command.Subcommands.Add(action);
         }
 

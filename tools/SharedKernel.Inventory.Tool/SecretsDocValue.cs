@@ -12,7 +12,7 @@ internal static class SecretsDocValue
     /// <param name="entry">The entry.</param>
     /// <param name="path">The dotted path.</param>
     /// <returns>The value, or <see langword="null"/> when any step is missing or is not a mapping.</returns>
-    internal static YamlValue? Find(YamlValue entry, string path)
+    public static YamlValue? Find(YamlValue entry, string path)
     {
         var current = entry;
         foreach (var name in path.Split('.'))
@@ -30,7 +30,7 @@ internal static class SecretsDocValue
     }
 
     /// <summary>Gets whether a value is present and is not empty, false, null or zero.</summary>
-    internal static bool IsTruthy(YamlValue? value) => value switch
+    public static bool IsTruthy(YamlValue? value) => value switch
     {
         null => false,
         { Kind: YamlValueKind.Scalar } scalar => scalar.Text.Length > 0 && !(scalar.IsPlain && FalseWords.Contains(scalar.Text, StringComparer.Ordinal)),
@@ -39,13 +39,13 @@ internal static class SecretsDocValue
     };
 
     /// <summary>Gets whether a value is an explicit false.</summary>
-    internal static bool IsFalse(YamlValue? value) => value is { Kind: YamlValueKind.Scalar, IsPlain: true } && FalseBooleans.Contains(value.Text, StringComparer.Ordinal);
+    public static bool IsFalse(YamlValue? value) => value is { Kind: YamlValueKind.Scalar, IsPlain: true } && FalseBooleans.Contains(value.Text, StringComparer.Ordinal);
 
     /// <summary>Gets the text of a scalar, or an empty string for a missing or null value.</summary>
     /// <param name="value">The value.</param>
     /// <param name="what">Names the field for the error.</param>
     /// <exception cref="FormatException">The value is a list or a mapping, which has no single text.</exception>
-    internal static string Text(YamlValue? value, string what)
+    public static string Text(YamlValue? value, string what)
         => value is null || (value.IsPlain && value.Text is "null" or "Null" or "NULL" or "~") ? string.Empty
             : value.Kind == YamlValueKind.Scalar ? value.Text : throw new FormatException($"{what} is not a single value.");
 }

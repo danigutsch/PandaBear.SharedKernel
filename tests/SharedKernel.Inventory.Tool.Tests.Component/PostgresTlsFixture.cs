@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class PostgresTlsFixture : IDisposable
 {
     /// <summary>The default declaration: one address and one DNS name.</summary>
-    internal const string Declaration = "version: 1\nsubject: pg-primary\nnames:\n  - 192.0.2.34\n  - db.example.test\ndays: 3650\n";
+    public const string Declaration = "version: 1\nsubject: pg-primary\nnames:\n  - 192.0.2.34\n  - db.example.test\ndays: 3650\n";
 
     private static readonly string[] RotateArgument = ["--rotate"];
 
@@ -16,52 +16,52 @@ internal sealed class PostgresTlsFixture : IDisposable
     private readonly List<(string Path, UnixFileMode Mode)> restore = [];
 
     /// <summary>Gets the temporary directory.</summary>
-    internal string Directory => directory.Path;
+    public string Directory => directory.Path;
 
     /// <summary>Gets the moment that minting reports, with whole seconds.</summary>
-    internal DateTimeOffset Now { get; } = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+    public DateTimeOffset Now { get; } = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
 
     /// <summary>Gets the path of a file or directory under the temporary directory.</summary>
     /// <param name="name">The relative name.</param>
-    internal string PathOf(string name) => Path.Join(directory.Path, name);
+    public string PathOf(string name) => Path.Join(directory.Path, name);
 
     /// <summary>Mints with the default declaration into <paramref name="output"/>.</summary>
     /// <param name="output">The output directory, relative to the temporary directory.</param>
     /// <param name="declaration">The declaration text.</param>
     /// <param name="rotate">Whether <c>--rotate</c> is passed.</param>
     /// <param name="at">The clock, or <see langword="null"/> for <see cref="Now"/>.</param>
-    internal async Task<(int ExitCode, string Output)> Mint(string output, string declaration = Declaration, bool rotate = false, DateTimeOffset? at = null)
+    public async Task<(int ExitCode, string Output)> Mint(string output, string declaration = Declaration, bool rotate = false, DateTimeOffset? at = null)
         => await Run(["mint", "--site", PathOf("private-pg.yml"), "--output", PathOf(output), .. rotate ? RotateArgument : []], declaration, at);
 
     /// <summary>Verifies the material in <paramref name="material"/>.</summary>
     /// <param name="material">The directory, relative to the temporary directory.</param>
     /// <param name="declaration">The declaration text.</param>
     /// <param name="at">The clock, or <see langword="null"/> for <see cref="Now"/>.</param>
-    internal async Task<(int ExitCode, string Output)> Verify(string material, string declaration = Declaration, DateTimeOffset? at = null)
+    public async Task<(int ExitCode, string Output)> Verify(string material, string declaration = Declaration, DateTimeOffset? at = null)
         => await Run(["verify", "--site", PathOf("private-pg.yml"), "--material", PathOf(material)], declaration, at);
 
     /// <summary>Copies one file between two material directories.</summary>
     /// <param name="name">The file name.</param>
     /// <param name="from">The source directory.</param>
     /// <param name="to">The target directory.</param>
-    internal void Copy(string name, string from, string to) => File.Copy(PathOf($"{from}/{name}"), PathOf($"{to}/{name}"), true);
+    public void Copy(string name, string from, string to) => File.Copy(PathOf($"{from}/{name}"), PathOf($"{to}/{name}"), true);
 
     /// <summary>Reads a file as text.</summary>
     /// <param name="name">The relative name.</param>
-    internal string Text(string name) => File.ReadAllText(PathOf(name));
+    public string Text(string name) => File.ReadAllText(PathOf(name));
 
     /// <summary>Reads a file as bytes.</summary>
     /// <param name="name">The relative name.</param>
-    internal byte[] Bytes(string name) => File.ReadAllBytes(PathOf(name));
+    public byte[] Bytes(string name) => File.ReadAllBytes(PathOf(name));
 
     /// <summary>Reads every file of a directory, by name.</summary>
     /// <param name="name">The relative name of the directory.</param>
-    internal Dictionary<string, byte[]> Snapshot(string name)
+    public Dictionary<string, byte[]> Snapshot(string name)
         => System.IO.Directory.GetFiles(PathOf(name)).ToDictionary(static p => Path.GetFileName(p), File.ReadAllBytes);
 
     /// <summary>Deletes a file, or a directory with everything in it.</summary>
     /// <param name="name">The relative name.</param>
-    internal void Delete(string name)
+    public void Delete(string name)
     {
         if (System.IO.Directory.Exists(PathOf(name)))
         {
@@ -76,7 +76,7 @@ internal sealed class PostgresTlsFixture : IDisposable
     /// <summary>Replaces a file's content.</summary>
     /// <param name="name">The relative name.</param>
     /// <param name="content">The new text.</param>
-    internal void Replace(string name, string content)
+    public void Replace(string name, string content)
     {
         File.WriteAllText(PathOf(name), content);
         if (!OperatingSystem.IsWindows())
@@ -87,11 +87,11 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     /// <summary>Overwrites a file with no bytes.</summary>
     /// <param name="name">The relative name.</param>
-    internal void Empty(string name) => File.WriteAllBytes(PathOf(name), []);
+    public void Empty(string name) => File.WriteAllBytes(PathOf(name), []);
 
     /// <summary>Changes one base64 character inside the signature of a certificate file.</summary>
     /// <param name="name">The relative name.</param>
-    internal void Tamper(string name)
+    public void Tamper(string name)
     {
         var lines = File.ReadAllLines(PathOf(name));
         var last = lines.Length - 2;
@@ -101,18 +101,18 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     /// <summary>Parses a certificate file.</summary>
     /// <param name="name">The relative name.</param>
-    internal X509Certificate2 Certificate(string name) => X509Certificate2.CreateFromPem(File.ReadAllText(PathOf(name)));
+    public X509Certificate2 Certificate(string name) => X509Certificate2.CreateFromPem(File.ReadAllText(PathOf(name)));
 
     /// <summary>Gets the permissions of a file or directory.</summary>
     /// <param name="name">The relative name.</param>
     [UnsupportedOSPlatform("windows")]
-    internal UnixFileMode Mode(string name) => File.GetUnixFileMode(PathOf(name));
+    public UnixFileMode Mode(string name) => File.GetUnixFileMode(PathOf(name));
 
     /// <summary>Sets the permissions of a file or directory, and puts the owner's access back when the fixture is disposed.</summary>
     /// <param name="name">The relative name.</param>
     /// <param name="mode">The permissions.</param>
     [UnsupportedOSPlatform("windows")]
-    internal void SetMode(string name, UnixFileMode mode)
+    public void SetMode(string name, UnixFileMode mode)
     {
         restore.Add((PathOf(name), File.GetUnixFileMode(PathOf(name))));
         File.SetUnixFileMode(PathOf(name), mode);
@@ -120,7 +120,7 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     /// <summary>Returns whether this process can open a file, which a process with extra privileges can even without permissions.</summary>
     /// <param name="name">The relative name.</param>
-    internal bool CanRead(string name)
+    public bool CanRead(string name)
     {
         try
         {
@@ -135,7 +135,7 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     /// <summary>Returns whether this process can create a file in a directory.</summary>
     /// <param name="name">The relative name.</param>
-    internal bool CanWrite(string name)
+    public bool CanWrite(string name)
     {
         try
         {
@@ -152,13 +152,13 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     /// <summary>Creates a directory.</summary>
     /// <param name="name">The relative name.</param>
-    internal void Create(string name) => System.IO.Directory.CreateDirectory(PathOf(name));
+    public void Create(string name) => System.IO.Directory.CreateDirectory(PathOf(name));
 
     /// <summary>Moves a file and links the old name to its new place.</summary>
     /// <param name="name">The relative name that becomes a link.</param>
     /// <param name="target">The relative name that it is moved to.</param>
     [UnsupportedOSPlatform("windows")]
-    internal void MoveAndLink(string name, string target)
+    public void MoveAndLink(string name, string target)
     {
         File.Move(PathOf(name), PathOf(target));
         File.CreateSymbolicLink(PathOf(name), PathOf(target));
@@ -167,23 +167,23 @@ internal sealed class PostgresTlsFixture : IDisposable
     /// <summary>Writes a file.</summary>
     /// <param name="name">The relative name.</param>
     /// <param name="content">The text.</param>
-    internal void Put(string name, string content) => File.WriteAllText(PathOf(name), content);
+    public void Put(string name, string content) => File.WriteAllText(PathOf(name), content);
 
     /// <summary>Verifies against a declaration file that does not exist, with the operator that the real tool uses.</summary>
     /// <param name="material">The directory, relative to the temporary directory.</param>
-    internal async Task<(int ExitCode, string Output)> VerifyWithoutDeclaration(string material)
+    public async Task<(int ExitCode, string Output)> VerifyWithoutDeclaration(string material)
         => await Run(["verify", "--site", PathOf("private-pg.yml"), "--material", PathOf(material)], null, null, useDefaultOperator: true);
 
     /// <summary>Mints with an operator that creates the identity the test supplies.</summary>
     /// <param name="output">The output directory, relative to the temporary directory.</param>
     /// <param name="create">Creates the identity.</param>
-    internal async Task<(int ExitCode, string Output)> MintWith(string output, Func<PostgresTlsDeclaration, DateTimeOffset, PostgresTlsIdentity> create)
+    public async Task<(int ExitCode, string Output)> MintWith(string output, Func<PostgresTlsDeclaration, DateTimeOffset, PostgresTlsIdentity> create)
         => await Run(["mint", "--site", PathOf("private-pg.yml"), "--output", PathOf(output)], Declaration, null, create);
 
     /// <summary>Mints with the site's credentials options, so that the store options can be given.</summary>
     /// <param name="store">The synthetic site store.</param>
     /// <param name="destination">The destination options.</param>
-    internal async Task<(int ExitCode, string Output)> MintInto(CustodyStore store, params string[] destination)
+    public async Task<(int ExitCode, string Output)> MintInto(CustodyStore store, params string[] destination)
     {
         this.store = store;
         return await Run(["mint", "--site", PathOf("private-pg.yml"), .. destination, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity], Declaration, null);
@@ -191,18 +191,18 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     /// <summary>Mints with a store option but without the credentials options.</summary>
     /// <param name="destination">The destination options.</param>
-    internal async Task<(int ExitCode, string Output)> MintWithoutCredentials(params string[] destination)
+    public async Task<(int ExitCode, string Output)> MintWithoutCredentials(params string[] destination)
         => await Run(["mint", "--site", PathOf("private-pg.yml"), .. destination], Declaration, null);
 
     /// <summary>Verifies with a store source but without the credentials options.</summary>
     /// <param name="source">The source options.</param>
-    internal async Task<(int ExitCode, string Output)> VerifyWithoutCredentials(params string[] source)
+    public async Task<(int ExitCode, string Output)> VerifyWithoutCredentials(params string[] source)
         => await Run(["verify", "--site", PathOf("private-pg.yml"), .. source], Declaration, null);
 
     /// <summary>Verifies a pair that the store holds, with the site's credentials options.</summary>
     /// <param name="store">The synthetic site store.</param>
     /// <param name="source">The source options.</param>
-    internal async Task<(int ExitCode, string Output)> VerifyFromStore(CustodyStore store, params string[] source)
+    public async Task<(int ExitCode, string Output)> VerifyFromStore(CustodyStore store, params string[] source)
     {
         this.store = store;
         return await Run(["verify", "--site", PathOf("private-pg.yml"), .. source, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity], Declaration, null);

@@ -27,7 +27,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
             } };
             """);
         var page = await chromium.Show("<p>private-marker</p>");
-        Func<Task> scan = () => page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256);
+        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256);
 
         // Act
         var failure = await scan.ShouldThrow<PlaywrightException>();
@@ -79,7 +79,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         // Arrange
         using var bundle = new EqualAccessTestBundle("globalThis.bundleRan = true;");
         var page = await chromium.Show("<h1>Page</h1>");
-        Func<Task> scan = () => page.ShouldHaveNoEqualAccessViolations(bundle.Path, new string('a', 64));
+        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, new string('a', 64));
 
         // Act
         var failure = await scan.ShouldThrow<InvalidDataException>();
@@ -98,7 +98,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         // Arrange
         using var bundle = new EqualAccessTestBundle("globalThis.bundleRan = true;");
         var page = await chromium.Show("<h1>Page</h1>");
-        Func<Task> scan = () => page.ShouldHaveNoEqualAccessViolations(bundle.Path, expectedSha256);
+        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, expectedSha256);
 
         // Act
         var failure = await scan.ShouldThrow<ArgumentException>();
@@ -118,7 +118,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         // Arrange
         using var bundle = new EqualAccessTestBundle($"var ace = {{ Checker: class {{ check() {{ {body} }} }} }};");
         var page = await chromium.Show("<h1>Page</h1>");
-        Func<Task> scan = () => page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256);
+        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256);
 
         // Act
         var failure = await scan.ShouldThrow<PlaywrightException>();
@@ -135,7 +135,7 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
             var ace = { Checker: class { check() { throw Error(document.body.textContent); } } };
             """);
         var page = await chromium.Show("<p>private-marker</p>");
-        Func<Task> scan = () => page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256, "Gallery preview.");
+        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256, "Gallery preview.");
 
         // Act
         var failure = await scan.ShouldThrow<PlaywrightException>();

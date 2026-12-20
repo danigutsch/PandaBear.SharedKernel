@@ -12,7 +12,7 @@ internal static class ImageSourceFiles
     /// <param name="pins">Its pins section.</param>
     /// <param name="report">Receives a failure for each unreadable source.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal static async Task<IReadOnlyList<ImageFile>> Read(ImagesSite site, ImagePinsSection pins, SmokeReport report, CancellationToken ct)
+    public static async Task<IReadOnlyList<ImageFile>> Read(ImagesSite site, ImagePinsSection pins, SmokeReport report, CancellationToken ct)
     {
         var files = new List<ImageFile>();
         foreach (var source in pins.Sources)

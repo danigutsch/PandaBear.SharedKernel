@@ -9,10 +9,10 @@ internal sealed class CandidateComparisonTestFeed : IDisposable
     private readonly TemporaryDirectory _directory = new();
 
     /// <summary>Gets the disposable directory that contains the manifest and packages.</summary>
-    internal string DirectoryPath => _directory.Path;
+    public string DirectoryPath => _directory.Path;
 
     /// <summary>Writes package metadata and archive hashes for one candidate.</summary>
-    internal async Task<string> Write(string version, string revision, CancellationToken ct, params (string Id, bool HasAssembly)[] entries)
+    public async Task<string> Write(string version, string revision, CancellationToken ct, params (string Id, bool HasAssembly)[] entries)
     {
         foreach (var (id, hasAssembly) in entries)
         {
@@ -28,7 +28,7 @@ internal sealed class CandidateComparisonTestFeed : IDisposable
     }
 
     /// <summary>Writes an archive whose nuspec contains the supplied dependency groups.</summary>
-    internal string WriteGroupedPackage(string id, string version, string dependencies)
+    public string WriteGroupedPackage(string id, string version, string dependencies)
     {
         var path = Path.Combine(DirectoryPath, $"{id}.{version}.nupkg");
         using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -48,7 +48,7 @@ internal sealed class CandidateComparisonTestFeed : IDisposable
     }
 
     /// <summary>Writes the manifest of all NuGet archives already in the fixture directory.</summary>
-    internal async Task<string> WriteManifest(string version, string revision, CancellationToken ct)
+    public async Task<string> WriteManifest(string version, string revision, CancellationToken ct)
     {
         var hashes = new JsonObject();
         foreach (var path in Directory.EnumerateFiles(DirectoryPath, "*.nupkg").Order(StringComparer.Ordinal))

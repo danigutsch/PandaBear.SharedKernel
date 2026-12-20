@@ -12,7 +12,7 @@ internal static class BrandingManagementClientFixtures
         """;
 
     /// <summary>Ok for the tests.</summary>
-    internal static HttpResponseMessage Ok(string? entityTag)
+    public static HttpResponseMessage Ok(string? entityTag)
     {
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -27,7 +27,7 @@ internal static class BrandingManagementClientFixtures
     }
 
     /// <summary>Create for the tests.</summary>
-    internal static (BrandingManagementClient Client, TestHttpMessageHandler Handler) Create(HttpResponseMessage response)
+    public static (BrandingManagementClient Client, TestHttpMessageHandler Handler) Create(HttpResponseMessage response)
     {
         var handler = new TestHttpMessageHandler(response);
         var client = new BrandingManagementClient(new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("https://branding.example.test") });

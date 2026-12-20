@@ -50,7 +50,7 @@ public sealed class RecoveryBundleTests
         };
         RecoveryTar.Write(path, entries);
 
-        Func<Task> unpack = () => RecoveryBundle.Unpack(path, root.Path, TestContext.Current.CancellationToken);
+        Func<Task> unpack = async () => await RecoveryBundle.Unpack(path, root.Path, TestContext.Current.CancellationToken);
         await unpack.ShouldThrow<RecoveryException>();
     }
 
@@ -61,7 +61,7 @@ public sealed class RecoveryBundleTests
         RecoveryTar.Write(Path.Join(root.Path, RecoveryBundle.Data), new PaxTarEntry(TarEntryType.SymbolicLink, "shortcut") { LinkName = "another-file" });
         var destination = Path.Join(root.Path, "bundle.tar");
 
-        Func<Task> pack = () => RecoveryBundle.Pack(root.Path, destination, TestContext.Current.CancellationToken);
+        Func<Task> pack = async () => await RecoveryBundle.Pack(root.Path, destination, TestContext.Current.CancellationToken);
         await pack.ShouldThrow<RecoveryException>();
 
         File.Exists(destination).ShouldBeFalse();

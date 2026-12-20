@@ -7,7 +7,7 @@ internal static class AuthentikCaller
 {
     /// <summary>Asks <c>core/users/me/</c> and returns the refusal text, or <see langword="null"/> when the token belongs to the declared account and has the privilege the role requires.</summary>
     /// <exception cref="InvalidDataException">Authentik did not report a username and a superuser flag.</exception>
-    internal static async Task<string?> Refusal(AuthentikApi api, string declared, AuthentikRole role, CancellationToken ct)
+    public static async Task<string?> Refusal(AuthentikApi api, string declared, AuthentikRole role, CancellationToken ct)
     {
         var body = await api.Get("core/users/me/", ct).ConfigureAwait(false);
         if (body["user"] is not JsonObject user || user["username"] is not JsonValue name || !name.TryGetValue<string>(out var actual)

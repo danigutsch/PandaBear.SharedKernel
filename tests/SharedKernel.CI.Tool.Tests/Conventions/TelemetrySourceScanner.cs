@@ -15,7 +15,7 @@ internal sealed partial class TelemetrySourceScanner
 
     /// <summary>Reads every library source file under <paramref name="sourceRoot"/>, except build output and the testing packages.</summary>
     /// <param name="sourceRoot">The root of the library sources, <c>src/SharedKernel</c>.</param>
-    internal TelemetrySourceScanner(string sourceRoot)
+    public TelemetrySourceScanner(string sourceRoot)
     {
         foreach (var file in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
@@ -39,7 +39,7 @@ internal sealed partial class TelemetrySourceScanner
     }
 
     /// <summary>Gets the semantic-convention attribute keys a package may use without the <c>sharedkernel.</c> prefix.</summary>
-    internal static IReadOnlySet<string> SemanticConventionAttributes { get; } = new HashSet<string>(StringComparer.Ordinal)
+    public static IReadOnlySet<string> SemanticConventionAttributes { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         "error.type",
         "http.route",
@@ -53,7 +53,7 @@ internal sealed partial class TelemetrySourceScanner
 
     /// <summary>Finds every meter and activity source the libraries create, with the package that creates it.</summary>
     /// <returns>The creating file, its package and the resolved name, or <see langword="null"/> when the name could not be resolved.</returns>
-    internal List<(string File, string Package, string? Name)> CreatedTelemetryNames()
+    public List<(string File, string Package, string? Name)> CreatedTelemetryNames()
     {
         List<(string File, string Package, string? Name)> names = [];
         foreach (var (package, type, file, text) in _files)
@@ -69,7 +69,7 @@ internal sealed partial class TelemetrySourceScanner
 
     /// <summary>Finds every instrument the libraries create.</summary>
     /// <returns>The file, the instrument kind, the resolved name, unit and description, and the advice expression of each instrument.</returns>
-    internal List<(string File, string Kind, string? Name, string? Unit, string? Description, string? Advice)> Instruments()
+    public List<(string File, string Kind, string? Name, string? Unit, string? Description, string? Advice)> Instruments()
     {
         List<(string File, string Kind, string? Name, string? Unit, string? Description, string? Advice)> instruments = [];
         foreach (var (_, type, file, text) in _files)
@@ -92,7 +92,7 @@ internal sealed partial class TelemetrySourceScanner
 
     /// <summary>Finds the attribute keys the libraries set on spans and measurements, and the values of the tag-name members of telemetry files.</summary>
     /// <returns>Each key expression with the file that sets or declares it and its resolved value, or <see langword="null"/> when it is not a constant.</returns>
-    internal List<(string File, string Expression, string? Key)> AttributeKeys()
+    public List<(string File, string Expression, string? Key)> AttributeKeys()
     {
         List<(string File, string Expression, string? Key)> keys = [];
         foreach (var (_, type, file, text) in _files)
@@ -133,12 +133,12 @@ internal sealed partial class TelemetrySourceScanner
 
     /// <summary>Finds the files that create or record into a histogram and also use a milliseconds value.</summary>
     /// <returns>The relative paths of the files that use <c>Milliseconds</c>, <c>TotalMilliseconds</c> or <c>ElapsedMilliseconds</c> next to a histogram.</returns>
-    internal List<string> MillisecondRecordings() =>
+    public List<string> MillisecondRecordings() =>
         [.. _files.Where(static source => HistogramUseRegex().IsMatch(source.Text) && MillisecondsRegex().IsMatch(source.Text)).Select(static source => source.File)];
 
     /// <summary>Finds the public string constants and properties that name a meter or activity source a package creates.</summary>
     /// <returns>The packages that create a meter or activity source, each with the public members, in public types, whose value is its name.</returns>
-    internal Dictionary<string, List<string>> PublicNameMembers()
+    public Dictionary<string, List<string>> PublicNameMembers()
     {
         var packages = CreatedTelemetryNames().Select(static entry => entry.Package).ToHashSet(StringComparer.Ordinal);
         var members = packages.ToDictionary(static package => package, static _ => new List<string>(), StringComparer.Ordinal);
@@ -185,7 +185,7 @@ internal sealed partial class TelemetrySourceScanner
     /// <param name="text">The source text.</param>
     /// <param name="start">The index just after the opening parenthesis.</param>
     /// <returns>The trimmed top-level arguments.</returns>
-    internal static List<string> SplitArguments(string text, int start)
+    public static List<string> SplitArguments(string text, int start)
     {
         List<string> arguments = [];
         var depth = 0;

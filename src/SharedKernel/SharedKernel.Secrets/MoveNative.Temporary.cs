@@ -9,7 +9,7 @@ internal static unsafe partial class MoveNative
 {
     /// <summary>Exclusively creates a private staged file inside the held Unix directory.</summary>
     /// <exception cref="IOException">The private file could not be created.</exception>
-    internal static SafeFileHandle CreateTemporary(SafeFileHandle parent, out string name)
+    public static SafeFileHandle CreateTemporary(SafeFileHandle parent, out string name)
     {
         int fd;
         if (OperatingSystem.IsMacOS())
@@ -35,7 +35,7 @@ internal static unsafe partial class MoveNative
 
     /// <summary>Removes the private staged or displaced entry relative to the retained parent.</summary>
     /// <exception cref="IOException">The remaining entry could not be removed.</exception>
-    internal static void Remove(SafeFileHandle parent, string name)
+    public static void Remove(SafeFileHandle parent, string name)
     {
         if (UnlinkAt(parent, name, 0) != 0 && Marshal.GetLastPInvokeError() != 2) // ENOENT
         {

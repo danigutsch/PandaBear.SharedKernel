@@ -7,11 +7,11 @@ namespace SharedKernel.Repositories;
 internal static class ScaffoldToolManifest
 {
     /// <summary>The native local tool manifest path relative to the repository root.</summary>
-    internal const string Path = ".config/dotnet-tools.json";
+    public const string Path = ".config/dotnet-tools.json";
 
     /// <summary>Reads a bounded UTF-8 manifest and preserves its content with LF line endings.</summary>
     /// <exception cref="InvalidOperationException">The source is unreadable or has invalid manifest fields.</exception>
-    internal static async Task<string> Read(string source, CancellationToken cancellationToken)
+    public static async Task<string> Read(string source, CancellationToken cancellationToken)
     {
         var text = await BaselinePlanner.ReadSourceText(System.IO.Path.GetFullPath(source), Path, source, cancellationToken).ConfigureAwait(false);
         try

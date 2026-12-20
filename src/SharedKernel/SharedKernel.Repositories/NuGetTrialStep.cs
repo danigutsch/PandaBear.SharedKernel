@@ -21,13 +21,13 @@ internal sealed partial record NuGetTrialStep(
     public IReadOnlyList<string> Errors { get; init; } = [];
 
     /// <summary>Reports whether the SDK could not obtain vulnerability information.</summary>
-    internal bool AuditUnavailable => Codes.Contains("NU1900") || Codes.Contains("NU1905");
+    public bool AuditUnavailable => Codes.Contains("NU1900") || Codes.Contains("NU1905");
 
     /// <summary>Reports an unavailable package source even when the repository tolerates the diagnostic as a warning.</summary>
-    internal bool SourceUnavailable => Codes.Contains("NU1301") || Codes.Contains("NU1801");
+    public bool SourceUnavailable => Codes.Contains("NU1301") || Codes.Contains("NU1801");
 
     /// <summary>Extracts NuGet codes and advisory identifiers from the SDK diagnostics.</summary>
-    internal static NuGetTrialStep Read(string name, string root, ProcessOutput process, NuGetFileApp? fileApp = null)
+    public static NuGetTrialStep Read(string name, string root, ProcessOutput process, NuGetFileApp? fileApp = null)
     {
         var lines = (process.StandardOutput + "\n" + process.StandardError).Split('\n');
         var codes = lines.SelectMany(line => CodePattern().Matches(line).Select(match => match.Groups[1].Value.ToUpperInvariant()))

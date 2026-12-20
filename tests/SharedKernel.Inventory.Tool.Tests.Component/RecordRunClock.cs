@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class RecordRunClock : TimeProvider
 {
     /// <summary>Gets or sets the moment the clock reports.</summary>
-    internal DateTimeOffset Now { get; set; } = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_250);
+    public DateTimeOffset Now { get; set; } = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_250);
 
     /// <inheritdoc />
     public override DateTimeOffset GetUtcNow() => Now;

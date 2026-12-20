@@ -602,7 +602,7 @@ public sealed class ProjectSelectorTests : IDisposable
         scope.Configure("""[{ "name": "library", "projects": [] }]""", testPaths: testPaths);
 
         // Act
-        Func<Task> select = () => scope.Select(["config/settings.json"]);
+        Func<Task> select = async () => await scope.Select(["config/settings.json"]);
 
         // Assert
         (await select.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sharedkernel-ci.json: " + error);
@@ -620,7 +620,7 @@ public sealed class ProjectSelectorTests : IDisposable
         scope.Configure(slices);
 
         // Act
-        Func<Task> select = () => scope.Select(["src/Core/Changed.cs"]);
+        Func<Task> select = async () => await scope.Select(["src/Core/Changed.cs"]);
 
         // Assert
         if (error is null)
@@ -645,7 +645,7 @@ public sealed class ProjectSelectorTests : IDisposable
             """);
 
         // Act
-        Func<Task> select = () => scope.Select(["src/Core/Changed.cs"]);
+        Func<Task> select = async () => await scope.Select(["src/Core/Changed.cs"]);
 
         // Assert
         if (error is null)
@@ -666,7 +666,7 @@ public sealed class ProjectSelectorTests : IDisposable
         scope.Configure("""[{ "name": "library", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }]""", defaultSlice: null);
 
         // Act
-        Func<Task> select = () => scope.Select(["src/Core/Changed.cs"]);
+        Func<Task> select = async () => await scope.Select(["src/Core/Changed.cs"]);
         var exception = await select.ShouldThrow<InvalidOperationException>();
 
         // Assert

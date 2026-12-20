@@ -12,7 +12,7 @@ internal sealed class AuthentikApi
     private readonly HttpClient http;
 
     /// <summary>Creates a client whose every request carries the token, and which never follows a redirect that could forward it.</summary>
-    internal AuthentikApi(HttpClient http, Uri server, string token)
+    public AuthentikApi(HttpClient http, Uri server, string token)
     {
         this.http = http;
         http.BaseAddress = new Uri(server.GetLeftPart(UriPartial.Authority) + "/api/v3/");
@@ -23,7 +23,7 @@ internal sealed class AuthentikApi
     /// <summary>Reads one path whose answer is a JSON object.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer, redirected, or refused the request.</exception>
     /// <exception cref="InvalidDataException">The response is oversized or is not a JSON object.</exception>
-    internal async Task<JsonObject> Get(string path, CancellationToken ct)
+    public async Task<JsonObject> Get(string path, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -34,7 +34,7 @@ internal sealed class AuthentikApi
 
     /// <summary>Asks Authentik to perform the action at a path that takes no body, and requires a success status.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer, redirected, or refused the request.</exception>
-    internal async Task Post(string path, CancellationToken ct)
+    public async Task Post(string path, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path);
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -44,7 +44,7 @@ internal sealed class AuthentikApi
     /// <summary>Sends one request with an optional JSON body and returns the JSON document of the response, or <see langword="null"/> for an empty body.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer, redirected, or refused the request.</exception>
     /// <exception cref="InvalidDataException">The response is oversized or is not JSON.</exception>
-    internal async Task<JsonNode?> Send(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
+    public async Task<JsonNode?> Send(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, path);
         if (body is not null)
@@ -60,7 +60,7 @@ internal sealed class AuthentikApi
     /// <summary>Reads a path whose answer is a JSON array of objects, without paging.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer, redirected, or refused the request.</exception>
     /// <exception cref="InvalidDataException">The response is oversized or is not an array of objects.</exception>
-    internal async Task<IReadOnlyList<JsonObject>> Array(string path, CancellationToken ct)
+    public async Task<IReadOnlyList<JsonObject>> Array(string path, CancellationToken ct)
         => await Send(HttpMethod.Get, path, null, ct).ConfigureAwait(false) is JsonArray items && items.All(static item => item is JsonObject)
             ? [.. items.Select(static item => (JsonObject)item!)]
             : throw Malformed();
@@ -68,7 +68,7 @@ internal sealed class AuthentikApi
     /// <summary>Reads every page of a list, or fails rather than return a partial list.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer, redirected, or refused a request.</exception>
     /// <exception cref="InvalidDataException">A page is not in the documented shape, or the list has more pages than the tool reads.</exception>
-    internal async Task<IReadOnlyList<JsonObject>> List(string path, CancellationToken ct)
+    public async Task<IReadOnlyList<JsonObject>> List(string path, CancellationToken ct)
     {
         var separator = path.Contains('?', StringComparison.Ordinal) ? '&' : '?';
         var objects = new List<JsonObject>();
@@ -95,7 +95,7 @@ internal sealed class AuthentikApi
     }
 
     /// <summary>Returns a string member, or <see langword="null"/> when it is absent, null, blank or not a string.</summary>
-    internal static string? Text(JsonObject node, string name)
+    public static string? Text(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
 
     private static int Next(JsonObject body)

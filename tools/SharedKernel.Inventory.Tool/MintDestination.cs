@@ -12,20 +12,20 @@ internal sealed record MintDestination(string? Output, SecretRef? Store, string?
 {
     /// <summary>Creates the option that names a new owner-only file.</summary>
     /// <param name="what">What the file receives.</param>
-    internal static Option<string> OutputOption(string what) => new("--output")
+    public static Option<string> OutputOption(string what) => new("--output")
     {
         Description = $"New owner-only file that receives the {what}. An existing file is never replaced. Give this, --store or both.",
     };
 
     /// <summary>Creates the option that names the key of an encrypted file that receives the value.</summary>
     /// <param name="what">What the key receives.</param>
-    internal static Option<string> StoreOption(string what) => new("--store")
+    public static Option<string> StoreOption(string what) => new("--store")
     {
         Description = $"'<file>#<key path>' of an existing encrypted file under the directory of the --credentials document; its {what} is set there, keeping every other value, and read back. Needs --credentials and --credentials-identity.",
     };
 
     /// <summary>Gets what the value was delivered to, for a report.</summary>
-    internal string Where => (Output, Store) switch
+    public string Where => (Output, Store) switch
     {
         (not null, not null) => "the output file and the site store",
         (null, not null) => "the site store",
@@ -36,7 +36,7 @@ internal sealed record MintDestination(string? Output, SecretRef? Store, string?
     /// <param name="parsed">The parsed command line.</param>
     /// <param name="output">The output option.</param>
     /// <param name="store">The store option.</param>
-    internal static MintDestination Read(ParseResult parsed, Option<string> output, Option<string> store)
+    public static MintDestination Read(ParseResult parsed, Option<string> output, Option<string> store)
     {
         var file = parsed.GetValue(output);
         var key = parsed.GetValue(store);
@@ -49,7 +49,7 @@ internal sealed record MintDestination(string? Output, SecretRef? Store, string?
 
     /// <summary>Checks the parts that can be checked before the value exists, so that nothing is minted that cannot be delivered.</summary>
     /// <returns>Why the value could not be delivered, or <see langword="null"/>.</returns>
-    internal async Task<string?> Preflight(CancellationToken ct)
+    public async Task<string?> Preflight(CancellationToken ct)
     {
         if (Output is not null && (string.IsNullOrWhiteSpace(Output) || File.Exists(Output) || Directory.Exists(Output) || !Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(Output)))))
         {
@@ -74,7 +74,7 @@ internal sealed record MintDestination(string? Output, SecretRef? Store, string?
 
     /// <summary>Delivers the value: first to the store, then to the file.</summary>
     /// <exception cref="IOException">The value could not be delivered.</exception>
-    internal async Task Deliver(string value, CancellationToken ct)
+    public async Task Deliver(string value, CancellationToken ct)
     {
         if (Store is not null)
         {

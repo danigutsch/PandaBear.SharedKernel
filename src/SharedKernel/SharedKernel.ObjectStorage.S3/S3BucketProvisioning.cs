@@ -13,7 +13,7 @@ internal sealed class S3BucketProvisioning(IAmazonS3 client, S3ObjectStoreOption
 
     /// <summary>Creates the bucket once when the options ask for it; a failed creation is tried again by the next caller.</summary>
     /// <param name="ct">Cancels the wait of this caller, not the creation that other callers wait for.</param>
-    internal async Task Ensure(CancellationToken ct)
+    public async Task Ensure(CancellationToken ct)
     {
         if (!options.AutoProvisionBucket)
         {

@@ -16,10 +16,10 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     private bool _networkCreated;
 
     /// <summary>Gets the unique fixture network name.</summary>
-    internal string Network { get; } = network;
+    public string Network { get; } = network;
 
     /// <summary>Creates an isolated bridge and makes the pinned image available.</summary>
-    internal async Task Prepare(CancellationToken ct)
+    public async Task Prepare(CancellationToken ct)
     {
         if ((await Execute(["image", "inspect", SyncthingComposeProfile.Image], null, ct)).ExitCode != 0)
         {
@@ -31,7 +31,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Creates a persistent volume owned by the native container user.</summary>
-    internal async Task<string> Storage(string name, CancellationToken ct)
+    public async Task<string> Storage(string name, CancellationToken ct)
     {
         var volume = Network + "-" + name;
         await Run(["volume", "create", volume], null, ct);
@@ -42,7 +42,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Captures a stopped native process for later independent inspection of its exit code and mounted data.</summary>
-    internal async Task<string> Refusal(string[] create, IReadOnlyDictionary<string, string> environment, CancellationToken ct)
+    public async Task<string> Refusal(string[] create, IReadOnlyDictionary<string, string> environment, CancellationToken ct)
     {
         var container = (await Run(["create", .. create], environment, ct)).Trim();
         _auxiliary.Add(container);
@@ -56,7 +56,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Starts a test-owned native client and registers it for cleanup even when later readback fails.</summary>
-    internal async Task StartAuxiliary(string[] arguments, IReadOnlyDictionary<string, string> environment, CancellationToken token)
+    public async Task StartAuxiliary(string[] arguments, IReadOnlyDictionary<string, string> environment, CancellationToken token)
     {
         var container = (await Run(["create", .. arguments], environment, token)).Trim();
         _auxiliary.Add(container);
@@ -64,7 +64,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Starts or replaces an independently published Compose project on the fixture bridge.</summary>
-    internal async Task<string> Start(string name, string directory, IReadOnlyDictionary<string, string> secrets, CancellationToken ct, bool retained = false)
+    public async Task<string> Start(string name, string directory, IReadOnlyDictionary<string, string> secrets, CancellationToken ct, bool retained = false)
     {
         var project = Network + "-" + name;
         if (!_projects.Contains((project, directory, retained)))
@@ -82,7 +82,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Replaces a running fixture peer in its originally published project.</summary>
-    internal async Task<string> Replace(string name, string directory, IReadOnlyDictionary<string, string> secrets, CancellationToken ct, bool retained = false)
+    public async Task<string> Replace(string name, string directory, IReadOnlyDictionary<string, string> secrets, CancellationToken ct, bool retained = false)
     {
         var project = Network + "-" + name;
         var compose = Compose(project, directory, retained);
@@ -91,7 +91,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Runs a successful native operation without printing sensitive output.</summary>
-    internal async Task<string> Run(string[] arguments, IReadOnlyDictionary<string, string>? environment, CancellationToken ct)
+    public async Task<string> Run(string[] arguments, IReadOnlyDictionary<string, string>? environment, CancellationToken ct)
     {
         var result = await Execute(arguments, environment, ct);
         if (result.ExitCode != 0)
@@ -103,7 +103,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     }
 
     /// <summary>Runs a native observation with its exit code.</summary>
-    internal async Task<ProcessOutput> Execute(string[] arguments, IReadOnlyDictionary<string, string>? environment, CancellationToken ct)
+    public async Task<ProcessOutput> Execute(string[] arguments, IReadOnlyDictionary<string, string>? environment, CancellationToken ct)
     {
         var start = new ProcessStartInfo(_executable) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in arguments)
@@ -127,7 +127,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
         await Execute([.. startInfo.ArgumentList], null, cancellationToken);
 
     /// <summary>Removes the resources allocated by this fixture owner.</summary>
-    internal async ValueTask Stop()
+    public async ValueTask Stop()
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         foreach (var (project, directory, retained) in _projects.AsEnumerable().Reverse())

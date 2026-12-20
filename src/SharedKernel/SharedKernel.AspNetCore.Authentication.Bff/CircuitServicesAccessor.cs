@@ -11,7 +11,7 @@ internal static class CircuitServicesAccessor
     private static readonly AsyncLocal<IServiceProvider?> CurrentServices = new();
 
     /// <summary>Gets or sets the services of the current circuit activity.</summary>
-    internal static IServiceProvider? Services
+    public static IServiceProvider? Services
     {
         get => CurrentServices.Value;
         set => CurrentServices.Value = value;

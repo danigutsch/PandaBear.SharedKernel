@@ -18,28 +18,28 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
     private int _clients;
 
     /// <summary>Creates a private synthetic record declaration.</summary>
-    internal DnsTransferFlowFixture()
+    public DnsTransferFlowFixture()
     {
         _file = Path.Combine(_directory.Path, "records.yaml");
         File.WriteAllText(_file, """{"technitium_dns":{"zones":[{"name":"lab.test","records":[{"name":"node.lab.test","ip":"192.0.2.21","ttl":480}]}]}}""");
     }
 
     /// <summary>Selects one wire observation to disagree on the secondary.</summary>
-    internal string? WrongData { get; set; }
+    public string? WrongData { get; set; }
     /// <summary>Makes secondary wire data current only after its native refresh request.</summary>
-    internal bool RecoverAfterResync { get; set; }
+    public bool RecoverAfterResync { get; set; }
     /// <summary>Makes only the secondary login fail.</summary>
-    internal bool BadSecondaryCredential { get; set; }
+    public bool BadSecondaryCredential { get; set; }
     /// <summary>Simulates a missing independent authoritative client.</summary>
-    internal bool DisableDig { get; set; }
+    public bool DisableDig { get; set; }
     /// <summary>Credential reference result for the primary role.</summary>
-    internal string? PrimaryPassword { get; set; } = "first";
+    public string? PrimaryPassword { get; set; } = "first";
     /// <summary>Writes an invalid site declaration.</summary>
-    internal void InvalidateInventory() => File.WriteAllText(_file, "bad: {}");
+    public void InvalidateInventory() => File.WriteAllText(_file, "bad: {}");
     /// <summary>Recorded primary administration request paths.</summary>
-    internal IReadOnlyList<string> PrimaryRequests => _primary.Requests.Select(x => x.PathAndQuery).ToList();
+    public IReadOnlyList<string> PrimaryRequests => _primary.Requests.Select(x => x.PathAndQuery).ToList();
     /// <summary>Recorded secondary administration request paths.</summary>
-    internal IReadOnlyList<string> SecondaryRequests => _secondary.Requests.Select(x => x.PathAndQuery).ToList();
+    public IReadOnlyList<string> SecondaryRequests => _secondary.Requests.Select(x => x.PathAndQuery).ToList();
 
     /// <inheritdoc />
     public string? Find(string command) => !DisableDig && command == "dig" ? Path.Combine(_directory.Path, "dig") : null;
@@ -57,21 +57,21 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
     }
 
     /// <summary>Queues both independent disposable sessions.</summary>
-    internal void Login()
+    public void Login()
     {
         _primary.EnqueueJson(HttpStatusCode.OK, TechnitiumLogin.Json("first-session"));
         _secondary.EnqueueJson(BadSecondaryCredential ? HttpStatusCode.Forbidden : HttpStatusCode.OK, TechnitiumLogin.Json("second-session"));
     }
 
     /// <summary>Queues a primary session whose account holds Administration rights, and an ordinary secondary session, then the primary logout.</summary>
-    internal void LoginWithAdministration()
+    public void LoginWithAdministration()
     {
         _primary.EnqueueJson(HttpStatusCode.OK, TechnitiumLogin.Json("first-session", (true, false, false)));
         _primary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
     }
 
     /// <summary>Queues both authority settings and zone snapshots.</summary>
-    internal void Snapshot(bool staleNotify = false, bool wrongSource = false, bool wrongRole = false)
+    public void Snapshot(bool staleNotify = false, bool wrongSource = false, bool wrongRole = false)
     {
         foreach (var (client, role) in new[] { (_primary, "Primary"), (_secondary, wrongRole ? "Primary" : "Secondary") })
         {
@@ -97,13 +97,13 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
     }
 
     /// <summary>Queues acceptance of a secondary transfer refresh.</summary>
-    internal void Resync() => _secondary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
+    public void Resync() => _secondary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
 
     /// <summary>Queues the owned secondary settings update.</summary>
-    internal void InstallSecondary() => _secondary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
+    public void InstallSecondary() => _secondary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
 
     /// <summary>Queues a pre-write key reread for each authority.</summary>
-    internal void MatchingKeys()
+    public void MatchingKeys()
     {
         foreach (var client in new[] { _primary, _secondary })
         {
@@ -112,7 +112,7 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
     }
 
     /// <summary>Queues closure of the opened administrative sessions.</summary>
-    internal void Logout(bool both = true)
+    public void Logout(bool both = true)
     {
         _primary.EnqueueJson(HttpStatusCode.OK, """{"status":"ok"}""");
         if (both)
@@ -122,7 +122,7 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
     }
 
     /// <summary>Runs the public command with both independent transports.</summary>
-    internal async Task<(int Exit, JsonObject Report, string Error)> Invoke(string mode)
+    public async Task<(int Exit, JsonObject Report, string Error)> Invoke(string mode)
     {
         var command = DnsTransferCommandLine.Create(new(() => _clients++ == 0 ? _primary : _secondary,
             k => k switch { "DNS_TRANSFER_PRIMARY_PASSWORD" => PrimaryPassword, "DNS_TRANSFER_SECONDARY_PASSWORD" => "second", _ => "key" }, this, this));

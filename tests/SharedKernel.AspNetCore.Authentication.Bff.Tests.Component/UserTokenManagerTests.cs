@@ -73,7 +73,7 @@ public sealed class UserTokenManagerTests
 
         // Act
         var results = await Task.WhenAll(Enumerable.Range(0, 16)
-            .Select(_ => Task.Run(() => host.Manager.GetAccessToken(user, TestContext.Current.CancellationToken))));
+            .Select(_ => Task.Run(async () => await host.Manager.GetAccessToken(user, TestContext.Current.CancellationToken))));
 
         // Assert
         host.IdentityProvider.Grants("refresh_token").Count.ShouldBe(1);

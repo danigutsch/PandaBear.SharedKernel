@@ -13,11 +13,11 @@ internal sealed class ApplianceCertificateTrust : IDisposable
     private ApplianceCertificateTrust() { }
 
     /// <summary>Gets the handler that performs certificate path, hostname, server-auth and validity checks.</summary>
-    internal HttpMessageInvoker? Invoker { get; private set; }
+    public HttpMessageInvoker? Invoker { get; private set; }
 
     /// <summary>Uses the default platform trust store or the supplied PEM file.</summary>
     /// <exception cref="InvalidDataException">The explicit bundle did not provide trust anchors.</exception>
-    internal static ApplianceCertificateTrust Open(string? bundle)
+    public static ApplianceCertificateTrust Open(string? bundle)
     {
         var trust = new ApplianceCertificateTrust();
         if (bundle is null)

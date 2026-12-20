@@ -16,7 +16,7 @@ internal static class ModelFailure
     private static readonly TimeSpan LongestLimit = TimeSpan.FromDays(32);
 
     /// <summary>Reads a failure from an answer with a failing status.</summary>
-    internal static ModelRequestException FromStatus(ModelProviderKind provider, HttpStatusCode status, HttpResponseHeaders headers, JsonElement body, DateTimeOffset now)
+    public static ModelRequestException FromStatus(ModelProviderKind provider, HttpStatusCode status, HttpResponseHeaders headers, JsonElement body, DateTimeOffset now)
     {
         var code = Code(body);
         var problem = (provider, code) switch
@@ -40,7 +40,7 @@ internal static class ModelFailure
     }
 
     /// <summary>Reads a failure from an answer with a successful status.</summary>
-    internal static ModelRequestException InAnswer(JsonElement body)
+    public static ModelRequestException InAnswer(JsonElement body)
     {
         var code = Code(body);
         return new ModelRequestException("The model failed while it answered.")

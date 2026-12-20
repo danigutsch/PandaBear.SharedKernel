@@ -24,8 +24,8 @@ public sealed class PostgreSqlTestServerFixtureLazyStartTests
         var ct = TestContext.Current.CancellationToken;
         var fixture = new RefusingServerFixture(FakeEnvironment.WithoutServer);
         await fixture.InitializeAsync();
-        var requests = Enumerable.Range(0, 8).Select(_ => Task.Run(() => fixture.CreateDatabase(ct), ct)).ToArray();
-        Func<Task> awaitRequests = () => Task.WhenAll(requests);
+        var requests = Enumerable.Range(0, 8).Select(_ => Task.Run(async () => await fixture.CreateDatabase(ct), ct)).ToArray();
+        Func<Task> awaitRequests = async () => await Task.WhenAll(requests);
 
         // Act
         _ = await awaitRequests.ShouldThrow<InvalidOperationException>();
@@ -42,8 +42,8 @@ public sealed class PostgreSqlTestServerFixtureLazyStartTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var fixture = new RefusingServerFixture(FakeEnvironment.WithoutServer);
-        Func<Task> firstRequest = () => fixture.CreateDatabase(ct);
-        Func<Task> laterRequest = () => fixture.CreateDatabase(ct);
+        Func<Task> firstRequest = async () => await fixture.CreateDatabase(ct);
+        Func<Task> laterRequest = async () => await fixture.CreateDatabase(ct);
 
         // Act
         var firstFailure = await firstRequest.ShouldThrow<InvalidOperationException>();
@@ -64,8 +64,8 @@ public sealed class PostgreSqlTestServerFixtureLazyStartTests
         var fixture = new RefusingServerFixture(FakeEnvironment.WithoutServer);
         using var cancelledCaller = CancellationTokenSource.CreateLinkedTokenSource(ct);
         await cancelledCaller.CancelAsync();
-        Func<Task> cancelledRequest = () => fixture.CreateDatabase(cancelledCaller.Token);
-        Func<Task> laterRequest = () => fixture.CreateDatabase(ct);
+        Func<Task> cancelledRequest = async () => await fixture.CreateDatabase(cancelledCaller.Token);
+        Func<Task> laterRequest = async () => await fixture.CreateDatabase(ct);
 
         // Act
         _ = await cancelledRequest.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -86,7 +86,7 @@ public sealed class PostgreSqlTestServerFixtureLazyStartTests
         var ct = TestContext.Current.CancellationToken;
         var fixture = new RefusingServerFixture(FakeEnvironment.WithoutServer);
         await fixture.DisposeAsync();
-        Func<Task> request = () => fixture.CreateDatabase(ct);
+        Func<Task> request = async () => await fixture.CreateDatabase(ct);
 
         // Act
         _ = await request.ShouldThrow<ObjectDisposedException>();
@@ -101,7 +101,7 @@ public sealed class PostgreSqlTestServerFixtureLazyStartTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var fixture = new RefusingServerFixture(FakeEnvironment.WithServer("Host=;Password=owner-secret"));
-        Func<Task> request = () => fixture.CreateDatabase(ct);
+        Func<Task> request = async () => await fixture.CreateDatabase(ct);
 
         // Act
         await fixture.InitializeAsync();
@@ -120,8 +120,8 @@ public sealed class PostgreSqlTestServerFixtureLazyStartTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var fixture = new RefusingServerFixture(FakeEnvironment.WithServer($"Host=127.0.0.1;Port={LoopbackPort.GetFree()};Username=postgres;Timeout=5"));
-        Func<Task> firstRequest = () => fixture.CreateDatabase(ct);
-        Func<Task> laterRequest = () => fixture.CreateDatabase(ct);
+        Func<Task> firstRequest = async () => await fixture.CreateDatabase(ct);
+        Func<Task> laterRequest = async () => await fixture.CreateDatabase(ct);
 
         // Act
         var firstFailure = await firstRequest.ShouldThrow<NpgsqlException>();

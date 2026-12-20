@@ -10,7 +10,7 @@ internal static class MetricQueryOutput
 {
     /// <summary>Renders one read-only database result using the selected view and format.</summary>
     /// <exception cref="FormatException">The native result lacks its expected series or count fields.</exception>
-    internal static void Write(TextWriter output, MetricInspection view, JsonElement data, bool json)
+    public static void Write(TextWriter output, MetricInspection view, JsonElement data, bool json)
     {
         var values = view.View is "query" or "range" or "alerts" ? Vector(data) : data;
         if (view.View is "names" or "labels")
@@ -99,14 +99,14 @@ internal static class MetricQueryOutput
 
     /// <summary>Requires the native array of instant or range series.</summary>
     /// <exception cref="FormatException">The store returned a non-array result.</exception>
-    internal static JsonElement Vector(JsonElement data)
+    public static JsonElement Vector(JsonElement data)
     {
         var vector = data.GetProperty("result");
         return vector.ValueKind == JsonValueKind.Array ? vector : throw new FormatException();
     }
 
     /// <summary>Formats ordered series labels and optionally removes alert identity labels.</summary>
-    internal static string Labels(JsonElement labels, bool alert = false)
+    public static string Labels(JsonElement labels, bool alert = false)
     {
         var name = !alert && labels.TryGetProperty("__name__", out var metric) ? metric.GetString() ?? "" : "";
         var rest = labels.EnumerateObject().Where(x => x.Name != "__name__" && !(alert && x.Name is "alertstate" or "alertname"))
@@ -116,7 +116,7 @@ internal static class MetricQueryOutput
     }
 
     /// <summary>Prints the supplied native JSON value with indentation.</summary>
-    internal static void Json(TextWriter output, JsonNode value) => WriteJson(output, writer => value.WriteTo(writer));
+    public static void Json(TextWriter output, JsonNode value) => WriteJson(output, writer => value.WriteTo(writer));
 
     private static void Json(TextWriter output, JsonElement value) => WriteJson(output, writer => value.WriteTo(writer));
 
@@ -162,7 +162,7 @@ internal static class MetricQueryOutput
     }
 
     /// <summary>Reads Prometheus sample numbers including native infinities.</summary>
-    internal static double Number(string value) => value switch
+    public static double Number(string value) => value switch
     {
         "+Inf" or "Inf" => double.PositiveInfinity,
         "-Inf" => double.NegativeInfinity,

@@ -9,7 +9,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class PaperlessEnvironment
 {
     /// <summary>Sets the native environment and the application bootstrap parameter bindings.</summary>
-    internal static void Configure(IDistributedApplicationBuilder builder, IResourceBuilder<ContainerResource> web, PaperlessService service)
+    public static void Configure(IDistributedApplicationBuilder builder, IResourceBuilder<ContainerResource> web, PaperlessService service)
     {
         var settings = service.Settings;
         var email = builder.ExecutionContext.IsPublishMode ? settings.Owner.Email.Replace("$", "$$", StringComparison.Ordinal) : settings.Owner.Email;

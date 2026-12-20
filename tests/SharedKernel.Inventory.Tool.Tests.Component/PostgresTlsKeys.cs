@@ -11,7 +11,7 @@ internal static class PostgresTlsKeys
     /// <param name="hash">The signature hash.</param>
     /// <param name="withNames">Whether the certificate carries a subject alternative name for <c>192.0.2.34</c>.</param>
     /// <param name="padding">The signature padding.</param>
-    internal static (string Certificate, string Key) Rsa(DateTimeOffset now, HashAlgorithmName hash, bool withNames = true, RSASignaturePadding? padding = null)
+    public static (string Certificate, string Key) Rsa(DateTimeOffset now, HashAlgorithmName hash, bool withNames = true, RSASignaturePadding? padding = null)
     {
         using var key = RSA.Create(2048);
         return Issue(new CertificateRequest("CN=pg-primary", key, hash, padding ?? RSASignaturePadding.Pkcs1), key.ExportPkcs8PrivateKeyPem(), now, withNames);
@@ -22,7 +22,7 @@ internal static class PostgresTlsKeys
     /// <param name="curve">The curve.</param>
     /// <param name="hash">The signature hash.</param>
     /// <param name="withNames">Whether the certificate carries a subject alternative name for <c>192.0.2.34</c>.</param>
-    internal static (string Certificate, string Key) Ec(DateTimeOffset now, ECCurve curve, HashAlgorithmName hash, bool withNames = true)
+    public static (string Certificate, string Key) Ec(DateTimeOffset now, ECCurve curve, HashAlgorithmName hash, bool withNames = true)
     {
         using var key = ECDsa.Create(curve);
         return Issue(new CertificateRequest("CN=pg-primary", key, hash), key.ExportPkcs8PrivateKeyPem(), now, withNames);

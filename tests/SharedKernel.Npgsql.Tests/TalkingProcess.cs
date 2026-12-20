@@ -18,7 +18,7 @@ internal static class TalkingProcess
     /// <param name="line">The line the process writes.</param>
     /// <param name="healthy">Whether its health check reports healthy.</param>
     /// <returns>The resource builder.</returns>
-    internal static IResourceBuilder<ExecutableResource> Add(IDistributedApplicationTestingBuilder builder, string name, string line, bool healthy)
+    public static IResourceBuilder<ExecutableResource> Add(IDistributedApplicationTestingBuilder builder, string name, string line, bool healthy)
     {
         var check = name + "-check";
         _ = builder.Services.AddHealthChecks().AddCheck(check, () => healthy ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy());
@@ -31,7 +31,7 @@ internal static class TalkingProcess
     /// <summary>Models an executable failing startup after writing diagnostics without starting a process.</summary>
     /// <param name="builder">The test builder.</param>
     /// <param name="stopped">Completes when the test application stops.</param>
-    internal static void ModelStartupFailure(IDistributedApplicationTestingBuilder builder, TaskCompletionSource stopped)
+    public static void ModelStartupFailure(IDistributedApplicationTestingBuilder builder, TaskCompletionSource stopped)
     {
         var failed = Add(builder, "modeled-failure", "not-started", healthy: false).WithExplicitStart().Resource;
         var unrelated = Add(builder, "unrelated-resource", "not-started", healthy: true).WithExplicitStart().Resource;

@@ -8,7 +8,7 @@ internal static class PoolDiscovery
 {
     /// <summary>Creates all overrides from a versioned snapshot before returning any result.</summary>
     /// <exception cref="InvalidDataException">The observation or declaration is invalid or ambiguous.</exception>
-    internal static JsonObject Resolve(JsonElement snapshot)
+    public static JsonObject Resolve(JsonElement snapshot)
     {
         var version = PoolFields.Get(snapshot, "version");
         if (version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var schema) || schema != 1)

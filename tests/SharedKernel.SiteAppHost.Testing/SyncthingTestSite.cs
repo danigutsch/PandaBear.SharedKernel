@@ -10,7 +10,7 @@ namespace SharedKernel.SiteAppHost.Testing;
 internal static class SyncthingTestSite
 {
     /// <summary>Creates a site from independent identities and persistent engine storage.</summary>
-    internal static async Task<string> Site(SyncthingRuntime runtime, SyntheticSyncIdentity amber, SyntheticSyncIdentity indigo, CancellationToken ct)
+    public static async Task<string> Site(SyncthingRuntime runtime, SyntheticSyncIdentity amber, SyntheticSyncIdentity indigo, CancellationToken ct)
     {
         var sample = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "syncthing.yaml"), ct);
         using var portA = new TcpListener(IPAddress.Loopback, 0);
@@ -29,7 +29,7 @@ internal static class SyncthingTestSite
     }
 
     /// <summary>Publishes a real native Compose project through the Aspire AppHost.</summary>
-    internal static async Task Publish(string directory, string yaml, string host, CancellationToken ct, string? sourceDirectory = null)
+    public static async Task Publish(string directory, string yaml, string host, CancellationToken ct, string? sourceDirectory = null)
     {
         Directory.CreateDirectory(directory);
         var site = Path.Join(sourceDirectory ?? directory, "site.yaml");

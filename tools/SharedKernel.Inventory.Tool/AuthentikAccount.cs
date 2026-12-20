@@ -15,7 +15,7 @@ internal sealed record AuthentikAccount(long Pk, string Username, string Name, s
 {
     /// <summary>Reads one listed user.</summary>
     /// <exception cref="InvalidDataException">The user has no key or login name.</exception>
-    internal static AuthentikAccount From(JsonObject user)
+    public static AuthentikAccount From(JsonObject user)
     {
         var groups = user["groups_obj"] is JsonArray listed
             ? listed.OfType<JsonObject>().Select(static group => AuthentikApi.Text(group, "name")).OfType<string>().ToHashSet(StringComparer.Ordinal)

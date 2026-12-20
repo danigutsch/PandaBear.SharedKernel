@@ -13,7 +13,7 @@ internal static class K6ResourceInspector
     /// <param name="resource">The resource to evaluate.</param>
     /// <param name="ct">The test cancellation token.</param>
     /// <returns>The literal arguments and the unresolved argument values, in order.</returns>
-    internal static async Task<IReadOnlyList<object>> UnresolvedArguments(IResource resource, CancellationToken ct)
+    public static async Task<IReadOnlyList<object>> UnresolvedArguments(IResource resource, CancellationToken ct)
     {
         var arguments = new List<object>();
         var context = new CommandLineArgsCallbackContext(arguments, resource, ct);
@@ -26,7 +26,7 @@ internal static class K6ResourceInspector
     }
 
     /// <summary>Collects the environment values without resolving endpoints, which need a running orchestrator.</summary>
-    internal static async Task<Dictionary<string, object>> UnresolvedEnvironment(IResource resource)
+    public static async Task<Dictionary<string, object>> UnresolvedEnvironment(IResource resource)
     {
         var variables = new Dictionary<string, object>();
         var context = new EnvironmentCallbackContext(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), resource, variables);

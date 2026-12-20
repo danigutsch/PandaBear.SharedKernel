@@ -10,6 +10,6 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record EndpointLinkSection(string Domain, int MaxHops, string? Trust, IReadOnlyList<EndpointLink> Items)
 {
     /// <summary>Gets the address that each pinned <c>host:port</c> is connected to, whichever hop of whichever link asks for it.</summary>
-    internal IReadOnlyDictionary<string, IPAddress> Pins => Items.Where(static link => link.Address is not null).DistinctBy(static link => EndpointLinkReader.Authority(link.Url))
+    public IReadOnlyDictionary<string, IPAddress> Pins => Items.Where(static link => link.Address is not null).DistinctBy(static link => EndpointLinkReader.Authority(link.Url))
         .ToDictionary(static link => EndpointLinkReader.Authority(link.Url), static link => link.Address!, StringComparer.OrdinalIgnoreCase);
 }

@@ -8,15 +8,15 @@ internal static class GitCheckout
 
     /// <summary>Runs Git and <c>dotnet format</c> for real and answers every other request with <paramref name="fake"/>.</summary>
     public static Func<string, string[], string, CancellationToken, Task<string>> RealGitAndFormat(ProcessLog fake) =>
-        (fileName, arguments, directory, ct) => fileName == "git" || arguments is ["format", ..]
+        async (fileName, arguments, directory, ct) => await (fileName == "git" || arguments is ["format", ..]
             ? RealProcess.Run(fileName, arguments, directory, ct)
-            : fake.Run(fileName, arguments, directory, ct);
+            : fake.Run(fileName, arguments, directory, ct));
 
     /// <summary>Runs Git for real and answers every other request with <paramref name="fake"/>.</summary>
     public static Func<string, string[], string, CancellationToken, Task<string>> RealGit(ProcessLog fake) =>
-        (fileName, arguments, directory, ct) => fileName == "git"
+        async (fileName, arguments, directory, ct) => await (fileName == "git"
             ? RealProcess.Run(fileName, arguments, directory, ct)
-            : fake.Run(fileName, arguments, directory, ct);
+            : fake.Run(fileName, arguments, directory, ct));
 
     /// <summary>Commits everything in <paramref name="directory"/> without signing, so the commit is the base of a later change.</summary>
     public static async Task CommitAll(string directory, CancellationToken ct)

@@ -5,7 +5,7 @@ internal sealed class EndpointCertificateCheck(EndpointCertificateSection sectio
 {
     /// <summary>Runs every endpoint, in the declared order, without retrying any.</summary>
     /// <param name="ct">Cancels the probes.</param>
-    internal async Task Run(CancellationToken ct)
+    public async Task Run(CancellationToken ct)
     {
         foreach (var target in section.Targets)
         {

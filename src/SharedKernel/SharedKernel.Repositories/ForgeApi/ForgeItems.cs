@@ -7,17 +7,17 @@ namespace SharedKernel.Repositories;
 internal sealed class ForgeItems(string operation)
 {
     /// <summary>The largest answer with a page of issues: 50 bodies of the 65,536 characters that GitHub allows.</summary>
-    internal const int MaxResponseBytes = 16 * 1024 * 1024;
+    public const int MaxResponseBytes = 16 * 1024 * 1024;
 
     /// <summary>The number of issues or pull requests on a page.</summary>
-    internal const int PageSize = 50;
+    public const int PageSize = 50;
 
     /// <summary>The most pages that are read before a list counts as too long.</summary>
-    internal const int MaxPages = 100;
+    public const int MaxPages = 100;
 
     /// <summary>Refuses a label name that would change the meaning of a request.</summary>
     /// <exception cref="ArgumentException">The name is blank, has a comma, which separates names, or is a relative path segment.</exception>
-    internal static void CheckLabel(string label)
+    public static void CheckLabel(string label)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
         if (label is "." or ".." || label.Contains(',', StringComparison.Ordinal))
@@ -27,7 +27,7 @@ internal sealed class ForgeItems(string operation)
     }
 
     /// <summary>Writes a JSON object.</summary>
-    internal static byte[] Json(Action<Utf8JsonWriter> write)
+    public static byte[] Json(Action<Utf8JsonWriter> write)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
@@ -41,7 +41,7 @@ internal sealed class ForgeItems(string operation)
     }
 
     /// <summary>Writes the body that adds a label to an issue.</summary>
-    internal static byte[] LabelBody(string label) => Json(writer =>
+    public static byte[] LabelBody(string label) => Json(writer =>
     {
         writer.WriteStartArray("labels");
         writer.WriteStringValue(label);
@@ -49,20 +49,20 @@ internal sealed class ForgeItems(string operation)
     });
 
     /// <summary>Reads a list; the entry of a pull request in a list of issues is <see langword="null"/>.</summary>
-    internal List<RepositoryIssue?> Issues(byte[] content) => Read(content, static root => root.EnumerateArray().Select(Issue).ToList());
+    public List<RepositoryIssue?> Issues(byte[] content) => Read(content, static root => root.EnumerateArray().Select(Issue).ToList());
 
     /// <summary>Reads an issue, or returns <see langword="null"/> for a pull request.</summary>
-    internal RepositoryIssue? Issue(byte[] content) => Read(content, Issue);
+    public RepositoryIssue? Issue(byte[] content) => Read(content, Issue);
 
     /// <summary>Reads a list of pull requests, each with the repository of its branch, or <see langword="null"/> when that was deleted.</summary>
-    internal List<(RepositoryPullRequest PullRequest, string? HeadRepository)> PullRequests(byte[] content) =>
+    public List<(RepositoryPullRequest PullRequest, string? HeadRepository)> PullRequests(byte[] content) =>
         Read(content, static root => root.EnumerateArray().Select(static item => (PullRequest(item), HeadRepository(item))).ToList());
 
     /// <summary>Reads a pull request.</summary>
-    internal RepositoryPullRequest PullRequest(byte[] content) => Read(content, PullRequest);
+    public RepositoryPullRequest PullRequest(byte[] content) => Read(content, PullRequest);
 
     /// <summary>Reads the number of a pull request and whether the answer says that it is a draft.</summary>
-    internal (long Number, bool IsDraft) DraftState(byte[] content) => Read(content, static root =>
+    public (long Number, bool IsDraft) DraftState(byte[] content) => Read(content, static root =>
         (root.GetProperty("number").GetInt64(), root.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True));
 
     private static RepositoryIssue? Issue(JsonElement item) =>

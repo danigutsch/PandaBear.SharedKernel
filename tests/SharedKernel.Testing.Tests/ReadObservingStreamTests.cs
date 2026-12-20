@@ -57,7 +57,7 @@ public sealed class ReadObservingStreamTests
         var pending = stream.ReadAsync(new byte[4], cancellation.Token).AsTask();
         await inner.Blocked.WaitAsync(timeout, ct);
         await cancellation.CancelAsync();
-        Func<Task> read = () => pending.WaitAsync(timeout, ct);
+        Func<Task> read = async () => await pending.WaitAsync(timeout, ct);
 
         // Assert
         await read.ShouldThrowAssignableTo<OperationCanceledException>();

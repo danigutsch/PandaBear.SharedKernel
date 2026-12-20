@@ -16,14 +16,14 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikOffboardOperator
 {
     /// <summary>Registers <c>offboard</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, AuthentikSession session)
+    public static void AddCommand(Command parent, AuthentikSession session)
     {
         var site = new SiteOption(AuthentikPeopleCommandLine.SiteDescription);
         var person = new Option<string>("--person") { Required = true, Description = "The username to offboard. Exactly one person, named explicitly." };
         var ack = new Option<bool>("--ack") { Description = "Disable the account and remove its groups. Without it nothing changes." };
         var command = new Command("offboard", "Report what belongs to one person and, with --ack, disable their Authentik account and remove its groups. Access only, never data; refuses while they are still declared.") { site, person, ack };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Operator),
-            (api, declared, token) => Offboard(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token), ct));
+        command.SetAction(async (args, ct) => await session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Operator),
+            async (api, declared, token) => await Offboard(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token).ConfigureAwait(false), ct).ConfigureAwait(false));
         parent.Subcommands.Add(command);
     }
 

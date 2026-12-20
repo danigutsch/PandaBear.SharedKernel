@@ -8,7 +8,7 @@ namespace SharedKernel.Packages;
 internal static class AptOfflineInstall
 {
     /// <summary>Installs from the declared target directory without a network package source.</summary>
-    internal static async Task<Result> Run(IProcessRunner runner, PackageRequirement[] changes, AptBundle bundle, CancellationToken token)
+    public static async Task<Result> Run(IProcessRunner runner, PackageRequirement[] changes, AptBundle bundle, CancellationToken token)
     {
         if (!ValidBundle(bundle))
         {
@@ -34,7 +34,7 @@ internal static class AptOfflineInstall
             return Result.Error("The offline package lock does not match the target architecture.");
         }
 
-        return await AptPrivateDirectory.Run(runner, (directory, ct) => VerifyAndInstall(runner, bundle, directory, selectors, ct), token).ConfigureAwait(false);
+        return await AptPrivateDirectory.Run(runner, async (directory, ct) => await VerifyAndInstall(runner, bundle, directory, selectors, ct).ConfigureAwait(false), token).ConfigureAwait(false);
     }
 
     private static bool ValidBundle(AptBundle bundle)
@@ -62,7 +62,7 @@ internal static class AptOfflineInstall
     }
 
     /// <summary>Recognizes a safe archive basename from a staged lock or the native download cache.</summary>
-    internal static bool ValidFileName(string name) => name is { Length: > 4 and <= 255 } && char.IsAsciiLetterOrDigit(name[0])
+    public static bool ValidFileName(string name) => name is { Length: > 4 and <= 255 } && char.IsAsciiLetterOrDigit(name[0])
         && name.EndsWith(".deb", StringComparison.Ordinal) && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '+' or '-' or '_' or '%' or ':' or '~');
 
     private static async Task<Result> VerifyAndInstall(IProcessRunner runner, AptBundle bundle, string directory, List<string> selectors, CancellationToken token)
@@ -108,7 +108,7 @@ internal static class AptOfflineInstall
     }
 
     /// <summary>Exposes only the verified local archives to apt in an otherwise empty cache and source set.</summary>
-    internal static async Task<Result> InstallSnapshot(IProcessRunner runner, string directory, IReadOnlyList<string> paths, IReadOnlyList<string> selectors, CancellationToken token)
+    public static async Task<Result> InstallSnapshot(IProcessRunner runner, string directory, IReadOnlyList<string> paths, IReadOnlyList<string> selectors, CancellationToken token)
     {
         // Noble apt needs its local file acquisition step even for verified archives. Isolate all repository lists and caches.
         var empty = directory + "/sources";

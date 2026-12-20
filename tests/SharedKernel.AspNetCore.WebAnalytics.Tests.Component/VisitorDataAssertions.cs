@@ -6,17 +6,17 @@ namespace SharedKernel.AspNetCore.WebAnalytics.Tests.Component;
 internal static class VisitorDataAssertions
 {
     /// <summary>The path the test pages are requested on.</summary>
-    internal const string SecretPath = "/pt/secret-path";
+    public const string SecretPath = "/pt/secret-path";
 
     /// <summary>The host of the referrer the test pages are requested with.</summary>
-    internal const string SecretReferrerHost = "private.example.org";
+    public const string SecretReferrerHost = "private.example.org";
 
     /// <summary>
     /// Fails when the message, the state values or the exception of <paramref name="record"/> contain the visitor's address (full or
     /// shortened), browser, path or referrer.
     /// </summary>
     /// <param name="record">The log entry.</param>
-    internal static void ShouldHoldNoVisitorData(this RecordedLog record)
+    public static void ShouldHoldNoVisitorData(this RecordedLog record)
     {
         var text = record.Message + string.Join(' ', record.State.Select(pair => pair.Value)) + record.Exception;
         text.ShouldNotContain(PageContexts.VisitorAddress.ToString(), StringComparison.Ordinal);

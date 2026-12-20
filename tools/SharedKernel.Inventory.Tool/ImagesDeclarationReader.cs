@@ -12,7 +12,7 @@ internal static partial class ImagesDeclarationReader
 
     /// <summary>Reads the <c>pins</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, holds an unknown key, or names an invalid path, kind or allowance.</exception>
-    internal static ImagePinsSection Pins(YamlValue node)
+    public static ImagePinsSection Pins(YamlValue node)
     {
         var fields = Fields(node, ["sources"], ["exceptions"]);
         var sources = Bounded(Items(fields["sources"]).Select(Source).ToArray());
@@ -22,11 +22,11 @@ internal static partial class ImagesDeclarationReader
 
     /// <summary>Reads the <c>published</c> section: the file that records the published images.</summary>
     /// <exception cref="FormatException">The section is incomplete or the file reference is invalid.</exception>
-    internal static string Published(YamlValue node) => FileReference(Fields(node, "file")["file"]);
+    public static string Published(YamlValue node) => FileReference(Fields(node, "file")["file"]);
 
     /// <summary>Reads the <c>parity</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, holds an unknown key, or names an invalid path, variable or allowance.</exception>
-    internal static ImageParitySection Parity(YamlValue node)
+    public static ImageParitySection Parity(YamlValue node)
     {
         var fields = Fields(node, ["composeRoot", "dataRootVariable", "stopGraceSeconds"], ["catalog", "configOnly"]);
         var variable = Text(fields["dataRootVariable"]);

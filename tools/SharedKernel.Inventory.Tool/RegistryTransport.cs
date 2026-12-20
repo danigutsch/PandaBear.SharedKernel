@@ -13,7 +13,7 @@ internal sealed class RegistryTransport(HttpClient http, TimeSpan deadline)
     /// <param name="maxBody">The largest body to read, or zero to read none.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <returns>The reply, or <see langword="null"/> when there was none within the deadline.</returns>
-    internal async Task<RegistryReply?> Send(HttpMethod method, Uri url, string? bearer, string? accept, int maxBody, CancellationToken ct)
+    public async Task<RegistryReply?> Send(HttpMethod method, Uri url, string? bearer, string? accept, int maxBody, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, url);
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("inventory-images", "1"));

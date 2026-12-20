@@ -20,7 +20,7 @@ public sealed class UnsupportedContentTests
 
         foreach (var options in refused)
         {
-            var act = () => TestProviders.Custom(handler, format).Ask(
+            var act = async () => await TestProviders.Custom(handler, format).Ask(
                 TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], options, TestContext.Current.CancellationToken);
             await act.ShouldThrow<NotSupportedException>();
         }
@@ -37,7 +37,7 @@ public sealed class UnsupportedContentTests
         using var handler = TestProviders.Answer(RecordedAnswers.ChatText);
         var image = new ChatMessage(ChatRole.User, [new DataContent(new byte[] { 1 }, "image/png")]);
 
-        var act = () => TestProviders.Custom(handler, format).Ask(TestProviders.Model, TestProviders.Anything, [image], null, TestContext.Current.CancellationToken);
+        var act = async () => await TestProviders.Custom(handler, format).Ask(TestProviders.Model, TestProviders.Anything, [image], null, TestContext.Current.CancellationToken);
 
         await act.ShouldThrow<NotSupportedException>();
         handler.Requests.ShouldBeEmpty();

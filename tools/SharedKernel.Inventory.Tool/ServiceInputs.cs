@@ -8,41 +8,31 @@ using SharedKernel.Results;
 namespace SharedKernel.Inventory.Tool;
 
 /// <summary>One reviewed Compose snapshot and the verified encrypted files used by its declared services.</summary>
-internal sealed class ServiceInputs : IDisposable
+/// <remarks>Retains the verified immutable inputs for the duration of a command.</remarks>
+internal sealed class ServiceInputs(DirectoryInfo snapshot, byte[] compose, string digest, IReadOnlyDictionary<string, string> images, string credentials, IReadOnlyDictionary<string, byte[]>? assets = null) : IDisposable
 {
-    private readonly DirectoryInfo snapshot;
-
-    /// <summary>Retains the verified immutable inputs for the duration of a command.</summary>
-    internal ServiceInputs(DirectoryInfo snapshot, byte[] compose, string digest, IReadOnlyDictionary<string, string> images, string credentials, IReadOnlyDictionary<string, byte[]>? assets = null)
-    {
-        this.snapshot = snapshot;
-        Compose = compose;
-        Digest = digest;
-        Images = images;
-        Credentials = credentials;
-        Assets = assets ?? new Dictionary<string, byte[]>(StringComparer.Ordinal);
-    }
+    private readonly DirectoryInfo snapshot = snapshot;
 
     /// <summary>Approved public bytes used for the native invocation.</summary>
-    internal byte[] Compose { get; }
+    public byte[] Compose { get; } = compose;
 
     /// <summary>Verified companion files relative to the native Compose project.</summary>
-    internal IReadOnlyDictionary<string, byte[]> Assets { get; }
+    public IReadOnlyDictionary<string, byte[]> Assets { get; } = assets ?? new Dictionary<string, byte[]>(StringComparer.Ordinal);
 
     /// <summary>SHA-256 of the approved artifact.</summary>
-    internal string Digest { get; }
+    public string Digest { get; } = digest;
 
     /// <summary>Digest-pinned service image references.</summary>
-    internal IReadOnlyDictionary<string, string> Images { get; }
+    public IReadOnlyDictionary<string, string> Images { get; } = images;
 
     /// <summary>Hash over encrypted input provenance and its service selectors.</summary>
-    internal string Credentials { get; }
+    public string Credentials { get; } = credentials;
 
     /// <summary>Directory containing the checked encrypted snapshots.</summary>
-    internal string SecretRoot => snapshot.FullName;
+    public string SecretRoot => snapshot.FullName;
 
     /// <summary>Reads the exact reviewed artifact and prepares encrypted snapshots before contacting a guest.</summary>
-    internal static async Task<Result<ServiceInputs>> Read(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string path, string digest, CancellationToken token)
+    public static async Task<Result<ServiceInputs>> Read(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string path, string digest, CancellationToken token)
     {
         if (site.Services.OfType<RetainedSyncthingService>().Any(service => service.Host == hostId))
         {

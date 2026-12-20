@@ -4,13 +4,13 @@ namespace SharedKernel.AI.Models.Tests.Unit;
 internal sealed class FixedModelSource(params ModelCandidate[] candidates) : IModelSource
 {
     /// <summary>Gets or sets the rules.</summary>
-    internal ModelMode Mode { get; set; } = TestProviders.Anything;
+    public ModelMode Mode { get; set; } = TestProviders.Anything;
 
     /// <summary>Gets or sets the models that the source knows to be unusable.</summary>
-    internal IReadOnlyList<ModelRejection> Rejections { get; set; } = [];
+    public IReadOnlyList<ModelRejection> Rejections { get; set; } = [];
 
     /// <summary>Gets what the router reported.</summary>
-    internal List<ModelRejection> Reports { get; } = [];
+    public List<ModelRejection> Reports { get; } = [];
 
     /// <inheritdoc />
     public ValueTask<ModelSetup> Read(CancellationToken ct) => ValueTask.FromResult(new ModelSetup(Mode, candidates) { Rejections = Rejections });

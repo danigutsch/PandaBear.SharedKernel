@@ -99,7 +99,7 @@ public static partial class ForgejoSeedingExtensions
                     services.GetRequiredService<ResourceNotificationService>(),
                     services.GetRequiredService<ResourceLoggerService>(),
                     services.GetRequiredService<IHttpClientFactory>());
-                _ = Task.Run(() => seeder.Seed(resource, ct), CancellationToken.None);
+                _ = Task.Run(async () => await seeder.Seed(resource, ct).ConfigureAwait(false), CancellationToken.None);
                 return Task.CompletedTask;
             });
         }

@@ -47,13 +47,13 @@ public sealed class PostgreSqlEventCausationTests(PostgreSqlTestServerFixture fi
         var events = new TestEvent[] { new("applied") };
 
         // Act
-        var conflict = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(() =>
-            store.Append(stream, ExpectedStreamRevision.NoStream, events, triggeringEventId, ct).AsTask()));
+        var conflict = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(async () =>
+            await store.Append(stream, ExpectedStreamRevision.NoStream, events, triggeringEventId, ct).AsTask()));
         var revision = ExpectedStreamRevision.From(committed.Revision);
-        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(() =>
-            store.Append(stream, revision, events, triggeringEventId, new CancellationToken(canceled: true)).AsTask()));
-        var invalidCause = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(() =>
-            store.Append(stream, revision, events, Guid.Empty, ct).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(async () =>
+            await store.Append(stream, revision, events, triggeringEventId, new CancellationToken(canceled: true)).AsTask()));
+        var invalidCause = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(async () =>
+            await store.Append(stream, revision, events, Guid.Empty, ct).AsTask()));
         var loaded = await store.Load(stream, afterRevision: null, ct);
         var following = await store.LoadAfter(committed.Position, maxCount: 10, ct);
 
@@ -78,8 +78,8 @@ public sealed class PostgreSqlEventCausationTests(PostgreSqlTestServerFixture fi
         var cause = Guid.NewGuid();
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(() =>
-            store.Append(stream, ExpectedStreamRevision.NoStream,
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(async () =>
+            await store.Append(stream, ExpectedStreamRevision.NoStream,
                 [new TestEvent("first"), new TestEvent("second")], cause, appendCancellation.Token).AsTask()));
         var visibleAfterCancellation = await store.Load(stream, afterRevision: null, ct);
         var globallyVisible = await store.LoadAfter(position: 0, maxCount: 10, ct);

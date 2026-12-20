@@ -8,7 +8,7 @@ internal static class MetricArchiveSchema
 {
     /// <summary>Extracts the declarations before the remaining service fields are validated.</summary>
     /// <exception cref="FormatException">A declaration has a missing, unknown or invalid field.</exception>
-    internal static ArchiveMetricSource[] Take(JsonObject service)
+    public static ArchiveMetricSource[] Take(JsonObject service)
     {
         if (!service.Remove("archiveChecks", out var value))
         {

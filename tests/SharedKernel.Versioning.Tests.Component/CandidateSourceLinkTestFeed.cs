@@ -11,20 +11,20 @@ namespace SharedKernel.Versioning.Tests.Component;
 internal sealed class CandidateSourceLinkTestFeed : IDisposable
 {
     /// <summary>The full revision in the manifest and archive metadata.</summary>
-    internal const string CandidateRevision = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    public const string CandidateRevision = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     /// <summary>A distinct full revision for a mismatched mapping.</summary>
-    internal const string OtherRevision = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    public const string OtherRevision = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     /// <summary>The package and symbol archive identity.</summary>
-    internal const string PackageId = "PandaBear.SharedKernel.Probe";
+    public const string PackageId = "PandaBear.SharedKernel.Probe";
     /// <summary>The second library identity used by complete symbol inventory tests.</summary>
-    internal const string OtherPackageId = "PandaBear.SharedKernel.OtherProbe";
+    public const string OtherPackageId = "PandaBear.SharedKernel.OtherProbe";
 
     /// <summary>The tool archive identity used by embedded symbol cases.</summary>
-    internal const string ToolPackageId = PackageId + ".Tool";
+    public const string ToolPackageId = PackageId + ".Tool";
     /// <summary>The coordinated package and symbol version.</summary>
-    internal const string PackageVersion = "1.0.0-alpha.1";
+    public const string PackageVersion = "1.0.0-alpha.1";
     /// <summary>The caller-supplied content URL pattern.</summary>
-    internal const string SourcePattern = "https://content.example.test/owner/repo/{revision}/*";
+    public const string SourcePattern = "https://content.example.test/owner/repo/{revision}/*";
 
     private static readonly Guid SourceLinkKind = new("cc110556-a091-4d38-9fec-25ab9a351a6a");
     private static readonly BlobContentId PairedPdbId = new(new Guid("6f89d60a-b824-422e-a4c1-66da50110d1d"), 1);
@@ -33,13 +33,13 @@ internal sealed class CandidateSourceLinkTestFeed : IDisposable
     private readonly CandidateComparisonTestFeed _feed = new();
 
     /// <summary>Gets the disposable feed path.</summary>
-    internal string DirectoryPath => _feed.DirectoryPath;
+    public string DirectoryPath => _feed.DirectoryPath;
 
     /// <summary>Gets the exact test symbol filename included in the explicit inventory.</summary>
-    internal static string SymbolFileName => $"{PackageId}.{PackageVersion}.snupkg";
+    public static string SymbolFileName => $"{PackageId}.{PackageVersion}.snupkg";
 
     /// <summary>Writes the candidate, symbol inventory and paired binaries. A null source revision omits the mapping.</summary>
-    internal async Task<(string Manifest, string Symbols)> Write(
+    public async Task<(string Manifest, string Symbols)> Write(
         string? sourceRevision, bool mismatchedAssembly, CancellationToken ct, bool includeTool = false,
         string? duplicateToolMember = null, string? sourceLinkJson = null, string symbolMember = "Probe.pdb", bool includeOtherPackage = false)
     {

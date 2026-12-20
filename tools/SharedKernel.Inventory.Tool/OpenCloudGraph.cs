@@ -16,17 +16,17 @@ internal sealed class OpenCloudGraph(HttpClient http, Uri server, Authentication
     private const int MaxBody = 4_194_304;
 
     /// <summary>The largest sentinel file that is read and hashed.</summary>
-    internal const int MaxFile = 16_777_216;
+    public const int MaxFile = 16_777_216;
 
     /// <summary>Reads one graph path and decodes a JSON object answer.</summary>
-    internal async Task<OpenCloudGraphAnswer> Get(string path, CancellationToken ct)
+    public async Task<OpenCloudGraphAnswer> Get(string path, CancellationToken ct)
     {
         var (status, bytes) = await Fetch(path, MaxBody, ct).ConfigureAwait(false);
         return new(status, status == HttpStatusCode.OK ? Decode(bytes) : null);
     }
 
     /// <summary>Reads one file of the account's space, or <see langword="null"/> bytes when it is absent, refused or larger than the limit.</summary>
-    internal async Task<(HttpStatusCode Status, byte[]? Bytes)> File(string path, CancellationToken ct)
+    public async Task<(HttpStatusCode Status, byte[]? Bytes)> File(string path, CancellationToken ct)
         => await Fetch(OpenCloudNames.WebDavPath + string.Join('/', path.Split('/').Select(Uri.EscapeDataString)), MaxFile, ct).ConfigureAwait(false);
 
     private static JsonObject? Decode(byte[]? bytes)

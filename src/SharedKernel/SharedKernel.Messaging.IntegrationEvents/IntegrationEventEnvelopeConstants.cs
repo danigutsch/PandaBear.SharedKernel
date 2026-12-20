@@ -7,7 +7,7 @@ namespace SharedKernel.Messaging.IntegrationEvents;
 internal static class IntegrationEventEnvelopeConstants
 {
     /// <summary>Envelope specification name.</summary>
-    internal const string Spec = "cloudevents";
+    public const string Spec = "cloudevents";
     /// <summary>Envelope specification version.</summary>
-    internal const string SpecVersion = "1.0";
+    public const string SpecVersion = "1.0";
 }

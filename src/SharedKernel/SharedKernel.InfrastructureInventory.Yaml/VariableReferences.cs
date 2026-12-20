@@ -7,7 +7,7 @@ internal static class VariableReferences
 {
     /// <summary>Returns the members of a declared role in ordinal host order.</summary>
     /// <exception cref="FormatException">The site does not declare the referenced role.</exception>
-    internal static IEnumerable<string> Members(Inventory inventory, string role)
+    public static IEnumerable<string> Members(Inventory inventory, string role)
     {
         if (!inventory.Roles.Any(item => item.Id == role))
         {
@@ -20,7 +20,7 @@ internal static class VariableReferences
 
     /// <summary>Reads a named fact or the unique canonical network address of a declared host.</summary>
     /// <exception cref="FormatException">The host or fact is missing, or the network reference does not identify one IP address.</exception>
-    internal static string HostValue(Inventory inventory, string hostId, string field, string tag)
+    public static string HostValue(Inventory inventory, string hostId, string field, string tag)
     {
         var host = inventory.Hosts.FirstOrDefault(item => item.Id == hostId)
             ?? throw new FormatException("The variable document references an undeclared host.");

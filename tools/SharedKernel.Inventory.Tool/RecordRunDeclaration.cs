@@ -12,7 +12,7 @@ internal sealed record RecordRunDeclaration(Uri PushUrl, string StateFile, strin
     /// <param name="path">The declaration file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">A field is missing, unknown or malformed.</exception>
-    internal static async Task<RecordRunDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<RecordRunDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["pushUrl", "stateFile", "prefix"], [], ct).ConfigureAwait(false);
         var prefix = Text(root["prefix"]);

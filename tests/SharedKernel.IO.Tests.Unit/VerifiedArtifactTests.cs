@@ -46,7 +46,7 @@ public sealed class VerifiedArtifactTests : IDisposable
         await File.WriteAllTextAsync(path, json, ct);
 
         // Act
-        Func<Task> read = () => ArtifactManifest.Read(path, 1024, ArtifactManifestJsonContext.Default.ArtifactInventory, ct);
+        Func<Task> read = async () => await ArtifactManifest.Read(path, 1024, ArtifactManifestJsonContext.Default.ArtifactInventory, ct);
 
         // Assert
         await read.ShouldThrow<JsonException>();
@@ -62,8 +62,8 @@ public sealed class VerifiedArtifactTests : IDisposable
         await File.WriteAllBytesAsync(Path.Combine(_directory.Path, "map.bin"), bytes, ct);
 
         // Act
-        Func<Task> tooLarge = () => VerifiedArtifact.Read(_directory.Path, "map.bin", digest, 2, ct);
-        Func<Task> wrongDigest = () => VerifiedArtifact.Verify(_directory.Path, "map.bin", new string('0', 64), ct);
+        Func<Task> tooLarge = async () => await VerifiedArtifact.Read(_directory.Path, "map.bin", digest, 2, ct);
+        Func<Task> wrongDigest = async () => await VerifiedArtifact.Verify(_directory.Path, "map.bin", new string('0', 64), ct);
 
         // Assert
         await tooLarge.ShouldThrow<InvalidDataException>();

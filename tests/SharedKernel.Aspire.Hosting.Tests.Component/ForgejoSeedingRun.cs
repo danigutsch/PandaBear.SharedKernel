@@ -8,7 +8,7 @@ namespace SharedKernel.Aspire.Hosting.Tests.Component;
 internal sealed class ForgejoSeedingRun : IAsyncDisposable
 {
     /// <summary>The administrator's password, which must never reach a log.</summary>
-    internal const string Password = "password-secret";
+    public const string Password = "password-secret";
 
     private readonly DistributedApplication _app;
     private readonly ForgejoSeeder _seeder;
@@ -24,13 +24,13 @@ internal sealed class ForgejoSeedingRun : IAsyncDisposable
     }
 
     /// <summary>Gets the repository.</summary>
-    internal ForgejoRepositoryResource Repository { get; }
+    public ForgejoRepositoryResource Repository { get; }
 
     /// <summary>Builds the model.</summary>
     /// <param name="server">The fake server.</param>
     /// <param name="folder">The folder that the repository starts with.</param>
     /// <param name="issues">The issues that the repository starts with.</param>
-    internal static ForgejoSeedingRun Create(FakeForgejo server, string folder, params ForgejoSeedIssue[] issues)
+    public static ForgejoSeedingRun Create(FakeForgejo server, string folder, params ForgejoSeedIssue[] issues)
     {
         var builder = DistributedApplication.CreateBuilder([]);
         var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"))
@@ -46,16 +46,16 @@ internal sealed class ForgejoSeedingRun : IAsyncDisposable
     }
 
     /// <summary>Seeds the repository as the ready server would.</summary>
-    internal async Task Seed() => await _seeder.Seed(Repository, TestContext.Current.CancellationToken);
+    public async Task Seed() => await _seeder.Seed(Repository, TestContext.Current.CancellationToken);
 
     /// <summary>Gets the state of the repository resource.</summary>
-    internal string? State() =>
+    public string? State() =>
         _app.Services.GetRequiredService<ResourceNotificationService>().TryGetCurrentState(Repository.Name, out var current)
             ? current.Snapshot.State?.Text
             : null;
 
     /// <summary>Gets the log of the repository resource so far.</summary>
-    internal async Task<string> Log()
+    public async Task<string> Log()
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));

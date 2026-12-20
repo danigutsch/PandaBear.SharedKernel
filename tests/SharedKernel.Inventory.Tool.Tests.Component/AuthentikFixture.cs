@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class AuthentikFixture : IDisposable
 {
     /// <summary>Synthetic declaration for both commands.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         server: https://auth.test
         operator:
@@ -36,19 +36,19 @@ internal sealed class AuthentikFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the instance that answers the tool.</summary>
-    internal FakeAuthentik Server { get; } = new();
+    public FakeAuthentik Server { get; } = new();
 
     /// <summary>Gets how many times the tool asked for the credential.</summary>
-    internal int SecretReads { get; private set; }
+    public int SecretReads { get; private set; }
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Gets a path inside the private temporary directory.</summary>
-    internal string PathOf(string name) => Path.Join(directory.Path, name);
+    public string PathOf(string name) => Path.Join(directory.Path, name);
 
     /// <summary>Runs one command and returns its exit code and complete transcript, which is checked for secrets.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
+    public async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
         string[]? extra = null, bool declared = true)
     {
         var (exitCode, output, error) = await RunStreams(group, verb, declaration, token, extra, declared);
@@ -56,7 +56,7 @@ internal sealed class AuthentikFixture : IDisposable
     }
 
     /// <summary>Runs one command and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
+    public async Task<(int ExitCode, string Output, string Error)> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
         string[]? extra = null, bool declared = true)
     {
         var path = PathOf("private-authentik.yml");
@@ -92,7 +92,7 @@ internal sealed class AuthentikFixture : IDisposable
     }
 
     /// <summary>Runs <c>audit verify</c> while the invocation is canceled by the first request, and returns the exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> RunCanceled()
+    public async Task<(int ExitCode, string Output)> RunCanceled()
     {
         await File.WriteAllTextAsync(PathOf("private-authentik.yml"), Declaration, TestContext.Current.CancellationToken);
         using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -106,7 +106,7 @@ internal sealed class AuthentikFixture : IDisposable
     }
 
     /// <summary>Runs <c>audit verify</c> through the real defaults, which read the environment and open a real transport.</summary>
-    internal static async Task<(int ExitCode, string Output)> RunDefault(string declarationPath)
+    public static async Task<(int ExitCode, string Output)> RunDefault(string declarationPath)
     {
         var root = new RootCommand { AuthentikCommandLine.Create() };
         using var output = new InvariantStringWriter();

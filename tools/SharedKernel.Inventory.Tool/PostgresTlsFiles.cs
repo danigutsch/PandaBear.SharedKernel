@@ -6,14 +6,14 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PostgresTlsFiles
 {
     /// <summary>The private key file.</summary>
-    internal const string KeyName = "server.key";
+    public const string KeyName = "server.key";
 
     /// <summary>The certificate file.</summary>
-    internal const string CertificateName = "server.crt";
+    public const string CertificateName = "server.crt";
 
     /// <summary>Returns the names of the files that already exist in <paramref name="directory"/>, so that minting never replaces one by accident.</summary>
     /// <param name="directory">The output directory, which need not exist.</param>
-    internal static IReadOnlyList<string> Existing(string directory)
+    public static IReadOnlyList<string> Existing(string directory)
         => [.. new[] { CertificateName, KeyName }.Where(name => File.Exists(Path.Join(directory, name)) || Directory.Exists(Path.Join(directory, name)))];
 
     /// <summary>Writes the certificate first and the private key last, each atomically and owner-only on Unix.</summary>
@@ -22,7 +22,7 @@ internal static class PostgresTlsFiles
     /// <param name="replace">Whether existing files may be replaced.</param>
     /// <param name="ct">Cancels the write.</param>
     /// <exception cref="IOException">A file cannot be written; the message names the file and never its directory.</exception>
-    internal static void Write(string directory, PostgresTlsIdentity identity, bool replace, CancellationToken ct)
+    public static void Write(string directory, PostgresTlsIdentity identity, bool replace, CancellationToken ct)
     {
         try
         {

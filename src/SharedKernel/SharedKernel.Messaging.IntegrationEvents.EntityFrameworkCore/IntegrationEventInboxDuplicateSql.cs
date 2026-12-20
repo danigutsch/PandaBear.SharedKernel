@@ -13,7 +13,7 @@ internal static class IntegrationEventInboxDuplicateSql
 
     /// <summary>Uses the configured inbox and observation mappings to build the command.</summary>
     /// <exception cref="InvalidOperationException">The PostgreSQL inbox or observation table is unavailable.</exception>
-    internal static string Create(DbContext context)
+    public static string Create(DbContext context)
     {
         if (!string.Equals(context.Database.ProviderName, NpgsqlProviderName, StringComparison.Ordinal))
         {

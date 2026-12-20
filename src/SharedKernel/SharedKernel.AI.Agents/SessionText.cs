@@ -16,7 +16,7 @@ internal static class SessionText
     private static readonly JsonSerializerOptions Json = new(AIJsonUtilities.DefaultOptions) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, WriteIndented = false };
 
     /// <summary>Removes secrets, and shortens text that is too long.</summary>
-    internal static string Clean(string text)
+    public static string Clean(string text)
     {
         var clean = SecretRedaction.Remove(text);
         if (clean.Length <= Start + End)
@@ -30,10 +30,10 @@ internal static class SessionText
     }
 
     /// <summary>Returns where to cut a text, so that no character is cut in half.</summary>
-    internal static int Boundary(string text, int length) => length < text.Length && char.IsHighSurrogate(text[length - 1]) ? length - 1 : length;
+    public static int Boundary(string text, int length) => length < text.Length && char.IsHighSurrogate(text[length - 1]) ? length - 1 : length;
 
     /// <summary>Returns the arguments of a call as JSON.</summary>
-    internal static string Arguments(IDictionary<string, object?>? arguments)
+    public static string Arguments(IDictionary<string, object?>? arguments)
     {
         try
         {
@@ -47,7 +47,7 @@ internal static class SessionText
     }
 
     /// <summary>Returns the answer of a tool as text.</summary>
-    internal static string Of(object? result) => result switch
+    public static string Of(object? result) => result switch
     {
         JsonElement { ValueKind: JsonValueKind.String } text => text.GetString() ?? "",
         AIContent content => Of([content]),
@@ -57,7 +57,7 @@ internal static class SessionText
     };
 
     /// <summary>Names content that is no text.</summary>
-    internal static string Name(AIContent content) => $"({content.GetType().Name} is not shown)";
+    public static string Name(AIContent content) => $"({content.GetType().Name} is not shown)";
 
     private static string Of(IEnumerable<AIContent> contents) => string.Join('\n', contents.Select(static content => content is TextContent text ? text.Text : Name(content)));
 }

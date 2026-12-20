@@ -14,7 +14,7 @@ internal sealed class HtmlDocumentWriter(int? remainingBytes, CancellationToken 
 
     /// <summary>Appends trusted markup within the remaining UTF-8 budget.</summary>
     /// <exception cref="InvalidDataException">The output would exceed the UTF-8 budget.</exception>
-    internal HtmlDocumentWriter Append(ReadOnlySpan<char> value)
+    public HtmlDocumentWriter Append(ReadOnlySpan<char> value)
     {
         ct.ThrowIfCancellationRequested();
         if (_remainingBytes is { } remaining)
@@ -34,10 +34,10 @@ internal sealed class HtmlDocumentWriter(int? remainingBytes, CancellationToken 
     }
 
     /// <summary>Appends a trusted markup character.</summary>
-    internal HtmlDocumentWriter Append(char value) => Append(stackalloc char[] { value });
+    public HtmlDocumentWriter Append(char value) => Append(stackalloc char[] { value });
 
     /// <summary>Escapes text and appends it without exceeding the remaining UTF-8 budget.</summary>
-    internal HtmlDocumentWriter AppendEncoded(string? value)
+    public HtmlDocumentWriter AppendEncoded(string? value)
     {
         if (_remainingBytes is null)
         {
@@ -63,7 +63,7 @@ internal sealed class HtmlDocumentWriter(int? remainingBytes, CancellationToken 
     }
 
     /// <summary>Returns the complete HTML encoded as UTF-8.</summary>
-    internal byte[] ToUtf8()
+    public byte[] ToUtf8()
     {
         ct.ThrowIfCancellationRequested();
         var bytes = Encoding.UTF8.GetBytes(_builder.ToString());

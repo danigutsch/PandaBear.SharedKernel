@@ -12,7 +12,7 @@ internal sealed record AuthentikBlueprintDeclaration(string Prefix, IReadOnlyLis
 
     /// <summary>Reads the <c>blueprints</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous, unknown, or names a path outside the prefix.</exception>
-    internal static AuthentikBlueprintDeclaration Read(YamlValue node)
+    public static AuthentikBlueprintDeclaration Read(YamlValue node)
     {
         var fields = Fields(node, ["instances", "pathPrefix"], []);
         var prefix = Text(fields["pathPrefix"]);

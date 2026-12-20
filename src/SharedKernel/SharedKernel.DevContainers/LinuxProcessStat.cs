@@ -7,11 +7,11 @@ internal static class LinuxProcessStat
 {
     /// <summary>Reads field 22, the process start time in kernel clock ticks.</summary>
     /// <exception cref="InvalidOperationException">The stat record or its process start time is invalid.</exception>
-    internal static ulong ReadStartTime(string statPath, string stat) => ReadStat(statPath, stat).StartTime;
+    public static ulong ReadStartTime(string statPath, string stat) => ReadStat(statPath, stat).StartTime;
 
     /// <summary>Reads the process start time only for a stat record whose state can represent a live workload.</summary>
     /// <exception cref="InvalidOperationException">The stat record or its process start time is invalid.</exception>
-    internal static ulong? ReadLiveStartTime(string statPath, string stat)
+    public static ulong? ReadLiveStartTime(string statPath, string stat)
     {
         var (startTime, state) = ReadStat(statPath, stat);
         return state is 'Z' or 'X' ? null : startTime;

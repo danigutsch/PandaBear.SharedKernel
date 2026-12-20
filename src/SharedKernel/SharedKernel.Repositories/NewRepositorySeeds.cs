@@ -127,14 +127,14 @@ internal static class NewRepositorySeeds
         """;
 
     /// <summary>Gets the write-once features in catalog order.</summary>
-    internal static IReadOnlyList<RepositoryFeature> Features { get; } =
+    public static IReadOnlyList<RepositoryFeature> Features { get; } =
         [RepositoryFeature.Agents, RepositoryFeature.GlobalJson, RepositoryFeature.NugetConfig, RepositoryFeature.BuildProps,
             RepositoryFeature.CheckRunner, RepositoryFeature.PublicationGuard, RepositoryFeature.SignatureVerifier,
             RepositoryFeature.CentralPackages, RepositoryFeature.ToolManifest, RepositoryFeature.AgentWork];
 
     /// <summary>Renders catalog seeds and validates the caller's tool manifest and local feed before any files are written or compared.</summary>
     /// <exception cref="InvalidOperationException">A selected source or its policy is invalid or missing.</exception>
-    internal static async Task<IReadOnlyList<(string Path, string Content)>> RenderWithSources(
+    public static async Task<IReadOnlyList<(string Path, string Content)>> RenderWithSources(
         string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, RepositoryPolicySources? sources, CancellationToken cancellationToken)
     {
         var nugetConfig = ScaffoldNuGetFeed.Render(NugetConfig, features.Contains(RepositoryFeature.NugetConfig), sources);

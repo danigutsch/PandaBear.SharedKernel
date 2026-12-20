@@ -9,13 +9,13 @@ internal static class SanitizerAssertions
     /// <param name="result">The result.</param>
     /// <param name="message">The expected message.</param>
     /// <param name="field">The expected field.</param>
-    internal static void ShouldBeRejected(this Result<SanitizedImage> result, string message, string field = "file") =>
+    public static void ShouldBeRejected(this Result<SanitizedImage> result, string message, string field = "file") =>
         result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid).ShouldHaveValidationError(field, message);
 
     /// <summary>Asserts a success or an invalid result with one of the sanitizer's messages, and a consistent image on success.</summary>
     /// <param name="result">The result.</param>
     /// <param name="inputLength">The length of the input.</param>
-    internal static void ShouldBeSuccessOrRejected(this Result<SanitizedImage> result, int inputLength)
+    public static void ShouldBeSuccessOrRejected(this Result<SanitizedImage> result, int inputLength)
     {
         if (result.IsSuccess)
         {

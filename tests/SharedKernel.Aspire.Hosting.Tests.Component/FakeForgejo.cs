@@ -9,37 +9,37 @@ namespace SharedKernel.Aspire.Hosting.Tests.Component;
 internal sealed class FakeForgejo : HttpMessageHandler
 {
     /// <summary>The access token it issues, which must never reach a log.</summary>
-    internal const string Token = "token-secret";
+    public const string Token = "token-secret";
 
     /// <summary>Gets the requests as <c>METHOD path</c>, followed by the impersonated account when there is one.</summary>
-    internal List<string> Requests { get; } = [];
+    public List<string> Requests { get; } = [];
 
     /// <summary>Gets the body of each request by its entry in <see cref="Requests"/>; the last one wins.</summary>
-    internal Dictionary<string, string> Bodies { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Bodies { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets a value indicating whether the repository exists.</summary>
-    internal bool RepositoryExists { get; set; }
+    public bool RepositoryExists { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the repository has no commit.</summary>
-    internal bool RepositoryIsEmpty { get; set; } = true;
+    public bool RepositoryIsEmpty { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether issued tokens are still accepted.</summary>
-    internal bool AcceptsTokens { get; set; } = true;
+    public bool AcceptsTokens { get; set; } = true;
 
     /// <summary>Gets the titles of the issues, in the order of their numbers.</summary>
-    internal List<string> Issues { get; } = [];
+    public List<string> Issues { get; } = [];
 
     /// <summary>Gets the names of the labels, in the order of their ids.</summary>
-    internal List<string> Labels { get; } = [];
+    public List<string> Labels { get; } = [];
 
     /// <summary>Gets the address and secret of each webhook by its id.</summary>
-    internal Dictionary<int, (string Address, string Secret)> Webhooks { get; } = [];
+    public Dictionary<int, (string Address, string Secret)> Webhooks { get; } = [];
 
     /// <summary>Gets the largest number of requests that were in progress at the same time.</summary>
-    internal int MostRequestsAtOnce { get; private set; }
+    public int MostRequestsAtOnce { get; private set; }
 
     /// <summary>Gets or sets the request that is answered with status 500.</summary>
-    internal string? FailingRequest { get; set; }
+    public string? FailingRequest { get; set; }
 
     private int _requestsInProgress;
 

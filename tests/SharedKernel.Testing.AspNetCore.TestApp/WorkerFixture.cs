@@ -7,21 +7,21 @@ internal static class WorkerFixture
     private static readonly AsyncLocal<Action?> DisposeCallback = new();
 
     /// <summary>Gets or sets an optional checkpoint before host construction in this test context.</summary>
-    internal static Func<Task>? BeforeBuild
+    public static Func<Task>? BeforeBuild
     {
         get => BuildCallback.Value;
         set => BuildCallback.Value = value;
     }
 
     /// <summary>Gets or sets an optional observer of host disposal in this test context.</summary>
-    internal static Action? AfterDispose
+    public static Action? AfterDispose
     {
         get => DisposeCallback.Value;
         set => DisposeCallback.Value = value;
     }
 
     /// <summary>Runs the selected startup mode and builds the Generic Host for the given command-line arguments.</summary>
-    internal static async Task Run(string[] args)
+    public static async Task Run(string[] args)
     {
         var mode = args[0];
         if (mode == "exit")

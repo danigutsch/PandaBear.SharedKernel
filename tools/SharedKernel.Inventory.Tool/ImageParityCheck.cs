@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ImageParityCheck(string directory, ImageParitySection section, SmokeReport report)
 {
     /// <summary>Prints one verdict per finding, or one pass per stack that satisfies the contract. A root with no stack is a failure.</summary>
-    internal async Task Run(CancellationToken ct)
+    public async Task Run(CancellationToken ct)
     {
         List<string> stacks;
         IReadOnlyDictionary<string, int> majors = new Dictionary<string, int>();

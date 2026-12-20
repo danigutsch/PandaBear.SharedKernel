@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ForgejoRunnerVerify
 {
     /// <summary>Checks every registration, then reports repositories with Actions that no registration declares.</summary>
-    internal static async Task<int> Run(InvocationConfiguration io, ForgejoRunnerApi api, ForgejoRunnersDeclaration declaration, CancellationToken ct)
+    public static async Task<int> Run(InvocationConfiguration io, ForgejoRunnerApi api, ForgejoRunnersDeclaration declaration, CancellationToken ct)
     {
         var report = new SmokeReport(io, ct);
         foreach (var registration in declaration.Registrations)

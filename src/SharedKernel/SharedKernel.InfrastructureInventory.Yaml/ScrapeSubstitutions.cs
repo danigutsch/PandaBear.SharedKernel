@@ -8,7 +8,7 @@ internal static partial class ScrapeSubstitutions
 {
     /// <summary>Checks substitutions in parsed YAML values while leaving comments outside the credential contract.</summary>
     /// <exception cref="FormatException">An authentication setting or substitution is undeclared.</exception>
-    internal static void Validate(JsonNode? node, IReadOnlyDictionary<string, MetricsScrapeCredential> variables, IReadOnlyDictionary<string, string> usernames, bool basicAuth = false, bool username = false)
+    public static void Validate(JsonNode? node, IReadOnlyDictionary<string, MetricsScrapeCredential> variables, IReadOnlyDictionary<string, string> usernames, bool basicAuth = false, bool username = false)
     {
         switch (node)
         {
@@ -45,7 +45,7 @@ internal static partial class ScrapeSubstitutions
     }
 
     /// <summary>Maps the site's variable names to provider-owned container environment variable names.</summary>
-    internal static string Expand(string text, IReadOnlyDictionary<string, MetricsScrapeCredential> variables, IReadOnlyDictionary<string, string> usernames)
+    public static string Expand(string text, IReadOnlyDictionary<string, MetricsScrapeCredential> variables, IReadOnlyDictionary<string, string> usernames)
         => Substitution().Replace(text, match => variables.TryGetValue(match.Groups[1].Value, out var reference)
             ? "%{SITE_SCRAPE_" + reference.Password.ComposeVariable + "}" : usernames.ContainsKey(match.Groups[1].Value) ? "%{SITE_USERNAME_" + match.Groups[1].Value + "}" : match.Value);
 

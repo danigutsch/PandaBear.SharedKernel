@@ -8,7 +8,7 @@ internal sealed class RedirectingServer : IDisposable
     private readonly LoopbackServer server;
 
     /// <summary>Initializes a new instance of the <see cref="RedirectingServer"/> class and starts serving.</summary>
-    internal RedirectingServer() => server = LoopbackServer.Start(context =>
+    public RedirectingServer() => server = LoopbackServer.Start(context =>
     {
         Paths.Add(context.Request.Path.ToUriComponent());
         Cookies.Add(context.Request.Headers.TryGetValue("Cookie", out var cookie) ? cookie.ToString() : null);
@@ -23,13 +23,13 @@ internal sealed class RedirectingServer : IDisposable
     });
 
     /// <summary>Gets the origin of the server.</summary>
-    internal Uri Origin => server.Origin;
+    public Uri Origin => server.Origin;
 
     /// <summary>Gets the path of each request, in order.</summary>
-    internal List<string> Paths { get; } = [];
+    public List<string> Paths { get; } = [];
 
     /// <summary>Gets the cookie header of each request, in order, or <see langword="null"/> where there was none.</summary>
-    internal List<string?> Cookies { get; } = [];
+    public List<string?> Cookies { get; } = [];
 
     /// <inheritdoc/>
     public void Dispose() => server.Dispose();

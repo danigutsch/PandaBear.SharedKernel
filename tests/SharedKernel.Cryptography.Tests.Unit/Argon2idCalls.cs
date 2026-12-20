@@ -13,7 +13,7 @@ internal static class Argon2idCalls
     /// <param name="limits">The bounds.</param>
     /// <param name="secret">The optional secret.</param>
     /// <param name="associatedData">The optional associated data.</param>
-    internal static byte[] Derive(ReadOnlySpan<byte> password, ReadOnlySpan<byte> salt, int iterations, int memoryKibibytes, int lanes, int tagLength, Argon2idLimits limits,
+    public static byte[] Derive(ReadOnlySpan<byte> password, ReadOnlySpan<byte> salt, int iterations, int memoryKibibytes, int lanes, int tagLength, Argon2idLimits limits,
         ReadOnlySpan<byte> secret = default, ReadOnlySpan<byte> associatedData = default)
         => Argon2id.Derive(password, salt, new Argon2idParameters(iterations, memoryKibibytes, lanes, tagLength, limits), secret, associatedData);
 }

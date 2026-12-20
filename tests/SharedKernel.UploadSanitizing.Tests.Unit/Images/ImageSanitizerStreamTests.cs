@@ -112,8 +112,8 @@ public sealed class ImageSanitizerStreamTests
     public async Task Null_arguments_are_rejected()
     {
         // Act
-        Func<Task> noStream = () => ImageSanitizer.Sanitize(null!, ImageSanitizerOptions.Default, TestContext.Current.CancellationToken);
-        Func<Task> noOptions = () => ImageSanitizer.Sanitize(Stream.Null, null!, TestContext.Current.CancellationToken);
+        Func<Task> noStream = async () => await ImageSanitizer.Sanitize(null!, ImageSanitizerOptions.Default, TestContext.Current.CancellationToken);
+        Func<Task> noOptions = async () => await ImageSanitizer.Sanitize(Stream.Null, null!, TestContext.Current.CancellationToken);
 
         // Assert
         await noStream.ShouldThrow<ArgumentNullException>();

@@ -8,7 +8,7 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
 {
     /// <summary>The private readiness marker passed only to the launched fixture process.</summary>
-    internal const string MarkerVariable = "SHAREDKERNEL_PODMAN_BUDGET_FIXTURE_MARKER";
+    public const string MarkerVariable = "SHAREDKERNEL_PODMAN_BUDGET_FIXTURE_MARKER";
 
     private const string RoleVariable = "SHAREDKERNEL_PODMAN_BUDGET_FIXTURE_ROLE";
     private const string FailCleanupVariable = "SHAREDKERNEL_PODMAN_BUDGET_FIXTURE_FAIL_CLEANUP";
@@ -24,7 +24,7 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
     private readonly bool _cleanupBeforeStop;
 
     /// <summary>Creates the owned directory and a short-lived process outside the guarded command tree.</summary>
-    internal ResourceBudgetPodmanCompositionFixture(bool failCleanup, bool cleanupBeforeStop)
+    public ResourceBudgetPodmanCompositionFixture(bool failCleanup, bool cleanupBeforeStop)
     {
         _failCleanup = failCleanup;
         _cleanupBeforeStop = cleanupBeforeStop;
@@ -36,30 +36,30 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
     }
 
     /// <summary>Gets whether the process outside the guard's ownership is still running.</summary>
-    internal bool SiblingIsRunning => !_sibling.HasExited;
+    public bool SiblingIsRunning => !_sibling.HasExited;
 
     /// <summary>Gets the unrelated file in the caller-owned runtime parent.</summary>
-    internal string CallerMarker { get; }
+    public string CallerMarker { get; }
 
     /// <summary>Gets the proof that a serial successor was refused before engine creation.</summary>
-    internal string NextEngineRejectedMarker => _ready + RejectedSuffix;
+    public string NextEngineRejectedMarker => _ready + RejectedSuffix;
 
     /// <summary>Gets whether the guard retained the exact adverse engine receipt for diagnosis.</summary>
-    internal bool HasRetainedCleanupReceipt =>
+    public bool HasRetainedCleanupReceipt =>
         Directory.EnumerateDirectories(_directory.Path, ControlPattern)
             .Any(path => Directory.EnumerateFiles(path, "*.retained").Any());
 
     /// <summary>Advances deterministic samples only after the actual nested workload enters the private workspace.</summary>
-    internal async Task<Report> TripBudget(Limits limits, Func<Sample> measure, bool cooperate, CancellationToken ct)
+    public async Task<Report> TripBudget(Limits limits, Func<Sample> measure, bool cooperate, CancellationToken ct)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(Deadline);
         return await Run(limits, measure, WaitForReady,
-            token => ResourceBudgetProcess.Run(CreateWorker(_ready, "relay", _failCleanup, _cleanupBeforeStop), cooperate, token), deadline.Token);
+            async token => await ResourceBudgetProcess.Run(CreateWorker(_ready, "relay", _failCleanup, _cleanupBeforeStop), cooperate, token), deadline.Token);
     }
 
     /// <summary>Reads the private paths the nested wrapper reported immediately before the guard trip.</summary>
-    internal async Task<(string Graph, string Runtime)> ReadVerifiedRoots(CancellationToken ct)
+    public async Task<(string Graph, string Runtime)> ReadVerifiedRoots(CancellationToken ct)
     {
         var roots = await File.ReadAllLinesAsync(_ready, ct);
         roots.Length.ShouldBe(2);
@@ -69,7 +69,7 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
     }
 
     /// <summary>Runs a relay or the nested Podman command, depending on which fixture process was launched.</summary>
-    internal static async Task RunWorker(string marker, CancellationToken ct)
+    public static async Task RunWorker(string marker, CancellationToken ct)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(Deadline);

@@ -97,8 +97,8 @@ public sealed class OnDemandResourcesReleaseTests
         var ct = TestContext.Current.CancellationToken;
         var pending = new ControlledStart<string>();
         var starts = 0;
-        await using var resources = new OnDemandResources<string>((_, token) =>
-            Interlocked.Increment(ref starts) == 1 ? pending.Start(token) : Task.FromResult("restarted"));
+        await using var resources = new OnDemandResources<string>(async (_, token) =>
+            Interlocked.Increment(ref starts) == 1 ? await pending.Start(token) : "restarted");
         var demand = resources.Get("stack", ct);
 
         // Act
@@ -120,15 +120,15 @@ public sealed class OnDemandResourcesReleaseTests
         var ct = TestContext.Current.CancellationToken;
         var start = new ControlledStart<string>();
         var failure = new ObjectDisposedException("start dependency");
-        await using var resources = new OnDemandResources<string>((_, token) => start.Start(token));
+        await using var resources = new OnDemandResources<string>(async (_, token) => await start.Start(token));
         var pending = resources.Get("stack", ct);
         var release = resources.Release("stack").AsTask();
         await start.TokenCancelled;
 
         // Act
         start.Fail(failure);
-        Func<Task> demand = () => pending;
-        Func<Task> stop = () => release;
+        Func<Task> demand = async () => await pending;
+        Func<Task> stop = async () => await release;
         var demandFailure = await demand.ShouldThrow<ObjectDisposedException>();
         var releaseFailure = await stop.ShouldThrow<ObjectDisposedException>();
 
@@ -150,7 +150,7 @@ public sealed class OnDemandResourcesReleaseTests
         var blocked = (BlockedDisposal)await resources.Get("stack", ct);
         var release = resources.Release("stack").AsTask();
         await blocked.Entered;
-        Func<Task> stopped = () => release;
+        Func<Task> stopped = async () => await release;
 
         // Act
         var demand = resources.Get("stack", ct);
@@ -219,7 +219,7 @@ public sealed class OnDemandResourcesReleaseTests
         var blocked = await resources.Get("stack", ct);
         var release = resources.Release("stack").AsTask();
         await blocked.Entered;
-        Func<Task> stopped = () => release;
+        Func<Task> stopped = async () => await release;
 
         // Act
         var disposal = resources.DisposeAsync().AsTask();

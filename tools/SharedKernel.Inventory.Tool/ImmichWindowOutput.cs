@@ -9,7 +9,7 @@ internal static class ImmichWindowOutput
     /// <summary>Merges the nonempty <paramref name="proven"/> list (the caller never passes an empty one, because an empty file reads as no filter at all downstream) into the identifiers the file already lists and replaces the file in one step, then returns how many it lists.</summary>
     /// <exception cref="InvalidDataException">The existing file is oversized.</exception>
     /// <exception cref="IOException">The file cannot be read or replaced.</exception>
-    internal static async Task<int> Merge(string path, IReadOnlyList<string> proven, CancellationToken ct)
+    public static async Task<int> Merge(string path, IReadOnlyList<string> proven, CancellationToken ct)
     {
         var earlier = File.Exists(path)
             ? Encoding.UTF8.GetString(await BoundedReader.ReadFile(path, 16_777_216, ct).ConfigureAwait(false) ?? throw new InvalidDataException("The output file is larger than 16 MiB."))

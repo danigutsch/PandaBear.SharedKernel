@@ -9,10 +9,10 @@ namespace SharedKernel.ServiceDefaults.Tests.Component;
 internal static class ResolvedRequest
 {
     /// <summary>The configured HTTP endpoint of the service.</summary>
-    internal const string HttpEndpoint = "http://10.0.0.5:8080";
+    public const string HttpEndpoint = "http://10.0.0.5:8080";
 
     /// <summary>The configured HTTPS endpoint of the service.</summary>
-    internal const string HttpsEndpoint = "https://10.0.0.5:8443";
+    public const string HttpsEndpoint = "https://10.0.0.5:8443";
 
     private const string ClientName = "catalog-client";
 
@@ -23,7 +23,7 @@ internal static class ResolvedRequest
     /// <param name="settings">More configuration values.</param>
     /// <param name="configure">Changes the service defaults settings.</param>
     /// <returns>The address the request was sent to.</returns>
-    internal static async Task<string> Send(
+    public static async Task<string> Send(
         string environment,
         string address,
         bool hasHttpsEndpoint,

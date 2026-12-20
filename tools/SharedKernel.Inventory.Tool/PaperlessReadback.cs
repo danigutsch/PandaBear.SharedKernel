@@ -15,7 +15,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PaperlessReadback
 {
     /// <summary>Requires an anonymous challenge and streams the exact original for the declared read credential.</summary>
-    internal static async Task<Result> Check(HttpClient client, PaperlessService service, SecretBytes secret, CancellationToken token)
+    public static async Task<Result> Check(HttpClient client, PaperlessService service, SecretBytes secret, CancellationToken token)
     {
         var receipt = service.Library.Readback;
         if (receipt.Username is not { } reader)

@@ -9,7 +9,7 @@ internal static class SecretsDocTemplate
     /// <summary>Checks that every brace opens or closes a placeholder that names a field.</summary>
     /// <param name="template">The text.</param>
     /// <exception cref="FormatException">A brace is unpaired or names no valid field.</exception>
-    internal static string Validate(string template)
+    public static string Validate(string template)
     {
         Expand(template, null);
         return template;
@@ -18,7 +18,7 @@ internal static class SecretsDocTemplate
     /// <summary>Checks a dotted field path.</summary>
     /// <param name="path">The path.</param>
     /// <exception cref="FormatException">The path is empty, too long, or has an empty segment or a character other than letters, digits, <c>_</c> and <c>-</c>.</exception>
-    internal static string Path(string path)
+    public static string Path(string path)
         => path.Length <= 128 && path.Split('.').All(static name => name.Length > 0 && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'))
             ? path : throw new FormatException("A field is a dotted path of names made of letters, digits, '_' and '-'.");
 
@@ -26,7 +26,7 @@ internal static class SecretsDocTemplate
     /// <param name="template">The text.</param>
     /// <param name="entry">The entry, or <see langword="null"/> to validate the template only.</param>
     /// <exception cref="FormatException">The template is invalid, or a field is a list or a mapping.</exception>
-    internal static string Expand(string template, YamlValue? entry)
+    public static string Expand(string template, YamlValue? entry)
     {
         var text = new StringBuilder();
         for (var index = 0; index < template.Length; index++)

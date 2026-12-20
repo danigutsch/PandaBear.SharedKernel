@@ -16,7 +16,7 @@ internal sealed class ForgejoProtectionOperator(Func<HttpMessageHandler>? openTr
     private readonly ForgejoSession session = new(openTransport, readSecret);
 
     /// <summary>Registers <c>plan</c>, <c>apply</c> and <c>verify</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommands(Command parent, ForgejoProtectionOperator? operation = null)
+    public static void AddCommands(Command parent, ForgejoProtectionOperator? operation = null)
     {
         var worker = operation ?? new();
         DeclaredStateCommand.Add(parent, "Private versioned Forgejo declaration with a protection section and an API token reference.",
@@ -24,8 +24,8 @@ internal sealed class ForgejoProtectionOperator(Func<HttpMessageHandler>? openTr
             new("plan", "Read branch protection and report what apply would change. Exits 1 only when a rule would be refused."),
             new("apply", "Create or patch the declared rules, then read back and require a match. Never deletes a rule."),
             new("verify", "Read branch protection and exit 1 on any drift or refusal."),
-        ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("protection", static declared => declared.Rules is not null, static _ => ForgejoRole.SiteAdmin),
-            (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared, verb, token), ct));
+        ], async (args, verb, site, ct) => await worker.session.Run(args.InvocationConfiguration, site, ("protection", static declared => declared.Rules is not null, static _ => ForgejoRole.SiteAdmin),
+            async (api, declared, token) => await Execute(args.InvocationConfiguration.Output, api, declared, verb, token).ConfigureAwait(false), ct).ConfigureAwait(false));
     }
 
     private static async Task<int> Execute(TextWriter output, ForgejoApi api, ForgejoSite site, string verb, CancellationToken ct)

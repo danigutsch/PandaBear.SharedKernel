@@ -16,7 +16,7 @@ internal sealed class DhcpOperator(Func<HttpMessageHandler>? openTransport = nul
     private const string Unconfirmed = "Technitium did not confirm the declared DHCP scope. Check administration access and the native responses.";
 
     /// <summary>Runs one verb against the declaration at <paramref name="path"/> and returns the process exit code.</summary>
-    internal async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
     {
         DhcpDeclaration site;
         try

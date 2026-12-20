@@ -9,14 +9,14 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MonitoringCommandLine
 {
     /// <summary>Creates the monitoring verification command and its operator options.</summary>
-    internal static Command Create(Func<HttpMessageHandler>? openTransport = null, HeartbeatOperator? heartbeat = null)
+    public static Command Create(Func<HttpMessageHandler>? openTransport = null, HeartbeatOperator? heartbeat = null)
     {
         var site = new SiteOption("Path to the versioned site YAML.");
         var pair = new Option<string>("--pair") { Required = true, Description = "Monitoring pair identifier." };
         var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each application check.") { DefaultValueFactory = _ => 10 };
         var verify = new Command("verify", "Verify primary and standby Gatus and ntfy through their declared ingress and direct ports.") { site, pair, timeout };
-        verify.SetAction((parsed, token) => Run(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(pair),
-            parsed.GetValue(timeout), openTransport, token));
+        verify.SetAction(async (parsed, token) => await Run(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(pair),
+            parsed.GetValue(timeout), openTransport, token).ConfigureAwait(false));
         return new Command("monitoring", "Check the site's monitoring applications and push the recovery heartbeat.") { verify, HeartbeatCommandLine.Create(heartbeat) };
     }
 

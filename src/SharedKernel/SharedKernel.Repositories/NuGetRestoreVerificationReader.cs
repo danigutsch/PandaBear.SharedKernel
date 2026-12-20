@@ -8,7 +8,7 @@ internal static class NuGetRestoreVerificationReader
 {
     /// <summary>Reads verification for an exact clean revision.</summary>
     /// <exception cref="InvalidDataException">The evidence belongs to another revision, or is missing or too large.</exception>
-    internal static async Task<NuGetRestoreVerification?> Read(
+    public static async Task<NuGetRestoreVerification?> Read(
         string root, string? receipt, string revision, bool dirty, CancellationToken cancellationToken)
     {
         if (receipt is null)

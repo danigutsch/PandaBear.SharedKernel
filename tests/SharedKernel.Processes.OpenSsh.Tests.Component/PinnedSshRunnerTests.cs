@@ -106,7 +106,7 @@ public sealed class PinnedSshRunnerTests
         var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
         var opened = await PinnedSshRunner.Open(target, new ExecutableMap(name => Path.Combine(root.Path, name)), controller, false, token);
         using var ssh = opened.ShouldBeSuccess();
-        Func<Task> upload = () => ssh.Upload(target.IdentityFile, path, token);
+        Func<Task> upload = async () => await ssh.Upload(target.IdentityFile, path, token);
 
         // Act
         var exception = await upload.ShouldThrow<ArgumentException>();

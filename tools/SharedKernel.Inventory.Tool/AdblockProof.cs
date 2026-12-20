@@ -10,25 +10,25 @@ internal sealed class AdblockProof
     }
 
     /// <summary>Gets the allow names that did not resolve to a routable answer.</summary>
-    internal List<string> FailedNames { get; } = [];
+    public List<string> FailedNames { get; } = [];
 
     /// <summary>Gets the probe name when blocking is loaded and on but the probe still resolved normally.</summary>
-    internal List<string> NotEnforced { get; } = [];
+    public List<string> NotEnforced { get; } = [];
 
     /// <summary>Gets the declared URLs when blocking is on, no zone is loaded and no download has ever completed.</summary>
-    internal List<string> NeverLoaded { get; } = [];
+    public List<string> NeverLoaded { get; } = [];
 
     /// <summary>Gets the declared URLs when blocking is on, no zone is loaded although a download cycle has completed.</summary>
-    internal List<string> LoadedEmpty { get; } = [];
+    public List<string> LoadedEmpty { get; } = [];
 
     /// <summary>Gets the answer of every allow name in declaration order.</summary>
-    internal List<(string Name, AdblockAnswer Answer)> Allow { get; } = [];
+    public List<(string Name, AdblockAnswer Answer)> Allow { get; } = [];
 
     /// <summary>Gets the probe answer when a probe was asked.</summary>
-    internal (string Name, AdblockAnswer Answer, bool Enforced)? Probe { get; private set; }
+    public (string Name, AdblockAnswer Answer, bool Enforced)? Probe { get; private set; }
 
     /// <summary>Gets whether every proof held.</summary>
-    internal bool Ok => FailedNames.Count == 0 && NotEnforced.Count == 0 && NeverLoaded.Count == 0 && LoadedEmpty.Count == 0;
+    public bool Ok => FailedNames.Count == 0 && NotEnforced.Count == 0 && NeverLoaded.Count == 0 && LoadedEmpty.Count == 0;
 
     /// <summary>Resolves every allow name and, when blocking is declared with block lists, a known-blocked probe.</summary>
     /// <remarks>
@@ -36,7 +36,7 @@ internal sealed class AdblockProof
     /// separates a URL that never produced a list from a cycle that loaded nothing. The window of a download belongs to <c>apply</c>,
     /// which waits for the download it forces.
     /// </remarks>
-    internal static async Task<AdblockProof> Take(AdblockApi api, AdblockDeclaration site, AdblockState live, CancellationToken ct)
+    public static async Task<AdblockProof> Take(AdblockApi api, AdblockDeclaration site, AdblockState live, CancellationToken ct)
     {
         var proof = new AdblockProof();
         foreach (var name in site.Allow)
@@ -72,7 +72,7 @@ internal sealed class AdblockProof
     }
 
     /// <summary>Renders the proof without any address data.</summary>
-    internal JsonObject ToJson(string blockingType) => new()
+    public JsonObject ToJson(string blockingType) => new()
     {
         ["ok"] = Ok,
         ["failed_fqdns"] = AdblockPlan.Names(FailedNames),

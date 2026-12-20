@@ -10,15 +10,15 @@ internal sealed class ServiceDeployment(InventoryHost selectedHost, InventorySer
     private readonly Dictionary<string, string> replicas = DeployedService.Replicas(services);
 
     /// <summary>Executes one service command against approved inputs and pinned guest observations.</summary>
-    internal static async Task<Result> Run(ManagedHost host, ServiceInputs inputs, string verb, string? identity, TextWriter report, CancellationToken token)
+    public static async Task<Result> Run(ManagedHost host, ServiceInputs inputs, string verb, string? identity, TextWriter report, CancellationToken token)
     {
         var services = host.Site.Services.Where(service => service.Host == host.Host.Id).OrderBy(static service => service.Id, StringComparer.Ordinal).ToArray();
         return await new ServiceDeployment(host.Host, services, ServiceGuest.Connect(host), inputs).Run(verb,
-            (selected, ct) => ServicePasswords.Read(selected, inputs.SecretRoot, identity!, ct), report, token).ConfigureAwait(false);
+            async (selected, ct) => await ServicePasswords.Read(selected, inputs.SecretRoot, identity!, ct).ConfigureAwait(false), report, token).ConfigureAwait(false);
     }
 
     /// <summary>Executes a selected placement with the native observation, credential and apply boundaries supplied by its caller.</summary>
-    internal async Task<Result> Run(string verb,
+    public async Task<Result> Run(string verb,
         Func<InventoryService[], CancellationToken, Task<Result<ServicePasswords>>> openPasswords, TextWriter report, CancellationToken token)
     {
         if (await ServiceNetworkObservation.Unavailable(services, guest.Observer, token).ConfigureAwait(false) is { } network)

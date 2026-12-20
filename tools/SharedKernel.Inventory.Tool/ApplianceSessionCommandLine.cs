@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ApplianceSessionCommandLine
 {
     /// <summary>Creates the two native application protocol sessions with platform TLS validation.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var root = new Command("websocket-session", "Open a framed local controller session to an appliance WebSocket API.");
         foreach (var protocol in new[] { "home-assistant", "truenas" })
@@ -35,7 +35,7 @@ internal static class ApplianceSessionCommandLine
     }
 
     /// <summary>Rejects credentials in URLs and cleartext middleware sessions.</summary>
-    internal static bool TryEndpoint(string protocol, string value, out Uri? uri)
+    public static bool TryEndpoint(string protocol, string value, out Uri? uri)
         => Uri.TryCreate(value, UriKind.Absolute, out uri) && uri.Host.Length != 0 && uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0
             && (protocol == "truenas" ? uri.Scheme == "wss" && uri.AbsolutePath.StartsWith("/api/", StringComparison.Ordinal)
                 : protocol == "home-assistant" && uri.Scheme is "ws" or "wss" && uri.AbsolutePath.EndsWith("/api/websocket", StringComparison.Ordinal));

@@ -9,7 +9,7 @@ internal sealed record ImagesSite(string Directory, ImagePinsSection? Pins, stri
 {
     /// <summary>Reads and validates the whole declaration before any file it references is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous or holds an unknown or invalid value.</exception>
-    internal static async Task<ImagesSite> Read(string path, CancellationToken ct)
+    public static async Task<ImagesSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, [], ["pins", "published", "parity"], ct).ConfigureAwait(false);
         return root.Count == 1

@@ -9,13 +9,13 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class MetricInspectionFixture
 {
     /// <summary>Wraps a native read result in the VictoriaMetrics API envelope.</summary>
-    internal static HttpResponseMessage Reply(string data) => new(HttpStatusCode.OK)
+    public static HttpResponseMessage Reply(string data) => new(HttpStatusCode.OK)
     {
         Content = new StringContent("{\"status\":\"success\",\"data\":" + data + "}", Encoding.UTF8, "application/json")
     };
 
     /// <summary>Builds a scalar-valued native archive vector with optional roster membership.</summary>
-    internal static string ArchiveRow(string? value, string? archive = null)
+    public static string ArchiveRow(string? value, string? archive = null)
     {
         if (value is null)
         {
@@ -27,7 +27,7 @@ internal static class MetricInspectionFixture
     }
 
     /// <summary>Invokes a metric view through the original site-aware command parser and transport.</summary>
-    internal static async Task<(int Exit, string Output, string Error)> Invoke(TestHttpMessageHandler native, string[] args, string? site = null)
+    public static async Task<(int Exit, string Output, string Error)> Invoke(TestHttpMessageHandler native, string[] args, string? site = null)
     {
         site ??= Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
         var root = new RootCommand { MetricCommandLine.Create(() => native) };

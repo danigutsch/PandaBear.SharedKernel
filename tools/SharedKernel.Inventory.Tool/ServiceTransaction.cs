@@ -9,14 +9,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ServiceTransaction(InventoryHost host, InventoryService[] services, ServiceGuest guest, ServiceInputs inputs)
 {
     /// <summary>Unique compare-and-set token associated with the exact artifact and credential provenance.</summary>
-    internal string Attempt { get; } = Guid.NewGuid().ToString("N") + ":" + inputs.Digest + ":" + inputs.Credentials;
+    public string Attempt { get; } = Guid.NewGuid().ToString("N") + ":" + inputs.Digest + ":" + inputs.Credentials;
 
     private string Roster => string.Join(' ', DeployedService.Active(services).SelectMany(service => service.Processes));
 
     private string Helper => DeployedService.Active(services).Select(service => service.DatabaseProcess).FirstOrDefault(process => process is not null) is { } database ? inputs.Images[database] : "-";
 
     /// <summary>Runs the reviewed Compose project under the normal locks and leaves the attempt pending.</summary>
-    internal async Task<Result> Start(ServiceObservation state, ServicePasswords passwords, CancellationToken token)
+    public async Task<Result> Start(ServiceObservation state, ServicePasswords passwords, CancellationToken token)
     {
         var management = host.Management!;
         var assets = new ServiceAssets(inputs.Assets);
@@ -36,7 +36,7 @@ internal sealed class ServiceTransaction(InventoryHost host, InventoryService[] 
     }
 
     /// <summary>Rechecks reservations and stores acceptance only if no competing attempt superseded this one.</summary>
-    internal async Task<Result> Accept(CancellationToken token)
+    public async Task<Result> Accept(CancellationToken token)
     {
         var management = host.Management!;
         var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, host.Id, management.Project, GuestServiceFiles.Accept,

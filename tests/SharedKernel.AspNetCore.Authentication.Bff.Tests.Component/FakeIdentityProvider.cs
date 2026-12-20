@@ -10,35 +10,35 @@ namespace SharedKernel.AspNetCore.Authentication.Bff.Tests.Component;
 internal sealed class FakeIdentityProvider : HttpMessageHandler
 {
     /// <summary>The token endpoint of the fake.</summary>
-    internal static readonly Uri TokenEndpoint = new("https://idp.test/realms/test/token");
+    public static readonly Uri TokenEndpoint = new("https://idp.test/realms/test/token");
     /// <summary>The revocation endpoint of the fake.</summary>
-    internal static readonly Uri RevocationEndpoint = new("https://idp.test/realms/test/revoke");
+    public static readonly Uri RevocationEndpoint = new("https://idp.test/realms/test/revoke");
 
     private int _issued;
 
     /// <summary>Requests received, in order.</summary>
-    internal ConcurrentQueue<IdentityProviderRequest> Requests { get; } = new();
+    public ConcurrentQueue<IdentityProviderRequest> Requests { get; } = new();
 
     /// <summary>Delay before each answer.</summary>
-    internal TimeSpan Delay { get; set; }
+    public TimeSpan Delay { get; set; }
 
     /// <summary>Lifetime in seconds of issued tokens.</summary>
-    internal int ExpiresIn { get; set; } = 300;
+    public int ExpiresIn { get; set; } = 300;
 
     /// <summary>Whether a refresh answer carries a new refresh token.</summary>
-    internal bool RotateRefreshTokens { get; set; } = true;
+    public bool RotateRefreshTokens { get; set; } = true;
 
     /// <summary>Overrides the answer to a request; returning null falls back to the default answer.</summary>
-    internal Func<IdentityProviderRequest, HttpResponseMessage?>? Respond { get; set; }
+    public Func<IdentityProviderRequest, HttpResponseMessage?>? Respond { get; set; }
 
     /// <summary>The requests with the given grant type.</summary>
-    internal IReadOnlyList<IdentityProviderRequest> Grants(string grantType)
+    public IReadOnlyList<IdentityProviderRequest> Grants(string grantType)
     {
         return [.. Requests.Where(request => request.Form.GetValueOrDefault("grant_type") == grantType)];
     }
 
     /// <summary>Creates a JSON answer.</summary>
-    internal static HttpResponseMessage Json(HttpStatusCode status, object body)
+    public static HttpResponseMessage Json(HttpStatusCode status, object body)
     {
         return new HttpResponseMessage(status)
         {

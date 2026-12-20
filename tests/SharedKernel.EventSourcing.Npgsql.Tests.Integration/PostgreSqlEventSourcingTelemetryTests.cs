@@ -97,7 +97,7 @@ public sealed class PostgreSqlEventSourcingTelemetryTests(PostgreSqlTestServerFi
             TestContext.Current.CancellationToken);
 
         // Act
-        _ = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(() => store.Append(
+        _ = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(async () => await store.Append(
                 streamId,
                 ExpectedStreamRevision.NoStream,
                 [new TestEvent("published")],

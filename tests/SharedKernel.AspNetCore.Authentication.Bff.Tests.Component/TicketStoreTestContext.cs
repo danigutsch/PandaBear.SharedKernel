@@ -11,22 +11,22 @@ namespace SharedKernel.AspNetCore.Authentication.Bff.Tests.Component;
 internal sealed class TicketStoreTestContext
 {
     /// <summary>The fake clock's start.</summary>
-    internal static readonly DateTimeOffset Start = new(2026, 11, 11, 12, 0, 0, TimeSpan.Zero);
+    public static readonly DateTimeOffset Start = new(2026, 11, 11, 12, 0, 0, TimeSpan.Zero);
 
     /// <summary>The fake clock.</summary>
-    internal FakeTimeProvider Time { get; } = new(Start);
+    public FakeTimeProvider Time { get; } = new(Start);
 
     /// <summary>The recording cache.</summary>
-    internal RecordingDistributedCache Cache { get; } = new();
+    public RecordingDistributedCache Cache { get; } = new();
 
     /// <summary>The data protection provider of the application.</summary>
-    internal IDataProtectionProvider DataProtection { get; } = new EphemeralDataProtectionProvider();
+    public IDataProtectionProvider DataProtection { get; } = new EphemeralDataProtectionProvider();
 
     /// <summary>Creates a store over the context's cache and clock.</summary>
     /// <param name="configure">Configures the options.</param>
     /// <param name="dataProtection">Another application's data protection, if given.</param>
     /// <returns>The store.</returns>
-    internal ServerSideTicketStore CreateStore(
+    public ServerSideTicketStore CreateStore(
         Action<ServerSideTicketStoreOptions>? configure = null,
         IDataProtectionProvider? dataProtection = null)
     {
@@ -44,7 +44,7 @@ internal sealed class TicketStoreTestContext
     /// <param name="subject">The subject.</param>
     /// <param name="expiresIn">The ticket lifetime, or <see langword="null" /> for no expiry.</param>
     /// <returns>The ticket.</returns>
-    internal AuthenticationTicket CreateTicket(string subject, TimeSpan? expiresIn = null)
+    public AuthenticationTicket CreateTicket(string subject, TimeSpan? expiresIn = null)
     {
         var properties = new AuthenticationProperties
         {

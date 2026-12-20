@@ -22,19 +22,19 @@ internal sealed class GitServer : IAsyncDisposable
     }
 
     /// <summary>Gets the address of the repository.</summary>
-    internal Uri Address { get; }
+    public Uri Address { get; }
 
     /// <summary>Gets the bare repository.</summary>
-    internal string Repository => Path.Join(_directory.Path, "owner", "name.git");
+    public string Repository => Path.Join(_directory.Path, "owner", "name.git");
 
     /// <summary>Gets the authorization headers that arrived.</summary>
-    internal List<string?> Authorizations { get; } = [];
+    public List<string?> Authorizations { get; } = [];
 
     /// <summary>Gets or sets where every request is sent instead.</summary>
-    internal Uri? RedirectTo { get; set; }
+    public Uri? RedirectTo { get; set; }
 
     /// <summary>Starts a server with one commit on the branch <c>trunk</c>.</summary>
-    internal static async Task<GitServer> Start(string? token, CancellationToken ct, params (string Path, string Text)[] files)
+    public static async Task<GitServer> Start(string? token, CancellationToken ct, params (string Path, string Text)[] files)
     {
         var server = new GitServer(FreePort(), token);
         Directory.CreateDirectory(server.Repository);
@@ -45,7 +45,7 @@ internal sealed class GitServer : IAsyncDisposable
     }
 
     /// <summary>Adds a commit to <c>trunk</c>.</summary>
-    internal async Task<string> Add(CancellationToken ct, params (string Path, string Text)[] files)
+    public async Task<string> Add(CancellationToken ct, params (string Path, string Text)[] files)
     {
         using var source = new TemporaryDirectory();
         await TestGit.Run(source.Path, ["init", "--quiet", "--initial-branch=trunk"], ct);
@@ -65,7 +65,7 @@ internal sealed class GitServer : IAsyncDisposable
     }
 
     /// <summary>Adds a commit with a submodule in the directory <c>inner</c>.</summary>
-    internal async Task AddSubmodule(CancellationToken ct)
+    public async Task AddSubmodule(CancellationToken ct)
     {
         using var source = new TemporaryDirectory();
         await TestGit.Run(source.Path, ["clone", "--quiet", Repository, "."], ct);
@@ -76,7 +76,7 @@ internal sealed class GitServer : IAsyncDisposable
 
     /// <summary>Makes the server refuse every push.</summary>
     /// <param name="text">What it tells the client.</param>
-    internal void Refuse(string text)
+    public void Refuse(string text)
     {
         var hook = Path.Join(Repository, "hooks", "pre-receive");
         Directory.CreateDirectory(Path.GetDirectoryName(hook)!);

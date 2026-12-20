@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class RespondingHandler(Func<HttpRequestMessage, (HttpStatusCode Status, string? Body)> answer) : HttpMessageHandler
 {
     /// <summary>Gets the method, relative path and body of every request, in order.</summary>
-    internal List<(string Method, string Path, string? Body, string? Authorization)> Requests { get; } = [];
+    public List<(string Method, string Path, string? Body, string? Authorization)> Requests { get; } = [];
 
     /// <inheritdoc />
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

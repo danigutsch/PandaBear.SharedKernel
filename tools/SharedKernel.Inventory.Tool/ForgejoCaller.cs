@@ -7,7 +7,7 @@ internal static class ForgejoCaller
 {
     /// <summary>Asks <c>GET user</c> and returns the refusal text, or <see langword="null"/> when the token belongs to the declared account and has the privilege the role requires.</summary>
     /// <exception cref="InvalidDataException">Forgejo did not report a login and an administrator flag.</exception>
-    internal static async Task<string?> Refusal(ForgejoApi api, string declared, ForgejoRole role, CancellationToken ct)
+    public static async Task<string?> Refusal(ForgejoApi api, string declared, ForgejoRole role, CancellationToken ct)
     {
         var body = await api.Send(HttpMethod.Get, "user", null, ct).ConfigureAwait(false);
         if (body is not JsonObject user || user["login"] is not JsonValue name || !name.TryGetValue<string>(out var actual)

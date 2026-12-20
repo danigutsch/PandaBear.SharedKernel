@@ -8,7 +8,7 @@ namespace SharedKernel.Repositories;
 internal static class SdkBootstrapProfiles
 {
     /// <summary>The POSIX shell script written as <c>scripts/bootstrap-dotnet.sh</c>.</summary>
-    internal const string Shell = """
+    public const string Shell = """
         #!/bin/sh
         set -eu
 
@@ -212,7 +212,7 @@ internal static class SdkBootstrapProfiles
         """;
 
     /// <summary>The PowerShell script written as <c>scripts/bootstrap-dotnet.ps1</c>.</summary>
-    internal const string PowerShell = """
+    public const string PowerShell = """
         #!/usr/bin/env pwsh
         #requires -Version 7.0
 

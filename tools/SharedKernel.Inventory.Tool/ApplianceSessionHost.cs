@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ApplianceSessionHost
 {
     /// <summary>Connects using platform certificate and hostname verification and serves local requests until EOF or cancellation.</summary>
-    internal static async Task<int> Run(string protocol, Uri endpoint, TimeSpan timeout, string? bundle, Stream input, Stream output, CancellationToken ct)
+    public static async Task<int> Run(string protocol, Uri endpoint, TimeSpan timeout, string? bundle, Stream input, Stream output, CancellationToken ct)
     {
         using var socket = new ClientWebSocket();
         try

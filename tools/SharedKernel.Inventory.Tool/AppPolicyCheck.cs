@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class AppPolicyCheck(AppAccessDeclaration declaration, AppAccessObservation observation, AppPinCheck pins)
 {
     /// <summary>Returns one verdict for each policy entry, in declaration order.</summary>
-    internal async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
+    public async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
     {
         var verdicts = new List<SmokeVerdict>();
         foreach (var (name, node) in declaration.Policy)

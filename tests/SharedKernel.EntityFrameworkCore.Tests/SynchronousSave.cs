@@ -8,5 +8,5 @@ internal static class SynchronousSave
     /// <summary>Saves all changes.</summary>
     /// <param name="context">The context.</param>
     /// <returns>The number of written entries.</returns>
-    internal static int Run(DbContext context) => context.SaveChanges();
+    public static int Run(DbContext context) => context.SaveChanges();
 }

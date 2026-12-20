@@ -27,13 +27,13 @@ internal static class PlaywrightMcpCommandLine
         PlaywrightMcpSettings Settings() => PlaywrightMcpSettings.FromEnvironment(getEnvironmentVariable);
 
         var serve = new Command("serve", "Run the pinned Playwright MCP image as a stdio MCP server");
-        serve.SetAction((parseResult, ct) => server.Serve(Settings(), parseResult.InvocationConfiguration.Error, ct));
+        serve.SetAction(async (parseResult, ct) => await server.Serve(Settings(), parseResult.InvocationConfiguration.Error, ct).ConfigureAwait(false));
 
         var prepare = new Command("prepare", "Pull the pinned Playwright MCP image into the local container engine");
-        prepare.SetAction((parseResult, ct) => server.Prepare(Settings(), parseResult.InvocationConfiguration.Error, ct));
+        prepare.SetAction(async (parseResult, ct) => await server.Prepare(Settings(), parseResult.InvocationConfiguration.Error, ct).ConfigureAwait(false));
 
         var clean = new Command("clean", "Remove the pinned Playwright MCP image from the local container engine");
-        clean.SetAction((parseResult, ct) => server.Clean(Settings(), parseResult.InvocationConfiguration.Error, ct));
+        clean.SetAction(async (parseResult, ct) => await server.Clean(Settings(), parseResult.InvocationConfiguration.Error, ct).ConfigureAwait(false));
 
         var root = new RootCommand(Description);
 

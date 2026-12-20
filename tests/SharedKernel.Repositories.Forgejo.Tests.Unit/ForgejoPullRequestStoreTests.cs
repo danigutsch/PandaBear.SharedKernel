@@ -52,7 +52,7 @@ public sealed class ForgejoPullRequestStoreTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> create = () => store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
 
         // Assert
         await create.ShouldThrow<InvalidOperationException>();
@@ -74,7 +74,7 @@ public sealed class ForgejoPullRequestStoreTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> create = () => store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await create.ShouldThrow<InvalidOperationException>();
@@ -95,7 +95,7 @@ public sealed class ForgejoPullRequestStoreTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> create = () => store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), caller.Token);
+        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), caller.Token);
 
         // Assert
         await create.ShouldThrow<InvalidOperationException>();
@@ -114,7 +114,7 @@ public sealed class ForgejoPullRequestStoreTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> create = () => store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
 
         // Assert
         await create.ShouldThrow<InvalidOperationException>();
@@ -136,7 +136,7 @@ public sealed class ForgejoPullRequestStoreTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> read = () => store.FindOpen("agent/1", TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await store.FindOpen("agent/1", TestContext.Current.CancellationToken);
 
         // Assert
         await read.ShouldThrow<InvalidOperationException>();

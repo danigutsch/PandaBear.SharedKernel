@@ -29,7 +29,7 @@ public static class AspNetCoreRobotsTxtExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(robotsTxt);
 
         var body = Encoding.UTF8.GetBytes(robotsTxt);
-        return app.MapMethods(RobotsTxtPath, [HttpMethods.Get, HttpMethods.Head], context => WriteRobotsTxt(context, body))
+        return app.MapMethods(RobotsTxtPath, [HttpMethods.Get, HttpMethods.Head], async context => await WriteRobotsTxt(context, body).ConfigureAwait(false))
             .ExcludeFromDescription()
             .AllowAnonymous();
     }

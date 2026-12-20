@@ -126,6 +126,12 @@ public abstract class AspireSystemFixture : IAsyncDisposable
         }
 
         var application = await Start(profile, folder, ct).ConfigureAwait(false);
-        return new AspireProfileRun(application, () => _disposing ? ValueTask.CompletedTask : Workspace.RemoveFolder(profile));
+        return new AspireProfileRun(application, async () =>
+        {
+            if (!_disposing)
+            {
+                await Workspace.RemoveFolder(profile).ConfigureAwait(false);
+            }
+        });
     }
 }
