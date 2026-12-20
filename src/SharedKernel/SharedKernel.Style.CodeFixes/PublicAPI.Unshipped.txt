@@ -35,3 +35,4 @@ const SharedKernel.Style.Analyzers.StyleDiagnosticIds.DelayWithoutTimeProvider =
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.RuleExemptionReason = "SKSTYLE029" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InternalsVisibleToNonTestAssembly = "SKSTYLE030" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InlineComment = "SKSTYLE031" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InternalMemberOfInternalType = "SKSTYLE032" -> string!

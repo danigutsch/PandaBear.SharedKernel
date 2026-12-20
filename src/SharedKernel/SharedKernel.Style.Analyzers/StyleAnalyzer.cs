@@ -144,7 +144,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             GovernedLiteralAnalysis.LiteralRule,
             GovernedLiteralAnalysis.CatalogRule,
             DelayAnalysis.Rule,
-            InternalsVisibleToAnalysis.Rule).AddRange(JustificationRules.Descriptors);
+            InternalsVisibleToAnalysis.Rule, InternalMemberAnalysis.Rule).AddRange(JustificationRules.Descriptors);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -160,6 +160,18 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(InitializeCompilation);
         context.RegisterCompilationStartAction(DelayAnalysis.Initialize);
         context.RegisterCompilationAction(InternalsVisibleToAnalysis.Analyze);
+        context.RegisterSyntaxNodeAction(
+            InternalMemberAnalysis.Analyze,
+            SyntaxKind.MethodDeclaration,
+            SyntaxKind.ConstructorDeclaration,
+            SyntaxKind.PropertyDeclaration,
+            SyntaxKind.IndexerDeclaration,
+            SyntaxKind.FieldDeclaration,
+            SyntaxKind.EventDeclaration,
+            SyntaxKind.EventFieldDeclaration,
+            SyntaxKind.GetAccessorDeclaration,
+            SyntaxKind.SetAccessorDeclaration,
+            SyntaxKind.InitAccessorDeclaration);
     }
 
     private static void InitializeCompilation(CompilationStartAnalysisContext context)

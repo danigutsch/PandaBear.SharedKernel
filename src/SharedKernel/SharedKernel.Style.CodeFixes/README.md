@@ -40,6 +40,8 @@ check as well.
   comment over as the justification.
 - `SKSTYLE027` can declare a `dynamic` local with the static type of its initializer when every call it is passed to keeps
   its overload and the result keeps its meaning.
+- `SKSTYLE032` can declare the member `public`, or drop `internal` from an accessor, unless the member is virtual,
+  abstract or would start implementing an interface member.
 - `SKSTYLE028` can pass the one non-nullable `TimeProvider` in scope to a `Task.Delay` call, converting a millisecond
   count to `TimeSpan.FromMilliseconds(...)`. It is not offered for `Thread.Sleep`, method groups, or named arguments.
 
