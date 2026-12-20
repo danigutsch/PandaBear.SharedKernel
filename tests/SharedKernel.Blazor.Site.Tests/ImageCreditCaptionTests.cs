@@ -20,7 +20,7 @@ public sealed class ImageCreditCaptionTests : BunitContext
     [Fact]
     public void A_credit_is_small_text()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageCreditCaption>(parameters => parameters.Add(component => component.Credit, new ImageCreditLine("Photo: Ana Lima")));
 
         // Assert
@@ -47,7 +47,7 @@ public sealed class ImageCreditCaptionTests : BunitContext
     [Fact]
     public void A_license_without_an_address_is_plain_text_after_the_credit()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageCreditCaption>(parameters => parameters.Add(component => component.Credit, new ImageCreditLine("Photo: Ana Lima", "All rights reserved")));
 
         // Assert
@@ -59,7 +59,7 @@ public sealed class ImageCreditCaptionTests : BunitContext
     [Fact]
     public void Class_and_attributes_reach_the_credit()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageCreditCaption>(parameters => parameters
             .Add(component => component.Credit, new ImageCreditLine("Photo: Ana Lima"))
             .Add(component => component.Class, "hero-credit")
@@ -74,7 +74,7 @@ public sealed class ImageCreditCaptionTests : BunitContext
     [Fact]
     public void A_missing_credit_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ImageCreditCaption>(parameters => parameters.Add(component => component.Credit, null));
 
         // Assert
@@ -85,7 +85,7 @@ public sealed class ImageCreditCaptionTests : BunitContext
     [MemberData(nameof(InvalidLines))]
     public void An_invalid_credit_is_refused_on_the_credit_parameter(ImageCreditLine line)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ImageCreditCaption>(parameters => parameters.Add(component => component.Credit, line));
 
         // Assert

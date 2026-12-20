@@ -10,7 +10,7 @@ public sealed class ButtonLinkTests : BunitContext
     [InlineData(ButtonVariant.Outline, "site-button--outline")]
     public void Variant_selects_the_modifier_class(ButtonVariant variant, string expected)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ButtonLink>(parameters => parameters
             .Add(component => component.Href, LinkTarget.FromString("/tours"))
             .Add(component => component.Variant, variant)
@@ -28,7 +28,7 @@ public sealed class ButtonLinkTests : BunitContext
     [Fact]
     public void New_tab_links_get_safe_rel_and_a_visually_hidden_hint()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ButtonLink>(parameters => parameters
             .Add(component => component.Href, LinkTarget.FromString("https://example.org"))
             .Add(component => component.NewTab, true)
@@ -44,7 +44,7 @@ public sealed class ButtonLinkTests : BunitContext
     [Fact]
     public void The_new_tab_hint_can_be_translated()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ButtonLink>(parameters => parameters
             .Add(component => component.Href, LinkTarget.FromString("https://example.org"))
             .Add(component => component.NewTab, true)
@@ -58,7 +58,7 @@ public sealed class ButtonLinkTests : BunitContext
     [Fact]
     public void The_new_tab_hint_is_separated_from_the_link_text_by_a_space_in_the_accessible_name()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ButtonLink>(parameters => parameters
             .Add(component => component.Href, LinkTarget.FromString("https://example.org"))
             .Add(component => component.NewTab, true)
@@ -72,7 +72,7 @@ public sealed class ButtonLinkTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_link_and_cannot_replace_rel()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ButtonLink>(parameters => parameters
             .Add(component => component.Href, LinkTarget.FromString("https://example.org"))
             .Add(component => component.NewTab, true)

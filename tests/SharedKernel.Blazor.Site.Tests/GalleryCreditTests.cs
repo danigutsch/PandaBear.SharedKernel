@@ -59,7 +59,7 @@ public sealed class GalleryCreditTests : BunitContext
     [Fact]
     public void An_image_without_caption_or_credit_has_no_figure_caption()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters.Add(component => component.Images, [new GalleryImage(SiteFixtures.Image("/a.jpg"))]));
 
         // Assert

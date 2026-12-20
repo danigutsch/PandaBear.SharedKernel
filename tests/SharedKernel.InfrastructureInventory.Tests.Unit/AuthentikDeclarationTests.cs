@@ -37,6 +37,7 @@ public sealed class AuthentikDeclarationTests
     [InlineData("worker-name-taken", false)]
     public void Separates_roles_and_requires_verifiable_inputs(string scenario, bool valid)
     {
+        // Arrange
         var variable = scenario switch
         {
             "variable-name" => "AUTHENTIK_SECRET_KEY",
@@ -63,6 +64,8 @@ public sealed class AuthentikDeclarationTests
         };
         var db = new PostgresService("data", scenario == "wrong-host" ? "elsewhere" : "example-1", "/srv/db", "lab", "db-secret", "account.sops.yaml#db");
         var namesake = new VictoriaMetricsService("id-worker", "example-1", "/srv/metrics", 1);
+
+        // Act
         var site = scenario switch
         {
             "worker-collision" => InventoryFixture.WithServices(service, db, namesake),
@@ -70,6 +73,7 @@ public sealed class AuthentikDeclarationTests
             _ => InventoryFixture.WithServices(db, service)
         };
 
+        // Assert
         InventoryValidator.Validate(site).IsSuccess.ShouldBe(valid);
     }
 }

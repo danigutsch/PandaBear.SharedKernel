@@ -7,7 +7,7 @@ public sealed class ButtonSizeTests : BunitContext
     [Fact]
     public void A_regular_button_has_no_size_class()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderButton(ButtonSize.Regular);
 
         // Assert
@@ -17,7 +17,7 @@ public sealed class ButtonSizeTests : BunitContext
     [Fact]
     public void A_compact_button_adds_the_compact_class()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderButton(ButtonSize.Compact);
 
         // Assert
@@ -27,7 +27,7 @@ public sealed class ButtonSizeTests : BunitContext
     [Fact]
     public void An_undefined_size_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderButton((ButtonSize)9);
 
         // Assert
@@ -40,7 +40,7 @@ public sealed class ButtonSizeTests : BunitContext
     [InlineData(ButtonVariant.Outline, ButtonSize.Regular, "site-button site-button--outline")]
     public void One_style_gives_every_button_look_its_classes(ButtonVariant variant, ButtonSize size, string expected)
     {
-        // Arrange & Act
+        // Act
         var classes = ButtonStyle.Classes(variant, size);
 
         // Assert

@@ -7,7 +7,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void A_default_card_has_no_modifier_class()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard();
 
         // Assert
@@ -18,7 +18,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void A_plain_card_drops_its_box()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters.Add(component => component.CardStyle, CardStyle.Plain));
 
         // Assert
@@ -28,7 +28,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void A_style_attribute_reaches_the_article_because_no_parameter_takes_its_name()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters
             .AddUnmatched("style", "view-transition-name: tour")
             .Add(component => component.CardStyle, CardStyle.Plain));
@@ -45,7 +45,7 @@ public sealed class CardOptionsTests : BunitContext
     [InlineData(CardImageAspect.Natural, "site-card--aspect-natural")]
     public void The_image_aspect_is_a_modifier_class(CardImageAspect aspect, string expected)
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters.Add(component => component.ImageAspect, aspect));
 
         // Assert
@@ -55,7 +55,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void A_plain_card_takes_an_offset_image_shadow()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters
             .Add(component => component.CardStyle, CardStyle.Plain)
             .Add(component => component.ImageShadow, CardImageShadow.Offset));
@@ -67,7 +67,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void A_boxed_card_refuses_an_offset_image_shadow()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderCard(parameters => parameters.Add(component => component.ImageShadow, CardImageShadow.Offset));
 
         // Assert
@@ -77,7 +77,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void A_centred_card_centres_its_text()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters.Add(component => component.TextAlignment, SiteAlignment.Center));
 
         // Assert
@@ -89,7 +89,7 @@ public sealed class CardOptionsTests : BunitContext
     [InlineData(SiteAlignment.Center, "site-action-row site-action-row--center site-card__actions")]
     public void The_action_row_is_justified_by_the_card_alignment(SiteAlignment alignment, string expected)
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters
             .Add(component => component.TextAlignment, alignment)
             .Add(component => component.MoreText, "More"));
@@ -101,7 +101,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void An_eyebrow_goes_above_the_title_in_one_heading_group()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters.Add(component => component.Eyebrow, "Cycling"));
 
         // Assert
@@ -115,7 +115,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void The_more_look_is_a_hidden_outline_button_span_first_in_the_action_row()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters
             .Add(component => component.MoreText, "Learn more")
             .Add(component => component.Actions, "<a id=\"sign-up\" class=\"site-button\" href=\"/sign-up\">Sign up</a>"));
@@ -156,7 +156,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void Actions_without_a_more_look_are_the_action_row()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderCard(parameters => parameters.Add(component => component.Actions, "<a id=\"more\" href=\"/x\">More</a>"));
 
         // Assert
@@ -167,7 +167,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void The_more_look_needs_the_title_link_it_stands_for()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Card>(parameters => parameters
             .Add(component => component.Heading, "Atacama")
             .Add(component => component.MoreText, "Learn more"));
@@ -179,7 +179,7 @@ public sealed class CardOptionsTests : BunitContext
     [Fact]
     public void Undefined_options_are_refused()
     {
-        // Arrange & Act
+        // Act
         Action[] renders =
         [
             () => this.RenderCard(parameters => parameters.Add(component => component.CardStyle, (CardStyle)9)),

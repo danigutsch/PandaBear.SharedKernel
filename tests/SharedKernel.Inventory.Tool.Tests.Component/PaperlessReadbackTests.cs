@@ -23,6 +23,7 @@ public sealed class PaperlessReadbackTests
     [InlineData("transport", false)]
     public async Task Verifies_the_private_original_and_bounds_each_response(string fault, bool accepted)
     {
+        // Arrange
         var result = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
         var archive = result.ShouldBeSuccess().Services.OfType<PaperlessService>().ShouldHaveSingleItem();
         var visits = 0;
@@ -60,8 +61,10 @@ public sealed class PaperlessReadbackTests
         using var client = new HttpClient(handler);
         using var secret = SecretBytes.CopyOf(Encoding.UTF8.GetBytes(fault == "bad-token" ? "broken" : new string('b', 40)));
 
+        // Act
         var checkedDocument = await PaperlessReadback.Check(client, archive, secret, TestContext.Current.CancellationToken);
 
+        // Assert
         checkedDocument.IsSuccess.ShouldBe(accepted);
         visits.ShouldBe(fault is "public" or "bad-token" ? 1 : 3);
     }

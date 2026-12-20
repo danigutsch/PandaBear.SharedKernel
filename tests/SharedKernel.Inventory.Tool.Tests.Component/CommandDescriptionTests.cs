@@ -14,8 +14,10 @@ public sealed class CommandDescriptionTests
     [InlineData("secrets files verify", "Ask sops, with no key, whether every declared store is still encrypted. Exits 1 when a store is plaintext, and 2 when a store cannot be judged, none is found or sops is missing.")]
     public void A_verb_shows_its_own_description(string path, string description)
     {
+        // Act
         var node = CommandTree.Flatten(InventoryCommandLine.Create()).Where(entry => entry.Path.EndsWith(" " + path, StringComparison.Ordinal)).ShouldHaveSingleItem();
 
+        // Assert
         node.Command.Description.ShouldBe(description);
     }
 }

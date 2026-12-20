@@ -9,7 +9,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void Header_is_a_banner_with_a_labelled_navigation_and_the_brand()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader();
 
         // Assert
@@ -21,7 +21,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void Items_are_a_list_of_links_and_children_are_a_native_disclosure()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader();
 
         // Assert
@@ -35,7 +35,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void The_current_page_is_marked_and_no_other_link_is()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader("/tours");
 
         // Assert
@@ -54,7 +54,7 @@ public sealed class SiteHeaderTests : BunitContext
     [InlineData("Tours?x=1#top")]
     public void Current_path_matching_ignores_case_query_fragment_leading_and_trailing_slash(string path)
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader(path);
 
         // Assert
@@ -64,7 +64,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_child_page_is_marked_and_its_group_is_marked_but_stays_closed()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader("/about/team");
 
         // Assert
@@ -77,7 +77,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_group_without_the_current_page_is_neither_marked_nor_open()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader("/tours");
 
         // Assert
@@ -90,7 +90,7 @@ public sealed class SiteHeaderTests : BunitContext
     [InlineData("/")]
     public void The_base_relative_path_of_the_home_page_marks_the_home_item(string path)
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader(path);
 
         // Assert
@@ -100,7 +100,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_path_that_only_starts_like_an_item_is_not_current()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader("tours-extra");
 
         // Assert
@@ -112,7 +112,7 @@ public sealed class SiteHeaderTests : BunitContext
     [InlineData(" ")]
     public void A_navigation_without_a_label_is_rejected(string label)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, label)
             .Add(component => component.Items, NavItems));
@@ -124,7 +124,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_header_without_items_needs_no_label()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters.Add(component => component.Brand, "<a href=\"/\">Brand</a>"));
 
         // Assert
@@ -134,7 +134,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void Items_without_target_are_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderHeaderItems(new SiteNavItem("Nothing"));
 
         // Assert
@@ -144,7 +144,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_null_item_or_child_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var item = () => this.RenderHeaderItems(null!);
         var child = () => this.RenderHeaderItems(new SiteNavItem("Group", Children: [null!]));
 
@@ -156,7 +156,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void An_item_with_both_a_target_and_children_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderHeaderItems(new SiteNavItem("Group", Link("/group"), [new SiteNavItem("Child", Link("/child"))]));
 
         // Assert
@@ -181,7 +181,7 @@ public sealed class SiteHeaderTests : BunitContext
     [InlineData(" ")]
     public void An_item_without_text_is_rejected(string text)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderHeaderItems(new SiteNavItem(text, Link("/x")));
 
         // Assert
@@ -191,7 +191,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_header()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, "Main")
             .Add(component => component.Class, "extra")
@@ -207,7 +207,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void Actions_slot_is_rendered_inside_the_header()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, "Main")
             .Add(component => component.Actions, "<span id=\"slot\">x</span>"));
@@ -219,7 +219,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_header_above_the_page_has_no_placement_class()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderHeader();
 
         // Assert
@@ -229,7 +229,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_header_over_the_hero_is_marked_for_the_overlay()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, "Main")
             .Add(component => component.Items, NavItems)
@@ -242,7 +242,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void An_undefined_placement_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<SiteHeader>(parameters => parameters.Add(component => component.Placement, (HeaderPlacement)5));
 
         // Assert
@@ -252,7 +252,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void Without_a_menu_label_the_navigation_and_actions_are_not_collapsible()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, "Main")
             .Add(component => component.Items, NavItems)
@@ -267,7 +267,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_menu_label_puts_the_one_navigation_and_the_actions_behind_a_closed_disclosure()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, "Main")
             .Add(component => component.Brand, "<a href=\"/\">Brand</a>")
@@ -292,7 +292,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void Inside_the_menu_groups_stay_disclosures_and_the_current_page_is_marked()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, "Main")
             .Add(component => component.Items, NavItems)
@@ -311,7 +311,7 @@ public sealed class SiteHeaderTests : BunitContext
     [InlineData("  ")]
     public void A_blank_menu_label_leaves_the_menu_out(string? label)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, "Main")
             .Add(component => component.Items, NavItems)
@@ -324,7 +324,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void A_header_with_nothing_to_collapse_has_no_menu()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Brand, "<a href=\"/\">Brand</a>")
             .Add(component => component.MenuLabel, "Menu"));
@@ -336,7 +336,7 @@ public sealed class SiteHeaderTests : BunitContext
     [Fact]
     public void The_menu_label_is_encoded()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SiteHeader>(parameters => parameters
             .Add(component => component.Label, "Main")
             .Add(component => component.Items, NavItems)

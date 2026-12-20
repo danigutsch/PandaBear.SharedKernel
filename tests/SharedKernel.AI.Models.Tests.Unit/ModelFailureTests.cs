@@ -21,9 +21,11 @@ public sealed class ModelFailureTests
     [InlineData(HttpStatusCode.TemporaryRedirect, ModelProblem.Unavailable)]
     public async Task A_status_says_what_is_wrong(HttpStatusCode status, ModelProblem expected)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ => HttpResponseFactory.Json(
             $$$"""{"error":{"code":"some_code","message":"Your key {{{TestProviders.Key}}} and prompt"}}""", status));
 
+        // Assert
         exception.Problem.ShouldBe(expected);
         exception.Status.ShouldBe(status);
         exception.Code.ShouldBe("some_code");
@@ -47,8 +49,10 @@ public sealed class ModelFailureTests
     [InlineData("", null)]
     public async Task A_code_is_read_from_every_known_shape(string body, string? expected)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ => HttpResponseFactory.Json(body, HttpStatusCode.BadRequest));
 
+        // Assert
         exception.Code.ShouldBe(expected);
     }
 
@@ -64,6 +68,7 @@ public sealed class ModelFailureTests
     [InlineData("Retry-After", "7776000", 32 * 24 * 60 * 60)]
     public async Task The_end_of_a_limit_is_read(string header, string value, int? expectedSeconds)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ =>
         {
             var response = HttpResponseFactory.Json("{}", HttpStatusCode.TooManyRequests);
@@ -71,6 +76,7 @@ public sealed class ModelFailureTests
             return response;
         });
 
+        // Assert
         exception.RetryAt.ShouldBe(expectedSeconds is null ? null : TestProviders.Now.AddSeconds(expectedSeconds.Value));
     }
 
@@ -78,9 +84,11 @@ public sealed class ModelFailureTests
     [Fact]
     public async Task The_daily_allowance_ends_at_midnight()
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Cloudflare), _ => HttpResponseFactory.Json(
             """{"errors":[{"code":3036}]}""", HttpStatusCode.TooManyRequests));
 
+        // Assert
         exception.Problem.ShouldBe(ModelProblem.RateLimited);
         exception.RetryAt.ShouldBe(new DateTimeOffset(2026, 12, 20, 0, 0, 0, TimeSpan.Zero));
         exception.ConcernsProvider.ShouldBeTrue();
@@ -100,8 +108,10 @@ public sealed class ModelFailureTests
     [InlineData(ModelProviderKind.Custom, HttpStatusCode.ServiceUnavailable, "{}", false)]
     public async Task A_failure_says_whether_it_holds_for_the_provider(ModelProviderKind kind, HttpStatusCode status, string body, bool expected)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(kind), _ => HttpResponseFactory.Json(body, status));
 
+        // Assert
         exception.ConcernsProvider.ShouldBe(expected);
     }
 
@@ -109,9 +119,11 @@ public sealed class ModelFailureTests
     [Fact]
     public async Task An_empty_account_is_not_a_limit()
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.ZAi), _ => HttpResponseFactory.Json(
             """{"error":{"code":"1113"}}""", HttpStatusCode.TooManyRequests));
 
+        // Assert
         exception.Problem.ShouldBe(ModelProblem.PaymentRequired);
     }
 
@@ -121,8 +133,10 @@ public sealed class ModelFailureTests
     [InlineData(ModelProviderKind.Cloudflare, """{"errors":[{"code":5007}]}""")]
     public async Task A_model_that_is_gone_is_not_a_refused_request(ModelProviderKind kind, string body)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(kind), _ => HttpResponseFactory.Json(body, HttpStatusCode.BadRequest));
 
+        // Assert
         exception.Problem.ShouldBe(ModelProblem.NotOffered);
     }
 
@@ -130,6 +144,7 @@ public sealed class ModelFailureTests
     [Fact]
     public async Task A_server_that_is_down_does_not_wait_for_the_end_of_a_limit()
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.OpenRouter), _ =>
         {
             var response = HttpResponseFactory.Json("{}", HttpStatusCode.ServiceUnavailable);
@@ -137,6 +152,7 @@ public sealed class ModelFailureTests
             return response;
         });
 
+        // Assert
         exception.Problem.ShouldBe(ModelProblem.Unavailable);
         exception.RetryAt.ShouldBeNull();
     }
@@ -149,8 +165,10 @@ public sealed class ModelFailureTests
     [InlineData(ModelFormat.OpenResponses, HttpStatusCode.Unauthorized, """{"error":{"code":"\ud83d"}}""", ModelProblem.KeyRefused)]
     public async Task Half_a_character_is_a_failure_of_the_answer(ModelFormat format, HttpStatusCode status, string body, ModelProblem expected)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom, format), _ => HttpResponseFactory.Json(body, status));
 
+        // Assert
         exception.Problem.ShouldBe(expected);
     }
 
@@ -158,8 +176,10 @@ public sealed class ModelFailureTests
     [Fact]
     public async Task The_time_limit_of_the_client_is_not_a_cancellation()
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ => throw new TaskCanceledException());
 
+        // Assert
         exception.Problem.ShouldBe(ModelProblem.Unavailable);
     }
 
@@ -167,9 +187,13 @@ public sealed class ModelFailureTests
     [Fact]
     public void Requests_to_this_machine_go_past_a_proxy()
     {
+        // Arrange
         using var messageHandler = ModelHttp.CreateHandler();
+
+        // Act
         var proxy = new LocalFirstProxy(new WebProxy("http://proxy.example:3128") { BypassList = ["direct"] });
 
+        // Assert
         messageHandler.Proxy.ShouldBeOfType<LocalFirstProxy>();
         proxy.IsBypassed(new Uri("http://localhost:11434/")).ShouldBeTrue();
         proxy.IsBypassed(new Uri("http://127.0.0.1:11434/")).ShouldBeTrue();
@@ -183,8 +207,10 @@ public sealed class ModelFailureTests
     [Fact]
     public async Task A_broken_connection_is_unavailable()
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ => throw new HttpRequestException("secret details"));
 
+        // Assert
         exception.Problem.ShouldBe(ModelProblem.Unavailable);
         exception.ToString().ShouldNotContain("secret details", StringComparison.Ordinal);
     }
@@ -201,8 +227,10 @@ public sealed class ModelFailureTests
     [InlineData(ModelFormat.ChatCompletions, """{"choices":[{"message":{"tool_calls":[{"id":"1"}]}}]}""")]
     public async Task A_broken_answer_is_a_failure(ModelFormat format, string body)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom, format), _ => HttpResponseFactory.Json(body));
 
+        // Assert
         exception.Problem.ShouldBe(ModelProblem.InvalidAnswer);
     }
 
@@ -210,6 +238,7 @@ public sealed class ModelFailureTests
     [Fact]
     public async Task A_slow_model_runs_into_the_time_limit()
     {
+        // Arrange
         var clock = TestProviders.Clock();
         using var handler = new GatedHttpMessageHandler();
         var settings = new ModelProviderSettings("one", ModelProviderKind.Custom)
@@ -221,7 +250,11 @@ public sealed class ModelFailureTests
         var provider = TestProviders.Create(settings, handler, clock);
 
         var answer = provider.Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
+
+        // Act
         clock.Advance(TimeSpan.FromMinutes(19));
+
+        // Assert
         answer.IsCompleted.ShouldBeFalse();
         clock.Advance(TimeSpan.FromMinutes(2));
 
@@ -233,12 +266,15 @@ public sealed class ModelFailureTests
     [Fact]
     public async Task A_canceled_request_is_canceled()
     {
+        // Arrange
         using var handler = new RecordingHttpMessageHandler();
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
 
+        // Act
         Func<Task> act = async () => await TestProviders.Custom(handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, canceled.Token);
 
+        // Assert
         await act.ShouldThrowAssignableTo<OperationCanceledException>();
     }
 
@@ -246,9 +282,13 @@ public sealed class ModelFailureTests
     [Fact]
     public void The_client_follows_no_redirects_and_has_no_time_limit()
     {
+        // Arrange
         using var client = ModelProvider.CreateHttpClient();
+
+        // Act
         using var messageHandler = ModelHttp.CreateHandler();
 
+        // Assert
         client.Timeout.ShouldBe(Timeout.InfiniteTimeSpan);
         messageHandler.AllowAutoRedirect.ShouldBeFalse();
     }
@@ -260,9 +300,11 @@ public sealed class ModelFailureTests
     [InlineData("429")]
     public async Task A_limit_in_an_answer_is_a_limit(string code)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ => HttpResponseFactory.Json(
             $$"""{"status":"failed","error":{"code":{{code}}},"output":[]}"""));
 
+        // Assert
         exception.Problem.ShouldBe(ModelProblem.RateLimited);
     }
 
@@ -270,6 +312,7 @@ public sealed class ModelFailureTests
     [Fact]
     public async Task A_refused_key_has_no_end()
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ =>
         {
             var response = HttpResponseFactory.Json("{}", HttpStatusCode.Unauthorized);
@@ -277,6 +320,7 @@ public sealed class ModelFailureTests
             return response;
         });
 
+        // Assert
         exception.RetryAt.ShouldBeNull();
     }
 }

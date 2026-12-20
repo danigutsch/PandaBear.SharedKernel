@@ -15,11 +15,16 @@ public sealed class CodeMetricsPolicyTests
     [InlineData("""{"parameters":{"min":0},"methods":{"max":3}}""", 0, 0)]
     public async Task Evaluates_every_applicable_bound(string policy, int status, int count)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), Report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "violations");
+
+        // Assert
         result.ExitCode.ShouldBe(status, result.Error);
         using var violations = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "violations"), ct));
         violations.RootElement.GetArrayLength().ShouldBe(count);
@@ -36,6 +41,7 @@ public sealed class CodeMetricsPolicyTests
     [InlineData(10, 1)]
     public async Task Gates_new_and_worsening_debt_against_the_matching_symbol(int parameters, int regressions)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         const string baseline = """[{"symbol":"F","metric":"parameters","actual":9,"file":"a.cs"}]""";
@@ -47,7 +53,11 @@ public sealed class CodeMetricsPolicyTests
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "baseline"), baseline, ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output", "baseline");
+
+        // Assert
         result.ExitCode.ShouldBe(1, result.Error);
         using var output = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "output"), ct));
         output.RootElement.GetArrayLength().ShouldBe(1 + regressions);
@@ -60,13 +70,18 @@ public sealed class CodeMetricsPolicyTests
     [InlineData(4, true, 1)]
     public async Task Limits_cohesion_to_the_configured_population(int methods, bool stateful, int expected)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         const string policy = """{"cohesion":{"min":0.30,"minMethods":4,"statefulOnly":true}}""";
         var report = JsonSerializer.Serialize(new[] { new { type = "Ledger", fileLocal = false, cohesion = 0.25, methods, stateful } });
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output");
+
+        // Assert
         result.ExitCode.ShouldBe(expected, result.Error);
     }
 
@@ -77,6 +92,7 @@ public sealed class CodeMetricsPolicyTests
     [InlineData(0.30, 0.20, 0)]
     public async Task Gates_cohesion_at_the_lower_bound(double actual, double prior, int expected)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var report = JsonSerializer.Serialize(new[] { new { type = "Ledger", fileLocal = false, cohesion = actual } });
@@ -84,7 +100,11 @@ public sealed class CodeMetricsPolicyTests
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "baseline"), baseline, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), """{"cohesion":{"min":0.30}}""", ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output", "baseline");
+
+        // Assert
         result.ExitCode.ShouldBe(expected, result.Error);
     }
 
@@ -120,12 +140,17 @@ public sealed class CodeMetricsPolicyTests
     [InlineData("""[{"symbol":"A","metric":"parameters"}]""")]
     public async Task Rejects_incomplete_or_duplicate_allowances(string baseline)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), Report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), """{"parameters":{"max":7}}""", ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "baseline"), baseline, ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output", "baseline");
+
+        // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         File.Exists(Path.Combine(scope.Path, "output")).ShouldBeFalse();
     }
@@ -133,6 +158,7 @@ public sealed class CodeMetricsPolicyTests
     [Fact]
     public async Task Directory_exclusions_apply_only_to_the_chosen_routine_metric()
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         const string report = """
@@ -143,7 +169,11 @@ public sealed class CodeMetricsPolicyTests
         const string policy = """{"sourceLines":{"max":60,"excludeFilePrefixes":["Persistence/Migrations/"]},"parameters":{"max":7}}""";
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "output");
+
+        // Assert
         result.ExitCode.ShouldBe(1, result.Error);
         using var output = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "output"), ct));
         output.RootElement.EnumerateArray().Select(row => row.GetProperty("symbol").GetString()).ToArray().ShouldBe(["Load", "Build"]);
@@ -171,11 +201,16 @@ public sealed class CodeMetricsPolicyTests
     [InlineData("invalid JSON")]
     public async Task Rejects_invalid_policies(string policy)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report"), Report, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "policy"), policy, ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report", "policy", "violations");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         File.Exists(Path.Combine(scope.Path, "violations")).ShouldBeFalse();
     }

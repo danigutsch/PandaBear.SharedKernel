@@ -39,8 +39,13 @@ public sealed class AdblockDeclarationTests
     [InlineData("blocking:", "blocking: &anchor")]
     public async Task Invalid_declarations_never_read_a_credential_or_contact_the_server(string source, string invalid)
     {
+        // Arrange
         using var fixture = new AdblockFixture();
+
+        // Act
         var data = AdblockFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+
+        // Assert
         data.ShouldNotBe(AdblockFixture.Declaration);
 
         var result = await fixture.Run("plan", data);
@@ -58,10 +63,13 @@ public sealed class AdblockDeclarationTests
     [InlineData("version: [1")]
     public async Task Unusable_files_are_rejected_without_contact(string content)
     {
+        // Arrange
         using var fixture = new AdblockFixture();
 
+        // Act
         var result = await fixture.Run("verify", content);
 
+        // Assert
         result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -69,10 +77,13 @@ public sealed class AdblockDeclarationTests
     [Fact]
     public async Task A_missing_file_is_rejected_without_contact()
     {
+        // Arrange
         using var fixture = new AdblockFixture();
 
+        // Act
         var result = await fixture.RunMissing("verify");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid Technitium adblock declaration", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -81,10 +92,13 @@ public sealed class AdblockDeclarationTests
     [Fact]
     public async Task An_oversized_file_is_rejected_without_contact()
     {
+        // Arrange
         using var fixture = new AdblockFixture();
 
+        // Act
         var result = await fixture.Run("verify", AdblockFixture.Declaration + new string('#', 270_000));
 
+        // Assert
         result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -92,11 +106,14 @@ public sealed class AdblockDeclarationTests
     [Fact]
     public async Task A_declaration_with_a_byte_order_mark_is_accepted()
     {
+        // Arrange
         using var fixture = new AdblockFixture();
         fixture.Converge();
 
+        // Act
         var result = await fixture.Run("plan", "﻿" + AdblockFixture.Declaration);
 
+        // Assert
         result.Exit.ShouldBe(0);
     }
 }

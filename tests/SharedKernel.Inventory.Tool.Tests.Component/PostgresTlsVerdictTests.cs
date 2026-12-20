@@ -11,12 +11,17 @@ public sealed class PostgresTlsVerdictTests
     [Fact]
     public async Task The_validity_verdict_names_the_first_and_last_day()
     {
+        // Arrange
         using var f = new PostgresTlsFixture();
 
         var minted = await f.Mint("out", Ten);
 
         var first = f.Now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        // Act
         var last = f.Now.UtcDateTime.AddDays(10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        // Assert
         minted.ExitCode.ShouldBe(0, minted.Output);
         minted.Output.ShouldContain($"OK the certificate is inside its validity window (valid {first} to {last})\n", StringComparison.Ordinal);
     }
@@ -24,7 +29,10 @@ public sealed class PostgresTlsVerdictTests
     [Fact]
     public async Task A_certificate_is_valid_at_its_first_and_last_second_and_not_a_second_outside()
     {
+        // Arrange
         using var f = new PostgresTlsFixture();
+
+        // Act, Assert
         (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
 
         var atStart = await f.Verify("out", Ten, f.Now);
@@ -43,7 +51,10 @@ public sealed class PostgresTlsVerdictTests
     [Fact]
     public async Task A_certificate_that_is_not_a_pem_is_the_only_finding_and_nothing_else_is_claimed()
     {
+        // Arrange
         using var f = new PostgresTlsFixture();
+
+        // Act, Assert
         (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
         f.Replace("out/server.crt", "not a certificate");
 
@@ -60,7 +71,10 @@ public sealed class PostgresTlsVerdictTests
     [Fact]
     public async Task A_pair_that_does_not_match_claims_nothing_about_dates_names_or_pinning()
     {
+        // Arrange
         using var f = new PostgresTlsFixture();
+
+        // Act, Assert
         (await f.Mint("one", Ten)).ExitCode.ShouldBe(0);
         (await f.Mint("two", Ten)).ExitCode.ShouldBe(0);
         f.Copy("server.crt", "two", "one");
@@ -77,7 +91,10 @@ public sealed class PostgresTlsVerdictTests
     [Fact]
     public async Task Minting_over_both_halves_refuses_with_the_full_instruction_and_prints_nothing_else()
     {
+        // Arrange
         using var f = new PostgresTlsFixture();
+
+        // Act, Assert
         (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
 
         var refused = await f.Mint("out", Ten);
@@ -89,7 +106,10 @@ public sealed class PostgresTlsVerdictTests
     [Fact]
     public async Task The_minted_certificate_is_a_critical_leaf_with_a_key_identifier_and_a_wide_positive_serial()
     {
+        // Arrange
         using var f = new PostgresTlsFixture();
+
+        // Act, Assert
         (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
 
         using var certificate = f.Certificate("out/server.crt");

@@ -21,13 +21,16 @@ public sealed class ServiceObservationTests
     [InlineData("invalid-ports", 1)]
     public async Task Plan_reports_only_the_selected_project_differences(string scenario, int changes)
     {
+        // Arrange
         var site = ServiceArtifactFixture.Site();
         var images = new Dictionary<string, string>(StringComparer.Ordinal) { ["forge"] = "forge-image", ["store"] = "store-image" };
         using var inputs = new ServiceInputs(Directory.CreateTempSubdirectory(), [], "digest", images, "credentials");
         var observer = ServiceObservationFixture.Runner(() => scenario);
 
+        // Act
         var result = await ServiceObservation.Read(site.Hosts[0], observer, inputs, [.. site.Services], TestContext.Current.CancellationToken);
 
+        // Assert
         var observed = result.ShouldBeSuccess();
         observed.Changes.Count.ShouldBe(changes);
         observed.ExtraMembers.ShouldBe(scenario == "moved");
@@ -45,12 +48,15 @@ public sealed class ServiceObservationTests
     [InlineData("list-failure")]
     public async Task Undecidable_guest_ownership_withholds_a_plan(string scenario)
     {
+        // Arrange
         var site = ServiceArtifactFixture.Site();
         using var inputs = new ServiceInputs(Directory.CreateTempSubdirectory(), [], "digest", new Dictionary<string, string>(StringComparer.Ordinal), "credentials");
         var observer = ServiceObservationFixture.Runner(() => scenario);
 
+        // Act
         var result = await ServiceObservation.Read(site.Hosts[0], observer, inputs, [.. site.Services], TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         observer.Runs.ShouldNotContain(static call => call.Arguments.Contains("up"));
     }

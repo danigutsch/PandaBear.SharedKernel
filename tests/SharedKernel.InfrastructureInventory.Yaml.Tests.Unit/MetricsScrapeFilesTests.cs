@@ -15,6 +15,7 @@ public sealed class MetricsScrapeFilesTests
     [InlineData("bearer_token: '%{PUBLIC_USER}'", false)]
     public async Task Public_substitutions_may_only_supply_usernames(string authField, bool valid)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         var source = "scrape_configs:\n  - job_name: probe\n    basic_auth: {" + authField + "}\n";
@@ -26,8 +27,10 @@ public sealed class MetricsScrapeFilesTests
             Usernames = new Dictionary<string, string>(StringComparer.Ordinal) { ["PUBLIC_USER"] = "reader" }
         };
 
+        // Act
         var result = await MetricsScrapeFiles.Read(root.Path, scrape, token);
 
+        // Assert
         result.IsSuccess.ShouldBe(valid);
     }
 
@@ -38,6 +41,7 @@ public sealed class MetricsScrapeFilesTests
     [InlineData("{}", false)]
     public async Task Maps_only_declared_authentication_substitutions(string credential, bool valid)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         var source = "scrape_configs:\n  - job_name: probe\n    authorization: {credentials: " + credential + "}\n# example %{COMMENT_ONLY}\n";
@@ -46,8 +50,10 @@ public sealed class MetricsScrapeFilesTests
         var config = new MetricsScrapeConfiguration(new MetricsScrapeFile("scrape.yml", Convert.ToHexStringLower(SHA256.HashData(bytes))),
             [], [new MetricsScrapeCredential("API_KEY", new ServicePassword("probe-key", "example.sops.yaml#token"))]);
 
+        // Act
         var result = await MetricsScrapeFiles.Read(root.Path, config, token);
 
+        // Assert
         result.IsSuccess.ShouldBe(valid);
         if (valid)
         {
@@ -62,6 +68,7 @@ public sealed class MetricsScrapeFilesTests
     [InlineData("path", "[]")]
     public async Task Rejects_wrong_shapes_paths_and_digests(string fault, string text)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         var config = Encoding.UTF8.GetBytes(fault == "config" ? text : "scrape_configs: []");
@@ -71,8 +78,10 @@ public sealed class MetricsScrapeFilesTests
         var files = new MetricsScrapeConfiguration(new MetricsScrapeFile("scrape.yml", Convert.ToHexStringLower(SHA256.HashData(config))),
             [new MetricsScrapeFile(fault == "path" ? "../targets.yml" : "targets.yml", fault == "digest" ? new string('a', 64) : Convert.ToHexStringLower(SHA256.HashData(target)))], []);
 
+        // Act
         var result = await MetricsScrapeFiles.Read(root.Path, files, token);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
     }
 }

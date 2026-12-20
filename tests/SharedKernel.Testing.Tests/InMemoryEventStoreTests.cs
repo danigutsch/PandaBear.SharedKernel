@@ -203,7 +203,7 @@ public sealed class InMemoryEventStoreTests
         Func<Task> once = async () => await store.Append(Stream, ExpectedStreamRevision.Any, ["a"], ct).AsTask();
         Func<Task> always = async () => await store.LoadAfter(0, 1, ct).AsTask();
 
-        // Act & Assert
+        // Act, Assert
         await byToken.ShouldThrow<OperationCanceledException>();
         await once.ShouldThrow<OperationCanceledException>();
         await store.Append(Stream, ExpectedStreamRevision.Any, ["a"], ct);
@@ -262,7 +262,7 @@ public sealed class InMemoryEventStoreTests
         Action undefinedOperation = () => store.CancelNext((EventStoreOperation)99);
         Action nullException = () => store.FailAlways(EventStoreOperation.Load, null!);
 
-        // Act & Assert
+        // Act, Assert
         await nullList.ShouldThrow<ArgumentNullException>();
         await nullEvent.ShouldThrow<ArgumentNullException>();
         undefinedOperation.ShouldThrow<ArgumentOutOfRangeException>();

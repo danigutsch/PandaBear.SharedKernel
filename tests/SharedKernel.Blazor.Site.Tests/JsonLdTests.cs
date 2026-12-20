@@ -72,7 +72,7 @@ public sealed class JsonLdTests : BunitContext
     [Fact]
     public void Missing_data_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<JsonLd>(parameters => parameters.Add(component => component.Data, null));
 
         // Assert
@@ -82,7 +82,7 @@ public sealed class JsonLdTests : BunitContext
     [Fact]
     public void A_bare_value_is_refused_because_linked_data_is_an_object_or_an_array()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<JsonLd>(parameters => parameters.Add(component => component.Data, JsonValue.Create("Atacama")));
 
         // Assert

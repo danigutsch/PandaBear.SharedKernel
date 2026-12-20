@@ -13,8 +13,11 @@ public sealed class ClaudeCodeSettingsDocumentTests
     [InlineData(SandboxSetting.ExcludedCommands, "$.sandbox.excludedCommands")]
     [InlineData(SandboxSetting.AllowAllUnixSockets, "$.sandbox.network.allowAllUnixSockets")]
     [InlineData(SandboxSetting.Environment, "$.env")]
-    public void Each_setting_maps_to_its_documented_key(SandboxSetting setting, string location) =>
+    public void Each_setting_maps_to_its_documented_key(SandboxSetting setting, string location)
+    {
+        // Act, Assert
         ClaudeCodeSettingsDocument.Parse(null, "settings.json").LocationOf(setting).ShouldBe(location);
+    }
 
     [Fact]
     public void A_new_file_is_written_with_two_space_indentation_and_a_final_newline()

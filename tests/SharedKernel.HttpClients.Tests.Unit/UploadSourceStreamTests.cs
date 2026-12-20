@@ -125,7 +125,7 @@ public sealed class UploadSourceStreamTests
     [Fact]
     public void A_missing_source_is_refused()
     {
-        // Arrange / Act
+        // Act
         var create = () => new UploadSourceStream(null!);
 
         // Assert

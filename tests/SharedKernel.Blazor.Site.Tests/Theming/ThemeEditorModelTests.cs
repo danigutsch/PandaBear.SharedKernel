@@ -28,7 +28,7 @@ public sealed class ThemeEditorModelTests
     [Fact]
     public void A_new_model_has_fields_for_every_colour_and_typography_role()
     {
-        // Arrange & Act
+        // Act
         var model = new ThemeEditorModel();
 
         // Assert

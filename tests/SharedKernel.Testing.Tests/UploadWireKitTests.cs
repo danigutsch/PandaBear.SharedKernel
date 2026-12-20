@@ -45,7 +45,7 @@ public sealed class UploadWireKitTests
         Func<Task> emptyChunk = async () => await upload.SendChunk(ReadOnlyMemory<byte>.Empty, ct);
         Func<Task> badSize = async () => await upload.SendRemainingChunks(Body, 0, ct);
 
-        // Act & Assert
+        // Act, Assert
         await notLoopback.ShouldThrow<ArgumentException>();
         await lineBreak.ShouldThrow<ArgumentException>();
         await emptyChunk.ShouldThrow<ArgumentException>();
@@ -133,7 +133,7 @@ public sealed class UploadWireKitTests
         Func<Task> noPayload = async () => await upload.Send(baseUri, "/x", "t", null!, 1, ct);
         Func<Task> noRequest = async () => await upload.Send(null!, Body, 1, ct);
 
-        // Act & Assert
+        // Act, Assert
         await tooLong.ShouldThrow<ArgumentOutOfRangeException>();
         await noPayload.ShouldThrow<ArgumentNullException>();
         await noRequest.ShouldThrow<ArgumentNullException>();
@@ -190,7 +190,7 @@ public sealed class UploadWireKitTests
         // Arrange
         Func<Task> act = async () => await MultipartPayload.From(null!, ct);
 
-        // Act & Assert
+        // Act, Assert
         await act.ShouldThrow<ArgumentNullException>();
     }
 }

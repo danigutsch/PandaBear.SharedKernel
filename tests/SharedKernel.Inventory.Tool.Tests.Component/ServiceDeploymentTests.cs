@@ -31,6 +31,7 @@ public sealed class ServiceDeploymentTests
     [InlineData("apply", "readback-failure", false, 0, 1)]
     public async Task Dispatch_fences_changes_and_requires_independent_readback(string verb, string scenario, bool success, int probes, int applies)
     {
+        // Arrange
         var site = ServiceArtifactFixture.Site();
         var images = new Dictionary<string, string>(StringComparer.Ordinal) { ["forge"] = "forge-image", ["store"] = "store-image" };
         using var inputs = new ServiceInputs(Directory.CreateTempSubdirectory(), "reviewed-yaml"u8.ToArray(), "digest", images, "credentials");
@@ -73,10 +74,13 @@ public sealed class ServiceDeploymentTests
             return Task.FromResult(scenario == "native-failure" ? Result.Error("failed") : Result.Ok());
         });
         using var report = new InvariantStringWriter();
+
+        // Act
         var result = await new ServiceDeployment(site.Hosts[0], [.. site.Services], guest, inputs).Run(verb,
             async (databases, ct) => await ServicePasswords.Read(databases, (_, _) => Task.FromResult(scenario == "refused-secret"
                 ? Result.Error<SecretBytes>("fixture$credential") : Result.Ok(SecretBytes.CopyOf("fixture$credential"u8))), ct), report, TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsSuccess.ShouldBe(success);
         if (scenario == "pending")
         {

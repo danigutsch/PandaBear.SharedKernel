@@ -11,8 +11,13 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task The_healthy_run_prints_exactly_these_verdicts()
     {
+        // Arrange
         using var f = new RecoveryFixture();
+
+        // Act
         var result = await f.Run("authentik");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.TrimEnd()).ToArray().ShouldBe([
             Pass,
@@ -27,9 +32,14 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task Each_flow_stage_is_sent_exactly_its_own_fields_with_the_flow_token_and_no_other_cookie_than_the_jar()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         await f.Run("authentik");
+
+        // Act
         var gets = f.Authentik.Captured;
+
+        // Assert
         gets[0].Uri.AbsoluteUri.ShouldBe("https://auth.test/flows/-/default/authentication/");
         gets[0].Header("Cookie").ShouldBeNull();
         gets.Where(static request => request.Uri.AbsolutePath != "/application/o/token/" && request.Header("Accept") != "application/json").Select(static request => request.Uri.AbsoluteUri).ToArray().ShouldBeEmpty();
@@ -47,9 +57,14 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task The_authorization_request_names_the_client_the_callback_the_scopes_and_a_fresh_state_and_nonce()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         await f.Run("authentik");
+
+        // Act
         var authorize = f.Authentik.Captured.Where(static request => request.Uri.AbsolutePath == "/application/o/authorize/").ShouldHaveSingleItem();
+
+        // Assert
         authorize.Method.ShouldBe("GET");
         var query = AuthentikAuthorization.Parameters(authorize.Uri.Query);
         query.Where(static pair => pair.Key is not ("state" or "nonce")).OrderBy(static pair => pair.Key, StringComparer.Ordinal).Select(static pair => $"{pair.Key}={pair.Value}").ToArray().ShouldBe([
@@ -64,9 +79,14 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task The_code_exchange_is_a_cookie_free_form_post_with_the_client_secret_and_user_info_uses_the_bearer_token()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         await f.Run("authentik");
+
+        // Act
         var token = f.Authentik.Captured.Where(static request => request.Uri.AbsolutePath == "/application/o/token/").ShouldHaveSingleItem();
+
+        // Assert
         token.Method.ShouldBe("POST");
         token.Header("Cookie").ShouldBeNull();
         token.Header("Content-Type").ShouldBe("application/x-www-form-urlencoded");
@@ -80,9 +100,14 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task Forward_authentication_presents_the_protected_origin_as_the_proxy_does()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         await f.Run("authentik");
+
+        // Act
         var forward = f.Authentik.Captured.Where(static request => request.Uri.AbsolutePath == "/outpost.goauthentik.io/auth/caddy").ShouldHaveSingleItem();
+
+        // Assert
         forward.Method.ShouldBe("GET");
         new[] { forward.Header("X-Forwarded-Uri"), forward.Header("X-Forwarded-Host"), forward.Header("X-Forwarded-Proto"), forward.Header("X-Forwarded-Method") }.ShouldBe(["https://app.test/", "app.test", "https", "GET"]);
         forward.Header("Cookie").ShouldNotBeNull().ShouldContain("authentik_session=session-value", StringComparison.Ordinal);
@@ -98,10 +123,15 @@ public sealed class RecoveryAuthentikRequestTests
     [InlineData(401, "tester", false, "")]
     public async Task Forward_authentication_admits_only_a_two_hundred_class_answer_that_names_the_identity(int status, string? user, bool admitted, string? suffix)
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Authentik.ForwardStatus = (HttpStatusCode)status;
         f.Authentik.ForwardUser = user;
+
+        // Act
         var result = await f.Run("authentik");
+
+        // Assert
         if (admitted)
         {
             result.Output.ShouldContain("OK forward authentication: https://app.test/ admits tester", StringComparison.Ordinal);
@@ -115,9 +145,14 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task Forward_authentication_is_not_asked_when_an_earlier_proof_failed()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Authentik.UserInfoUser = "someone-else";
+
+        // Act
         var result = await f.Run("authentik");
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         f.Authentik.Requests.ShouldNotContain(static request => request.Path == "/outpost.goauthentik.io/auth/caddy");
     }
@@ -128,6 +163,7 @@ public sealed class RecoveryAuthentikRequestTests
     [InlineData("totp", "AAAAAAAAAAAAAAAA", "second factor")]
     public async Task A_refused_credential_names_the_stage_that_refused_it(string key, string value, string stage)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(key);
         using var f = new RecoveryFixture();
         var declaration = RecoveryFixture.Declaration;
@@ -140,7 +176,10 @@ public sealed class RecoveryAuthentikRequestTests
             f.Secrets[key == "password" ? "TEST_PASSWORD_REF" : "TEST_TOTP_REF"] = value;
         }
 
+        // Act
         var result = await f.Run("authentik", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL authentik refused the {(key.StartsWith("username", StringComparison.Ordinal) ? "nobody" : "tester")} credential in the flow ({stage} stage)", StringComparison.Ordinal);
     }
@@ -148,9 +187,14 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task A_flow_that_asks_for_the_authenticator_twice_is_answered_twice_and_still_proves_the_second_factor()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Authentik.RepeatSecondStage = true;
+
+        // Act
         var result = await f.Run("authentik");
+
+        // Assert
         result.Output.ShouldContain(Pass, StringComparison.Ordinal);
         f.Authentik.Captured.Count(static request => request.Method == "POST" && request.Body.Contains("ak-stage-authenticator-validate", StringComparison.Ordinal)).ShouldBe(2);
     }
@@ -158,9 +202,14 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task A_challenge_with_empty_response_errors_is_answered_and_a_challenge_without_a_component_is_refused_by_name()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Authentik.ExecutorBody = """{"component":"ak-stage-password","response_errors":{}}""";
+
+        // Act
         var result = await f.Run("authentik");
+
+        // Assert
         f.Authentik.Posts.ShouldBe(1);
         result.Output.ShouldContain("(password stage)", StringComparison.Ordinal);
         using var other = new RecoveryFixture();
@@ -172,8 +221,11 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task An_executor_answer_that_is_not_JSON_is_unproven_as_not_a_challenge()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Authentik.ExecutorBody = "<html>";
+
+        // Act, Assert
         (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
     }
 
@@ -182,9 +234,14 @@ public sealed class RecoveryAuthentikRequestTests
     [InlineData("""{"issuer":"https://auth.test/application/o/app-one/","token_endpoint":7}""")]
     public async Task A_discovery_document_of_the_wrong_shape_is_unproven_not_rejected(string body)
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Authentik.DiscoveryBody = body;
+
+        // Act
         var result = await f.Run("authentik");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN an answer did not have the shape that the flow, the discovery document or a token must have\n", StringComparison.Ordinal);
     }
@@ -192,14 +249,18 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task An_ID_token_that_is_not_JSON_is_not_bound()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Authentik.IdToken = "badjson";
+
+        // Act, Assert
         (await f.Run("authentik")).Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Silence_at_any_point_is_never_a_rejection_and_never_a_pass_after_it()
     {
+        // Arrange
         int total;
         using (var healthy = new RecoveryFixture())
         {
@@ -207,6 +268,7 @@ public sealed class RecoveryAuthentikRequestTests
             total = healthy.Authentik.Requests.Count;
         }
 
+        // Act
         for (var silentFrom = 1; silentFrom < total; silentFrom++)
         {
             using var f = new RecoveryFixture();
@@ -221,6 +283,7 @@ public sealed class RecoveryAuthentikRequestTests
     [Fact]
     public async Task Silence_at_the_provider_flow_is_unproven_with_its_own_text()
     {
+        // Arrange
         int index;
         using (var healthy = new RecoveryFixture())
         {
@@ -230,6 +293,8 @@ public sealed class RecoveryAuthentikRequestTests
 
         using var f = new RecoveryFixture();
         f.Authentik.DownAfter = index;
+
+        // Act, Assert
         (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the provider flow of app-one gave no answer within the deadline, or the connection failed\n", StringComparison.Ordinal);
     }
 }

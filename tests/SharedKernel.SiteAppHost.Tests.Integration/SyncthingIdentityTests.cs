@@ -8,11 +8,14 @@ public sealed class SyncthingIdentityTests(SyncthingFixture fixture)
     [Fact]
     public async Task Foreign_certificate_or_mismatched_key_is_refused_before_opening_the_native_database()
     {
+        // Arrange
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         limit.CancelAfter(TimeSpan.FromMinutes(5));
         var ct = limit.Token;
         var deployment = await fixture.Get(ct);
         var runtime = deployment.Runtime;
+
+        // Act
         foreach (var container in new[] { deployment.Unpinned, deployment.Mismatched })
         {
             var state = await runtime.Run(["inspect", "--format", "{{.State.Status}}:{{.State.ExitCode}}", container], null, ct);

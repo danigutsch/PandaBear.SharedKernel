@@ -12,12 +12,15 @@ public sealed class BrowserEditTests
     [InlineData("relative/runtime")]
     public async Task An_invalid_age_identity_is_reported_before_files_or_tools_are_opened(string? runtime)
     {
+        // Arrange
         using var root = CreateRepository(null);
         var environment = new SecretsEnvironment(root.Path, new ExecutableMap(), ScriptedToolRunner.Unused(),
             () => Stream.Null, () => Stream.Null, name => name == "XDG_RUNTIME_DIR" ? runtime : null, () => true);
 
+        // Act
         string status = await BrowserEdit.Open(MetadataRepository(root.Path), "private.age", "relative.key", environment, TestContext.Current.CancellationToken);
 
+        // Assert
         status.ShouldContain("absolute", StringComparison.OrdinalIgnoreCase);
         var settings = BrowserEdit.Settings(environment, "profile.sops.json", "/keys/selected", "/tools/editor");
         settings.TemporaryRoot.ShouldBe("/dev/shm");

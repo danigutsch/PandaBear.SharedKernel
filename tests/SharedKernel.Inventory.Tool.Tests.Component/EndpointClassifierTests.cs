@@ -19,7 +19,10 @@ public sealed class EndpointClassifierTests
     [InlineData("100.101.102.103", false)]
     [InlineData("fd7a:115c:a1e0::5", false)]
     public void A_socket_is_reachable_from_the_segment_unless_it_is_loopback_or_on_the_tailnet(string address, bool reachable)
-        => Classifier.ReachableFromSegment(new(address, 80)).ShouldBe(reachable);
+    {
+        // Act, Assert
+        Classifier.ReachableFromSegment(new(address, 80)).ShouldBe(reachable);
+    }
 
     [Theory]
     [InlineData("::", true)]
@@ -35,5 +38,8 @@ public sealed class EndpointClassifierTests
     [InlineData("0.0.0.0", false)]
     [InlineData("*", false)]
     public void Only_the_ipv6_wildcard_and_global_ipv6_addresses_are_globally_routable(string address, bool routable)
-        => ListenerClassifier.GloballyRoutable(new(address, 80)).ShouldBe(routable);
+    {
+        // Act, Assert
+        ListenerClassifier.GloballyRoutable(new(address, 80)).ShouldBe(routable);
+    }
 }

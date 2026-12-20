@@ -85,7 +85,7 @@ public sealed class SqliteDbContextConfigurationTests
         // Arrange
         Func<object?> create = () => new SqliteDbContextConfiguration<AccountDbContext>(connectionString);
 
-        // Act & Assert
+        // Act, Assert
         create.ShouldThrow<ArgumentException>();
     }
 
@@ -96,7 +96,7 @@ public sealed class SqliteDbContextConfigurationTests
         Func<object?> create = () => new SqliteDbContextConfiguration<AccountDbContext>(null!);
         Action configure = () => new SqliteDbContextConfiguration<AccountDbContext>(ConnectionString).ConfigureOptions(null!);
 
-        // Act & Assert
+        // Act, Assert
         create.ShouldThrow<ArgumentNullException>();
         configure.ShouldThrow<ArgumentNullException>();
     }

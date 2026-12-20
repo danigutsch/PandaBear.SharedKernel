@@ -9,6 +9,7 @@ public sealed class TelemetryPublishTests
     [Fact]
     public async Task Publishes_declared_shared_networks_for_the_selected_services()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), token);
@@ -16,8 +17,10 @@ public sealed class TelemetryPublishTests
         var output = Path.Join(root.Path, "artifacts");
         await File.WriteAllTextAsync(site, source.Replace("    type: victorialogs", "    type: victorialogs\n    externalNetworks: [edge-demo]", StringComparison.Ordinal), token);
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output, "--site", site, "--site-host", "lab-opal"]);
 
+        // Assert
         exit.ShouldBe(0);
         var artifact = await File.ReadAllTextAsync(Path.Join(output, "docker-compose.yaml"), token);
         artifact.ShouldContain("edge-demo:", StringComparison.Ordinal);
@@ -31,11 +34,14 @@ public sealed class TelemetryPublishTests
     [Fact]
     public async Task Publishes_the_declared_telemetry_storage_and_exposure()
     {
+        // Arrange
         using var output = new TemporaryDirectory();
         var site = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-opal"]);
 
+        // Assert
         exit.ShouldBe(0);
         var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
         compose.ShouldContain("timeseries:", StringComparison.Ordinal);

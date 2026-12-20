@@ -63,7 +63,7 @@ public sealed class ProcessEnvironmentTests
     [Fact]
     public void Forge_token_variables_are_the_github_enterprise_and_forgejo_tokens()
     {
-        // Assert
+        // Act, Assert
         ProcessEnvironment.ForgeTokenVariableNames.ShouldBe(["GH_TOKEN", "GITHUB_TOKEN", "FORGEJO_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"]);
     }
 

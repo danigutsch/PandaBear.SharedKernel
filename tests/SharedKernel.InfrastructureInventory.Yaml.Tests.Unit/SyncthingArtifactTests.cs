@@ -20,8 +20,13 @@ public sealed class SyncthingArtifactTests
     [InlineData("capability", false)]
     public async Task Accepts_only_a_complete_unmodified_native_peer(string change, bool valid)
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "syncthing.yaml");
+
+        // Act
         var parsed = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         var site = parsed.ShouldBeSuccess();
         var service = (SyncthingService)site.Services[0];
         var host = site.Hosts[0];

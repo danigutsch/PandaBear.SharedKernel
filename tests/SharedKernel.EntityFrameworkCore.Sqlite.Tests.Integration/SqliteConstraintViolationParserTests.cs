@@ -150,7 +150,7 @@ public sealed class SqliteConstraintViolationParserTests
         // Arrange
         Action act = () => _ = Parser.TryParse(null!, out _);
 
-        // Act & Assert
+        // Act, Assert
         act.ShouldThrow<ArgumentNullException>();
     }
 }

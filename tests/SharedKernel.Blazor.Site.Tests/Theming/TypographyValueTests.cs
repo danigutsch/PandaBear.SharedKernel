@@ -10,7 +10,7 @@ public sealed class TypographyValueTests
     [Fact]
     public void A_fixed_size_has_equal_bounds_and_a_fluid_size_keeps_both()
     {
-        // Arrange & Act
+        // Act
         var fixedSize = FontSize.Fixed(1.25m).ShouldBeSuccess();
         var fluid = FontSize.Fluid(1m, 1.5m).ShouldBeSuccess();
 
@@ -33,7 +33,7 @@ public sealed class TypographyValueTests
     [InlineData(1.00001, 2)]
     public void Fluid_sizes_need_a_minimum_below_the_maximum_within_the_allowed_range(double min, double max)
     {
-        // Arrange & Act
+        // Act
         var result = FontSize.Fluid((decimal)min, (decimal)max);
 
         // Assert
@@ -47,7 +47,7 @@ public sealed class TypographyValueTests
     [InlineData(10.01)]
     public void Fixed_sizes_outside_the_range_are_invalid(double rem)
     {
-        // Arrange & Act
+        // Act
         var result = FontSize.Fixed((decimal)rem);
 
         // Assert
@@ -57,7 +57,7 @@ public sealed class TypographyValueTests
     [Fact]
     public void An_empty_style_inherits_everything()
     {
-        // Arrange & Act
+        // Act
         var style = TypographyStyle.Create().ShouldBeSuccess();
 
         // Assert
@@ -99,7 +99,7 @@ public sealed class TypographyValueTests
     [InlineData(1000)]
     public void Weights_must_be_a_multiple_of_100_from_100_to_900(int weight)
     {
-        // Arrange & Act
+        // Act
         var result = TypographyStyle.Create(weight: weight);
 
         // Assert
@@ -112,7 +112,7 @@ public sealed class TypographyValueTests
     [InlineData(3.1)]
     public void Line_heights_outside_0_8_to_3_are_invalid(double lineHeight)
     {
-        // Arrange & Act
+        // Act
         var result = TypographyStyle.Create(lineHeight: (decimal)lineHeight);
 
         // Assert
@@ -124,7 +124,7 @@ public sealed class TypographyValueTests
     [InlineData(0.51)]
     public void Letter_spacing_outside_minus_0_1_to_0_5_em_is_invalid(double spacing)
     {
-        // Arrange & Act
+        // Act
         var result = TypographyStyle.Create(letterSpacing: (decimal)spacing);
 
         // Assert
@@ -139,7 +139,7 @@ public sealed class TypographyValueTests
     [InlineData("")]
     public void Font_keys_must_be_lower_case_slugs(string key)
     {
-        // Arrange & Act
+        // Act
         var result = TypographyStyle.Create(fontKey: key);
 
         // Assert
@@ -149,7 +149,7 @@ public sealed class TypographyValueTests
     [Fact]
     public void Undefined_enum_values_are_invalid()
     {
-        // Arrange & Act
+        // Act
         var result = TypographyStyle.Create(fallback: (GenericFontFamily)42, transform: (ThemeTextTransform)42);
 
         // Assert

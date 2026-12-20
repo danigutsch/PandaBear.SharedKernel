@@ -131,7 +131,7 @@ public sealed class ThemeDocumentJsonTests
         // Arrange
         const string text = "{\"shape\":{\"control\":2}}";
 
-        // Act & Assert
+        // Act, Assert
         Action restore = () => ThemeDocumentJson.Restore(text);
         restore.ShouldThrow<JsonException>();
     }
@@ -193,7 +193,7 @@ public sealed class ThemeDocumentJsonTests
     [Fact]
     public void Null_arguments_are_refused()
     {
-        // Arrange & Act & Assert
+        // Act, Assert
         Action restore = () => ThemeDocumentJson.Restore(null!);
         restore.ShouldThrow<ArgumentNullException>();
         Action serialize = () => ThemeDocumentJson.Serialize(null!);

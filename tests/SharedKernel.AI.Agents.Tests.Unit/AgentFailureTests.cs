@@ -174,7 +174,7 @@ public sealed class AgentFailureTests
         session.Assignment = session.Assignment with { Tools = [new ApprovalRequiredAIFunction(AIFunctionFactory.Create(static () => "x", "ask"))] };
         Func<Task> run = async () => await session.Run();
 
-        // Act and assert
+        // Act, Assert
         (await run.ShouldThrow<ArgumentException>()).Message.ShouldStartWith("The tool 'ask' waits for an approval, and nobody is there to give it.", StringComparison.Ordinal);
     }
 

@@ -24,13 +24,17 @@ public sealed class AddressTextTests
     [InlineData("a:b", "<not an address>")]
     public void An_address_is_printed_and_anything_else_is_not(string text, string expected)
     {
+        // Act
         ArgumentNullException.ThrowIfNull(text);
+
+        // Assert
         AddressText.Of(text).ShouldBe(expected);
     }
 
     [Fact]
     public void A_list_is_printed_only_when_every_member_is_an_address()
     {
+        // Act, Assert
         AddressText.List(JsonNode.Parse("""["0.0.0.0", " ::1 "]""")).ShouldBe("[0.0.0.0, ::1]");
         AddressText.List(JsonNode.Parse("""["0.0.0.0", 5]""")).ShouldBe("<not a list of addresses>");
         AddressText.List(JsonNode.Parse("\"0.0.0.0\"")).ShouldBe("<not a list of addresses>");

@@ -10,11 +10,14 @@ public sealed class ModelRulesTests
     [InlineData(true, DataProtection.NoTraining, true, DataProtection.ZeroRetention, ModelProblem.DataNotProtected)]
     public async Task A_model_that_breaks_a_rule_gets_no_request(bool isFree, DataProtection offered, bool freeOnly, DataProtection required, ModelProblem expected)
     {
+        // Arrange
         using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
         var model = new ModelOffer("m") { IsFree = isFree, Data = offered };
 
+        // Act
         var act = async () => await TestProviders.Custom(handler).Ask(model, new ModelMode(freeOnly, required), [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
+        // Assert
         (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(expected);
         handler.Requests.ShouldBeEmpty();
     }
@@ -28,12 +31,15 @@ public sealed class ModelRulesTests
         """{"max_price":{"prompt":0,"completion":0,"request":0},"data_collection":"deny","zdr":true,"only":["strict/fp8"]}""")]
     public async Task OpenRouter_gets_the_rules_with_the_request(bool freeOnly, DataProtection data, string? expected)
     {
+        // Arrange
         using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
         var model = TestProviders.Model with { ServersWithoutRetention = ["strict/fp8"] };
 
+        // Act
         await TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).Ask(
             model, new ModelMode(freeOnly, data), [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
+        // Assert
         handler.LastRequest.ShouldNotBeNull().Message.RequestUri.ShouldBe(new Uri("https://openrouter.ai/api/v1/responses"));
         var rules = handler.LastRequest.Property("provider");
         if (expected is null)
@@ -53,11 +59,14 @@ public sealed class ModelRulesTests
     [InlineData(ModelProviderKind.Cloudflare, DataProtection.ZeroRetention, "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions")]
     public async Task Other_providers_get_a_plain_request(ModelProviderKind kind, DataProtection data, string address)
     {
+        // Arrange
         using var handler = TestProviders.Answer(RecordedAnswers.ChatText);
 
+        // Act
         await TestProviders.Create(TestProviders.Settings(kind), handler).Ask(
             TestProviders.Model with { Id = "glm-4.7-flash" }, new ModelMode(false, data), [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
+        // Assert
         handler.LastRequest.ShouldNotBeNull().Message.RequestUri.ShouldBe(new Uri(address));
         handler.LastRequest.Property("provider").ShouldBeNull();
     }
@@ -80,10 +89,13 @@ public sealed class ModelRulesTests
     public void A_stored_promise_is_checked_against_the_provider(
         ModelProviderKind kind, string id, bool freeOnly, DataProtection data, ModelProblem? expected)
     {
+        // Arrange
         using var handler = new RecordingHttpMessageHandler();
 
+        // Act
         var problem = TestProviders.Create(TestProviders.Settings(kind), handler).ProblemWith(TestProviders.Model with { Id = id }, new ModelMode(freeOnly, data));
 
+        // Assert
         problem.ShouldBe(expected);
     }
 
@@ -91,9 +103,13 @@ public sealed class ModelRulesTests
     [Fact]
     public void Offers_are_compared_by_their_content()
     {
+        // Arrange
         var offer = TestProviders.Model with { ServersWithoutRetention = ["a", "b"] };
+
+        // Act
         var same = TestProviders.Model with { ServersWithoutRetention = ["a", "b"] };
 
+        // Assert
         same.ShouldBe(offer);
         same.GetHashCode().ShouldBe(offer.GetHashCode());
         ModelOffer[] others =
@@ -109,11 +125,14 @@ public sealed class ModelRulesTests
     [Fact]
     public async Task The_address_of_a_known_provider_cannot_be_changed()
     {
+        // Arrange
         using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
         var settings = new ModelProviderSettings("one", ModelProviderKind.OpenRouter) { Key = TestProviders.Key, Address = new Uri("https://elsewhere.example/v1/") };
 
+        // Act
         await TestProviders.Create(settings, handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
+        // Assert
         handler.LastRequest.ShouldNotBeNull().Message.RequestUri.ShouldNotBeNull().Host.ShouldBe("openrouter.ai");
     }
 
@@ -128,6 +147,7 @@ public sealed class ModelRulesTests
     [InlineData(null, null, null)]
     public async Task A_reported_cost_is_passed_on(string? body, string? header, string? expected)
     {
+        // Arrange
         using var handler = new RecordingHttpMessageHandler(_ =>
         {
             var response = HttpResponseFactory.Json($$$"""{"status":"completed","output":[],"usage":{"input_tokens":1,"cost":{{{body ?? "null"}}}}}""");
@@ -139,8 +159,10 @@ public sealed class ModelRulesTests
             return response;
         });
 
+        // Act
         var answer = await TestProviders.Custom(handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
+        // Assert
         var cost = answer.AdditionalProperties?.GetValueOrDefault(ModelProvider.CostProperty) as decimal?;
         cost.ShouldBe(expected is null ? null : decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -151,6 +173,7 @@ public sealed class ModelRulesTests
     [InlineData("{}", "0.01")]
     public async Task A_failure_tells_what_it_cost(string body, string? header)
     {
+        // Act
         var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ =>
         {
             var response = HttpResponseFactory.Json(body);
@@ -162,6 +185,7 @@ public sealed class ModelRulesTests
             return response;
         });
 
+        // Assert
         exception.Cost.ShouldBe(0.01m);
     }
 
@@ -171,11 +195,14 @@ public sealed class ModelRulesTests
     [InlineData(ModelProviderKind.OpenRouter)]
     public void A_model_without_a_promise_gets_none(ModelProviderKind kind)
     {
+        // Arrange
         using var handler = new RecordingHttpMessageHandler();
         var model = TestProviders.Model with { Id = "glm-4.7-flash", Data = DataProtection.None };
 
+        // Act
         var problem = TestProviders.Create(TestProviders.Settings(kind), handler).ProblemWith(model, new ModelMode(FreeOnly: false, DataProtection.NoTraining));
 
+        // Assert
         problem.ShouldBe(ModelProblem.DataNotProtected);
     }
 
@@ -185,11 +212,14 @@ public sealed class ModelRulesTests
     [InlineData("https://models.example/v1/")]
     public async Task An_address_can_end_without_a_slash(string address)
     {
+        // Arrange
         using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
         var settings = new ModelProviderSettings("one", ModelProviderKind.Custom) { Address = new Uri(address), Models = [TestProviders.Model] };
 
+        // Act
         await TestProviders.Create(settings, handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
+        // Assert
         handler.LastRequest.ShouldNotBeNull().Message.RequestUri.ShouldBe(new Uri("https://models.example/v1/responses"));
     }
 }

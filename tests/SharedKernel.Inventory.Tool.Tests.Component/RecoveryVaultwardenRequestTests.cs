@@ -6,8 +6,13 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task The_healthy_run_prints_exactly_these_verdicts()
     {
+        // Arrange
         using var f = new RecoveryFixture();
+
+        // Act
         var result = await f.Run("vaultwarden");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.TrimEnd()).ToArray().ShouldBe([
             "OK the test account signed in and is the declared account",
@@ -18,10 +23,15 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task The_sign_in_is_one_form_post_with_the_API_key_and_every_later_read_carries_the_bearer_token_to_the_declared_origin_only()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         await f.Run("vaultwarden");
+
+        // Act
         var captured = f.Vault.Captured;
         var login = captured[0];
+
+        // Assert
         (login.Method, login.Uri.AbsoluteUri).ShouldBe(("POST", "https://vault.test/identity/connect/token"));
         login.Header("Content-Type").ShouldBe("application/x-www-form-urlencoded");
         login.Header("Cookie").ShouldBeNull();
@@ -39,9 +49,14 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task A_wrong_key_is_tried_exactly_once_and_nothing_else_is_requested()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Secrets["TEST_API_KEY_REF"] = "wrong-key";
+
+        // Act
         var result = await f.Run("vaultwarden");
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.Trim().ShouldBe("FAIL the test account's API key was not accepted (HTTP 400)");
         f.Vault.Captured.ShouldHaveSingleItem();
@@ -54,9 +69,14 @@ public sealed class RecoveryVaultwardenRequestTests
     [InlineData("http://vault.test")]
     public async Task An_attachment_address_on_another_origin_is_read_from_the_declared_origin_only(string listedOrigin)
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Vault.AttachmentOrigin = listedOrigin;
+
+        // Act
         var result = await f.Run("vaultwarden");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         f.Vault.Captured.Where(static request => request.Uri.Host != "vault.test" || request.Uri.Port != 443 || request.Uri.Scheme != "https").ToArray().ShouldBeEmpty();
         f.Vault.Captured[^1].Uri.AbsoluteUri.ShouldBe($"https://vault.test/attachments/{FakeRecoveryVault.CipherId}/{FakeRecoveryVault.AttachmentId}?token=signed-value");
@@ -65,9 +85,14 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task A_relative_attachment_address_is_read_as_it_is_listed()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Vault.AttachmentOrigin = string.Empty;
+
+        // Act
         var result = await f.Run("vaultwarden");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         f.Vault.Captured[^1].Uri.AbsoluteUri.ShouldBe($"https://vault.test/attachments/{FakeRecoveryVault.CipherId}/{FakeRecoveryVault.AttachmentId}?token=signed-value");
     }
@@ -75,9 +100,14 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task An_attachment_address_that_is_not_its_own_download_path_is_not_requested()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Vault.AttachmentPath = "/api/ciphers/other";
+
+        // Act
         var result = await f.Run("vaultwarden");
+
+        // Assert
         result.Output.ShouldContain("FAIL the declared attachment is listed with an address that is not its own download path", StringComparison.Ordinal);
         f.Vault.Captured.Count.ShouldBe(3);
     }
@@ -85,8 +115,11 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task A_profile_of_another_account_is_rejected_after_the_key_was_accepted_and_the_email_is_compared_without_case()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Vault.Email = "TESTER@EXAMPLE.TEST";
+
+        // Act, Assert
         (await f.Run("vaultwarden")).ExitCode.ShouldBe(0);
         f.Vault.Email = "other@example.test";
         var result = await f.Run("vaultwarden");
@@ -98,9 +131,14 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task A_vault_answer_of_the_wrong_shape_is_unproven_with_this_text()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Vault.ProfileEmailIsNumber = true;
+
+        // Act
         var result = await f.Run("vaultwarden");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN an answer did not have the shape that a vault answer must have\n", StringComparison.Ordinal);
     }
@@ -108,6 +146,7 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task A_vault_that_goes_silent_at_any_point_is_never_rejected_and_never_passes_afterwards()
     {
+        // Arrange
         int total;
         using (var healthy = new RecoveryFixture())
         {
@@ -115,6 +154,7 @@ public sealed class RecoveryVaultwardenRequestTests
             total = healthy.Vault.Requests.Count;
         }
 
+        // Act
         for (var silentFrom = 1; silentFrom < total; silentFrom++)
         {
             using var f = new RecoveryFixture();
@@ -128,18 +168,26 @@ public sealed class RecoveryVaultwardenRequestTests
     [Fact]
     public async Task A_missing_item_is_rejected_by_status()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Vault.ItemMissing = true;
+
+        // Act, Assert
         (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_listed_address_that_would_leave_the_origin_is_unproven_and_is_not_requested()
     {
+        // Arrange
         using var f = new RecoveryFixture();
         f.Vault.AttachmentOrigin = string.Empty;
         f.Vault.AttachmentPath = $"/attachments/{FakeRecoveryVault.CipherId}/{FakeRecoveryVault.AttachmentId}#x";
+
+        // Act
         var result = await f.Run("vaultwarden");
+
+        // Assert
         result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.\n", StringComparison.Ordinal);
         f.Vault.Captured.Count.ShouldBe(3);
     }

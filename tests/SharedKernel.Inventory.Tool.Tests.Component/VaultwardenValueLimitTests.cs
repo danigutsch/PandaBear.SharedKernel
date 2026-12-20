@@ -10,9 +10,14 @@ public sealed class VaultwardenValueLimitTests
     [Fact]
     public async Task A_stored_value_that_is_not_utf8_is_refused_before_any_request()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.StoredBytes["app.sops.yaml#vault.alpha"] = [0xC3, 0x28];
+
+        // Act
         var result = await f.Run("plan");
+
+        // Assert
         result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("is not UTF-8 text", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -21,8 +26,11 @@ public sealed class VaultwardenValueLimitTests
     [Fact]
     public async Task A_stored_value_of_exactly_the_limit_is_accepted_and_one_more_byte_is_refused()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Stored["app.sops.yaml#vault.alpha"] = new string('a', Limit);
+
+        // Act, Assert
         (await f.Run("plan")).ExitCode.ShouldBe(0);
         f.Stored["app.sops.yaml#vault.alpha"] = new string('a', Limit + 1);
         var result = await f.Run("plan");
@@ -32,8 +40,11 @@ public sealed class VaultwardenValueLimitTests
     [Fact]
     public async Task A_password_variable_of_exactly_the_limit_is_accepted_and_one_more_character_is_refused()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Variables["MASTER_REF"] = new string('p', Limit);
+
+        // Act, Assert
         (await f.Run("plan")).ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = new string('p', Limit + 1);
         var result = await f.Run("plan");
@@ -44,9 +55,14 @@ public sealed class VaultwardenValueLimitTests
     [Fact]
     public async Task A_missing_site_option_is_a_usage_error_that_sends_nothing()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         var root = new RootCommand { VaultwardenCommandLine.Create() };
+
+        // Act
         var parsed = root.Parse(["vaultwarden", "sync", "plan"]);
+
+        // Assert
         parsed.Errors.Count.ShouldBe(1);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -57,10 +73,15 @@ public sealed class VaultwardenValueLimitTests
     [InlineData("verify", "Compare the server with the declaration, sending only reads and the sign-in; exits 1 on drift.")]
     public async Task The_help_describes_each_verb_and_each_option(string verb, string description)
     {
+        // Arrange
         var root = new RootCommand { VaultwardenCommandLine.Create() };
         using var output = new InvariantStringWriter();
         await root.Parse(["vaultwarden", "sync", verb, "--help"]).InvokeAsync(new InvocationConfiguration { Output = output }, TestContext.Current.CancellationToken);
+
+        // Act
         var help = output.ToString();
+
+        // Assert
         help.ShouldContain(description, StringComparison.Ordinal);
         help.ShouldContain("Private versioned vault declaration; secrets appear only as references.", StringComparison.Ordinal);
         help.ShouldContain("Directory that holds the encrypted files; defaults to the declaration's directory.", StringComparison.Ordinal);
@@ -72,9 +93,14 @@ public sealed class VaultwardenValueLimitTests
     [Fact]
     public async Task The_parent_and_group_help_describe_themselves()
     {
+        // Arrange
         var root = new RootCommand { VaultwardenCommandLine.Create() };
         using var output = new InvariantStringWriter();
+
+        // Act
         await root.Parse(["vaultwarden", "--help"]).InvokeAsync(new InvocationConfiguration { Output = output }, TestContext.Current.CancellationToken);
+
+        // Assert
         output.ToString().ShouldContain("Check a Vaultwarden deployment and keep its shared collection in step with a private versioned declaration.", StringComparison.Ordinal);
         output.ToString().ShouldContain("  smoke ", StringComparison.Ordinal);
         output.ToString().ShouldContain("  sync ", StringComparison.Ordinal);

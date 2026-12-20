@@ -25,8 +25,11 @@ public sealed class ForgejoTokenTests
     [InlineData("forgejo_token", true)]
     [InlineData("GITHUB_TOKEN", false)]
     [InlineData("FORGEJO_SERVER_URL", false)]
-    public void Token_variables_are_recognized_in_any_case(string name, bool expected) =>
+    public void Token_variables_are_recognized_in_any_case(string name, bool expected)
+    {
+        // Act, Assert
         ForgejoToken.IsTokenVariable(name).ShouldBe(expected);
+    }
 
     [Fact]
     public void The_token_is_removed_from_a_child_environment_in_any_case()

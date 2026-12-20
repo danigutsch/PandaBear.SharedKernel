@@ -15,20 +15,26 @@ public sealed class DeployedServiceTests
     [InlineData("victoria-logs", "/victoria-logs-data=/srv/logs:rw")]
     public void Each_kind_owns_its_exact_mounts_and_sockets(string kind, string expected)
     {
+        // Act
         var service = DeployedService.From(DeployedServiceSamples.Declared(kind));
 
+        // Assert
         DeployedServiceSamples.Describe(service, service.Id).ShouldBe(expected);
     }
 
     [Fact]
     public void Published_configuration_is_mounted_read_only()
     {
+        // Arrange
         var metrics = DeployedService.From(DeployedServiceSamples.Declared("victoria-metrics"));
         var identity = DeployedService.From(DeployedServiceSamples.Identity);
         var scrape = DeployedServiceSamples.Host.Management!.StateRoot + "/" + MetricsScrapeFiles.PublishedDirectory(DeployedServiceSamples.Scrape);
+
+        // Act
         var blueprints = DeployedServiceSamples.Host.Management.StateRoot + "/" + AuthentikBlueprintFiles.PublishedDirectory(DeployedServiceSamples.Identity) + "/blueprints";
         var storage = "/blueprints/local=" + blueprints + ":ro /certs=/srv/identity/certs:ro /data=/srv/identity/data:rw /templates=/srv/identity/templates:rw";
 
+        // Assert
         DeployedServiceSamples.Describe(metrics, "metrics").ShouldBe($"/etc/prometheus/scrape.yml={scrape}/scrape.yml:ro /etc/victoriametrics/targets={scrape}/targets:ro /victoria-metrics-data=/srv/metrics:rw 8428/tcp=8428");
         DeployedServiceSamples.Describe(identity, "identity").ShouldBe(storage + " 9000/tcp=9000");
         DeployedServiceSamples.Describe(identity, "identity-worker").ShouldBe(storage);
@@ -44,8 +50,10 @@ public sealed class DeployedServiceTests
     [InlineData("victoria-logs", "logs", null, "-", "", null, false, true)]
     public void Each_kind_names_its_processes_and_how_they_are_checked(string kind, string processes, string? database, string databaseName, string health, string? user, bool recreated, bool protectedRead)
     {
+        // Act
         var service = DeployedService.From(DeployedServiceSamples.Declared(kind));
 
+        // Assert
         service.StorageKind.ShouldBe(kind);
         string.Join(' ', service.Processes).ShouldBe(processes);
         service.DatabaseProcess.ShouldBe(database);
@@ -60,9 +68,11 @@ public sealed class DeployedServiceTests
     [Fact]
     public void A_standby_identity_leaves_only_its_pinned_replica_running()
     {
+        // Arrange
         var standby = DeployedServiceSamples.Identity with { StandbySystemIdentifier = "123456789" };
         InventoryService[] services = [DeployedServiceSamples.Declared("postgres"), standby];
 
+        // Act, Assert
         DeployedService.Active(services).ShouldHaveSingleItem().Id.ShouldBe("store");
         ServiceGuest.Layout(services).ShouldBe(["store", "standby:123456789", "/srv/store", "repos"]);
     }
@@ -70,11 +80,14 @@ public sealed class DeployedServiceTests
     [Fact]
     public void A_service_outside_the_pipeline_is_refused()
     {
+        // Arrange
         var retained = new RetainedSyncthingService("archive", "host", "/srv/native", "/srv/content", "/shared", "previous-device",
             "operator/config.xml", new string('A', 64), new("web", 8384), "operator", "web", 22000, []);
 
+        // Act
         Action act = () => DeployedService.From(retained);
 
+        // Assert
         act.ShouldThrow<ArgumentException>().Message.ShouldContain("no native deployment", StringComparison.Ordinal);
     }
 }

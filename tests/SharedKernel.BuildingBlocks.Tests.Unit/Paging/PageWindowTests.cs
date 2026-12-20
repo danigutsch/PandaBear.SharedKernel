@@ -26,7 +26,7 @@ public sealed class PageWindowTests
     [InlineData("٣", 1, true)]
     public void The_requested_page_text_is_clamped_to_the_pages_that_exist_and_a_page_that_does_not_exist_is_flagged(string? requested, int expected, bool outOfRange)
     {
-        // Arrange & Act
+        // Act
         var window = PageWindow.Create(requested, 10, 95);
 
         // Assert
@@ -44,7 +44,7 @@ public sealed class PageWindowTests
     [InlineData(int.MaxValue, 10, true)]
     public void The_requested_page_number_is_clamped_to_the_pages_that_exist_and_a_page_that_does_not_exist_is_flagged(int? requested, int expected, bool outOfRange)
     {
-        // Arrange & Act
+        // Act
         var window = PageWindow.Create(requested, 10, 95);
 
         // Assert
@@ -55,7 +55,7 @@ public sealed class PageWindowTests
     [Fact]
     public void Page_two_of_an_empty_list_is_out_of_range_while_page_one_is_not()
     {
-        // Arrange & Act
+        // Act
         var first = PageWindow.Create(1, 10, 0);
         var second = PageWindow.Create(2, 10, 0);
 
@@ -68,7 +68,7 @@ public sealed class PageWindowTests
     [Fact]
     public void A_middle_page_skips_the_earlier_pages_and_links_both_neighbours()
     {
-        // Arrange & Act
+        // Act
         var window = PageWindow.Create(3, 10, 95);
 
         // Assert
@@ -84,7 +84,7 @@ public sealed class PageWindowTests
     [Fact]
     public void The_first_page_has_no_previous_page_and_the_last_page_has_no_next_page()
     {
-        // Arrange & Act
+        // Act
         var first = PageWindow.Create(1, 10, 95);
         var last = PageWindow.Create(10, 10, 95);
 
@@ -105,7 +105,7 @@ public sealed class PageWindowTests
     [InlineData(100, 10)]
     public void The_page_count_covers_every_item_and_an_empty_list_has_one_page(int total, int expected)
     {
-        // Arrange & Act
+        // Act
         var window = PageWindow.Create(5, 10, total);
 
         // Assert
@@ -116,7 +116,7 @@ public sealed class PageWindowTests
     [Fact]
     public void An_empty_list_shows_its_only_page_without_neighbours()
     {
-        // Arrange & Act
+        // Act
         var window = PageWindow.Create("7", 10, 0);
 
         // Assert
@@ -129,7 +129,7 @@ public sealed class PageWindowTests
     [Fact]
     public void The_largest_total_does_not_overflow()
     {
-        // Arrange & Act
+        // Act
         var window = PageWindow.Create(int.MaxValue, 1, int.MaxValue);
         var large = PageWindow.Create(int.MaxValue, int.MaxValue, int.MaxValue);
 
@@ -147,7 +147,7 @@ public sealed class PageWindowTests
         Action negativeSize = () => PageWindow.Create("1", -1, 10);
         Action negativeTotal = () => PageWindow.Create(1, 10, -1);
 
-        // Act & Assert
+        // Act, Assert
         zeroSize.ShouldThrow<ArgumentOutOfRangeException>();
         negativeSize.ShouldThrow<ArgumentOutOfRangeException>();
         negativeTotal.ShouldThrow<ArgumentOutOfRangeException>();
@@ -156,7 +156,7 @@ public sealed class PageWindowTests
     [Fact]
     public void Windows_with_the_same_values_are_equal()
     {
-        // Arrange & Act
+        // Act
         var first = PageWindow.Create("2", 10, 95);
         var second = PageWindow.Create(2, 10, 95);
 

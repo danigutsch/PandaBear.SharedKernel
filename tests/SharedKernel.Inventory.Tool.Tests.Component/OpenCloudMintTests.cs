@@ -6,10 +6,13 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task Mint_creates_a_token_for_the_account_writes_it_owner_only_and_turns_impersonation_back_off()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
 
+        // Act
         var result = await fixture.Mint("alice");
 
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         result.Output.ShouldContain("written to the output file", StringComparison.Ordinal);
         var token = fixture.Server.Tokens.ShouldHaveSingleItem();
@@ -31,11 +34,15 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task Minting_twice_always_creates_another_token_and_never_replaces_the_first()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
 
         var first = await fixture.Mint("alice", "first.token");
+
+        // Act
         var second = await fixture.Mint("alice", "second.token");
 
+        // Assert
         first.Exit.ShouldBe(0, first.Error);
         second.Exit.ShouldBe(0, second.Error);
         fixture.Server.Held("alice").ShouldBe(2);
@@ -47,19 +54,24 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task A_declaration_that_names_no_expiry_is_refused_before_any_request()
     {
+        // Act
         using var fixture = new OpenCloudFixture();
 
+        // Assert
         await fixture.ShouldRefuse(OpenCloudFixture.Declaration.Replace("expiry: 24h\n", "", StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task An_existing_output_file_is_refused_before_any_command_or_request()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
         var existing = await fixture.Write("minted.token", "kept");
 
+        // Act
         var result = await fixture.Mint("alice");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("never replaced", StringComparison.Ordinal);
         var content = await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken);
@@ -71,10 +83,13 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task An_output_in_a_missing_directory_is_refused_before_any_command_or_request()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
 
+        // Act
         var result = await fixture.Mint("alice", Path.Join("missing", "minted.token"));
 
+        // Assert
         result.Exit.ShouldBe(2);
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
@@ -86,10 +101,13 @@ public sealed class OpenCloudMintTests
     [InlineData("a:b")]
     public async Task An_account_off_the_roster_is_refused_before_any_command_or_request(string user)
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
 
+        // Act
         var result = await fixture.Mint(user);
 
+        // Assert
         result.Exit.ShouldBe(2);
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
@@ -99,11 +117,14 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task A_missing_administrator_token_stops_before_any_command_or_request()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
         fixture.Environment["OC_ADMIN_TOKEN"] = null;
 
+        // Act
         var result = await fixture.Mint("alice");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("not set", StringComparison.Ordinal);
         fixture.Switch.Steps.ShouldBeEmpty();
@@ -113,11 +134,14 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task A_wrong_administrator_token_is_found_before_impersonation_is_turned_on()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
         fixture.Environment["OC_ADMIN_TOKEN"] = "wrong";
 
+        // Act
         var result = await fixture.Mint("alice");
 
+        // Assert
         result.Exit.ShouldBe(1);
         result.Error.ShouldContain("administrator credential was refused", StringComparison.Ordinal);
         fixture.Switch.Steps.ShouldBeEmpty();
@@ -128,10 +152,13 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task A_declared_command_that_cannot_be_found_stops_before_any_request()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
 
+        // Act
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("[switchctl, restart]", "[absent, restart]", StringComparison.Ordinal));
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("cannot be found", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -140,12 +167,15 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task An_absolute_switch_command_is_used_as_declared_without_a_search()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
         // What counts as absolute differs by platform, so the path is built here and quoted for the declaration.
         var command = Path.Join(fixture.InDirectory("ops"), "switchctl");
 
+        // Act
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("[switchctl, restart]", $"['{command}', restart]", StringComparison.Ordinal));
 
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         fixture.Switch.Starts.Select(start => start.FileName).ShouldContain(command);
     }
@@ -153,11 +183,14 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task The_administrator_credential_is_not_inherited_by_the_switch_commands()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
         using var variable = new ScopedEnvironmentVariable("OC_ADMIN_TOKEN", "inherited secret");
 
+        // Act
         var result = await fixture.Mint("alice");
 
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         fixture.Switch.Starts.ShouldNotBeEmpty();
         fixture.Switch.Starts.All(start => !start.Environment.ContainsKey("OC_ADMIN_TOKEN")).ShouldBeTrue();
@@ -169,11 +202,14 @@ public sealed class OpenCloudMintTests
     [InlineData(double.NaN)]
     public async Task A_timeout_that_is_not_positive_and_finite_is_refused(double seconds)
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
 
+        // Act
         var result = await fixture.Run("token", "mint", "--site", await fixture.Write("token.yml", OpenCloudFixture.Declaration), "--user", "alice",
             "--output", fixture.InDirectory("minted.token"), "--timeout", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+        // Assert
         result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -181,12 +217,15 @@ public sealed class OpenCloudMintTests
     [Fact]
     public async Task A_token_that_cannot_be_written_is_reported_as_lost_with_the_way_to_remove_it()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
         var output = fixture.InDirectory("raced.token");
         fixture.Server.AfterMint = () => File.WriteAllText(output, "appeared during the mint");
 
+        // Act
         var result = await fixture.Mint("alice", "raced.token");
 
+        // Assert
         result.Exit.ShouldBe(1);
         result.Error.ShouldContain("token revoke --user alice", StringComparison.Ordinal);
         var content = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);

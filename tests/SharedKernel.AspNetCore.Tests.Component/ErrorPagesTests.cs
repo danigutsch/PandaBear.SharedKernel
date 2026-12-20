@@ -122,7 +122,7 @@ public sealed class ErrorPagesTests
         var nullHidden = () => app.UseErrorPages("/error", null!);
         var rootHidden = () => app.UseErrorPages("/error", "/not-found", "/");
 
-        // Act & Assert
+        // Act, Assert
         withoutApp.ShouldThrow<ArgumentNullException>();
         emptyPrefix.ShouldThrow<ArgumentException>();
         rootPrefix.ShouldThrow<ArgumentException>();

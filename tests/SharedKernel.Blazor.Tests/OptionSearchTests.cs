@@ -387,7 +387,7 @@ public sealed class OptionSearchTests
         using var search = new OptionSearch<string>((_, _, _) => Task.FromResult<ListSlice<string>>(null!), 5) { Debounce = TimeSpan.Zero };
         var act = async () => await search.Start(Token);
 
-        // Act & Assert
+        // Act, Assert
         await act.ShouldThrow<InvalidOperationException>();
         search.IsSearching.ShouldBeFalse();
     }
@@ -479,7 +479,7 @@ public sealed class OptionSearchTests
         var noFormat = () => valid.Status(null!, NoMatches);
         var noText = () => valid.Status(Shown, null!);
 
-        // Act & Assert
+        // Act, Assert
         noSearch.ShouldThrow<ArgumentNullException>();
         zeroLimit.ShouldThrow<ArgumentOutOfRangeException>();
         negativeLimit.ShouldThrow<ArgumentOutOfRangeException>();

@@ -15,10 +15,15 @@ public sealed class AgeRecipientsDialogTests
     [InlineData(false)]
     public void The_complete_recipient_set_must_be_reviewed_then_explicitly_confirmed(bool save)
     {
+        // Arrange
         using IApplication app = HeadlessTerminal.Start();
         using var dialog = new AgeRecipientsDialog();
         var token = app.Begin(dialog).ShouldNotBeNull();
+
+        // Act
         var field = dialog.SubViews.OfType<TextField>().ShouldHaveSingleItem();
+
+        // Assert
         field.Text.ShouldBeEmpty();
         field.SetFocus();
         HeadlessTerminal.Type(app, $"{TestRecipients.Second}, {TestRecipients.First}");

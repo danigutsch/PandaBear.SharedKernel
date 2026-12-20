@@ -29,6 +29,7 @@ public sealed class RetainedSyncthingDeclarationTests
     [InlineData("system-target", "contentRoot")]
     public void Requires_distinct_controls_and_an_original_identity(string defect, string? field)
     {
+        // Arrange
         var original = Placement;
         var folder = original.Folders[0];
         var service = defect switch
@@ -49,7 +50,10 @@ public sealed class RetainedSyncthingDeclarationTests
             _ => original
         };
 
+        // Act
         var result = InventoryValidator.Validate(InventoryFixture.WithServices(service));
+
+        // Assert
         if (field is null)
         {
             result.Status.ShouldBe(ResultStatus.Ok);
@@ -79,14 +83,17 @@ public sealed class RetainedSyncthingDeclarationTests
     [InlineData("var")]
     public void Refuses_content_mounts_that_shadow_system_directories(string directory)
     {
+        // Act
         var site = InventoryFixture.WithServices(Placement with { ContentTarget = "/" + directory + "/existing" });
 
+        // Assert
         InventoryValidator.Validate(site).ValidationErrors().Keys.ShouldContain("services[0].contentRoot");
     }
 
     [Fact]
     public void Refuses_overlapping_content_owned_by_another_retained_writer()
     {
+        // Arrange
         var first = Placement;
         var second = first with
         {
@@ -98,8 +105,11 @@ public sealed class RetainedSyncthingDeclarationTests
             DeviceId = Remote,
             Folders = [first.Folders[0] with { Devices = [Local] }]
         };
+
+        // Act
         var errors = InventoryValidator.Validate(InventoryFixture.WithServices(first, second)).ValidationErrors();
 
+        // Assert
         errors.Keys.ShouldContain("services[0].contentRoot");
         errors.Keys.ShouldContain("services[1].contentRoot");
     }
@@ -108,15 +118,20 @@ public sealed class RetainedSyncthingDeclarationTests
     [InlineData(SyncthingFolderMode.ReceiveOnly, "receiveonly")]
     [InlineData(SyncthingFolderMode.SendOnly, "sendonly")]
     [InlineData(SyncthingFolderMode.SendReceive, "sendreceive")]
-    public void Exposes_the_original_native_folder_direction(SyncthingFolderMode mode, string expected) =>
+    public void Exposes_the_original_native_folder_direction(SyncthingFolderMode mode, string expected)
+    {
+        // Act, Assert
         (new SyncthingFolder("f", "d", [Remote]) { Mode = mode }).NativeMode.ShouldBe(expected);
+    }
 
     [Fact]
     public void Rejects_unknown_native_directions()
     {
+        // Act
         var folder = new SyncthingFolder("f", "d", [Remote]) { Mode = (SyncthingFolderMode)100 };
         Action read = () => _ = folder.NativeMode;
 
+        // Assert
         read.ShouldThrow<InvalidOperationException>();
     }
 }

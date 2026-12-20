@@ -8,7 +8,7 @@ public sealed class DispositionHoldDecisionTests
     [Fact]
     public void Clear_permits_disposition_and_names_no_hold()
     {
-        // Arrange, Act
+        // Act
         var decision = DispositionHoldDecision.Clear;
 
         // Assert
@@ -19,7 +19,7 @@ public sealed class DispositionHoldDecisionTests
     [Fact]
     public void Default_decision_is_clear_only_because_it_names_no_hold()
     {
-        // Arrange, Act
+        // Act
         var decision = default(DispositionHoldDecision);
 
         // Assert
@@ -43,7 +43,7 @@ public sealed class DispositionHoldDecisionTests
     [Fact]
     public void HeldBy_rejects_null_and_empty_input()
     {
-        // Arrange, Act
+        // Act
         Action nullIds = () => DispositionHoldDecision.HeldBy(null!);
         Action noIds = () => DispositionHoldDecision.HeldBy([]);
 

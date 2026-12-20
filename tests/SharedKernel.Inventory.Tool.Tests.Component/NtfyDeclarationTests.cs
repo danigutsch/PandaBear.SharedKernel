@@ -39,8 +39,13 @@ public sealed class NtfyDeclarationTests
     [InlineData("devices:", "devices: not-a-list\nunused:")]
     public async Task Invalid_declarations_never_read_a_credential_or_start_the_transport(string source, string invalid)
     {
+        // Arrange
         using var fixture = new NtfyFixture();
+
+        // Act
         var data = NtfyFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+
+        // Assert
         data.ShouldNotBe(NtfyFixture.Declaration);
         var result = await fixture.Run(data);
         result.ExitCode.ShouldBe(2);
@@ -54,7 +59,10 @@ public sealed class NtfyDeclarationTests
     [Fact]
     public async Task An_oversized_declaration_is_refused()
     {
+        // Arrange
         using var fixture = new NtfyFixture();
+
+        // Act, Assert
         (await fixture.Run(NtfyFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
         fixture.Transports.ShouldBe(0);
     }
@@ -62,12 +70,15 @@ public sealed class NtfyDeclarationTests
     [Fact]
     public async Task A_byte_order_mark_and_the_full_user_name_alphabet_are_accepted()
     {
+        // Arrange
         using var fixture = new NtfyFixture();
         var declaration = NtfyFixture.Declaration.Replace("name: phone-one", "name: Phone_1.a+b@home", StringComparison.Ordinal);
         fixture.Primary.AddUser("Phone_1.a+b@home", NtfyFixture.PhonePassword);
         fixture.Primary.Grant("Phone_1.a+b@home", NtfyFixture.Topic);
         fixture.Standby.AddUser("Phone_1.a+b@home", NtfyFixture.PhonePassword);
         fixture.Standby.Grant("Phone_1.a+b@home", NtfyFixture.Topic);
+
+        // Act, Assert
         (await fixture.Run("\uFEFF" + declaration)).ExitCode.ShouldBe(0);
     }
 }

@@ -16,7 +16,10 @@ public sealed class RestServerPublishTests
     [InlineData(false)]
     public async Task Internal_endpoint_has_no_published_port_and_local_storage_follows_the_disposable_switch(bool disposable)
     {
+        // Act
         var parsed = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "rest-server.yaml"), TestContext.Current.CancellationToken);
+
+        // Assert
         var site = parsed.ShouldBeSuccess();
         var service = ((RestServerService)site.Services.ShouldHaveSingleItem()) with { Http = null };
         var inventory = site with { Services = [service] };
@@ -43,11 +46,14 @@ public sealed class RestServerPublishTests
     [Fact]
     public async Task Publishes_private_append_only_repositories_using_separate_verifier_parameters()
     {
+        // Arrange
         using var output = new TemporaryDirectory();
         var site = Path.Join(AppContext.BaseDirectory, "Sites", "rest-server.yaml");
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-hazel"]);
 
+        // Assert
         exit.ShouldBe(0);
         var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
         compose.ShouldContain("docker.io/restic/rest-server@sha256:", StringComparison.Ordinal);

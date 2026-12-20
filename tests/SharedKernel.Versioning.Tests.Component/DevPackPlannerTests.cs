@@ -137,7 +137,7 @@ public static class DevPackPlannerTests
         Action blankRoot = () => DevPackPlanner.Plan(" ", [], "feed", Version);
         Action noRequest = () => DevPackPlanner.Plan("root", null!, "feed", Version);
 
-        // Act & Assert
+        // Act, Assert
         blankRoot.ShouldThrow<ArgumentException>();
         noRequest.ShouldThrow<ArgumentNullException>();
     }
@@ -175,7 +175,7 @@ public static class DevPackPlannerTests
         // Arrange
         Action act = () => DevPackPlanner.EvictFromGlobalPackages(packageId, version, Path.GetTempPath());
 
-        // Act & Assert
+        // Act, Assert
         act.ShouldThrow<ArgumentException>();
     }
 
@@ -270,7 +270,7 @@ public static class DevPackPlannerTests
     [InlineData("global-packages:   \n", null)]
     public static void The_listing_parser_finds_the_global_packages_line(string output, string? expected)
     {
-        // Arrange & Act
+        // Act
         var folder = DevPackPlanner.ParseGlobalPackagesListing(output);
 
         // Assert

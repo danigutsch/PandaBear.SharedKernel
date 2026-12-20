@@ -7,7 +7,7 @@ public sealed class StoredRecordNoticeTests : BunitContext
     [Fact]
     public void A_repeated_create_without_an_earlier_version_renders_nothing()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<RepeatedCreateNotice>(parameters => parameters
             .Add(component => component.Status, RepeatedCreateStatus.None)
             .Add(component => component.RecordName, "tour")
@@ -20,7 +20,7 @@ public sealed class StoredRecordNoticeTests : BunitContext
     [Fact]
     public void A_change_by_others_names_the_record_and_links_to_it_in_a_new_tab()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<RepeatedCreateNotice>(parameters => parameters
             .Add(component => component.Status, RepeatedCreateStatus.ChangedByOthers)
             .Add(component => component.RecordName, "tour")
@@ -42,7 +42,7 @@ public sealed class StoredRecordNoticeTests : BunitContext
     [Fact]
     public void A_form_that_can_save_its_changes_shows_no_link_for_an_earlier_version()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<RepeatedCreateNotice>(parameters => parameters
             .Add(component => component.Status, RepeatedCreateStatus.ChangesNotSaved)
             .Add(component => component.RecordName, "tour")
@@ -57,7 +57,7 @@ public sealed class StoredRecordNoticeTests : BunitContext
     [Fact]
     public void A_form_that_cannot_save_its_changes_links_in_this_tab_when_asked()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<RepeatedCreateNotice>(parameters => parameters
             .Add(component => component.Status, RepeatedCreateStatus.ChangesNotSaved)
             .Add(component => component.RecordName, "request")
@@ -96,7 +96,7 @@ public sealed class StoredRecordNoticeTests : BunitContext
     [Fact]
     public void A_repeated_create_notice_refuses_a_blank_record_name_and_address()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<RepeatedCreateNotice>(parameters => parameters
             .Add(component => component.Status, RepeatedCreateStatus.ChangedByOthers)
             .Add(component => component.RecordName, " ")
@@ -109,7 +109,7 @@ public sealed class StoredRecordNoticeTests : BunitContext
     [Fact]
     public void A_changed_record_notice_is_hidden_until_shown()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ChangedRecordNotice>(parameters => parameters
             .Add(component => component.Show, false)
             .Add(component => component.RecordName, "customer")
@@ -122,7 +122,7 @@ public sealed class StoredRecordNoticeTests : BunitContext
     [Fact]
     public void A_changed_record_notice_links_to_the_current_record_in_a_new_tab()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ChangedRecordNotice>(parameters => parameters
             .Add(component => component.Show, true)
             .Add(component => component.RecordName, "customer")
@@ -157,7 +157,7 @@ public sealed class StoredRecordNoticeTests : BunitContext
     [Fact]
     public void A_changed_record_notice_refuses_a_blank_address()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ChangedRecordNotice>(parameters => parameters
             .Add(component => component.Show, true)
             .Add(component => component.RecordName, "customer")

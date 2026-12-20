@@ -57,14 +57,20 @@ public static class MutationShardCoverageTests
     [InlineData("**/?b.cs", "Abc.cs", false)]
     [InlineData("Program.cs", "Program.cs", true)]
     [InlineData("Program.cs", "ProgramXcs", false)]
-    public static void The_shard_glob_helper_matches_names_by_class_range_and_wildcard(string pattern, string path, bool expected) =>
+    public static void The_shard_glob_helper_matches_names_by_class_range_and_wildcard(string pattern, string path, bool expected)
+    {
+        // Act, Assert
         StrykerGlob.IsMatch(pattern, path).ShouldBe(expected);
+    }
 
     [Theory]
     [InlineData("!**/A.cs")]
     [InlineData("**/{A,B}.cs")]
-    public static void The_shard_glob_helper_refuses_syntax_it_does_not_model(string pattern) =>
+    public static void The_shard_glob_helper_refuses_syntax_it_does_not_model(string pattern)
+    {
+        // Act, Assert
         new Func<object?>(() => StrykerGlob.IsMatch(pattern, "A.cs")).ShouldThrow<NotSupportedException>();
+    }
 
     [Fact]
     public static void The_mutation_workflow_runs_only_on_a_schedule_or_on_demand_and_never_in_a_fork()

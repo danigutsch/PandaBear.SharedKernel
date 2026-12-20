@@ -18,6 +18,7 @@ public sealed class GuestAssetFilesTests
     [InlineData(true)]
     public async Task Installs_or_reuses_a_complete_generation_and_rejects_an_extra_file_before_replacement(bool targets)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var relative = "site-config/" + new string('b', 64);
         var contents = new Dictionary<string, byte[]>(StringComparer.Ordinal) { [relative + "/scrape.yml"] = "scrape_configs: []"u8.ToArray() };
@@ -32,7 +33,10 @@ public sealed class GuestAssetFilesTests
         var native = new BoundedProcessRunner();
         var ct = TestContext.Current.CancellationToken;
 
+        // Act
         var installed = await native.Capture(command, bytes, 128, 128, ct);
+
+        // Assert
         installed.ExitCode.ShouldBe(0);
         Directory.Exists(Path.Join(root.Path, relative, "targets")).ShouldBeTrue();
         var reused = await native.Capture(command, bytes, 128, 128, ct);
@@ -49,6 +53,7 @@ public sealed class GuestAssetFilesTests
     [LinuxFact]
     public async Task Blueprint_generation_rejects_modified_and_unexpected_native_inputs()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var relative = "site-config/" + new string('a', 64);
         var assets = new ServiceAssets(new Dictionary<string, byte[]>(StringComparer.Ordinal)
@@ -60,7 +65,11 @@ public sealed class GuestAssetFilesTests
         var ct = TestContext.Current.CancellationToken;
         var command = ServiceGuest.Script(Install, [root.Path, .. assets.Arguments]);
         var frame = assets.Contents.SelectMany(value => value).ToArray();
+
+        // Act
         var installed = await native.Capture(command, frame, 128, 128, ct);
+
+        // Assert
         installed.ExitCode.ShouldBe(0);
         var reused = await native.Capture(command, frame, 128, 128, ct);
         reused.ExitCode.ShouldBe(0);
@@ -75,11 +84,14 @@ public sealed class GuestAssetFilesTests
     [LinuxFact]
     public async Task Truncated_or_substituted_frames_do_not_publish_any_part_of_a_generation()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var relative = "site-config/" + new string('d', 64);
         var assets = new ServiceAssets(new Dictionary<string, byte[]>(StringComparer.Ordinal) { [relative + "/scrape.yml"] = "reviewed"u8.ToArray() });
         var command = ServiceGuest.Script(Install, [root.Path, .. assets.Arguments]);
         var native = new BoundedProcessRunner();
+
+        // Act, Assert
         foreach (var frame in new[] { "short", "modified" })
         {
             var result = await native.Capture(command, Encoding.UTF8.GetBytes(frame), 128, 128, TestContext.Current.CancellationToken);

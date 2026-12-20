@@ -7,7 +7,7 @@ public sealed class AlbumIndexCardOptionsTests : BunitContext
     [Fact]
     public void The_card_options_reach_every_album_card()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters
             .Add(index => index.Albums, AlbumRendering.Summaries(2))
             .Add(index => index.CardStyle, CardStyle.Plain)
@@ -32,7 +32,7 @@ public sealed class AlbumIndexCardOptionsTests : BunitContext
     [Fact]
     public void The_grid_options_reach_the_grid()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters
             .Add(index => index.Albums, AlbumRendering.Summaries(1))
             .Add(index => index.MinColumnWidth, CardColumnWidth.Medium)
@@ -47,7 +47,7 @@ public sealed class AlbumIndexCardOptionsTests : BunitContext
     [Fact]
     public void Without_options_the_index_keeps_its_boxed_cards_and_default_grid()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, AlbumRendering.Summaries(1)));
 
         // Assert

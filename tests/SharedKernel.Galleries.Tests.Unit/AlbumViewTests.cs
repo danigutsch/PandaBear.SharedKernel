@@ -102,7 +102,7 @@ public sealed class AlbumViewTests
         Action noCultures = () => album.PublishedIn(Portuguese, null!);
         Action noPageSize = () => view.Page("1", 0);
 
-        // Act & Assert
+        // Act, Assert
         noCultures.ShouldThrow<ArgumentNullException>();
         noPageSize.ShouldThrow<ArgumentOutOfRangeException>();
     }

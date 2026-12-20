@@ -54,6 +54,7 @@ public sealed class CurrentTimeCodeFixTests
     [InlineData("private TimeProvider _clock = TimeProvider.System;", "", "", false, true)]
     public async Task Provider_selection_respects_members_nullability_and_static_context(string member, string local, string replacement, bool expected, bool isStatic = false)
     {
+        // Arrange
         var workspace = CodeFixWorkspace.Create($$"""
             #nullable enable
             public class Reader
@@ -67,7 +68,11 @@ public sealed class CurrentTimeCodeFixTests
             }
             """);
         var diagnostic = await workspace.CreateDocumentDiagnostic("SKSTYLE014", "DateTimeOffset.UtcNow");
+
+        // Act
         var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+
+        // Assert
         actions.Count.ShouldBe(expected ? 1 : 0);
         if (expected)
         {

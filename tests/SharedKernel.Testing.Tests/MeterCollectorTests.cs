@@ -125,7 +125,7 @@ public sealed class MeterCollectorTests
         using var collector = new MeterCollector();
         Func<object> last = () => collector.Last("none");
 
-        // Act & Assert
+        // Act, Assert
         last.ShouldThrow<InvalidOperationException>();
     }
 
@@ -139,7 +139,7 @@ public sealed class MeterCollectorTests
         collector.ThrowOnMeasurement = true;
         Action record = () => counter.Add(1);
 
-        // Act & Assert
+        // Act, Assert
         record.ShouldThrow<InvalidOperationException>().Message.ShouldBe(MeterCollector.ListenerFailureMessage);
     }
 
@@ -150,7 +150,7 @@ public sealed class MeterCollectorTests
         Func<object> attach = () => MeterCollector.Attach(null!);
         Func<object> listen = () => MeterCollector.Listen(" ");
 
-        // Act & Assert
+        // Act, Assert
         attach.ShouldThrow<ArgumentNullException>();
         listen.ShouldThrow<ArgumentException>();
     }

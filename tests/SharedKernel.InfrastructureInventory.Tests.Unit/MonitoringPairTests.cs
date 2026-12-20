@@ -26,6 +26,7 @@ public sealed class MonitoringPairTests
     [InlineData("duplicate-pair", false)]
     public void Validates_monitoring_pair_declarations(string scenario, bool valid)
     {
+        // Arrange
         var status = scenario switch
         {
             "relative" => new Uri("/status", UriKind.Relative),
@@ -51,6 +52,7 @@ public sealed class MonitoringPairTests
         };
         var inventory = new Inventory([], [], []) { MonitoringPairs = scenario == "duplicate-pair" ? [pair, pair] : [pair] };
 
+        // Act, Assert
         InventoryValidator.Validate(inventory).IsSuccess.ShouldBe(valid);
     }
 }

@@ -15,7 +15,7 @@ public sealed class RecoveryErrorBoundaryTests : BunitContext
     [Fact]
     public void Faulting_child_is_reported_and_replaced_by_fixed_recovery_copy_only()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<RecoveryErrorBoundary>(parameters => parameters
             .Add(component => component.RecoveryMessage, "Something went wrong. Reload the page.")
             .Add(component => component.OperationName, "app.root")
@@ -34,7 +34,7 @@ public sealed class RecoveryErrorBoundaryTests : BunitContext
     [Fact]
     public void Healthy_child_is_rendered_without_a_report()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<RecoveryErrorBoundary>(parameters => parameters
             .Add(component => component.RecoveryMessage, "Something went wrong.")
             .Add(component => component.ChildContent, ThrowingFragment(() => false)));
@@ -65,7 +65,7 @@ public sealed class RecoveryErrorBoundaryTests : BunitContext
     [Fact]
     public void Without_a_recover_label_no_button_is_rendered()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<RecoveryErrorBoundary>(parameters => parameters
             .Add(component => component.RecoveryMessage, "Something went wrong.")
             .Add(component => component.ChildContent, ThrowingFragment(() => true)));
@@ -77,7 +77,7 @@ public sealed class RecoveryErrorBoundaryTests : BunitContext
     [Fact]
     public void Focus_moves_to_the_alert_after_a_fault()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<RecoveryErrorBoundary>(parameters => parameters
             .Add(component => component.RecoveryMessage, "Something went wrong.")
             .Add(component => component.ChildContent, ThrowingFragment(() => true)));

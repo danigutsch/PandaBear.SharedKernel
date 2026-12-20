@@ -9,7 +9,7 @@ public sealed class ValidationTests
         // Arrange
         var construct = () => new ConvergenceRun(null!);
 
-        // Act and Assert
+        // Act, Assert
         construct.ShouldThrow<ArgumentNullException>();
     }
 
@@ -19,7 +19,7 @@ public sealed class ValidationTests
         // Arrange
         var construct = () => new ConvergenceRun([null!]);
 
-        // Act and Assert
+        // Act, Assert
         construct.ShouldThrow<ArgumentException>();
     }
 
@@ -30,7 +30,7 @@ public sealed class ValidationTests
         var blank = new BlankNamedStep();
         var construct = () => new ConvergenceRun([blank]);
 
-        // Act and Assert
+        // Act, Assert
         construct.ShouldThrow<ArgumentException>();
     }
 
@@ -69,7 +69,7 @@ public sealed class ValidationTests
         var blank = () => ConvergenceStep.From(" ", _ => Task.FromResult(StepObservation.Satisfied()));
         var missing = () => ConvergenceStep.From("files", null!);
 
-        // Act and Assert
+        // Act, Assert
         blank.ShouldThrow<ArgumentException>();
         missing.ShouldThrow<ArgumentNullException>();
     }
@@ -80,7 +80,7 @@ public sealed class ValidationTests
         // Arrange
         var blank = () => StepObservation.Blocked(" ");
 
-        // Act and Assert
+        // Act, Assert
         blank.ShouldThrow<ArgumentException>();
     }
 
@@ -91,7 +91,7 @@ public sealed class ValidationTests
         var nullElement = () => StepObservation.Changes([null!]);
         var nullList = () => StepObservation.Changes(null!);
 
-        // Act and Assert
+        // Act, Assert
         nullElement.ShouldThrow<ArgumentException>();
         nullList.ShouldThrow<ArgumentNullException>();
     }
@@ -121,7 +121,7 @@ public sealed class ValidationTests
         source.Clear();
         var mutate = () => ((IList<PlannedChange>)observation.PlannedChanges)[0] = ConvergenceSamples.Change("write b", () => { });
 
-        // Act and Assert
+        // Act, Assert
         observation.PlannedChanges.Count.ShouldBe(1);
         mutate.ShouldThrow<NotSupportedException>();
     }
@@ -136,7 +136,7 @@ public sealed class ValidationTests
         var clearSteps = () => ((IList<StepReport>)report.Steps).Clear();
         var clearExecutions = () => ((IList<ChangeExecution>)report.Steps[0].Executions).Clear();
 
-        // Act and Assert
+        // Act, Assert
         clearSteps.ShouldThrow<NotSupportedException>();
         clearExecutions.ShouldThrow<NotSupportedException>();
     }

@@ -116,7 +116,7 @@ public sealed class ProcessSopsToolSetValueTests
             async () => await tool.SetValue(document, SopsFormat.Yaml, Identity, null!, "x"u8.ToArray(), token),
         };
 
-        // Act and Assert
+        // Act, Assert
         foreach (var call in calls)
         {
             await call.ShouldThrow<ArgumentNullException>();

@@ -7,8 +7,10 @@ public sealed class ProgramTests
     [Fact]
     public async Task The_public_command_parser_accepts_the_version_request()
     {
+        // Act
         int status = await Program.Main(["--version"]);
 
+        // Assert
         status.ShouldBe(0);
     }
 
@@ -17,8 +19,10 @@ public sealed class ProgramTests
     [InlineData(false)]
     public async Task The_private_switch_requires_exact_arity_and_a_trusted_buffer_location(bool includeBuffer)
     {
+        // Act
         int status = await Program.Main(includeBuffer ? [BufferEditor.Switch, "relative-buffer"] : [BufferEditor.Switch]);
 
+        // Assert
         status.ShouldNotBe(0);
     }
 }

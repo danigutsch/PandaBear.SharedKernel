@@ -11,7 +11,7 @@ public sealed class UploadStatusTests : BunitContext
     [Fact]
     public void Labelled_region_and_empty_status_exist_before_the_first_state_change()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderStatus(new UploadOperationState());
 
         // Assert
@@ -385,7 +385,7 @@ public sealed class UploadStatusTests : BunitContext
     [Fact]
     public void Missing_state_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () =>
         {
             Render<UploadStatus>(parameters => parameters

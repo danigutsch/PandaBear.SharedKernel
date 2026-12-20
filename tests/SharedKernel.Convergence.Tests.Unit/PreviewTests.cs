@@ -121,7 +121,7 @@ public sealed class PreviewTests
         var blank = () => new PlannedChange(" ", ChangePrivilege.Unprivileged, _ => Task.FromResult(Result.Ok()));
         var missing = () => new PlannedChange("write", ChangePrivilege.Unprivileged, null!);
 
-        // Act and Assert
+        // Act, Assert
         blank.ShouldThrow<ArgumentException>();
         missing.ShouldThrow<ArgumentNullException>();
     }
@@ -132,7 +132,7 @@ public sealed class PreviewTests
         // Arrange
         var undefined = () => new PlannedChange("write", (ChangePrivilege)99, _ => Task.FromResult(Result.Ok()));
 
-        // Act and Assert
+        // Act, Assert
         undefined.ShouldThrow<ArgumentOutOfRangeException>();
     }
 
@@ -142,7 +142,7 @@ public sealed class PreviewTests
         // Arrange
         var empty = () => StepObservation.Changes([]);
 
-        // Act and Assert
+        // Act, Assert
         empty.ShouldThrow<ArgumentException>();
     }
 }

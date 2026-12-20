@@ -18,6 +18,7 @@ public sealed class IdentityCommandTests
     [InlineData("verified", 0)]
     public async Task Verifies_only_after_the_site_and_recipient_policy_agree(string scenario, int exit)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var site = Path.Join(root.Path, "site.yaml");
         var samples = Path.Join(AppContext.BaseDirectory, "Sites");
@@ -63,8 +64,10 @@ public sealed class IdentityCommandTests
         using var error = new InvariantStringWriter();
         var parsed = new RootCommand { command }.Parse(["identity", "verify", "--site", site, "--service", scenario == "unknown" ? "missing" : "identity", "--age-identity", "private.age"]);
 
+        // Act
         var result = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
+        // Assert
         result.ShouldBe(exit);
         var report = error.ToString() + output;
         report.ShouldNotContain("operator-proof", StringComparison.Ordinal);

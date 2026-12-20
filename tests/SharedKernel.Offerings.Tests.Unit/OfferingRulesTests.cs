@@ -85,7 +85,7 @@ public sealed class OfferingRulesTests
     [Fact]
     public void Field_paths_name_list_positions_metric_kinds_in_camel_case_and_translation_cultures()
     {
-        // Act & Assert
+        // Act, Assert
         OfferingFields.PriceKind(2).ShouldBe("prices[2].kind");
         OfferingFields.PriceAmount(0).ShouldBe("prices[0].amount");
         OfferingFields.Metric(TourMetric.ElevationGain).ShouldBe("metrics.elevationGain");

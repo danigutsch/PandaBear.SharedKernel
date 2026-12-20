@@ -11,6 +11,7 @@ public sealed class CreationRuleBrowserEditorTests
     [Fact]
     public async Task Existing_policy_larger_than_one_mebibyte_is_refused_before_display()
     {
+        // Arrange
         using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
         string path = Path.Join(root.Path, SecretsConfigurationFile.RelativePath);
         const int excessive = 1024 * 1024 + 1;
@@ -19,9 +20,11 @@ public sealed class CreationRuleBrowserEditorTests
             stream.SetLength(excessive);
         }
 
+        // Act
         var result = await Engine(root.Path).EditCreationRules(
             static _ => throw new InvalidOperationException("The oversized policy was displayed."), TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldContain("size", StringComparison.OrdinalIgnoreCase);
         new FileInfo(path).Length.ShouldBe(excessive);
@@ -33,14 +36,17 @@ public sealed class CreationRuleBrowserEditorTests
     [InlineData('\ud800', 1)]
     public async Task Invalid_utf8_or_excessive_policy_edits_leave_the_original_bytes(char character, int count)
     {
+        // Arrange
         var config = TestRecipients.Config(1, TestRecipients.First);
         using var root = CreateRepository(config);
         var token = TestContext.Current.CancellationToken;
         string path = Path.Join(root.Path, SecretsConfigurationFile.RelativePath);
         var before = await File.ReadAllBytesAsync(path, token);
 
+        // Act
         var result = await Engine(root.Path).EditCreationRules(_ => new string(character, count), token);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         var after = await File.ReadAllBytesAsync(path, token);
         after.ShouldBe(before);
@@ -49,6 +55,7 @@ public sealed class CreationRuleBrowserEditorTests
     [Fact]
     public async Task Cancel_invalid_rules_concurrent_change_and_retry_preserve_the_reviewed_file()
     {
+        // Arrange
         string original = TestRecipients.Config(1, TestRecipients.First);
         var candidate = JsonNode.Parse(TestRecipients.Config(2, TestRecipients.First, TestRecipients.Second))!.AsObject();
         candidate["creationRules"]!.AsArray().Add(JsonNode.Parse(original)!["creationRules"]![0]!.DeepClone());
@@ -68,7 +75,10 @@ public sealed class CreationRuleBrowserEditorTests
         await File.WriteAllTextAsync(policy, original, bom, token);
         var originalBytes = await File.ReadAllBytesAsync(policy, token);
 
+        // Act
         var cancel = await CreationRuleBrowserEditor.Run(repository, (_, text) => { text.ShouldBe(original); return null; }, errors, token);
+
+        // Assert
         cancel.ShouldBe(0);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
         var interrupted = async () => await CreationRuleBrowserEditor.Run(repository, (_, _) =>
@@ -106,6 +116,7 @@ public sealed class CreationRuleBrowserEditorTests
     [Fact]
     public async Task Missing_or_malformed_policy_is_refused_before_display()
     {
+        // Arrange
         using var root = CreateRepository(null);
         using var errors = new InvariantStringWriter();
         var repository = new SecretsRepository(root.Path, new SecretsPrograms
@@ -116,7 +127,11 @@ public sealed class CreationRuleBrowserEditorTests
             Sops = static () => throw new NotSupportedException(),
         });
         var token = TestContext.Current.CancellationToken;
+
+        // Act
         var missing = await CreationRuleBrowserEditor.Run(repository, static (_, _) => throw new NotSupportedException(), errors, token);
+
+        // Assert
         missing.ShouldBe(2);
         WriteFile(root.Path, SecretsConfigurationFile.RelativePath, "{\"unrecognized\":\"synthetic marker\"}");
         var invalid = await CreationRuleBrowserEditor.Run(repository, static (_, _) => throw new NotSupportedException(), errors, token);

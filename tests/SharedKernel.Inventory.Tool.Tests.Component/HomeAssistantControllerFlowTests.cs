@@ -11,6 +11,7 @@ public sealed class HomeAssistantControllerFlowTests
     [InlineData(false)]
     public async Task Resumes_the_observed_steps_and_requires_a_fresh_owner_readback(bool create)
     {
+        // Arrange
         using var f = new HomeAssistantOnboardingFixture();
         if (create)
         {
@@ -34,7 +35,10 @@ public sealed class HomeAssistantControllerFlowTests
         f.Reply("");
         f.Reply("");
 
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         f.Sessions.ShouldBe([("access-initial", false), ("access-initial", true), ("access-readback", false)]);
         var http = f.Http.Requests;
@@ -61,6 +65,7 @@ public sealed class HomeAssistantControllerFlowTests
     [InlineData("verify", false, 1)]
     public async Task Read_modes_report_only_drift_and_never_request_a_configuration_write(string mode, bool newOwner, int expected)
     {
+        // Arrange
         using var f = new HomeAssistantOnboardingFixture();
         if (newOwner)
         { f.Steps("user", "integration"); }
@@ -71,7 +76,11 @@ public sealed class HomeAssistantControllerFlowTests
             f.Reply(HomeAssistantOnboardingFixture.Desired.Replace("35,", "34,", StringComparison.Ordinal));
             f.Reply("");
         }
+
+        // Act
         var result = await f.Run(mode);
+
+        // Assert
         result.ExitCode.ShouldBe(expected);
         result.Output.ShouldContain(newOwner ? "user" : "elevation", StringComparison.Ordinal);
         f.Sessions.Any(s => s.Update).ShouldBeFalse();
@@ -83,13 +92,18 @@ public sealed class HomeAssistantControllerFlowTests
     [InlineData(true, false, 2)]
     public async Task A_missing_onboarding_route_after_restart_requires_the_owner_and_the_loaded_component(bool loaded, bool owner, int expected)
     {
+        // Arrange
         using var f = new HomeAssistantOnboardingFixture();
         f.Reply("private", HttpStatusCode.NotFound);
         f.Login("one");
         if (owner)
         { f.Reply(loaded ? HomeAssistantOnboardingFixture.Desired : HomeAssistantOnboardingFixture.Desired.Replace("onboarding", "api", StringComparison.Ordinal)); }
         f.Reply("");
+
+        // Act
         var result = await f.Run("verify", owner: owner);
+
+        // Assert
         result.ExitCode.ShouldBe(expected);
         f.Http.Requests[^1].Body.ShouldBe("action=revoke&token=refresh-one");
     }
@@ -97,6 +111,7 @@ public sealed class HomeAssistantControllerFlowTests
     [Fact]
     public async Task Independent_readback_must_detect_an_acknowledged_but_ineffective_update()
     {
+        // Arrange
         using var f = new HomeAssistantOnboardingFixture();
         f.Steps();
         f.Login("one");
@@ -106,7 +121,11 @@ public sealed class HomeAssistantControllerFlowTests
         f.Reply("{}");
         f.Reply("");
         f.Reply("");
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         f.Sessions.ShouldContain(("access-one", true));
     }
@@ -117,11 +136,14 @@ public sealed class HomeAssistantControllerFlowTests
     [InlineData("""{"flow_id":"123abc"}""", """{"type":"form","errors":{"base":"invalid_auth"}}""")]
     public async Task A_refused_or_malformed_login_flow_ends_before_any_owner_session(string start, string? result)
     {
+        // Arrange
         using var f = new HomeAssistantOnboardingFixture();
         f.Steps();
         f.Reply(start);
         if (result is not null)
         { f.Reply(result); }
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Sessions.ShouldBeEmpty();
         f.Http.Requests.Count.ShouldBe(result is null ? 2 : 3);
@@ -131,12 +153,17 @@ public sealed class HomeAssistantControllerFlowTests
     [Fact]
     public async Task A_grant_that_the_appliance_declines_to_revoke_fails_an_otherwise_clean_run()
     {
+        // Arrange
         using var f = new HomeAssistantOnboardingFixture();
         f.Steps();
         f.Login("one");
         f.Reply(HomeAssistantOnboardingFixture.Desired);
         f.Reply("private", HttpStatusCode.InternalServerError);
+
+        // Act
         var result = await f.Run("verify");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         f.Http.Requests[^1].Body.ShouldBe("action=revoke&token=refresh-one");
@@ -151,8 +178,11 @@ public sealed class HomeAssistantControllerFlowTests
     [InlineData("{}")]
     public async Task Incomplete_or_ambiguous_evidence_stops_before_owner_creation(string upstream)
     {
+        // Arrange
         using var f = new HomeAssistantOnboardingFixture();
         f.Reply(upstream);
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Http.Requests.Count.ShouldBe(1);
     }

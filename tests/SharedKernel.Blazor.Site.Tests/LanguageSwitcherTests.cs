@@ -15,7 +15,7 @@ public sealed class LanguageSwitcherTests : BunitContext
     [Fact]
     public void Switcher_is_a_labelled_navigation_with_one_link_per_language_carrying_the_canonical_hreflang_and_lang()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<LanguageSwitcher>(parameters => parameters
             .Add(component => component.Label, "Language")
             .Add(component => component.Languages, Languages));
@@ -34,7 +34,7 @@ public sealed class LanguageSwitcherTests : BunitContext
     [Fact]
     public void Only_the_current_language_is_marked()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<LanguageSwitcher>(parameters => parameters
             .Add(component => component.Label, "Language")
             .Add(component => component.Languages, Languages));
@@ -49,7 +49,7 @@ public sealed class LanguageSwitcherTests : BunitContext
     [Fact]
     public void A_missing_culture_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<LanguageSwitcher>(parameters => parameters
             .Add(component => component.Label, "Language")
             .Add(component => component.Languages, [new LanguageLink(null!, "x", Link("/en"))]));
@@ -61,7 +61,7 @@ public sealed class LanguageSwitcherTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_navigation()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<LanguageSwitcher>(parameters => parameters
             .Add(component => component.Label, "Language")
             .Add(component => component.Languages, Languages)

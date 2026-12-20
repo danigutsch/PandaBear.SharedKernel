@@ -39,12 +39,15 @@ public sealed class TemplateMessageTests
     [MemberData(nameof(Refusals))]
     public async Task Each_wrong_template_is_refused_with_its_own_message(string name, string declaration, string message)
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", Rows);
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, declaration);
 
+        // Act
         var refusal = await expand.ShouldThrow<FormatException>();
 
+        // Assert
         refusal.Message.ShouldStartWith(message, StringComparison.Ordinal);
         name.ShouldNotBeEmpty();
     }
@@ -52,10 +55,14 @@ public sealed class TemplateMessageTests
     [Fact]
     public async Task A_template_that_expands_beyond_the_size_limit_is_refused()
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", "rows:\n" + string.Concat(Enumerable.Range(0, 2500).Select(static i => $"  - {{id: r{i}, big: {new string('x', 300)}}}\n")));
+
+        // Act
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: {a: \"{big}\", b: \"{big}\"}\n");
 
+        // Assert
         (await expand.ShouldThrow<FormatException>()).Message.ShouldBe("The expanded declaration is too large.");
     }
 
@@ -64,10 +71,14 @@ public sealed class TemplateMessageTests
     [InlineData(10_001, false)]
     public async Task A_source_has_at_most_ten_thousand_rows(int rows, bool allowed)
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", "rows:\n" + string.Concat(Enumerable.Range(0, rows).Select(static i => $"  - {{id: r{i}}}\n")));
+
+        // Act
         Func<Task<string>> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    where: {id: r0}\n    as: \"{id}\"\n");
 
+        // Assert
         if (allowed)
         {
             var json = await expand();
@@ -96,11 +107,14 @@ public sealed class TemplateMessageTests
     [InlineData("12345678901234567890123456789012.5", "\"12345678901234567890123456789012.5\"")]
     public async Task A_plain_scalar_keeps_its_type_and_a_lookalike_stays_text(string spelled, string written)
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", $"rows:\n  - {{id: r, v: {spelled}}}\n");
 
+        // Act
         var json = await TemplateRun.Expand(store, People, "values:\n  each:\n    from: {file: rows.yaml#rows}\n    as: {v: \"{v}\"}\n");
 
+        // Assert
         json.ShouldBe("{\"values\": [{\"v\": " + written + "}]}");
     }
 
@@ -114,11 +128,14 @@ public sealed class TemplateMessageTests
     [InlineData("\"{id|upper}\"", "\"R\"")]
     public async Task Placeholders_are_one_value_when_they_are_the_whole_text_and_text_otherwise(string text, string written)
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", Rows);
 
+        // Act
         var json = await TemplateRun.Expand(store, People, "values:\n  each:\n    from: {file: rows.yaml#rows}\n    as: " + text + "\n");
 
+        // Assert
         json.ShouldBe("{\"values\": [" + written + "]}");
     }
 
@@ -138,22 +155,28 @@ public sealed class TemplateMessageTests
     [InlineData("{\"{id}\": r}", "[\"r\"]")]
     public async Task Matchers_judge_strings_lists_numbers_and_missing_fields(string where, string expected)
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", "rows:\n  - {id: r, s: abc, e: '', l: [p, q], el: [], z: 0, f: false, n: ~}\n");
 
+        // Act
         var json = await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    where: " + where + "\n    as: \"{id}\"\n");
 
+        // Assert
         json.ShouldBe("{\"names\": " + expected + "}");
     }
 
     [Fact]
     public async Task A_template_inside_a_list_item_is_expanded()
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", Rows);
 
+        // Act
         var json = await TemplateRun.Expand(store, People, "servers:\n  - name: a\n    members:\n      each:\n        from: {file: rows.yaml#rows}\n        as: \"{id}\"\n  - name: b\n");
 
+        // Assert
         json.ShouldBe("{\"servers\": [{\"name\": \"a\", \"members\": [\"r\"]}, {\"name\": \"b\"}]}");
     }
 
@@ -162,10 +185,14 @@ public sealed class TemplateMessageTests
     [InlineData(4097, false)]
     public async Task A_template_text_is_at_most_4096_characters(int length, bool allowed)
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", Rows);
+
+        // Act
         Func<Task<string>> expand = async () => await TemplateRun.Expand(store, People, "values:\n  each:\n    from: {file: rows.yaml#rows}\n    as: \"{id}" + new string('x', length - 1) + "\"\n");
 
+        // Assert
         if (allowed)
         {
             var json = await expand();
@@ -180,10 +207,14 @@ public sealed class TemplateMessageTests
     [Fact]
     public async Task A_source_with_one_row_that_is_not_a_mapping_is_refused()
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", "rows:\n  - {id: r}\n  - plain\n");
+
+        // Act
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: \"{id}\"\n");
 
+        // Assert
         (await expand.ShouldThrow<FormatException>()).Message.ShouldStartWith("A source must name a list of at most 10000 mappings.", StringComparison.Ordinal);
     }
 }

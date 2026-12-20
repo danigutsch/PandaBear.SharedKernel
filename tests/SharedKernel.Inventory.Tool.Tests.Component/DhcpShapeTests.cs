@@ -16,12 +16,15 @@ public sealed class DhcpShapeTests
     [InlineData("allowOnlyReservedLeases")]
     public async Task A_scope_detail_without_a_required_field_fails_without_a_verdict(string field)
     {
+        // Arrange
         using var fixture = new DhcpFixture();
         fixture.Server.Converge();
         fixture.Server.Patches[field] = null;
 
+        // Act
         var result = await fixture.Run("verify");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Report.ShouldBeNull();
     }
@@ -33,12 +36,15 @@ public sealed class DhcpShapeTests
     [InlineData("domainName", """5""")]
     public async Task A_scope_detail_with_a_field_of_the_wrong_shape_fails_without_a_verdict(string field, string value)
     {
+        // Arrange
         using var fixture = new DhcpFixture();
         fixture.Server.Converge();
         fixture.Server.Patches[field] = JsonNode.Parse(value);
 
+        // Act
         var result = await fixture.Run("verify");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Report.ShouldBeNull();
     }
@@ -48,12 +54,15 @@ public sealed class DhcpShapeTests
     [InlineData("domainName", "domainName")]
     public async Task A_scope_detail_that_omits_an_optional_field_reports_it_as_a_difference(string field, string reported)
     {
+        // Arrange
         using var fixture = new DhcpFixture();
         fixture.Server.Converge();
         fixture.Server.Patches[field] = null;
 
+        // Act
         var result = await fixture.Run("verify");
 
+        // Assert
         result.Exit.ShouldBe(1);
         result.Report!.DifferenceFields("scope_differences").ShouldBe([reported]);
     }
@@ -61,24 +70,31 @@ public sealed class DhcpShapeTests
     [Fact]
     public async Task A_scope_detail_without_a_reservation_list_has_no_reservations()
     {
+        // Arrange
         using var fixture = new DhcpFixture();
         fixture.Server.Converge();
         fixture.Server.Patches["reservedLeases"] = null;
 
+        // Act
         var result = await fixture.Run("plan");
 
+        // Assert
         result.Report!.ActionList("planned_actions").ShouldBe(["add_reservation:00:11:22:33:44:56", "add_reservation:00:11:22:33:44:58"]);
     }
 
     [Fact]
     public async Task Optional_fields_default_and_may_be_set_explicitly()
     {
+        // Arrange
         using var fixture = new DhcpFixture();
         var minimal = DhcpFixture.Declaration[..DhcpFixture.Declaration.IndexOf("  leaseTimeDays", StringComparison.Ordinal)];
 
         var defaults = await fixture.Run("apply", minimal);
+
+        // Act
         var set = fixture.Server.Requests.Where(request => request.Path == "dhcp/scopes/set").ShouldHaveSingleItem();
 
+        // Assert
         defaults.Exit.ShouldBe(0, defaults.Error);
         set.Form["leaseTimeDays"].ShouldBe("1");
         set.Form["dnsUpdates"].ShouldBe("false");
@@ -101,8 +117,13 @@ public sealed class DhcpShapeTests
     [InlineData("""{mac: "00:11:22:33:44:56", ip: 192.0.2.10, hostName: printer, comments: office}""", """{mac: "00:11:22:33:44:56", ip: "fe80::1"}""", "ipv6 reservation")]
     public async Task Further_unusable_values_are_refused(string original, string replacement, string reason)
     {
+        // Arrange
         using var fixture = new DhcpFixture();
+
+        // Act
         var declaration = DhcpFixture.Declaration.Replace(original, replacement, StringComparison.Ordinal);
+
+        // Assert
         declaration.ShouldNotBe(DhcpFixture.Declaration, reason);
 
         var result = await fixture.Run("summary", declaration);
@@ -113,11 +134,14 @@ public sealed class DhcpShapeTests
     [Fact]
     public async Task An_overlong_host_name_or_comment_is_refused()
     {
+        // Arrange
         using var fixture = new DhcpFixture();
         var declaration = DhcpFixture.Declaration.Replace("hostName: printer", "hostName: " + new string('h', 256), StringComparison.Ordinal);
 
+        // Act
         var result = await fixture.Run("summary", declaration);
 
+        // Assert
         result.Exit.ShouldBe(2);
     }
 }

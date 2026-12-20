@@ -67,7 +67,7 @@ public sealed class InMemoryIdempotencyStoreTests
     [Fact]
     public async Task Complete_without_a_start_stores_an_entry_started_at_the_completion_time()
     {
-        // Arrange & Act
+        // Act
         await store.StageCompletion(Operation, Now, resultFingerprint: null, ct);
 
         // Assert
@@ -223,7 +223,7 @@ public sealed class InMemoryIdempotencyStoreTests
     [Fact]
     public void Hooks_reject_undefined_arguments()
     {
-        // Arrange & Act
+        // Act
         Action undefinedOperation = () => store.CancelNext((IdempotencyStoreOperation)99);
         Action undefinedState = () => store.ConflictNext((IdempotencyEntryState)99);
         Action nullException = () => store.FailNext(IdempotencyStoreOperation.Get, null!);

@@ -6,11 +6,16 @@ public sealed class PaperlessArtifactTests
     [Fact]
     public async Task Maps_the_three_pinned_roles_with_reordered_mounts_and_no_OIDC_registration()
     {
+        // Arrange
         var (site, native) = await PaperlessArtifactFixture.Load(TestContext.Current.CancellationToken);
         var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
         var updated = archive with { Settings = archive.Settings with { OidcProviders = null, OcrLanguages = ["eng", "por"] } };
         var web = native["services"]!["archive"]!;
+
+        // Act
         var environment = web["environment"]!.AsObject();
+
+        // Assert
         environment.Remove("PAPERLESS_APPS").ShouldBeTrue();
         environment.Remove("PAPERLESS_SOCIALACCOUNT_PROVIDERS").ShouldBeTrue();
         environment["PAPERLESS_OCR_LANGUAGE"] = "eng+por";
@@ -63,12 +68,15 @@ public sealed class PaperlessArtifactTests
     [InlineData("services/archive/privileged", "true")]
     public async Task Refuses_changed_native_policy(string path, string? json)
     {
+        // Arrange
         var (site, native) = await PaperlessArtifactFixture.Load(TestContext.Current.CancellationToken);
         ArgumentNullException.ThrowIfNull(path);
         ComposeArtifactMutation.Change(native, path, json);
 
+        // Act
         var approved = InventoryComposeInspector.Images(site, "lab-grove", native.ToJsonString());
 
+        // Assert
         approved.IsFailure.ShouldBeTrue();
     }
 }

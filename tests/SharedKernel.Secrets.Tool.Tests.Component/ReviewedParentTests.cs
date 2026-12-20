@@ -9,6 +9,7 @@ public sealed class ReviewedParentTests
     [Fact]
     public async Task An_existing_recovery_file_is_preserved_and_a_fresh_edit_can_retry()
     {
+        // Arrange
         string original = TestRecipients.Config(1, TestRecipients.First);
         using var root = CreateRepository(original);
         string policy = Path.Join(root.Path, SecretsConfigurationFile.RelativePath);
@@ -22,7 +23,10 @@ public sealed class ReviewedParentTests
             File.SetUnixFileMode(policy, mode);
         }
 
+        // Act
         var first = await repository.EditCreationRules(text => text + "\n", token);
+
+        // Assert
         first.IsFailure.ShouldBeTrue();
         string recovery = await File.ReadAllTextAsync(retained, token);
         recovery.ShouldBe("previous edit");
@@ -45,6 +49,7 @@ public sealed class ReviewedParentTests
     [Fact]
     public async Task The_reviewed_parent_cannot_be_substituted_during_an_edit()
     {
+        // Arrange
         string original = TestRecipients.Config(1, TestRecipients.First);
         using var root = CreateRepository(original);
         string name = Path.GetFileName(SecretsConfigurationFile.RelativePath);
@@ -52,6 +57,7 @@ public sealed class ReviewedParentTests
         string prior = Path.Join(root.Path, "previous-config");
         var token = TestContext.Current.CancellationToken;
 
+        // Act
         var result = await MetadataRepository(root.Path).EditCreationRules(current =>
         {
             if (OperatingSystem.IsWindows())
@@ -67,6 +73,7 @@ public sealed class ReviewedParentTests
             return current + "\n";
         }, token);
 
+        // Assert
         if (OperatingSystem.IsWindows())
         {
             result.IsSuccess.ShouldBeTrue();

@@ -7,7 +7,7 @@ public sealed class SplitTests : BunitContext
     [Fact]
     public void A_split_is_a_plain_division_of_the_text_then_the_media()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Split>(parameters => parameters
             .AddChildContent("<p id=\"tagline\">Travel with feeling.</p>")
             .Add(component => component.Media, "<img id=\"photo\" src=\"/p.jpg\" alt=\"\">"));
@@ -27,7 +27,7 @@ public sealed class SplitTests : BunitContext
     [Fact]
     public void The_media_is_on_the_end_side_by_default()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Split>(parameters => parameters
             .AddChildContent("<p>Text</p>")
             .Add(component => component.Media, "<img src=\"/p.jpg\" alt=\"\">"));
@@ -41,7 +41,7 @@ public sealed class SplitTests : BunitContext
     [InlineData(SplitMediaSide.Start, "site-split site-split--media-start")]
     public void The_media_side_sets_a_class_and_keeps_the_text_first_in_reading_order(SplitMediaSide side, string classes)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Split>(parameters => parameters
             .Add(component => component.MediaSide, side)
             .AddChildContent("<p id=\"tagline\">Day 1</p>")
@@ -58,7 +58,7 @@ public sealed class SplitTests : BunitContext
     [Fact]
     public void An_undefined_media_side_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Split>(parameters => parameters
             .Add(component => component.MediaSide, (SplitMediaSide)7)
             .AddChildContent("<p>Text</p>")
@@ -71,7 +71,7 @@ public sealed class SplitTests : BunitContext
     [Fact]
     public void A_split_without_media_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Split>(parameters => parameters.AddChildContent("<p>Text</p>"));
 
         // Assert
@@ -81,7 +81,7 @@ public sealed class SplitTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_split()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Split>(parameters => parameters
             .Add(component => component.Media, "<img src=\"/p.jpg\" alt=\"\">")
             .Add(component => component.Class, "extra")
@@ -97,7 +97,7 @@ public sealed class SplitTests : BunitContext
     [Fact]
     public void The_extra_class_follows_the_media_side_class()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Split>(parameters => parameters
             .Add(component => component.MediaSide, SplitMediaSide.Start)
             .Add(component => component.Media, "<img src=\"/p.jpg\" alt=\"\">")
@@ -115,7 +115,7 @@ public sealed class SplitTests : BunitContext
     [InlineData(SplitMediaSide.Start, SiteAlignment.Center, "site-split site-split--media-start site-split--align-center")]
     public void The_columns_start_at_the_top_unless_centred(SplitMediaSide side, SiteAlignment alignment, string classes)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Split>(parameters => parameters
             .Add(component => component.MediaSide, side)
             .Add(component => component.Alignment, alignment)
@@ -129,7 +129,7 @@ public sealed class SplitTests : BunitContext
     [Fact]
     public void An_undefined_alignment_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Split>(parameters => parameters
             .Add(component => component.Alignment, (SiteAlignment)7)
             .AddChildContent("<p>Text</p>")

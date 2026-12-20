@@ -10,6 +10,7 @@ public sealed class AgeBrowserEditorTests
     [RealAgeFact]
     public async Task A_reviewed_file_replaced_with_a_directory_is_preserved_and_save_can_be_retried()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         var setup = await NativeAgeSample.Create(root.Path, "before"u8.ToArray());
@@ -19,8 +20,10 @@ public sealed class AgeBrowserEditorTests
         File.Move(file, parked);
         Directory.CreateDirectory(file);
 
+        // Act
         var refused = await viewed.Save("edited"u8.ToArray(), setup.Recipients, token);
 
+        // Assert
         refused.IsFailure.ShouldBeTrue();
         Directory.Exists(file).ShouldBeTrue();
         using (var before = (await setup.Repository.OpenAgeDocument("parked.age", setup.Key, token)).Value)
@@ -38,6 +41,7 @@ public sealed class AgeBrowserEditorTests
     [Fact]
     public void The_output_audience_starts_empty_and_requires_distinct_public_recipients()
     {
+        // Act, Assert
         AgeRecipientsDialog.Parse(string.Empty).IsFailure.ShouldBeTrue();
         AgeRecipientsDialog.Parse($"{TestRecipients.First}, {TestRecipients.First}").IsFailure.ShouldBeTrue();
         AgeRecipientsDialog.Parse($"{TestRecipients.First},").IsFailure.ShouldBeTrue();
@@ -49,6 +53,7 @@ public sealed class AgeBrowserEditorTests
     [InlineData(false)]
     public async Task Undisplayable_encrypted_bytes_and_unreviewed_replacements_preserve_the_original(bool invalidUtf8)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         using var errors = new InvariantStringWriter();
         var token = TestContext.Current.CancellationToken;
@@ -60,8 +65,11 @@ public sealed class AgeBrowserEditorTests
         int refused = await AgeBrowserEditor.Run(setup.Repository, file, setup.Key, (_, reveal) => reveal(), static () => throw new NotSupportedException(), errors, token);
         int unreviewed = await AgeBrowserEditor.Run(setup.Repository, file, setup.Key, (_, _) => "never revealed", static () => throw new NotSupportedException(), errors, token);
         using var session = (await setup.Repository.OpenAgeDocument(file, setup.Key, token)).Value;
+
+        // Act
         var oversized = await session.Save(new byte[16 * 1024 * 1024 + 1], setup.Recipients, token);
 
+        // Assert
         refused.ShouldBe(2);
         unreviewed.ShouldBe(2);
         oversized.IsFailure.ShouldBeTrue();
@@ -74,6 +82,7 @@ public sealed class AgeBrowserEditorTests
     [RealAgeFact]
     public async Task Reveal_cancel_stale_save_and_retry_preserve_the_ciphertext_and_confirmed_audience()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         using var errors = new InvariantStringWriter();
         var token = TestContext.Current.CancellationToken;
@@ -95,7 +104,11 @@ public sealed class AgeBrowserEditorTests
         var audience = AgeRecipientSet.Create([next.Value]).Value;
         const string file = "sample.age";
         var disk = Path.Combine(directory.Path, file);
+
+        // Act
         using var raw = await runner.Run(new ToolRequest(RealPrograms.Find("age")!, ["-r", first.Value.Value], standardInput: "synthetic note"u8.ToArray()), token);
+
+        // Assert
         raw.ExitCode.ShouldBe(0);
         byte[] binary = raw.StandardOutput.AsSpan().ToArray();
         await File.WriteAllBytesAsync(disk, binary, token);

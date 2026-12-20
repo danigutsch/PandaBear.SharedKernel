@@ -67,7 +67,7 @@ public sealed class SecretRefTests
     [Fact]
     public void References_with_the_same_file_and_key_path_are_equal()
     {
-        // Assert
+        // Act, Assert
         SecretRef.Create("a.sops.yaml#x.y").ShouldBeSuccess().ShouldBe(SecretRef.Create("a.sops.yaml#x.y").ShouldBeSuccess());
         SecretRef.Create("a.sops.yaml#x.y").ShouldBeSuccess().ShouldNotBe(SecretRef.Create("a.sops.yaml#x.z").ShouldBeSuccess());
     }

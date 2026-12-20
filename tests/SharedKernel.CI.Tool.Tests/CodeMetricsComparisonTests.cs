@@ -8,6 +8,7 @@ public sealed class CodeMetricsComparisonTests
     [Fact]
     public async Task Compares_added_removed_changed_and_relocated_file_local_routines()
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         const string baseline = """
@@ -24,7 +25,11 @@ public sealed class CodeMetricsComparisonTests
             """;
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "base"), baseline, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "head"), current, ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "compare", "base", "head", "diff");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Error);
         using var delta = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "diff"), ct));
         var changes = delta.RootElement;
@@ -72,8 +77,13 @@ public sealed class CodeMetricsComparisonTests
     [InlineData(2, "validate-paths", "proj", "base", "policy", "report", "changes", "./changes")]
     public async Task Handles_help_usage_and_preflight(int expected, params string[] arguments)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, arguments);
+
+        // Assert
         result.ExitCode.ShouldBe(expected, result.Error);
     }
 }

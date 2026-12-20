@@ -7,7 +7,7 @@ public sealed class HeroDividerTests : BunitContext
     [Fact]
     public void A_divided_hero_marks_its_root_and_adds_no_element_to_the_heading_group()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Eyebrow, "Since 2004")
             .Add(component => component.Heading, "Discover")
@@ -27,7 +27,7 @@ public sealed class HeroDividerTests : BunitContext
     [Fact]
     public void A_hero_has_no_rule_by_default()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters.Add(component => component.Heading, "Discover"));
 
         // Assert

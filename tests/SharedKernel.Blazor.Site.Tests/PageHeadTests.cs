@@ -9,7 +9,7 @@ public sealed class PageHeadTests : BunitContext
     [Fact]
     public void Title_description_canonical_and_open_graph_basics_are_rendered()
     {
-        // Arrange & Act
+        // Act
         var head = this.RenderHead(parameters => parameters
             .Add(component => component.Title, "Atacama | Brand")
             .Add(component => component.Description, "Eight days in the desert.")
@@ -39,7 +39,7 @@ public sealed class PageHeadTests : BunitContext
     [InlineData("zh-Hant", "zh")]
     public void Og_locale_is_the_language_and_region_without_a_script(string culture, string expected)
     {
-        // Arrange & Act
+        // Act
         var head = this.RenderHead(parameters => parameters
             .Add(component => component.Title, "Title")
             .Add(component => component.Locale, Culture(culture)));
@@ -51,7 +51,7 @@ public sealed class PageHeadTests : BunitContext
     [Fact]
     public void Alternates_render_hreflang_links_including_x_default()
     {
-        // Arrange & Act
+        // Act
         var head = this.RenderHead(parameters => parameters
             .Add(component => component.Title, "Atacama")
             .Add(component => component.Alternates, [new AlternateLink(Culture("en"), new Uri("https://example.org/en/x")), new AlternateLink(Culture("pt-br"), new Uri("https://example.org/pt/x"))])
@@ -69,7 +69,7 @@ public sealed class PageHeadTests : BunitContext
     [Fact]
     public void Optional_metadata_is_omitted_when_not_supplied()
     {
-        // Arrange & Act
+        // Act
         var head = this.RenderHead(parameters => parameters.Add(component => component.Title, "Atacama"));
 
         // Assert
@@ -87,7 +87,7 @@ public sealed class PageHeadTests : BunitContext
     [InlineData("noindex, nofollow")]
     public void A_robots_directive_is_rendered_as_the_robots_meta_tag(string directive)
     {
-        // Arrange & Act
+        // Act
         var head = this.RenderHead(parameters => parameters
             .Add(component => component.Title, "Page not found | Brand")
             .Add(component => component.Robots, directive));
@@ -105,7 +105,7 @@ public sealed class PageHeadTests : BunitContext
     [InlineData("   ")]
     public void A_blank_robots_directive_renders_no_robots_meta_tag(string directive)
     {
-        // Arrange & Act
+        // Act
         var head = this.RenderHead(parameters => parameters
             .Add(component => component.Title, "Atacama")
             .Add(component => component.Robots, directive));
@@ -117,7 +117,7 @@ public sealed class PageHeadTests : BunitContext
     [Fact]
     public void Robots_directive_is_encoded()
     {
-        // Arrange & Act
+        // Act
         var head = this.RenderHead(parameters => parameters
             .Add(component => component.Title, "x")
             .Add(component => component.Robots, "noindex\"><script>alert(1)</script>"));
@@ -156,7 +156,7 @@ public sealed class PageHeadTests : BunitContext
     [Fact]
     public void A_missing_alternate_culture_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<PageHead>(parameters => parameters
             .Add(component => component.Title, "x")
             .Add(component => component.Alternates, [new AlternateLink(null!, new Uri("https://example.org/x"))]));
@@ -168,7 +168,7 @@ public sealed class PageHeadTests : BunitContext
     [Fact]
     public void Description_is_encoded()
     {
-        // Arrange & Act
+        // Act
         var head = this.RenderHead(parameters => parameters
             .Add(component => component.Title, "x")
             .Add(component => component.Description, "\"><script>alert(1)</script>"));

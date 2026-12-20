@@ -7,7 +7,7 @@ public sealed class SiteCardStylesheetTests
     [Fact]
     public void A_plain_card_has_no_box_and_takes_the_colour_of_its_surroundings()
     {
-        // Arrange & Act
+        // Act
         var rule = SiteFiles.Rule(File.ReadAllText(SiteFiles.StylesheetPath()), ".site-card--plain");
 
         // Assert
@@ -25,14 +25,14 @@ public sealed class SiteCardStylesheetTests
     [InlineData(".site-card__media img", "aspect-ratio: 4 / 3")]
     public void Each_image_aspect_sets_the_ratio_of_the_card_image(string selector, string declaration)
     {
-        // Arrange & Act & Assert
+        // Act, Assert
         SiteFiles.Rule(File.ReadAllText(SiteFiles.StylesheetPath()), selector).ShouldContain(declaration, StringComparison.Ordinal);
     }
 
     [Fact]
     public void The_offset_shadow_is_a_hard_block_of_the_border_colour_one_spacing_step_away()
     {
-        // Arrange & Act
+        // Act
         var media = SiteFiles.Rule(File.ReadAllText(SiteFiles.StylesheetPath()), ".site-card--image-shadow .site-card__media");
         var image = SiteFiles.Rule(File.ReadAllText(SiteFiles.StylesheetPath()), ".site-card--image-shadow .site-card__media img");
 
@@ -45,7 +45,7 @@ public sealed class SiteCardStylesheetTests
     [Fact]
     public void Long_words_wrap_inside_the_card_and_the_card_never_widens_its_column()
     {
-        // Arrange & Act & Assert
+        // Act, Assert
         SiteFiles.Rule(File.ReadAllText(SiteFiles.StylesheetPath()), ".site-card").ShouldContain("min-width: 0", StringComparison.Ordinal);
         SiteFiles.Rule(File.ReadAllText(SiteFiles.StylesheetPath()), ".site-card__body").ShouldContain("overflow-wrap: break-word", StringComparison.Ordinal);
     }
@@ -69,7 +69,7 @@ public sealed class SiteCardStylesheetTests
     [Fact]
     public void A_compact_button_is_2_25_times_its_font_size_tall_and_keeps_the_tap_target()
     {
-        // Arrange & Act
+        // Act
         var compact = SiteFiles.Rule(File.ReadAllText(SiteFiles.StylesheetPath()), ".site-button--compact");
 
         // Assert
@@ -110,7 +110,7 @@ public sealed class SiteCardStylesheetTests
     [Fact]
     public void Card_actions_sit_at_the_bottom_and_leave_their_placement_to_the_action_row()
     {
-        // Arrange & Act
+        // Act
         var actions = SiteFiles.Rule(File.ReadAllText(SiteFiles.StylesheetPath()), ".site-card .site-card__actions");
 
         // Assert
@@ -144,7 +144,7 @@ public sealed class SiteCardStylesheetTests
     [Fact]
     public void A_card_starts_its_text_until_its_alignment_centres_it()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -155,7 +155,7 @@ public sealed class SiteCardStylesheetTests
     [Fact]
     public void The_offset_shadow_falls_towards_the_inline_end_in_a_right_to_left_page()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert

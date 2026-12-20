@@ -11,6 +11,7 @@ public sealed class PoolDiscoveryCommandTests
     [InlineData(false)]
     public async Task Reconciles_native_device_order_or_declared_disk_facts_and_preserves_GUID_precision(bool active)
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         if (!active)
         {
@@ -18,8 +19,10 @@ public sealed class PoolDiscoveryCommandTests
             site["importable"] = JsonNode.Parse("""[{"name":"archive","guid":"9187"}]""");
         }
 
+        // Act
         var result = await Resolve(site);
 
+        // Assert
         result.ExitCode.ShouldBe(0);
         result.Error.ShouldBe(string.Empty);
         var pool = JsonNode.Parse(result.Output)!["pools"]![0]!;
@@ -44,6 +47,7 @@ public sealed class PoolDiscoveryCommandTests
     [InlineData(false, "missing boot observation")]
     public async Task Refuses_reserved_disks_and_incomplete_ownership_observations(bool active, string evidence)
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         if (!active)
         {
@@ -75,7 +79,10 @@ public sealed class PoolDiscoveryCommandTests
                 break;
         }
 
+        // Act
         var result = await Resolve(site);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldNotBeEmpty();
@@ -84,11 +91,14 @@ public sealed class PoolDiscoveryCommandTests
     [Fact]
     public async Task Rechecks_both_native_names_before_accepting_a_disk_owned_by_this_pool()
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         var disk = site["disks"]![0]!;
         disk["name"] = "primary";
         disk["pool"] = "archive";
         site["bootDisks"] = JsonNode.Parse("""["primary"]""");
+
+        // Act, Assert
         (await Resolve(site)).ExitCode.ShouldBe(2);
 
         site["bootDisks"] = JsonNode.Parse("""["vdc"]""");
@@ -101,19 +111,27 @@ public sealed class PoolDiscoveryCommandTests
     [InlineData(".")]
     public async Task Requires_a_whole_disk_name_from_the_boot_pool(string name)
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         site["bootDisks"]![0] = name;
+
+        // Act, Assert
         (await Resolve(site)).ExitCode.ShouldBe(2);
     }
 
     [Fact]
     public async Task Rejects_a_disk_listed_in_two_observed_topologies()
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         var foreign = site["active"]![0]!.DeepClone();
         foreign["name"] = "other";
         site["active"]!.AsArray().Add(foreign);
+
+        // Act
         var result = await Resolve(site);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("multiple active pools", StringComparison.Ordinal);
     }
@@ -121,9 +139,14 @@ public sealed class PoolDiscoveryCommandTests
     [Fact]
     public async Task An_ambiguous_device_prevents_all_output()
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         site["disks"]!.AsArray().Add(JsonNode.Parse("""{"devname":"vda","identifier":"another","serial":"third"}"""));
+
+        // Act
         var result = await Resolve(site);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("device", StringComparison.OrdinalIgnoreCase);
         result.Output.ShouldBe(string.Empty);
@@ -136,6 +159,7 @@ public sealed class PoolDiscoveryCommandTests
     [InlineData("missing vdev member", "count")]
     public async Task Refuses_incomplete_or_conflicting_observations_before_writing(string observation, string diagnostic)
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         var desired = site["desired"]![0]!;
         var actual = site["active"]![0]!["topology"]!;
@@ -156,7 +180,10 @@ public sealed class PoolDiscoveryCommandTests
                 break;
         }
 
+        // Act
         var result = await Resolve(site);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);
@@ -177,9 +204,14 @@ public sealed class PoolDiscoveryCommandTests
     [InlineData("active/0/topology/data/0/children/0", """{"name":"unobserved"}""", "device")]
     public async Task Rejects_malformed_pool_records_without_returning_a_partial_result(string field, string json, string diagnostic)
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         Set(site, field, json);
+
+        // Act
         var result = await Resolve(site);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);
@@ -192,10 +224,15 @@ public sealed class PoolDiscoveryCommandTests
     [InlineData("""{"expected_subsystem":"scsi"}""", false)]
     public async Task New_pool_disk_selection_respects_identity_precedence_and_unique_facts(string reference, bool accepted)
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         site["active"] = new JsonArray();
         Set(site, "desired/0/topology/data/0/disk_identifiers/0", reference);
+
+        // Act
         var result = await Resolve(site);
+
+        // Assert
         result.ExitCode.ShouldBe(accepted ? 0 : 2);
         if (accepted)
         {
@@ -217,6 +254,7 @@ public sealed class PoolDiscoveryCommandTests
     [InlineData(25, false)]
     public async Task Resolves_a_named_import_candidate_only_when_its_declared_GUID_matches(int expected, bool accepted)
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         site["active"] = new JsonArray();
         site["importable"] = JsonNode.Parse("""[{"name":"archive","guid":16},{"name":"archive","guid":"17"}]""");
@@ -225,7 +263,10 @@ public sealed class PoolDiscoveryCommandTests
             site["desired"]![0]!["import_guid"] = expected;
         }
 
+        // Act
         var result = await Resolve(site);
+
+        // Assert
         result.ExitCode.ShouldBe(accepted ? 0 : 2);
         if (accepted)
         {
@@ -244,6 +285,7 @@ public sealed class PoolDiscoveryCommandTests
     [InlineData("shared disk", "disk")]
     public async Task Refuses_ambiguous_inventory_across_the_complete_snapshot(string observation, string diagnostic)
     {
+        // Arrange
         var site = JsonNode.Parse(Snapshot)!.AsObject();
         switch (observation)
         {
@@ -265,7 +307,10 @@ public sealed class PoolDiscoveryCommandTests
                 break;
         }
 
+        // Act
         var result = await Resolve(site);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);

@@ -41,7 +41,7 @@ public sealed class RegistrationAndAnnotationTests
         // Arrange
         Action act = () => SqliteServiceCollectionExtensions.AddSqliteConstraintViolationParser(null!);
 
-        // Act & Assert
+        // Act, Assert
         act.ShouldThrow<ArgumentNullException>();
     }
 
@@ -69,7 +69,7 @@ public sealed class RegistrationAndAnnotationTests
         var builder = new ModelBuilder().Entity<Account>().HasIndex(account => account.Email);
         Action act = () => builder.HasUniqueRule(rule);
 
-        // Act & Assert
+        // Act, Assert
         act.ShouldThrow<ArgumentException>();
     }
 
@@ -79,7 +79,7 @@ public sealed class RegistrationAndAnnotationTests
         // Arrange
         Action act = () => UniqueRuleBuilderExtensions.HasUniqueRule<Account>(null!, "rule");
 
-        // Act & Assert
+        // Act, Assert
         act.ShouldThrow<ArgumentNullException>();
     }
 }

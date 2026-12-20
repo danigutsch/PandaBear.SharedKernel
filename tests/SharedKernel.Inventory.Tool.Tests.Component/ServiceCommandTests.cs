@@ -15,8 +15,10 @@ public sealed class ServiceCommandTests
     [InlineData("verify")]
     public async Task Each_service_command_requires_the_approved_artifact_and_guest(string verb)
     {
+        // Act
         var help = await Invoke("services", verb, "--help");
 
+        // Assert
         help.ExitCode.ShouldBe(0);
         help.Output.ShouldContain("--compose-file", StringComparison.Ordinal);
         help.Output.ShouldContain("--sha256", StringComparison.Ordinal);
@@ -27,9 +29,13 @@ public sealed class ServiceCommandTests
     [Fact]
     public async Task Missing_site_fails_before_requesting_a_login_or_secret()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
+
+        // Act
         var result = await Invoke("services", "plan", "--host", "guest", "--site", Path.Join(root.Path, "missing.yaml"), "--compose-file", "compose.yaml", "--sha256", new string('0', 64));
 
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotBeEmpty();
     }
@@ -42,6 +48,7 @@ public sealed class ServiceCommandTests
     [InlineData("plan", "failed-read", 2, 1)]
     public async Task Invokes_the_pinned_transport_only_after_accepting_the_approved_bytes(string verb, string scenario, int exitCode, int calls)
     {
+        // Arrange
         using var site = new HostCommandFixture();
         const string declaration = """
 
@@ -65,8 +72,10 @@ public sealed class ServiceCommandTests
         var controller = ScriptedProcessRunner.InOrder(new ProcessOutput(scenario == "failed-read" ? 1 : 0, "-\n-"), new ProcessOutput(0, ""));
         string[] identity = verb == "apply" ? ["--age-identity", "invalid-relative-identity"] : [];
 
+        // Act
         var result = await site.InvokeServices(controller, verb, ["--compose-file", "compose.yaml", "--sha256", digest, .. identity]);
 
+        // Assert
         result.ExitCode.ShouldBe(exitCode, result.Error);
         controller.Runs.Count.ShouldBe(calls, result.Error);
         if (calls == 2)

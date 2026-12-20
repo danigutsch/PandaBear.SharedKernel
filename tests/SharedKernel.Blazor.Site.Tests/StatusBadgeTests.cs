@@ -7,7 +7,7 @@ public sealed class StatusBadgeTests : BunitContext
     [Fact]
     public void A_badge_is_strong_text_with_the_neutral_tone_by_default()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<StatusBadge>(parameters => parameters.Add(component => component.Text, "Open"));
 
         // Assert
@@ -25,7 +25,7 @@ public sealed class StatusBadgeTests : BunitContext
     [InlineData(StatusTone.Danger, "site-status site-status--danger")]
     public void The_tone_sets_a_class(StatusTone tone, string classes)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<StatusBadge>(parameters => parameters
             .Add(component => component.Text, "Few places left")
             .Add(component => component.Tone, tone));
@@ -37,7 +37,7 @@ public sealed class StatusBadgeTests : BunitContext
     [Fact]
     public void A_label_is_a_visually_hidden_prefix_followed_by_a_space()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<StatusBadge>(parameters => parameters
             .Add(component => component.Text, "Sold out")
             .Add(component => component.Label, "Status:")
@@ -58,7 +58,7 @@ public sealed class StatusBadgeTests : BunitContext
     [InlineData("  ")]
     public void A_blank_label_renders_no_prefix(string? label)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<StatusBadge>(parameters => parameters
             .Add(component => component.Text, "Open")
             .Add(component => component.Label, label));
@@ -70,7 +70,7 @@ public sealed class StatusBadgeTests : BunitContext
     [Fact]
     public void A_badge_is_never_interactive()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<StatusBadge>(parameters => parameters
             .Add(component => component.Text, "Open")
             .Add(component => component.Label, "Status:"));
@@ -83,7 +83,7 @@ public sealed class StatusBadgeTests : BunitContext
     [Fact]
     public void Class_and_attributes_reach_the_badge()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<StatusBadge>(parameters => parameters
             .Add(component => component.Text, "Open")
             .Add(component => component.Class, "tour-status")
@@ -100,7 +100,7 @@ public sealed class StatusBadgeTests : BunitContext
     [InlineData(" ")]
     public void A_blank_text_is_refused(string text)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<StatusBadge>(parameters => parameters.Add(component => component.Text, text));
 
         // Assert
@@ -110,7 +110,7 @@ public sealed class StatusBadgeTests : BunitContext
     [Fact]
     public void An_undefined_tone_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<StatusBadge>(parameters => parameters
             .Add(component => component.Text, "Open")
             .Add(component => component.Tone, (StatusTone)9));

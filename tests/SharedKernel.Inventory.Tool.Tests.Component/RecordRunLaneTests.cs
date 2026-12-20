@@ -10,7 +10,10 @@ public sealed class RecordRunLaneTests
     [InlineData("play", "ansible-playbook", "--vault-password-file=x.yml", "play.yml")]
     [InlineData("play", "ansible-playbook", "-l", "host", "-t", "tag", "--tags", "t", "--limit", "l", "--inventory", "i.yml", "play.yml")]
     public void The_lane_is_the_stem_of_the_first_playbook(string expected, params string[] command)
-        => RecordRunLane.Of(command).ShouldBe(expected);
+    {
+        // Act, Assert
+        RecordRunLane.Of(command).ShouldBe(expected);
+    }
 
     [Theory]
     [InlineData("--check")]
@@ -19,11 +22,15 @@ public sealed class RecordRunLaneTests
     [InlineData("--list-tasks")]
     [InlineData("--list-hosts")]
     public void A_command_that_applies_nothing_has_no_lane(string flag)
-        => RecordRunLane.Of(["ansible-playbook", "play.yml", flag]).ShouldBeNull();
+    {
+        // Act, Assert
+        RecordRunLane.Of(["ansible-playbook", "play.yml", flag]).ShouldBeNull();
+    }
 
     [Fact]
     public void An_extra_variable_whose_value_names_a_check_flag_does_not_silence_a_live_apply()
     {
+        // Act, Assert
         RecordRunLane.Of(["ansible-playbook", "-e", "--check", "play.yml"]).ShouldBe("play");
         RecordRunLane.Of(["ansible-playbook", "--extra-vars", "-C", "play.yml"]).ShouldBe("play");
     }
@@ -32,11 +39,15 @@ public sealed class RecordRunLaneTests
     [InlineData("ansible-lint", "play.yml")]
     [InlineData("python3", "play.yml")]
     public void Another_program_has_no_lane(params string[] command)
-        => RecordRunLane.Of(command).ShouldBeNull();
+    {
+        // Act, Assert
+        RecordRunLane.Of(command).ShouldBeNull();
+    }
 
     [Fact]
     public void An_empty_command_or_one_without_a_playbook_has_no_lane()
     {
+        // Act, Assert
         RecordRunLane.Of([]).ShouldBeNull();
         RecordRunLane.Of(["ansible-playbook"]).ShouldBeNull();
         RecordRunLane.Of(["ansible-playbook", "--inventory", "inv.yml"]).ShouldBeNull();
@@ -49,5 +60,8 @@ public sealed class RecordRunLaneTests
     [InlineData("a_b.c-d")]
     [InlineData("0lane")]
     public void A_plain_lane_is_valid(string lane)
-        => RecordRunLane.Valid(lane).ShouldBeTrue();
+    {
+        // Act, Assert
+        RecordRunLane.Valid(lane).ShouldBeTrue();
+    }
 }

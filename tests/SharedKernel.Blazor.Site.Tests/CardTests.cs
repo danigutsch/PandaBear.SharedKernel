@@ -7,7 +7,7 @@ public sealed class CardTests : BunitContext
     [Fact]
     public void Card_is_an_article_with_a_heading_link_text_image_and_actions()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Card>(parameters => parameters
             .Add(component => component.Heading, "Atacama")
             .Add(component => component.Href, LinkTarget.FromString("/tours/atacama"))
@@ -50,7 +50,7 @@ public sealed class CardTests : BunitContext
     [Fact]
     public void Heading_level_is_configurable_and_the_title_is_plain_text_without_a_link()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Card>(parameters => parameters
             .Add(component => component.Heading, "Atacama")
             .Add(component => component.HeadingLevel, 4));
@@ -64,7 +64,7 @@ public sealed class CardTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_article()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Card>(parameters => parameters
             .Add(component => component.Heading, "Atacama")
             .Add(component => component.Class, "extra")
@@ -98,7 +98,7 @@ public sealed class CardTests : BunitContext
     [Fact]
     public void Grid_wraps_its_cards_and_passes_attributes_through()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CardGrid>(parameters => parameters
             .Add(component => component.Class, "extra")
             .AddUnmatched("data-test", "x")

@@ -8,14 +8,17 @@ public sealed class DnsTransferFlowTests
     [InlineData("apply")]
     public async Task A_healthy_pair_with_sticky_notify_warning_verifies_without_any_configuration_writes(string mode)
     {
+        // Arrange
         using var f = new DnsTransferFlowFixture();
         f.Login();
         f.Snapshot(staleNotify: true);
         f.Snapshot(staleNotify: true);
         f.Logout();
 
+        // Act
         var (exit, report, _) = await f.Invoke(mode);
 
+        // Assert
         exit.ShouldBe(0);
         report["changed"]!.GetValue<bool>().ShouldBeFalse();
         report["notify_warnings"]!.GetValue<int>().ShouldBe(1);
@@ -28,14 +31,17 @@ public sealed class DnsTransferFlowTests
     [InlineData("A")]
     public async Task A_control_plane_match_with_a_different_secondary_serial_or_data_fails_readonly(string type)
     {
+        // Arrange
         using var f = new DnsTransferFlowFixture { WrongData = type };
         f.Login();
         f.Snapshot();
         f.Snapshot();
         f.Logout();
 
+        // Act
         var (exit, report, _) = await f.Invoke("verify");
 
+        // Assert
         exit.ShouldBe(1);
         report["authoritative_zones_pending"]!.GetValue<int>().ShouldBe(1);
         f.SecondaryRequests.ShouldNotContain("/api/zones/resync");
@@ -46,6 +52,7 @@ public sealed class DnsTransferFlowTests
     [InlineData("SOA")]
     public async Task Apply_refreshes_the_owned_copy_once_and_waits_for_matching_wire_data(string type)
     {
+        // Arrange
         using var f = new DnsTransferFlowFixture { WrongData = type, RecoverAfterResync = true };
         f.Login();
         f.Snapshot();
@@ -54,8 +61,10 @@ public sealed class DnsTransferFlowTests
         f.Snapshot();
         f.Logout();
 
+        // Act
         var (exit, report, _) = await f.Invoke("apply");
 
+        // Assert
         exit.ShouldBe(0);
         report["verified"]!.GetValue<bool>().ShouldBeTrue();
         report["changed"]!.GetValue<bool>().ShouldBeTrue();
@@ -67,13 +76,16 @@ public sealed class DnsTransferFlowTests
     [Fact]
     public async Task Incorrect_upstream_is_reported_even_when_previous_zone_data_still_matches()
     {
+        // Arrange
         using var f = new DnsTransferFlowFixture();
         f.Login();
         f.Snapshot(wrongSource: true);
         f.Logout();
 
+        // Act
         var (exit, report, _) = await f.Invoke("verify");
 
+        // Assert
         exit.ShouldBe(1);
         report["secondary_settings_drift"]!.GetValue<int>().ShouldBe(1);
         f.PrimaryRequests.ShouldNotContain("/api/settings/set");
@@ -82,6 +94,7 @@ public sealed class DnsTransferFlowTests
     [Fact]
     public async Task Apply_repairs_an_incorrect_source_and_verifies_the_new_native_settings()
     {
+        // Arrange
         using var f = new DnsTransferFlowFixture();
         f.Login();
         f.Snapshot(wrongSource: true);
@@ -90,8 +103,10 @@ public sealed class DnsTransferFlowTests
         f.Snapshot();
         f.Logout();
 
+        // Act
         var (exit, report, _) = await f.Invoke("apply");
 
+        // Assert
         exit.ShouldBe(0);
         report["changed"]!.GetValue<bool>().ShouldBeTrue();
         f.SecondaryRequests.ShouldContain("/api/zones/options/set");
@@ -100,13 +115,16 @@ public sealed class DnsTransferFlowTests
     [Fact]
     public async Task A_foreign_secondary_zone_refuses_apply_before_mutating_either_key_store()
     {
+        // Arrange
         using var f = new DnsTransferFlowFixture();
         f.Login();
         f.Snapshot(wrongRole: true);
         f.Logout();
 
+        // Act
         var (exit, report, _) = await f.Invoke("apply");
 
+        // Assert
         exit.ShouldBe(1);
         report["blocked_zones"]!.GetValue<int>().ShouldBe(1);
         f.PrimaryRequests.ShouldNotContain("/api/settings/set");
@@ -116,12 +134,15 @@ public sealed class DnsTransferFlowTests
     [Fact]
     public async Task A_secondary_login_refusal_closes_the_primary_without_writing_or_leaking_native_material()
     {
+        // Arrange
         using var f = new DnsTransferFlowFixture { BadSecondaryCredential = true };
         f.Login();
         f.Logout(both: false);
 
+        // Act
         var (exit, report, error) = await f.Invoke("apply");
 
+        // Assert
         exit.ShouldBe(2);
         report.Count.ShouldBe(0);
         error.ShouldNotContain("first-session", StringComparison.Ordinal);
@@ -136,6 +157,7 @@ public sealed class DnsTransferFlowTests
     [InlineData("declaration")]
     public async Task Invalid_or_unavailable_controller_inputs_never_open_a_session(string input)
     {
+        // Arrange
         using var f = new DnsTransferFlowFixture { DisableDig = input == "lookup" };
         if (input == "declaration")
         {
@@ -147,8 +169,10 @@ public sealed class DnsTransferFlowTests
             f.PrimaryPassword = input == "duplicate" ? "second" : null;
         }
 
+        // Act
         var (exit, _, _) = await f.Invoke("apply");
 
+        // Assert
         exit.ShouldBe(2);
         f.PrimaryRequests.ShouldBeEmpty();
         f.SecondaryRequests.ShouldBeEmpty();

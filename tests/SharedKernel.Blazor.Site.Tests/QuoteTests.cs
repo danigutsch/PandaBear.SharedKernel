@@ -7,7 +7,7 @@ public sealed class QuoteTests : BunitContext
     [Fact]
     public void Quote_is_a_blockquote_with_a_cite_caption()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Quote>(parameters => parameters
             .Add(component => component.Cite, "Ana, Lisbon")
             .AddChildContent("Unforgettable."));
@@ -20,7 +20,7 @@ public sealed class QuoteTests : BunitContext
     [Fact]
     public void Caption_is_omitted_without_a_cite_and_attributes_pass_through()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Quote>(parameters => parameters
             .Add(component => component.Class, "extra")
             .AddUnmatched("data-test", "x")

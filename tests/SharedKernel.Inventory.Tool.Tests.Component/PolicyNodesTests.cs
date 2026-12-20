@@ -9,7 +9,10 @@ public sealed class PolicyNodesTests
     [Fact]
     public void Plain_scalars_become_booleans_numbers_or_null_and_quoted_scalars_stay_text()
     {
+        // Act
         var root = PolicyNodes.FromYaml("a: true\nb: False\nc: FALSE\nd: ~\ne:\nf: 12\ng: \"12\"\nh: 1234567890123456\ni: x\nj: TRUE\nk: Null\nl: -4\n")!.AsObject();
+
+        // Assert
         PolicyNodes.Kind(root["a"]).ShouldBe(JsonValueKind.True);
         PolicyNodes.Kind(root["b"]).ShouldBe(JsonValueKind.False);
         PolicyNodes.Kind(root["c"]).ShouldBe(JsonValueKind.False);
@@ -39,7 +42,10 @@ public sealed class PolicyNodesTests
     [InlineData("{\"a\": 1}", true)]
     public void A_value_is_truthy_as_a_condition_reads_it(string json, bool expected)
     {
+        // Act
         ArgumentNullException.ThrowIfNull(json);
+
+        // Assert
         PolicyNodes.Truthy(JsonNode.Parse(json)).ShouldBe(expected);
     }
 
@@ -52,13 +58,17 @@ public sealed class PolicyNodesTests
     [InlineData("[1]", "[1]")]
     public void A_value_is_compared_as_its_JSON_text(string json, string expected)
     {
+        // Act
         ArgumentNullException.ThrowIfNull(json);
+
+        // Assert
         PolicyNodes.ComparableText(JsonNode.Parse(json)).ShouldBe(expected);
     }
 
     [Fact]
     public void A_long_value_is_shortened_and_a_missing_one_is_null()
     {
+        // Act, Assert
         PolicyNodes.Brief(JsonValue.Create(new string('x', 100))).Length.ShouldBe(60);
         PolicyNodes.Brief(null).ShouldBe("null");
         PolicyNodes.Number(JsonNode.Parse("1.5")).ShouldBe(1.5);
@@ -69,10 +79,13 @@ public sealed class PolicyNodesTests
     [Fact]
     public void A_missing_or_unknown_name_is_named_in_the_refusal()
     {
+        // Arrange
         var owner = JsonNode.Parse("""{"a": 1, "z": 2}""")!.AsObject();
         Action missing = () => PolicyNodes.Exact(owner, "An owner", ["b"], ["a", "z"]);
         Action unknown = () => PolicyNodes.Exact(owner, "An owner", [], ["a"]);
         Action invalid = () => PolicyNodes.FromJson([0x7B]);
+
+        // Act, Assert
         missing.ShouldThrow<FormatException>().Message.ShouldBe("An owner lacks 'b'.");
         unknown.ShouldThrow<FormatException>().Message.ShouldBe("An owner has the unknown name 'z'.");
         invalid.ShouldThrow<FormatException>().Message.ShouldBe("The file is not JSON with unique property names.");

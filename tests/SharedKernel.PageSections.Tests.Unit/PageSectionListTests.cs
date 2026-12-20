@@ -191,7 +191,7 @@ public sealed class PageSectionListTests
     [Fact]
     public void Field_paths_are_v2s()
     {
-        // Act & Assert
+        // Act, Assert
         PageSectionFields.Section("pt.sections", 2).ShouldBe("pt.sections[2]");
         PageSectionFields.Images(ContentCulture.Restore("pt-BR")).ShouldBe("pt-BR.images");
         string[] parts =

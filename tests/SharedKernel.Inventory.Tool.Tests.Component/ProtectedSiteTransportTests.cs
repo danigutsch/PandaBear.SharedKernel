@@ -12,6 +12,7 @@ public sealed class ProtectedSiteTransportTests
     [Fact]
     public async Task The_default_transport_follows_no_redirect_keeps_no_cookie_and_bounds_the_wait_and_the_body()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var samples = Path.Join(AppContext.BaseDirectory, "Sites");
         var site = Path.Join(root.Path, "site.yaml");
@@ -35,9 +36,11 @@ public sealed class ProtectedSiteTransportTests
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
 
+        // Act
         var exit = await verify.Parse(["identity", "verify", "--site", site, "--service", "identity", "--age-identity", "private.age"])
             .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
+        // Assert
         exit.ShouldBe(0, error.ToString());
         first.ShouldBe(HttpStatusCode.Found);
         server.Paths.ShouldBe(["/start", "/after"]);

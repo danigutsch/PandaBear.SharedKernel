@@ -6,9 +6,13 @@ public sealed class PaperlessCommandTests
     [Fact]
     public void Exposes_an_explicit_document_original_verification_command()
     {
+        // Arrange
         var root = InventoryCommandLine.Create();
+
+        // Act
         var parsed = root.Parse(["documents", "verify", "--site", "sample.yaml", "--service", "archive", "--age-identity", "operator.age"]);
 
+        // Assert
         parsed.Errors.ShouldBeEmpty();
         parsed.CommandResult.Command.Name.ShouldBe("verify");
     }
@@ -16,9 +20,11 @@ public sealed class PaperlessCommandTests
     [Fact]
     public void Exposes_an_explicit_native_export_audit_command()
     {
+        // Act
         var parsed = InventoryCommandLine.Create().Parse(["documents", "verify-export", "--site", "sample.yaml", "--service", "archive", "--directory", "retained-export",
             "--manifest-sha256", new string('a', 64), "--metadata-sha256", new string('b', 64), "--expected-count", "2"]);
 
+        // Assert
         parsed.Errors.ShouldBeEmpty();
         parsed.CommandResult.Command.Name.ShouldBe("verify-export");
     }
@@ -30,6 +36,7 @@ public sealed class PaperlessCommandTests
     [InlineData("wrong-digest", 1)]
     public async Task Reports_the_result_of_a_selected_archive_audit(string scenario, int exit)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         const string metadata = """{"version":"3.4.2","__crypto__":{"__key_algo__":"pbkdf2_sha256","__key_iters__":1000000,"__key_size__":32,"__salt_hex__":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}""";
         const string original = "Cedar document archive receipt for the synthetic orchard inventory.\n";
@@ -46,8 +53,10 @@ public sealed class PaperlessCommandTests
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
 
+        // Act
         var result = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
+        // Assert
         result.ShouldBe(exit);
     }
 }

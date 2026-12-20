@@ -7,6 +7,7 @@ public sealed class ModelListTests
     [Fact]
     public async Task Ollama_lists_only_models_that_run_here()
     {
+        // Arrange
         using var handler = new RoutingHttpMessageHandler();
         handler.Map(HttpMethod.Get, "/api/tags", _ => HttpResponseFactory.Json("""
             {"models":[{"name":"qwen3:8b","model":"qwen3:8b"},{"name":"gemma4:cloud","model":"gemma4:cloud","remote_model":"gemma4","remote_host":"https://ollama.com"},
@@ -16,8 +17,10 @@ public sealed class ModelListTests
         handler.Map(HttpMethod.Post, "/api/show", _ => HttpResponseFactory.Json(
             """{"capabilities":["completion","tools"],"model_info":{"general.architecture":"qwen3","qwen3.context_length":40960}}"""));
 
+        // Act
         var models = await TestProviders.Create(TestProviders.Settings(ModelProviderKind.Ollama), handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models.ShouldHaveSingleItem().ShouldBe(new ModelOffer("qwen3:8b")
         {
             ContextLength = 40960,
@@ -33,6 +36,7 @@ public sealed class ModelListTests
     [Fact]
     public async Task OpenRouter_tells_price_and_retention_per_model()
     {
+        // Arrange
         using var handler = new RoutingHttpMessageHandler();
         handler.Map(HttpMethod.Get, "/api/v1/models", _ => HttpResponseFactory.Json("""
             {"data":[
@@ -47,8 +51,10 @@ public sealed class ModelListTests
                      {"model_id":"a/paid","tag":"keeps","safety_retention":true}]}
             """));
 
+        // Act
         var models = await TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models.ShouldHaveCount(5);
         models[0].IsFree.ShouldBeTrue();
         models[0].CallsTools.ShouldBeTrue();
@@ -65,6 +71,7 @@ public sealed class ModelListTests
     [Fact]
     public async Task OpenRouter_servers_that_stand_for_one_that_keeps_prompts_are_left_out()
     {
+        // Arrange
         using var handler = new RoutingHttpMessageHandler();
         handler.Map(HttpMethod.Get, "/api/v1/models", _ => HttpResponseFactory.Json("""{"data":[{"id":"a"},{"id":"b"}]}"""));
         handler.Map(HttpMethod.Get, "/api/v1/endpoints/zdr", _ => HttpResponseFactory.Json("""
@@ -74,8 +81,10 @@ public sealed class ModelListTests
                      {"model_id":"b","tag":"y","safety_retention":false},{"model_id":"b","tag":"y/eu","safety_retention":null}]}
             """));
 
+        // Act
         var models = await TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models[0].ServersWithoutRetention.ShouldBe(["z"]);
         models[1].ServersWithoutRetention.ShouldBeEmpty();
         models[1].Data.ShouldBe(DataProtection.NoTraining);
@@ -85,10 +94,13 @@ public sealed class ModelListTests
     [Fact]
     public async Task Abilities_that_are_not_names_are_ignored()
     {
+        // Arrange
         using var handler = TestProviders.Answer("""{"data":[{"id":"a","isFree":true,"pricing":{"prompt":0,"completion":0},"supported_parameters":[1,{},null]}]}""");
 
+        // Act
         var models = await TestProviders.Create(TestProviders.Settings(ModelProviderKind.Kilo), handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models.ShouldHaveSingleItem().CallsTools.ShouldBeFalse();
     }
 
@@ -98,6 +110,7 @@ public sealed class ModelListTests
     [InlineData(TestProviders.Key, 3)]
     public async Task Kilo_promises_nothing_about_data(string? key, int expected)
     {
+        // Arrange
         using var handler = new RoutingHttpMessageHandler();
         handler.Map(HttpMethod.Get, "/api/v1/models", _ => HttpResponseFactory.Json("""
             {"data":[{"id":"a/free:free","isFree":true,"context_length":9,"pricing":{"prompt":"0","completion":"0"},"supported_parameters":["tools"]},
@@ -106,8 +119,10 @@ public sealed class ModelListTests
             """));
         var settings = new ModelProviderSettings("one", ModelProviderKind.Kilo) { Key = key };
 
+        // Act
         var models = await TestProviders.Create(settings, handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models.ShouldHaveCount(expected);
         models[0].ShouldBe(new ModelOffer("a/free:free") { ContextLength = 9, CallsTools = true, IsFree = true });
         models.Skip(1).ShouldAllSatisfy(model => model.IsFree.ShouldBeFalse());
@@ -117,10 +132,13 @@ public sealed class ModelListTests
     [Fact]
     public async Task Zai_lists_its_free_models()
     {
+        // Arrange
         using var handler = new RecordingHttpMessageHandler();
 
+        // Act
         var models = await TestProviders.Create(TestProviders.Settings(ModelProviderKind.ZAi), handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models.Select(model => model.Id).ShouldBe(["glm-4.7-flash", "glm-4.5-flash"]);
         models.ShouldAllSatisfy(model =>
         {
@@ -138,11 +156,14 @@ public sealed class ModelListTests
     [InlineData(false)]
     public async Task Cloudflare_is_free_only_on_the_free_plan(bool isFreePlan)
     {
+        // Arrange
         using var handler = new RecordingHttpMessageHandler();
         var settings = new ModelProviderSettings("one", ModelProviderKind.Cloudflare) { Key = "k", Account = new string('a', 32), IsFreePlan = isFreePlan };
 
+        // Act
         var models = await TestProviders.Create(settings, handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models.Select(model => model.Id).ShouldBe(["@cf/openai/gpt-oss-120b", "@cf/zai-org/glm-4.7-flash", "@cf/openai/gpt-oss-20b"]);
         models.ShouldAllSatisfy(model =>
         {
@@ -157,6 +178,7 @@ public sealed class ModelListTests
     [Fact]
     public async Task A_custom_provider_lists_what_was_declared()
     {
+        // Arrange
         using var handler = new RecordingHttpMessageHandler();
         var settings = new ModelProviderSettings("one", ModelProviderKind.Custom)
         {
@@ -164,8 +186,10 @@ public sealed class ModelListTests
             Models = [new ModelOffer("mine") { Data = DataProtection.NoTraining, Assurance = DataAssurance.StaysLocal }, new ModelOffer("other")],
         };
 
+        // Act
         var models = await TestProviders.Create(settings, handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models[0].Assurance.ShouldBe(DataAssurance.Declared);
         models[1].Assurance.ShouldBe(DataAssurance.None);
     }
@@ -179,10 +203,13 @@ public sealed class ModelListTests
     [InlineData("""{"data":[{"id":"\ud83d"}]}""")]
     public async Task A_broken_list_is_a_failure(string body)
     {
+        // Arrange
         using var handler = TestProviders.Answer(body);
 
+        // Act
         var act = async () => await TestProviders.Create(TestProviders.Settings(ModelProviderKind.Kilo), handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.InvalidAnswer);
     }
 }

@@ -24,9 +24,13 @@ public sealed class InventoryServiceTests
     [Fact]
     public void Reads_the_site_services_independently_of_declaration_order()
     {
+        // Arrange
         var site = InventoryYamlReader.Read(Site).ShouldBeSuccess();
 
+        // Act
         var database = site.Services.OfType<PostgresService>().ShouldHaveSingleItem();
+
+        // Assert
         database.PasswordParameter.ShouldBe("db-access");
         database.PasswordSecret.ShouldBe("example.sops.yaml#password");
         database.ComposePasswordVariable.ShouldBe("DB_ACCESS");
@@ -42,9 +46,13 @@ public sealed class InventoryServiceTests
     [InlineData("users", "owner/project", "README.md", "example.sops.yaml#password", false)]
     public void Checks_archive_custody_and_private_readback_references(string group, string repository, string path, string token, bool valid)
     {
+        // Arrange
         var policy = $"backup: {{recipientGroup: {group}, repository: {repository}, path: {path}, tokenSecret: {token}}}";
+
+        // Act
         var yaml = Site.Replace("httpPort: 8041}", "httpPort: 8041, " + policy + "}", StringComparison.Ordinal);
 
+        // Assert
         InventoryYamlReader.Read(yaml).IsSuccess.ShouldBe(valid);
     }
 
@@ -59,8 +67,13 @@ public sealed class InventoryServiceTests
     [InlineData("https://git.example.test/$SECRETVAR/", false)]
     public void Validates_advertised_HTTP_addresses(string candidate, bool accepted)
     {
+        // Arrange
         var site = Site.Replace("httpPort: 8041}", $"httpPort: 8041, externalUrl: '{candidate}'" + "}", StringComparison.Ordinal);
+
+        // Act
         var result = InventoryYamlReader.Read(site);
+
+        // Assert
         result.IsSuccess.ShouldBe(accepted);
         if (!accepted)
         {
@@ -83,6 +96,7 @@ public sealed class InventoryServiceTests
     [InlineData("id: git", "id: pg-db")]
     public void Rejects_unsupported_or_conflicting_declarations(string search, string replacement)
     {
+        // Act, Assert
         InventoryYamlReader.Read(Site.Replace(search, replacement, StringComparison.Ordinal)).Status.ShouldBe(ResultStatus.Invalid);
     }
 }

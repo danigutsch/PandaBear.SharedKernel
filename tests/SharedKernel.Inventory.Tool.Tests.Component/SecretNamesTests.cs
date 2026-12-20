@@ -23,7 +23,11 @@ public sealed class SecretNamesTests
     [InlineData("signing_key")]
     [InlineData("monkey")]
     [InlineData("KEY")]
-    public void A_name_that_holds_a_credential_is_recognised(string name) => SecretNames.Looks(name).ShouldBeTrue();
+    public void A_name_that_holds_a_credential_is_recognised(string name)
+    {
+        // Act, Assert
+        SecretNames.Looks(name).ShouldBeTrue();
+    }
 
     [Theory]
     [InlineData("")]
@@ -39,5 +43,9 @@ public sealed class SecretNamesTests
     [InlineData("cred")]
     [InlineData("secre")]
     [InlineData("user_name")]
-    public void A_name_that_holds_no_credential_is_not(string name) => SecretNames.Looks(name).ShouldBeFalse();
+    public void A_name_that_holds_no_credential_is_not(string name)
+    {
+        // Act, Assert
+        SecretNames.Looks(name).ShouldBeFalse();
+    }
 }

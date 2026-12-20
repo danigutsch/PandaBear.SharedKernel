@@ -14,7 +14,7 @@ public sealed class ThemeFontTests
     [InlineData("https://cdn.example.org/fonts/inter.woff2")]
     public void A_face_accepts_a_root_relative_or_https_woff2_file(string src)
     {
-        // Arrange & Act
+        // Act
         var face = ThemeFontFace.Create(400, ThemeFontStyle.Normal, LinkTarget.FromString(src)).ShouldBeSuccess();
 
         // Assert
@@ -36,7 +36,7 @@ public sealed class ThemeFontTests
     [InlineData("mailto:a@example.org")]
     public void A_face_refuses_other_files_schemes_and_CSS_breaking_characters(string src)
     {
-        // Arrange & Act
+        // Act
         var result = ThemeFontFace.Create(400, ThemeFontStyle.Normal, LinkTarget.FromString(src));
 
         // Assert
@@ -50,7 +50,7 @@ public sealed class ThemeFontTests
     [InlineData(1000)]
     public void A_face_weight_must_be_a_multiple_of_100_from_100_to_900(int weight)
     {
-        // Arrange & Act
+        // Act
         var result = ThemeFontFace.Create(weight, ThemeFontStyle.Normal, LinkTarget.FromString("/f.woff2"));
 
         // Assert
@@ -65,7 +65,7 @@ public sealed class ThemeFontTests
     [InlineData("Fira Código")]
     public void Font_family_names_of_letters_digits_spaces_hyphens_and_underscores_are_accepted(string family)
     {
-        // Arrange & Act
+        // Act
         var font = ThemeFont.Create("brand", family, [ThemeFixtures.Face(400)]).ShouldBeSuccess();
 
         // Assert
@@ -87,7 +87,7 @@ public sealed class ThemeFontTests
     [InlineData(null)]
     public void Font_family_names_that_could_break_out_of_a_CSS_string_are_invalid(string? family)
     {
-        // Arrange & Act
+        // Act
         var result = ThemeFont.Create("brand", family, [ThemeFixtures.Face(400)]);
 
         // Assert
@@ -97,7 +97,7 @@ public sealed class ThemeFontTests
     [Fact]
     public void A_family_name_longer_than_the_maximum_is_invalid()
     {
-        // Arrange & Act
+        // Act
         var result = ThemeFont.Create("brand", new string('a', ThemeFont.MaxFamilyLength + 1), [ThemeFixtures.Face(400)]);
 
         // Assert
@@ -111,7 +111,7 @@ public sealed class ThemeFontTests
     [InlineData("")]
     public void Font_keys_must_be_lower_case_slugs(string key)
     {
-        // Arrange & Act
+        // Act
         var result = ThemeFont.Create(key, "Inter", [ThemeFixtures.Face(400)]);
 
         // Assert
@@ -121,7 +121,7 @@ public sealed class ThemeFontTests
     [Fact]
     public void A_font_needs_at_least_one_face_and_no_repeated_weight_and_style()
     {
-        // Arrange & Act
+        // Act
         var none = ThemeFont.Create("brand", "Inter", []);
         var repeated = ThemeFont.Create("brand", "Inter", [ThemeFixtures.Face(400), ThemeFixtures.Face(400)]);
 
@@ -154,7 +154,7 @@ public sealed class ThemeFontTests
     [InlineData(null, "")]
     public void The_key_of_a_family_is_lower_case_with_each_run_of_spaces_hyphens_and_underscores_as_one_hyphen(string? family, string key)
     {
-        // Arrange & Act
+        // Act
         var derived = ThemeFont.KeyOf(family);
 
         // Assert
@@ -181,7 +181,7 @@ public sealed class ThemeFontTests
     [InlineData("Fira Código")]
     public void A_valid_family_that_gives_no_key_is_reported_on_the_family_with_the_key_rule_in_its_words(string family)
     {
-        // Arrange & Act
+        // Act
         var result = ThemeFont.ForFamily(family, [ThemeFixtures.Face(400)]);
 
         // Assert
@@ -198,7 +198,7 @@ public sealed class ThemeFontTests
     [InlineData(null)]
     public void An_invalid_family_is_reported_once_on_the_family_without_the_key_rule(string? family)
     {
-        // Arrange & Act
+        // Act
         var result = ThemeFont.ForFamily(family, [ThemeFixtures.Face(400)]);
 
         // Assert
@@ -211,7 +211,7 @@ public sealed class ThemeFontTests
     [Fact]
     public void A_font_for_a_family_keeps_the_face_rules()
     {
-        // Arrange & Act
+        // Act
         var none = ThemeFont.ForFamily("Inter", []);
         var repeated = ThemeFont.ForFamily("Inter", [ThemeFixtures.Face(400), ThemeFixtures.Face(400)]);
 

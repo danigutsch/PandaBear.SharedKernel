@@ -6,10 +6,13 @@ public sealed class TelemetrySiteTests
     [Fact]
     public async Task Reads_metrics_and_journal_storage_from_the_site()
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
 
+        // Act
         var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
 
+        // Assert
         var site = result.ShouldBeSuccess();
         site.Services.Select(service => (service.Id, service.Host, service.StorageRoot)).ToArray()
             .ShouldBe([("timeseries", "lab-opal", "/srv/opal/metrics"), ("journal", "lab-opal", "/srv/opal/logs")]);
@@ -18,18 +21,27 @@ public sealed class TelemetrySiteTests
     [Fact]
     public async Task Accepts_site_owned_observations_on_a_published_metrics_service()
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
         var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
 
+        // Act
         var metrics = result.ShouldBeSuccess().Services.OfType<VictoriaMetricsService>().ShouldHaveSingleItem();
+
+        // Assert
         metrics.Observations["queue_depth"].ShouldBe("queue_items{job=\"warehouse\"}");
     }
 
     [Fact]
     public async Task Accepts_site_specific_freshness_and_health_limits_for_declared_signals()
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+
+        // Act
         var loaded = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         var site = loaded.ShouldBeSuccess();
         var policy = site.Services.OfType<VictoriaMetricsService>().ShouldHaveSingleItem().Assessment!;
 
@@ -53,13 +65,17 @@ public sealed class TelemetrySiteTests
     [InlineData("queue_depth: {domain: nonnegative, below: 12}", "[]")]
     public async Task Refuses_unknown_or_ambiguous_policy_before_contacting_the_store(string from, string to)
     {
+        // Act
         var yaml = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), TestContext.Current.CancellationToken);
+
+        // Assert
         InventoryYamlReader.Read(yaml.Replace(from, to, StringComparison.Ordinal)).IsFailure.ShouldBeTrue();
     }
 
     [Fact]
     public async Task Accepts_reviewed_scrape_configuration_and_separate_credentials()
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
         var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
         var scrape = """
@@ -70,16 +86,21 @@ public sealed class TelemetrySiteTests
                 httpNetwork: transport
             """.Replace("HEX", new string('a', 64), StringComparison.Ordinal);
 
+        // Act
         var result = InventoryYamlReader.Read(yaml.Replace("    httpNetwork: transport", scrape, StringComparison.Ordinal));
 
+        // Assert
         result.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
     public async Task Allows_a_declared_public_scrape_username_alongside_encrypted_password_selectors()
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
         var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+
+        // Act
         var scrape = """
                 scrape:
                   config: {path: monitoring/scrape.yml, sha256: HEX}
@@ -89,6 +110,7 @@ public sealed class TelemetrySiteTests
                 httpNetwork: transport
             """.Replace("HEX", new string('a', 64), StringComparison.Ordinal);
 
+        // Assert
         InventoryYamlReader.Read(yaml.Replace("    httpNetwork: transport", scrape, StringComparison.Ordinal)).IsSuccess.ShouldBeTrue();
     }
 
@@ -105,11 +127,14 @@ public sealed class TelemetrySiteTests
     [InlineData("journalStreamFields: [SYSLOG_IDENTIFIER, _SYSTEMD_UNIT]", "journalStreamFields: SYSLOG_IDENTIFIER")]
     public async Task Rejects_incomplete_native_settings_and_unknown_fields(string existing, string replacement)
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
         var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
 
+        // Act
         var result = InventoryYamlReader.Read(yaml.Replace(existing, replacement, StringComparison.Ordinal));
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
     }
 }

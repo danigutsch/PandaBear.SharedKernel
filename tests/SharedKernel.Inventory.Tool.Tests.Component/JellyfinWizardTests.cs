@@ -11,8 +11,13 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task Plan_on_a_fresh_server_names_the_pending_work_and_writes_nothing()
     {
+        // Arrange
         using var f = new JellyfinFixture();
+
+        // Act
         var result = await f.Run("plan");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("PENDING startup wizard: never completed", StringComparison.Ordinal);
         result.Output.ShouldContain("administrator keeper", StringComparison.Ordinal);
@@ -24,16 +29,26 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task Plan_of_a_declaration_with_no_other_section_names_only_the_wizard()
     {
+        // Arrange
         using var f = new JellyfinFixture();
+
+        // Act
         var data = JellyfinFixture.Declaration[..JellyfinFixture.Declaration.IndexOf("network:", StringComparison.Ordinal)];
+
+        // Assert
         (await f.Run("plan", data)).Output.ShouldContain("then nothing else are compared", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Verify_on_a_fresh_server_fails()
     {
+        // Arrange
         using var f = new JellyfinFixture();
+
+        // Act
         var result = await f.Run("verify");
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("DRIFT startup wizard: never completed", StringComparison.Ordinal);
     }
@@ -41,8 +56,13 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task Apply_posts_every_step_in_order_including_the_one_without_a_body_and_converges_everything()
     {
+        // Arrange
         using var f = new JellyfinFixture();
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("CONVERGED startup wizard and administrator keeper", StringComparison.Ordinal);
         result.Output.ShouldContain("Jellyfin verified.", StringComparison.Ordinal);
@@ -59,7 +79,10 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task After_apply_the_next_plan_is_empty_and_verify_passes()
     {
+        // Arrange
         using var f = new JellyfinFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Server.Requests.Clear();
         var plan = await f.Run("plan");
@@ -74,9 +97,14 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task A_run_interrupted_after_the_user_step_resumes_without_a_second_user_step()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.StartWizardAs("keeper", JellyfinFixture.AdminPassword);
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Writes.Select(static request => request.Path).ShouldNotContain("/Startup/User");
         f.Server.Completed.ShouldBeTrue();
@@ -88,9 +116,14 @@ public sealed class JellyfinWizardTests
     [InlineData("keeper", "somebody-elses-password")]
     public async Task A_wizard_that_somebody_else_started_is_refused_and_never_completed(string name, string password)
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.StartWizardAs(name, password);
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("started by another administrator", StringComparison.Ordinal);
         f.Server.Completed.ShouldBeFalse();
@@ -100,10 +133,15 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task A_wizard_that_somebody_else_configured_is_refused_before_the_first_write()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.WizardConfiguration = new JsonObject { ["ServerName"] = "theirs", ["UICulture"] = "fr-FR" };
         var before = f.Server.WizardConfiguration.ToJsonString();
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("started by another administrator", StringComparison.Ordinal);
         f.Server.Writes.Where(static request => request.Path != "/Users/AuthenticateByName").ShouldBeEmpty();
@@ -114,8 +152,11 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task A_wizard_started_by_somebody_else_with_a_user_is_refused_before_any_other_write()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.StartWizardAs("outsider", "x");
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Server.Writes.Select(static request => request.Path).ShouldBe(["/Startup/User"]);
         f.Server.WizardConfiguration.ShouldBeNull();
@@ -124,10 +165,15 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task A_failed_step_leaves_the_wizard_pending_and_the_retry_completes_it()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.Fail = HttpStatusCode.InternalServerError;
         f.Server.FailPath = "/Startup/RemoteAccess";
+
+        // Act
         var broken = await f.Run("apply");
+
+        // Assert
         broken.ExitCode.ShouldBe(2);
         broken.Output.ShouldContain("status 500", StringComparison.Ordinal);
         f.Server.Completed.ShouldBeFalse();
@@ -140,8 +186,13 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task A_server_that_was_set_up_by_somebody_else_is_refused_and_untouched()
     {
+        // Arrange
         using var f = new JellyfinFixture();
+
+        // Act
         f.Server.Finish("outsider", "outsider-secret-value");
+
+        // Assert
         foreach (var verb in new[] { "plan", "apply", "verify" })
         {
             var result = await f.Run(verb);
@@ -157,10 +208,15 @@ public sealed class JellyfinWizardTests
     [Fact]
     public async Task A_server_that_is_still_starting_is_not_taken_for_a_finished_wizard()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.Fail = HttpStatusCode.ServiceUnavailable;
         f.Server.FailPath = "/Startup/User";
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("status 503", StringComparison.Ordinal);
         f.Server.Requests.ShouldHaveSingleItem();

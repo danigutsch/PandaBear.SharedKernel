@@ -310,7 +310,7 @@ public sealed class ReadingToolsTests
         var search = AgentTools.ForReading(files.Workspace).Where(static tool => tool.Name == "search_files").ShouldHaveSingleItem();
         Func<Task> call = async () => await search.InvokeAsync(new() { ["pattern"] = "[ab]*a[ab]{900}c" }, cancel.Token);
 
-        // Act and assert
+        // Act, Assert
         await call.ShouldThrowAssignableTo<OperationCanceledException>();
     }
 

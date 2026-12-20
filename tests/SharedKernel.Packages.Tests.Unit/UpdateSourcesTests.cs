@@ -48,7 +48,7 @@ public sealed class UpdateSourcesTests
             () => _ = new UpdateSources(advisories, registry, registry, null!),
         ];
 
-        // Act and assert
+        // Act, Assert
         foreach (var create in creations)
         {
             create.ShouldThrow<ArgumentNullException>();

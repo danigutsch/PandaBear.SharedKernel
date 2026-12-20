@@ -17,6 +17,7 @@ public sealed class MetricCommandTests
     [InlineData("undeclared", 2)]
     public async Task Publishes_only_verified_readings_from_the_selected_store(string scenario, int exitCode)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var site = Path.Join(root.Path, "site.yaml");
         var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), TestContext.Current.CancellationToken);
@@ -53,8 +54,11 @@ public sealed class MetricCommandTests
         using var error = new InvariantStringWriter();
         var rootCommand = new RootCommand { MetricCommandLine.Create(() => native) };
         var parsed = rootCommand.Parse(["metrics", "read", "--site", site, "--service", scenario == "unknown" ? "journal" : "timeseries"]);
+
+        // Act
         var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
+        // Assert
         exit.ShouldBe(exitCode);
         if (scenario is not ("complete" or "empty"))
         {

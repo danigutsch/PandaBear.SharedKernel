@@ -111,7 +111,7 @@ public sealed class EncryptedFilePathTests
     [Fact]
     public void ResolveUnder_rejects_null()
     {
-        // Assert
+        // Act, Assert
         Action act1 = () => TestRecipients.File("app.sops.yaml").ResolveUnder(null!);
         act1.ShouldThrow<ArgumentNullException>();
     }

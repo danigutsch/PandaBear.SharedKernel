@@ -25,10 +25,15 @@ public sealed class TechnitiumRecordFileTests
     [Fact]
     public async Task Reads_bom_canonical_wildcards_inheritance_and_the_native_service_root_target()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var path = Path.Join(root.Path, "zones.yml");
         await File.WriteAllTextAsync(path, Site, new UTF8Encoding(true), TestContext.Current.CancellationToken);
+
+        // Act
         var result = await TechnitiumRecordFile.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         var zones = result.ShouldBeSuccess();
         zones.Select(zone => zone.Name).ShouldBe(["example.test", "other.test"]);
         zones[0].Records[0].Data.ShouldBe(new DnsAddressData("192.0.2.1"));
@@ -57,10 +62,15 @@ public sealed class TechnitiumRecordFileTests
     [InlineData("allow_unmanaged:", "unused_policy:")]
     public async Task Rejects_ambiguous_names_incompatible_native_fields_and_invalid_scalars(string find, string replacement)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var path = Path.Join(root.Path, "invalid.yml");
         await File.WriteAllTextAsync(path, Site.Replace(find, replacement, StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        // Act
         var result = await TechnitiumRecordFile.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         result.IsSuccess.ShouldBeFalse();
     }
 
@@ -70,12 +80,17 @@ public sealed class TechnitiumRecordFileTests
     [InlineData(1048577)]
     public async Task Rejects_empty_invalid_utf8_and_oversized_declarations(int size)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var path = Path.Join(root.Path, "invalid.yml");
         var bytes = new byte[size];
         Array.Fill(bytes, (byte)0xff);
         await File.WriteAllBytesAsync(path, bytes, TestContext.Current.CancellationToken);
+
+        // Act
         var result = await TechnitiumRecordFile.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         result.IsSuccess.ShouldBeFalse();
     }
 }

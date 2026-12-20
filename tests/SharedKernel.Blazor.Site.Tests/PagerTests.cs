@@ -11,7 +11,7 @@ public sealed class PagerTests : BunitContext
     [InlineData(10)]
     public void Nothing_is_rendered_when_there_is_only_one_page(int total)
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(1, 10, total));
 
         // Assert
@@ -21,7 +21,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void Nothing_is_rendered_for_a_default_window()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(default);
 
         // Assert
@@ -31,7 +31,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void The_pager_is_a_named_navigation_landmark_of_plain_links_and_page_one_has_the_address_without_a_page()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(2, 10, 30), configure: parameters => parameters.Add(pager => pager.Class, "gallery-pager"));
 
         // Assert
@@ -49,7 +49,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void Only_the_current_page_is_marked_as_current()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(2, 10, 30));
 
         // Assert
@@ -62,7 +62,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void The_first_page_has_no_previous_link_and_the_last_page_has_no_next_link()
     {
-        // Arrange & Act
+        // Act
         var first = this.RenderPager(PageWindow.Create(1, 10, 30));
         var last = this.RenderPager(PageWindow.Create(3, 10, 30));
 
@@ -76,7 +76,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void Many_pages_show_the_first_the_last_and_the_neighbours_of_the_current_page_with_ellipses_hidden_from_assistive_technology()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(10, 10, 200));
 
         // Assert
@@ -90,7 +90,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void A_gap_of_a_single_page_shows_that_page_instead_of_an_ellipsis()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(4, 10, 100));
 
         // Assert
@@ -102,7 +102,7 @@ public sealed class PagerTests : BunitContext
     [InlineData(2, new[] { "1", "…", "48", "49", "50", "51", "52", "…", "100" })]
     public void The_number_of_page_links_is_bounded_by_the_surrounding_pages(int surrounding, string[] expected)
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(50, 1, 100), configure: parameters => parameters.Add(pager => pager.SurroundingPages, surrounding));
 
         // Assert
@@ -112,7 +112,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void The_last_of_the_largest_number_of_pages_does_not_overflow()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(int.MaxValue, 1, int.MaxValue));
 
         // Assert
@@ -123,7 +123,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void A_page_label_format_names_each_numbered_link_including_the_current_one()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(2, 10, 30), configure: parameters => parameters.Add(pager => pager.PageLabelFormat, "Page {0}"));
 
         // Assert
@@ -135,7 +135,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void Numbered_links_have_no_label_of_their_own_without_a_format()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPager(PageWindow.Create(2, 10, 30));
 
         // Assert
@@ -145,7 +145,7 @@ public sealed class PagerTests : BunitContext
     [Fact]
     public void Link_texts_are_encoded()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Pager>(parameters => parameters
             .Add(pager => pager.Window, PageWindow.Create(2, 10, 30))
             .Add(pager => pager.PageHref, PagerRendering.Href)
@@ -172,7 +172,7 @@ public sealed class PagerTests : BunitContext
         var negative = () => this.RenderPager(window, configure: parameters => parameters.Add(pager => pager.SurroundingPages, -1));
         var tooMany = () => this.RenderPager(window, configure: parameters => parameters.Add(pager => pager.SurroundingPages, Pager.MaxSurroundingPages + 1));
 
-        // Act & Assert
+        // Act, Assert
         noHref.ShouldThrow<ArgumentNullException>();
         blankLabel.ShouldThrow<ArgumentException>();
         negative.ShouldThrow<ArgumentOutOfRangeException>();

@@ -9,7 +9,7 @@ public sealed class SiteThemeStylesheetTests
     [Fact]
     public void Every_colour_token_is_rendered_with_light_dark_on_root()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.Render(SiteTheme.Default);
 
         // Assert
@@ -25,7 +25,7 @@ public sealed class SiteThemeStylesheetTests
     [Fact]
     public void Default_typography_renders_the_stylesheet_scale_as_per_role_properties()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.Render(SiteTheme.Default);
 
         // Assert
@@ -174,7 +174,7 @@ public sealed class SiteThemeStylesheetTests
     [Fact]
     public void Scoped_output_replaces_root_with_the_preview_ID_and_uses_container_units()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.RenderScoped(SiteTheme.Default, "preview-1");
 
         // Assert
@@ -195,7 +195,7 @@ public sealed class SiteThemeStylesheetTests
     [InlineData("h6")]
     public void Scoped_output_styles_the_sample_headings_by_class_not_by_heading_element(string level)
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.RenderScoped(SiteTheme.Default, "preview-1");
 
         // Assert
@@ -214,7 +214,7 @@ public sealed class SiteThemeStylesheetTests
     [InlineData("a\"")]
     public void Scoped_output_refuses_an_unsafe_scope_ID(string scopeId)
     {
-        // Arrange & Act
+        // Act
         var render = () => SiteThemeStylesheet.RenderScoped(SiteTheme.Default, scopeId);
 
         // Assert

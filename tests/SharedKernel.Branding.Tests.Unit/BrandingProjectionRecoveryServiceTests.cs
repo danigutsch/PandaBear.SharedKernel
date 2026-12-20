@@ -16,7 +16,7 @@ public sealed class BrandingProjectionRecoveryServiceTests
     [Fact]
     public async Task Begin_fences_once()
     {
-        // Arrange & Act
+        // Act
         var first = await sut.Begin("lost", TestContext.Current.CancellationToken);
         var second = await sut.Begin("again", TestContext.Current.CancellationToken);
 

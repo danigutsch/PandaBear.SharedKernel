@@ -33,9 +33,14 @@ public sealed class ImagesDeclarationTests
     [InlineData("version: 1\npublished:\n  file: a.yml\npublished:\n  file: b.yml\n")]
     public async Task An_invalid_declaration_fails_before_any_file_is_read_or_request_is_sent(string declaration)
     {
+        // Arrange
         using var f = new ImagesFixture();
         f.Write("a.yaml", ImagesDeclarations.Compose($"web={ImagesDeclarations.Pinned("web", "1.2.3", 'a')}"));
+
+        // Act
         var result = await f.Run("pins verify", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid images declaration", StringComparison.Ordinal);
         f.Registry.Requests.ShouldBeEmpty();
@@ -45,8 +50,13 @@ public sealed class ImagesDeclarationTests
     [Fact]
     public async Task A_declaration_that_does_not_exist_or_is_too_large_is_invalid()
     {
+        // Arrange
         using var f = new ImagesFixture();
+
+        // Act
         var large = await f.Run("pins verify", "version: 1\n# " + new string('x', 262_200) + "\n");
+
+        // Assert
         large.ExitCode.ShouldBe(2);
         large.Output.ShouldContain("Invalid images declaration: The declaration is larger than 256 KiB.", StringComparison.Ordinal);
     }
@@ -57,10 +67,15 @@ public sealed class ImagesDeclarationTests
     [InlineData("parity verify", "NaN")]
     public async Task A_deadline_that_is_not_finite_and_positive_is_refused(string verb, string seconds)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(verb);
         using var f = new ImagesFixture();
         f.Timeout = seconds;
+
+        // Act
         var result = await f.Run(verb, ImagesDeclarations.Published("a.yml"));
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Supply a finite per-request timeout", StringComparison.Ordinal);
         f.Registry.Requests.ShouldBeEmpty();
@@ -69,6 +84,7 @@ public sealed class ImagesDeclarationTests
     [Fact]
     public async Task The_declaration_is_read_when_it_names_every_section_with_its_optional_keys()
     {
+        // Arrange
         using var f = new ImagesFixture();
         f.Write("compose/app/compose.yaml", ImagesDeclarations.Compose($"web={ImagesDeclarations.Pinned("web", "1.2.3", 'a')}"));
         const string Declaration = """
@@ -96,7 +112,11 @@ public sealed class ImagesDeclarationTests
                 - name: gatus
                   reason: catalog app
             """;
+
+        // Act
         var result = await f.Run("pins verify", Declaration, "--offline");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
     }
 }

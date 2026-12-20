@@ -8,13 +8,18 @@ public sealed class EndpointLinkTests
     [Fact]
     public async Task A_chain_that_stays_on_the_domain_passes_with_one_request_per_hop_and_none_followed_by_the_client()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         site.Redirect("https://app.example.test/start", 302, "/login");
         site.Redirect("https://app.example.test/login", 307, "https://auth.example.test/flow");
         site.Answer("https://auth.example.test/flow", 200, "sign in");
         f.Transport = site.Open;
+
+        // Act
         var result = await f.Run("links", EndpointDeclarations.Links(One));
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK https://app.example.test/start: no hop off example.test", StringComparison.Ordinal);
         site.Requests.ShouldBe(["GET https://app.example.test/start", "GET https://app.example.test/login", "GET https://auth.example.test/flow"]);
@@ -27,10 +32,13 @@ public sealed class EndpointLinkTests
     [InlineData(500)]
     public async Task An_error_answer_carries_no_location_and_so_is_not_this_checks_business(int status)
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         site.Answer("https://app.example.test/start", status, "oops");
         f.Transport = site.Open;
+
+        // Act, Assert
         (await f.Run("links", EndpointDeclarations.Links(One))).ExitCode.ShouldBe(0);
     }
 
@@ -41,10 +49,15 @@ public sealed class EndpointLinkTests
     [InlineData("https://badexample.test/start", "badexample.test, which is outside example.test")]
     public async Task A_link_that_is_handed_out_off_the_domain_fails_without_a_request(string target, string reason)
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         f.Transport = site.Open;
+
+        // Act
         var result = await f.Run("links", EndpointDeclarations.Links($"    - url: {target}\n      label: tile"));
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL tile {target}: points at ", StringComparison.Ordinal);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
@@ -58,11 +71,16 @@ public sealed class EndpointLinkTests
     [InlineData("//10.0.0.9/login", "10.0.0.9")]
     public async Task A_redirect_hop_off_the_domain_or_onto_an_address_fails_and_is_never_requested(string location, string reason)
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         site.Redirect("https://app.example.test/start", 302, location);
         f.Transport = site.Open;
+
+        // Act
         var result = await f.Run("links", EndpointDeclarations.Links(One));
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("redirects to ", StringComparison.Ordinal);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
@@ -72,13 +90,18 @@ public sealed class EndpointLinkTests
     [Fact]
     public async Task A_see_other_redirect_is_inspected_too_and_a_redirect_without_a_usable_location_fails()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         site.Redirect("https://app.example.test/see-other", 303, "https://203.0.113.5/");
         site.Redirect("https://app.example.test/bare", 302, null);
         site.Redirect("https://app.example.test/mail", 302, "mailto:ops@example.test");
         f.Transport = site.Open;
+
+        // Act
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://app.example.test/see-other\n    - url: https://app.example.test/bare\n    - url: https://app.example.test/mail"));
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("redirects to the raw IP 203.0.113.5", StringComparison.Ordinal);
         result.Output.ShouldContain("/bare: HTTP 302 without an http or https Location after 1 request(s)", StringComparison.Ordinal);
@@ -88,11 +111,16 @@ public sealed class EndpointLinkTests
     [Fact]
     public async Task A_redirect_loop_stops_after_the_declared_number_of_hops()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         site.Redirect("https://app.example.test/start", 302, "/start");
         f.Transport = site.Open;
+
+        // Act
         var result = await f.Run("links", EndpointDeclarations.Links(One, "\n  maxHops: 3"));
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("more than 3 redirects, last hop https://app.example.test/start", StringComparison.Ordinal);
         site.Requests.Count.ShouldBe(3);
@@ -103,11 +131,16 @@ public sealed class EndpointLinkTests
     [Fact]
     public async Task A_link_that_does_not_answer_is_unreachable_not_healthy_and_the_other_links_still_run()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         site.Answer("https://up.example.test/", 200, "ok");
         f.Transport = site.Open;
+
+        // Act
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://down.example.test/\n    - url: https://up.example.test/"));
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("down.example.test/: unreachable: no answer within the deadline, or the connection failed", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://up.example.test/: no hop off example.test", StringComparison.Ordinal);
@@ -116,6 +149,7 @@ public sealed class EndpointLinkTests
     [Fact]
     public async Task Each_declared_expectation_fails_by_name_and_passes_once_the_site_is_repaired()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         site.Answer("https://app.example.test/status", 502, "Bad Gateway");
@@ -130,7 +164,11 @@ public sealed class EndpointLinkTests
                 - url: https://app.example.test/marker
                   marker: Welcome
             """);
+
+        // Act
         var result = await f.Run("links", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("/status: answered HTTP 502, declared 200", StringComparison.Ordinal);
         result.Output.ShouldContain("/target: redirects to 'https://app.example.test/wrong', declared 'https://app.example.test/login'", StringComparison.Ordinal);
@@ -145,11 +183,16 @@ public sealed class EndpointLinkTests
     [Fact]
     public async Task A_declared_redirect_that_does_not_happen_fails_and_a_link_listed_twice_is_requested_once()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var site = new EndpointLinkSite();
         site.Answer("https://app.example.test/start", 200, "no redirect");
         f.Transport = site.Open;
+
+        // Act
         var failing = await f.Run("links", EndpointDeclarations.Links("    - url: https://app.example.test/start\n      redirectTo: https://app.example.test/login"));
+
+        // Assert
         failing.Output.ShouldContain("redirects to 'nothing'", StringComparison.Ordinal);
         site.Requests.Clear();
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://app.example.test/start\n      label: first\n    - url: https://app.example.test/start/\n      label: second"));
@@ -161,13 +204,18 @@ public sealed class EndpointLinkTests
     [Fact]
     public async Task Real_sockets_see_only_the_declared_requests_and_a_declared_bundle_changes_nothing_for_plain_HTTP()
     {
+        // Arrange
         using var server = new RecordingHttpServer();
         using var f = new EndpointsFixture();
         using var pki = new EndpointPki("Lab CA", f.Now);
         f.Write("pki/ca.pem", pki.AuthorityPem);
         var declaration = $"version: 1\nlinks:\n  domain: localhost\n  trust: pki/ca.pem\n  items:\n    - url: http://localhost:{server.Port}/start\n      status: 302\n";
         var result = await f.Run("links", declaration);
+
+        // Act
         var seen = await server.Stop();
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         seen.ShouldBe(["GET /start cookies=0", "GET /home cookies=0"]);
     }

@@ -24,10 +24,15 @@ public sealed class MetricInspectionTests
     [InlineData("range missing --start -6h", "/api/v1/query_range", "{\"result\":[]}", "(no series)")]
     public async Task Each_operator_query_uses_the_declared_store_and_native_read_route(string command, string path, string data, string expected)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(command);
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply(data));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, command.Split(' '));
+
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         var request = native.Requests.ShouldHaveSingleItem();
@@ -47,10 +52,15 @@ public sealed class MetricInspectionTests
     [InlineData("alerts", Alerts, JsonValueKind.Array)]
     public async Task Raw_JSON_retains_native_results_and_the_same_name_filter(string command, string data, JsonValueKind kind)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(command);
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply(data));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, [.. command.Split(' '), "--json"]);
+
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         using var doc = JsonDocument.Parse(result.Output);
         doc.RootElement.ValueKind.ShouldBe(kind);
@@ -65,10 +75,15 @@ public sealed class MetricInspectionTests
     [InlineData("refused", true)]
     public async Task Alert_state_comes_from_remote_written_series_and_independent_evaluator_liveness(string health, bool note)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply(Alerts));
         native.Enqueue(health == "refused" ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : MetricInspectionFixture.Reply(health == "absent" ? "{\"result\":[]}" : Vector.Replace("\"7\"", "\"" + health + "\"", StringComparison.Ordinal)));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["alerts", "--step", "1h"]);
+
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         result.Output.Contains("NOTE", StringComparison.Ordinal).ShouldBe(note);
         result.Output.ShouldContain("QueueBacklog", StringComparison.Ordinal);
@@ -84,10 +99,15 @@ public sealed class MetricInspectionTests
     [InlineData("""{"result":[{"value":[12,"2"]}]}""")]
     public async Task An_unreadable_evaluator_keeps_the_observed_alerts_and_marks_their_freshness_unknown(string health)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply(Alerts));
         native.Enqueue(MetricInspectionFixture.Reply(health));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["alerts"]);
+
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         result.Output.ShouldContain("no unambiguous liveness reading", StringComparison.Ordinal);
         result.Output.ShouldContain("QueueBacklog", StringComparison.Ordinal);
@@ -97,10 +117,15 @@ public sealed class MetricInspectionTests
     [Fact]
     public async Task An_empty_alert_list_reports_whether_the_evaluator_is_down()
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply("""{"result":[]}"""));
         native.Enqueue(MetricInspectionFixture.Reply("""{"result":[{"value":[12,"0.0"]}]}"""));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["alerts"]);
+
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         result.Output.ShouldContain("The evaluator is DOWN", StringComparison.Ordinal);
         result.Output.ShouldContain("no ALERTS series", StringComparison.Ordinal);
@@ -112,8 +137,13 @@ public sealed class MetricInspectionTests
     [InlineData(true, "missing", "[]")]
     public async Task Rules_use_the_mounted_directory_without_an_HTTP_request(bool raw, string filter, string expected)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, raw ? ["rules", "--name", filter, "--json"] : ["rules", "--name", filter]);
+
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         native.Requests.ShouldBeEmpty();
@@ -124,9 +154,14 @@ public sealed class MetricInspectionTests
     [InlineData("no-absolute-origin", 2, 0)]
     public async Task The_operator_endpoint_override_is_parsed_before_opening_a_native_read(string endpoint, int expected, int count)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply("[]"));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["labels", "--endpoint", endpoint]);
+
+        // Assert
         result.Exit.ShouldBe(expected, result.Error);
         native.Requests.Count.ShouldBe(count);
         if (count > 0)
@@ -141,9 +176,14 @@ public sealed class MetricInspectionTests
     [InlineData("cardinality", "{}")]
     public async Task A_malformed_HTTP_success_is_unproven_in_machine_readable_output(string view, string shape)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply(shape));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, view == "series" ? [view, "depth", "--json"] : [view, "--json"]);
+
+        // Assert
         result.Exit.ShouldBe(2, result.Output);
         result.Error.ShouldContain("UNPROVEN", StringComparison.Ordinal);
     }
@@ -155,9 +195,14 @@ public sealed class MetricInspectionTests
     [InlineData(200, "UNPROVEN")]
     public async Task The_process_distinguishes_a_refused_read_from_an_unproven_one(int code, string expected)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(new HttpResponseMessage((HttpStatusCode)code) { Content = new StringContent("private-response") });
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["query", "depth"]);
+
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain(expected, StringComparison.Ordinal);
         result.Error.ShouldContain("depth", StringComparison.Ordinal);

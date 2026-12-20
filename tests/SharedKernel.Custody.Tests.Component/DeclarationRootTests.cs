@@ -8,8 +8,10 @@ public sealed class DeclarationRootTests
     [Fact]
     public void A_version_one_root_with_the_declared_keys_returns_every_field()
     {
+        // Act
         var root = DeclarationRoot.Read(YamlDocument.Read("version: 1\nname: alpha\nnote: kept\n"), ["name"], ["note", "extra"]);
 
+        // Assert
         root.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["name", "note", "version"]);
     }
 
@@ -19,8 +21,10 @@ public sealed class DeclarationRootTests
     [InlineData("version: !!int 1\nname: alpha\n")]
     public void Any_other_version_is_refused(string text)
     {
+        // Act
         var read = () => DeclarationRoot.Read(YamlDocument.Read(text), ["name"], []);
 
+        // Assert
         read.ShouldThrow<FormatException>().Message.ShouldBe("Only version 1 is supported.");
     }
 
@@ -30,12 +34,17 @@ public sealed class DeclarationRootTests
     [InlineData("name: alpha\n")]
     public void A_root_without_exactly_the_declared_keys_is_refused(string text)
     {
+        // Act
         var read = () => DeclarationRoot.Read(YamlDocument.Read(text), ["name"], []);
 
+        // Assert
         read.ShouldThrow<FormatException>();
     }
 
     [Fact]
     public void The_refusal_names_the_supported_version()
-        => DeclarationRoot.Refused().Message.ShouldBe("Only version 1 is supported.");
+    {
+        // Act, Assert
+        DeclarationRoot.Refused().Message.ShouldBe("Only version 1 is supported.");
+    }
 }

@@ -15,6 +15,7 @@ public sealed class RetainedSyncthingPublishTests
     [InlineData("run", 1)]
     public async Task Publishes_only_verified_dormant_resources(string operation, int expected)
     {
+        // Arrange
         using var scratch = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var sample = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Fixtures", "retained-syncthing.yaml"), ct);
@@ -39,8 +40,11 @@ public sealed class RetainedSyncthingPublishTests
         }
 
         string[] publish = operation == "run" ? [] : ["--operation", "publish", "--step", "publish", "--output-path", scratch.Path];
+
+        // Act
         var exit = await AppHost.Run([.. publish, "--site", path, "--site-host", service.Host]);
 
+        // Assert
         exit.ShouldBe(expected);
         var artifact = Path.Join(scratch.Path, "docker-compose.yaml");
         File.Exists(artifact).ShouldBe(expected == 0);

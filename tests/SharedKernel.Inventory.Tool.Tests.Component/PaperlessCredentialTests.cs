@@ -21,6 +21,7 @@ public sealed class PaperlessCredentialTests
     [InlineData("no-oidc", true)]
     public async Task Changed_secrets_require_the_existing_database_and_bootstrap_values_before_mutation(string scenario, bool passes)
     {
+        // Arrange
         var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
         var archive = loaded.ShouldBeSuccess().Services.OfType<PaperlessService>().ShouldHaveSingleItem();
         if (scenario == "no-oidc")
@@ -29,12 +30,16 @@ public sealed class PaperlessCredentialTests
         }
 
         string[] ignored = [archive.Library.Readback.TokenSecret, archive.Library.ExportPassphraseSecret];
+
+        // Act
         var opened = await ServicePasswords.Read([archive], (reference, _) =>
         {
             var id = reference.ToString();
             ignored.ShouldNotContain(id);
             return Task.FromResult(Result.Ok(SecretBytes.CopyOf(Encoding.UTF8.GetBytes(id))));
         }, TestContext.Current.CancellationToken);
+
+        // Assert
         using var secrets = opened.ShouldBeSuccess();
         var observer = ScriptedProcessRunner.Answering(run =>
         {

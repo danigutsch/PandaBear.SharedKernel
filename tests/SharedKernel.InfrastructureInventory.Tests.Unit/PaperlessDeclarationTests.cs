@@ -34,6 +34,7 @@ public sealed class PaperlessDeclarationTests
     [InlineData("missing-file", false)]
     public void Requires_distinct_storage_receipts_and_native_resource_names(string fault, bool allowed)
     {
+        // Arrange
         var receipt = new PaperlessReceipt("account.sops.yaml#token", fault == "id" ? 0 : 7, fault == "size" ? 0 : 44, fault == "receipt" ? "z" : new string('b', 64));
         var root = fault switch { "relative-library" => "mnt/docs", "bind-source" => "/srv/archive/library", "foreign-root" => "/srv/metrics", _ => "/mnt/paperless" };
         var passphrase = fault switch { "missing-file" => "other.sops.yaml#value", "shared-passphrase" => receipt.TokenSecret, _ => "account.sops.yaml#export" };
@@ -51,6 +52,7 @@ public sealed class PaperlessDeclarationTests
             ? InventoryFixture.WithServices(archive, archive with { Id = "other", StorageRoot = "/srv/other", Library = library with { Root = library.Root + "/child" } })
             : InventoryFixture.WithServices(colocated, archive);
 
+        // Act
         if (fault is "stage-overlap" or "state-overlap")
         {
             var access = new ManagementSsh("example-net", 22, "operator", "pins/host", "SITE_KEY");
@@ -59,6 +61,7 @@ public sealed class PaperlessDeclarationTests
             site = site with { Hosts = [site.Hosts[0] with { Management = management }] };
         }
 
+        // Assert
         InventoryValidator.Validate(site).IsSuccess.ShouldBe(allowed);
     }
 }

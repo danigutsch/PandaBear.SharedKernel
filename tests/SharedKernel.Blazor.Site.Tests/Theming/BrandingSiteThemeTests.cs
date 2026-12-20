@@ -47,7 +47,7 @@ public sealed class BrandingSiteThemeTests
     [Fact]
     public void The_heading_font_sets_every_heading_and_the_body_font_sets_the_body()
     {
-        // Arrange & Act
+        // Act
         var theme = BrandingSiteTheme.Create(BrandingSettingsFixtures.Create(headingFont: "Georgia", bodyFont: "Inter"), AllowedFonts).ShouldBeSuccess();
 
         // Assert
@@ -144,7 +144,7 @@ public sealed class BrandingSiteThemeTests
     [Fact]
     public void Validation_succeeds_for_settings_that_map_onto_a_theme()
     {
-        // Arrange & Act
+        // Act
         var result = BrandingSiteTheme.Validate(BrandingSettingsFixtures.Create(), AllowedFonts);
 
         // Assert
@@ -172,7 +172,7 @@ public sealed class BrandingSiteThemeTests
     [InlineData(" Inter ", GenericFontFamily.SansSerif)]
     public void An_allowed_font_family_has_its_generic_fallback_ignoring_case_and_padding(string family, GenericFontFamily expected)
     {
-        // Arrange & Act
+        // Act
         var fallback = BrandingSiteTheme.FontFallback(family, AllowedFonts);
 
         // Assert
@@ -185,7 +185,7 @@ public sealed class BrandingSiteThemeTests
     [InlineData("Comic Sans")]
     public void A_font_family_that_is_not_allowed_has_no_fallback(string? family)
     {
-        // Arrange & Act
+        // Act
         var fallback = BrandingSiteTheme.FontFallback(family, AllowedFonts);
 
         // Assert
@@ -195,7 +195,7 @@ public sealed class BrandingSiteThemeTests
     [Fact]
     public void Looking_up_a_fallback_requires_the_allowed_families()
     {
-        // Arrange & Act
+        // Act
         Action act = () => BrandingSiteTheme.FontFallback("Inter", null!);
 
         // Assert
@@ -205,7 +205,7 @@ public sealed class BrandingSiteThemeTests
     [Fact]
     public void Creating_a_theme_requires_the_settings_and_the_allowed_families()
     {
-        // Arrange & Act
+        // Act
         Action withoutSettings = () => BrandingSiteTheme.Create(null!, AllowedFonts);
         Action withoutFonts = () => BrandingSiteTheme.Create(BrandingSettingsFixtures.Create(), null!);
 

@@ -17,6 +17,7 @@ public sealed class RestServerDeclarationTests
     [InlineData("port", false)]
     public void Requires_distinct_verifiers_and_valid_repository_names(string scenario, bool valid)
     {
+        // Arrange
         var second = scenario switch
         {
             "name" => Laptop with { Username = "a/b" },
@@ -31,6 +32,7 @@ public sealed class RestServerDeclarationTests
             Http = new ServiceHttpEndpoint("example-net", scenario == "port" ? 0 : 8301)
         };
 
+        // Act, Assert
         InventoryValidator.Validate(InventoryFixture.WithServices(service)).IsSuccess.ShouldBe(valid);
     }
 }

@@ -100,6 +100,15 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "Repository testing rules allow tests without Arrange/Act/Assert comments, but a complete explicit marker set should appear as Arrange, Act, and Assert in that order when used.");
 
+    private static readonly DiagnosticDescriptor XunitActMarkerRule = new(
+        TestingDiagnosticIds.XunitActMarker,
+        title: "Mark the Act phase of each test",
+        messageFormat: "xUnit test method '{0}' has no '// Act' marker",
+        category: TestingCategory,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: false,
+        description: "A test names what it exercises with a '// Act' or '// Act, Assert' line. '// Arrange' is omitted when a test needs no setup.");
+
     private static readonly DiagnosticDescriptor XunitTryStatementRule = new(
         TestingDiagnosticIds.XunitTryFinallyCleanup,
         title: "xUnit test methods should not use try blocks",
@@ -162,7 +171,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [ActivityListenerSourceAnalysis.Rule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule, UnconditionalSkipAnalysis.Rule, FixedDurationDelayAnalysis.Rule];
+        [ActivityListenerSourceAnalysis.Rule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitActMarkerRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule, UnconditionalSkipAnalysis.Rule, FixedDurationDelayAnalysis.Rule];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -618,8 +627,17 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         }
 
         AnalyzeTestScope(context, methodDeclaration, methodSymbol, options);
-        AnalyzeArrangeActAssertMarkers(context, methodDeclaration, methodSymbol);
+        AnalyzeMarkers(context, methodDeclaration, methodSymbol);
         AnalyzeSutConstruction(context, methodDeclaration);
+    }
+
+    private static void AnalyzeMarkers(
+        SyntaxNodeAnalysisContext context,
+        MethodDeclarationSyntax methodDeclaration,
+        IMethodSymbol methodSymbol)
+    {
+        AnalyzeArrangeActAssertMarkers(context, methodDeclaration, methodSymbol);
+        AnalyzeActMarker(context, methodDeclaration, methodSymbol);
     }
 
     private static void AnalyzeArrangeActAssertMarkers(
@@ -638,6 +656,32 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
                 XunitArrangeActAssertMarkersRule,
                 methodDeclaration.Identifier.GetLocation(),
                 methodSymbol.Name));
+    }
+
+    private static void AnalyzeActMarker(
+        SyntaxNodeAnalysisContext context,
+        MethodDeclarationSyntax methodDeclaration,
+        IMethodSymbol methodSymbol)
+    {
+        var isEmpty = methodDeclaration is { ExpressionBody: null, Body.Statements.Count: 0 };
+        if (isEmpty || methodDeclaration.DescendantTrivia(descendIntoTrivia: false).Any(IsActMarker))
+        {
+            return;
+        }
+
+        context.ReportDiagnostic(Diagnostic.Create(XunitActMarkerRule, methodDeclaration.Identifier.GetLocation(), methodSymbol.Name));
+    }
+
+    // WHY: "// Act, Assert" marks the phase too, for a call that both acts and asserts.
+    private static bool IsActMarker(SyntaxTrivia trivia)
+    {
+        if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia))
+        {
+            return false;
+        }
+
+        var comment = trivia.ToString().Substring(2).Trim();
+        return comment == ActMarker || comment.StartsWith(ActMarker + ",", StringComparison.Ordinal) || comment.StartsWith(ActMarker + ":", StringComparison.Ordinal);
     }
 
     private static ImmutableArray<string> GetArrangeActAssertMarkers(MethodDeclarationSyntax methodDeclaration)

@@ -143,7 +143,7 @@ public sealed class DocumentListTests
             Lists = [new DocumentList(["A"], DocumentPrivacyClassification.None)],
         }));
 
-        // Act & Assert
+        // Act, Assert
         render.ShouldThrow<InvalidOperationException>();
     }
 
@@ -156,7 +156,7 @@ public sealed class DocumentListTests
         var missingItems = () => DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(new DocumentSection("S", []) { Lists = [new DocumentList(null!, DocumentPrivacyClassification.Public)] }));
         var nullItem = () => DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(new DocumentSection("S", []) { Lists = [new DocumentList([null!], DocumentPrivacyClassification.Public)] }));
 
-        // Act & Assert
+        // Act, Assert
         missingCollection.ShouldThrow<ArgumentNullException>();
         missingList.ShouldThrow<ArgumentNullException>();
         missingItems.ShouldThrow<ArgumentNullException>();
@@ -174,7 +174,7 @@ public sealed class DocumentListTests
             Lists = [new DocumentList([item], DocumentPrivacyClassification.Public)],
         }));
 
-        // Act & Assert
+        // Act, Assert
         render.ShouldThrow<ArgumentException>();
     }
 
@@ -187,7 +187,7 @@ public sealed class DocumentListTests
             Lists = [new DocumentList([], DocumentPrivacyClassification.Public)],
         }));
 
-        // Act & Assert
+        // Act, Assert
         render.ShouldThrow<ArgumentOutOfRangeException>();
     }
 }

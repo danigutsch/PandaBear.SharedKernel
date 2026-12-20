@@ -55,10 +55,13 @@ public sealed class BrowseCommandTests
     [Fact]
     public async Task Redirected_browse_reports_an_empty_repository()
     {
+        // Arrange
         using var repository = CreateRepository(null);
 
+        // Act
         ToolRun run = await Run(repository.Path, "browse");
 
+        // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Success);
         run.Output.TrimEnd().ShouldBe("No encrypted files found.");
     }
@@ -66,11 +69,14 @@ public sealed class BrowseCommandTests
     [Fact]
     public async Task Encrypted_file_without_a_matching_rule_still_shows_its_reported_labels()
     {
+        // Arrange
         using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
         WriteFile(repository.Path, "elsewhere/holder.sops.json", TestRecipients.Json([TestRecipients.Second]));
 
+        // Act
         ToolRun run = await Run(repository.Path, "browse");
 
+        // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Success);
         run.Output.ShouldContain("Creation rule: No matching rule", StringComparison.Ordinal);
         run.Output.ShouldContain("Reported recipient: " + TestRecipients.Second, StringComparison.Ordinal);

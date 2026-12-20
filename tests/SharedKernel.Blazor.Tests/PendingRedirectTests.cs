@@ -84,7 +84,7 @@ public sealed class PendingRedirectTests
     [Fact]
     public async Task The_delay_must_be_positive_and_the_clock_given()
     {
-        // Arrange & Act
+        // Act
         var noDelay = () => new PendingRedirect(TimeSpan.Zero);
         var noClock = async () => await new PendingRedirect(Delay).Wait(null!);
 

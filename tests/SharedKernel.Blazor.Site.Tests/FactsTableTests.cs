@@ -7,7 +7,7 @@ public sealed class FactsTableTests : BunitContext
     [Fact]
     public void Table_has_a_caption_and_row_headers_with_scope()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactsTable>(parameters => parameters
             .Add(component => component.Caption, "Trip facts")
             .Add(component => component.Rows, [new FactRow("Duration", "8 days"), new FactRow("Group", "Up to 12")]));
@@ -23,7 +23,7 @@ public sealed class FactsTableTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_table()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactsTable>(parameters => parameters
             .Add(component => component.Caption, "Facts")
             .Add(component => component.Rows, [])
@@ -40,7 +40,7 @@ public sealed class FactsTableTests : BunitContext
     [Fact]
     public void A_blank_caption_is_rejected_because_the_table_would_have_no_name()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FactsTable>(parameters => parameters
             .Add(component => component.Caption, " ")
             .Add(component => component.Rows, []));
