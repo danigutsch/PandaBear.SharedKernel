@@ -331,6 +331,24 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
+    public void Marking_a_draft_ready_starts_no_workflow_run()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var files = Directory.GetFiles(Path.Combine(root, ".github", "workflows"), "*.yml")
+            .Append(Path.Combine(root, "docs", "ci", "reusable-workflows.md"));
+
+        // Act
+        var triggered = files
+            .Where(static file => File.ReadLines(file).Any(static line => line.TrimStart().StartsWith("types:", StringComparison.Ordinal) && line.Contains("ready_for_review", StringComparison.Ordinal)))
+            .Select(Path.GetFileName)
+            .ToArray();
+
+        // Assert
+        triggered.ShouldBeEmpty("Marking a draft ready changes no commit, and the results already reported for the head commit still count.");
+    }
+
+    [Fact]
     public void Pull_request_metadata_reaches_the_ci_tool_only_through_the_event_file()
     {
         // Arrange

@@ -30,7 +30,7 @@ share the caller's concurrency group without deadlocking. Copy this contract:
 name: PR Metadata
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, edited, synchronize, reopened, labeled]
 permissions:
   contents: read
 concurrency:
