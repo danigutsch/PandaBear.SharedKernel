@@ -34,9 +34,13 @@ public sealed class VaultwardenSyncTests
     public async Task The_server_holds_only_ciphertext_and_the_declared_values_open_with_the_organization_key()
     {
         using var f = new VaultwardenFixture();
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        // Ciphertext is random base64, so short letters occur in it by chance. A space or a hyphen never does: such a text can only appear if it was not encrypted.
+        var declaration = VaultwardenFixture.Declaration
+            .Replace("username: svc", "username: svc login", StringComparison.Ordinal)
+            .Replace("collection: Shared", "collection: Shared logins", StringComparison.Ordinal);
+        (await f.Run("apply", declaration)).ExitCode.ShouldBe(0);
         var everything = f.Server.Account!.ToJsonString() + string.Concat(f.Server.Ciphers.Select(static item => item.ToJsonString())) + string.Concat(f.Server.CollectionNames);
-        foreach (var plaintext in new[] { VaultwardenFixture.MasterPassword, VaultwardenFixture.AlphaValue, VaultwardenFixture.BetaValue, "alpha token", "beta login", "svc", "beta.example.test", "Shared" })
+        foreach (var plaintext in new[] { VaultwardenFixture.MasterPassword, VaultwardenFixture.AlphaValue, VaultwardenFixture.BetaValue, "alpha token", "beta login", "svc login", "beta.example.test", "Shared logins" })
         {
             everything.ShouldNotContain(plaintext, StringComparison.Ordinal);
         }
@@ -45,12 +49,12 @@ public sealed class VaultwardenSyncTests
         var login = f.Server.Ciphers.Where(item => item["type"]!.GetValue<int>() == 1).ToList().ShouldHaveSingleItem();
         VaultwardenFixture.Text(login["name"], key).ShouldBe("beta login");
         VaultwardenFixture.Text(login["login"]!["password"], key).ShouldBe(VaultwardenFixture.BetaValue);
-        VaultwardenFixture.Text(login["login"]!["username"], key).ShouldBe("svc");
+        VaultwardenFixture.Text(login["login"]!["username"], key).ShouldBe("svc login");
         VaultwardenFixture.Text(login["login"]!["uris"]![0]!["uri"], key).ShouldBe("https://beta.example.test");
         var note = f.Server.Ciphers.Where(item => item["type"]!.GetValue<int>() == 2).ToList().ShouldHaveSingleItem();
         VaultwardenFixture.Text(note["fields"]![0]!["value"], key).ShouldBe(VaultwardenFixture.AlphaValue);
         note["fields"]![0]!["type"]!.GetValue<int>().ShouldBe(1);
-        VaultwardenFixture.Text(JsonValue.Create(f.Server.CollectionNames.ToList().ShouldHaveSingleItem()), key).ShouldBe("Shared");
+        VaultwardenFixture.Text(JsonValue.Create(f.Server.CollectionNames.ToList().ShouldHaveSingleItem()), key).ShouldBe("Shared logins");
     }
 
     [Fact]
