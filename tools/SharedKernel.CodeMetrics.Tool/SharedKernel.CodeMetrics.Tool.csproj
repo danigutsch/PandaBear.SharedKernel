@@ -15,6 +15,9 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
         <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/CognitiveComplexity.cs" Link="CognitiveComplexity.cs" />
+        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/AttributeSyntaxReader.cs" Link="AttributeSyntaxReader.cs" />
+        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/RuleExemptions.cs" Link="RuleExemptions.cs" />
+        <Compile Include="../../src/SharedKernel/SharedKernel.Style.Analyzers/SuppressionAttributes.cs" Link="SuppressionAttributes.cs" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 

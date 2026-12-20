@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Messaging;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
@@ -12,8 +13,8 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// PostgreSQL-backed host that seeds, claims and consumes transport messages for the consumer "catalog" in an isolated database.
 /// </summary>
 [SuppressMessage(
-    "Usage",
-    "CA2213:Disposable fields should be disposed",
+    RuleCategories.Usage,
+    RuleIds.CA2213,
     Justification = "DisposeAsync passes the context and data source to the independent aggregate cleanup helper.")]
 internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDisposable
 {

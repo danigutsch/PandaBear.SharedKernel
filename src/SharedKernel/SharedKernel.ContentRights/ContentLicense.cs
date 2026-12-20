@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Results;
 
 namespace SharedKernel.ContentRights;
@@ -30,8 +31,8 @@ public sealed class ContentLicense
     public string? DeclaredTerms { get; }
 
     /// <summary>Gets the terms address as recorded, before URL canonicalization.</summary>
-    [SuppressMessage("Design", "CA1056:URI properties should not be strings",
-        Justification = "Preserves the supplied spelling alongside the validated WebUrl.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1056,
+        Justification = SuppressionReasons.PreservesSuppliedSpelling)]
     public string? DeclaredTermsUrl { get; }
 
     /// <summary>Gets the validated terms address, retaining the supplied path, query, and fragment.</summary>
@@ -51,7 +52,7 @@ public sealed class ContentLicense
     /// <param name="declaredTerms">The supplied wording about the terms.</param>
     /// <param name="termsUrl">The recorded absolute address of the terms.</param>
     /// <returns>The recorded declaration or field validation errors.</returns>
-    [SuppressMessage("Design", "CA1054:URI parameters should not be strings",
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1054,
         Justification = "Validates the exact input and retains its original spelling.")]
     public static Result<ContentLicense> Create(ContentLicenseKind kind, string? declaredTerms = null, string? termsUrl = null)
     {

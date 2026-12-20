@@ -155,6 +155,9 @@
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.CodeAnalysis": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Domain": {
         "type": "Project"
       },

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.Results;
 using H = SharedKernel.EntityFrameworkCore.Tests.ResultTransactionBehaviorTestsHelpers;
@@ -17,9 +18,9 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.ResultTransactionBehaviorCapability)]
 [SuppressMessage(
-    "Usage",
-    "CA2213:Disposable fields should be disposed",
-    Justification = "DisposeAsync passes the data source to the independent aggregate cleanup helper.")]
+    RuleCategories.Usage,
+    RuleIds.CA2213,
+    Justification = SuppressionReasons.DisposeUsesCleanupHelper)]
 public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {
     private static readonly ResultTransactionTestCommand NoLocks = new([]);

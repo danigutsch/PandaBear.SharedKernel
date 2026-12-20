@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.IntegrationTesting;
 
@@ -66,7 +67,7 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     /// Stopping an application or removing the workspace failed; the workspace is removed even when stopping failed, and every failure is
     /// reported.
     /// </exception>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The workspace is removed before stop failures are reported.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "The workspace is removed before stop failures are reported.")]
     public async ValueTask DisposeAsync()
     {
         // The workspace removal below takes every profile folder with it.

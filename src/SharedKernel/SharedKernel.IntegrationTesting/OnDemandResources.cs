@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.IntegrationTesting;
 
@@ -106,7 +107,7 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
     /// <summary>Disposes every started value, including values a release is still disposing; failures are reported together after all were attempted.</summary>
     /// <returns>A task that completes when every value was disposed.</returns>
     /// <exception cref="AggregateException">One or more values failed to dispose.</exception>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every value is disposed before the failures are reported.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "Every value is disposed before the failures are reported.")]
     public async ValueTask DisposeAsync()
     {
         OnDemandResource<T>[] resources;

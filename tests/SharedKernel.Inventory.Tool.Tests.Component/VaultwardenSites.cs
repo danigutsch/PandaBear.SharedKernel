@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Testing.Http;
 using SharedKernel.Cryptography;
 using SharedKernel.Results;
@@ -11,6 +12,8 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Builds the declaration and the encrypted-store reader that unit-level vault tests need.</summary>
 internal static class VaultwardenSites
 {
+    private const string ClientDisposesHandler = "The client owns and disposes the handler.";
+
     /// <summary>Builds a declaration with the given items.</summary>
     public static VaultwardenSite Site(params VaultwardenItem[] items)
         => new(new Uri("https://vault.example.test"), "device", "sync@example.test", "Sync", "MASTER_REF", null, new BitwardenKdf(true, 2, 16, 1), 1024, false, "Home", false, "Shared", items);
@@ -82,11 +85,11 @@ internal static class VaultwardenSites
     public static string Names(JsonNode body) => string.Join(",", body.AsObject().Select(static pair => pair.Key).Order(StringComparer.Ordinal));
 
     /// <summary>Builds a client whose requests are answered by the function.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client owns and disposes the handler.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Reliability, RuleIds.CA2000, Justification = ClientDisposesHandler)]
     public static HttpClient Client(Func<HttpRequestMessage, HttpResponseMessage> respond) => new(new DelegateHttpMessageHandler(respond));
 
     /// <summary>Builds a client whose requests are answered by the asynchronous function.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client owns and disposes the handler.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Reliability, RuleIds.CA2000, Justification = ClientDisposesHandler)]
     public static HttpClient Client(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond) => new(new DelegateHttpMessageHandler(respond));
 
     /// <summary>Builds a JSON answer.</summary>

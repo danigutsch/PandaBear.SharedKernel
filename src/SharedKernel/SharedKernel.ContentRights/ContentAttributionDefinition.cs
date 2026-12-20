@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.ContentRights;
 
@@ -12,7 +13,7 @@ public sealed class ContentAttributionDefinition
     public IReadOnlyList<ContentCreditParty>? Parties { get; init; }
 
     /// <summary>Gets or initializes the absolute address of the original work or the page where it was obtained.</summary>
-    [SuppressMessage("Design", "CA1056:URI properties should not be strings",
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1056,
         Justification = "Captures the entered string for validation and exact provenance.")]
     public string? OriginalSourceUrl { get; init; }
 

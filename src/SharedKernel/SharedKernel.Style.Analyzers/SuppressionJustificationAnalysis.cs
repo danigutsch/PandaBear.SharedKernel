@@ -8,10 +8,6 @@ namespace SharedKernel.Style.Analyzers;
 /// <summary>Reports a <c>SuppressMessage</c> or <c>UnconditionalSuppressMessage</c> attribute without a real justification (SKSTYLE024).</summary>
 internal static class SuppressionJustificationAnalysis
 {
-    private const string SuppressMessageName = "SuppressMessage";
-    private const string UnconditionalSuppressMessageName = "UnconditionalSuppressMessage";
-    private const string JustificationArgumentName = "Justification";
-
     /// <summary>The SKSTYLE024 descriptor.</summary>
     internal static readonly DiagnosticDescriptor Rule = new(
         StyleDiagnosticIds.SuppressionJustification,
@@ -27,64 +23,29 @@ internal static class SuppressionJustificationAnalysis
     /// <param name="context">The compilation start context.</param>
     internal static void Initialize(CompilationStartAnalysisContext context)
     {
-        var suppressMessage = context.Compilation.GetTypeByMetadataName("System.Diagnostics.CodeAnalysis.SuppressMessageAttribute");
-        var unconditionalSuppressMessage = context.Compilation.GetTypeByMetadataName("System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute");
-        context.RegisterSyntaxNodeAction(
-            syntaxContext => Analyze(syntaxContext, suppressMessage, unconditionalSuppressMessage),
-            SyntaxKind.Attribute);
+        var attributes = new SuppressionAttributes(context.Compilation);
+        context.RegisterSyntaxNodeAction(syntaxContext => Analyze(syntaxContext, attributes), SyntaxKind.Attribute);
     }
 
-    private static void Analyze(
-        SyntaxNodeAnalysisContext context,
-        INamedTypeSymbol? suppressMessage,
-        INamedTypeSymbol? unconditionalSuppressMessage)
+    private static void Analyze(SyntaxNodeAnalysisContext context, SuppressionAttributes attributes)
     {
         var attribute = (AttributeSyntax)context.Node;
-        if (!MayNameSuppressionAttribute(attribute)
-            || context.SemanticModel.GetSymbolInfo(attribute, context.CancellationToken).Symbol is not IMethodSymbol constructor
-            || (!SymbolEqualityComparer.Default.Equals(constructor.ContainingType, suppressMessage)
-                && !SymbolEqualityComparer.Default.Equals(constructor.ContainingType, unconditionalSuppressMessage)))
+        if (!attributes.IsSuppression(attribute, context.SemanticModel, context.CancellationToken))
         {
             return;
         }
 
-        var arguments = attribute.ArgumentList?.Arguments ?? default;
-        var justification = arguments.FirstOrDefault(static argument => argument.NameEquals?.Name.Identifier.ValueText == JustificationArgumentName);
-        var text = justification is null
-            ? null
-            : context.SemanticModel.GetConstantValue(justification.Expression, context.CancellationToken) is { HasValue: true, Value: string value } ? value : null;
         var policy = JustificationPolicy.For(context.Options.AnalyzerConfigOptionsProvider, context.Node.SyntaxTree);
-        if (policy.Reject(text) is not { } rejection)
+        if (policy.Reject(Text(context, SuppressionAttributes.Justification(attribute))) is { } rejection)
         {
-            return;
+            var checkId = Text(context, SuppressionAttributes.CheckId(attribute)) ?? "the diagnostic";
+            context.ReportWrittenCode(Diagnostic.Create(Rule, attribute.GetLocation(), checkId, rejection));
         }
-
-        var positional = arguments.Where(static argument => argument.NameEquals is null && argument.NameColon is null).ToArray();
-        var checkId = positional.Length > 1
-            && context.SemanticModel.GetConstantValue(positional[1].Expression, context.CancellationToken) is { HasValue: true, Value: string id }
-            ? id
-            : "the diagnostic";
-        context.ReportWrittenCode(Diagnostic.Create(Rule, attribute.GetLocation(), checkId, rejection));
     }
 
-    // Binding every attribute would be wasteful; a suppression is named directly or through a using alias in the same file.
-    private static bool MayNameSuppressionAttribute(AttributeSyntax attribute)
-    {
-        var name = attribute.Name switch
-        {
-            QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
-            AliasQualifiedNameSyntax aliasQualified => aliasQualified.Name.Identifier.ValueText,
-            SimpleNameSyntax simple => simple.Identifier.ValueText,
-            _ => string.Empty,
-        };
-        if (name is SuppressMessageName or UnconditionalSuppressMessageName
-            or SuppressMessageName + "Attribute" or UnconditionalSuppressMessageName + "Attribute")
-        {
-            return true;
-        }
-
-        return attribute.SyntaxTree.GetRoot().DescendantNodes(static node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
-            .OfType<UsingDirectiveSyntax>()
-            .Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
-    }
+    private static string? Text(SyntaxNodeAnalysisContext context, ExpressionSyntax? expression) =>
+        expression is not null
+        && context.SemanticModel.GetConstantValue(expression, context.CancellationToken) is { HasValue: true, Value: string value }
+            ? value
+            : null;
 }

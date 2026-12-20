@@ -14,6 +14,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
         <ProjectReference Include="..\SharedKernel.ObjectStorage\SharedKernel.ObjectStorage.csproj" />
     </ItemGroup>
 

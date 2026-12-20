@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Mediator.EntityFrameworkCore;
 
@@ -46,8 +47,8 @@ internal sealed partial class OutcomeHooks<TRequest, TResponse>(IServiceScopeFac
         await Guard(handle, errorType => LogHookFailure(logger, typeof(TRequest).Name, hookKind, hook.GetType().Name, errorType)).ConfigureAwait(false);
 
     [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
+        RuleCategories.Design,
+        RuleIds.CA1031,
         Justification = "A failing outcome hook is logged and must never change the committed or failed result.")]
     private static async ValueTask Guard(Func<ValueTask> work, Action<string> logFailure)
     {

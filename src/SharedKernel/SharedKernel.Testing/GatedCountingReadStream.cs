@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Testing;
 
@@ -84,7 +85,7 @@ public sealed class GatedCountingReadStream : Stream
     }
 
     /// <inheritdoc />
-    [SuppressMessage("API Design", "RS0027:Public API with optional parameter(s) should have the most parameters", Justification = "The override preserves the inherited Stream signature without redeclaring optional metadata.")]
+    [SuppressMessage(RuleCategories.ApiDesign, RuleIds.RS0027, Justification = "The override preserves the inherited Stream signature without redeclaring optional metadata.")]
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
         await ReadCore(buffer, cancellationToken).ConfigureAwait(false);
 

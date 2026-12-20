@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Results;
 
 namespace SharedKernel.Convergence;
@@ -184,7 +185,7 @@ public sealed class ConvergenceRun
         return await task.ConfigureAwait(false) ?? throw new InvalidOperationException($"Step '{name}' returned no observation.");
     }
 
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A change action is caller code; any exception it throws is recorded as that change's failure so the report keeps what was already applied. Only cancellation of the run token propagates.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "A change action is caller code; any exception it throws is recorded as that change's failure so the report keeps what was already applied. Only cancellation of the run token propagates.")]
     private static async Task<ChangeExecution> ExecuteOne(
         string stepName, PlannedChange change, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken cancellationToken)
     {

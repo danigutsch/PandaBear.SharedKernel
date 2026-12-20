@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Aspire.Hosting.Testing;
 using SharedKernel.Aspire.Hosting.Forgejo.Testing;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.ServiceRecovery.Testing;
 using SharedKernel.SiteAppHost.Testing;
 using SharedKernel.Aspire.Hosting.Umami.Testing;
@@ -79,7 +80,7 @@ internal static class SharedTestServices
     /// <param name="error">Receives the report when Umami does not start.</param>
     /// <param name="ct">Cancels the start.</param>
     /// <returns>The started services. Disposing them stops every container.</returns>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned service owner disposes the recovery volumes after stopping Aspire. The failure path calls the same cleanup.")]
+    [SuppressMessage(RuleCategories.Reliability, RuleIds.CA2000, Justification = "The returned service owner disposes the recovery volumes after stopping Aspire. The failure path calls the same cleanup.")]
     public static async Task<StartedTestServices> Start(IDistributedApplicationTestingBuilder builder, IReadOnlyList<string> variables, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(builder);

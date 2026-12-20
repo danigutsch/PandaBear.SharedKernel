@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.IntegrationTesting;
 
@@ -16,7 +17,7 @@ internal sealed class AspireProfileRun(AspireTestApplication application, Func<V
     /// <summary>Stops the application, then removes the profile's folder even when stopping failed.</summary>
     /// <returns>A task that completes when both are done.</returns>
     /// <exception cref="AggregateException">Stopping the application and removing its folder both failed.</exception>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The folder is removed before a stop failure is reported.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "The folder is removed before a stop failure is reported.")]
     public async ValueTask DisposeAsync()
     {
         Exception? stopFailure = null;

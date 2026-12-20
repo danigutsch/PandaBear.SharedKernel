@@ -1,10 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Testing;
 
 namespace SharedKernel.AspNetCore.Tests.Component;
 
 /// <summary>Redirects standard error to a buffer until disposed.</summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The original writer is owned by the console and is only restored.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The original writer is owned by the console and is only restored.")]
 internal sealed class ConsoleErrorCapture : IDisposable
 {
     private readonly TextWriter _original = Console.Error;

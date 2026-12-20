@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
@@ -8,7 +9,7 @@ using Terminal.Gui.Views;
 namespace SharedKernel.Secrets.Tool;
 
 /// <summary>Lists encrypted files and shows the selected file's public metadata.</summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The window owns and disposes its subviews.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The window owns and disposes its subviews.")]
 internal sealed class SecretsBrowserWindow : Window
 {
     private readonly SecretsRepository repository;

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Branding;
 
@@ -45,6 +46,6 @@ public sealed class BrandingSettingsDto
     /// <summary>
     /// Gets or sets the optional logo URI.
     /// </summary>
-    [SuppressMessage("Design", "CA1056:URI-like properties should not be strings", Justification = "The contract accepts root-relative paths and absolute HTTPS URIs.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1056, Justification = "The contract accepts root-relative paths and absolute HTTPS URIs.")]
     public string? LogoUri { get; set; }
 }

@@ -2,11 +2,12 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Npgsql;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Npgsql.Testing;
 
 /// <summary>Issues isolated test databases on a caller-owned PostgreSQL server.</summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The semaphore never allocates a wait handle and must remain available for concurrent or retrying disposal calls.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The semaphore never allocates a wait handle and must remain available for concurrent or retrying disposal calls.")]
 public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
 {
     private readonly Func<CancellationToken, Task<string>> _resolveServerConnectionString;
@@ -127,7 +128,7 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Teardown must attempt every owned database before reporting failures.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "Teardown must attempt every owned database before reporting failures.")]
     public async ValueTask DisposeAsync()
     {
         await _gate.WaitAsync().ConfigureAwait(false);

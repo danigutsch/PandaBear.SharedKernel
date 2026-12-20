@@ -14,6 +14,7 @@
 
 
     <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
         <ProjectReference Include="..\SharedKernel.Results.SourceGenerator\SharedKernel.Results.SourceGenerator.csproj"
             OutputItemType="Analyzer"
             PackCompilerOutput="true"

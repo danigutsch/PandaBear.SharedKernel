@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Results;
 
@@ -54,7 +55,7 @@ public interface IResultLike<TSelf> : IResultLike
     /// <summary>Creates a generic error result.</summary>
     /// <param name="detail">The summary of the failure.</param>
     /// <returns>The error result.</returns>
-    [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Mirrors Result.Error; the member is only reachable through a generic constraint.")]
+    [SuppressMessage(RuleCategories.Naming, RuleIds.CA1716, Justification = "Mirrors Result.Error; the member is only reachable through a generic constraint.")]
     static abstract TSelf Error(string detail);
 
     /// <summary>Creates a critical error result.</summary>

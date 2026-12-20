@@ -37,17 +37,19 @@ check as well.
   the file. It is not offered when a returned task can be `null`.
 - `SKSTYLE026` can add the matching `#pragma warning restore` after the statement or member the directive precedes, or
   replace a justified analyzer pragma with `[SuppressMessage]` attributes on the enclosing member, carrying the pragma's
-  comment over as the justification.
+  comment over as the justification. It writes the rule and category as constants when the project has them.
 - `SKSTYLE027` can declare a `dynamic` local with the static type of its initializer when every call it is passed to keeps
   its overload and the result keeps its meaning.
 - `SKSTYLE032` can declare the member `public`, or drop `internal` from an accessor, unless the member is virtual,
   abstract or would start implementing an interface member.
 - `SKSTYLE028` can pass the one non-nullable `TimeProvider` in scope to a `Task.Delay` call, converting a millisecond
   count to `TimeSpan.FromMilliseconds(...)`. It is not offered for `Thread.Sleep`, method groups, or named arguments.
+- `SKSTYLE033` can replace the literal rule or category of a suppression with its constant from
+  `PandaBear.SharedKernel.CodeAnalysis` and import the namespace.
 
 `SKSTYLE023`, `SKSTYLE024`, and `SKSTYLE025` deliberately offer no code fix: only a person knows why an exception may be
 ignored or a diagnostic suppressed, and generated text would be a placeholder that the rules reject. See the analyzer
-README's justification rules.
+README's justification rules. `SKSTYLE034` offers none either: only a person can name a shared reason.
 
 `SKSTYLE030` deliberately offers no code fix: whether a grant becomes a public API, moves to its only user, or a
 linked source file depends on what the other assembly uses. See the analyzer README's `SKSTYLE030` section.
@@ -57,7 +59,7 @@ cannot be inferred from a whole-read invocation. Async conversion does not bound
 truncating input or choosing an arbitrary limit changes behavior. Regression tests protect the
 absence of individual and bulk actions. See the analyzer README's IO policy for manual remediation.
 
-Fix All is available for `SKSTYLE001`, `SKSTYLE019`, and `SKSTYLE021`.
+Fix All is available for `SKSTYLE001`, `SKSTYLE019`, `SKSTYLE021`, `SKSTYLE032`, and `SKSTYLE033`.
 
 ## Suppression policy
 

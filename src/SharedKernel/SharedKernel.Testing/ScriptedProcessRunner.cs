@@ -116,7 +116,7 @@ public sealed class ScriptedProcessRunner : IProcessRunner
     /// <param name="cancellationToken">The token of the run, passed to the script.</param>
     /// <returns>The scripted output.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is <see langword="null"/>.</exception>
-    [RuleExemption("SKSTYLE021", "The double reports a scripted start failure the way a process start does: as a synchronous throw, not as a faulted task.")]
+    [RuleExemption(RuleIds.SKSTYLE021, "The double reports a scripted start failure the way a process start does: as a synchronous throw, not as a faulted task.")]
     public Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(startInfo);

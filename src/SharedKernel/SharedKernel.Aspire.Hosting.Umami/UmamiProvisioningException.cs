@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace Aspire.Hosting;
 
@@ -6,7 +7,7 @@ namespace Aspire.Hosting;
 /// Setting up a website in Umami failed at <see cref="Step"/>. The message names the step and the status code or the error's type name
 /// only, never a password, a token or a response body.
 /// </summary>
-[SuppressMessage("Design", "CA1064:Exceptions should be public", Justification = "It never leaves this package: the provisioner catches it and reports the step and status on the website resource.")]
+[SuppressMessage(RuleCategories.Design, RuleIds.CA1064, Justification = "It never leaves this package: the provisioner catches it and reports the step and status on the website resource.")]
 internal sealed class UmamiProvisioningException : Exception
 {
     /// <summary>Initializes a failure without a step.</summary>

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.InputNormalization;
 
 namespace SharedKernel.VaultManager.Tool;
@@ -17,7 +18,7 @@ namespace SharedKernel.VaultManager.Tool;
 /// surrogate waiting; disposal writes a high surrogate still waiting as <see cref="PrintableText.Replacement"/> and
 /// flushes the other writer. The writer does not own the other writer and does not dispose it.
 /// </summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The other writer belongs to the caller, such as the console.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The other writer belongs to the caller, such as the console.")]
 internal sealed class PrintableTextWriter : TextWriter
 {
     private readonly TextWriter inner;

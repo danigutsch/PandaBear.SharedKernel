@@ -15,6 +15,7 @@ internal sealed class MeasuredSource
 {
     private readonly string _projectDirectory;
     private readonly HashSet<SyntaxTree> _generated;
+    private readonly SuppressionArguments _suppressionArguments;
 
     /// <summary>Compiles the source of the project together with the output of its generators.</summary>
     /// <param name="build">The finished build of the project.</param>
@@ -32,6 +33,7 @@ internal sealed class MeasuredSource
             arguments.MetadataReferences.Select(reference =>
                 MetadataReference.CreateFromFile(Path.Combine(_projectDirectory, reference.Reference), reference.Properties)),
             arguments.CompilationOptions.WithStrongNameProvider(new DesktopStrongNameProvider(arguments.KeyFileSearchPaths)));
+        _suppressionArguments = new SuppressionArguments(Compilation);
     }
 
     /// <summary>Gets the compilation that resolves the symbols.</summary>
@@ -51,10 +53,15 @@ internal sealed class MeasuredSource
 
     /// <summary>Gets the names that the written members of a type declaration use, without those of nested types.</summary>
     /// <param name="type">The type declaration.</param>
-    /// <returns>The names. The render method that Razor generates from markup is left out.</returns>
+    /// <returns>
+    /// The names. The render method that Razor generates from markup is left out, and so are the arguments of a suppression or
+    /// exemption: they name a rule and a reason for the analyzers, and the type works the same without them.
+    /// </returns>
     public IEnumerable<SimpleNameSyntax> Names(TypeDeclarationSyntax type) =>
         type.DescendantNodes(node => node == type
-                || (node is not BaseTypeDeclarationSyntax && (node is not MemberDeclarationSyntax || IsWritten(node))))
+                || (node is not BaseTypeDeclarationSyntax
+                    && (node is not MemberDeclarationSyntax || IsWritten(node))
+                    && !_suppressionArguments.Contains(node)))
             .OfType<SimpleNameSyntax>()
             .Where(IsWritten);
 

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using System.Text;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.Editor.Document;
 using Terminal.Gui.Editor;
@@ -11,7 +12,7 @@ using Terminal.Gui.Views;
 namespace SharedKernel.Secrets.Tool;
 
 /// <summary>Shows a masked UTF-8 document until the operator explicitly reveals it and confirms edits.</summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The window owns its subviews.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The window owns its subviews.")]
 internal sealed class SecretTextWindow : Window
 {
     private readonly Func<string> _reveal;

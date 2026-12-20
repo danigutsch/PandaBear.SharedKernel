@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Aspire.Hosting.Testing;
 using Npgsql;
+using SharedKernel.CodeAnalysis;
 using Xunit;
 
 namespace SharedKernel.Npgsql.Testing;
@@ -78,8 +79,8 @@ public abstract class PostgreSqlTestServerFixture : IAsyncLifetime
 
     /// <inheritdoc />
     [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
+        RuleCategories.Design,
+        RuleIds.CA1031,
         Justification = "Assembly teardown must attempt database cleanup and server cleanup before reporting aggregate failures.")]
     public async ValueTask DisposeAsync()
     {

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.ContentRights;
 
@@ -9,7 +10,7 @@ public enum ContentLicenseKind
     Unknown,
 
     /// <summary>The declaration reserves rights.</summary>
-    [SuppressMessage("Naming", "CA1700:Do not name enum values Reserved",
+    [SuppressMessage(RuleCategories.Naming, RuleIds.CA1700,
         Justification = "Reserved rights means a rights holder reserves rights to the work.")]
     ReservedRights,
 

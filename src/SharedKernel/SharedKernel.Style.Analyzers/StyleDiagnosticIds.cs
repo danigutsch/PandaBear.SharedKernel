@@ -121,4 +121,9 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for an <c>internal</c> member of a type that other assemblies cannot see.</summary>
     public const string InternalMemberOfInternalType = "SKSTYLE032";
+    /// <summary>Diagnostic emitted for a suppression or exemption that names its rule or category with a string literal.</summary>
+    public const string SuppressionLiteral = "SKSTYLE033";
+
+    /// <summary>Diagnostic emitted for a justification that several suppressions of a project repeat as a string literal.</summary>
+    public const string RepeatedJustification = "SKSTYLE034";
 }

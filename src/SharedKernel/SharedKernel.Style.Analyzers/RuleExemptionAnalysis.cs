@@ -9,8 +9,6 @@ namespace SharedKernel.Style.Analyzers;
 /// <summary>Reports a <c>RuleExemption</c> attribute without a rule identifier or a real reason (SKSTYLE029).</summary>
 internal static class RuleExemptionAnalysis
 {
-    private const string AttributeName = "RuleExemption";
-
     /// <summary>The SKSTYLE029 descriptor.</summary>
     internal static readonly DiagnosticDescriptor Rule = new(
         StyleDiagnosticIds.RuleExemptionReason,
@@ -30,15 +28,12 @@ internal static class RuleExemptionAnalysis
     private static void Analyze(SyntaxNodeAnalysisContext context)
     {
         var attribute = (AttributeSyntax)context.Node;
-        if (!MayNameExemption(attribute)
-            || context.SemanticModel.GetSymbolInfo(attribute, context.CancellationToken).Symbol is not IMethodSymbol constructor
-            || !RuleExemptions.IsExemptionAttribute(constructor.ContainingType))
+        if (!SuppressionAttributes.IsExemption(attribute, context.SemanticModel, context.CancellationToken))
         {
             return;
         }
 
-        var arguments = attribute.ArgumentList?.Arguments ?? default;
-        var ruleId = Text(context, arguments, 0);
+        var ruleId = Text(context, SuppressionAttributes.ExemptRule(attribute));
         if (string.IsNullOrWhiteSpace(ruleId))
         {
             context.ReportWrittenCode(Diagnostic.Create(Rule, attribute.GetLocation(), string.Empty, "name the rule it exempts from"));
@@ -57,37 +52,15 @@ internal static class RuleExemptionAnalysis
         }
 
         var policy = JustificationPolicy.For(context.Options.AnalyzerConfigOptionsProvider, context.Node.SyntaxTree);
-        if (policy.Reject(Text(context, arguments, 1)) is { } rejection)
+        if (policy.Reject(Text(context, SuppressionAttributes.Reason(attribute))) is { } rejection)
         {
             context.ReportWrittenCode(Diagnostic.Create(Rule, attribute.GetLocation(), ruleId!.Trim(), "give a reason that explains it; " + rejection));
         }
     }
 
-    // The constructor takes the rule and the reason in this order; a named argument such as reason: can stand anywhere.
-    private static string? Text(SyntaxNodeAnalysisContext context, SeparatedSyntaxList<AttributeArgumentSyntax> arguments, int ordinal)
-    {
-        var name = ordinal == 0 ? "ruleId" : "reason";
-        var argument = arguments.FirstOrDefault(argument => argument.NameColon?.Name.Identifier.ValueText == name)
-            ?? arguments.Where(static argument => argument.NameColon is null && argument.NameEquals is null).ElementAtOrDefault(ordinal);
-        return argument is not null
-            && context.SemanticModel.GetConstantValue(argument.Expression, context.CancellationToken) is { HasValue: true, Value: string value }
+    private static string? Text(SyntaxNodeAnalysisContext context, ExpressionSyntax? expression) =>
+        expression is not null
+        && context.SemanticModel.GetConstantValue(expression, context.CancellationToken) is { HasValue: true, Value: string value }
             ? value
             : null;
-    }
-
-    // Binding every attribute would be wasteful; an exemption is named directly or through a using alias in the same file.
-    private static bool MayNameExemption(AttributeSyntax attribute)
-    {
-        var name = attribute.Name switch
-        {
-            QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
-            AliasQualifiedNameSyntax aliasQualified => aliasQualified.Name.Identifier.ValueText,
-            SimpleNameSyntax simple => simple.Identifier.ValueText,
-            _ => string.Empty,
-        };
-        return name is AttributeName or AttributeName + "Attribute"
-            || attribute.SyntaxTree.GetRoot().DescendantNodes(static node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
-                .OfType<UsingDirectiveSyntax>()
-                .Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
-    }
 }

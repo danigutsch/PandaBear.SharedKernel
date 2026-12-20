@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.ServiceRecovery;
 
@@ -7,7 +8,7 @@ internal sealed class RecoveryLease(Process process) : IAsyncDisposable
 {
     /// <summary>Obtains a daemon-scoped lock for the selected database container.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The successful caller owns the live lock. Failed acquisition closes the child process in the catch block.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Reliability, RuleIds.CA2000, Justification = "The successful caller owns the live lock. Failed acquisition closes the child process in the catch block.")]
     public static async Task<RecoveryLease> Acquire(RecoveryInstance instance, string name, CancellationToken ct)
     {
         var start = instance.Docker.StartInfo(["run", "--rm", "--name", name, "--network", "none", "--read-only", "--interactive", "--entrypoint", "sh", instance.Image,

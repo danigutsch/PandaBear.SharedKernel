@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using SharedKernel.CodeAnalysis;
 using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -12,7 +13,7 @@ namespace SharedKernel.VaultManager.Tool.Review;
 /// <see langword="null"/> when the user cancels. The fields are cleared after each attempt, and the password is never
 /// shown.
 /// </summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The fields are subviews, which View.Dispose disposes with the dialog.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The fields are subviews, which View.Dispose disposes with the dialog.")]
 internal sealed class ExportPasswordDialog : Dialog<string>
 {
     private readonly TextField first;

@@ -34,3 +34,5 @@ SKSTYLE029 | Style | Warning | RuleExemption attributes should name the rule and
 SKSTYLE030 | Design | Warning | InternalsVisibleTo should name only test assemblies
 SKSTYLE031 | Style | Disabled | Comments inside bodies restate code; name the code, or start the comment with WHY: or WORKAROUND: and the reason
 SKSTYLE032 | Style | Disabled | Members of types hidden from other assemblies should be public rather than internal
+SKSTYLE033 | Style | Warning | Suppressions and exemptions should name rules and categories through constants
+SKSTYLE034 | Style | Warning | A justification that several suppressions repeat should be one constant

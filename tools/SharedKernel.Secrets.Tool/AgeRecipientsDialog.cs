@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Results;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -6,7 +7,7 @@ using Terminal.Gui.Views;
 namespace SharedKernel.Secrets.Tool;
 
 /// <summary>Collects the entire output audience, then presents its canonical form for separate confirmation.</summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The dialog owns its subviews.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The dialog owns its subviews.")]
 internal sealed class AgeRecipientsDialog : Dialog<AgeRecipientSet>
 {
     private readonly TextField recipients;
